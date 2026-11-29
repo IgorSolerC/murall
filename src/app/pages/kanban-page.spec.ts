@@ -363,6 +363,41 @@ describe('página do Kanban', () => {
     expect(getComputedStyle(header.querySelector('.etiqueta-icone')!).color).toBe('rgb(94, 156, 28)');
   });
 
+  it('no feltro, tinta clara: a costura na cor da coluna (linha clara na cinza e na branca), o X do Adicionar e o foco amarelo', async () => {
+    const b = board();
+    b.columns[2] = { ...b.columns[2], color: 'branco' };
+    kanban.state.set(state(b));
+    await go(TRAB_URL);
+    const costura = (id: string) => getComputedStyle(column(id), '::after').borderTopColor;
+    expect(costura('fazendo')).toBe('rgb(184, 138, 0)');
+    expect(costura('afazer')).toBe('rgb(157, 150, 140)');
+    expect(costura('feito')).toBe('rgb(217, 211, 199)');
+    // a etiqueta continua com a tinta escura da cor (a do papel branco)
+    expect(getComputedStyle(column('afazer').querySelector('.etiqueta')!, '::before').borderTopColor).toBe('rgb(138, 131, 123)');
+    // o foco do feltro é a caneta amarela da parede, no Adicionar e no menu dele (a de papel leva a dela)
+    const hi = getComputedStyle(document.documentElement).getPropertyValue('--hi').trim();
+    const focus = (el: Element) => getComputedStyle(el).getPropertyValue('--focus').trim();
+    expect(focus(column('afazer').querySelector('.adicionar-btn')!)).toBe(hi);
+    column('afazer').querySelector<HTMLButtonElement>('.adicionar-btn')!.click();
+    await settle();
+    const fecha = column('afazer').querySelector<HTMLButtonElement>('.adicionar-fecha')!;
+    expect(getComputedStyle(fecha).color).toBe('rgba(243, 239, 230, 0.88)');
+    expect(focus(fecha)).toBe(hi);
+    // o contorno do foco usa a caneta do feltro (a regra, lida da folha: o foco do teclado não é garantido no Chrome sem janela)
+    const regras = [...document.styleSheets].flatMap((f) => {
+      try {
+        return [...f.cssRules].map((r) => r.cssText);
+      } catch {
+        return []; // folha de outro endereço (as fontes): não é lida
+      }
+    });
+    for (const quem of ['adicionar-btn', 'adicionar-fecha']) {
+      // (com a marca do componente no meio: `.adicionar-btn[_ngcontent-…]:focus-visible`)
+      const regra = regras.find((t) => new RegExp(`^\\.${quem}(\\[[^\\]]+\\])?:focus-visible \\{`).test(t));
+      expect(regra).withContext(quem).toContain('var(--focus)');
+    }
+  });
+
   it('os ajustes de uma ficha abrem o editor da anotação, na aba Kanban, e nenhuma outra folha', async () => {
     kanban.state.set(state(board()));
     await go(TRAB_URL);

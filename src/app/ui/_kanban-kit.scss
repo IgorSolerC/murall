@@ -308,7 +308,12 @@ $kraft: #a08361;
    28/nov, a versão 25 de prototipos/kanban-colunas.html); quem usa põe `data-cor` nela */
 @mixin coluna-papel {
   @include coluna-cores;
-  --tinta-col: rgb(243 239 230 / 0.55);
+  /* no feltro escuro, o foco é a caneta amarela da parede (a tinta escura sumia nele): também nos botões
+     de papel do Adicionar, cujo contorno fica no feltro; só o lápis, por dentro da etiqueta, é preto */
+  --focus: var(--hi);
+  /* a linha da costura: a cor da coluna; a cinza e a branca são tintas escuras para o papel branco e
+     sumiam no grafite, então ganham linha clara (cinza e branca, como os nomes) */
+  --costura: var(--col-cor);
   isolation: isolate;
   padding: 0 18px 18px;
   border-radius: 12px;
@@ -321,13 +326,21 @@ $kraft: #a08361;
   color: var(--ink);
   box-shadow: var(--shadow-card);
 
+  &:not([data-cor]),
+  &[data-cor='cinza'] {
+    --costura: #9d968c;
+  }
+  &[data-cor='branco'] {
+    --costura: #d9d3c7;
+  }
+
   /* a costura tracejada, na cor da coluna */
   &::after {
     content: '';
     position: absolute;
     inset: 7px;
     z-index: -1;
-    border: 2px dashed var(--col-cor);
+    border: 2px dashed var(--costura);
     border-radius: 8px;
     opacity: 0.9;
     pointer-events: none;

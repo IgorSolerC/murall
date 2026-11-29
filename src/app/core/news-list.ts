@@ -27,6 +27,16 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-11-29-kanban-feltro-tinta',
+    version: '1.58.3',
+    kind: 'ajustes',
+    date: '2026-11-29',
+    title: 'Pranchetas do Kanban mais legíveis',
+    correcoes: [
+      'Nas pranchetas do Kanban, o X que fecha o Adicionar nota e o contorno do foco do teclado saem em tinta clara e amarela (a preta sumia no feltro), e a costura das colunas cinza e branca ganha linha clara (sumia no grafite).',
+    ],
+  },
+  {
     id: '2026-11-28-kanban-revisao',
     version: '1.58.2',
     kind: 'ajustes',

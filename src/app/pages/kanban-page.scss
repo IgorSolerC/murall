@@ -732,8 +732,9 @@ $folga-sombra: 30px;
     background: rgb(255 255 255 / 0.08);
   }
 
+  /* a caneta de foco do feltro (ver kk.coluna-papel) */
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
 
@@ -773,15 +774,21 @@ $folga-sombra: 30px;
   border: 0;
   border-radius: 3px;
   background: transparent;
-  color: var(--ink);
+  /* no feltro, a tinta clara do Adicionar (a escura sumia nele) */
+  color: rgb(243 239 230 / 0.88);
   cursor: pointer;
+  transition:
+    background-color var(--t-ui) var(--ease-ui),
+    color var(--t-ui) var(--ease-ui);
 
   &:hover {
-    background: rgb(21 21 21 / 0.1);
+    background: rgb(255 255 255 / 0.08);
+    color: var(--wall-ink);
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
   }
 }
 
@@ -813,6 +820,7 @@ $folga-sombra: 30px;
   .aba,
   .coluna,
   .adicionar-btn,
+  .adicionar-fecha,
   .quadro,
   .seta-quadro {
     transition: none;
