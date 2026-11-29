@@ -379,6 +379,18 @@ describe('página do Kanban', () => {
     expect(costura('feito')).toBe('rgb(217, 211, 199)');
     // a etiqueta continua com a tinta escura da cor (a do papel branco)
     expect(getComputedStyle(column('afazer').querySelector('.etiqueta')!, '::before').borderTopColor).toBe('rgb(138, 131, 123)');
+    // arrastando, a coluna embaixo do ponteiro acende a costura (cheia e mais grossa); as outras não
+    const quadro = host.querySelector<HTMLElement>('.quadro')!;
+    quadro.classList.add('arrastando');
+    column('fazendo').classList.add('alvo');
+    await new Promise((r) => setTimeout(r, 400)); // a costura acende com transição
+    const linha = (id: string) => getComputedStyle(column(id), '::after');
+    expect(linha('fazendo').borderTopWidth).toBe('3px');
+    expect(linha('fazendo').opacity).toBe('1');
+    expect(linha('afazer').borderTopWidth).toBe('2px');
+    expect(linha('afazer').opacity).toBe('0.9');
+    quadro.classList.remove('arrastando');
+    column('fazendo').classList.remove('alvo');
     // o foco do feltro é a caneta amarela da parede, no Adicionar e no menu dele (a de papel leva a dela)
     const hi = getComputedStyle(document.documentElement).getPropertyValue('--hi').trim();
     const focus = (el: Element) => getComputedStyle(el).getPropertyValue('--focus').trim();

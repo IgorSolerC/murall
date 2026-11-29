@@ -454,9 +454,21 @@ $folga-sombra: 30px;
   z-index: 1;
 }
 
-/* arrastando: a coluna embaixo do ponteiro clareia um pouco, como feltro sob a luz */
+/* arrastando: a coluna embaixo do ponteiro clareia um pouco, como feltro sob a luz, e a costura acende
+   (cheia e mais grossa): o clarão sozinho mal se via no grafite */
+.coluna::after {
+  transition:
+    opacity var(--t-ui) var(--ease-ui),
+    border-width var(--t-ui) var(--ease-ui);
+}
+
 .quadro.arrastando .coluna.alvo {
   background-color: #4a4541;
+
+  &::after {
+    border-width: 3px;
+    opacity: 1;
+  }
 }
 
 /* a etiqueta da coluna mora na peça ui/kanban-column-head.ts (a mesma da visita) */
@@ -817,6 +829,7 @@ $folga-sombra: 30px;
 @media (prefers-reduced-motion: reduce) {
   .aba,
   .coluna,
+  .coluna::after,
   .adicionar-btn,
   .adicionar-fecha,
   .quadro,
