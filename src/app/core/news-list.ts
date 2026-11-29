@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-29-kanban-feltro-previas',
+    id: '2026-11-29-kanban-retos',
     version: '1.58.3',
     kind: 'ajustes',
     date: '2026-11-29',
@@ -35,6 +35,7 @@ export const NEWS: NewsEntry[] = [
     correcoes: [
       'Nas pranchetas do Kanban, o X que fecha o Adicionar nota e o contorno do foco do teclado saem em tinta clara e amarela (a preta sumia no feltro), e a costura das colunas cinza e branca ganha linha clara (sumia no grafite).',
       'A prévia do card padrão de uma coluna do Kanban (nos ajustes dela e no estojo) mostra a ficha num pedaço do feltro da coluna, costurado na cor dela, e não mais na tira parda torta de antes.',
+      'Retas como as pranchetas: a coluna escolhida na aba Kanban do editor e as colunas desenhadas a giz no Kanban sem nenhum grupo (ficavam tortas).',
     ],
   },
   {

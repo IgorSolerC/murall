@@ -191,6 +191,8 @@ describe('o editor: a fileira de etiquetas, o Kanban e a cartolina', () => {
     expect(p.querySelector('.avancar')).toBeNull();
     await pickColumn(p, 'fazendo');
     expect(chosenColumn(p)).toBe('fazendo');
+    // a escolhida é o cabeçalho da coluna, reto como na prancheta
+    expect(getComputedStyle(p.querySelector('.etapa[aria-checked="true"]')!).rotate).toBe('none');
     await pickImportance(p, 'Importante');
     const colado = p.querySelector<HTMLElement>('.imp.colado')!;
     expect(colado.textContent!.trim()).toBe('Importante');

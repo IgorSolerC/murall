@@ -132,6 +132,11 @@ describe('página do Kanban', () => {
     expect(host.querySelector('.primeiro .btn-ink')?.textContent).toContain('Escrever uma anotação');
     expect(host.querySelector('.abas-quadros')).toBeNull();
     expect(host.querySelector('.primeiro-campo')).toBeNull();
+    // as colunas que o quadro vai ter, a giz, no contorno reto da prancheta, com a etiqueta reta
+    const vaga = host.querySelector<HTMLElement>('.primeiro-vagas .vaga-coluna')!;
+    expect(getComputedStyle(vaga).borderTopLeftRadius).toBe('12px');
+    expect(getComputedStyle(vaga).rotate).toBe('none');
+    expect(getComputedStyle(vaga.querySelector('.vaga-etiqueta')!).rotate).toBe('none');
   });
 
   it('a pasta não tem recado explicativo: a dica de arrastar fica só para o leitor de tela', async () => {

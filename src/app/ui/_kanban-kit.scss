@@ -150,7 +150,7 @@
 }
 
 /* Uma etapa para escolher (as colunas do quadro): o contorno fino; a escolhida é o cabeçalho da coluna,
-   colado e torto. Na aba Kanban do editor. Num `button[role=radio]`. */
+   colado e reto, como na prancheta. Na aba Kanban do editor. Num `button[role=radio]`. */
 @mixin etapa-opcao {
   position: relative;
   display: inline-flex;
@@ -168,9 +168,7 @@
   font-size: 1rem;
   line-height: 1.1;
   cursor: pointer;
-  transition:
-    background-color var(--t-ui) var(--ease-ui),
-    rotate var(--t-physical) var(--ease-physical);
+  transition: background-color var(--t-ui) var(--ease-ui);
 
   &:hover {
     background: rgb(21 21 21 / 0.06);
@@ -181,7 +179,6 @@
   &[aria-checked='true'] {
     @include cabecalho;
     padding-inline: 13px 15px;
-    rotate: -1.2deg;
 
     lucide-icon {
       color: var(--col-cor);
