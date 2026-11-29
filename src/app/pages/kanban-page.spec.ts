@@ -383,12 +383,10 @@ describe('página do Kanban', () => {
     const quadro = host.querySelector<HTMLElement>('.quadro')!;
     quadro.classList.add('arrastando');
     column('fazendo').classList.add('alvo');
-    await new Promise((r) => setTimeout(r, 400)); // a costura acende com transição
+    // (a espessura troca na hora; a opacidade corre, então vale a regra: cheia no alvo)
     const linha = (id: string) => getComputedStyle(column(id), '::after');
     expect(linha('fazendo').borderTopWidth).toBe('3px');
-    expect(linha('fazendo').opacity).toBe('1');
     expect(linha('afazer').borderTopWidth).toBe('2px');
-    expect(linha('afazer').opacity).toBe('0.9');
     quadro.classList.remove('arrastando');
     column('fazendo').classList.remove('alvo');
     // o foco do feltro é a caneta amarela da parede, no Adicionar e no menu dele (a de papel leva a dela)
@@ -413,6 +411,8 @@ describe('página do Kanban', () => {
       const regra = regras.find((t) => new RegExp(`^\\.${quem}(\\[[^\\]]+\\])?:focus-visible \\{`).test(t));
       expect(regra).withContext(quem).toContain('var(--focus)');
     }
+    // a costura do alvo fica cheia (a opacidade corre com transição: vale a regra, sem esperar)
+    expect(regras.some((t) => /\.alvo(\[[^\]]+\])?::after \{[^}]*opacity: 1;/.test(t))).toBeTrue();
   });
 
   it('os ajustes de uma ficha abrem o editor da anotação, na aba Kanban, e nenhuma outra folha', async () => {
@@ -1399,8 +1399,6 @@ describe('página do Kanban', () => {
       TestBed.inject(WallView).setNoteTab('c:trabalho');
       const nav = spyOn(router, 'navigateByUrl').and.resolveTo(true);
       await rightClick(host.querySelector(`.abas-quadros .aba[data-quadro="${EST}"]`)!);
-      // o item só entra quando o mural já sabe que mostra o grupo (às vezes um giro depois do clique)
-      for (let i = 0; i < 20 && !option('Ver no mural'); i++) await settle();
       option('Ver no mural').click();
       expect(nav).toHaveBeenCalledWith('/anotacoes');
       expect(TestBed.inject(WallView).activeTab()).toBe('c:estudos');

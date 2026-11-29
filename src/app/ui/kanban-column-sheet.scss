@@ -113,9 +113,9 @@ dialog.coluna-ajustes {
 
 .padrao-previa {
   @include kk.feltro;
-  flex: 0 1 236px;
+  /* a ficha da largura da do quadro (256px: a coluna de 296 menos a folga do rolo), por dentro da costura */
+  flex: 0 1 288px;
   min-width: 0;
-  /* por dentro da costura, a 7px da beirada */
   padding: 18px 16px 20px;
 }
 

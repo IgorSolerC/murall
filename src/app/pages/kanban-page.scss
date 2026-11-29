@@ -455,11 +455,10 @@ $folga-sombra: 30px;
 }
 
 /* arrastando: a coluna embaixo do ponteiro clareia um pouco, como feltro sob a luz, e a costura acende
-   (cheia e mais grossa): o clarão sozinho mal se via no grafite */
+   (cheia e mais grossa): o clarão sozinho mal se via no grafite. Só a opacidade corre (a espessura de um
+   tracejado, animada, faz os traços pularem de tamanho) */
 .coluna::after {
-  transition:
-    opacity var(--t-ui) var(--ease-ui),
-    border-width var(--t-ui) var(--ease-ui);
+  transition: opacity var(--t-ui) var(--ease-ui);
 }
 
 .quadro.arrastando .coluna.alvo {
