@@ -65,6 +65,9 @@ import { MuralSrc } from './stored-image';
     :host {
       position: relative;
       display: grid;
+      /* a coluna da Grade manda na largura: um nome ou uma tag compridos nunca alargam a capa */
+      min-width: 0;
+      grid-template-columns: minmax(0, 1fr);
       gap: 10px;
       align-content: start;
       rotate: calc(var(--cel-tilt, 0) * 1deg);
@@ -170,7 +173,8 @@ import { MuralSrc } from './stored-image';
       font-size: 0.92rem;
       line-height: 1.15;
       color: var(--wall-ink);
-      overflow-wrap: break-word;
+      /* o nome sem espaço quebra onde precisar, nas mesmas duas linhas (senão alargaria a capa por cima das vizinhas) */
+      overflow-wrap: anywhere;
     }
     .tags {
       margin-top: -6px;

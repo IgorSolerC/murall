@@ -17,7 +17,7 @@ import type { PIXEL_TAG_SPACE } from '../core/pixel-gallery';
   template: `
     <span class="sr-only">Tags: {{ tags().join(', ') }}</span>
     @for (t of items(); track t.label) {
-      <span class="tag" [class.sem-cor]="!t.color" [style.--t]="t.color" aria-hidden="true">{{ t.label }}</span>
+      <span class="tag" [class.sem-cor]="!t.color" [style.--t]="t.color" aria-hidden="true"><span class="tag-txt">{{ t.label }}</span></span>
     }
   `,
   styles: `
@@ -43,9 +43,13 @@ import type { PIXEL_TAG_SPACE } from '../core/pixel-gallery';
       line-height: 1.3;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      /* a tag nunca quebra no meio; a longa demais para a coluna termina em reticências */
+      /* a tag nunca quebra no meio; a longa demais para a coluna termina em reticências (no texto: numa caixa flex o
+         text-overflow não pega) */
       max-width: 100%;
       white-space: nowrap;
+    }
+    .tag-txt {
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
     }

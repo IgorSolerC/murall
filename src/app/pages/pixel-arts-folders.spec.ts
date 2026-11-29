@@ -97,6 +97,18 @@ describe('as pastas da galeria de pixel arts', () => {
     expect(box.querySelector('.qtd')!.textContent).toContain('2 pixel arts · 1 pasta');
   });
 
+  it('o nome comprido sem espaço não alarga a pasta por cima das vizinhas', async () => {
+    folders.create(null, 'pasta_sem_espaco_nenhum_com_um_nome_bem_comprido');
+    await mount();
+    host.style.cssText = 'display: block; width: 900px';
+    await settle();
+    const items = [...host.querySelectorAll<HTMLElement>('.pastas-lista > li')];
+    expect(items.length).toBe(3);
+    const widths = items.map((li) => li.offsetWidth);
+    for (const w of widths) expect(w).toBe(widths[0]);
+    for (const nome of host.querySelectorAll<HTMLElement>('app-folder-card .nome')) expect(nome.scrollWidth).toBeLessThanOrEqual(nome.clientWidth + 1);
+  });
+
   it('a pasta espia as artes de verdade: sem o papel branco, a margem, o xadrez nem a sombra de retângulo', async () => {
     await mount();
     const box = host.querySelector(`app-folder-card[data-pasta="${jogos}"]`)!;

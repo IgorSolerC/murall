@@ -5,6 +5,12 @@
 // que cobre a obra, o título embaixo, a etiqueta de hover (acima com o mouse; no pé, sem mouse), a folha da
 // descrição um instante depois da mão parar, e o tapa de quando a obra chega. `$face` é o que assenta.
 @mixin na-parede($face, $toque-folga: 4px, $nome-tam: 0.92rem, $etiqueta-topo: -14px, $etiqueta-direita: -4px) {
+  /* a coluna da parede manda na largura da obra: um título ou uma tag compridos nunca a alargam por cima das vizinhas */
+  :host {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   /* a ponta da folha da descrição, atrás da obra, do lado de onde a folha sai */
   .ponta {
     @include caderno.ponta;
@@ -57,7 +63,8 @@
     font-size: $nome-tam;
     line-height: 1.15;
     color: var(--wall-ink);
-    overflow-wrap: break-word;
+    /* o nome sem espaço ("dado_grande_mult_destroyed_dice") quebra onde precisar, nas mesmas duas linhas */
+    overflow-wrap: anywhere;
   }
   .sem-titulo {
     font-weight: 600;

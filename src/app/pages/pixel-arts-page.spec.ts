@@ -137,6 +137,40 @@ describe('a galeria de pixel arts', () => {
     expect(Math.abs(svg.width - box.width)).toBeLessThan(1);
   });
 
+  it('um nome e uma tag compridos, sem espaço, não alargam a obra por cima das vizinhas, na Grade e na Mostra', async () => {
+    // o bug do dono (cartão do Dev Murall): "dado_grande_mult_destroyed_dice" fazia a obra crescer além da coluna
+    gallery.state.update((s) => ({
+      ...s,
+      pieces: [...s.pieces, piece('pd', 'dado_grande_mult_destroyed_dice_com_um_nome_bem_comprido', { createdAt: at(4), tags: ['uma_tag_muito_comprida_sem_espaco_nenhum'] })],
+    }));
+    await mount();
+    host.style.cssText = 'display: block; width: 900px';
+    const check = (sel: string) => {
+      const items = [...host.querySelectorAll<HTMLElement>(sel)];
+      expect(items.length).toBe(4);
+      const widths = items.map((e) => e.getBoundingClientRect().width);
+      const long = host.querySelector<HTMLElement>(`${sel}[data-ficha="pd"]`)!;
+      // a do nome comprido tem a largura das outras (a da coluna), e nada dentro dela passa da borda
+      for (const w of widths) expect(Math.abs(w - widths[0])).toBeLessThan(0.5);
+      const box = long.getBoundingClientRect();
+      for (const part of long.querySelectorAll<HTMLElement>('.quadro, .nome, .tags, .tags *')) expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5);
+      // o nome continua em duas linhas, com as reticências
+      const nome = long.querySelector<HTMLElement>('.nome')!;
+      expect(getComputedStyle(nome).webkitLineClamp).toBe('2');
+      expect(nome.scrollWidth).toBeLessThanOrEqual(nome.clientWidth + 0.5);
+      // e a tag, cortada na borda, termina em reticências (o texto numa caixa própria: na flex o corte não as punha)
+      const tag = long.querySelector<HTMLElement>('.tags .tag-txt')!;
+      expect(getComputedStyle(tag).textOverflow).toBe('ellipsis');
+      expect(tag.scrollWidth).toBeGreaterThan(tag.clientWidth);
+    };
+    button('Grade').click();
+    await settle();
+    check('app-pixel-tile');
+    button('Mostra').click();
+    await settle();
+    check('app-pixel-piece');
+  });
+
   it('a Grade mostra todas do mesmo tamanho, e a vista fica guardada no aparelho', async () => {
     await mount();
     button('Grade').click();

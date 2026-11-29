@@ -149,6 +149,8 @@ import { WishTags } from './wish-tags';
     /* a legenda de museu, fora da obra (sem a sombra dela) */
     .legenda {
       display: grid;
+      /* a tag comprida termina em reticências, na largura da obra */
+      grid-template-columns: minmax(0, 1fr);
       gap: 4px;
       min-width: 0;
     }

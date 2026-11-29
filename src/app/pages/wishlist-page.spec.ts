@@ -163,6 +163,23 @@ describe('a pasta da Wishlist', () => {
     expect(host.querySelector('.no-results p')!.textContent).toContain('no nome ou na descrição');
   });
 
+  it('na Grade, um nome e uma tag compridos, sem espaço, não alargam a capa por cima das vizinhas', async () => {
+    store.saveWish(wish('w4', 'dado_grande_mult_destroyed_dice_com_um_nome_bem_comprido', { createdAt: at(4), tags: ['uma_tag_muito_comprida_sem_espaco_nenhum'] }));
+    await mount();
+    host.style.cssText = 'display: block; width: 900px';
+    button('Grade').click();
+    await settle();
+    const covers = [...host.querySelectorAll<HTMLElement>('app-wish-cover')];
+    expect(covers.length).toBe(4);
+    // (medidas sem o giro de cada capa: offsetWidth, não o retângulo na tela)
+    const widths = covers.map((c) => c.offsetWidth);
+    for (const w of widths) expect(w).toBe(widths[0]);
+    const long = host.querySelector<HTMLElement>('app-wish-cover[data-ficha="w4"]')!;
+    for (const part of long.querySelectorAll<HTMLElement>('.nome, .tags')) expect(part.offsetLeft + part.offsetWidth).toBeLessThanOrEqual(long.offsetWidth);
+    const nome = long.querySelector<HTMLElement>('.nome')!;
+    expect(nome.scrollWidth).toBeLessThanOrEqual(nome.clientWidth + 0.5);
+  });
+
   it('abrir a página não grava nada: a vista só vai para o aparelho quando muda', async () => {
     await mount();
     expect(localStorage.getItem(WISHLIST_PREFS_KEY)).toBeNull();
