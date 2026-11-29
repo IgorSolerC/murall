@@ -1399,6 +1399,8 @@ describe('página do Kanban', () => {
       TestBed.inject(WallView).setNoteTab('c:trabalho');
       const nav = spyOn(router, 'navigateByUrl').and.resolveTo(true);
       await rightClick(host.querySelector(`.abas-quadros .aba[data-quadro="${EST}"]`)!);
+      // o item só entra quando o mural já sabe que mostra o grupo (às vezes um giro depois do clique)
+      for (let i = 0; i < 20 && !option('Ver no mural'); i++) await settle();
       option('Ver no mural').click();
       expect(nav).toHaveBeenCalledWith('/anotacoes');
       expect(TestBed.inject(WallView).activeTab()).toBe('c:estudos');
