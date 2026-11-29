@@ -35,6 +35,28 @@ describe('a conversa com o player de fora', () => {
     p.done();
   });
 
+  it('YouTube: o "listening" não desiste do player lento (devagar depois de 10 s) e para quando ele responde', () => {
+    const p = fakePlayer();
+    const b = new EmbedBridge('youtube', () => p.frame, () => {});
+    const hellos = () => (p.sent as { event?: string }[]).filter((m) => m.event === 'listening').length;
+    jasmine.clock().install();
+    try {
+      b.loaded();
+      jasmine.clock().tick(10_000);
+      expect(hellos()).toBe(40);
+      jasmine.clock().tick(5_000);
+      expect(hellos()).toBe(45);
+      p.say(JSON.stringify({ event: 'onReady' }));
+      jasmine.clock().tick(5_000);
+      expect(hellos()).toBe(45);
+      expect(b.isReady).toBeTrue();
+    } finally {
+      jasmine.clock().uninstall();
+      b.destroy();
+      p.done();
+    }
+  });
+
   it('YouTube: o estado e o tempo que ele conta, traduzidos', () => {
     const p = fakePlayer();
     const got: EmbedReport[] = [];
@@ -42,7 +64,7 @@ describe('a conversa com o player de fora', () => {
     p.say(JSON.stringify({ event: 'infoDelivery', info: { playerState: 1, currentTime: 12.5, duration: 200 } }));
     p.say(JSON.stringify({ event: 'onStateChange', info: 3 }));
     p.say(JSON.stringify({ event: 'onError', info: 150 }));
-    expect(got).toEqual([{ state: 'playing', time: 12.5, duration: 200 }, { state: 'waiting' }, { error: true }]);
+    expect(got).toEqual([{ state: 'playing', time: 12.5, duration: 200 }, { state: 'waiting' }, { error: true, code: 150 }]);
     b.destroy();
     p.done();
   });

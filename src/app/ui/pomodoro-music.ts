@@ -1,20 +1,58 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DEFAULT_MUSIC } from '../core/pomodoro';
 import { MusicSource, TrackPlace, isPlaylist, musicOf } from '../core/pomodoro-tracks';
 import { PomodoroTracks } from '../core/pomodoro-tracks-store';
 import { soundVolume } from '../core/volume';
-import { EmbedBridge, EmbedReport } from './embed-bridge';
+import { EmbedBridge, EmbedCommand, EmbedReport } from './embed-bridge';
 
 /** Quanto tempo a música leva para sumir na pausa e voltar no estudo. */
 const FADE_MS = 1500;
 const FADE_STEP_MS = 100;
-/** Pediu para tocar e o tempo não andou nisso: o navegador segurou o som (falta um clique na página). */
+/** O pedido de tocar chegou a um player pronto e o tempo não andou nisso: o navegador segurou o som (falta um clique). */
 const BLOCKED_MS = 3500;
+/** Carregando (o player disse que está enchendo), espera até tanto antes de achar que o som foi segurado. */
+const LOADING_MS = 15_000;
+/** Pediu para tocar e o player não respondeu em tanto tempo: um player novo; de novo, ele não toca. */
+const READY_MS = 15_000;
 /** De quanto em quanto tempo, tocando, a música guarda onde está (e sempre na troca de vídeo, ao parar e ao fechar a aba). */
 const PLACE_EVERY_MS = 60_000;
 /** Quantos vídeos seguidos de uma playlist podem não tocar antes de ela contar como fora do ar. */
 const MAX_SKIPS = 5;
+
+/** Por que a música não tocou (o recado diz com as palavras de `troubleText`). */
+export type MusicTroubleKind = 'fora-do-youtube' | 'fora-do-ar' | 'link' | 'player' | 'sem-resposta' | 'playlist' | 'arquivo';
+export interface MusicTrouble {
+  kind: MusicTroubleKind;
+  /** O código de erro do player, quando ele disse (o do YouTube). */
+  code?: number;
+}
+
+/** O erro do YouTube, no que a pessoa entende (2 link, 5 player, 100 fora do ar, 101 e 150 não deixa tocar fora dele). */
+export function troubleOf(code: number | undefined): MusicTrouble {
+  const kind: MusicTroubleKind = code === 100 ? 'fora-do-ar' : code === 101 || code === 150 ? 'fora-do-youtube' : code === 2 ? 'link' : 'player';
+  return code === undefined ? { kind } : { kind, code };
+}
+
+/** O motivo, numa frase que segue "não tocou: ". */
+export function troubleText(t: MusicTrouble): string {
+  switch (t.kind) {
+    case 'fora-do-youtube':
+      return 'o dono do vídeo não deixa tocar fora do YouTube';
+    case 'fora-do-ar':
+      return 'o vídeo saiu do ar ou ficou privado';
+    case 'link':
+      return 'o YouTube não reconheceu o link';
+    case 'sem-resposta':
+      return 'o player não respondeu (a internet caiu?)';
+    case 'playlist':
+      return 'vários vídeos seguidos da playlist não tocaram';
+    case 'arquivo':
+      return 'o arquivo não abriu';
+    default:
+      return 'o player deu erro, mesmo abrindo de novo';
+  }
+}
 
 /** O link que toca: o da pessoa, se o site souber tocar, senão a música padrão. */
 export function musicSource(url: string): MusicSource {
@@ -44,10 +82,15 @@ export function youtubeEmbed(s: Extract<MusicSource, { kind: 'youtube' }>, place
 }
 
 /**
- * A música do estudo do Pomodoro (PLANO-POMODORO.md, seção 7): um player escondido, o `<audio>` do navegador
- * para um arquivo ou o player do YouTube/Vimeo num iframe, pela mesma conversa do widget Áudio
+ * A música do estudo do Pomodoro (PLANO-POMODORO.md, seção 7; PLANO-POMODORO-MUSICA.md): um player escondido, o
+ * `<audio>` do navegador para um arquivo ou o player do YouTube/Vimeo num iframe, pela mesma conversa do widget Áudio
  * (ui/embed-bridge.ts). `playing` diz se é para tocar agora: na pausa a música some em 1,5 s e para; na volta,
  * continua de onde parou e sobe em 1,5 s. O volume é o do site (core/volume.ts).
+ *
+ * Conta o que acontece de verdade: `live` (tocando: o player disse, ou o tempo dele anda; pedir para tocar quem já
+ * toca não gera aviso nenhum do YouTube), `blocked` (o pedido chegou a um player pronto e nada andou: o navegador quer
+ * um clique) e `failed` (não tocou, e por quê). Um vídeo que não toca dentro de uma playlist ou de uma rádio é pulado;
+ * um erro do vídeo sozinho, ou o player que não responde, ganha um player novo antes de virar recado.
  *
  * Uma playlist do YouTube toca inteira, um vídeo depois do outro, e volta ao começo no fim. Onde a música está
  * (o vídeo da playlist e o segundo) fica guardado na música da lista (`trackId`, core/pomodoro-tracks-store.ts),
@@ -63,9 +106,11 @@ export function youtubeEmbed(s: Extract<MusicSource, { kind: 'youtube' }>, place
   template: `
     @if (source(); as s) {
       @if (s.kind === 'file') {
-        <audio #sound class="motor" [src]="s.url" loop preload="auto" (loadeddata)="fileReady()" (playing)="onReport({ state: 'playing' })" (timeupdate)="fileTime()" (error)="onReport({ error: true })"></audio>
+        @for (g of [generation()]; track g) {
+          <audio #sound class="motor" [src]="s.url" loop preload="auto" (loadeddata)="fileReady()" (playing)="onReport({ state: 'playing' })" (timeupdate)="fileTime()" (error)="onReport({ error: true })"></audio>
+        }
       } @else {
-        <!-- um iframe novo para cada link: trocar o endereço do mesmo iframe deixava o player novo sem conversa -->
+        <!-- um iframe novo para cada link (e para cada nova chance dele): trocar o endereço do mesmo iframe deixava o player novo sem conversa -->
         @for (e of [embed()]; track e) {
           <iframe #frame class="motor" [src]="e" title="" tabindex="-1" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" (load)="bridge?.loaded()"></iframe>
         }
@@ -93,10 +138,15 @@ export class PomodoroMusic {
   readonly trackId = input<string | null>(null);
   /** Tocar agora (estudo andando); senão, some e para. */
   readonly playing = input(false);
-  /** O navegador segurou o som: falta um clique na página. */
+  /**
+   * O navegador segurou o som (falta um clique na página). Só enquanto a música é pedida: some quando ela toca, quando
+   * deixa de ser pedida (a pausa, o Pomodoro parado) e quando ela não toca.
+   */
   readonly blocked = output<boolean>();
-  /** O link não tocou (o vídeo saiu do ar, o arquivo não abre). */
-  readonly failed = output<void>();
+  /** Está tocando de verdade (o player disse, ou o tempo dele anda). */
+  readonly live = output<boolean>();
+  /** O link não tocou (o vídeo saiu do ar, o arquivo não abre), e por quê. Só com a música pedida, uma vez por link. */
+  readonly failed = output<MusicTrouble>();
 
   private readonly sanitizer = inject(DomSanitizer);
   private readonly tracks = inject(PomodoroTracks);
@@ -105,9 +155,12 @@ export class PomodoroMusic {
 
   protected readonly source = computed(() => musicSource(this.url()));
   protected bridge: EmbedBridge | null = null;
+  /** Sobe para abrir um player novo do mesmo link (o clique de "Tocar a música", um erro que merece outra chance). */
+  protected readonly generation = signal(0);
 
   protected readonly embed = computed<SafeResourceUrl | null>(() => {
     const s = this.source();
+    this.generation();
     if (s.kind === 'file') return null;
     const url =
       s.kind === 'youtube'
@@ -119,10 +172,28 @@ export class PomodoroMusic {
   /** O volume que o player tem agora (de 0 a 1), andando no esmaecer. */
   private level = 0;
   private fader = 0;
+  /** Espera o pedido de tocar dar em som (senão, o navegador segurou). */
   private waitTimer = 0;
-  /** Já tocou de verdade desde o último pedido. */
+  /** Espera o player responder ao aperto de mão. */
+  private readyTimer = 0;
+  /** Este player já tocou alguma vez (o que ele conta antes não mexe em onde a música parou). */
   private heard = false;
+  /** Tocando agora, de verdade. */
+  private playingNow = false;
+  /** O último estado que o player contou. */
+  private state: EmbedReport['state'] | null = null;
+  /** O último tempo que ele contou (−1: nenhum ainda), para ver o tempo andar. */
+  private lastTime = -1;
+  private held = false;
   private wantPlay = false;
+  /** O link de agora (um player novo do mesmo link não zera as chances dele). */
+  private lastSource: MusicSource | null = null;
+  /** Um player novo a que o link ainda tem direito, depois de um erro ou de o player não responder. */
+  private reloadsLeft = 1;
+  /** O erro que chegou com a música parada (o player que abre na pausa): vale quando ela for pedida. */
+  private pendingError: EmbedReport | null = null;
+  /** Já disse que não tocou (até o link trocar). */
+  private gaveUp = false;
   /** Onde a música está agora, de que música da lista, e quando foi guardado por último. */
   private here: TrackPlace = { video: null, index: 0, t: 0 };
   private hereOf: string | null = null;
@@ -149,26 +220,38 @@ export class PomodoroMusic {
       });
     });
 
-    // um player novo para cada link (o de antes some com o iframe, e guarda onde parou)
+    // um player novo para cada link, e para cada nova chance do mesmo (o de antes some com o iframe, e guarda onde parou)
     effect(() => {
       const s = this.source();
+      this.generation();
       untracked(() => {
         this.tell();
         const id = this.trackId();
         this.hereOf = id;
         this.bridge?.destroy();
         this.bridge = s.kind === 'file' ? null : new EmbedBridge(s.kind, () => this.frame()?.nativeElement, (r) => this.onReport(r));
+        if (s !== this.lastSource) {
+          this.lastSource = s;
+          this.reloadsLeft = 1;
+          this.skipped = 0;
+          this.gaveUp = false;
+        }
         this.level = 0;
         this.heard = false;
+        this.setLive(false);
+        this.state = null;
+        this.lastTime = -1;
+        this.pendingError = null;
         const p = this.placeOf(id);
         this.here = { video: p?.video ?? null, index: p?.index ?? 0, t: p?.t ?? 0 };
         this.toldAt = Date.now();
         this.dirty = false;
         this.count = 0;
-        this.skipped = 0;
         this.tryAt = -1;
         clearTimeout(this.skipTimer);
-        if (this.wantPlay) queueMicrotask(() => this.play());
+        clearTimeout(this.waitTimer);
+        clearTimeout(this.readyTimer);
+        if (this.wantPlay) queueMicrotask(() => this.wantPlay && this.play());
       });
     });
 
@@ -189,15 +272,28 @@ export class PomodoroMusic {
       this.tell();
       clearInterval(this.fader);
       clearTimeout(this.waitTimer);
+      clearTimeout(this.readyTimer);
       clearTimeout(this.skipTimer);
       this.bridge?.destroy();
       this.sound()?.nativeElement.pause();
     });
   }
 
-  /** O clique de "Tocar a música", depois de o navegador segurar o som. */
+  /**
+   * O clique de "Tocar a música", depois de o navegador segurar o som: o arquivo toca no clique; o player de fora,
+   * que ficou calado, dá lugar a um novo (agora com o clique na página, o navegador deixa), do ponto em que parou.
+   */
   retry(): void {
-    if (this.wantPlay) this.play();
+    // só com o som segurado (o clique no botão também é um clique na página: os dois chegam aqui, e um basta)
+    if (!this.held || !this.wantPlay || this.playingNow || this.gaveUp) return;
+    this.setHeld(false);
+    if (this.source().kind === 'file') this.play();
+    else this.reload();
+  }
+
+  /** Um player novo do mesmo link, do ponto em que parou. */
+  private reload(): void {
+    this.generation.update((g) => g + 1);
   }
 
   /**
@@ -214,30 +310,122 @@ export class PomodoroMusic {
   /** O tempo do arquivo andou. */
   protected fileTime(): void {
     const audio = this.sound()?.nativeElement;
-    if (audio && !audio.paused) this.track({ time: audio.currentTime });
+    if (audio && !audio.paused) this.onReport({ time: audio.currentTime });
   }
 
   private steer(want: boolean, volume: number): void {
     const was = this.wantPlay;
     this.wantPlay = want;
-    if (want && !was) this.play();
-    else if (want) this.fadeTo(volume);
-    else if (was)
+    if (want && !was) {
+      // a que não tocou ganha outra chance quando a música volta a ser pedida (o estudo seguinte, o continuar): um
+      // player novo, do ponto em que parou
+      if (this.gaveUp) {
+        this.gaveUp = false;
+        this.reloadsLeft = 1;
+        this.skipped = 0;
+        this.reload();
+      } else this.play();
+    } else if (want) this.fadeTo(volume);
+    else if (was) {
+      // sem pedido, nada de "Tocar a música" (nem a espera dele, nem a do player)
+      clearTimeout(this.waitTimer);
+      clearTimeout(this.readyTimer);
+      this.setHeld(false);
       this.fadeTo(0, () => {
         this.send({ do: 'pause' });
         this.tell();
       });
+    }
   }
 
   private play(): void {
-    this.heard = false;
+    // o erro que chegou com ela parada (o player que abriu na pausa) vale agora
+    const pending = this.pendingError;
+    this.pendingError = null;
+    if (pending) {
+      this.onError(pending);
+      return;
+    }
+    if (this.gaveUp) return;
     this.apply(this.level);
     this.send({ do: 'play' });
     this.fadeTo(soundVolume());
+    // já tocando (a volta logo depois de pausar, antes de o esmaecer mandar parar): o player não avisa nada de novo
+    if (this.playingNow) return;
+    if (this.bridge && !this.bridge.isReady) this.waitReady();
+    else this.watch();
+  }
+
+  /** O player ainda não respondeu: espera; sem resposta, um player novo e, de novo, ele não toca. */
+  private waitReady(): void {
+    clearTimeout(this.readyTimer);
+    this.readyTimer = window.setTimeout(() => {
+      if (!this.wantPlay || this.bridge?.isReady !== false || this.gaveUp) return;
+      if (this.reloadsLeft > 0) {
+        this.reloadsLeft--;
+        this.reload();
+      } else this.fail({ kind: 'sem-resposta' });
+    }, READY_MS);
+  }
+
+  /**
+   * Espera o tempo andar, no relógio `slot`; carregando (o player disse que está enchendo), espera mais, até
+   * `LOADING_MS`. Calado depois disso: `then`.
+   */
+  private awaitSound(slot: 'waitTimer' | 'skipTimer', first: number, then: () => void): void {
+    clearTimeout(this[slot]);
+    const from = Date.now();
+    const check = () => {
+      if (!this.wantPlay || this.playingNow || this.gaveUp) return;
+      if (this.state === 'waiting' && Date.now() - from < LOADING_MS) this[slot] = window.setTimeout(check, BLOCKED_MS);
+      else then();
+    };
+    this[slot] = window.setTimeout(check, first);
+  }
+
+  /** O pedido de tocar chegou ao player: se o tempo não andar, o navegador segurou o som. */
+  private watch(): void {
+    this.awaitSound('waitTimer', BLOCKED_MS, () => this.setHeld(true));
+  }
+
+  private setHeld(held: boolean): void {
+    if (held === this.held) return;
+    this.held = held;
+    this.blocked.emit(held);
+  }
+
+  private setLive(live: boolean): void {
+    if (live === this.playingNow) return;
+    this.playingNow = live;
+    this.live.emit(live);
+  }
+
+  /** Tocou de verdade: some o "Tocar a música", e a playlist que pulava vídeos voltou a tocar. */
+  private heardNow(): void {
+    this.heard = true;
+    // tocou depois de desistir (a playlist seguiu sozinha): volta a valer, e um erro novo é um erro novo
+    this.gaveUp = false;
+    // tocou: um erro mais tarde é outro, e ganha de novo um player novo antes do recado
+    this.reloadsLeft = 1;
+    this.setLive(true);
+    this.setHeld(false);
+    this.skipped = 0;
+    this.tryAt = -1;
     clearTimeout(this.waitTimer);
-    this.waitTimer = window.setTimeout(() => {
-      if (this.wantPlay && !this.heard) this.blocked.emit(true);
-    }, BLOCKED_MS);
+    clearTimeout(this.readyTimer);
+    clearTimeout(this.skipTimer);
+  }
+
+  /** Não tocou: diz uma vez por link. */
+  private fail(t: MusicTrouble): void {
+    clearTimeout(this.waitTimer);
+    clearTimeout(this.readyTimer);
+    clearTimeout(this.skipTimer);
+    this.setHeld(false);
+    this.setLive(false);
+    if (this.gaveUp) return;
+    this.gaveUp = true;
+    this.failed.emit(t);
   }
 
   private placeOf(id: string | null): TrackPlace | null {
@@ -275,10 +463,12 @@ export class PomodoroMusic {
     if (changed || Date.now() - this.toldAt >= PLACE_EVERY_MS) this.tell();
   }
 
-  private send(c: { do: 'play' } | { do: 'pause' } | { do: 'volume'; v: number } | { do: 'seek'; t: number } | { do: 'at'; i: number }): void {
+  private send(c: EmbedCommand): void {
+    // parar é parar: até o player contar outra coisa, não está tocando
+    if (c.do === 'pause') this.setLive(false);
     const audio = this.sound()?.nativeElement;
     if (audio) {
-      if (c.do === 'play') audio.play().catch(() => this.wantPlay && this.blocked.emit(true));
+      if (c.do === 'play') audio.play().catch(() => this.wantPlay && !this.gaveUp && audio.paused && this.setHeld(true));
       else if (c.do === 'pause') audio.pause();
       else if (c.do === 'volume') audio.volume = Math.min(1, Math.max(0, c.v));
       else if (c.do === 'seek') audio.currentTime = c.t;
@@ -311,35 +501,61 @@ export class PomodoroMusic {
     if (!tick()) this.fader = window.setInterval(tick, FADE_STEP_MS);
   }
 
-  protected onReport(r: EmbedReport): void {
-    if (r.error) {
-      // um vídeo da playlist que não toca não derruba a playlist: pula para o próximo (e desiste depois de vários)
-      clearTimeout(this.skipTimer);
-      if (isPlaylist(this.source()) && this.skipped < MAX_SKIPS) {
-        this.skipped++;
-        // o seguinte ao último tentado (o índice que o player conta anda sozinho e pularia vídeos)
-        const next = (this.tryAt >= 0 ? this.tryAt : this.here.index) + 1;
-        this.tryAt = this.count ? next % this.count : next;
-        this.send({ do: 'at', i: this.tryAt });
-        this.skipTimer = window.setTimeout(() => this.failed.emit(), BLOCKED_MS * 2);
-        return;
-      }
-      this.failed.emit();
+  /**
+   * Um erro do player, com a música pedida. Numa playlist (ou na rádio de um vídeo), o vídeo que não toca é pulado, e a
+   * lista só conta como fora do ar depois de vários seguidos; o vídeo sozinho ganha um player novo antes de desistir;
+   * o arquivo, não.
+   */
+  private onError(r: EmbedReport): void {
+    const s = this.source();
+    clearTimeout(this.skipTimer);
+    clearTimeout(this.waitTimer);
+    this.setLive(false);
+    if (s.kind === 'youtube' && s.list) {
+      if (this.skipped >= MAX_SKIPS) return this.fail({ kind: 'playlist' });
+      this.skipped++;
+      // o seguinte ao último tentado (o índice que o player conta anda sozinho e pularia vídeos)
+      const next = (this.tryAt >= 0 ? this.tryAt : this.here.index) + 1;
+      this.tryAt = this.count ? next % this.count : next;
+      this.send({ do: 'at', i: this.tryAt });
+      this.fadeTo(soundVolume());
+      this.awaitSound('skipTimer', BLOCKED_MS * 2, () => this.fail({ kind: 'playlist' }));
       return;
     }
-    if (r.ready && this.wantPlay) {
-      // o pedido de tocar esperou na fila: o volume de agora vai junto
-      this.apply(this.level);
+    if (s.kind === 'file') return this.fail({ kind: 'arquivo' });
+    if (this.reloadsLeft > 0) {
+      this.reloadsLeft--;
+      this.reload();
+      return;
     }
+    this.fail(troubleOf(r.code));
+  }
+
+  protected onReport(r: EmbedReport): void {
+    if (r.error) {
+      // com a música parada (o player que abre na pausa), o erro espera ela ser pedida
+      if (!this.wantPlay) this.pendingError = r;
+      else if (!this.gaveUp) this.onError(r);
+      return;
+    }
+    if (r.ready) {
+      clearTimeout(this.readyTimer);
+      // o pedido de tocar esperou na fila: o volume de agora vai junto, e agora, sim, espera o som
+      if (this.wantPlay) {
+        this.apply(this.level);
+        if (!this.playingNow && !this.gaveUp && !this.pendingError) this.watch();
+      }
+    }
+    if (r.state) this.state = r.state;
+    // o tempo andou um pouco desde o último aviso: está tocando (o player que já tocava não conta "tocando" de novo)
+    const moved = r.time !== undefined && this.lastTime >= 0 && r.time > this.lastTime + 0.1 && r.time - this.lastTime < 5;
+    if (r.time !== undefined) this.lastTime = r.time;
     if (r.state === 'playing') {
-      this.heard = true;
-      this.skipped = 0;
-      this.tryAt = -1;
-      clearTimeout(this.skipTimer);
-      this.blocked.emit(false);
+      this.heardNow();
       // tocou com a fase já na pausa (o player demorou): para de novo
       if (!this.wantPlay) this.send({ do: 'pause' });
-    }
+    } else if (r.state === 'paused' || r.state === 'ended') this.setLive(false);
+    else if (moved && this.state !== 'waiting' && this.state !== 'paused' && this.state !== 'ended') this.heardNow();
     this.track(r);
     if (r.state === 'ended' && this.wantPlay) {
       // a playlist acabou (no último vídeo) e o loop do player não voltou: volta ao primeiro; entre um vídeo e

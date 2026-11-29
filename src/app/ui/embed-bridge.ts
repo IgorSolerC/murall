@@ -25,6 +25,8 @@ export interface EmbedReport {
   time?: number;
   duration?: number;
   error?: true;
+  /** O código do erro do YouTube (2 link, 5 player, 100 fora do ar, 101 e 150 não deixa tocar fora do YouTube). */
+  code?: number;
   /** Numa playlist do YouTube: o vídeo que toca (o id e a posição) e quantos ela tem. */
   video?: string;
   index?: number;
@@ -32,6 +34,11 @@ export interface EmbedReport {
 }
 
 let uid = 0;
+
+/** O "listening" ao YouTube: tantas vezes depressa, e depois devagar até ele responder. */
+const HELLO_FAST = 40;
+const HELLO_FAST_MS = 250;
+const HELLO_SLOW_MS = 1000;
 
 export class EmbedBridge {
   private readonly id = ++uid;
@@ -64,15 +71,20 @@ export class EmbedBridge {
       this.post({ method: 'getDuration' });
       return;
     }
-    // o YouTube só começa a contar o que acontece depois de ouvir "listening" (repetido até ele responder)
+    // o YouTube só começa a contar o que acontece depois de ouvir "listening", repetido até ele responder: depressa
+    // nos primeiros 10 s e depois devagar, sem desistir (um player lento, ou numa aba escondida, responde tarde)
     let tries = 0;
     clearInterval(this.listen);
     const hello = () => {
-      if (this.heard || ++tries > 40) return clearInterval(this.listen);
+      if (this.heard) return clearInterval(this.listen);
       this.post({ event: 'listening', id: this.id, channel: 'widget' });
+      if (++tries === HELLO_FAST) {
+        clearInterval(this.listen);
+        this.listen = window.setInterval(hello, HELLO_SLOW_MS);
+      }
     };
     hello();
-    this.listen = window.setInterval(hello, 250);
+    this.listen = window.setInterval(hello, HELLO_FAST_MS);
   }
 
   /** Pede ao player (antes de ele ficar pronto, o pedido espera na fila). */
@@ -134,7 +146,7 @@ export class EmbedBridge {
       this.becomeReady();
     }
     if (d.event === 'onError') {
-      this.report({ error: true });
+      this.report(typeof d.info === 'number' ? { error: true, code: d.info } : { error: true });
       return;
     }
     const info = d.event === 'onStateChange' ? { playerState: d.info as number } : d.event === 'infoDelivery' || d.event === 'initialDelivery' ? (d.info as YoutubeInfo | null) : null;

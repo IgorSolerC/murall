@@ -67,7 +67,8 @@ const DRAG_PX = 6;
         <app-pomodoro-dial [skin]="s.skin" [ms]="left()" [total]="total()" [phase]="s.phase" [paused]="s.pausedAt !== null" />
       </a>
 
-      @if (blocked() && s.music) {
+      <!-- só com a música pedida agora (a pausa e o parado não têm o que tocar) -->
+      @if (blocked() && musicPlaying()) {
         <button type="button" class="tocar-musica" (click)="retryMusic()">
           <lucide-icon [img]="ICON.estudar" [size]="14" aria-hidden="true" />
           Tocar a música

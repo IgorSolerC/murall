@@ -4,7 +4,7 @@ import { POMODORO_KEY } from '../core/pomodoro';
 import { TRACKS_KEY, musicOf } from '../core/pomodoro-tracks';
 import { PomodoroTracks } from '../core/pomodoro-tracks-store';
 import { EmbedBridge, EmbedCommand, EmbedReport } from './embed-bridge';
-import { PomodoroMusic, youtubeEmbed } from './pomodoro-music';
+import { MusicTrouble, PomodoroMusic, troubleText, youtubeEmbed } from './pomodoro-music';
 
 const PL = 'PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17';
 const PLAYLIST = `https://www.youtube.com/playlist?list=${PL}`;
@@ -137,6 +137,182 @@ describe('Pomodoro: o player da música', () => {
       report(h, { state: 'playing' });
       report(h, { state: 'ended' });
       expect(sent).not.toContain({ do: 'at', i: 0 });
+    });
+
+    /** O que o player diz a quem usa: segurado, tocando e não tocou (com o motivo). */
+    function listen(h: Host) {
+      const held: boolean[] = [];
+      const live: boolean[] = [];
+      const failed: MusicTrouble[] = [];
+      h.music().blocked.subscribe((b) => held.push(b));
+      h.music().live.subscribe((b) => live.push(b));
+      h.music().failed.subscribe((t) => failed.push(t));
+      return { held, live, failed, last: <T>(a: T[]) => a[a.length - 1] };
+    }
+    const frameOf = (f: { nativeElement: HTMLElement }) => f.nativeElement.querySelector('iframe');
+
+    it('pedir para tocar quem já toca (continuar logo depois de pausar) não acende o "Tocar a música"', async () => {
+      jasmine.clock().install();
+      try {
+        const f = TestBed.createComponent(Host);
+        f.detectChanges();
+        TestBed.tick();
+        const h = f.componentInstance;
+        const o = listen(h);
+        report(h, { ready: true });
+        report(h, { state: 'playing', time: 10 });
+        expect(o.last(o.live)).toBeTrue();
+        // o volume subiu inteiro
+        jasmine.clock().tick(2000);
+        // pausa e continua antes de o esmaecer mandar parar: o YouTube não avisa nada de novo
+        h.playing.set(false);
+        TestBed.tick();
+        jasmine.clock().tick(500);
+        h.playing.set(true);
+        TestBed.tick();
+        jasmine.clock().tick(20_000);
+        expect(o.held).not.toContain(true);
+        expect(sent).not.toContain({ do: 'pause' });
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('o tempo andando conta como tocando, sem o player dizer "tocando"', async () => {
+      const f = TestBed.createComponent(Host);
+      await f.whenStable();
+      const h = f.componentInstance;
+      const o = listen(h);
+      jasmine.clock().install();
+      try {
+        report(h, { ready: true });
+        // o eco do começo (o segundo em que ela parou) não é tocar; o tempo andando um pouco, é
+        report(h, { time: 300 });
+        expect(o.live).toEqual([]);
+        report(h, { time: 300.26 });
+        expect(o.last(o.live)).toBeTrue();
+        jasmine.clock().tick(20_000);
+        expect(o.held).not.toContain(true);
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('"Tocar a música" só com a música pedida: some na pausa; carregando, espera mais antes de pedir o clique', async () => {
+      const f = TestBed.createComponent(Host);
+      await f.whenStable();
+      const h = f.componentInstance;
+      const o = listen(h);
+      jasmine.clock().install();
+      // a espera do "carregando" conta pelo relógio do aparelho
+      jasmine.clock().mockDate(new Date());
+      try {
+        report(h, { ready: true });
+        report(h, { state: 'waiting' });
+        jasmine.clock().tick(10_000);
+        expect(o.held).toEqual([]);
+        jasmine.clock().tick(10_000);
+        expect(o.held).toEqual([true]);
+        h.playing.set(false);
+        TestBed.tick();
+        expect(o.held).toEqual([true, false]);
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('o clique de "Tocar a música" abre um player novo do mesmo link, que toca', async () => {
+      const f = TestBed.createComponent(Host);
+      await f.whenStable();
+      const h = f.componentInstance;
+      const o = listen(h);
+      const before = frameOf(f);
+      jasmine.clock().install();
+      try {
+        report(h, { ready: true });
+        jasmine.clock().tick(3600);
+      } finally {
+        jasmine.clock().uninstall();
+      }
+      expect(o.held).toEqual([true]);
+      sent = [];
+      h.music().retry();
+      // o clique no botão também é um clique na página: o segundo pedido não abre outro player
+      h.music().retry();
+      await f.whenStable();
+      expect(o.held).toEqual([true, false]);
+      expect(frameOf(f)).not.toBe(before);
+      expect(f.nativeElement.querySelectorAll('iframe').length).toBe(1);
+      const after = frameOf(f);
+      h.music().retry();
+      await f.whenStable();
+      expect(frameOf(f)).toBe(after);
+      expect(new URL(frameOf(f)!.src).searchParams.get('list')).toBe(PL);
+      expect(sent).toContain({ do: 'play' });
+    });
+
+    it('o erro com a música parada espera o pedido; o vídeo sozinho ganha um player novo antes do recado, que diz o motivo', async () => {
+      const f = TestBed.createComponent(Host);
+      const h = f.componentInstance;
+      h.url.set('https://youtu.be/jfKfPfyJRdk');
+      h.id.set('m2');
+      h.playing.set(false);
+      await f.whenStable();
+      const o = listen(h);
+      const first = frameOf(f);
+      report(h, { ready: true });
+      report(h, { error: true, code: 150 });
+      expect(o.failed).toEqual([]);
+      // o estudo pede a música: o erro vale agora, e o vídeo ganha outra chance
+      h.playing.set(true);
+      await f.whenStable();
+      expect(o.failed).toEqual([]);
+      expect(frameOf(f)).not.toBe(first);
+      report(h, { ready: true });
+      report(h, { error: true, code: 150 });
+      expect(o.failed).toEqual([{ kind: 'fora-do-youtube', code: 150 }]);
+      expect(troubleText(o.failed[0])).toBe('o dono do vídeo não deixa tocar fora do YouTube');
+      // e diz uma vez só
+      report(h, { error: true, code: 150 });
+      expect(o.failed.length).toBe(1);
+    });
+
+    it('na rádio de um vídeo (RD…), o vídeo que não toca é pulado, como na playlist', async () => {
+      const f = TestBed.createComponent(Host);
+      const h = f.componentInstance;
+      h.url.set('https://www.youtube.com/watch?v=XaWjY0pGhFs&list=RDXaWjY0pGhFs');
+      await f.whenStable();
+      const o = listen(h);
+      report(h, { ready: true, count: 50 });
+      report(h, { state: 'playing', video: 'XaWjY0pGhFs', index: 0, count: 50 });
+      sent = [];
+      report(h, { error: true, code: 150 });
+      expect(sent).toContain({ do: 'at', i: 1 });
+      expect(o.failed).toEqual([]);
+    });
+
+    it('o player que não responde ganha um novo; o novo calado também vira recado', async () => {
+      // o relógio de mentira desde o começo: o pedido de tocar sai junto com o player
+      jasmine.clock().install();
+      try {
+        const f = TestBed.createComponent(Host);
+        f.detectChanges();
+        TestBed.tick();
+        const h = f.componentInstance;
+        const o = listen(h);
+        const first = frameOf(f);
+        jasmine.clock().tick(15_100);
+        TestBed.tick();
+        // o pedido de tocar do player novo sai num microtask
+        await Promise.resolve();
+        expect(frameOf(f)).not.toBe(first);
+        expect(o.failed).toEqual([]);
+        jasmine.clock().tick(15_100);
+        expect(o.failed).toEqual([{ kind: 'sem-resposta' }]);
+        expect(o.held).not.toContain(true);
+      } finally {
+        jasmine.clock().uninstall();
+      }
     });
 
     it('o que o player conta antes de tocar não apaga onde ela tinha parado', async () => {
