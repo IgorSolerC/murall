@@ -9,6 +9,7 @@ import { WISHLIST_PREFS_KEY } from '../core/wishlist-view';
 import { WishFolders } from '../core/wish-folders';
 import { Toasts } from '../ui/toast';
 import { Confirm } from '../ui/confirm';
+import { customizeColor } from '../testing/folder-sheet.spec';
 import { WishlistPage } from './wishlist-page';
 
 /** As pastas na Wishlist (PLANO-WISHLIST.md, rodada 5): na parede, o caminho, a busca dentro e os menus. */
@@ -87,6 +88,7 @@ describe('as pastas na Wishlist', () => {
   afterEach(async () => {
     host?.remove();
     TestBed.inject(Toasts).dismiss();
+    for (const d of document.querySelectorAll('dialog[open]')) (d as HTMLDialogElement).close();
     await TestBed.inject(Router).navigate([], { queryParams: {} });
     localStorage.clear();
   });
@@ -190,6 +192,17 @@ describe('as pastas na Wishlist', () => {
     await settle();
     expect(labels()).toEqual(['Adicionar um jogo aqui', 'Nova pasta aqui']);
     panel().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
+
+  it('Customizar… no menu da pasta abre a folha (sem o Mover para… aberto) e a cor escolhida fica na pasta', async () => {
+    await mount();
+    await rightClick(() => host.querySelector(`app-folder-card[data-pasta="${coop}"]`)!);
+    option('Customizar…').click();
+    await settle();
+    expect(host.querySelector('app-folder-move-sheet')).toBeNull();
+    await customizeColor(host, 'Verde', settle);
+    expect(folders.tree().live(coop)!.look).toEqual({ color: 'verde' });
+    expect(host.querySelector(`app-folder-card[data-pasta="${coop}"]`)!.getAttribute('data-cor')).toBe('verde');
   });
 
   it('o menu da pasta: Nova pasta dentro já com o nome para escrever, e Desfazer a pasta sobe o que tinha', async () => {

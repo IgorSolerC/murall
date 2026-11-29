@@ -413,11 +413,11 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
     <!-- o menu de uma pasta da parede, ou do vão dela -->
     <app-context-menu #menuDaPasta [caption]="folderMenu().caption" [sections]="folderMenu().sections" />
 
+    <!-- o Customizar… de uma pasta (PLANO-PASTAS-CUSTOMIZADAS.md, 4): sempre montada, fora do Mover para… -->
+    <app-folder-sheet />
+
     <!-- mover sem arrastar: a folha com a árvore da Wishlist do mural -->
     @if (moveSheet(); as m) {
-      <!-- o Customizar… de uma pasta (PLANO-PASTAS-CUSTOMIZADAS.md, 4) -->
-      <app-folder-sheet />
-
       <app-folder-move-sheet
         [title]="m.title"
         [sub]="m.sub"
@@ -1525,13 +1525,13 @@ export class WishlistPage {
     ];
   }
 
-  private readonly folderSheet = viewChild(FolderSheet);
+  private readonly folderSheet = viewChild.required(FolderSheet);
 
   /** O Customizar… da pasta (PLANO-PASTAS-CUSTOMIZADAS.md, 4): o nome, a cor e o enfeite, com o Desfazer. */
   private customize(f: NoteFolder): void {
     const live = this.folderTree().live(f.id);
     if (!live) return;
-    this.folderSheet()?.open({
+    this.folderSheet().open({
       folder: live,
       info: this.folderInfo().get(f.id) ?? { notes: 0, folders: 0, peek: [] },
       units: ['recorte', 'recortes'],

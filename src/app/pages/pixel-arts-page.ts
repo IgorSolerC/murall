@@ -1246,13 +1246,13 @@ export class PixelArtsPage {
   }
 
 
-  private readonly folderSheet = viewChild(FolderSheet);
+  private readonly folderSheet = viewChild.required(FolderSheet);
 
   /** O Customizar… da pasta (PLANO-PASTAS-CUSTOMIZADAS.md, 4): o nome, a cor e o enfeite, com o Desfazer. */
   private customize(f: NoteFolder): void {
     const live = this.folderTree().live(f.id);
     if (!live) return;
-    this.folderSheet()?.open({
+    this.folderSheet().open({
       folder: live,
       info: this.folderInfo().get(f.id) ?? { notes: 0, folders: 0, peek: [] },
       units: ['pixel art', 'pixel arts'],

@@ -27,17 +27,18 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-29-pixel-arts-apagar-pergunta',
+    id: '2026-11-29-customizar-pastas-wishlist-galeria',
     version: '1.58.3',
     kind: 'ajustes',
     date: '2026-11-29',
-    title: 'Pranchetas do Kanban mais legíveis e a pergunta antes de apagar pixel arts',
+    title: 'Pranchetas do Kanban mais legíveis, a pergunta antes de apagar pixel arts e o Customizar das pastas em todo lugar',
     correcoes: [
       'Nas pranchetas do Kanban, o X que fecha o Adicionar nota e o contorno do foco do teclado saem em tinta clara e amarela (a preta sumia no feltro), e a costura das colunas cinza e branca ganha linha clara (sumia no grafite).',
       'A prévia do card padrão de uma coluna do Kanban (nos ajustes dela e no estojo) mostra a ficha num pedaço do feltro da coluna, costurado na cor dela, e não mais na tira parda torta de antes.',
       'Retas como as pranchetas: a coluna escolhida na aba Kanban do editor e as colunas desenhadas a giz no Kanban sem nenhum grupo (ficavam tortas).',
       'Arrastando uma anotação no Kanban, a coluna embaixo dela acende a costura, cheia e mais grossa (o feltro só clareava e mal se via).',
       'Apagar pixel arts da galeria pergunta antes, como no resto do site: pelo botão direito, pela ficha da obra e pelas marcadas, com o nome dela (ou quantas) e o Desfazer depois.',
+      'O Customizar… das pastas abre também na Wishlist e na galeria de pixel arts (só funcionava nas Anotações).',
     ],
   },
   {

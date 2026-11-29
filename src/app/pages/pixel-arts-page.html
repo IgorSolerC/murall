@@ -306,11 +306,11 @@
 <!-- o menu de uma pasta da parede, ou do vão dela -->
 <app-context-menu #menuDaPasta [caption]="folderMenu().caption" [sections]="folderMenu().sections" />
 
+<!-- o Customizar… de uma pasta (PLANO-PASTAS-CUSTOMIZADAS.md, 4): sempre montada, fora do Mover para… -->
+<app-folder-sheet />
+
 <!-- mover sem arrastar: a folha com a árvore das pastas da galeria -->
 @if (moveSheet(); as m) {
-  <!-- o Customizar… de uma pasta (PLANO-PASTAS-CUSTOMIZADAS.md, 4) -->
-  <app-folder-sheet />
-
   <app-folder-move-sheet
     [title]="m.title"
     [sub]="m.sub"

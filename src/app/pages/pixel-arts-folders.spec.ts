@@ -8,6 +8,7 @@ import { PixelGallery } from '../core/pixel-gallery-store';
 import { PIXEL_PREFS_KEY } from '../core/pixel-gallery-view';
 import { Confirm } from '../ui/confirm';
 import { Toasts } from '../ui/toast';
+import { customizeColor } from '../testing/folder-sheet.spec';
 import { PixelArtsPage } from './pixel-arts-page';
 
 /** As pastas da galeria de pixel arts (PLANO-PIXEL-ARTS.md, rodada 4): as das Anotações, como na Wishlist. */
@@ -208,6 +209,17 @@ describe('as pastas da galeria de pixel arts', () => {
     expect(folders.of(gallery.get('pa')!)).toBe(jogos);
     expect(TestBed.inject(Toasts).current()!.text).toBe('“Gato” foi para Jogos');
     expect(shown()).toEqual([]);
+  });
+
+  it('Customizar… no menu da pasta abre a folha (sem o Mover para… aberto) e a cor escolhida fica na pasta', async () => {
+    await mount();
+    await rightClick(() => host.querySelector(`app-folder-card[data-pasta="${bichos}"]`)!);
+    option('Customizar…').click();
+    await settle();
+    expect(host.querySelector('app-folder-move-sheet')).toBeNull();
+    await customizeColor(host, 'Lilás', settle);
+    expect(folders.tree().live(bichos)!.look).toEqual({ color: 'lilas' });
+    expect(host.querySelector(`app-folder-card[data-pasta="${bichos}"]`)!.getAttribute('data-cor')).toBe('lilas');
   });
 
   it('o menu da pasta e o do vão; Desfazer a pasta sobe o que tinha', async () => {

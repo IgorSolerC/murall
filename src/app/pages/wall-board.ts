@@ -385,14 +385,14 @@ export class WallBoard {
     this.undoToast(`A pasta ${f.name} foi desfeita.`, undo);
   }
 
-  private readonly folderSheet = viewChild(FolderSheet);
+  private readonly folderSheet = viewChild.required(FolderSheet);
 
   /** O Customizar… da pasta (PLANO-PASTAS-CUSTOMIZADAS.md, 4): a folha só escolhe; grava pelas ações da página do dono. */
   private customize(f: NoteFolder): void {
     const fa = this.folderActions();
     const live = this.view.folders().live(f.id);
     if (!fa || !live) return;
-    this.folderSheet()?.open({
+    this.folderSheet().open({
       folder: live,
       info: this.info(f.id) ?? { notes: 0, folders: 0, peek: [] },
       clash: (name) => {

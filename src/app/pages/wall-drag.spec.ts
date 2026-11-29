@@ -14,6 +14,7 @@ import { ViewTransitions } from '../core/view-transitions';
 import { WallView } from '../core/wall-view';
 import { Toasts } from '../ui/toast';
 import { WallToolbar } from '../ui/wall-toolbar';
+import { customizeColor } from '../testing/folder-sheet.spec';
 import { WallAccess, WallBoard } from './wall-board';
 
 /**
@@ -113,6 +114,7 @@ describe('arrastar para organizar as pastas', () => {
   }
 
   afterEach(() => {
+    for (const d of document.querySelectorAll('dialog[open]')) (d as HTMLDialogElement).close();
     el?.remove();
     document.querySelectorAll('.menu-contexto').forEach((m) => (m as HTMLElement).hidePopover?.());
     localStorage.clear();
@@ -228,6 +230,19 @@ describe('arrastar para organizar as pastas', () => {
     await settle();
     const items = Array.from(el.querySelectorAll('.menu-contexto:popover-open .escolha .nome')).map((n) => n.textContent!.trim());
     expect(items).toEqual(['Abrir', 'Marcar', 'Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta dentro', 'Renomear', 'Customizar…', 'Mover para…', 'Desfazer a pasta']);
+  });
+
+  it('Customizar… no menu da pasta abre a folha e a cor escolhida fica na pasta', async () => {
+    await mount();
+    const button = folderCard('phist000001').querySelector('button')!;
+    const at = middle(button);
+    button.dispatchEvent(new MouseEvent('contextmenu', { clientX: at.x, clientY: at.y, bubbles: true, cancelable: true }));
+    await settle();
+    Array.from(el.querySelectorAll<HTMLButtonElement>('.menu-contexto:popover-open .escolha')).find((b) => b.textContent!.includes('Customizar'))!.click();
+    await settle();
+    await customizeColor(el, 'Azul', settle);
+    expect(folders.tree().live('phist000001')!.look).toEqual({ color: 'azul' });
+    expect(folderCard('phist000001').getAttribute('data-cor')).toBe('azul');
   });
 
   it('"Mover para pasta…" no menu da anotação abre a folha com a árvore, e escolher move', async () => {
