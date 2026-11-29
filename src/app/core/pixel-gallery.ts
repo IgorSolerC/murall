@@ -251,6 +251,21 @@ export function pieceTitle(p: Pick<PixelPiece, 'title'>): string {
   return p.title || 'Sem título';
 }
 
+/**
+ * A pergunta antes de apagar obras da galeria (a fichinha de sempre, `Confirm.ask` de ui/confirm.ts), a mesma no
+ * menu, na tira das marcadas e na ficha: o nome da obra (ou quantas) e o que sai junto. O Desfazer continua no
+ * bilhete, depois. As cópias coladas como widget nas anotações são do texto delas e ficam.
+ */
+export function pixelRemovalAsk(pieces: readonly Pick<PixelPiece, 'title'>[]): { title: string; text: string; confirm: string; cancel: string } {
+  const one = pieces.length === 1;
+  return {
+    title: one ? `Apagar “${pieceTitle(pieces[0])}”?` : `Apagar ${pieces.length} pixel arts?`,
+    text: `${one ? 'Ela sai' : 'Elas saem'} da galeria com as camadas, as tags e a descrição. As cópias coladas como widget nas anotações continuam.`,
+    confirm: one ? 'Apagar' : `Apagar as ${pieces.length}`,
+    cancel: 'Deixar',
+  };
+}
+
 /** A obra como widget, para colar numa anotação: o desenho com o título de legenda. */
 export function pieceWidgetLine(p: PixelPiece): string {
   const art = pixelArtOf(p);

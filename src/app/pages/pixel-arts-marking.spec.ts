@@ -6,6 +6,7 @@ import { PixelFolders } from '../core/pixel-folders';
 import { PixelPiece } from '../core/pixel-gallery';
 import { PixelGallery } from '../core/pixel-gallery-store';
 import { PIXEL_PREFS_KEY } from '../core/pixel-gallery-view';
+import { Confirm } from '../ui/confirm';
 import { Toasts } from '../ui/toast';
 import { PixelArtsPage } from './pixel-arts-page';
 
@@ -85,6 +86,14 @@ describe('marcar várias pixel arts', () => {
     expect(marked().sort()).toEqual(['pa', 'pb', 'pc']);
     tray('apagar').click();
     await settle();
+    // a pergunta antes, com quantas
+    const q = TestBed.inject(Confirm).current()!;
+    expect(q.title).toBe('Apagar 3 pixel arts?');
+    expect(q.text.startsWith('Elas saem da galeria')).toBeTrue();
+    expect(q.confirm).toBe('Apagar as 3');
+    expect(gallery.count()).toBe(3);
+    TestBed.inject(Confirm).answer(true);
+    await settle();
     expect(gallery.count()).toBe(0);
     const toast = TestBed.inject(Toasts).current()!;
     expect(toast.text).toBe('3 pixel arts saíram da galeria');
@@ -140,6 +149,9 @@ describe('marcar várias pixel arts', () => {
     const labels = page['menuSections']().flat().map((i: { label: string }) => i.label);
     expect(labels).toEqual(['Mover as 2 para pasta…', 'Tags das 2…', 'Baixar as 2', 'Baixar as 2 no tamanho original', 'Copiar as 2 como widgets', 'Apagar as 2']);
     page['menuSections']().flat().find((i: { label: string }) => i.label === 'Apagar as 2')!.run();
+    await settle();
+    expect(TestBed.inject(Confirm).current()!.title).toBe('Apagar 2 pixel arts?');
+    TestBed.inject(Confirm).answer(true);
     await settle();
     expect(gallery.pieces().map((p) => p.id)).toEqual(['pc']);
   });

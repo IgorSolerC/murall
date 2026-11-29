@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { NoteFolders } from './note-folders';
-import { PIXEL_FOLDER_GROUP, PIXEL_GALLERY_MAX, PIXEL_GALLERY_TEXT_MAX, PixelPiece, pieceWeight, pixelArtsInNotes, pixelArtsInText, cleanArt, mergePixelGallery, pieceTitle, pieceWidgetLine, pixelGalleryToSync, sanitizePixelGallery, sanitizePixelPiece } from './pixel-gallery';
+import { PIXEL_FOLDER_GROUP, PIXEL_GALLERY_MAX, PIXEL_GALLERY_TEXT_MAX, PixelPiece, pieceWeight, pixelArtsInNotes, pixelArtsInText, cleanArt, mergePixelGallery, pieceTitle, pieceWidgetLine, pixelGalleryToSync, pixelRemovalAsk, sanitizePixelGallery, sanitizePixelPiece } from './pixel-gallery';
 import { PixelGallery } from './pixel-gallery-store';
 import { PixelFolders } from './pixel-folders';
 import { parseWidgetLine } from './widgets';
@@ -63,6 +63,22 @@ describe('a galeria de pixel arts (os dados)', () => {
     const line = pieceWidgetLine(piece('a', '2026-11-16T10:00:00.000Z', { title: 'Gato' }));
     expect(parseWidgetLine(line)?.args).toEqual(['2x2', '12/21', 'Gato']);
     expect(pieceTitle({ title: '' })).toBe('Sem título');
+  });
+});
+
+describe('a pergunta antes de apagar pixel arts', () => {
+  it('uma: o nome dela (ou "Sem título"); várias: quantas; sempre o que sai junto e que as cópias nas anotações ficam', () => {
+    expect(pixelRemovalAsk([{ title: 'Gato' }])).toEqual({
+      title: 'Apagar “Gato”?',
+      text: 'Ela sai da galeria com as camadas, as tags e a descrição. As cópias coladas como widget nas anotações continuam.',
+      confirm: 'Apagar',
+      cancel: 'Deixar',
+    });
+    expect(pixelRemovalAsk([{ title: '' }]).title).toBe('Apagar “Sem título”?');
+    const many = pixelRemovalAsk([{ title: 'a' }, { title: 'b' }, { title: 'c' }]);
+    expect(many.title).toBe('Apagar 3 pixel arts?');
+    expect(many.text.startsWith('Elas saem da galeria')).toBeTrue();
+    expect(many.confirm).toBe('Apagar as 3');
   });
 });
 

@@ -253,16 +253,57 @@ describe('a galeria de pixel arts', () => {
     expect(dialog.querySelector('.falta-texto')).not.toBeNull();
   });
 
-  it('apagar pela ficha tira a obra, com o Desfazer', async () => {
+  it('apagar pela ficha pergunta antes (Deixar volta à ficha aberta) e tira a obra, com o Desfazer', async () => {
     await mount();
     host.querySelector<HTMLButtonElement>('[data-ficha="pb"] .hit')!.click();
     await settle();
-    [...host.querySelectorAll<HTMLButtonElement>('dialog.obra button')].find((b) => b.textContent!.includes('Apagar'))!.click();
+    const apagar = () => [...host.querySelectorAll<HTMLButtonElement>('dialog.obra button')].find((b) => b.textContent!.includes('Apagar'))!;
+    const confirm = TestBed.inject(Confirm);
+    // a pergunta de sempre, com o nome da obra e o que sai junto; Deixar não apaga e a ficha continua aberta
+    apagar().click();
+    await settle();
+    const q = confirm.current()!;
+    expect(q.title).toBe('Apagar “Espada”?');
+    expect(q.text).toBe('Ela sai da galeria com as camadas, as tags e a descrição. As cópias coladas como widget nas anotações continuam.');
+    expect(q.confirm).toBe('Apagar');
+    expect(q.cancel).toBe('Deixar');
+    expect(q.tone).toBe('perigo');
+    confirm.answer(false);
+    await settle();
+    expect(gallery.get('pb')).toBeDefined();
+    expect(host.querySelector<HTMLDialogElement>('dialog.obra')!.open).toBeTrue();
+    // o sim apaga e fecha a ficha
+    apagar().click();
+    await settle();
+    confirm.answer(true);
     await settle();
     expect(gallery.get('pb')).toBeUndefined();
+    expect(host.querySelector<HTMLDialogElement>('dialog.obra')!.open).toBeFalse();
     TestBed.inject(Toasts).current()!.action!.run();
     await settle();
     expect(gallery.get('pb')?.title).toBe('Espada');
+  });
+
+  it('o Apagar do menu da obra pergunta antes: Deixar não apaga; o sim apaga, com o Desfazer', async () => {
+    await mount();
+    const page = fixture.componentInstance;
+    const confirm = TestBed.inject(Confirm);
+    const apagar = () => page['menuSections']().flat().find((i: { id: string }) => i.id === 'apagar')!;
+    page['menuOn'].set('pb');
+    apagar().run();
+    await settle();
+    expect(confirm.current()!.title).toBe('Apagar “Espada”?');
+    confirm.answer(false);
+    await settle();
+    expect(gallery.get('pb')).toBeDefined();
+    expect(TestBed.inject(Toasts).current()).toBeNull();
+    page['menuOn'].set('pb');
+    apagar().run();
+    await settle();
+    confirm.answer(true);
+    await settle();
+    expect(gallery.get('pb')).toBeUndefined();
+    expect(TestBed.inject(Toasts).current()!.text).toBe('“Espada” saiu da galeria');
   });
 
   it('Ateliê e Baixar seguem o padrão do Finalizar e do Fixar, na Mostra e na Grade', async () => {
@@ -629,7 +670,10 @@ describe('a galeria de pixel arts', () => {
       await drafts.put(draft('rficha05', '3/03'));
       field['saved']({ values: draft('x', '3/03').values, layers: undefined, draft: 'rficha05' });
       await settle();
-      fixture.debugElement.query((d) => d.name === 'app-pixel-sheet').componentInstance['removeEditing']();
+      const removing = fixture.debugElement.query((d) => d.name === 'app-pixel-sheet').componentInstance['removeEditing']();
+      await settle();
+      TestBed.inject(Confirm).answer(true);
+      await removing;
       await settle();
       expect(gallery.get('pa')).toBeUndefined();
       expect(await drafts.get('rficha05')).not.toBeNull();

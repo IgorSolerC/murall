@@ -12,7 +12,7 @@ import { FolderMoveSheet } from '../ui/folder-move-sheet';
 import { FolderPath } from '../ui/folder-path';
 import { WallDrag, WallDragItem, WallDrop, grabOf } from './wall-drag';
 import { PixelLook } from '../core/pixel-art';
-import { FoundPixelArt, PIXEL_TAG_SPACE, PixelPiece, artValues, pieceTitle, pieceWidgetLine, pixelArtOf, pixelArtsInNotes, valuesArt } from '../core/pixel-gallery';
+import { FoundPixelArt, PIXEL_TAG_SPACE, PixelPiece, artValues, pieceTitle, pieceWidgetLine, pixelArtOf, pixelArtsInNotes, pixelRemovalAsk, valuesArt } from '../core/pixel-gallery';
 import { StoredLayer } from '../core/pixel-layers';
 import { ReviewStore } from '../core/review-store';
 import { plainText } from '../core/rich-text';
@@ -377,13 +377,13 @@ export class PixelArtsPage {
   }
 
   /**
-   * Apagar da tira: as obras marcadas (com o Desfazer, como sempre); com pastas marcadas, a pergunta de sempre das
+   * Apagar da tira: as obras marcadas (perguntando antes, com o Desfazer depois); com pastas marcadas, a pergunta de sempre das
    * pastas (PLANO-MARCAR-PASTAS.md, D10): elas saem com tudo o que está dentro, ou só se desfazem.
    */
   private async removeMarked(): Promise<void> {
     const tops = this.markedTop();
     if (!tops.folders.length) {
-      this.removeMany(tops.items);
+      await this.removeMany(tops.items);
       return;
     }
     const all = this.marked().map((p) => p.id);
@@ -436,8 +436,10 @@ export class PixelArtsPage {
     if (undo) this.undoToast(`As tags de ${plural(list.length, 'pixel art', 'pixel arts')} mudaram.`, undo);
   }
 
-  /** Apaga as marcadas (com o Desfazer), e sai do modo de marcar. */
-  private removeMany(ids: readonly string[]): void {
+  /** Apaga as marcadas (perguntando antes, com o Desfazer depois), e sai do modo de marcar. */
+  private async removeMany(ids: readonly string[]): Promise<void> {
+    const pieces = ids.map((id) => this.gallery.get(id)).filter((p): p is PixelPiece => !!p);
+    if (!pieces.length || !(await this.confirm.ask(pixelRemovalAsk(pieces)))) return;
     this.transitions.run(() => {
       const gone = this.gallery.remove(ids);
       if (!gone.length) return;
@@ -514,7 +516,7 @@ export class PixelArtsPage {
         { id: 'duplicar', label: 'Duplicar', icon: ICON.camadas, run: () => this.duplicate(p.id) },
       ],
       this.folderItems(p),
-      [{ id: 'apagar', label: 'Apagar', icon: ICON.apagar, danger: true, run: () => this.remove(p.id) }],
+      [{ id: 'apagar', label: 'Apagar', icon: ICON.apagar, danger: true, run: () => void this.remove(p.id) }],
     ];
   });
 
@@ -922,7 +924,8 @@ export class PixelArtsPage {
     const p = this.gallery.get(id);
     if (!p) return;
     // salva: o foco vai junto com a obra; se ela foi para outra pasta (e saiu da parede), fica no caminho ou na busca
-    this.sheet().edit(p, { remove: () => this.remove(id), saved: () => (this.filtering() || this.whereIs(id) === this.openFolder() ? this.follow(id) : this.focusWall()) });
+    // (a ficha pergunta antes de apagar, ela mesma)
+    this.sheet().edit(p, { remove: () => this.removeNow(id), saved: () => (this.filtering() || this.whereIs(id) === this.openFolder() ? this.follow(id) : this.focusWall()) });
   }
 
   /** O Ateliê da etiqueta: o desenho direto no ateliê, por cima de tudo; sair pergunta o que fazer com o que mudou. */
@@ -1385,8 +1388,15 @@ export class PixelArtsPage {
     this.toasts.show(`Fiz uma cópia de “${pieceTitle(p)}”.`, { label: 'Desfazer', run: () => this.transitions.run(() => this.gallery.remove([made.id])) });
   }
 
-  /** Apaga (com o Desfazer); o foco vai para a obra vizinha, ou para a busca. */
-  protected remove(id: string): void {
+  /** Apaga pelo menu: pergunta antes (a fichinha de sempre), e o Desfazer vem depois. */
+  protected async remove(id: string): Promise<void> {
+    const p = this.gallery.get(id);
+    if (p && (await this.confirm.ask(pixelRemovalAsk([p])))) this.removeNow(id);
+  }
+
+  /** Apaga já (com o Desfazer), com a pergunta feita; o foco vai para a obra vizinha, ou para a busca. */
+  private removeNow(id: string): void {
+    // (apagada noutro aparelho enquanto a pergunta estava aberta: nada a fazer)
     const p = this.gallery.get(id);
     if (!p) return;
     focusAfterRemoval(this.host, this.visible().map((x) => x.id), id, (n) => `[data-ficha="${CSS.escape(n)}"] .hit`, '.vazio .btn-ink, #busca-pixel');

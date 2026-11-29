@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, outpu
 import type { LucideIconData } from 'lucide-angular';
 import type { TagEntry } from '../core/note-labels';
 import { PIXEL_LOOKS, PixelLook, readPixelArt } from '../core/pixel-art';
-import { PIXEL_NOTE_MAX, PIXEL_TAG_SPACE, PIXEL_TITLE_MAX, PixelPatch, PixelPiece, artValues, pieceTitle, pieceTitleOf, valuesArt } from '../core/pixel-gallery';
+import { PIXEL_NOTE_MAX, PIXEL_TAG_SPACE, PIXEL_TITLE_MAX, PixelPatch, PixelPiece, artValues, pieceTitle, pieceTitleOf, pixelRemovalAsk, valuesArt } from '../core/pixel-gallery';
 import { PixelGallery } from '../core/pixel-gallery-store';
 import { StoredLayer } from '../core/pixel-layers';
 import { PixelFolders } from '../core/pixel-folders';
@@ -32,6 +32,7 @@ export type PixelProp = 'jeito' | 'tags' | 'pasta';
 /** O que a página faz no fim do editar (o foco na obra salva; apagar com o foco no vizinho). */
 export interface PixelSheetHooks {
   saved?: () => void;
+  /** Apagar (a ficha já perguntou, ver `removeEditing`). */
   remove?: () => void;
 }
 
@@ -374,10 +375,15 @@ export class PixelSheet {
     else this.toasts.show('Não cabe mais nenhuma pasta aqui.');
   }
 
-  /** Apagar pelo editar (com o Desfazer de quem apaga). */
-  protected removeEditing(): void {
+  /**
+   * Apagar pelo editar: pergunta antes, com a ficha ainda aberta por baixo (o Deixar volta a ela como estava); no sim,
+   * a ficha fecha e quem a abriu apaga, com o Desfazer.
+   */
+  protected async removeEditing(): Promise<void> {
     const editing = this.editing();
-    if (!editing) return;
+    if (!editing || !(await this.confirm.ask(pixelRemovalAsk([editing])))) return;
+    // (a ficha fechou, ou passou a outra obra, enquanto a pergunta estava aberta: nada a apagar daqui)
+    if (this.editing()?.id !== editing.id) return;
     const run = this.hooks.remove;
     // o desenho que só estava na ficha fica nos rascunhos (o Desfazer do apagar traz a obra, e ele continua lá)
     this.keepDraft = true;
