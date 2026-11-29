@@ -15,7 +15,7 @@ import { SaveKey } from './save-key';
 /**
  * Montar o card padrão de uma coluna do Kanban (a folha "Card padrão", aberta dos ajustes da coluna):
  * o mesmo estojo do editor (a cor, o papel, a estampa, o rabisco, o estrago, as manchas e as
- * decorações) e, ao lado, a ficha do quadro vestida com ele, numa tira de papel pardo como a coluna.
+ * decorações) e, ao lado, a ficha do quadro vestida com ele, num pedaço do feltro da coluna.
  * Nada muda nas anotações até "Usar este card"; aí todas as da coluna vestem o card novo, com Desfazer.
  */
 @Component({
@@ -37,9 +37,9 @@ import { SaveKey } from './save-key';
           </header>
 
           <div class="corpo">
-            <!-- a prévia: a ficha do quadro numa tira de papel pardo, como na coluna -->
+            <!-- a prévia: a ficha do quadro num pedaço do feltro da coluna -->
             <div class="previa" aria-hidden="true">
-              <div class="tira-parda">
+              <div class="feltro" [attr.data-cor]="col.color">
                 <app-review-card [review]="sample()" [compact]="true" [preview]="true" />
               </div>
             </div>

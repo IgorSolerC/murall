@@ -1128,6 +1128,14 @@ describe('página do Kanban', () => {
     expect(sw.getAttribute('aria-checked')).toBe('true');
     expect(kanban.get(TRAB)!.columns[1].look).toEqual({ stock: 'amarelo' });
     expect(sheet().querySelector('.padrao app-review-card')).not.toBeNull();
+    // a prévia é um pedaço do feltro da coluna, costurado na cor dela e reto (não a tira parda de antes)
+    const feltro = (el: HTMLElement) => {
+      expect(el.getAttribute('data-cor')).toBe('amarelo');
+      expect(getComputedStyle(el).backgroundColor).toBe(getComputedStyle(column('fazendo')).backgroundColor);
+      expect(getComputedStyle(el, '::after').borderTopColor).toBe(getComputedStyle(column('fazendo'), '::after').borderTopColor);
+      expect(getComputedStyle(el).rotate).toBe('none');
+    };
+    feltro(sheet().querySelector<HTMLElement>('.padrao-previa')!);
     host.querySelector(`[data-nota="nlogin01"] .hit`)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true }));
     await settle();
     expect(store.get('nlogin01')!.stock).toBe('amarelo');
@@ -1139,6 +1147,7 @@ describe('página do Kanban', () => {
     const tpl = host.querySelector('app-kanban-template-sheet')!;
     expect(tpl.querySelector('dialog[open] h2')!.textContent).toContain('Card padrão');
     expect(tpl.querySelector('.previa app-review-card')).not.toBeNull();
+    feltro(tpl.querySelector<HTMLElement>('.previa .feltro')!);
     const shut = nextClose(tpl.querySelector('dialog')!);
     [...tpl.querySelectorAll<HTMLButtonElement>('.foot button')].find((b) => b.textContent!.includes('Usar este card'))!.click();
     await shut;

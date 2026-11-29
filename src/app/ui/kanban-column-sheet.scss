@@ -1,6 +1,7 @@
 @use 'sheet';
 @use 'paper-kit' as kit;
 @use 'a11y';
+@use 'kanban-kit' as kk;
 
 :host {
   display: contents;
@@ -101,8 +102,8 @@ dialog.coluna-ajustes {
   border-top: 1.5px dashed rgb(21 21 21 / 0.2);
 }
 
-/* o card padrão ligado: a ficha vestida, pequena, numa tira de papel pardo como a coluna, e o botão
-   que abre o estojo dele */
+/* o card padrão ligado: a ficha vestida, pequena, num pedaço do feltro da coluna (costurado na cor
+   dela), e o botão que abre o estojo dele */
 .padrao {
   display: flex;
   flex-wrap: wrap;
@@ -111,17 +112,11 @@ dialog.coluna-ajustes {
 }
 
 .padrao-previa {
+  @include kk.feltro;
   flex: 0 1 236px;
   min-width: 0;
-  padding: 14px 12px 16px;
-  border-radius: 2px;
-  background-color: #a08361;
-  background-image:
-    repeating-linear-gradient(91deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 7px),
-    var(--paper-grain);
-  background-blend-mode: normal, multiply;
-  box-shadow: var(--shadow-card);
-  rotate: -0.6deg;
+  /* por dentro da costura, a 7px da beirada */
+  padding: 18px 16px 20px;
 }
 
 /* A ordem das anotações: a frase do que vale agora, e os dois níveis (a ordem e o desempate), cada um

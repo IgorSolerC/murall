@@ -99,7 +99,7 @@ const SORT_ICON: Record<SortKey, LucideIconData> = {
               </div>
               @if (d.col.dresses) {
                 <div class="padrao">
-                  <div class="padrao-previa" aria-hidden="true">
+                  <div class="padrao-previa" [attr.data-cor]="d.col.color" aria-hidden="true">
                     <app-review-card [review]="sample()!" [compact]="true" [preview]="true" />
                   </div>
                   <button type="button" class="papel montar" (click)="templating.set(true)">

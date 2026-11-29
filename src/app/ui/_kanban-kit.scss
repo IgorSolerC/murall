@@ -299,14 +299,14 @@
   }
 }
 
-/* ===== A coluna: uma tira comprida de papel pardo na parede, um pouco torta. Quem usa põe o tamanho e o
-   arranjo (a página e o palco da aba Kanban do editor). ===== */
-/* o papel pardo das colunas */
-$kraft: #a08361;
+/* ===== A coluna: uma prancheta de feltro grafite na parede, reta, pespontada em volta na cor da coluna,
+   com a etiqueta presa por um prendedor de metal no alto (pedido do dono em 28/nov, a versão 25 de
+   prototipos/kanban-colunas.html). Quem usa põe o tamanho, o arranjo e `data-cor` (a página, o palco da
+   aba Kanban do editor e a visita). ===== */
 
-/* A coluna é uma prancheta de feltro grafite, reta, pespontada em volta na cor da coluna (pedido do dono em
-   28/nov, a versão 25 de prototipos/kanban-colunas.html); quem usa põe `data-cor` nela */
-@mixin coluna-papel {
+/* O feltro, sem a etiqueta: a prancheta e as prévias de "como fica na coluna" (o card padrão na folha da
+   coluna e no estojo dele). A costura passa a 7px da beirada: quem usa deixa a folga dela por dentro. */
+@mixin feltro {
   @include coluna-cores;
   /* no feltro escuro, o foco é a caneta amarela da parede (a tinta escura sumia nele): também nos botões
      de papel do Adicionar, cujo contorno fica no feltro; só o lápis, por dentro da etiqueta, é preto */
@@ -314,8 +314,8 @@ $kraft: #a08361;
   /* a linha da costura: a cor da coluna; a cinza e a branca são tintas escuras para o papel branco e
      sumiam no grafite, então ganham linha clara (cinza e branca, como os nomes) */
   --costura: var(--col-cor);
+  position: relative;
   isolation: isolate;
-  padding: 0 18px 18px;
   border-radius: 12px;
   background-color: #3a3633;
   background-image:
@@ -323,7 +323,6 @@ $kraft: #a08361;
     radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.05) 0.6px, transparent 1px);
   background-size: auto, 3px 3px;
   background-blend-mode: overlay, normal;
-  color: var(--ink);
   box-shadow: var(--shadow-card);
 
   &:not([data-cor]),
@@ -345,6 +344,13 @@ $kraft: #a08361;
     opacity: 0.9;
     pointer-events: none;
   }
+}
+
+/* A prancheta: o feltro com a folga da etiqueta e da costura por dentro */
+@mixin coluna-papel {
+  padding: 0 18px 18px;
+  color: var(--ink);
+  @include feltro;
 }
 
 /* O cabeçalho da coluna, no alto dela: o nome entre o desenho e a conta (ver `cabecalho`) */

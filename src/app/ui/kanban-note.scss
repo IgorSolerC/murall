@@ -288,7 +288,7 @@
 
 /* com o mouse, as etiquetas (as mesmas do Fixar e do Finalizar, sem mudar nada nelas) colam na ponta da
    tira, por cima da importância enquanto a mão está lá: a coluna rola por dentro e corta o que passa
-   da beirada dela (ver .rolo em kanban-page.scss), então elas não saem mais para o papel pardo */
+   da beirada dela (ver .rolo em kanban-page.scss), então elas não saem mais para o feltro */
 :host(.titulo) .acoes {
   top: 50%;
   right: -6px;

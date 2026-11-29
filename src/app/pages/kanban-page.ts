@@ -132,7 +132,7 @@ interface BoardTab {
  * Kanban (`/anotacoes/kanban/:quadro`): um quadro por categoria das anotações, com colunas de etapas
  * e, nelas, as anotações daquela categoria, na ficha simples (ver core/kanban.ts). As abas dos
  * quadros são as próprias categorias, com o ícone e a cor delas, como as abas do mural. Cada coluna
- * é uma tira de papel pardo na parede, com o cabeçalho dela no alto (ícone,
+ * é uma prancheta de feltro na parede, com o cabeçalho dela no alto (ícone,
  * nome, quantas, e o lápis dos ajustes); as anotações ficam pregadas nela, com as tags delas na
  * ficha e a importância colada na beirada.
  *
