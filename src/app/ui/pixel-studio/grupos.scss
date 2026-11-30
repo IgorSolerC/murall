@@ -3,34 +3,77 @@
 
 /* Os grupos das cores no painel (PLANO-GRUPOS-CORES.md): as soltas primeiro, como a paleta de sempre; depois cada
    grupo, separado por um fio, com a seta de recolher, o nome que a pessoa deu e quantas cores tem; recolhido, a fita
-   das cores dele (a da folha das paletas). O vazio e o "Novo grupo" são o recorte tracejado do "+" da paleta.
+   das cores dele (a da folha das paletas). O vazio é o recorte tracejado do "+" da paleta.
    À parte do pixel-studio.scss, que já está perto do teto de uma folha de estilo. */
 
 .cores-paleta {
+  --pastilha: 20px;
   display: grid;
-  gap: 10px;
+  align-content: start;
+  gap: 5px;
+  padding: 1px;
+
+  &[data-tamanho='pequenas'] {
+    --pastilha: 15px;
+  }
+
+  &[data-tamanho='grandes'] {
+    --pastilha: 30px;
+  }
+
+  /* no dedo, o alvo: as pequenas ainda se acertam */
+  @media (pointer: coarse) {
+    --pastilha: 34px;
+
+    &[data-tamanho='pequenas'] {
+      --pastilha: 28px;
+    }
+
+    &[data-tamanho='grandes'] {
+      --pastilha: 46px;
+    }
+  }
+}
+
+/* (no computador) a paleta rola sozinha, entre o nome dela e o mapa de cor, que não saem do lugar */
+@media (min-width: 761px) {
+  .cores-paleta {
+    flex: 1 1 auto;
+    min-height: 88px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  /* as marcadas e o Agrupar ficam no alto enquanto a paleta rola (o lápis por cima da cor da tira, sem vazar) */
+  .cores-paleta > .marcadas {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background:
+      linear-gradient(rgb(var(--traco, 21 21 21) / 0.07), rgb(var(--traco, 21 21 21) / 0.07)),
+      var(--tira, #fffdf8);
+  }
 }
 
 .cor-grupo {
   display: grid;
-  gap: 6px;
-  padding-top: 8px;
-  border-top: 1px solid rgb(var(--traco, 21 21 21) / 0.12);
+  gap: 2px;
 }
 
 .grupo-topo {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
-  min-height: 30px;
+  min-height: 24px;
 }
 
 .grupo-seta {
   @include rt.tecla;
   flex: none;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   color: var(--ink-2);
 
   lucide-icon {
@@ -51,7 +94,7 @@
   overflow: hidden;
   font-family: var(--f-label);
   font-weight: 800;
-  font-size: 0.86rem;
+  font-size: 0.8rem;
   letter-spacing: 0.03em;
   line-height: 1.2;
   text-overflow: ellipsis;
@@ -90,26 +133,22 @@
 .grupo-mais {
   @include rt.tecla;
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   margin-left: auto;
 }
 
 .grupo-nome-campo {
-  height: 30px;
+  height: 24px;
   margin-left: 2px;
 }
 
-/* o recorte tracejado: o grupo vazio e o botão do grupo novo */
-%recorte {
+/* o recorte tracejado do grupo vazio */
+.grupo-vazio {
   min-height: 34px;
   border-radius: 2px;
   outline: 1.5px dashed rgb(var(--traco, 21 21 21) / 0.42);
   outline-offset: -1.5px;
-}
-
-.grupo-vazio {
-  @extend %recorte;
   display: grid;
   place-items: center;
   margin: 0;
@@ -119,50 +158,8 @@
   text-align: center;
 }
 
-.novo-grupo {
-  @extend %recorte;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  padding: 0 10px;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--f-label);
-  font-weight: 800;
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition:
-    background-color var(--t-ui) var(--ease-ui),
-    outline-color var(--t-ui) var(--ease-ui);
-
-  lucide-icon {
-    display: inline-flex;
-  }
-
-  &:hover:not(:disabled) {
-    background: rgb(var(--traco, 21 21 21) / 0.06);
-    outline-color: rgb(var(--traco, 21 21 21) / 0.75);
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    color: rgb(var(--traco, 21 21 21) / 0.38);
-    cursor: default;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .grupo-seta lucide-icon,
-  .novo-grupo {
+  .grupo-seta lucide-icon {
     transition: none;
   }
 }
@@ -176,13 +173,12 @@
 
 .pastilha-marca {
   position: absolute;
-  top: -5px;
-  right: -5px;
+  top: 1px;
+  right: 1px;
   display: grid;
   place-items: center;
-  width: 17px;
-  height: 17px;
-  border: 2px solid var(--paper);
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--ink);
   box-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
@@ -201,8 +197,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 36px;
-  padding: 0 2px 0 10px;
+  min-height: 28px;
+  padding: 0 1px 0 8px;
   border-radius: 3px;
   background: rgb(var(--traco, 21 21 21) / 0.07);
 }
@@ -225,8 +221,8 @@
   display: inline-flex;
   gap: 5px;
   width: auto;
-  height: 32px;
-  padding: 0 9px;
+  height: 26px;
+  padding: 0 7px;
   font-family: var(--f-label);
   font-weight: 800;
   font-size: 0.78rem;
@@ -241,8 +237,8 @@
 .marcadas-fechar {
   @include rt.tecla;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
 }
 
 /* o grupo (ou as soltas) que vai receber as cores arrastadas: o fundo de lápis e o recorte tracejado em volta */
@@ -253,7 +249,7 @@
     background-color var(--t-ui) var(--ease-ui),
     outline-color var(--t-ui) var(--ease-ui);
   outline: 2px dashed transparent;
-  outline-offset: 2px;
+  outline-offset: -1px;
 }
 
 .recebe {
@@ -284,6 +280,28 @@
 
 .com-toque {
   display: none;
+}
+
+/* no dedo, as teclas do cabeçalho do grupo crescem (o cabeçalho fino é do mouse) */
+@media (pointer: coarse) {
+  .grupo-seta,
+  .grupo-mais {
+    width: 40px;
+    height: 40px;
+  }
+
+  .grupo-nome-campo {
+    height: 36px;
+  }
+
+  .marcadas-agrupar,
+  .marcadas-fechar {
+    height: 40px;
+  }
+
+  .marcadas-fechar {
+    width: 40px;
+  }
 }
 
 @media (hover: none) {

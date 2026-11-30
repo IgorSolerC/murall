@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import {
   Cell,
   InkPath,
@@ -66,6 +66,7 @@ import { srcValues } from '../../core/pixel-gallery';
 import { localPixelId } from '../../core/images';
 import { Toasts } from '../toast';
 import { LayersCanvas } from './layers-canvas';
+import { SWATCH_SIZES, StudioView, readStudioView, saveStudioView } from '../../core/pixel-studio-view';
 import { DraftOrigin, PixelDraft, PixelDrafts, draftKey, draftWhen, newDraftId } from '../../core/pixel-drafts';
 
 /** As ferramentas do ateliê (as que pintam e a mão). */
@@ -465,6 +466,12 @@ export class PixelStudio {
   protected readonly sheetTab = signal<'cores' | 'camadas'>('cores');
   /** A camada do menu aberto (o "…" ou o botão direito numa fileira). */
   protected readonly menuLayer = signal<string | null>(null);
+  /** Como a pessoa deixou o ateliê arrumado (PLANO-ATELIE-LAYOUT.md): guardado neste aparelho, nunca no desenho. */
+  protected readonly look = signal<StudioView>(readStudioView());
+  protected setLook(patch: Partial<StudioView>): void {
+    this.look.update((v) => ({ ...v, ...patch }));
+    saveStudioView(this.look());
+  }
   /** A prévia do tamanho de verdade no alto do painel (Exibir › Prévia). */
   protected readonly previewOn = signal(true);
   protected readonly paletteLabel = computed(() => PALETTES.find((p) => p.value === this.palette())?.label ?? '');
@@ -673,6 +680,14 @@ export class PixelStudio {
 
   constructor() {
     const destroy = inject(DestroyRef);
+    // a cor da frente que veio de longe (as teclas [ e ], o conta-gotas) rola para a vista na paleta; também quando a
+    // paleta muda de forma (o tamanho das pastilhas, um grupo que abre ou fecha)
+    effect(() => {
+      this.fg();
+      this.look().cores;
+      this.folded();
+      afterNextRender(() => this.showInk(), { injector: this.injector });
+    });
     // a folha da imagem aberta quando o ateliê some: o endereço da prévia não fica segurando a imagem
     destroy.onDestroy(() => {
       const q = this.importAsk();
@@ -2190,6 +2205,7 @@ export class PixelStudio {
             { id: 'fios', label: 'Fios de cada ponto', hint: "Ctrl+Shift+' liga e desliga", icon: ICON.grade, on: this.gridDots(), keys: "Ctrl+Shift+'", run: () => this.toggleDots() },
             { id: 'previa', label: 'Prévia no painel', hint: 'O desenho do tamanho de verdade, no alto do painel', icon: ICON.ver, on: this.previewOn(), run: () => this.togglePreview() },
           ],
+          this.swatchItems(),
         ],
       },
       {
@@ -2708,6 +2724,17 @@ export class PixelStudio {
     this.chooseInk(n, true);
   }
 
+  /** A paleta rola sozinha até a pastilha da frente (só ela: a folha do celular e o ateliê ficam parados). */
+  private showInk(): void {
+    const box = this.dialog().nativeElement.querySelector<HTMLElement>('.cores-paleta');
+    const on = box?.querySelector<HTMLElement>('.pastilha.on');
+    if (!box || !on || box.scrollHeight <= box.clientHeight) return;
+    const b = box.getBoundingClientRect();
+    const r = on.getBoundingClientRect();
+    if (r.top < b.top) box.scrollTop -= b.top - r.top + 4;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 4;
+  }
+
   /** X: a cor da frente troca com a do fundo. */
   protected swapInks(): void {
     const f = this.fg();
@@ -2998,6 +3025,26 @@ export class PixelStudio {
     this.groupMoves(),
     ...(this.fg() > 0 && this.count() > 1 ? [[{ id: 'tirar-cor', label: `Tirar a cor ${inkChar(this.fg())}`, icon: ICON.apagar, danger: true, run: () => this.removeFg() }]] : []),
   ]);
+
+  /** O tamanho das pastilhas, no "…" das cores e no Exibir. */
+  private readonly swatchItems = computed<MenuItem[]>(() =>
+    SWATCH_SIZES.map((s) => ({
+      id: 'cores-' + s.value,
+      label: s.label,
+      icon: ICON.grade,
+      on: this.look().cores === s.value,
+      run: () => {
+        this.setLook({ cores: s.value });
+        this.said.set(s.label);
+      },
+    })),
+  );
+
+  /** O menu do painel das cores: o da barra, com o tamanho das pastilhas. */
+  protected readonly panelColorItems = computed<MenuSections>(() => {
+    const [first, ...rest] = this.colorItems();
+    return [first, this.swatchItems(), ...rest];
+  });
 
   /** O botão direito no vazio do painel das cores: o menu das cores, no ponteiro (a pastilha e o grupo têm o deles). */
   protected paletteMenu(e: MouseEvent): void {

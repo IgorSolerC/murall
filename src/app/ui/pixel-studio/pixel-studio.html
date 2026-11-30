@@ -362,13 +362,17 @@
       }
 
       <div class="cores-topo parte-cores">
-        <h3 class="painel-nome">Cores <span class="painel-n">{{ count() }}</span></h3>
+        <h3 class="painel-nome sr-only">Cores</h3>
         <span class="paleta-linha">
-          <button type="button" class="paleta-campo" aria-haspopup="dialog" [attr.aria-label]="'Paleta ' + paletteLabel() + '. Trocar'" (click)="paletteOpen.set(true)">
+          <button type="button" class="paleta-campo" aria-haspopup="dialog" title="Trocar a paleta" [attr.aria-label]="'Paleta ' + paletteLabel() + ', ' + count() + (count() === 1 ? ' cor' : ' cores') + '. Trocar'" (click)="paletteOpen.set(true)">
             <span class="paleta-nome">{{ paletteLabel() }}</span>
+            <span class="painel-n">{{ count() }}</span>
             <lucide-icon class="paleta-seta" [img]="I.abrir" [size]="16" aria-hidden="true" />
           </button>
-          <button type="button" class="tecla" title="Mais: trocar a paleta, ordenar, tirar as sem uso, tirar a cor" aria-label="Mais sobre as cores" aria-haspopup="menu" (click)="openColorsMenu($event)">
+          <button type="button" class="tecla novo-grupo" [disabled]="groups().length >= GROUPS_MAX" [title]="groups().length >= GROUPS_MAX ? 'Cabem ' + GROUPS_MAX + ' grupos' : 'Novo grupo, para organizar as cores (o desenho não muda)'" aria-label="Novo grupo de cores" (click)="newGroup()">
+            <lucide-icon [img]="I.novaPasta" [size]="18" aria-hidden="true" />
+          </button>
+          <button type="button" class="tecla" title="Mais: trocar a paleta, o tamanho das cores, ordenar, tirar as sem uso, tirar a cor" aria-label="Mais sobre as cores" aria-haspopup="menu" (click)="openColorsMenu($event)">
             <lucide-icon [img]="I.maisOpcoes" [size]="18" aria-hidden="true" />
           </button>
           <!-- no celular: a folha cobre a fita das ferramentas (e o botão que a abriu), então fecha aqui -->
@@ -411,7 +415,7 @@
           }
         </button>
       </ng-template>
-      <div class="cores-paleta parte-cores" (contextmenu)="paletteMenu($event)">
+      <div class="cores-paleta parte-cores" [attr.data-tamanho]="look().cores" (contextmenu)="paletteMenu($event)">
         @if (marked().size; as k) {
           <div class="marcadas">
             <span class="marcadas-n" role="status">{{ k === 1 ? '1 cor marcada' : k + ' cores marcadas' }}</span>
@@ -478,10 +482,6 @@
             }
           </section>
         }
-        <button type="button" class="novo-grupo" [disabled]="groups().length >= GROUPS_MAX" [title]="groups().length >= GROUPS_MAX ? 'Cabem ' + GROUPS_MAX + ' grupos' : 'Um grupo para organizar as cores (o desenho não muda)'" (click)="newGroup()">
-          <lucide-icon [img]="I.novaPasta" [size]="16" aria-hidden="true" />
-          Novo grupo
-        </button>
       </div>
 
       <!-- a cor da frente: o mapa sempre aberto (como o do Aseprite) e o Hex; o lugar dela e o tirar ficam no menu Cores -->
@@ -652,7 +652,7 @@
 
   <input #arquivo class="arquivo" type="file" accept="image/*,.aseprite,.ase,.pxmurall" tabindex="-1" aria-hidden="true" (change)="fromFile($event)" />
   <app-context-menu #menuBarra [caption]="barCaption()" [sections]="barSections()" (closed)="barClosed()" (sideways)="barSide($event)" />
-  <app-context-menu #menuCores caption="Cores" [sections]="colorItems()" />
+  <app-context-menu #menuCores caption="Cores" [sections]="panelColorItems()" />
   <app-context-menu #menuCamada [caption]="menuLayerName()" [sections]="layerItems()" />
   <app-context-menu #menuGrupo [caption]="menuGroupName()" [sections]="groupItems()" />
   @if (paletteOpen()) {

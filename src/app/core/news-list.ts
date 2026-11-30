@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-30-atelie-cor-exata',
+    id: '2026-11-30-atelie-cores-coladas',
     version: '1.59.1',
     kind: 'ajustes',
     date: '2026-11-30',
@@ -37,6 +37,7 @@ export const NEWS: NewsEntry[] = [
       'No ateliê, as casas do xadrez do fundo ficaram bem maiores e mais escuras, sempre com um número inteiro de pontos, para não se confundirem com o desenho.',
       'As barras e os painéis do ateliê ficaram escuros, da família da mesa, para o desenho ser o mais claro da tela.',
       'No ateliê, o ponto debaixo do mouse mostra a cor exata que o toque vai pintar, com as camadas de cima e a opacidade; com a borracha, o que fica à vista.',
+      'No ateliê, as cores da paleta ficaram coladas, como numa paleta de verdade: quantas couberem na fileira, com um fio entre elas, e a paleta rola sozinha, sem tirar o mapa de cor do lugar. O tamanho delas (pequenas, médias ou grandes) fica no “…” das cores e no Exibir, e o ateliê lembra da escolha neste aparelho. A cor da frente rola para a vista quando muda pelo teclado ou pelo conta-gotas, e o Novo grupo virou uma tecla ao lado do nome da paleta.',
       'No menu Exibir do ateliê, a grade de 8 em 8 ficou com o ícone mais espaçado, e os fios de cada ponto, com o mais fechado.',
     ],
     correcoes: [

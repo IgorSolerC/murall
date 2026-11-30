@@ -500,7 +500,7 @@ describe('pixel art: o ateliê', () => {
     host.querySelectorAll('.pastilha')[3].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     key(']');
     key('a');
-    (host.querySelector('.cores-topo .tecla') as HTMLButtonElement).click();
+    (host.querySelector('.cores-topo [aria-label="Mais sobre as cores"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     (Array.from(host.querySelectorAll('.menu-contexto button')) as HTMLButtonElement[]).find((b) => b.textContent?.includes('Tirar a cor'))!.click();
     fixture.detectChanges();
@@ -515,14 +515,14 @@ describe('pixel art: o ateliê', () => {
   it('mover a cor de lugar não muda o desenho; ordenar pela luz também não', async () => {
     await make({ width: '3', height: '1', pixels: '123' });
     key('a');
-    (host.querySelector('.cores-topo .tecla') as HTMLButtonElement).click();
+    (host.querySelector('.cores-topo [aria-label="Mais sobre as cores"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     (Array.from(host.querySelectorAll('.menu-contexto button')) as HTMLButtonElement[]).find((b) => b.textContent?.includes('Um lugar para a frente'))!.click();
     fixture.detectChanges();
     expect(values['pixels']).toBe('213');
     expect(host.querySelector('.frente-nome')?.textContent).toContain('Cor 2');
     const before = host.querySelector('.previa svg')!.innerHTML;
-    (host.querySelector('.cores-topo .tecla') as HTMLButtonElement).click();
+    (host.querySelector('.cores-topo [aria-label="Mais sobre as cores"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     (Array.from(host.querySelectorAll('.menu-contexto button')) as HTMLButtonElement[]).find((b) => b.textContent?.includes('Ordenar pela luz'))!.click();
     fixture.detectChanges();

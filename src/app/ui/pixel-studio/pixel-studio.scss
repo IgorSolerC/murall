@@ -797,22 +797,29 @@
   color: var(--ink-2);
 }
 
+/* (no das cores, a paleta toma a linha toda) */
+.cores-topo.parte-cores .paleta-linha {
+  flex: 1 1 auto;
+}
+
 .paleta-linha {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
-/* a paleta: o nome impresso num campo de papel, que abre a folha das paletas */
+/* a paleta: o nome impresso e quantas cores num campo de papel, que abre a folha das paletas */
 .paleta-campo {
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex: 1 1 auto;
+  gap: 6px;
   min-width: 0;
-  max-width: 160px;
-  min-height: 36px;
-  padding: 0 30px 0 11px;
+  min-height: 32px;
+  margin-right: 2px;
+  padding: 0 28px 0 9px;
   border: 0;
   border-radius: 2px;
   background: var(--campo-papel);
@@ -847,11 +854,12 @@
   display: inline-flex;
 }
 
-/* as pastilhas: quadradinhos de tinta colados, oito por fileira */
+/* as pastilhas: quadradinhos de tinta colados, com um fio escuro entre eles (a grade da paleta do Aseprite): quantas
+   couberem na fileira, do tamanho que a pessoa escolheu (grupos.scss) */
 .pastilhas {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(auto-fill, var(--pastilha, 20px));
+  gap: 1px;
 }
 
 .pastilha {
@@ -860,23 +868,20 @@
   min-width: 0;
   padding: 0;
   border: 0;
-  border-radius: 2px;
   background: var(--cor);
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--traco, 21 21 21) / 0.18),
-    0 1px 1px rgb(0 0 0 / 0.22);
+  box-shadow: 0 0 0 1px #0b0c0d;
   cursor: pointer;
-  transition:
-    translate var(--t-ui) var(--ease-ui),
-    box-shadow var(--t-ui) var(--ease-ui);
 
   &:hover {
-    translate: 0 -1px;
+    box-shadow:
+      0 0 0 1px #0b0c0d,
+      inset 0 0 0 1px #fbfaf6,
+      inset 0 0 0 2px rgb(21 21 21 / 0.55);
   }
 
   &:focus-visible {
     outline: 3px solid var(--ink);
-    outline-offset: 2px;
+    outline-offset: 1px;
     z-index: 2;
   }
 
@@ -884,21 +889,27 @@
     @extend %vazia;
   }
 
-  /* a do fundo: o anel tracejado */
-  &.fundo {
-    outline: 2px dashed var(--ink);
-    outline-offset: 2px;
+  /* a do fundo: o anel tracejado, por dentro (coladas, um anel por fora cobriria a vizinha) */
+  &.fundo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px dashed #fbfaf6;
+    box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.7);
   }
 
-  /* a da frente: erguida, com o anel de tinta em volta */
+  /* a da frente que também é a do fundo: o tracejado por dentro do anel da frente */
+  &.on.fundo::before {
+    inset: 3px;
+  }
+
+  /* a da frente: o anel de giz com a linha de tinta, também por dentro */
   &.on {
     z-index: 1;
-    translate: 0 -2px;
     box-shadow:
-      inset 0 0 0 1px rgb(var(--traco, 21 21 21) / 0.18),
-      0 0 0 2px #fffdf8,
-      0 0 0 4px var(--ink),
-      0 5px 8px -2px rgb(0 0 0 / 0.35);
+      0 0 0 1px #0b0c0d,
+      inset 0 0 0 2px #fbfaf6,
+      inset 0 0 0 3px #151515;
   }
 
   /* a que está sendo arrastada para outro lugar */
@@ -912,13 +923,18 @@
     place-items: center;
     background: transparent;
     box-shadow: none;
-    outline: 1.5px dashed rgb(var(--traco, 21 21 21) / 0.42);
-    outline-offset: -1.5px;
+    outline: 1px dashed rgb(var(--traco, 21 21 21) / 0.42);
+    outline-offset: -1px;
     color: var(--ink);
 
     &:hover {
-      background: rgb(var(--traco, 21 21 21) / 0.06);
+      background: rgb(var(--traco, 21 21 21) / 0.1);
       outline-color: rgb(var(--traco, 21 21 21) / 0.75);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 1px;
     }
 
     lucide-icon {
@@ -961,6 +977,13 @@
   color: var(--ink-2);
   font-family: var(--f-codigo);
   font-size: 0.82rem;
+}
+
+.previa,
+.cores-topo,
+.editor-cor,
+.camadas {
+  flex: none;
 }
 
 .editor-cor {
@@ -1513,10 +1536,6 @@ button.estado-item {
   .previa {
     display: none;
   }
-
-  .pastilhas {
-    grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1524,7 +1543,6 @@ button.estado-item {
     animation: none;
   }
 
-  .pastilha,
   .painel {
     transition: none;
   }
