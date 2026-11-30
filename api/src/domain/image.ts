@@ -2,6 +2,7 @@ import { inNoteSql } from './shared-group';
 import { HttpError } from '../errors';
 import { Db, Deps, SqlValue, Statement } from '../ports';
 import { DAY_MS } from './quota';
+import { toBytes } from './bytes';
 
 /**
  * As imagens coladas nas anotações (PLANO-IMAGENS.md). O site encolhe a imagem no aparelho antes de
@@ -21,7 +22,18 @@ export const ALL = '*';
 /** A imagem que ficou no meio do envio (os dados sem os bytes) há mais que isto é conferida pela limpeza. */
 export const HALF_SENT_MS = DAY_MS;
 
-export type ImageType = 'image/webp' | 'image/jpeg' | 'image/png';
+/**
+ * O arquivo da pixel art (o `.pxmurall`, PLANO-ASEPRITE.md, A10): mora junto das imagens, com o mesmo id e as mesmas
+ * regras de quem vê, mas com outro teto. O D1 aceita 2 MB por linha, então ele é guardado em pedaços: o primeiro no
+ * próprio id, os outros em `id:1`, `id:2`…
+ */
+export const PIXEL_TYPE = 'application/x-pxmurall';
+export const MAX_PIXEL_BYTES = 6 * 1024 * 1024;
+export const MAX_PIXEL_SIDE = 16_384;
+export const PART_BYTES = 1_500_000;
+const PARTS_MAX = Math.ceil(MAX_PIXEL_BYTES / PART_BYTES);
+
+export type ImageType = 'image/webp' | 'image/jpeg' | 'image/png' | typeof PIXEL_TYPE;
 
 export interface ImageInfo {
   tipo: ImageType;
@@ -40,6 +52,10 @@ const ascii = (b: Uint8Array, i: number, text: string) => [...text].every((ch, k
  * GIF, HEIC, qualquer outra coisa). Só lê o cabeçalho: não decodifica a imagem.
  */
 export function imageInfo(b: Uint8Array): ImageInfo | null {
+  // a pixel art: o tamanho no cabeçalho bate com os bytes, o número mágico ("PX") e uma profundidade que existe
+  if (b.length >= 144 && ascii(b, 4, 'PX') && u16le(b, 0) + u16le(b, 2) * 0x10000 === b.length && [8, 16, 32].includes(u16le(b, 12)) && u16le(b, 6) > 0) {
+    return sized(PIXEL_TYPE, u16le(b, 8), u16le(b, 10));
+  }
   if (b.length >= 24 && b[0] === 0x89 && ascii(b, 1, 'PNG\r\n\x1a\n') && ascii(b, 12, 'IHDR')) {
     return sized('image/png', u32be(b, 16), u32be(b, 20));
   }
@@ -84,8 +100,12 @@ function sized(tipo: ImageType, largura: number, altura: number): ImageInfo | nu
 /** Os bytes que vieram, conferidos: o tipo, o teto e o lado maior. */
 export function checkImage(bytes: Uint8Array): ImageInfo {
   if (bytes.length === 0) throw new HttpError(400, 'imagem-vazia', 'A imagem veio vazia.');
-  if (bytes.length > MAX_IMAGE_BYTES) throw tooBig();
   const info = imageInfo(bytes);
+  if (info?.tipo === PIXEL_TYPE) {
+    if (bytes.length > MAX_PIXEL_BYTES || Math.max(info.largura, info.altura) > MAX_PIXEL_SIDE) throw pixelTooBig();
+    return info;
+  }
+  if (bytes.length > MAX_IMAGE_BYTES) throw tooBig();
   if (!info) throw new HttpError(415, 'imagem-tipo', 'Só imagens WebP, JPEG ou PNG.');
   if (Math.max(info.largura, info.altura) > MAX_SIDE) {
     throw new HttpError(413, 'imagem-grande', `A imagem passa de ${MAX_SIDE} px no lado maior.`);
@@ -95,6 +115,39 @@ export function checkImage(bytes: Uint8Array): ImageInfo {
 
 export function tooBig(): HttpError {
   return new HttpError(413, 'imagem-grande', `A imagem passa de ${MAX_IMAGE_BYTES / 1024} KB.`);
+}
+
+export function pixelTooBig(): HttpError {
+  return new HttpError(413, 'imagem-grande', `A pixel art passa de ${MAX_PIXEL_BYTES / 1024 / 1024} MB.`);
+}
+
+/**
+ * Grava os bytes em pedaços: os de trás antes, o primeiro (o do próprio id, que a entrega e a limpeza procuram) por
+ * último. O que parar no meio não aparece para ninguém, e `dropBytes` leva os pedaços.
+ */
+export async function putBytes(imagesDb: Db, id: string, bytes: Uint8Array): Promise<void> {
+  for (let i = Math.ceil(bytes.length / PART_BYTES) - 1; i >= 0; i--) {
+    const part = bytes.length <= PART_BYTES ? bytes : bytes.slice(i * PART_BYTES, (i + 1) * PART_BYTES);
+    await imagesDb.batch([{ sql: 'INSERT OR REPLACE INTO bytes (id, dados) VALUES (?, ?)', params: [i ? `${id}:${i}` : id, part as Uint8Array<ArrayBuffer>] }]);
+  }
+}
+
+/** Os bytes de volta, inteiros; null, faltam. */
+export async function getBytes(imagesDb: Db, id: string, size: number): Promise<Uint8Array | null> {
+  const out: Uint8Array[] = [];
+  for (let i = 0; i < Math.max(1, Math.ceil(size / PART_BYTES)); i++) {
+    const row = await imagesDb.first<{ dados: unknown }>('SELECT dados FROM bytes WHERE id = ?', [i ? `${id}:${i}` : id]);
+    if (!row) return null;
+    out.push(toBytes(row.dados));
+  }
+  if (out.length === 1) return out[0]!;
+  const whole = new Uint8Array(out.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of out) {
+    whole.set(p, at);
+    at += p.length;
+  }
+  return whole;
 }
 
 /** Sem o banco das imagens (o binding faltando), elas ficam indisponíveis; o resto da nuvem segue. */
@@ -119,10 +172,10 @@ export function room(used: ImageUsage, quota: number): { imagens: number; bytes:
   return { imagens: used.imagens, bytes: used.bytes, cota: quota, livre: Math.max(0, quota - used.bytes) };
 }
 
-/** Os ids de imagem do Murall num texto (`murall://imagem/ID`), sem repetir, até `max`. */
+/** Os ids das imagens e das pixel arts num texto (`murall://imagem/ID`, `murall://pixel/ID`), sem repetir, até `max`. */
 export function imageIdsIn(text: string, max = 1000): string[] {
   const out = new Set<string>();
-  for (const m of text.matchAll(/murall:\/\/imagem\/([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/g)) {
+  for (const m of text.matchAll(/murall:\/\/(?:imagem|pixel)\/([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/g)) {
     out.add(m[1]!);
     if (out.size >= max) break;
   }
@@ -146,9 +199,9 @@ export async function imageAccess(
   db: Db,
   id: string,
   viewer: string | null,
-): Promise<{ dono_id: string; tipo: string; pronta: number; publica: number; membro: number } | null> {
+): Promise<{ dono_id: string; tipo: string; bytes: number; pronta: number; publica: number; membro: number } | null> {
   return db.first(
-    'SELECT i.dono_id, i.tipo, i.pronta, ' +
+    'SELECT i.dono_id, i.tipo, i.bytes, i.pronta, ' +
       'EXISTS (SELECT 1 FROM imagem_publica p WHERE p.imagem_id = i.id AND (p.usuario_id = i.dono_id OR EXISTS (' +
       'SELECT 1 FROM nota_imagens ni JOIN notas n ON n.id = ni.nota_id WHERE ni.imagem_id = i.id AND ' +
       '(n.dono_id = p.usuario_id OR EXISTS (SELECT 1 FROM nota_membros m WHERE m.nota_id = n.id AND m.usuario_id = p.usuario_id))))) OR ' +
@@ -193,12 +246,12 @@ export function publishStatements(userId: string, ids: readonly string[], guard:
  */
 export function parseImagesPart(raw: unknown): { publicas: string[] | null; usadas: string[] | null } {
   const none = { publicas: null, usadas: null };
-  if (typeof raw !== 'string' || raw.length > 120_000) return none;
+  if (typeof raw !== 'string' || raw.length > 400_000) return none;
   try {
     const data = JSON.parse(raw) as { publicas?: unknown; usadas?: unknown } | null;
     const ids = (list: unknown, max: number) =>
       Array.isArray(list) ? [...new Set(list.filter((x): x is string => typeof x === 'string' && IMAGE_ID.test(x)))].slice(0, max) : null;
-    return { publicas: ids(data?.publicas, 1000), usadas: ids(data?.usadas, 3000) };
+    return { publicas: ids(data?.publicas, 1000), usadas: ids(data?.usadas, 12_000) };
   } catch {
     return none;
   }
@@ -318,7 +371,9 @@ export function chunks<T>(list: readonly T[], size = CHUNK): T[][] {
 /** Tira os bytes destes ids do banco das imagens (sem ele, não há o que tirar). */
 export async function dropBytes(deps: Deps, ids: readonly string[]): Promise<void> {
   if (!deps.imagesDb || ids.length === 0) return;
-  await deps.imagesDb.batch(chunks(ids).map((part) => ({ sql: `DELETE FROM bytes WHERE id IN (${part.map(() => '?').join(', ')})`, params: [...part] })));
+  // (e os pedaços de trás de uma pixel art grande; o que não existe não custa nada)
+  const all = ids.flatMap((id) => Array.from({ length: PARTS_MAX }, (_, i) => (i ? `${id}:${i}` : id)));
+  await deps.imagesDb.batch(chunks(all).map((part) => ({ sql: `DELETE FROM bytes WHERE id IN (${part.map(() => '?').join(', ')})`, params: [...part] })));
 }
 
 /**
@@ -350,6 +405,8 @@ export async function finishHalfSent(deps: Deps, now: Date): Promise<void> {
     const rows = await deps.imagesDb.all<{ id: string }>(`SELECT id FROM bytes WHERE id IN (${part.map(() => '?').join(', ')})`, part);
     for (const r of rows) there.add(r.id);
   }
+  // (a pixel art que parou no meio deixa pedaços sem o primeiro: saem junto)
+  await dropBytes(deps, stale.filter((x) => !there.has(x.id)).map((x) => x.id));
   const ready = stale.filter((s) => there.has(s.id));
   await deps.db.batch([
     ...chunks(ready.map((s) => s.id)).map((part) => ({ sql: `UPDATE imagens SET pronta = 1 WHERE id IN (${part.map(() => '?').join(', ')})`, params: [...part] })),

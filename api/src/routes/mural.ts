@@ -1,3 +1,5 @@
+import { toBytes } from '../domain/bytes';
+export { toBytes };
 import { Context, Hono } from 'hono';
 import { utcDayStart, write } from '../domain/quota';
 import { formatCode, normalizeCode } from '../domain/code';
@@ -22,14 +24,6 @@ interface NewReview {
   ref: string;
   titulo: string;
   mural: string;
-}
-
-/** Bytes de um BLOB, venha como vier do banco (o D1 e o SQLite devolvem tipos diferentes). */
-export function toBytes(value: unknown): Uint8Array {
-  if (value instanceof Uint8Array) return value;
-  if (value instanceof ArrayBuffer) return new Uint8Array(value);
-  if (Array.isArray(value)) return Uint8Array.from(value as number[]);
-  throw new Error('BLOB em formato desconhecido');
 }
 
 const isGzip = (b: Uint8Array) => b.length >= 18 && b[0] === 0x1f && b[1] === 0x8b;

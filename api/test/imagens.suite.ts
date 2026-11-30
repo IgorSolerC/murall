@@ -8,7 +8,7 @@ import { ALL, HALF_SENT_MS, MAX_IMAGE_BYTES } from '../src/domain/image';
 import { DAY_MS } from '../src/domain/quota';
 import { CatalogBrake, Config, Db, Deps } from '../src/ports';
 import { BASE_ENV, NOW, TABLES, eraseNow, gzip } from './harness';
-import { jpeg, png, svg, webp } from './imagens-amostras';
+import { jpeg, pixel, png, svg, webp } from './imagens-amostras';
 
 /**
  * As imagens coladas nas anotações (PLANO-IMAGENS.md, rodada 1): o envio, quem vê, as travas que
@@ -17,7 +17,7 @@ import { jpeg, png, svg, webp } from './imagens-amostras';
  * nos dois bancos, como as outras suítes; o dos bytes é um segundo banco.
  */
 
-const ENV = { ...BASE_ENV, COTA_LINHAS_DIA: '100000', IMAGENS_MB_TOTAL: '400', IMAGENS_MB_PESSOA: '25', IMAGENS_POR_DIA: '30' };
+const ENV = { ...BASE_ENV, COTA_LINHAS_DIA: '100000', IMAGENS_MB_TOTAL: '400', IMAGENS_MB_PESSOA: '25', IMAGENS_POR_DIA: '30', PIXELS_POR_DIA: '3' };
 
 /** Um id como o site sorteia (16 bytes em base64url), diferente a cada chamada. */
 let seq = 0;
@@ -319,6 +319,49 @@ export function imagensSuite(label: string, getDb: () => Db, getImagesDb: () => 
       expect((await put(ana.token, 'nao-e-um-id', webp(100, 100))).status).toBe(404);
       expect(await counter(ana.id)).toBeNull();
       expect(await storedBytes()).toBe(0);
+    });
+
+    it('a pixel art: até 6 MB, guardada em pedaços, com o freio dela, e apagada inteira', async () => {
+      const { login, put, get, del, storedBytes, counter } = await setup();
+      const ana = await login('ana');
+      const small = newId();
+      expect((await put(ana.token, small, pixel(2048, 1152), 'application/x-pxmurall')).body).toMatchObject({ tipo: 'application/x-pxmurall', largura: 2048, altura: 1152 });
+      const big = newId();
+      const bytes = pixel(4096, 4096, 4_000_000, 7);
+      expect((await put(ana.token, big, bytes, 'application/x-pxmurall')).status).toBe(201);
+      expect(await storedBytes()).toBe(1 + 3);
+      const res = await get(big, ana.token);
+      expect(res.headers.get('Content-Type')).toBe('application/x-pxmurall');
+      expect(Buffer.compare(Buffer.from(await res.arrayBuffer()), Buffer.from(bytes))).toBe(0);
+      expect(await counter(ana.id)).toEqual({ imagens: 2, bytes: 4_002_000 });
+      // repetir o envio não conta de novo; passar de 6 MB, um tamanho que não bate e o lado enorme não entram
+      expect((await put(ana.token, big, bytes, 'application/x-pxmurall')).status).toBe(200);
+      expect((await put(ana.token, newId(), pixel(10, 10, 6 * 1024 * 1024 + 1), 'application/x-pxmurall')).body.erro).toBe('imagem-grande');
+      expect((await put(ana.token, newId(), pixel(17_000, 10), 'application/x-pxmurall')).body.erro).toBe('imagem-grande');
+      expect((await put(ana.token, newId(), pixel(10, 10).slice(0, 1_000), 'application/x-pxmurall')).body.erro).toBe('imagem-tipo');
+      // sem dizer que é pixel art, o teto é o das imagens
+      expect((await put(ana.token, newId(), pixel(10, 10, MAX_IMAGE_BYTES + 1))).status).toBe(413);
+      await del(ana.token, big);
+      expect(await storedBytes()).toBe(1);
+      // o freio é dela: 3 por dia, e as imagens continuam com as delas
+      expect((await put(ana.token, newId(), pixel(10, 10), 'application/x-pxmurall')).status).toBe(201);
+      const fourth = await put(ana.token, newId(), pixel(10, 10), 'application/x-pxmurall');
+      expect([fourth.status, fourth.body.erro]).toEqual([429, 'imagens-hoje']);
+      expect((await put(ana.token, newId(), webp(10, 10))).status).toBe(201);
+    });
+
+    it('a pixel art de uma anotação compartilhada abre para quem está nela, pelo murall://pixel/', async () => {
+      const { login, put, get, share, editNote } = await setup();
+      const ana = await login('ana');
+      const bia = await login('bia');
+      const id = newId();
+      await put(ana.token, id, pixel(10, 10), 'application/x-pxmurall');
+      expect((await get(id, bia.token)).status).toBe(404);
+      const nota = 'nota-pixel-1';
+      expect(await share(ana.token, nota, `{{pixel: murall://pixel/${id} | figurinha}}`, [{ codigo: bia.codigo, papel: 'leitor' }])).toBe(201);
+      expect((await get(id, bia.token)).status).toBe(200);
+      expect(await editNote(ana.token, nota, 'sem desenho')).toBe(200);
+      expect((await get(id, bia.token)).status).toBe(404);
     });
 
     it('sem sessão não manda', async () => {

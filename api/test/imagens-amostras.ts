@@ -17,6 +17,11 @@ function padded(head: number[], size: number, fill = 0): Uint8Array<ArrayBuffer>
   return out;
 }
 
+/** Um .pxmurall: o cabeçalho do .aseprite com o número do Murall ("PX"). */
+export function pixel(largura: number, altura: number, size = 2_000, fill = 0): Uint8Array<ArrayBuffer> {
+  return padded([...le16(size & 0xffff), ...le16(Math.floor(size / 0x10000)), ...ascii('PX'), 1, 0, ...le16(largura), ...le16(altura), 8, 0, 1, 0, 0, 0], size, fill);
+}
+
 /** WebP estendido (VP8X), o que o canvas do Chrome gera com transparência. */
 export function webp(largura: number, altura: number, size = 2_000, fill = 0): Uint8Array<ArrayBuffer> {
   return padded([...ascii('RIFF'), 0, 0, 0, 0, ...ascii('WEBP'), ...ascii('VP8X'), 10, 0, 0, 0, 0, 0, 0, 0, ...le24(largura - 1), ...le24(altura - 1)], size, fill);

@@ -1,14 +1,13 @@
 import { Context, Hono } from 'hono';
 import { HttpError } from '../errors';
 import { brakeRoom, usedToday } from '../domain/brake';
-import { ALL, IMAGE_ID, LOOSE_DAYS, MAX_IMAGE_BYTES, checkImage, dropBytes, dropStatements, imageAccess, imagesDbOf, room, tooBig, usageOf } from '../domain/image';
+import { ALL, IMAGE_ID, LOOSE_DAYS, MAX_IMAGE_BYTES, MAX_PIXEL_BYTES, PIXEL_TYPE, checkImage, dropBytes, dropStatements, getBytes, imageAccess, imagesDbOf, pixelTooBig, putBytes, room, tooBig, usageOf } from '../domain/image';
 import { DAY_MS } from '../domain/quota';
 import { assertWritable, write } from '../domain/quota';
 import { authenticate } from '../domain/session';
 import { CatalogBrake, Db, Deps, Statement } from '../ports';
 import { catalogBrake } from './catalog';
 import { readBody, sessionOf } from './http';
-import { toBytes } from './mural';
 import { authenticateKey, requireScope } from '../domain/api-key';
 import { groupLimit } from '../ext/routes';
 
@@ -74,8 +73,12 @@ export function imageRoutes(app: Hono, deps: Deps): void {
     const imagesDb = imagesDbOf(deps);
     const id = idOf(c);
     // um envio enorme não chega a ser lido inteiro (nem o que vem aos pedaços, sem o tamanho antes)
-    const bytes = await readBody(c, MAX_IMAGE_BYTES, tooBig);
+    const says = c.req.header('Content-Type') === PIXEL_TYPE;
+    const bytes = await readBody(c, says ? MAX_PIXEL_BYTES : MAX_IMAGE_BYTES, says ? pixelTooBig : tooBig);
     const info = checkImage(bytes);
+    // a pixel art tem o freio dela: cada Salvar faz um arquivo novo, e uma leva do computador traz centenas
+    const action = info.tipo === PIXEL_TYPE ? 'pixel' : 'imagem';
+    const perDay = action === 'pixel' ? config.pixelsPerDay : config.imagesPerDay;
 
     const before = await deps.db.first<ImageRow>('SELECT id, dono_id, tipo, bytes, publica, pronta FROM imagens WHERE id = ?', [id]);
     if (before && before.dono_id !== s.userId) throw new HttpError(409, 'imagem-id-em-uso', 'Esse id de imagem já é de outra conta. Sorteie outro.');
@@ -88,7 +91,7 @@ export function imageRoutes(app: Hono, deps: Deps): void {
       // do lote (dois envios ao mesmo tempo não passam juntos). As contas sobem só com a marca deste envio.
       const mark = `${at}:${crypto.randomUUID()}`;
       const ours = 'SELECT 1 FROM imagens WHERE id = ? AND gravacao = ?';
-      const day = brakeRoom(s.userId, 'imagem', now, config.imagesPerDay);
+      const day = brakeRoom(s.userId, action, now, perDay);
       const statements: Statement[] = [
         {
           sql:
@@ -123,11 +126,11 @@ export function imageRoutes(app: Hono, deps: Deps): void {
             params: [who, bytes.length, id, mark],
           }),
         ),
-        { sql: `INSERT INTO freios (usuario_id, acao, criado_em) SELECT ?, 'imagem', ? WHERE EXISTS (${ours})`, params: [s.userId, at, id, mark] },
+        { sql: `INSERT INTO freios (usuario_id, acao, criado_em) SELECT ?, ?, ? WHERE EXISTS (${ours})`, params: [s.userId, action, at, id, mark] },
       ];
       // a estimativa já conta os bytes do outro banco: o limite de linhas gravadas do D1 é da conta toda
       const [inserted] = await write(deps, statements, PUT_ROWS);
-      if (!inserted || inserted.changes === 0) throw await whyRefused(s.userId, id, bytes.length);
+      if (!inserted || inserted.changes === 0) throw await whyRefused(s.userId, id, bytes.length, action, perDay);
     } else if (before.pronta) {
       // o mesmo envio de novo (a resposta de antes se perdeu): nada a gravar
       return c.json({ id, tipo: before.tipo, bytes: before.bytes, largura: info.largura, altura: info.altura, uso: await userRoom(s.userId) }, 200);
@@ -136,9 +139,11 @@ export function imageRoutes(app: Hono, deps: Deps): void {
     // Os bytes, no outro banco. Se ele recusar (cheio, fora do ar), os dados saem e a conta desce: nada fica
     // contado sem estar guardado.
     try {
-      await imagesDb.batch([{ sql: 'INSERT OR REPLACE INTO bytes (id, dados) VALUES (?, ?)', params: [id, bytes] }]);
+      await putBytes(imagesDb, id, bytes);
     } catch (error) {
       deps.log?.(`imagens: o banco das imagens recusou ${bytes.length} bytes (${error instanceof Error ? error.message : 'erro'})`);
+      // (os pedaços que entraram antes do que falhou)
+      if (bytes.length > MAX_IMAGE_BYTES) await dropBytes(deps, [id]).catch(() => undefined);
       await deps.db.batch(dropStatements([{ id, dono_id: s.userId, bytes: bytes.length }]));
       throw new HttpError(507, 'imagens-cheio', 'A nuvem não tem mais lugar para imagens agora. A imagem continua neste aparelho.');
     }
@@ -152,12 +157,12 @@ export function imageRoutes(app: Hono, deps: Deps): void {
   });
 
   /** Por que os dados não entraram (o lote só diz que nada mudou). */
-  async function whyRefused(userId: string, id: string, size: number): Promise<HttpError> {
+  async function whyRefused(userId: string, id: string, size: number, action: 'imagem' | 'pixel', perDay: number): Promise<HttpError> {
     const other = await deps.db.first<{ dono_id: string }>('SELECT dono_id FROM imagens WHERE id = ?', [id]);
     // outro envio do mesmo id chegou primeiro: o site manda de novo e cai no 200
     if (other) return new HttpError(409, other.dono_id === userId ? 'imagem-enviando' : 'imagem-id-em-uso', 'Essa imagem já está sendo enviada.');
-    if ((await usedToday(deps, userId, 'imagem', deps.now())) >= config.imagesPerDay) {
-      return new HttpError(429, 'imagens-hoje', `Chegou ao limite de ${config.imagesPerDay} imagens por dia. As outras ficam neste aparelho e sobem amanhã.`);
+    if ((await usedToday(deps, userId, action, deps.now())) >= perDay) {
+      return new HttpError(429, 'imagens-hoje', `Chegou ao limite de ${perDay} ${action === 'pixel' ? 'pixel arts' : 'imagens'} por dia. As outras ficam neste aparelho e sobem amanhã.`);
     }
     const mine = await usageOf(deps.db, userId);
     if (mine.bytes + size > config.imagesUserBytes) {
@@ -178,10 +183,10 @@ export function imageRoutes(app: Hono, deps: Deps): void {
   }
 
   /** Entrega os bytes guardados, com o tipo e os cabeçalhos que não deixam a imagem virar página; 404 se faltam. */
-  async function sendImage(c: Context, imagesDb: Db, id: string, tipo: string, cache: string): Promise<Response> {
-    const stored = await imagesDb.first<{ dados: unknown }>('SELECT dados FROM bytes WHERE id = ?', [id]);
-    if (!stored) throw notFound();
-    const bytes = toBytes(stored.dados);
+  async function sendImage(c: Context, imagesDb: Db, id: string, row: { tipo: string; bytes: number }, cache: string): Promise<Response> {
+    const { tipo } = row;
+    const bytes = await getBytes(imagesDb, id, row.bytes);
+    if (!bytes) throw notFound();
     c.header('Content-Type', tipo);
     c.header('Cache-Control', cache);
     c.header('Content-Security-Policy', "default-src 'none'; sandbox");
@@ -211,7 +216,7 @@ export function imageRoutes(app: Hono, deps: Deps): void {
     if (viewer !== null) c.header('Imagem-Sua', own ? '1' : '0');
     // a pública pedida sem sessão fica 7 dias no cache de quem visita (pode voltar a ser privada); com
     // sessão (o site guarda no IndexedDB, que a limpeza do Sair alcança), nada fica no cache do navegador
-    return sendImage(c, imagesDb, id, row.tipo, row.publica && viewer === null ? 'public, max-age=604800' : 'private, no-store');
+    return sendImage(c, imagesDb, id, row, row.publica && viewer === null ? 'public, max-age=604800' : 'private, no-store');
   });
 
   app.get('/ext/v1/imagens/:id', async (c) => {
@@ -235,7 +240,7 @@ export function imageRoutes(app: Hono, deps: Deps): void {
     // e que a pessoa da chave pode ver (a de outra pessoa numa compartilhada da qual ela saiu, não)
     const row = await imageAccess(deps.db, id, me.key.userId);
     if (!row || !row.pronta || (!row.publica && !row.membro && row.dono_id !== me.key.userId)) throw notFound();
-    return sendImage(c, imagesDb, id, row.tipo, 'private, no-store');
+    return sendImage(c, imagesDb, id, row, 'private, no-store');
   });
 
   app.delete('/v1/imagens/:id', async (c) => {
@@ -254,7 +259,7 @@ export function imageRoutes(app: Hono, deps: Deps): void {
     const s = await sessionOf(deps, c);
     const list = await deps.db.all<{ id: string; tipo: string; bytes: number; largura: number; altura: number; publica: number; pronta: number; criada_em: string; solta_desde: string | null }>(
       'SELECT id, tipo, bytes, largura, altura, EXISTS (SELECT 1 FROM imagem_publica p WHERE p.imagem_id = imagens.id AND p.usuario_id = imagens.dono_id) AS publica, ' +
-        'pronta, criada_em, solta_desde FROM imagens WHERE dono_id = ? ORDER BY criada_em DESC LIMIT 2000',
+        'pronta, criada_em, solta_desde FROM imagens WHERE dono_id = ? ORDER BY criada_em DESC LIMIT 10000',
       [s.userId],
     );
     return c.json({

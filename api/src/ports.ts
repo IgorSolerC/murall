@@ -65,6 +65,8 @@ export interface Config {
   imagesTotalBytes: number;
   imagesUserBytes: number;
   imagesPerDay: number;
+  /** Quantas pixel arts (arquivos .pxmurall) cada conta manda por dia. */
+  pixelsPerDay: number;
   /** Quanto os quadros do Quadro livre de todas as contas guardam no banco do mural (PLANO-QUADRO-LIVRE.md, 7.1). */
   boardsTotalBytes: number;
 }

@@ -147,6 +147,7 @@ As travas, no `wrangler.toml` (zero ou um valor que não é número recusa todo 
 | `IMAGENS_MB_TOTAL` | 400 | a nuvem inteira, abaixo dos 500 MB do `mural-imagens` | `507 imagens-cheio` |
 | `IMAGENS_MB_PESSOA` | 25 | cada conta (umas 300 imagens de 900 px) | `403 cota-imagens` |
 | `IMAGENS_POR_DIA` | 30 | os envios de cada conta em 24 horas (apagar não devolve a vaga) | `429 imagens-hoje` |
+| `PIXELS_POR_DIA` | 800 | o mesmo, das pixel arts (`.pxmurall`, até 6 MB, guardadas em pedaços de 1,5 MB; PLANO-ASEPRITE.md) | `429 imagens-hoje` |
 
 Cada envio conta umas 10 linhas na `COTA_LINHAS_DIA` (os bytes do outro banco também: o limite de linhas
 do D1 é da conta), e as cotas são conferidas dentro do lote que grava, então dois envios ao mesmo tempo

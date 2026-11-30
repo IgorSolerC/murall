@@ -32,6 +32,9 @@ ADMIN_USUARIOS = "1e4a3307-852a-45c4-8110-ed336dda8e63"
 IMAGENS_MB_TOTAL = "400"
 IMAGENS_MB_PESSOA = "60"
 IMAGENS_POR_DIA = "100"
+# As pixel arts (arquivos .pxmurall, PLANO-ASEPRITE.md, A10) moram com as imagens, na mesma cota da conta, com o freio
+# delas: cada Salvar é um arquivo novo, e a primeira vez sobe a galeria inteira.
+PIXELS_POR_DIA = "800"
 # Os quadros do Quadro livre (PLANO-QUADRO-LIVRE.md, 7.1): um por linha no banco do mural, 256 KB cada no
 # máximo, 5 MB por conta; a nuvem inteira para em 100 MB (o banco tem 500).
 QUADROS_MB_TOTAL = "100"

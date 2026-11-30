@@ -38,3 +38,11 @@ export async function readCappedBytes(body: ReadableStream<Uint8Array> | null, m
   }
   return all;
 }
+
+/** Bytes de um BLOB, venha como vier do banco (o D1 e o SQLite devolvem tipos diferentes). */
+export function toBytes(value: unknown): Uint8Array {
+  if (value instanceof Uint8Array) return value;
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (Array.isArray(value)) return Uint8Array.from(value as number[]);
+  throw new Error('BLOB em formato desconhecido');
+}
