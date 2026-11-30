@@ -50,11 +50,11 @@
     color var(--t-ui) var(--ease-ui);
 
   &:hover:not(:disabled) {
-    background: rgb(21 21 21 / 0.08);
+    background: rgb(var(--traco, 21 21 21) / 0.08);
   }
 
   &:active:not(:disabled) {
-    background: rgb(21 21 21 / 0.14);
+    background: rgb(var(--traco, 21 21 21) / 0.14);
   }
 
   &:focus-visible {
@@ -63,7 +63,7 @@
   }
 
   &:disabled {
-    color: rgb(21 21 21 / 0.28);
+    color: rgb(var(--traco, 21 21 21) / 0.28);
     cursor: default;
   }
 

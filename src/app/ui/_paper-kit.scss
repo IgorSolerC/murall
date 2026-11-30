@@ -521,7 +521,7 @@
   padding: 0;
   border: 0;
   border-radius: 16px;
-  background: rgb(21 21 21 / 0.04);
+  background: rgb(var(--traco, 21 21 21) / 0.04);
   cursor: pointer;
   transition:
     background-color var(--t-ui) var(--ease-ui),
@@ -539,7 +539,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    border: 1.5px dashed rgb(21 21 21 / 0.5);
+    border: 1.5px dashed rgb(var(--traco, 21 21 21) / 0.5);
     border-radius: inherit;
     pointer-events: none;
     transition: border-color var(--t-ui) var(--ease-ui);
@@ -547,7 +547,7 @@
 
   &:hover {
     &::after {
-      border-color: rgb(21 21 21 / 0.8);
+      border-color: rgb(var(--traco, 21 21 21) / 0.8);
     }
 
     .bolinha {

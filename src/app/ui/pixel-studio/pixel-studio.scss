@@ -84,7 +84,7 @@
   gap: 14px;
   min-height: 42px;
   padding: 3px 10px 3px 14px;
-  border-bottom: 1px solid rgb(21 21 21 / 0.12);
+  border-bottom: 1px solid rgb(var(--traco, 21 21 21) / 0.12);
 }
 
 .titulo {
@@ -128,11 +128,11 @@
   transition: background-color var(--t-ui) var(--ease-ui);
 
   &:hover {
-    background: rgb(21 21 21 / 0.07);
+    background: rgb(var(--traco, 21 21 21) / 0.07);
   }
 
   &[aria-expanded='true'] {
-    background: rgb(21 21 21 / 0.13);
+    background: rgb(var(--traco, 21 21 21) / 0.13);
   }
 
   &:focus-visible {
@@ -184,7 +184,7 @@
   flex: none;
   margin: 0;
   padding-right: 18px;
-  border-right: 1px solid rgb(21 21 21 / 0.14);
+  border-right: 1px solid rgb(var(--traco, 21 21 21) / 0.14);
   color: var(--ink);
   font-family: var(--f-label);
   font-weight: 800;
@@ -472,7 +472,7 @@
   border-radius: 2px;
   background: var(--cor);
   box-shadow:
-    inset 0 0 0 1px rgb(21 21 21 / 0.2),
+    inset 0 0 0 1px rgb(var(--traco, 21 21 21) / 0.2),
     0 0 0 2px #fffdf8,
     0 2px 4px rgb(0 0 0 / 0.35);
   cursor: pointer;
@@ -511,7 +511,7 @@
   cursor: pointer;
 
   &:hover {
-    background: rgb(21 21 21 / 0.08);
+    background: rgb(var(--traco, 21 21 21) / 0.08);
   }
 
   &:focus-visible {
@@ -523,7 +523,7 @@
 %vazia {
   background:
     linear-gradient(to top right, transparent calc(50% - 1.2px), var(--red-deep) calc(50% - 1.2px) calc(50% + 1.2px), transparent calc(50% + 1.2px)),
-    repeating-conic-gradient(#e2ddd0 0 25%, #fbfaf6 0 50%) 0 0 / 10px 10px;
+    repeating-conic-gradient(var(--casa-a, #e2ddd0) 0 25%, var(--casa-b, #fbfaf6) 0 50%) 0 0 / 10px 10px;
 }
 
 .ff-cor.vazia {
@@ -767,7 +767,7 @@
   padding: 8px;
   border-radius: 2px;
   @include x.xadrez(12px);
-  box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--traco, 21 21 21) / 0.12);
 }
 
 .previa-arte {
@@ -858,7 +858,7 @@
   border-radius: 2px;
   background: var(--cor);
   box-shadow:
-    inset 0 0 0 1px rgb(21 21 21 / 0.18),
+    inset 0 0 0 1px rgb(var(--traco, 21 21 21) / 0.18),
     0 1px 1px rgb(0 0 0 / 0.22);
   cursor: pointer;
   transition:
@@ -890,7 +890,7 @@
     z-index: 1;
     translate: 0 -2px;
     box-shadow:
-      inset 0 0 0 1px rgb(21 21 21 / 0.18),
+      inset 0 0 0 1px rgb(var(--traco, 21 21 21) / 0.18),
       0 0 0 2px #fffdf8,
       0 0 0 4px var(--ink),
       0 5px 8px -2px rgb(0 0 0 / 0.35);
@@ -907,13 +907,13 @@
     place-items: center;
     background: transparent;
     box-shadow: none;
-    outline: 1.5px dashed rgb(21 21 21 / 0.42);
+    outline: 1.5px dashed rgb(var(--traco, 21 21 21) / 0.42);
     outline-offset: -1.5px;
     color: var(--ink);
 
     &:hover {
-      background: rgb(21 21 21 / 0.06);
-      outline-color: rgb(21 21 21 / 0.75);
+      background: rgb(var(--traco, 21 21 21) / 0.06);
+      outline-color: rgb(var(--traco, 21 21 21) / 0.75);
     }
 
     lucide-icon {
@@ -936,7 +936,7 @@
   height: 36px;
   border-radius: 2px;
   background: var(--cor);
-  box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.2);
+  box-shadow: inset 0 0 0 1px rgb(var(--traco, 21 21 21) / 0.2);
 
   &.vazia {
     @extend %vazia;
@@ -963,8 +963,8 @@
   gap: 10px;
   padding: 12px;
   border-radius: 2px;
-  background: rgb(21 21 21 / 0.04);
-  box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.1);
+  background: rgb(var(--traco, 21 21 21) / 0.04);
+  box-shadow: inset 0 0 0 1px rgb(var(--traco, 21 21 21) / 0.1);
 }
 
 /* o Hex, na linha da cor: o campo de papel curto, com o nome miúdo */
@@ -1086,7 +1086,7 @@
     border-radius: 2px;
     background: #fbfaf6;
     box-shadow:
-      0 0 0 1px rgb(21 21 21 / 0.14),
+      0 0 0 1px rgb(var(--traco, 21 21 21) / 0.14),
       0 1px 1px rgb(0 0 0 / 0.2);
     font-family: var(--f-label);
     font-weight: 800;
@@ -1298,7 +1298,7 @@ button.estado-item {
   min-width: 44px;
   height: 34px;
   padding: 0 8px;
-  border: 1.5px dashed rgb(21 21 21 / 0.42);
+  border: 1.5px dashed rgb(var(--traco, 21 21 21) / 0.42);
   border-radius: 2px;
   background: transparent;
   color: var(--ink);
@@ -1309,7 +1309,7 @@ button.estado-item {
   cursor: pointer;
 
   &:hover {
-    background: rgb(21 21 21 / 0.06);
+    background: rgb(var(--traco, 21 21 21) / 0.06);
   }
 
   &:focus-visible {
@@ -1343,13 +1343,13 @@ button.estado-item {
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 1.5px dashed rgb(21 21 21 / 0.42);
+  border: 1.5px dashed rgb(var(--traco, 21 21 21) / 0.42);
   border-radius: 2px;
   background: transparent;
   cursor: pointer;
 
   &:hover {
-    background: rgb(21 21 21 / 0.06);
+    background: rgb(var(--traco, 21 21 21) / 0.06);
   }
 
   &:focus-visible {

@@ -177,7 +177,7 @@ let uid = 0;
   imports: [ColorMap, ContextMenu, IconModule, LayersCanvas, MuralSrc, NgTemplateOutlet, PaletteSheet, PixelThumb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pixel-studio.html',
-  styleUrls: ['./pixel-studio.scss', './camadas.scss', './grupos.scss'],
+  styleUrls: ['./pixel-studio.scss', './camadas.scss', './grupos.scss', './escuro.scss'],
   host: { '(window:blur)': 'onBlur()' },
 })
 export class PixelStudio {

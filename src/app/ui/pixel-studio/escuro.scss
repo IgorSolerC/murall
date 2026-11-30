@@ -1,0 +1,154 @@
+/* O ateliê no escuro (pedido do dono, 30/nov/2026): as tiras em volta da mesa (os menus, as opções, as ferramentas, as
+   cores e as camadas) em cartolina grafite, da família da base de corte, com a letra a giz. As peças são as de sempre:
+   aqui mudam as tintas que elas usam. As folhas que abrem por cima (o Tamanho, os Atalhos, as paletas) e os menus de
+   feltro continuam de papel. */
+
+.topo,
+.ferramentas,
+.painel {
+  /* o giz no lugar da tinta, e o traço claro no lugar do escuro */
+  --ink: var(--wall-ink);
+  --ink-2: var(--wall-ink-2);
+  --traco: 243 239 230;
+  --tira: #1c1d20;
+  --error-ink: #ff9b8f;
+  --campo-papel: #2e3034;
+  --campo-sombra: 0 0 0 1px rgb(243 239 230 / 0.16);
+  --campo-sombra-foco: 0 0 0 1px rgb(243 239 230 / 0.4);
+  /* o xadrez da prévia, das miniaturas e do transparente: o mesmo cinza da folha */
+  --casa-a: #979184;
+  --casa-b: #aea799;
+  color-scheme: dark;
+  background-color: var(--tira);
+  color: var(--ink);
+  scrollbar-color: rgb(243 239 230 / 0.3) transparent;
+}
+
+/* as orelhas da folha que sobe no celular são de cartolina clara: a tinta delas é a de sempre */
+.folha-orelhas {
+  --ink: #151515;
+  --ink-2: rgb(21 21 21 / 0.78);
+  --traco: 21 21 21;
+  color-scheme: light;
+}
+
+@media (min-width: 761px) {
+  .topo {
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.08),
+      0 6px 14px -6px rgb(0 0 0 / 0.6);
+  }
+
+  .ferramentas {
+    box-shadow:
+      1px 0 0 rgb(255 255 255 / 0.08),
+      6px 0 14px -8px rgb(0 0 0 / 0.6);
+  }
+
+  .painel {
+    box-shadow:
+      -1px 0 0 rgb(255 255 255 / 0.08),
+      -6px 0 14px -8px rgb(0 0 0 / 0.6);
+  }
+}
+
+/* a escolhida: o marca-texto na tecla, sem um bloco claro no meio do escuro */
+.topo .tecla.on,
+.ferramentas .ferr.on {
+  background: rgb(255 218 66 / 0.17);
+  color: var(--hi);
+
+  &:hover {
+    background: rgb(255 218 66 / 0.24);
+  }
+}
+
+.ferramentas .ferr-tecla {
+  background: #3a3c41;
+  box-shadow: none;
+  color: var(--ink);
+}
+
+/* o que conclui continua sendo a peça mais forte da barra */
+.topo .pronto {
+  background: var(--hi);
+  color: #151515;
+
+  &:focus-visible {
+    outline-color: var(--ink);
+  }
+}
+
+.topo .papel {
+  --corte: rgb(243 239 230 / 0.4);
+  --corte-forte: rgb(243 239 230 / 0.75);
+  background-color: #34363b;
+  box-shadow: 0 0 0 1px rgb(243 239 230 / 0.12);
+
+  &:hover:not(:disabled) {
+    background-color: #3d4046;
+  }
+}
+
+.topo .interruptor {
+  .bolinha {
+    background: var(--ink);
+  }
+
+  &[aria-checked='true'] {
+    background: var(--hi);
+
+    .bolinha {
+      background: #151515;
+      color: var(--hi);
+    }
+  }
+}
+
+.topo .opacidade {
+  accent-color: var(--hi);
+}
+
+/* a frente, o fundo e a pastilha escolhida: o anel sobre o grafite */
+.ferramentas .ff-cor {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    0 0 0 2px #54565c,
+    0 2px 4px rgb(0 0 0 / 0.5);
+}
+
+.painel .pastilha.on {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    0 0 0 2px var(--tira),
+    0 0 0 4px var(--ink),
+    0 5px 8px -2px rgb(0 0 0 / 0.5);
+}
+
+/* o adesivo da marcada e a camada escolhida são amarelo e tinta, em qualquer fundo */
+.painel .pastilha-marca {
+  border-color: var(--tira);
+  background: var(--hi);
+  color: #151515;
+}
+
+.painel .camada-escolher[aria-current='true'] {
+  color: #151515;
+
+  .camada-miniatura {
+    color: rgb(21 21 21 / 0.78);
+  }
+
+  &:hover {
+    background: none;
+  }
+}
+
+.painel .camada-nome-campo::selection {
+  color: #151515;
+}
+
+.painel .hex-campo input::selection {
+  background: var(--hi);
+  color: #151515;
+}

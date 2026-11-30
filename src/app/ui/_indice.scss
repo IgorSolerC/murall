@@ -46,7 +46,7 @@
   cursor: pointer;
 
   &:hover {
-    background: rgb(21 21 21 / 0.07);
+    background: rgb(var(--traco, 21 21 21) / 0.07);
   }
 
   &:focus-visible {

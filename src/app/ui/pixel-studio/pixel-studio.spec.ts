@@ -28,6 +28,11 @@ describe('pixel art: o ateliê', () => {
   });
 
   const board = () => host.querySelector('svg.folha') as SVGSVGElement;
+  /** O claro de uma cor do navegador, de 0 a 255. */
+  const light = (c: string) => {
+    const [r, g, b] = c.match(/[\d.]+/g)!.map(Number);
+    return 0.3 * r + 0.59 * g + 0.11 * b;
+  };
   const mesa = () => host.querySelector('.mesa') as HTMLElement;
 
   /** O ponteiro no meio do ponto (x, y) da folha. */
@@ -57,6 +62,22 @@ describe('pixel art: o ateliê', () => {
     expect(r.width).toBeGreaterThan(0);
     expect(r.right).toBeLessThanOrEqual(m.right);
     expect(host.querySelector('.estado')?.textContent).toContain('8 × 4');
+  });
+
+  it('as tiras em volta são escuras com a letra clara; as folhas por cima seguem de papel; o xadrez tem pontos inteiros', async () => {
+    await make({ width: '16', height: '16' });
+    const css = (s: string) => getComputedStyle(host.querySelector(s)!);
+    for (const s of ['.topo', '.ferramentas', '.painel']) expect(light(css(s).backgroundColor)).withContext(s).toBeLessThan(60);
+    for (const s of ['.menu-topo', '.ferr:not(.on)', '.painel-nome']) expect(light(css(s).color)).withContext(s).toBeGreaterThan(150);
+    // (o tamanho escrito, e não o medido: o ateliê ainda pode estar crescendo ao abrir)
+    const z = parseFloat((host.querySelector('.folha-papel') as HTMLElement).style.width) / 16;
+    const side = parseFloat((host.querySelector('.folha-papel') as HTMLElement).style.getPropertyValue('--casa'));
+    expect(side).toBeGreaterThanOrEqual(56);
+    expect(side / z).toBeCloseTo(Math.round(side / z), 3);
+    key('?');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(light(css('.atalhos-grupo-nome').color)).toBeLessThan(60);
   });
 
   it('arrastar pinta a reta toda; o direito pinta com a do fundo (o transparente); um arrasto é um passo do desfazer', async () => {

@@ -15,7 +15,7 @@
   display: grid;
   gap: 6px;
   padding-top: 8px;
-  border-top: 1px solid rgb(21 21 21 / 0.12);
+  border-top: 1px solid rgb(var(--traco, 21 21 21) / 0.12);
 }
 
 .grupo-topo {
@@ -83,7 +83,7 @@
     height: 9px;
     border-radius: 1px;
     background: var(--cor);
-    box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.15);
+    box-shadow: inset 0 0 0 1px rgb(var(--traco, 21 21 21) / 0.15);
   }
 }
 
@@ -104,7 +104,7 @@
 %recorte {
   min-height: 34px;
   border-radius: 2px;
-  outline: 1.5px dashed rgb(21 21 21 / 0.42);
+  outline: 1.5px dashed rgb(var(--traco, 21 21 21) / 0.42);
   outline-offset: -1.5px;
 }
 
@@ -145,8 +145,8 @@
   }
 
   &:hover:not(:disabled) {
-    background: rgb(21 21 21 / 0.06);
-    outline-color: rgb(21 21 21 / 0.75);
+    background: rgb(var(--traco, 21 21 21) / 0.06);
+    outline-color: rgb(var(--traco, 21 21 21) / 0.75);
   }
 
   &:focus-visible {
@@ -155,7 +155,7 @@
   }
 
   &:disabled {
-    color: rgb(21 21 21 / 0.38);
+    color: rgb(var(--traco, 21 21 21) / 0.38);
     cursor: default;
   }
 }
@@ -204,7 +204,7 @@
   min-height: 36px;
   padding: 0 2px 0 10px;
   border-radius: 3px;
-  background: rgb(21 21 21 / 0.07);
+  background: rgb(var(--traco, 21 21 21) / 0.07);
 }
 
 .marcadas-n {
@@ -257,7 +257,7 @@
 }
 
 .recebe {
-  background: rgb(21 21 21 / 0.07);
+  background: rgb(var(--traco, 21 21 21) / 0.07);
   outline-color: var(--ink);
 }
 
