@@ -307,7 +307,7 @@ export class PixelStudio {
   protected readonly paths = computed(() => this.pathCache.of(this.flat()));
   /** As camadas que a folha desenha, de baixo para cima: as de pontos à mostra, cada uma num svg. */
   protected readonly boardLayers = computed<{ id: string; paths: readonly InkPath[] | null; ref: PixelRef | null }[]>(() =>
-    this.stackNow().flatMap((l): { id: string; paths: readonly InkPath[] | null; ref: PixelRef | null }[] => (l.hidden ? [] : l.kind === 'pontos' ? [{ id: l.id, paths: this.pathCache.of(l.rows), ref: null }] : [{ id: l.id, paths: null, ref: l.ref }])),
+    this.stackNow().flatMap((l): { id: string; paths: readonly InkPath[] | null; ref: PixelRef | null }[] => (l.hidden ? [] : l.kind === 'pontos' ? [{ id: l.id, paths: this.pathCache.of(l.rows), ref: null }] : l.kind === 'ref' ? [{ id: l.id, paths: null, ref: l.ref }] : [])),
   );
   /** A referência escolhida no painel (o id): enquanto ela está escolhida, o papel a move e estica, e nada pinta. */
   protected readonly chosenRef = signal<string | null>(null);

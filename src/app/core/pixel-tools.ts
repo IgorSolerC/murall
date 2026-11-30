@@ -46,7 +46,7 @@ export function stampCells(path: readonly Cell[], size: number, shape: BrushShap
   const out: Cell[] = [];
   for (const p of path) {
     for (const c of brushCells(p, size, shape)) {
-      const k = (c.y + 1024) * 4096 + (c.x + 1024);
+      const k = (c.y + 1024) * 65_536 + (c.x + 1024);
       if (seen.has(k)) continue;
       seen.add(k);
       out.push(c);
@@ -96,7 +96,7 @@ export function mirrored(cells: readonly Cell[], sym: Symmetry, w: number, h: nu
   const seen = new Set<number>();
   const out: Cell[] = [];
   const push = (x: number, y: number) => {
-    const k = y * 4096 + x;
+    const k = y * 65_536 + x;
     if (seen.has(k)) return;
     seen.add(k);
     out.push({ x, y });

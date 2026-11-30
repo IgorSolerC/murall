@@ -27,23 +27,31 @@ export const PIXEL_DEFAULT_SIDE = 16;
 
 // ===== os caracteres dos pontos =====
 
-/** Quantas cores um desenho pode ter (fora o transparente): 1–9, a–z, A–Z. */
+/** Quantas cores o desenho escrito no texto pode ter (fora o transparente): 1–9, a–z, A–Z. */
 export const INK_MAX = 61;
+/**
+ * Quantas cores um desenho aberto pode ter (PLANO-ASEPRITE.md, A6): da 62 em diante, o caractere do ponto sai do alfabeto
+ * (o código `INK_BASE` mais o número dela), só na memória. O desenho vira arquivo, e nunca texto, com elas.
+ */
+export const INK_LIMIT = 50_000;
+const INK_BASE = 0x100;
 /** O caractere de cada cor, na ordem: o 0 (transparente), 1–9, a–z, A–Z. */
 const INK_CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /** O número da cor de cada caractere (pelo código dele; -1, não é cor). */
 const INK_INDEX = new Int8Array(128).fill(-1);
 for (let i = 0; i < INK_CHARS.length; i++) INK_INDEX[INK_CHARS.charCodeAt(i)] = i;
 
-/** O caractere que vai no texto para a cor `n` (0 a 61): 0–9, depois a–z (10–35) e A–Z (36–61). */
+/** O caractere da cor `n`: no texto, 0–9, depois a–z (10–35) e A–Z (36–61); só na memória, os de `INK_BASE` em diante. */
 export function inkChar(n: number): string {
-  return INK_CHARS[n] ?? '0';
+  return n <= INK_MAX ? (INK_CHARS[n] ?? '0') : n <= INK_LIMIT ? String.fromCharCode(INK_BASE + n) : '0';
 }
 
-/** A cor de um caractere dos pontos (0 a 61); -1, não é cor. */
+/** A cor de um caractere dos pontos; -1, não é cor. */
 export function inkIndex(ch: string): number {
   const code = ch.charCodeAt(0);
-  return code < 128 ? INK_INDEX[code] : -1;
+  if (code < 128) return INK_INDEX[code];
+  const n = code - INK_BASE;
+  return n > INK_MAX && n <= INK_LIMIT ? n : -1;
 }
 
 // ===== a paleta =====
@@ -244,7 +252,8 @@ const RUN = /([0-9a-zA-Z])\*([0-9]{1,2})|([0-9a-zA-Z])/g;
 const RUN_MIN = 5;
 /** As cores trocadas: "3#e43b44 c#35a", separadas por espaço (o caractere da cor, de 1 a Z). */
 const COLORS = /^[1-9a-zA-Z]#(?:[0-9a-f]{6}|[0-9a-f]{3})(?:\s+[1-9a-zA-Z]#(?:[0-9a-f]{6}|[0-9a-f]{3}))*$/i;
-const HEX = /^#(?:[0-9a-f]{6}|[0-9a-f]{3})$/i;
+/** Uma cor: "#abc", "#aabbcc" ou, com o alfa (uma cor meio transparente, de um arquivo do Aseprite), "#aabbccdd". */
+const HEX = /^#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})$/i;
 /** Os grupos das cores: a palavra `grupos` (minúscula: a legenda "Grupos" continua legenda) e cada grupo, `[nome]cores`. */
 // (um \s* só entre um grupo e outro: dois deixariam o teste de uma linha que não fecha tentar todos os jeitos de dividir
 // os espaços, e a página travaria)
@@ -267,7 +276,7 @@ export function clampSide(n: number | string | undefined, fallback = PIXEL_DEFAU
   return Number.isFinite(v) ? Math.min(PIXEL_MAX, Math.max(1, Math.round(v))) : fallback;
 }
 
-/** "#35A" → "#3355aa": a cor sempre com seis letras, em minúsculas; null se não é uma cor. */
+/** "#35A" → "#3355aa": a cor sempre com seis letras (oito, com o alfa), em minúsculas; null se não é uma cor. */
 export function normalHex(c: string): string | null {
   const t = c.trim();
   if (!HEX.test(t)) return null;
@@ -336,7 +345,7 @@ export function sanitizeInkGroups(raw: readonly InkGroup[] | null | undefined, c
   for (const g of raw ?? []) {
     if (out.length >= INK_GROUPS_MAX) break;
     if (!g || !Array.isArray(g.inks)) continue;
-    const inks = g.inks.filter((n) => Number.isInteger(n) && n >= 1 && n <= Math.min(count, INK_MAX) && !seen.has(n) && !!seen.add(n));
+    const inks = g.inks.filter((n) => Number.isInteger(n) && n >= 1 && n <= Math.min(count, INK_LIMIT) && !seen.has(n) && !!seen.add(n));
     out.push({ name: cleanGroupName(g.name) || `Grupo ${out.length + 1}`, inks: inks.sort((a, b) => a - b) });
   }
   return out;
@@ -386,7 +395,7 @@ export function inkCount(palette: PaletteName, colors: Readonly<Record<number, s
   let n = paletteColors(palette).length;
   for (const k of Object.keys(colors)) {
     const i = Number(k);
-    if (Number.isInteger(i) && i <= INK_MAX && i > n && normalHex(colors[i] ?? '')) n = i;
+    if (Number.isInteger(i) && i <= INK_LIMIT && i > n && normalHex(colors[i] ?? '')) n = i;
   }
   return n;
 }
@@ -467,7 +476,7 @@ export function writeGrid(rows: readonly string[]): string {
 
 /** O desenho tem algum ponto pintado? */
 export function hasInk(rows: readonly string[]): boolean {
-  return rows.some((r) => /[1-9a-zA-Z]/.test(r));
+  return rows.some((r) => /[^0]/.test(r));
 }
 
 /** A pixel art como foi escrita. */

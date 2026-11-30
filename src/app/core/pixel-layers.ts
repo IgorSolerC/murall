@@ -10,7 +10,7 @@ import { PIXEL_MAX, blankGrid, gridOf, writeGrid } from './pixel-art';
  */
 
 /** Quantas camadas de pontos e quantas referências cabem numa obra. */
-export const PIXEL_LAYERS_MAX = 16;
+export const PIXEL_LAYERS_MAX = 64;
 export const PIXEL_REFS_MAX = 8;
 export const LAYER_NAME_MAX = 40;
 /** O nome da camada de uma obra sem camadas (a primeira de toda obra nova). */
@@ -46,6 +46,13 @@ interface LayerBase {
   id: string;
   name: string;
   hidden: boolean;
+  /** A camada do arquivo de onde esta veio (o lugar dela lá): salvar remenda aquela, com tudo o que o Murall não edita. */
+  from?: number;
+  /** Quantos grupos estão em volta dela (PLANO-ASEPRITE.md, A8); sem o campo, nenhum. */
+  level?: number;
+  /** A opacidade (0 a 255) e a mesclagem do arquivo (o número do Aseprite); sem o campo, inteira e normal. */
+  opacity?: number;
+  blend?: number;
 }
 /** Uma camada de pontos no ateliê: as fileiras inteiras, na grade da obra. */
 export interface DotsLayer extends LayerBase {
@@ -56,7 +63,16 @@ export interface RefLayer extends LayerBase {
   kind: 'ref';
   ref: PixelRef;
 }
-export type Layer = DotsLayer | RefLayer;
+/**
+ * Uma camada do arquivo que o ateliê mostra e guarda, mas não edita: o grupo, o tilemap e a referência do Aseprite
+ * (que não entra no desenho). `raster` é o que ela desenha, já aberto.
+ */
+export interface KeptLayer extends LayerBase {
+  kind: 'guardada';
+  what: 'grupo' | 'ladrilhos' | 'referencia';
+  raster?: { x: number; y: number; w: number; h: number; px: Uint32Array };
+}
+export type Layer = DotsLayer | RefLayer | KeptLayer;
 
 const ID_RE = /^[\w-]{1,64}$/;
 
@@ -148,7 +164,7 @@ export function readLayers(stored: readonly StoredLayer[] | undefined, art: { w:
  */
 export function writeLayers(layers: readonly Layer[]): StoredLayer[] | undefined {
   if (layers.length === 1 && layers[0].kind === 'pontos' && !layers[0].hidden && layers[0].name === FIRST_LAYER_NAME) return undefined;
-  return layers.map((l) => ({ id: l.id, name: l.name, ...(l.hidden ? { hidden: true as const } : {}), ...(l.kind === 'ref' ? { ref: { ...l.ref } } : { rows: writeGrid(l.rows) }) }));
+  return layers.flatMap((l) => (l.kind === 'guardada' ? [] : [{ id: l.id, name: l.name, ...(l.hidden ? { hidden: true as const } : {}), ...(l.kind === 'ref' ? { ref: { ...l.ref } } : { rows: writeGrid(l.rows) }) }]));
 }
 
 /**
@@ -195,7 +211,8 @@ export function sameStack(a: readonly Layer[], b: readonly Layer[]): boolean {
   if (a.length !== b.length) return false;
   return a.every((l, i) => {
     const m = b[i];
-    if (l.id !== m.id || l.name !== m.name || l.hidden !== m.hidden || l.kind !== m.kind) return false;
+    if (l.id !== m.id || l.name !== m.name || l.hidden !== m.hidden || l.kind !== m.kind || (l.level ?? 0) !== (m.level ?? 0)) return false;
+    if (l.kind === 'guardada') return true;
     if (l.kind === 'ref') return m.kind === 'ref' && JSON.stringify(l.ref) === JSON.stringify(m.ref);
     const r = (m as DotsLayer).rows;
     return l.rows === r || (l.rows.length === r.length && l.rows.every((row, y) => row === r[y]));
@@ -275,9 +292,12 @@ export function mergeDown(layers: readonly Layer[], id: string): { layers: Layer
 /** Uma cópia da camada logo acima dela, com "cópia" no nome e um id novo. */
 export function duplicateLayer(layers: readonly Layer[], id: string): { layers: Layer[]; made: string } | null {
   const l = layers.find((x) => x.id === id);
-  if (!l) return null;
+  if (!l || l.kind === 'guardada') return null;
   const made = newLayerId();
-  const copy: Layer = l.kind === 'pontos' ? { ...l, id: made, name: cleanLayerName(`${l.name} cópia`), rows: [...l.rows] } : { ...l, id: made, name: cleanLayerName(`${l.name} cópia`), ref: { ...l.ref } };
+  // (a cópia é uma camada nova no arquivo: a de origem continua sendo só uma)
+  const { from: _, ...rest } = l;
+  const name = cleanLayerName(`${l.name} cópia`);
+  const copy: Layer = rest.kind === 'pontos' ? { ...rest, id: made, name, rows: [...rest.rows] } : { ...rest, id: made, name, ref: { ...rest.ref } };
   return { layers: insertAbove(layers, id, copy), made };
 }
 
@@ -309,5 +329,5 @@ export function mapRefs(layers: readonly Layer[], fn: (ref: PixelRef) => PixelRe
 
 /** Quantas referências a pilha tem. */
 export function refsCount(layers: readonly Layer[]): number {
-  return layers.length - dotsCount(layers);
+  return layers.reduce((n, l) => n + (l.kind === 'ref' ? 1 : 0), 0);
 }
