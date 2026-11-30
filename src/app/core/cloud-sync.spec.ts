@@ -17,6 +17,8 @@ import { CalendarStore } from './calendar-store';
 import { SpendingStore } from './spending-store';
 import { PixelGallery } from './pixel-gallery-store';
 import { DictionaryMarks } from './dictionary/marks-store';
+import { PomodoroTracks } from './pomodoro-tracks-store';
+import { DEFAULT_TRACK_ID, TRACKS_KEY } from './pomodoro-tracks';
 import { StudyStore } from './study-store';
 import { placeCard, resetBoard } from './kanban';
 import { defaultProfile } from './profile';
@@ -208,6 +210,7 @@ interface Device {
   study: StudyStore;
   pixel: PixelGallery;
   dictionary: DictionaryMarks;
+  tracks: PomodoroTracks;
   sync: CloudSync;
   conflicts: SyncConflicts;
   kv: ReturnType<typeof memoryKv>;
@@ -293,6 +296,7 @@ describe('sincronização com a nuvem', () => {
         StudyStore,
         PixelGallery,
         DictionaryMarks,
+        PomodoroTracks,
         CloudAccount,
         CloudSync,
         // as imagens sobem com a conta deste aparelho (a da raiz é outra)
@@ -321,6 +325,7 @@ describe('sincronização com a nuvem', () => {
       study: injector.get(StudyStore),
       pixel: injector.get(PixelGallery),
       dictionary: injector.get(DictionaryMarks),
+      tracks: injector.get(PomodoroTracks),
       sync: injector.get(CloudSync),
       conflicts: injector.get(SyncConflicts),
       kv,
@@ -680,6 +685,55 @@ describe('sincronização com a nuvem', () => {
       a.calendar.save({ ...a.calendar.blank('2027-08-23'), title: 'Algo' });
       await a.sync.syncNow();
       expect(((await cloud.read()) as unknown as Record<string, unknown>)['dicionario']).toBeUndefined();
+    });
+  });
+
+  describe('as músicas salvas do Pomodoro', () => {
+    const YT = 'https://www.youtube.com/watch?v=jfKfPfyJRdk';
+
+    it('vão só no mural privado, música a música; o nome, o sorteio e a apagada valem nos dois aparelhos, e onde parou fica em cada um', async () => {
+      const a = device();
+      const added = a.tracks.add(YT);
+      if (!('track' in added)) throw new Error('não entrou');
+      const id = added.track.id;
+      a.tracks.setPlace(id, { video: null, index: 0, t: 40 });
+      await a.sync.syncNow();
+      const priv = (await cloud.read()) as unknown as { pomodoroMusicas?: { tracks: Record<string, unknown>[] } };
+      expect(priv.pomodoroMusicas!.tracks.map((t) => t['id'])).toEqual([DEFAULT_TRACK_ID, id]);
+      expect(priv.pomodoroMusicas!.tracks.some((t) => 'place' in t)).toBeFalse();
+      // o público e o mural dos outros nunca levam
+      expect((await cloud.readPublic())['pomodoroMusicas']).toBeUndefined();
+
+      localStorage.removeItem(TRACKS_KEY);
+      const b = device();
+      expect(b.tracks.tracks().length).toBe(1);
+      await b.sync.syncNow();
+      expect(b.tracks.tracks().map((t) => t.id)).toEqual([DEFAULT_TRACK_ID, id]);
+      // a posição do player é de cada aparelho
+      expect(b.tracks.tracks()[1].place).toBeNull();
+
+      // cada um mexe numa música: os dois ficam com as duas mudanças
+      await new Promise((r) => setTimeout(r, 5));
+      b.tracks.rename(id, 'Para estudar');
+      a.tracks.setOn(DEFAULT_TRACK_ID, false);
+      await settle(a, b);
+      for (const d of [a, b]) expect(d.tracks.tracks().map((t) => [t.name, t.on])).toEqual([['', false], ['Para estudar', true]]);
+      expect(a.tracks.tracks()[1].place).toEqual({ video: null, index: 0, t: 40 });
+
+      // tirar num tira no outro, e ela não volta
+      await new Promise((r) => setTimeout(r, 5));
+      b.tracks.remove(DEFAULT_TRACK_ID);
+      await settle(b, a);
+      expect(a.tracks.tracks().map((t) => t.id)).toEqual([id]);
+      expect(await settle(a, b)).toBe(1);
+      expect(b.tracks.tracks().map((t) => t.id)).toEqual([id]);
+    });
+
+    it('a lista intocada (só a rádio de sempre) não ganha a chave', async () => {
+      const a = device();
+      a.calendar.save({ ...a.calendar.blank('2027-08-23'), title: 'Algo' });
+      await a.sync.syncNow();
+      expect(((await cloud.read()) as unknown as Record<string, unknown>)['pomodoroMusicas']).toBeUndefined();
     });
   });
 
@@ -1068,6 +1122,18 @@ describe('sincronização com a nuvem', () => {
     async function cloudWith(...names: string[]) {
       await cloud.seed({ app: 'meu-mural', version: 2, reviews: names.map((n, i) => review(`rnuv${i}a`, n)), drafts: [], wishes: [], deleted: {} });
     }
+
+    it('as músicas do Pomodoro mexidas contam como mural de ninguém; a lista intocada, não', async () => {
+      await cloudWith('Da nuvem');
+      const fresh = device({ anonimo: true });
+      await fresh.sync.syncNow();
+      expect(fresh.asked).toEqual([]);
+      localStorage.removeItem(TRACKS_KEY);
+      const a = device({ anonimo: true });
+      a.tracks.add('https://www.youtube.com/watch?v=jfKfPfyJRdk');
+      await a.sync.syncNow();
+      expect(a.asked).toEqual(['Juntar os murais?']);
+    });
 
     it('mural de ninguém e conta com mural: pergunta; "Juntar" junta e guarda a cópia de antes', async () => {
       await cloudWith('Da nuvem');

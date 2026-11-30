@@ -7,8 +7,8 @@ import { ICON, IconModule } from './icons';
 import { Toasts } from './toast';
 
 /**
- * As músicas do Pomodoro, na folha da página (pages/pomodoro-page.ts): a lista salva neste aparelho
- * (core/pomodoro-tracks-store.ts), cada uma numa linha de índice com a caixinha do sorteio, o nome (o título do
+ * As músicas do Pomodoro, na folha da página (pages/pomodoro-page.ts): a lista salva (neste aparelho e, com conta,
+ * nos outros: core/pomodoro-tracks-store.ts), cada uma numa linha de índice com a caixinha do sorteio, o nome (o título do
  * vídeo ou da playlist, ou o dado à mão), de onde vem, a da vez e os botões de tocar, renomear e tirar; embaixo,
  * o campo de pôr outra (um vídeo ou uma playlist do YouTube, ou um arquivo de som).
  */

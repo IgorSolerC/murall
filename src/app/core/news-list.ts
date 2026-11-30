@@ -27,11 +27,14 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-29-musica-do-pomodoro-abas',
+    id: '2026-11-29-musicas-do-pomodoro-na-conta',
     version: '1.58.3',
     kind: 'ajustes',
     date: '2026-11-29',
-    title: 'Pranchetas do Kanban mais legíveis, a pergunta antes de apagar pixel arts, o Customizar das pastas em todo lugar, nomes compridos na galeria e a música do Pomodoro',
+    title: 'As músicas do Pomodoro na conta, pranchetas do Kanban mais legíveis, a pergunta antes de apagar pixel arts e o Customizar das pastas em todo lugar',
+    melhorias: [
+      'As músicas salvas do Pomodoro vão com a sua conta: pôr, renomear, marcar para o sorteio ou tirar uma num aparelho vale nos outros (onde cada uma parou continua de cada aparelho).',
+    ],
     correcoes: [
       'Nas pranchetas do Kanban, o X que fecha o Adicionar nota e o contorno do foco do teclado saem em tinta clara e amarela (a preta sumia no feltro), e a costura das colunas cinza e branca ganha linha clara (sumia no grafite).',
       'A prévia do card padrão de uma coluna do Kanban (nos ajustes dela e no estojo) mostra a ficha num pedaço do feltro da coluna, costurado na cor dela, e não mais na tira parda torta de antes.',

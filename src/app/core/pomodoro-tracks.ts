@@ -1,11 +1,17 @@
+import { stampAfter } from './dates';
 import { DEFAULT_MUSIC } from './pomodoro';
 import { AudioSource, httpsUrl, parseAudio } from './widgets';
 
 /**
  * As músicas do Pomodoro (a lista salva, PLANO-POMODORO.md, seção 7): cada uma com o link, o título que o site
  * achou (o do vídeo ou da playlist, pelo oEmbed do YouTube) e o nome que a pessoa deu, se renomeou. Moram neste
- * aparelho, como o resto do Pomodoro, numa chave à parte (`meu-mural:pomodoro-musicas`): o turno é gravado a
- * cada troca de fase, e um site mais velho aberto em outra aba, que não conhece a lista, regrava só o turno.
+ * aparelho numa chave à parte do resto do Pomodoro (`meu-mural:pomodoro-musicas`): o turno é gravado a cada troca de
+ * fase, e um site mais velho aberto em outra aba, que não conhece a lista, regrava só o turno.
+ *
+ * Com conta, a lista vai também para o mural privado da nuvem (`pomodoroMusicas`, PLANO-POMODORO-SYNC-VOLUME.md),
+ * juntada música a música: vale a mudada por último (`at`), a apagada fica apagada (`removed`) e a ordem é a de
+ * entrada (`added`), igual em todo aparelho. Onde cada uma parou (`place`) e a música da rodada (`turn`) ficam só no
+ * aparelho: a posição do player e a conta das rodadas são de cada um.
  *
  * Tudo aqui é puro; quem grava e acompanha as outras abas é core/pomodoro-tracks-store.ts.
  */
@@ -33,6 +39,10 @@ export interface PomodoroTrack {
   title: string;
   /** Entra no sorteio de cada estudo. */
   on: boolean;
+  /** Quando entrou na lista (ISO): a ordem da lista, a mesma em todo aparelho. */
+  added: string;
+  /** Quando a pessoa a mudou por último (ISO; '' = nunca): a junção dos aparelhos fica com a mais nova. */
+  at: string;
   /** Onde parou (o vídeo da playlist e o segundo), para continuar dali quando ela tocar de novo; null: do começo. */
   place: TrackPlace | null;
 }
@@ -63,11 +73,32 @@ export interface TracksSave {
   tracks: PomodoroTrack[];
   /** A música da rodada (null: nenhuma ainda; a primeira da lista toca). */
   turn: TrackTurn | null;
+  /** As tiradas da lista: o id e quando saiu (a lápide, para ela não voltar de outro aparelho). */
+  removed: Readonly<Record<string, string>>;
 }
 
-export const DEFAULT_TRACK: PomodoroTrack = { id: DEFAULT_TRACK_ID, url: DEFAULT_MUSIC, name: '', title: 'Rádio lofi de sempre', on: true, place: null };
+/** Uma música como vai para a nuvem: sem onde parou (a posição do player é de cada aparelho). */
+export type SyncedTrack = Omit<PomodoroTrack, 'place'>;
+/** A lista como vai para a nuvem (`pomodoroMusicas`): as músicas e as lápides; nada da rodada. */
+export interface SyncedTracks {
+  tracks: SyncedTrack[];
+  removed: Record<string, string>;
+}
+
+/** A entrada das listas de antes de `added`: o instante zero mais a posição, que guarda a ordem delas. */
+const legacyAdded = (index: number): string => new Date(index).toISOString();
+
+export const DEFAULT_TRACK: PomodoroTrack = { id: DEFAULT_TRACK_ID, url: DEFAULT_MUSIC, name: '', title: 'Rádio lofi de sempre', on: true, added: legacyAdded(0), at: '', place: null };
+
+/**
+ * Quantas lápides a lista guarda (as mais novas): o bastante para os aparelhos se encontrarem. Um aparelho parado desde
+ * mais de 500 tiradas pode trazer de volta uma das mais antigas (é só tirar de novo).
+ */
+const MAX_REMOVED = 500;
 
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,40}$/.test(v);
+/** Um instante guardado, sempre no mesmo formato (a junção compara pelo texto): null se não é um instante. */
+const stampOf = (v: unknown): string | null => (typeof v === 'string' && v.length <= 40 && Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : null);
 const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 /** Um link que o site sabe tocar, do jeito que fica guardado ('' = não toca). */
@@ -110,12 +141,71 @@ function readPlace(raw: unknown): TrackPlace | null {
   return t > 0 || video ? { video, index: video ? index : 0, t } : null;
 }
 
-function readTrack(raw: unknown): PomodoroTrack | null {
+/**
+ * O id da música única de antes da lista: com o link dentro (dois aparelhos com músicas de antes diferentes não
+ * juntam uma por cima da outra, que teriam o mesmo id).
+ */
+function legacyId(url: string): string {
+  return `${LEGACY_TRACK_ID}-${(hash(trackKey(url)) >>> 0).toString(36)}`;
+}
+
+function readTrack(raw: unknown, index: number): PomodoroTrack | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Partial<Record<keyof PomodoroTrack, unknown>>;
   const url = typeof r.url === 'string' ? trackUrl(r.url) : '';
   if (!isId(r.id) || !url) return null;
-  return { id: r.id, url, name: text(r.name, MAX_TRACK_NAME), title: text(r.title, MAX_TRACK_NAME), on: r.on !== false, place: readPlace(r.place) };
+  return {
+    id: r.id === LEGACY_TRACK_ID ? legacyId(url) : r.id,
+    url,
+    name: text(r.name, MAX_TRACK_NAME),
+    title: text(r.title, MAX_TRACK_NAME),
+    on: r.on !== false,
+    added: stampOf(r.added) ?? legacyAdded(index),
+    at: stampOf(r.at) ?? '',
+    place: readPlace(r.place),
+  };
+}
+
+/** A ordem da lista: a de entrada e, no mesmo instante, o id (todo aparelho chega à mesma). */
+function byEntry(a: SyncedTrack, b: SyncedTrack): number {
+  if (a.added !== b.added) return a.added < b.added ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/** A música está viva: não tem lápide, ou mudou depois de sair (o Desfazer, ou outro aparelho). */
+const alive = (t: SyncedTrack, removed: Readonly<Record<string, string>>): boolean => removed[t.id] === undefined || t.at > removed[t.id];
+
+function readRemoved(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, string> = {};
+  for (const [id, at] of Object.entries(raw as Record<string, unknown>)) {
+    const v = stampOf(at);
+    if (isId(id) && v) out[id] = v;
+  }
+  return pruneRemoved(out);
+}
+
+/** As lápides em ordem de id (a mesma impressão em todo aparelho), só as mais novas. */
+function pruneRemoved(removed: Readonly<Record<string, string>>): Record<string, string> {
+  let list = Object.entries(removed);
+  if (list.length > MAX_REMOVED) list = list.sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0)).slice(0, MAX_REMOVED);
+  return Object.fromEntries(list.sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+}
+
+/** As músicas de uma lista guardada (daqui ou da nuvem), conferidas item a item, vivas e na ordem. */
+function readList(raw: { tracks: unknown[]; removed?: unknown }): { tracks: PomodoroTrack[]; removed: Record<string, string> } {
+  const removed = readRemoved(raw.removed);
+  // a lista de antes das lápides sem a rádio de sempre: a pessoa a tirou, e ela não volta de outro aparelho
+  if (raw.removed === undefined && !raw.tracks.some((t) => (t as { id?: unknown } | null)?.id === DEFAULT_TRACK_ID)) removed[DEFAULT_TRACK_ID] = legacyAdded(0);
+  const seen = new Set<string>();
+  const tracks: PomodoroTrack[] = [];
+  raw.tracks.forEach((item, i) => {
+    const t = readTrack(item, i);
+    if (!t || seen.has(t.id) || !alive(t, removed)) return;
+    seen.add(t.id);
+    tracks.push(t);
+  });
+  return { tracks: tracks.sort(byEntry).slice(0, MAX_TRACKS), removed: pruneRemoved(removed) };
 }
 
 /**
@@ -126,21 +216,82 @@ function readTrack(raw: unknown): PomodoroTrack | null {
 export function readTracks(raw: unknown, legacyUrl = ''): TracksSave {
   if (!raw || typeof raw !== 'object' || !Array.isArray((raw as { tracks?: unknown }).tracks)) {
     const url = trackUrl(legacyUrl);
-    const first: PomodoroTrack = url ? { id: LEGACY_TRACK_ID, url, name: '', title: '', on: true, place: null } : { ...DEFAULT_TRACK };
-    return { v: 1, tracks: [first], turn: null };
+    const first: PomodoroTrack = url ? { id: legacyId(url), url, name: '', title: '', on: true, added: legacyAdded(0), at: '', place: null } : { ...DEFAULT_TRACK };
+    return { v: 1, tracks: [first], turn: null, removed: {} };
   }
-  const r = raw as { tracks: unknown[]; turn?: unknown };
-  const seen = new Set<string>();
-  const tracks: PomodoroTrack[] = [];
-  for (const item of r.tracks) {
-    const t = readTrack(item);
-    if (!t || seen.has(t.id) || tracks.length >= MAX_TRACKS) continue;
-    seen.add(t.id);
-    tracks.push(t);
-  }
+  const r = raw as { tracks: unknown[]; turn?: unknown; removed?: unknown };
+  const { tracks, removed } = readList(r);
   const turn = r.turn as Partial<TrackTurn> | null | undefined;
-  const okTurn = !!turn && typeof turn === 'object' && isId(turn.id) && seen.has(turn.id) && Number.isInteger(turn.session) && (turn.session as number) >= 0;
-  return { v: 1, tracks, turn: okTurn ? { id: turn.id as string, session: turn.session as number } : null };
+  // a rodada da música de antes da lista segue com ela, que ganhou o link no id
+  const rawId = turn && typeof turn === 'object' && isId(turn.id) ? turn.id : undefined;
+  const id = rawId === LEGACY_TRACK_ID ? tracks.find((t) => t.id.startsWith(`${LEGACY_TRACK_ID}-`))?.id : rawId;
+  const session = turn?.session;
+  const okTurn = !!id && tracks.some((t) => t.id === id) && typeof session === 'number' && Number.isInteger(session) && session >= 0;
+  return { v: 1, tracks, turn: okTurn ? { id: id!, session: session! } : null, removed };
+}
+
+/** A música como vai para a nuvem, sempre com os campos na mesma ordem (a impressão não muda à toa). */
+function syncedTrack(t: SyncedTrack): SyncedTrack {
+  return { id: t.id, url: t.url, name: t.name, title: t.title, on: t.on, added: t.added, at: t.at };
+}
+
+/**
+ * O que vai para a nuvem: null com a lista como todo aparelho começa (só a rádio de sempre, nunca mexida). Assim a
+ * lista intocada não conta como mural de ninguém, e o mural de antes das músicas fica com a mesma impressão.
+ */
+export function tracksToSync(s: TracksSave): SyncedTracks | null {
+  const pristine = !Object.keys(s.removed).length && s.tracks.length === 1 && s.tracks[0].id === DEFAULT_TRACK_ID && s.tracks[0].at === '';
+  return pristine ? null : { tracks: s.tracks.map(syncedTrack), removed: pruneRemoved(s.removed) };
+}
+
+/** A lista que veio da nuvem, conferida (null: não veio lista). */
+export function readSyncedTracks(raw: unknown): SyncedTracks | null {
+  if (!raw || typeof raw !== 'object' || !Array.isArray((raw as { tracks?: unknown }).tracks)) return null;
+  const r = raw as { tracks: unknown[]; removed?: unknown };
+  const { tracks, removed } = readList({ tracks: r.tracks, removed: r.removed ?? {} });
+  return { tracks: tracks.map(syncedTrack), removed };
+}
+
+/** Das duas versões de uma música, a que fica: a mudada por último; no mesmo instante, a maior pelo texto (sem o título achado). */
+function newerTrack(a: SyncedTrack, b: SyncedTrack): SyncedTrack {
+  if (a.at !== b.at) return a.at > b.at ? a : b;
+  const key = (t: SyncedTrack) => JSON.stringify({ ...syncedTrack(t), title: '' });
+  return key(b) > key(a) ? b : a;
+}
+
+/**
+ * A lista daqui junta com a de outro aparelho (a da nuvem), música a música: vale a mudada por último, a apagada fica
+ * apagada, o título achado de um lado completa o outro, e o mesmo link posto nos dois (com ids diferentes) vira uma
+ * só, a que entrou antes. Dá o mesmo dos dois lados, e juntar de novo não muda nada. Onde cada música parou e a da
+ * rodada são as daqui.
+ */
+export function mergeTracks(here: TracksSave, there: SyncedTracks): TracksSave {
+  const removed: Record<string, string> = { ...here.removed };
+  for (const [id, at] of Object.entries(there.removed)) if (removed[id] === undefined || at > removed[id]) removed[id] = at;
+  const byId = new Map<string, SyncedTrack>();
+  for (const t of [...here.tracks, ...there.tracks]) {
+    const was = byId.get(t.id);
+    if (!was) {
+      byId.set(t.id, syncedTrack(t));
+      continue;
+    }
+    const win = newerTrack(was, t);
+    const lose = win === was ? t : was;
+    byId.set(t.id, syncedTrack({ ...win, title: win.title || lose.title }));
+  }
+  const kept = new Map<string, SyncedTrack>();
+  for (const t of [...byId.values()].filter((x) => alive(x, removed)).sort(byEntry)) {
+    const key = trackKey(t.url);
+    // o mesmo link com outro id: fica o que entrou antes, e o outro sai como lápide (igual nos dois aparelhos)
+    if (kept.has(key)) {
+      const stamp = t.at > t.added ? t.at : t.added;
+      if (removed[t.id] === undefined || stamp > removed[t.id]) removed[t.id] = stamp;
+    } else kept.set(key, t);
+  }
+  const places = new Map(here.tracks.map((t) => [t.id, t.place]));
+  const tracks = [...kept.values()].slice(0, MAX_TRACKS).map((t) => ({ ...t, place: places.get(t.id) ?? null }));
+  const turn = here.turn && tracks.some((t) => t.id === here.turn!.id) ? here.turn : null;
+  return { v: 1, tracks, turn, removed: pruneRemoved(removed) };
 }
 
 /** Um id novo, que não repete os da lista. */
@@ -218,7 +369,9 @@ export function addTrack(s: TracksSave, url: string, id: string, title = ''): Ad
   const found = s.tracks.find((t) => sameTrack(t.url, ok));
   if (found) return { save: s, track: found, existed: true };
   if (s.tracks.length >= MAX_TRACKS) return { save: s, full: true };
-  const track: PomodoroTrack = { id, url: ok, name: '', title: text(title, MAX_TRACK_NAME), on: true, place: null };
+  // no fim: depois da última que entrou (mesmo com o relógio do aparelho atrasado)
+  const added = stampAfter(s.tracks.reduce((m, t) => (t.added > m ? t.added : m), '') || undefined);
+  const track: PomodoroTrack = { id, url: ok, name: '', title: text(title, MAX_TRACK_NAME), on: true, added, at: added, place: null };
   return { save: { ...s, tracks: [...s.tracks, track] }, track, existed: false };
 }
 
@@ -226,10 +379,10 @@ export function addTrack(s: TracksSave, url: string, id: string, title = ''): Ad
 export function renameTrack(s: TracksSave, id: string, name: string): TracksSave {
   const n = text(name, MAX_TRACK_NAME);
   // o nome que já está à mostra não vira um dado à mão (o "Vídeo do YouTube" esconderia o título que chega)
-  return patch(s, id, (t) => (n === trackName(t) || n === t.title ? { ...t, name: n === t.title ? '' : t.name } : { ...t, name: n }));
+  return patch(s, id, (t) => (n === trackName(t) || n === t.title ? { ...t, name: n === t.title ? '' : t.name } : { ...t, name: n }), true);
 }
 
-/** O título achado chegou (o nome dado à mão continua valendo). */
+/** O título achado chegou (o nome dado à mão continua valendo). Não conta como mudança da pessoa: cada aparelho o acha. */
 export function setTrackTitle(s: TracksSave, id: string, title: string): TracksSave {
   const v = text(title, MAX_TRACK_NAME);
   return v ? patch(s, id, (t) => ({ ...t, title: v })) : s;
@@ -245,18 +398,26 @@ function samePlace(a: TrackPlace | null, b: TrackPlace | null): boolean {
   return a === b || (!!a && !!b && a.video === b.video && a.index === b.index && a.t === b.t);
 }
 
+/** Tira da lista; a lápide fica, para ela não voltar de outro aparelho. */
 export function removeTrack(s: TracksSave, id: string): TracksSave {
-  if (!s.tracks.some((t) => t.id === id)) return s;
-  return { ...s, tracks: s.tracks.filter((t) => t.id !== id), turn: s.turn?.id === id ? null : s.turn };
+  const t = s.tracks.find((x) => x.id === id);
+  if (!t) return s;
+  const removed = pruneRemoved({ ...s.removed, [id]: stampAfter(t.at || undefined) });
+  return { ...s, tracks: s.tracks.filter((x) => x.id !== id), turn: s.turn?.id === id ? null : s.turn, removed };
 }
 
-/** O Desfazer do apagar: a música volta para o lugar dela (e para a rodada, se era a dela). */
-export function restoreTrack(s: TracksSave, track: PomodoroTrack, index: number, turn: TrackTurn | null): TracksSave {
+/**
+ * O Desfazer do apagar: a música volta para o lugar dela (a ordem é a de entrada), mais nova que a lápide (que sai), e
+ * para a rodada, se era a dela.
+ */
+export function restoreTrack(s: TracksSave, track: PomodoroTrack, turn: TrackTurn | null): TracksSave {
   if (s.tracks.length >= MAX_TRACKS || s.tracks.some((t) => t.id === track.id || sameTrack(t.url, track.url))) return s;
-  const tracks = [...s.tracks];
-  tracks.splice(Math.min(Math.max(0, index), tracks.length), 0, track);
-  const back = turn?.id === track.id && !s.turn ? turn : s.turn;
-  return { ...s, tracks, turn: back };
+  const gone = s.removed[track.id];
+  const back: PomodoroTrack = { ...track, at: stampAfter((gone && gone > track.at ? gone : track.at) || undefined) };
+  const removed = { ...s.removed };
+  delete removed[track.id];
+  const tracks = [...s.tracks, back].sort(byEntry);
+  return { ...s, tracks, turn: turn?.id === track.id && !s.turn ? turn : s.turn, removed };
 }
 
 /** A música desta rodada, escolhida à mão. */
@@ -266,20 +427,21 @@ export function chooseTrack(s: TracksSave, id: string, session: number): TracksS
   return { ...s, turn: { id, session } };
 }
 
-function patch(s: TracksSave, id: string, fn: (t: PomodoroTrack) => PomodoroTrack): TracksSave {
+/** Muda uma música; `byPerson`: uma mudança da pessoa (o nome, o sorteio), que a junção dos aparelhos leva. */
+function patch(s: TracksSave, id: string, fn: (t: PomodoroTrack) => PomodoroTrack, byPerson = false): TracksSave {
   const i = s.tracks.findIndex((t) => t.id === id);
   if (i < 0) return s;
   const t = s.tracks[i];
   const next = fn(t);
   if (next.name === t.name && next.title === t.title && next.on === t.on && next.place === t.place) return s;
   const tracks = [...s.tracks];
-  tracks[i] = next;
+  tracks[i] = byPerson ? { ...next, at: stampAfter(t.at || undefined) } : next;
   return { ...s, tracks };
 }
 
 /** Liga ou desliga a música no sorteio. */
 export function setTrackOn(s: TracksSave, id: string, on: boolean): TracksSave {
-  return patch(s, id, (t) => ({ ...t, on }));
+  return patch(s, id, (t) => ({ ...t, on }), true);
 }
 
 /** Um número de 0 a 1 que só depende da semente (mulberry32): todas as abas sorteiam o mesmo. */

@@ -26,6 +26,8 @@ import { PixelDrafts } from './pixel-drafts';
 import { PixelGallery } from './pixel-gallery-store';
 import { DictMarksState, dictMarksToSync, markSays, sanitizeDictMarks } from './dictionary/marks';
 import { DictionaryMarks } from './dictionary/marks-store';
+import { DEFAULT_TRACK_ID, SyncedTracks, readSyncedTracks } from './pomodoro-tracks';
+import { PomodoroTracks } from './pomodoro-tracks-store';
 import { StudyState, sanitizeStudy, studyToSync } from './study';
 import { StudyStore } from './study-store';
 import { publicStudy, publicStudyGroups } from './public-study';
@@ -415,6 +417,14 @@ export function dictMarksOf(data: Record<string, unknown>): DictMarksState | nul
   return raw && typeof raw === 'object' ? sanitizeDictMarks(raw) : null;
 }
 
+/**
+ * As músicas salvas do Pomodoro (ver core/pomodoro-tracks.ts). Só no mural privado da nuvem, juntadas música a
+ * música: vale a mudada por último (`mergeTracks`). Onde cada uma parou e a da rodada ficam em cada aparelho.
+ */
+export function tracksOf(data: Record<string, unknown>): SyncedTracks | null {
+  return readSyncedTracks(data['pomodoroMusicas']);
+}
+
 /** As marcas como entram na impressão: null sem nenhuma (como `dictMarksToSync`). */
 export function dictMarksPrintOf(data: Record<string, unknown>): DictMarksState | null {
   const m = dictMarksOf(data);
@@ -690,6 +700,7 @@ export async function fingerprint(
   study: StudyState | null = null,
   pixel: PixelGalleryState | null = null,
   dictionary: DictMarksState | null = null,
+  tracks: SyncedTracks | null = null,
 ): Promise<string> {
   const notes = Array.isArray(doc.notas) ? (doc.notas as { id: string }[]) : [];
   const music = Array.isArray(doc.musicas) ? doc.musicas : [];
@@ -731,6 +742,8 @@ export async function fingerprint(
     ...(pixel ? { pixelArts: pixel } : {}),
     // só com marcas no Dicionário Japonês: o mural de antes delas continua com a mesma impressão
     ...(dictionary ? { dicionario: dictionary } : {}),
+    // só com a lista de músicas do Pomodoro mexida: o mural de antes dela continua com a mesma impressão
+    ...(tracks ? { pomodoroMusicas: tracks } : {}),
   });
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -809,6 +822,7 @@ export class CloudSync {
   /** Os rascunhos da pixel art deste aparelho (não sobem; contam como mural de ninguém ao entrar). */
   private readonly pixelDrafts = inject(PixelDrafts);
   private readonly dictionary = inject(DictionaryMarks);
+  private readonly tracks = inject(PomodoroTracks);
   private readonly study = inject(StudyStore);
   private readonly reset = inject(BrowserReset);
   private readonly images = inject(ImageStore);
@@ -921,6 +935,7 @@ export class CloudSync {
       this.study.saved();
       this.pixel.state();
       this.dictionary.state();
+      this.tracks.synced();
       this.shared.places();
       this.profiles.changedAt();
       this.conflicts.list();
@@ -1118,7 +1133,7 @@ export class CloudSync {
         this.integrate(state.conta, remote, this.knownFor(state));
         // o público da nuvem agora é o que veio com este mural (de outro aparelho, talvez com outra regra)
         state = { ...state, rev: remote.rev, publicas: publicPrintOf(remote.data) };
-        const here = await fingerprint(this.store.snapshot(), this.localKeys(), this.localTags(), this.localLooks(), this.localProfile(), this.localConfig(), this.localKanban(), this.conflicts.toSync(), this.localPlaces(), this.localCalendar(), this.localSpending(), this.localStudy(), this.localPixel(), this.localDictionary());
+        const here = await fingerprint(this.store.snapshot(), this.localKeys(), this.localTags(), this.localLooks(), this.localProfile(), this.localConfig(), this.localKanban(), this.conflicts.toSync(), this.localPlaces(), this.localCalendar(), this.localSpending(), this.localStudy(), this.localPixel(), this.localDictionary(), this.localTracks());
         if (here === (await this.remotePrint(remote.data))) state = { ...state, impressao: here };
         this.writeState(state);
       } else if (remote.kind === 'none' && state.rev !== 0) {
@@ -1142,14 +1157,15 @@ export class CloudSync {
       const estudos = this.localStudy();
       const pixel = this.localPixel();
       const dicionario = this.localDictionary();
-      const here = await fingerprint(doc, keys, tags, looks, profile, config, kanban, conflitos, places, calendario, gastos, estudos, pixel, dicionario);
+      const pomodoro = this.localTracks();
+      const here = await fingerprint(doc, keys, tags, looks, profile, config, kanban, conflitos, places, calendario, gastos, estudos, pixel, dicionario, pomodoro);
       const publicas = await this.publicPrint();
       if (here === state.impressao && publicas === (state.publicas ?? '')) break;
       if (attempt >= 3) throw new CloudError('Outros aparelhos estão gravando ao mesmo tempo. Tento de novo daqui a pouco.', 'conflito', 409);
       try {
         const boards = this.kanban.state().boards;
         const blocks = this.blocksNow();
-        const rev = await this.push(doc, state.rev, keys, tags, looks, profile, config, kanban, conflitos, places, calendario, gastos, estudos, pixel, dicionario, here + publicas, publicas);
+        const rev = await this.push(doc, state.rev, keys, tags, looks, profile, config, kanban, conflitos, places, calendario, gastos, estudos, pixel, dicionario, pomodoro, here + publicas, publicas);
         state = { ...state, rev, impressao: here, publicas };
         this.writeState(state);
         this.writeBase(state.conta, versionsOf(doc));
@@ -1251,7 +1267,7 @@ export class CloudSync {
     if (remote.kind === 'doc') {
       this.integrate(accountId, remote, mergeFichas ? known : null);
       // o daqui ficou igual ao da nuvem (baixou, ou juntou dois iguais): não há o que enviar de volta
-      const here = await fingerprint(this.store.snapshot(), this.localKeys(), this.localTags(), this.localLooks(), this.localProfile(), this.localConfig(), this.localKanban(), this.conflicts.toSync(), this.localPlaces(), this.localCalendar(), this.localSpending(), this.localStudy(), this.localPixel(), this.localDictionary());
+      const here = await fingerprint(this.store.snapshot(), this.localKeys(), this.localTags(), this.localLooks(), this.localProfile(), this.localConfig(), this.localKanban(), this.conflicts.toSync(), this.localPlaces(), this.localCalendar(), this.localSpending(), this.localStudy(), this.localPixel(), this.localDictionary(), this.localTracks());
       if (here === (await this.remotePrint(remote.data))) base.impressao = here;
       base.publicas = publicPrintOf(remote.data);
     }
@@ -1307,6 +1323,7 @@ export class CloudSync {
       this.localCalendar() !== null ||
       this.localPixel() !== null ||
       this.dictionary.count() > 0 ||
+      this.localTracks() !== null ||
       this.study.saved().cards.length > 0 ||
       this.study.saved().decks.length > 0 ||
       this.kanban.state().boards.some((b) => b.cards.length > 0) ||
@@ -1337,6 +1354,8 @@ export class CloudSync {
     const arts = this.pixel.count();
     const sketches = this.pixelDrafts.count();
     const marked = this.dictionary.count();
+    // as da pessoa: a rádio de sempre intocada vem em todo aparelho
+    const songs = this.localTracks()?.tracks.filter((t) => t.at || t.id !== DEFAULT_TRACK_ID).length ?? 0;
     const kept = this.store.versions().length;
     const parts = [
       ...(n ? [plural(n, 'resenha', 'resenhas')] : []),
@@ -1348,6 +1367,7 @@ export class CloudSync {
       ...(arts ? [plural(arts, 'pixel art', 'pixel arts')] : []),
       ...(sketches ? [plural(sketches, 'rascunho de pixel art', 'rascunhos de pixel art')] : []),
       ...(marked ? [plural(marked, 'palavra marcada no dicionário', 'palavras marcadas no dicionário')] : []),
+      ...(songs ? [plural(songs, 'música do Pomodoro', 'músicas do Pomodoro')] : []),
       ...(kept ? [plural(kept, 'versão guardada', 'versões guardadas')] : []),
     ];
     if (!parts.length) return 'ajustes e um perfil mudados aqui';
@@ -1369,6 +1389,7 @@ export class CloudSync {
       (spent !== null && spendingToSync(spent) !== null) ||
       (pixel?.pieces.length ?? 0) > 0 ||
       (dictMarksOf(data)?.marks.some(markSays) ?? false) ||
+      tracksOf(data) !== null ||
       (reminders !== null && calendarToSync(reminders) !== null) ||
       (study?.cards.length ?? 0) > 0 ||
       (study?.decks.length ?? 0) > 0 ||
@@ -1477,6 +1498,10 @@ export class CloudSync {
     // as marcas do Dicionário Japonês: cada palavra vem de onde mudou por último
     const dicionario = dictMarksOf(remote.data);
     if (dicionario) this.apply(() => this.dictionary.merge(dicionario));
+
+    // as músicas salvas do Pomodoro: cada uma vem de onde mudou por último
+    const pomodoro = tracksOf(remote.data);
+    if (pomodoro) this.apply(() => this.tracks.merge(pomodoro));
 
     // o lugar das compartilhadas no mural (fixada no topo): o mudado por último, em qualquer aparelho
     const places = placesOf(remote.data);
@@ -1751,6 +1776,11 @@ export class CloudSync {
     return dictMarksToSync(this.dictionary.state());
   }
 
+  /** As músicas salvas do Pomodoro deste aparelho para a nuvem, ou null com a lista de todo aparelho novo. */
+  private localTracks(): SyncedTracks | null {
+    return this.tracks.synced();
+  }
+
   /** O perfil deste aparelho para a nuvem, ou null se nunca mudou aqui. */
   private localProfile(): SyncedProfile | null {
     const em = this.profiles.changedAt();
@@ -1773,7 +1803,7 @@ export class CloudSync {
 
   /** A impressão do mural que veio da nuvem, com tudo o que vai junto dele. */
   private remotePrint(data: Record<string, unknown>): Promise<string> {
-    return fingerprint(data as unknown as BackupPayload, keysOf(data), pinnedTagsOf(data), categoryLooksOf(data), profileOf(data), notesConfigOf(data), kanbanPrintOf(data), conflictsPrintOf(data), placesOf(data), calendarPrintOf(data), spendingPrintOf(data), studyPrintOf(data), pixelPrintOf(data), dictMarksPrintOf(data));
+    return fingerprint(data as unknown as BackupPayload, keysOf(data), pinnedTagsOf(data), categoryLooksOf(data), profileOf(data), notesConfigOf(data), kanbanPrintOf(data), conflictsPrintOf(data), placesOf(data), calendarPrintOf(data), spendingPrintOf(data), studyPrintOf(data), pixelPrintOf(data), dictMarksPrintOf(data), tracksOf(data));
   }
 
   private apply(fn: () => void): void {
@@ -1833,6 +1863,7 @@ export class CloudSync {
     estudos: StudyState | null,
     pixel: PixelGalleryState | null,
     dicionario: DictMarksState | null,
+    pomodoro: SyncedTracks | null,
     print: string,
     publicas: string,
   ): Promise<number> {
@@ -1851,7 +1882,7 @@ export class CloudSync {
     }
     const name = this.account.account()?.nome ?? '';
     // as chaves só no privado: o público e o arquivo de backup nunca levam
-    const privateText = JSON.stringify({ ...doc, ...(keys ? { chaves: keys } : {}), ...(tags ? { tagsFixas: tags } : {}), ...(looks ? { categorias: looks } : {}), ...(profile ? { perfil: profile } : {}), ...(config ? { muralAnotacoes: config } : {}), ...(kanban ? { kanban } : {}), ...(conflitos ? { conflitos } : {}), ...(places ? { lugares: places } : {}), ...(calendario ? { calendario } : {}), ...(gastos ? { gastos } : {}), ...(estudos ? { estudos } : {}), ...(pixel ? { pixelArts: pixel } : {}), ...(dicionario ? { dicionario } : {}), sync: { schema: SYNC_SCHEMA, aparelho: this.device, publico: publicas } });
+    const privateText = JSON.stringify({ ...doc, ...(keys ? { chaves: keys } : {}), ...(tags ? { tagsFixas: tags } : {}), ...(looks ? { categorias: looks } : {}), ...(profile ? { perfil: profile } : {}), ...(config ? { muralAnotacoes: config } : {}), ...(kanban ? { kanban } : {}), ...(conflitos ? { conflitos } : {}), ...(places ? { lugares: places } : {}), ...(calendario ? { calendario } : {}), ...(gastos ? { gastos } : {}), ...(estudos ? { estudos } : {}), ...(pixel ? { pixelArts: pixel } : {}), ...(dicionario ? { dicionario } : {}), ...(pomodoro ? { pomodoroMusicas: pomodoro } : {}), sync: { schema: SYNC_SCHEMA, aparelho: this.device, publico: publicas } });
     const privado = await gzip(privateText);
     if (privado.size > MAX_GZ_BYTES) {
       throw new CloudError('O mural ficou grande demais para a nuvem (passa de 1,8 MB compactado). Ele continua salvo aqui.', 'mural-grande-demais', 413);
@@ -2147,7 +2178,7 @@ export class CloudSync {
     const id = this.account.account()?.id;
     if (!state || state.conta !== id) return !this.localHasContent();
     return (
-      (await fingerprint(this.store.snapshot(), this.localKeys(), this.localTags(), this.localLooks(), this.localProfile(), this.localConfig(), this.localKanban(), this.conflicts.toSync(), this.localPlaces(), this.localCalendar(), this.localSpending(), this.localStudy(), this.localPixel(), this.localDictionary())) === state.impressao
+      (await fingerprint(this.store.snapshot(), this.localKeys(), this.localTags(), this.localLooks(), this.localProfile(), this.localConfig(), this.localKanban(), this.conflicts.toSync(), this.localPlaces(), this.localCalendar(), this.localSpending(), this.localStudy(), this.localPixel(), this.localDictionary(), this.localTracks())) === state.impressao
     );
   }
 }

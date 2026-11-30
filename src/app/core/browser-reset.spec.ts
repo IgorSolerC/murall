@@ -320,9 +320,10 @@ describe('limpar o navegador (sair da conta)', () => {
     expect(localStorage.getItem(POMODORO_KEY)).toBeNull();
   });
 
-  it('as músicas salvas do Pomodoro (os links, os nomes e a da vez) saem junto', async () => {
+  it('as músicas salvas do Pomodoro (os links, os nomes, a da vez e as lápides da conta) saem junto', async () => {
     signedInBrowser();
-    writeJson(TRACKS_KEY, { v: 1, tracks: [{ id: 'm1', url: 'https://exemplo.com/foco.mp3', name: 'Foco', title: '', on: true }], turn: { id: 'm1', session: 2 } });
+    const at = '2026-11-29T10:00:00.000Z';
+    writeJson(TRACKS_KEY, { v: 1, tracks: [{ id: 'm1', url: 'https://exemplo.com/foco.mp3', name: 'Foco', title: '', on: true, added: at, at }], turn: { id: 'm1', session: 2 }, removed: { 'radio-lofi': at } });
     expect(localStorage.getItem(TRACKS_KEY)).toContain('foco.mp3');
     localStorage.removeItem(SESSION_KEY);
     localStorage.setItem(RESET_KEY, JSON.stringify({ keep: [], motivo: 'saiu' }));

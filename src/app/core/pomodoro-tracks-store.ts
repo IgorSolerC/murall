@@ -1,10 +1,11 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { POMODORO_KEY, nextSession } from './pomodoro';
 import { PomodoroStore } from './pomodoro-store';
-import { readJson, writeJson } from './storage';
+import { onOtherTab, readJson, writeJson } from './storage';
 import {
   MusicTrouble,
   PomodoroTrack,
+  SyncedTracks,
   TRACKS_KEY,
   TrackPlace,
   TrackTurn,
@@ -12,6 +13,7 @@ import {
   addTrack,
   chooseTrack,
   fetchTrackTitle,
+  mergeTracks,
   newTrackId,
   readTracks,
   removeTrack,
@@ -22,17 +24,16 @@ import {
   setTrackPlace,
   setTrackTitle,
   settleTurn,
+  tracksToSync,
 } from './pomodoro-tracks';
 
 /** A música do estudo nesta aba: parada, começando, tocando, esperando um clique, ou tocando em outra aba do Murall. */
 export type MusicPlayback = 'quieta' | 'comecando' | 'tocando' | 'segurada' | 'outra-aba';
 
 /**
- * As músicas do Pomodoro deste aparelho (core/pomodoro-tracks.ts), na chave `meu-mural:pomodoro-musicas`, que a
- * limpeza do logout apaga pelo prefixo. Como o resto do Pomodoro, não vai para a nuvem; as abas abertas andam
- * juntas pelo aviso `storage` do navegador.
- *
- * Fica fora do bundle inicial: só a página do Pomodoro e o relógio do canto (que chegam num pedaço à parte) usam.
+ * As músicas do Pomodoro (core/pomodoro-tracks.ts), na chave `meu-mural:pomodoro-musicas`, que a limpeza do logout
+ * apaga pelo prefixo; com conta, a lista vai também para o mural privado da nuvem (`pomodoroMusicas`, ver
+ * core/cloud-sync.ts), juntada música a música. As abas abertas andam juntas pelo aviso `storage` do navegador.
  */
 @Injectable({ providedIn: 'root' })
 export class PomodoroTracks {
@@ -63,6 +64,11 @@ export class PomodoroTracks {
   });
   /** Quantas entram no sorteio. */
   readonly marked = computed(() => this.state().tracks.filter((t) => t.on).length);
+  /**
+   * A lista como vai para a nuvem (null: a de todo aparelho novo, só a rádio de sempre intocada). Só muda com o que vai
+   * para lá: onde a música parou e a da rodada mudam a cada pausa e não acordam a sincronização.
+   */
+  readonly synced = computed(() => tracksToSync(this.state()), { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) });
 
   /**
    * O que a música do estudo está fazendo agora, nesta aba (o relógio do canto conta): começando, tocando ou esperando
@@ -84,11 +90,16 @@ export class PomodoroTracks {
   }
 
   constructor() {
-    window.addEventListener('storage', (e) => {
-      // sem lista guardada ainda, ela sai do link único de antes, que mora na chave do turno
-      const legacy = e.key === POMODORO_KEY && readJson(TRACKS_KEY) === null;
-      if (e.key === TRACKS_KEY || e.key === null || legacy) this.state.set(this.read());
-    });
+    // outra aba gravou a lista (a sincronização também confere, antes de cada rodada): esta acompanha. Toda mudança
+    // daqui é gravada na hora, então o que está guardado já tem tudo o que esta aba sabia
+    const destroy = inject(DestroyRef);
+    destroy.onDestroy(onOtherTab(TRACKS_KEY, () => this.state.set(this.read())));
+    // sem lista guardada ainda, ela sai do link único de antes, que mora na chave do turno
+    const legacy = (e: StorageEvent) => {
+      if (e.key === POMODORO_KEY && readJson(TRACKS_KEY) === null) this.state.set(this.read());
+    };
+    window.addEventListener('storage', legacy);
+    destroy.onDestroy(() => window.removeEventListener('storage', legacy));
   }
 
   private read(): TracksSave {
@@ -106,6 +117,12 @@ export class PomodoroTracks {
   private choiceSession(): number {
     const s = this.pomodoro.save();
     return s.on && s.phase === 'estudo' ? s.session : nextSession(s);
+  }
+
+  /** Junta a lista que veio da nuvem (de outro aparelho): música a música, vale a mudada por último. */
+  merge(remote: SyncedTracks): void {
+    const next = mergeTracks(this.state(), remote);
+    if (JSON.stringify(next) !== JSON.stringify(this.state())) this.write(next);
   }
 
   /** O estudo começou: a música dele fica gravada (só a aba que toca chama). */
@@ -165,18 +182,18 @@ export class PomodoroTracks {
   }
 
   /** Apaga; devolve o que o Desfazer precisa para pôr de volta. */
-  remove(id: string): { track: PomodoroTrack; index: number; turn: TrackTurn | null } | null {
+  remove(id: string): { track: PomodoroTrack; turn: TrackTurn | null } | null {
     const s = this.state();
-    const index = s.tracks.findIndex((t) => t.id === id);
-    if (index < 0) return null;
-    const undo = { track: s.tracks[index], index, turn: s.turn };
+    const track = s.tracks.find((t) => t.id === id);
+    if (!track) return null;
+    const undo = { track, turn: s.turn };
     this.write(removeTrack(s, id));
     this.setTrouble(id, null);
     return undo;
   }
 
-  restore(undo: { track: PomodoroTrack; index: number; turn: TrackTurn | null }): void {
-    this.write(restoreTrack(this.state(), undo.track, undo.index, undo.turn));
+  restore(undo: { track: PomodoroTrack; turn: TrackTurn | null }): void {
+    this.write(restoreTrack(this.state(), undo.track, undo.turn));
   }
 
   /** Toca esta agora (na pausa e desligado: no próximo estudo). */
