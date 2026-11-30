@@ -32,7 +32,6 @@ export const NEWS: NewsEntry[] = [
     kind: 'ajustes',
     date: '2026-11-30',
     title: 'A pixel art de arquivo vista de longe no canvas',
-    melhorias: [],
     correcoes: ['No canvas, a pixel art que mora num arquivo também aparece com o zoom de longe e na ficha dele no mural (sumia).'],
   },
   {
