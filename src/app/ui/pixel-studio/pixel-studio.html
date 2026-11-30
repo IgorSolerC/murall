@@ -365,7 +365,7 @@
       }
       @for (dk of docks(); track dk.doca) {
         @let shut = dockShut(dk);
-        <div class="doca" [attr.data-doca]="dk.doca" [class.recolhida]="shut" [class.dupla]="dk.partes.length > 1" [class.camadas-fechadas]="!look().camadasAbertas" [style.--tam.px]="dockPx(dk.doca)" [style.--divisao]="look().divisao[dk.doca]">
+        <div class="doca" [attr.data-doca]="dk.doca" [class.recolhida]="shut" [class.dupla]="dk.partes.length > 1" [class.camadas-fechadas]="!look().camadasAbertas" [style.--tam.px]="dockPx(dk.doca)" [style.--divisao]="look().divisao[dk.doca]" [style.--mapa.px]="look().mapa[dk.doca]">
           @if (!shut) {
             <app-divisoria
               class="doca-borda"
@@ -544,6 +544,23 @@
         }
       </div>
 
+      <!-- no computador, a divisória entre a paleta e o mapa: puxar muda a altura do mapa (a largura, com as cores embaixo) -->
+      @if (wide()) {
+        @let embaixo = look().lugar.cores === 'embaixo';
+        <app-divisoria
+          class="mapa-borda"
+          [orientacao]="embaixo ? 'vertical' : 'horizontal'"
+          [valor]="look().mapa[look().lugar.cores]"
+          [min]="MAP_SIZE.min"
+          [max]="MAP_SIZE.max"
+          [sentido]="-1"
+          [rotulo]="(embaixo ? 'Largura' : 'Altura') + ' do mapa da cor'"
+          (muda)="sizeMap($event)"
+          (solta)="fitMap()"
+          (padrao)="resetMap()"
+        />
+      }
+
       <!-- a cor da frente: o mapa sempre aberto (como o do Aseprite) e o Hex; o lugar dela e o tirar ficam no menu Cores -->
 
       <div class="editor-cor parte-cores">
@@ -565,7 +582,7 @@
         </div>
         <!-- (no computador, o aviso do transparente cobre o mapa apagado: a frase inteira, sem tirar nada do lugar) -->
         <div class="mapa-caixa">
-          <app-color-map #mapa [class.compacto]="mapCompact()" [color]="fg() > 0 ? (inks()[fg()] ?? null) : null" [disabled]="fg() === 0" (picking)="setInkColor($event)" (picked)="inkEdited()" />
+          <app-color-map #mapa [class.compacto]="mapCompact()" [class.cheio]="wide()" [color]="fg() > 0 ? (inks()[fg()] ?? null) : null" [disabled]="fg() === 0" (picking)="setInkColor($event)" (picked)="inkEdited()" />
           @if (wide()) {
             <ng-container [ngTemplateOutlet]="dicaTransparente" />
           }

@@ -117,14 +117,19 @@
 
   /* ===== a cor da frente: o mapa, a linha do Hex e, embaixo, a frente e o fundo ===== */
   /* (o aviso numa linha só não alarga a caixa: ele encolhe com reticências) */
+  /* (sem o card claro em volta: o mapa vai até a margem da parte, como os painéis do Aseprite) */
   .editor-cor {
     gap: 8px;
     min-width: 0;
-    padding: 10px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
 
     .mapa-caixa {
       position: relative;
-      display: block;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr);
+      min-height: 0;
       order: 1;
     }
 

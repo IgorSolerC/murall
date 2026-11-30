@@ -89,3 +89,14 @@
     aspect-ratio: 16 / 7;
   }
 }
+
+/* no computador, o mapa enche a caixa que a divisória mede: o quadrado estica e a fita do matiz fica embaixo */
+:host(.cheio) {
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+:host(.cheio) .sv {
+  aspect-ratio: auto;
+  min-height: 48px;
+}

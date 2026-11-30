@@ -27,6 +27,8 @@ export interface StudioView {
   tam: Record<Doca, number>;
   /** Com as duas partes na mesma doca, quanto dela é das cores (a primeira); o resto é das camadas. */
   divisao: Record<Doca, number>;
+  /** O mapa da cor na doca das cores: a altura dele nas dos lados, a largura na de baixo (em pixels da tela). */
+  mapa: Record<Doca, number>;
   /** A lista das camadas aberta (recolhida, fica só o cabeçalho). */
   camadasAbertas: boolean;
   /** Como a lista mostra as camadas. */
@@ -45,12 +47,14 @@ export const DOCAS: readonly Doca[] = ['esquerda', 'direita', 'embaixo'];
 export const DOCK_SIDE = { min: 200, max: 520 } as const;
 export const DOCK_BOTTOM = { min: 64, max: 900 } as const;
 export const DOCK_SPLIT = { min: 0.2, max: 0.8 } as const;
+export const MAP_SIZE = { min: 180, max: 640 } as const;
 
 export const STUDIO_VIEW_DEFAULT: StudioView = {
   cores: 'medias',
   lugar: { cores: 'direita', camadas: 'embaixo' },
   tam: { esquerda: 288, direita: 288, embaixo: 160 },
   divisao: { esquerda: 0.7, direita: 0.7, embaixo: 0.6 },
+  mapa: { esquerda: 300, direita: 300, embaixo: 400 },
   camadasAbertas: true,
   camadas: 'titulos',
   previa: true,
@@ -90,6 +94,7 @@ export function sanitizeStudioView(raw: unknown): StudioView {
   const lugar = obj(r['lugar']);
   const tam = obj(r['tam']);
   const divisao = obj(r['divisao']);
+  const mapa = obj(r['mapa']);
   const each = <T>(f: (k: Doca) => T): Record<Doca, T> => ({ esquerda: f('esquerda'), direita: f('direita'), embaixo: f('embaixo') });
   return {
     cores: SWATCH_SIZES.some((s) => s.value === r['cores']) ? (r['cores'] as SwatchSize) : d.cores,
@@ -99,6 +104,7 @@ export function sanitizeStudioView(raw: unknown): StudioView {
     },
     tam: each((k) => num(tam[k], d.tam[k], dockLimits(k).min, dockLimits(k).max)),
     divisao: each((k) => num(divisao[k], d.divisao[k], DOCK_SPLIT.min, DOCK_SPLIT.max, false)),
+    mapa: each((k) => num(mapa[k], d.mapa[k], MAP_SIZE.min, MAP_SIZE.max)),
     camadasAbertas: typeof r['camadasAbertas'] === 'boolean' ? r['camadasAbertas'] : d.camadasAbertas,
     camadas: LAYER_VIEWS.some((v) => v.value === r['camadas']) ? (r['camadas'] as LayerView) : d.camadas,
     previa: typeof r['previa'] === 'boolean' ? r['previa'] : d.previa,

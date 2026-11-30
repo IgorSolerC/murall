@@ -372,6 +372,38 @@ describe('pixel art: a vista do ateliê', () => {
       fixture.detectChanges();
     };
 
+    it('a divisória entre a paleta e o mapa muda a altura do mapa (a largura, com as cores embaixo), sem o card em volta', async () => {
+      await make(art);
+      expect(host.querySelector('.mapa-borda')).withContext('no celular, sem divisória').toBeNull();
+      wide(true);
+      const press = (k: string, on: Element) => {
+        on.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+        fixture.detectChanges();
+      };
+      const borda = host.querySelector('.parte[data-parte="cores"] > .mapa-borda') as HTMLElement;
+      expect(borda.getAttribute('aria-orientation')).toBe('horizontal');
+      expect(borda.getAttribute('aria-valuenow')).toBe('300');
+      expect(borda.nextElementSibling!.classList).toContain('editor-cor');
+      expect((host.querySelector('.doca[data-doca="direita"]') as HTMLElement).style.getPropertyValue('--mapa')).toBe('300px');
+      // puxar para cima cresce o mapa; End vai ao máximo; dois cliques voltam ao de antes
+      press('ArrowUp', borda);
+      expect(readStudioView().mapa.direita).toBe(308);
+      press('End', borda);
+      expect(borda.getAttribute('aria-valuenow')).toBe('640');
+      borda.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      fixture.detectChanges();
+      expect(readStudioView().mapa.direita).toBe(300);
+      // as cores embaixo: a divisória fica em pé e a medida é a de lá
+      studio()['placePart']('cores', 'embaixo');
+      fixture.detectChanges();
+      const deitada = host.querySelector('.parte[data-parte="cores"] > .mapa-borda') as HTMLElement;
+      expect(deitada.getAttribute('aria-orientation')).toBe('vertical');
+      expect(deitada.getAttribute('aria-valuenow')).toBe('400');
+      press('ArrowLeft', deitada);
+      expect(readStudioView().mapa.embaixo).toBe(408);
+      expect(readStudioView().mapa.direita).toBe(300);
+    });
+
     it('no computador, a frente e o fundo saem da tira e viram barras embaixo do mapa, com o nome e a letra que se lê', async () => {
       await make(art);
       expect(host.querySelector('nav.ferramentas .ff')).withContext('no celular, na tira').toBeTruthy();
