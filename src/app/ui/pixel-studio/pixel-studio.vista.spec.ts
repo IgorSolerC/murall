@@ -383,6 +383,9 @@ describe('pixel art: a vista do ateliê', () => {
       const front = host.querySelector('.ff-cor.frente') as HTMLElement;
       expect(front.querySelector('.ff-nome')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Frente Cor 1');
       expect(front.getAttribute('aria-label')).toContain('Cor da frente');
+      // a frente vem antes no Tab; o fundo diz o que o clique faz
+      expect([...host.querySelectorAll('.ff-cor')].map((b) => b.classList.contains('frente'))).toEqual([true, false]);
+      expect(host.querySelector('.ff-cor.fundo')!.getAttribute('aria-label')).toContain('Trazer para a frente');
       // a letra escura na cor clara, a clara na escura
       const letter = (n: number) => (studio()['inkLetter'] as unknown as (n: number) => string).call(studio(), n);
       const inks = studio()['inks']() as unknown as string[];
@@ -400,13 +403,13 @@ describe('pixel art: a vista do ateliê', () => {
       expect(host.querySelectorAll('.ff').length).toBe(1);
     });
 
-    it('no computador, o aviso do transparente mora na linha do Hex (o mapa não pula); no celular, embaixo do mapa', async () => {
+    it('no computador, o aviso do transparente cobre o mapa apagado, inteiro (o mapa não pula); no celular, embaixo do mapa', async () => {
       await make(art);
       studio()['chooseInk'](0);
       fixture.detectChanges();
-      expect(host.querySelector('app-color-map + .mapa-dica')).toBeTruthy();
+      expect(host.querySelector('.mapa-caixa + .mapa-dica')).toBeTruthy();
       wide(true);
-      expect(host.querySelector('.frente-linha .mapa-dica')).toBeTruthy();
+      expect(host.querySelector('.mapa-caixa .mapa-dica')).toBeTruthy();
       expect(host.querySelectorAll('.mapa-dica').length).toBe(1);
     });
   });

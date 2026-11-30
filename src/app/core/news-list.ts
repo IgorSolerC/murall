@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-30-atelie-previa-reguas',
+    id: '2026-11-30-atelie-folga',
     version: '1.59.1',
     kind: 'ajustes',
     date: '2026-11-30',
@@ -42,6 +42,7 @@ export const NEWS: NewsEntry[] = [
       'No ateliê, a lista das camadas mostra só o nome de cada uma, numa fileira baixa (cabem bem mais), com uma nota miúda quando ela está vazia, escondida, ou é uma referência; quem prefere a miniatura de cada camada escolhe no “…” do cabeçalho das camadas ou no Exibir. O nome “Camadas” virou a seta de recolher, e o cabeçalho ficou só com a pega e três teclas.',
       'No ateliê, no computador, a folha ganhou espaço: as duas fitas de cima ficaram mais baixas, o nome da ferramenta não empurra mais as opções ao trocar, e as ferramentas viraram uma tira fina, com a letra do atalho aparecendo quando o mouse está nela. A cor da frente e a do fundo saíram da tira e viraram duas barras embaixo do mapa da cor, pintadas com a própria cor e com o nome por cima; o aviso do transparente fica na linha do Hex, sem empurrar o mapa.',
       'No ateliê, a prévia do tamanho de verdade saiu do painel e fica no canto da mesa, sem atrapalhar: some quase toda quando o mouse passa por baixo dela, e o F7 (ou o Exibir) a esconde. As réguas também se escondem pelo Exibir, e aí a mesa vai até a beirada. O Caber na tela deixa a folha maior. O ateliê lembra das duas escolhas neste aparelho.',
+      'No ateliê, com as cores e as camadas no mesmo lado, o mapa da cor deita e a paleta fica com ao menos três fileiras; embaixo, o mapa e as barras da frente e do fundo ficam lado a lado, sem nada cortado. A barra de uma cor escura ganhou um contorno claro, a Frente vem antes no Tab, e o aviso do transparente aparece inteiro por cima do mapa apagado. A doca de baixo vai no máximo até a metade da janela.',
       'No menu Exibir do ateliê, a grade de 8 em 8 ficou com o ícone mais espaçado, e os fios de cada ponto, com o mais fechado.',
     ],
     correcoes: [

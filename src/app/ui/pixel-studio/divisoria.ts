@@ -69,7 +69,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, 
       opacity: 1;
     }
     :host(:focus-visible) {
-      box-shadow: 0 0 0 2px #151515;
+      box-shadow: 0 0 0 2px rgb(255 218 66 / 0.55);
     }
     @media (prefers-reduced-motion: reduce) {
       .divisoria-fio {
@@ -120,7 +120,17 @@ export class Divisoria {
     try {
       this.host.setPointerCapture(e.pointerId);
     } catch {
-      /* segue sem a captura */
+      // sem a captura, a divisória deixa de ouvir o ponteiro quando ele sai dela: a janela ouve até soltar
+      const move = (ev: PointerEvent) => this.move(ev);
+      const up = (ev: PointerEvent) => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        this.up(ev);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
     }
   }
 

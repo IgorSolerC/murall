@@ -10,10 +10,15 @@
 .pega {
   @include rt.tecla;
   flex: none;
-  width: 18px;
+  width: 24px;
   height: 28px;
   color: var(--ink-2);
   cursor: grab;
+
+  /* com a mão no cabeçalho, a pega acende: é ali que a parte se pega */
+  .cores-topo:hover > & {
+    color: var(--ink);
+  }
 
   lucide-icon {
     display: inline-flex;
@@ -66,7 +71,7 @@
       grid-area: embaixo;
       flex-direction: row;
       height: var(--tam);
-      max-height: 60dvh;
+      max-height: 50dvh;
       box-shadow:
         0 -1px 0 rgb(255 255 255 / 0.08),
         0 -6px 14px -8px rgb(0 0 0 / 0.6);
@@ -162,9 +167,9 @@
     flex: none;
   }
 
-  /* dividindo um lado, a paleta cede antes do mapa */
+  /* dividindo um lado, a paleta guarda ao menos três fileiras (o mapa deita antes, `mapCompact`) */
   .doca.dupla:not([data-doca='embaixo']) .cores-paleta {
-    min-height: 44px;
+    min-height: calc(var(--pastilha, 20px) * 3 + 4px);
   }
 
   /* ===== as camadas: a lista toma a altura da parte e rola sozinha ===== */
@@ -289,7 +294,7 @@
   /* ===== as cores embaixo: a prévia, a paleta e o mapa lado a lado ===== */
   .doca[data-doca='embaixo'] > .parte[data-parte='cores'] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(200px, 250px);
+    grid-template-columns: minmax(0, 1fr) minmax(330px, 420px);
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 6px 14px;
     padding: 8px 12px;
@@ -317,6 +322,29 @@
     > .painel-aviso {
       grid-column: 1;
       grid-row: 3;
+    }
+
+    /* o editor da cor em duas colunas: o mapa | o Hex e as barras (nada sai cortado na altura de baixo) */
+    .editor-cor {
+      grid-template-columns: minmax(0, 1fr) minmax(140px, 170px);
+      grid-template-rows: auto minmax(0, 1fr);
+      align-content: start;
+    }
+
+    .mapa-caixa {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+    }
+
+    .frente-linha {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .ff {
+      grid-column: 2;
+      grid-row: 2;
+      align-self: start;
     }
   }
 

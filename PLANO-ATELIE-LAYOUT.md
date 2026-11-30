@@ -28,8 +28,23 @@ Condições do dono:
 ## 2. Onde parou
 
 **Rodadas 1 (as cores coladas, BUILD 1152), 2 (as docas, BUILD 1153) e 3 (só o nome ou miniatura, BUILD 1154): feitas
-e publicadas.** A **rodada 4** saiu em duas partes, **4a+4b (BUILD 1155)** e **4c (BUILD 1156)**: feitas. A próxima é
-a **rodada 5** (a crítica do Impeccable, `/code-review high`, `DESIGN.md` e a build de produção com vistas estragadas).
+e publicadas.** A **rodada 4** saiu em duas partes, **4a+4b (BUILD 1155)** e **4c (BUILD 1156)**, e a **rodada 5** fechou
+o plano (BUILD 1157). **O plano está feito.**
+
+**Rodada 5, como ficou:** a crítica do Impeccable deu 28/40 (dupla: revisão de design e detector; o detector não
+achou nada dentro do ateliê, só 33 avisos de desvio de tokens explicáveis, e a CSP do site barra a injeção do script, que
+só rodou embutido). Consertado: com as duas partes num lado o mapa deita (`:host(.compacto)` em `color-map.scss`,
+`mapCompact`) e a paleta guarda três fileiras; embaixo o editor da cor vai em duas colunas; as barras ganharam o anel de
+giz nas cores escuras, a Frente vem antes no Tab e o título do Fundo diz o que o clique faz; o aviso do transparente
+cobre o mapa apagado, inteiro; a pega com 24px e acesa com a mão no cabeçalho; o foco da divisória em marca-texto.
+O `/code-review high` de todo o plano achou a caixa da prévia velha depois de uma doca trocar de lado (consertado) e
+três miúdos (consertados). A build de produção abre com vistas estragadas (JSON quebrado, tipos errados, números
+enormes) no padrão, sem erro; a doca de baixo passou a ir no máximo até a metade da janela (o plano já dizia).
+O `DESIGN.md` tem a seção "O ateliê com a folga do Aseprite". Ficou para depois, se o dono quiser: a faixa de baixo é
+larga para nomes curtos enquanto não há linha do tempo; o vão entre os grupos e o mapa em 1920; "PIXEL PERFEITO" depois
+do interruptor. A falha passageira de `pixel-arts-drop.spec.ts` já existia antes do plano (conferido numa worktree limpa
+em `76a9d64f`).
+
 
 **Rodada 4c, como ficou:** a prévia saiu da parte das cores e boia na mesa (`.mesa .previa`, `barras.scss`): sem
 ponteiro, esmaece a 12% com o ponteiro perto (`previewNear`, a caixa medida uma vez por tamanho) e enquanto há alças de
@@ -225,7 +240,7 @@ da paleta: **não** trocar por `scrollIntoView`, que no celular rolaria o `<dial
 - Atualizar a folha dos Atalhos (`KEYS`) com as teclas novas.
 - Cuidado: `.grupo-nome` é o rótulo da fita das ferramentas e `.cor-grupo-nome` o dos grupos de cores.
 
-### Rodada 5: o fim
+### Rodada 5: o fim (feita, ver seção 2)
 
 - `impeccable critique` no ateliê, consertar o que sair, e depois `/code-review high`.
 - `DESIGN.md`: atualizar as seções do ateliê (as da 2229 em diante: editor, camadas, menus, grupos de cores), que hoje

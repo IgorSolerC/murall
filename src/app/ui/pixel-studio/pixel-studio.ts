@@ -508,6 +508,12 @@ export class PixelStudio {
   /** A tela larga (o computador, a partir de 761px): a frente e o fundo moram embaixo do mapa, e não na tira. */
   protected readonly wide = signal(typeof matchMedia === 'function' ? matchMedia(WIDE).matches : true);
 
+  /** As cores e as camadas abertas no mesmo lado: o mapa deita, e a paleta fica com o espaço (o que mais se clica). */
+  protected readonly mapCompact = computed(() => {
+    const v = this.look();
+    return this.layered() && v.camadasAbertas && v.lugar.cores === v.lugar.camadas && v.lugar.cores !== 'embaixo';
+  });
+
   /** A letra por cima de uma cor (escura na clara, clara na escura): o nome nas barras da frente e do fundo. */
   protected inkLetter(n: number): string {
     const c = this.inks()[n];
@@ -519,6 +525,10 @@ export class PixelStudio {
   private readonly thumbsOn = computed(() => this.look().camadas === 'miniaturas');
   private readonly swatchSize = computed(() => this.look().cores);
   private readonly layersOpen = computed(() => this.look().camadasAbertas);
+  /** A vista inteira numa linha: muda quando uma doca troca de lado ou de tamanho (a mesa anda sem mudar de tamanho). */
+  private readonly lookKey = computed(() => JSON.stringify(this.look()));
+  /** Quantas fileiras a lista tem (pintar refaz as fileiras, não a conta: o efeito da rolagem não roda a cada traço). */
+  private readonly layerCount = computed(() => this.layerRows().length);
   /** Guarda a vista como está (ao soltar uma divisória: enquanto puxa, ela muda sem gravar). */
   protected saveLook(): void {
     saveStudioView(this.look());
@@ -555,10 +565,10 @@ export class PixelStudio {
     return d === 'embaixo' && this.look().lugar.cores === 'embaixo' ? 200 : dockLimits(d).min;
   }
 
-  /** O maior: o de sempre, e a de baixo nunca passa de 60% da janela. */
+  /** O maior: o de sempre, e a de baixo nunca passa da metade da janela (a mesa fica sempre com a outra metade). */
   protected dockMax(d: Doca): number {
     const max = dockLimits(d).max;
-    return d === 'embaixo' ? Math.max(this.dockMin(d), Math.min(max, Math.round(window.innerHeight * 0.6))) : max;
+    return d === 'embaixo' ? Math.max(this.dockMin(d), Math.min(max, Math.round(window.innerHeight * 0.5))) : max;
   }
 
   /** O tamanho de agora de uma doca, dentro dos limites. */
@@ -566,9 +576,9 @@ export class PixelStudio {
     return Math.min(this.dockMax(d), Math.max(this.dockMin(d), this.look().tam[d]));
   }
 
-  /** A doca de baixo só com as camadas recolhidas: só o cabeçalho, sem a borda de puxar. */
+  /** A doca de baixo só com as camadas recolhidas: só o cabeçalho, sem a borda de puxar (dos lados, a largura segue). */
   protected dockShut(d: { doca: Doca; partes: Parte[] }): boolean {
-    return d.partes.every((p) => p === 'camadas') && !this.look().camadasAbertas;
+    return d.doca === 'embaixo' && d.partes.every((p) => p === 'camadas') && !this.look().camadasAbertas;
   }
 
   protected sizeDock(d: Doca, v: number): void {
@@ -963,7 +973,7 @@ export class PixelStudio {
     // a camada escolhida (a nova, a do teclado ou do menu) rola para a vista dentro da lista
     effect(() => {
       this.chosenId();
-      this.layerRows().length;
+      this.layerCount();
       this.layersOpen();
       afterNextRender(() => this.keepLayerInView(), { injector: this.injector });
     });
@@ -2668,7 +2678,7 @@ export class PixelStudio {
     const el = this.preview()?.nativeElement;
     if (!el) return;
     // a caixa medida uma vez por tamanho da mesa e da obra (pintando, cada movimento mediria de novo)
-    const key = `${this.view().w}x${this.view().h}:${this.w()}x${this.h()}:${this.rulersOn()}`;
+    const key = `${this.view().w}x${this.view().h}:${this.w()}x${this.h()}:${this.lookKey()}`;
     if (this.previewBox?.key !== key || !el.isConnected) this.previewBox = { key, r: el.getBoundingClientRect() };
     const r = this.previewBox.r;
     const near = e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12;
