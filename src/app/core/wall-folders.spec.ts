@@ -119,6 +119,24 @@ describe('as pastas na parede (WallState)', () => {
     expect(names(visit.tabbed())).toEqual(['Recursão']);
   });
 
+  it('o grupo com as pastas por cor: as da mesma cor juntas, em todo nível; os outros grupos seguem de A a Z', () => {
+    const blue = { look: { color: 'azul' as const } };
+    selected.set(
+      person({
+        colorSorted: ['estudos'],
+        folders: FOLDERS.map((x) => (x.name === 'História' || x.name === 'Vazia' ? { ...x, ...blue } : x)).concat(f('pbash000001', 'Bash', 'pprog000001', 'estudos', blue), f('pzsh0000001', 'Zsh', 'pprog000001', 'estudos', blue)),
+      }),
+    );
+    visit.setNoteTab('c:estudos');
+    expect(kids()).toEqual(['História', 'Vazia', 'Programação']);
+    visit.enterFolder('pprog000001');
+    expect(kids()).toEqual(['Bash', 'Zsh', 'Funcional', 'Scripts']);
+    // sem a escolha da pessoa, de A a Z
+    selected.set(person({ id: 'Marina', folders: FOLDERS.map((x) => (x.name === 'Vazia' ? { ...x, ...blue } : x)) }));
+    visit.enterFolder(null);
+    expect(kids()).toEqual(['História', 'Programação', 'Vazia']);
+  });
+
   it('procurando, a parede deixa as pastas e mostra a aberta e as de dentro numa lista só', () => {
     visit.setNoteTab('c:estudos');
     visit.enterFolder('pprog000001');

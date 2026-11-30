@@ -7,6 +7,7 @@ import {
   activeOrder,
   arrangedKeys,
   asksTag,
+  colorSortedGroups,
   groupSorts,
   groupViews,
   hiddenKeys,
@@ -158,6 +159,16 @@ describe('as configurações do mural de anotações', () => {
     cfg = withPrefs(cfg, 'Trabalho', { sort: undefined });
     expect(cfg.categories).toEqual({ estudos: { sort: 'tag', view: 'lista' } });
     expect(sanitizeNotesConfig({ categories: { A: { sort: 'tarefas' }, B: { sort: 'categoria' }, C: { sort: 'nota' }, D: { sort: 1 } } }).categories).toEqual({ a: { sort: 'tarefas' } });
+  });
+
+  it('as pastas por cor: só o que o grupo escolheu, e só o que se conhece', () => {
+    let cfg = withPrefs(NOTES_CONFIG_DEFAULT, 'Estudos', { folderSort: 'cor' });
+    cfg = withPrefs(cfg, 'Trabalho', { sort: 'data' });
+    expect([...colorSortedGroups(cfg)]).toEqual(['estudos']);
+    // sozinha, ela segura o grupo nas configurações, e volta igual da nuvem
+    expect(sanitizeNotesConfig(JSON.parse(JSON.stringify(cfg))).categories).toEqual({ estudos: { folderSort: 'cor' }, trabalho: { sort: 'data' } });
+    expect(withPrefs(cfg, 'Estudos', { folderSort: undefined }).categories).toEqual({ trabalho: { sort: 'data' } });
+    expect(sanitizeNotesConfig({ categories: { A: { folderSort: 'nome' }, B: { folderSort: true } } }).categories).toEqual({});
   });
 
   it('o filtro padrão das tags: Excluído por categoria (a mesma tag pode ficar em outra), e da nuvem só chaves de tag', () => {

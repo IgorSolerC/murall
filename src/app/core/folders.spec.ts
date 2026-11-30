@@ -3,6 +3,7 @@ import {
   NoteFolder,
   TOMBSTONE_DAYS,
   folderTree,
+  foldersByColor,
   foldersOfGroupMoved,
   isFolderId,
   mergeFolders,
@@ -35,6 +36,31 @@ const BASE: NoteFolder[] = [
   f('phist000001', 'História'),
   f('preun000001', 'Reuniões', null, 'trabalho'),
 ];
+
+describe('as pastas por cor (foldersByColor)', () => {
+  const order = (list: readonly [string, string?][]) => {
+    const folders = list.map(([name, color], i) => f(`pcor${String(i).padStart(6, '0')}`, name, null, 'estudos', color ? { look: { color: color as 'azul' } } : {}));
+    return foldersByColor(folderTree(folders).kids('estudos', null)).map((x) => x.name);
+  };
+
+  it('as da mesma cor juntas e, dentro de cada cor, de A a Z; as cores, na ordem da primeira pasta de cada uma', () => {
+    // o grupo do print "como está" do dono, em que a grafite e a cinza apareciam separadas
+    expect(order([['ViaSmart', 'cinza'], ['Backup', 'grafite'], ['Daily', 'azul'], ['Deploys', 'grafite'], ['Desenvolvimento', 'cinza'], ['Destaques', 'laranja'], ['ViaPonto', 'cinza']])).toEqual([
+      'Backup', 'Deploys', 'Daily', 'Desenvolvimento', 'ViaPonto', 'ViaSmart', 'Destaques',
+    ]);
+  });
+
+  it('o grupo do print "como quero" fica exatamente como está nele', () => {
+    const wanted: [string, string][] = [['Aprendidas', 'verde'], ['Conversas', 'verde'], ['Estudos Bruna', 'rosa'], ['Estudos Igor', 'azul'], ['Frases para traduzir', 'grafite'], ['Palavras / Termos', 'grafite'], ['Verbos', 'grafite']];
+    expect(order([...wanted].reverse())).toEqual(wanted.map(([n]) => n));
+  });
+
+  it('a pasta sem cor é da manilha, como a que a guardou de propósito; sem nenhuma cor, de A a Z', () => {
+    expect(order([['B'], ['C', 'azul'], ['A', 'manilha'], ['Pasta 10'], ['Pasta 9']])).toEqual(['A', 'B', 'Pasta 9', 'Pasta 10', 'C']);
+    expect(order([['b'], ['Á'], ['c']])).toEqual(['Á', 'b', 'c']);
+    expect(order([])).toEqual([]);
+  });
+});
 
 describe('as pastas das anotações (core/folders.ts)', () => {
   describe('o id', () => {

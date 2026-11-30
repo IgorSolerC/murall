@@ -176,6 +176,25 @@ describe('as configurações do mural (a folha)', () => {
     expect(settings.notesConfig().categories).toEqual({});
   });
 
+  it('a ordem das pastas do grupo: de A a Z até escolher por cor; o resumo diz, e voltar a seguir o mural desfaz', async () => {
+    await go('categorias');
+    const first = el.querySelector('.cat')!;
+    first.querySelector<HTMLButtonElement>('.cat-abre')!.click();
+    await fixture.whenStable();
+    const pastas = first.querySelector('.cat-painel input[name^="config-pastas-"]')!.closest('fieldset')!;
+    expect(pastas.querySelector('legend')!.textContent).toContain('Ordem das pastas');
+    expect(segment(pastas, 'De A a Z').checked).toBeTrue();
+    segment(pastas, 'Por cor').click();
+    await fixture.whenStable();
+    expect(settings.notesConfig().categories['viagens!']).toEqual({ folderSort: 'cor' });
+    expect(first.querySelector('.cat-resumo')!.textContent!.trim()).toBe('Pastas por cor');
+    expect(pastas.querySelector('.nome-dica')!.textContent).toContain('da mesma cor ficam juntas');
+    first.querySelector<HTMLButtonElement>('.voltar')!.click();
+    await fixture.whenStable();
+    expect(settings.notesConfig().categories).toEqual({});
+    expect(segment(pastas, 'De A a Z').checked).toBeTrue();
+  });
+
   it('a ordenação padrão do grupo: a última usada até escolher uma; o resumo diz qual', async () => {
     await go('categorias');
     const first = el.querySelector('.cat')!;

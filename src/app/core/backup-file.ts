@@ -1,5 +1,6 @@
-import { CategoryLooks, sanitizeCategoryLooks } from './category-looks';
+import { CategoryLooks, lookKey, sanitizeCategoryLooks } from './category-looks';
 import { NoteFolder, sanitizeFolders } from './folders';
+import { MAX_CONFIG_CATEGORIES } from './mural-config';
 import { Profile, sanitizeProfile } from './profile';
 import { buildOf } from './migrations';
 import { Review, linkSameWorks, sanitizeReview } from './review';
@@ -76,6 +77,8 @@ export interface BackupSnapshot {
    * dentro, ver `publicFolders` em core/folders.ts). Sem nada, as anotações ficam soltas na raiz.
    */
   folders?: NoteFolder[];
+  /** Os grupos em que a pessoa vê as pastas por cor (`pastasPorCor`, no mural público), pela chave do grupo. */
+  colorSorted?: string[];
 }
 
 /**
@@ -152,6 +155,12 @@ export function backupLists(text: string | ParsedBackup, hint = 'Escolha o backu
   return { data, object, reviews, notes: Array.isArray(notes) ? notes : null, music: Array.isArray(music) ? music : null };
 }
 
+/** Os grupos com as pastas por cor de um mural público: só chaves, sem repetir. */
+function sanitizeColorSorted(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.slice(0, MAX_CONFIG_CATEGORIES).flatMap((k) => (typeof k === 'string' && lookKey(k) ? [lookKey(k).slice(0, 64)] : [])))];
+}
+
 /** Só lê e sanitiza: não toca nos dados pessoais nem aplica exclusões ao mural do usuário. */
 export function parseBackupSnapshot(text: string | ParsedBackup): BackupSnapshot {
   const { object, reviews: found, notes, music } = backupLists(text, 'Escolha um backup do Murall.');
@@ -193,6 +202,7 @@ export function parseBackupSnapshot(text: string | ParsedBackup): BackupSnapshot
     categoryLooks: sanitizeCategoryLooks(object?.['categorias']),
     profile: sanitizeProfile(object?.['perfil']),
     folders: sanitizeFolders(object?.['pastas']),
+    colorSorted: sanitizeColorSorted(object?.['pastasPorCor']),
     exportedAt:
       typeof exportedAt === 'string' && Number.isFinite(Date.parse(exportedAt))
         ? exportedAt

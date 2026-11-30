@@ -11,7 +11,7 @@ import { Place, SharedStore, sanitizePlaces } from './shared-store';
 import { SharedPerson } from './shared-notes';
 import { MAX_PINNED_TAGS, sanitizeTags } from './note-labels';
 import { CategoryLooks, lookKey, sanitizeCategoryLooks, tagLookKey } from './category-looks';
-import { NotesConfig, sanitizeNotesConfig } from './mural-config';
+import { NotesConfig, colorSortedGroups, sanitizeNotesConfig } from './mural-config';
 import { Profile, cardBackground, defaultProfile, publicProfile, sanitizeProfile } from './profile';
 import { ProfileStore } from './profile-store';
 import { KanbanBoard, KanbanState, sanitizeKanban } from './kanban';
@@ -1914,6 +1914,9 @@ export class CloudSync {
     const boardShared = this.shared.publicShared().filter((x) => board.has(x.note.id)).map(asShown);
     const soKanban = [...boardOnlyNotes(doc.notas, board), ...boardShared].map((n) => live(shownCard(n, hidden)));
     const pastas = publicFolders(tree, [...notas, ...soKanban] as Review[]);
+    // e como elas se arrumam: só dos grupos com alguma pasta à mostra (o nome de um grupo só com privadas não sai)
+    const withFolders = new Set(pastas.map((f) => f.group));
+    const porCor = [...colorSortedGroups(this.settings.notesConfig())].filter((k) => withFolders.has(k));
     // tudo o que os outros veem com nota: as resenhas de sempre e as de música
     const scored = [...reviews, ...musicas];
     // os baralhos públicos, só com as cartas de anotações à mostra (no mural ou só fora dele)
@@ -1935,6 +1938,7 @@ export class CloudSync {
         ...(musicas.length ? { musicas } : {}),
         ...(soKanban.length ? { soKanban } : {}),
         ...(pastas.length ? { pastas } : {}),
+        ...(porCor.length ? { pastasPorCor: porCor } : {}),
         ...(estudosPublicos ? { estudos: estudosPublicos } : {}),
         ...(looks ? { categorias: publicCategoryLooks(looks.mapa, [...notas, ...soKanban, ...studyGroups]) } : {}),
         // o "Sobre mim" também cola notas: a que não está à mostra vai sem o título

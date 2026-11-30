@@ -292,6 +292,24 @@
                           <p class="nome-dica">{{ p.sort ? 'O grupo sempre abre nesta ordem. Trocar no Ordenar do mural vale até sair dele.' : 'O grupo abre na ordem em que você o deixou da última vez.' }}</p>
                         </fieldset>
 
+                        <!-- como as pastas do grupo se arrumam no mural: só pelo nome (o de sempre) ou a cor antes -->
+                        <fieldset class="sub-bloco">
+                          <legend class="sub-titulo">Ordem das pastas</legend>
+                          <div class="segmentos dois">
+                            <label class="segmento">
+                              <input type="radio" [name]="'config-pastas-' + i" [checked]="!p.folderSort" (change)="setPrefs(c, { folderSort: undefined })" />
+                              <span class="seg-nome">De A a Z</span>
+                              <span class="seg-sub">O padrão</span>
+                            </label>
+                            <label class="segmento">
+                              <input type="radio" [name]="'config-pastas-' + i" [checked]="p.folderSort === 'cor'" (change)="setPrefs(c, { folderSort: 'cor' })" />
+                              <lucide-icon class="seg-icone" [img]="ColorIcon" [size]="16" aria-hidden="true" />
+                              <span class="seg-nome">Por cor</span>
+                            </label>
+                          </div>
+                          <p class="nome-dica">{{ p.folderSort ? 'No mural, as pastas da mesma cor ficam juntas, cada cor de A a Z.' : 'No mural, as pastas ficam de A a Z, seja qual for a cor delas.' }}</p>
+                        </fieldset>
+
                         <!-- o "Mostrar também" do Filtrar já ligado quando o grupo abre no mural -->
                         <fieldset class="sub-bloco">
                           <legend class="sub-titulo">Ao abrir, mostrar também</legend>

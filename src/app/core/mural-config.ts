@@ -83,6 +83,12 @@ export interface CategoryPrefs {
    */
   sort?: GroupSort;
   /**
+   * As pastas do grupo, no mural: as da mesma cor juntas, e dentro de cada cor pelo nome (ver `foldersByColor` em
+   * core/folders.ts). Sem ela, só pelo nome (o de sempre). Vai no mural público (`pastasPorCor`): quem visita vê as
+   * pastas na ordem em que a pessoa as arrumou.
+   */
+  folderSort?: 'cor';
+  /**
    * O que o grupo mostra também ao abrir no mural (o "Mostrar também" do Filtrar já ligado): cada vez que a
    * aba dele abre, e ao voltar ao mural de outra página. Mudar no Filtrar vale até sair do grupo. Guardado
    * só com algum, na ordem de `WALL_SHOWS`.
@@ -177,11 +183,12 @@ export const MAX_CONFIG_CATEGORIES = 200;
 function sanitizePrefs(raw: unknown): CategoryPrefs {
   const out: CategoryPrefs = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
-  const { audience, askTag, hidden, kanbanOnly, view, sort, shows, name } = raw as Record<string, unknown>;
+  const { audience, askTag, hidden, kanbanOnly, view, sort, folderSort, shows, name } = raw as Record<string, unknown>;
   if (AUDIENCES.includes(audience as Audience)) out.audience = audience as Audience;
   const shown = noteDensity(view);
   if (GROUP_VIEWS.includes(shown as GroupView)) out.view = shown as GroupView;
   if (GROUP_SORTS.includes(sort as GroupSort)) out.sort = sort as GroupSort;
+  if (folderSort === 'cor') out.folderSort = folderSort;
   if (typeof askTag === 'boolean') out.askTag = askTag;
   if (hidden === true) out.hidden = true;
   if (kanbanOnly === false) out.kanbanOnly = false;
@@ -194,7 +201,7 @@ function sanitizePrefs(raw: unknown): CategoryPrefs {
 }
 
 const isEmpty = (p: CategoryPrefs) =>
-  p.audience === undefined && p.askTag === undefined && !p.hidden && p.kanbanOnly === undefined && p.view === undefined && p.sort === undefined && !p.shows?.length && !p.name;
+  p.audience === undefined && p.askTag === undefined && !p.hidden && p.kanbanOnly === undefined && p.view === undefined && p.sort === undefined && !p.folderSort && !p.shows?.length && !p.name;
 
 /** O que veio guardado (ou da nuvem): só valores conhecidos, sem as categorias vazias. */
 export function sanitizeNotesConfig(raw: unknown): NotesConfig {
@@ -411,6 +418,11 @@ export function groupSorts(cfg: NotesConfig): ReadonlyMap<string, GroupSort> {
   const out = new Map<string, GroupSort>();
   for (const [k, p] of Object.entries(cfg.categories)) if (p.sort) out.set(`c:${k}`, p.sort);
   return out;
+}
+
+/** Os grupos com as pastas por cor (pela chave do grupo, a de `NoteFolder.group`). */
+export function colorSortedGroups(cfg: NotesConfig): ReadonlySet<string> {
+  return new Set(Object.entries(cfg.categories).flatMap(([k, p]) => (p.folderSort === 'cor' ? [k] : [])));
 }
 
 /** O que cada grupo mostra também ao abrir (pela chave da aba, como `groupViews`): só os que ligaram algum. */

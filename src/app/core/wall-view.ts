@@ -1,6 +1,6 @@
 import { type CategoryLooks, lookKey } from './category-looks';
 import { NoteFolders } from './note-folders';
-import { FolderTree, NoteFolder, folderNameOf } from './folders';
+import { FolderTree, NoteFolder, folderNameOf, foldersByColor } from './folders';
 import { Injectable, Signal, WritableSignal, computed, effect, forwardRef, inject, signal, untracked } from '@angular/core';
 import { KANBAN_LAST_KEY, boardIdFor } from './kanban';
 import { KanbanStore } from './kanban-store';
@@ -11,7 +11,7 @@ import { SharedStore } from './shared-store';
 import { Kind, KindProfile, countOf, hasTabs, isMusic, isNotes, revisitCountOf } from './kinds';
 import { Mural } from './mural';
 import { Settings } from './settings';
-import { AutoTab, GROUP_VIEWS, WallShow, activeOrder, groupShows, groupSorts, groupViews, hiddenKeys, noteDensity } from './mural-config';
+import { AutoTab, GROUP_VIEWS, WallShow, activeOrder, colorSortedGroups, groupShows, groupSorts, groupViews, hiddenKeys, noteDensity } from './mural-config';
 import type { CategoryColorId } from './category-looks';
 import {
   NO_DAY_LABEL,
@@ -360,6 +360,11 @@ export abstract class WallState {
    * visualização: o grupo que tem uma esquece a última escolhida na régua. Só o seu mural de anotações.
    */
   readonly groupSorts: Signal<ReadonlyMap<string, SortKey>> = signal(new Map<string, SortKey>());
+  /**
+   * Os grupos que mostram as pastas por cor (pela chave do grupo): os que escolheram nas configurações do mural. Na
+   * visita, os da pessoa: a ordem das pastas é de quem as arrumou.
+   */
+  readonly colorSorted: Signal<ReadonlySet<string>> = signal<ReadonlySet<string>>(new Set<string>());
   /** A ordem (e a direção) trocada na régua num grupo que tem a dele: vale enquanto ele fica aberto. */
   protected readonly passingSort = signal<{ tab: string; sort: SortKey; direction: Direction } | null>(null);
   /**
@@ -728,7 +733,9 @@ export abstract class WallState {
   /** As pastas logo dentro da aberta, na parede (só num grupo, e não procurando). */
   readonly folderKids = computed<readonly NoteFolder[]>(() => {
     const g = this.folderGroup();
-    return g === null || this.seeking() ? [] : this.folders().kids(g, this.openFolder());
+    if (g === null || this.seeking()) return [];
+    const kids = this.folders().kids(g, this.openFolder());
+    return this.colorSorted().has(g) ? foldersByColor(kids) : kids;
   });
   /**
    * Quantas anotações à mostra (e quantas pastas) cada pasta da parede tem, e as três que espiam pela boca: as
@@ -1267,6 +1274,7 @@ export class WallView extends WallState {
   });
   override readonly groupViews = computed<ReadonlyMap<string, Density>>(() => groupViews(this.settings.notesConfig()));
   override readonly groupSorts = computed<ReadonlyMap<string, SortKey>>(() => groupSorts(this.settings.notesConfig()));
+  override readonly colorSorted = computed(() => colorSortedGroups(this.settings.notesConfig()));
   override readonly defaultTagOuts = this.settings.hiddenTagKeys;
   override readonly boardOnly = inject(KanbanStore).boardOnly;
   override readonly studyOnly = inject(KanbanStore).studyOnly;

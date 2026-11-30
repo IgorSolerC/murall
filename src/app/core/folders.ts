@@ -1,6 +1,6 @@
 import { PASTA_ID_RE } from '../../../contrato/api-v1/notas';
 import { lookKey } from './category-looks';
-import { FolderLook, sanitizeFolderLook } from './folder-looks';
+import { FolderLook, lookOf, sanitizeFolderLook } from './folder-looks';
 import { mergeJson } from './merge-json';
 import { LABEL_MAX } from './note-labels';
 import { Review } from './review';
@@ -150,6 +150,22 @@ export interface FolderTree {
 
 const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
 export const byFolderName = (a: NoteFolder, b: NoteFolder): number => collator.compare(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/**
+ * As pastas de um nível com as da mesma cor juntas (o grupo que escolheu "Por cor" nas configurações do mural). Elas
+ * chegam de A a Z e seguem assim dentro de cada cor; as cores vêm na ordem da primeira pasta de cada uma, então a fila
+ * continua começando pelo mesmo nome.
+ */
+export function foldersByColor(kids: readonly NoteFolder[]): readonly NoteFolder[] {
+  const blocks = new Map<string, NoteFolder[]>();
+  for (const f of kids) {
+    const color = lookOf(f.look).color;
+    const block = blocks.get(color);
+    if (block) block.push(f);
+    else blocks.set(color, [f]);
+  }
+  return [...blocks.values()].flat();
+}
 
 export function folderTree(folders: readonly NoteFolder[]): FolderTree {
   const index = new Map(folders.map((f) => [f.id, f]));

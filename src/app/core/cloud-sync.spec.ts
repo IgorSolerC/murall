@@ -7,6 +7,7 @@ import { ACCOUNT_KEY, CloudAccount, SESSION_KEY } from './cloud-account';
 import { readBeforeCloud } from './cloud-before';
 import { Cloud } from './cloud-config';
 import { BASE_KEY, CloudSync, KeyValueStore, OWNER_KEY, STATE_KEY, SYNC_AUTO, SYNC_SCHEMA, SYNC_STORAGE, fingerprint, newReviews, publicReviews, shownCard } from './cloud-sync';
+import { parseBackupSnapshot } from './backup-file';
 import { LocalData } from './local-data';
 import { Review, sanitizeDraft, sanitizeNote, sanitizeReview, sanitizeWish } from './review';
 import { ReviewStore } from './review-store';
@@ -391,6 +392,40 @@ describe('sincronização com a nuvem', () => {
   });
 
   describe('as configurações do mural de anotações', () => {
+    it('as pastas por cor vão para quem visita, só dos grupos com alguma pasta à mostra', async () => {
+      localStorage.removeItem('mural-de-jogos:config:v1');
+      const a = device();
+      const now = new Date().toISOString();
+      a.settings.setNotesConfig({
+        folders: [
+          { id: 'pviagem0001', group: 'viagens!', name: 'Lisboa', parent: null, look: { color: 'azul' } },
+          { id: 'psegredo001', group: 'segredo', name: 'Só minha', parent: null },
+        ],
+      });
+      a.settings.setCategoryPrefs('Segredo', { folderSort: 'cor' });
+      a.settings.setCategoryPrefs('Receitas', { folderSort: 'cor' });
+      a.store.add({ ...review('npub0001', 'Roteiro', now, now), kind: 'anotacoes', category: 'Viagens!', folder: 'pviagem0001', publishedAt: now });
+      a.store.add({ ...review('npri0001', 'Diário', now, now), kind: 'anotacoes', category: 'Segredo', folder: 'psegredo001', private: true });
+      await a.sync.syncNow();
+      const first = await cloud.readPublic();
+      expect(first['pastas']).toBeTruthy();
+      expect(first['pastasPorCor']).toBeUndefined();
+      expect(JSON.stringify(first)).not.toContain('segredo');
+
+      await new Promise((r) => setTimeout(r, 5));
+      a.settings.setCategoryPrefs('Viagens!', { folderSort: 'cor' });
+      await a.sync.syncNow();
+      const pub = await cloud.readPublic();
+      expect(pub['pastasPorCor']).toEqual(['viagens!']);
+      expect(parseBackupSnapshot({ parsed: pub }).colorSorted).toEqual(['viagens!']);
+
+      // o outro aparelho recebe a escolha
+      localStorage.removeItem('mural-de-jogos:config:v1');
+      const b = device();
+      await b.sync.syncNow();
+      expect(b.settings.notesConfig().categories['viagens!']).toEqual({ folderSort: 'cor' });
+    });
+
     it('vão para os outros aparelhos só no mural privado, e a mudada por último vale', async () => {
       localStorage.removeItem('mural-de-jogos:config:v1');
       const a = device();

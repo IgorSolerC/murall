@@ -217,6 +217,7 @@ export class MuralConfig {
   protected readonly OkIcon = ICON.pronto;
   protected readonly AddIcon = ICON.adicionar;
   protected readonly FolderIcon = ICON.pastaDeNotas;
+  protected readonly ColorIcon = ICON.paleta;
   protected readonly MoveIcon = ICON.guardarNaPasta;
   protected readonly DissolveIcon = ICON.desfazerPasta;
   protected readonly labelMax = LABEL_MAX;
@@ -800,6 +801,7 @@ export class MuralConfig {
     if (p.askTag !== undefined) parts.push(p.askTag ? 'Avisa sem tag' : 'Sem aviso de tag');
     if (p.view) parts.push(`Abre em ${VIEW_SAID[p.view]}`);
     if (p.sort) parts.push(SORT_SAID[p.sort]);
+    if (p.folderSort) parts.push('Pastas por cor');
     if (p.kanbanOnly === false) parts.push('Kanban no mural também');
     if (p.shows?.length) parts.push(`Mostra ${listWords(SHOWS.filter((o) => p.shows!.includes(o.value)).map((o) => o.said))}`);
     return parts.join(' · ');
@@ -854,7 +856,7 @@ export class MuralConfig {
   }
 
   protected resetPrefs(row: CategoryRow): void {
-    this.settings.setCategoryPrefs(row.label, { audience: undefined, askTag: undefined, kanbanOnly: undefined, shows: undefined });
+    this.settings.setCategoryPrefs(row.label, { audience: undefined, askTag: undefined, kanbanOnly: undefined, folderSort: undefined, shows: undefined });
   }
 
   /** O grupo abre com isto do "Mostrar também" ligado? */

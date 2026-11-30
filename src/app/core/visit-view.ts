@@ -48,6 +48,7 @@ export class VisitView extends WallState {
     return c ? foldersOfSnapshot(c.reviews, c.folders) : { reviews: [] as readonly Review[], tree: NO_FOLDERS };
   });
   readonly folders = computed(() => this.converted().tree);
+  override readonly colorSorted = computed<ReadonlySet<string>>(() => new Set(this.colleague()?.colorSorted ?? []));
   /** O código na nuvem da pessoa (as fichas mostram as reações); null num backup. */
   readonly code = computed(() => this.colleague()?.codigo ?? null);
   readonly wall = computed<Review[]>(() => {

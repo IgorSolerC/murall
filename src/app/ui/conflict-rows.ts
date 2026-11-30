@@ -405,6 +405,7 @@ const PREFS: readonly { key: keyof CategoryPrefs; label: string; icon: LucideIco
       return o ? { kind: 'icon', icon: o.icon, text: o.label } : empty('Como da última vez');
     },
   },
+  { key: 'folderSort', label: 'Ordem das pastas', icon: ICON.pastaDeNotas, cell: (p) => text(p.folderSort ? 'Por cor' : 'De A a Z') },
 ];
 
 const AUTO_FIELD: Record<AutoTab, 'showAll' | 'showPinned' | 'showShared'> = { tudo: 'showAll', fixadas: 'showPinned', compartilhadas: 'showShared' };
