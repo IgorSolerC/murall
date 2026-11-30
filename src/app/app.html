@@ -85,12 +85,28 @@
 </main>
 
 <app-review-editor
+  #editorDeSempre
   (saved)="onSaved($event)"
   (drafted)="onDrafted($event)"
   (draftRemoved)="removeDraft($event)"
   (wishRemoved)="removeWish($event)"
   (closed)="onEditorClosed()"
-/>
+>
+  <!-- a ficha ao lado do editor, para consultar enquanto se escreve: a leitura de sempre no modo ao lado, dentro dele.
+       O que ela pede que troca o que está no editor (escrever outra vez, a nota nova de um link) pergunta antes -->
+  @if (editorDeSempre.beside()) {
+    <app-review-reader
+      #lado
+      [aoLado]="true"
+      (saved)="onSaved($event)"
+      (remove)="removeReview($event)"
+      (revisit)="besideRevisit($event)"
+      (createNote)="besideNewNote($event.title, $event.from)"
+      (closeAll)="editorDeSempre.closeBeside()"
+      (left)="editorDeSempre.closeBeside()"
+    />
+  }
+</app-review-editor>
 <app-review-reader (edit)="editReview($event)" (saved)="onSaved($event)" (editBoard)="editBoardOf($event)" (remove)="removeReview($event)" (revisit)="writeRevisit($event)" (createNote)="newNote($event.title, $event.from)" />
 <app-wish-adder
   (wished)="onWished($event)"

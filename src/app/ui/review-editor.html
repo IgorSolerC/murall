@@ -541,6 +541,17 @@
             {{ rm.label }}
           </button>
         }
+        <!-- o Ao lado (o do trilho da leitura, deitado no pé, depois do Apagar): outra coisa para consultar enquanto se
+             escreve, à direita da folha. Só no editor de sempre, sem nada ao lado ainda, e onde cabem duas (o CSS
+             esconde abaixo de 1180px) -->
+        @if (!embedded() && !beside()) {
+          <nav class="trilho-editor" aria-label="Mais do editor">
+            <button type="button" class="etq-ao-lado" aria-haspopup="dialog" title="Abrir uma anotação, análise, canvas ou o dicionário ao lado, para consultar" (click)="pickBeside.set(true)">
+              <lucide-icon [img]="BesideIcon" [size]="18" aria-hidden="true" />
+              <span>Ao lado</span>
+            </button>
+          </nav>
+        }
         <p class="missing" aria-live="polite">{{ attempted() ? missingText() : '' }}</p>
         <div class="actions">
           @if (fromDraft()) {
@@ -693,6 +704,25 @@
       </div>
     </ng-template>
   </form>
+  <!-- a ficha ao lado: a leitura no modo ao lado, posta por quem usa este editor (o app.html), à direita da folha -->
+  <ng-content />
+  <!-- o "Escolher a nota" do Ao lado, o mesmo da leitura (num pedaço à parte, só quando abre) -->
+  @if (pickBeside()) {
+    @defer (on immediate) {
+      <app-card-picker
+        [(open)]="pickBeside"
+        [withCanvas]="true"
+        [selfId]="editing()?.id ?? null"
+        [extra]="dictionaryRow"
+        heading="Abrir ao lado"
+        hint="Uma anotação, análise, canvas ou o dicionário, para consultar enquanto você escreve."
+        footHint="Toque numa para abrir ao lado."
+        emptyText="Você ainda não tem outras fichas."
+        (picked)="pickedBeside($event)"
+        (extraPicked)="pickedDictionary()"
+      />
+    }
+  }
   @if (shareOpen()) {
     @defer (on immediate) {
       <app-share-sheet [noteId]="id()" (closed)="shareOpen.set(false)" (left)="leftShared()" />

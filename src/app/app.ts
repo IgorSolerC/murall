@@ -421,6 +421,18 @@ export class App {
     this.editor().open(undefined, undefined, undefined, r);
   }
 
+  /**
+   * A ficha ao lado do editor pediu para escrever mais uma vez da obra, ou a nota nova de um link: isso troca o que
+   * está no editor, e ele pergunta antes pelo que não foi salvo (o de lá também). A nota do link não volta à leitura
+   * ao fechar: a ficha de onde ela saiu continua ao lado.
+   */
+  protected besideRevisit(id: string): void {
+    this.editor().whenFree(() => this.writeRevisit(id));
+  }
+  protected besideNewNote(title: string, from: string): void {
+    this.editor().whenFree(() => this.newNote(title, from, false));
+  }
+
   /** O Desfazer do bilhete: cada pedido volta, do mais novo para o mais velho. */
   /**
    * A folha da fila escolheu (ou o conflito saiu sem ela): passa para o próximo que espera, ou fecha.

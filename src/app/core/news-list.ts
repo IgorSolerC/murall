@@ -27,12 +27,13 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-30-palavras-ligadas-levam-ao-verbete',
+    id: '2026-11-30-editor-com-ficha-ao-lado',
     version: '1.58.4',
     kind: 'ajustes',
     date: '2026-11-30',
-    title: 'O Pomodoro no volume do site e as palavras ligadas do dicionário',
+    title: 'Uma ficha ao lado enquanto se escreve, o Pomodoro no volume do site e as palavras ligadas do dicionário',
     melhorias: [
+      'Escrevendo uma anotação nova (ou editando uma), o "Ao lado" do pé do editor abre outra anotação, análise, canvas ou o Dicionário Japonês à direita da folha, para consultar enquanto se escreve; o que está escrito fica onde está, e o X da de lado fecha só ela.',
       'No Dicionário Japonês, tocar numa das palavras ligadas de um verbete leva ao verbete dela, que pisca para o olho achar (antes abria a lousa da escrita); se a busca ou um filtro a escondia, a lista procura por ela, e o voltar volta à lista de antes.',
       'A música e o sininho do Pomodoro tocam no volume do site, e a barra de volume nos ajustes da Música passou a ser ele: mostra e muda o volume de todo som do site (com o site baixo, a música de volume próprio parecia não tocar).',
     ],

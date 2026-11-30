@@ -2,6 +2,7 @@
 @use 'a11y';
 @use 'paper-kit' as kit;
 @use 'props-editor' as props;
+@use 'etiqueta-acoes' as et;
 
 /* ===== O contêiner das regras de largura (PLANO-LADO-A-LADO.md, D7) =====
    As regras de "largo", "estreito" e "celular" perguntam a largura do contêiner `editor`, não a da janela. No editor de
@@ -38,6 +39,71 @@
 :host(.no-lado) dialog.editor > .ficha {
   height: 100%;
   max-height: none;
+}
+
+/* ===== Uma ficha ao lado, para consultar enquanto se escreve =====
+   A leitura no modo ao lado (a mesma da dupla de leituras, ui/review-reader.scss) entra à direita da folha, e as duas
+   dividem a largura como a dupla divide: cada uma com a metade, 28px uma da outra (o vão é da leitura). O contêiner das
+   regras de largura (o hospedeiro) passa a ter a largura da metade da folha: o jeito do editor vem dela, como ao lado
+   (a cartolina em cima do estojo, na aba dela). */
+$dupla-w: min(calc(100vw - 112px), 1548px);
+
+:host(.com-lado) {
+  width: calc((#{$dupla-w} - 28px) / 2);
+}
+
+/* (sempre o filho: o editor que a ficha ao lado abre dentro dela é este mesmo componente, e não pega nada disto) */
+:host(.com-lado) > dialog.editor {
+  width: $dupla-w;
+  max-width: $dupla-w;
+}
+
+:host(.com-lado) > dialog.editor[open] {
+  display: flex;
+  align-items: flex-start;
+}
+
+/* da altura da leitura ao lado, para as duas acabarem juntas */
+:host(.com-lado) > dialog.editor > .ficha {
+  flex: 1 1 0;
+  min-width: 0;
+  height: calc(100dvh - 48px);
+  /* a folha fica por cima: a leitura chega puxada de trás dela, como na dupla */
+  z-index: 1;
+}
+
+:host(.com-lado) > dialog.editor > app-review-reader {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* o Ao lado, à esquerda do pé (depois do Apagar): a etiqueta de tinta do trilho da leitura, com o nome escrito (a folha não tem
+   beirada livre para ele ficar de pé, como na leitura), lilás com a mão em cima. Só onde cabem duas (BESIDE_MEDIA) */
+.trilho-editor {
+  @include et.grupo;
+  display: none;
+}
+
+.etq-ao-lado {
+  @include et.botao;
+  @include et.mostra;
+  @include et.com-nome;
+  @include et.cor-na-mao(var(--etiqueta-lilas));
+  height: 40px;
+}
+
+/* no toque, como as outras etiquetas com nome: só o desenho (o nome fica para o leitor de tela) */
+@media (hover: none) {
+  .etq-ao-lado span {
+    @include a11y.escondido;
+  }
+}
+
+@media (min-width: 1180px) {
+  .trilho-editor {
+    display: flex;
+  }
 }
 
 /* ===== A ficha em branco, como uma página =====

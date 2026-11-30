@@ -1,0 +1,305 @@
+import { SPEECH } from '../core/voz';
+import { Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Cloud } from '../core/cloud-config';
+import { CloudAccount } from '../core/cloud-account';
+import { LocalData } from '../core/local-data';
+import { Review, sanitizeReview } from '../core/review';
+import { ReviewStore } from '../core/review-store';
+import { SHARED_AUTO } from '../core/shared-store';
+import { BESIDE_MEDIA } from './beside';
+import { Desk } from '../core/desk';
+import { Confirm, ConfirmOptions } from './confirm';
+import { ReviewEditor } from './review-editor';
+import { ReviewReader } from './review-reader';
+
+/**
+ * Uma ficha ao lado do editor (pedido do dono, 30/nov/2026): escrevendo uma anotação nova (ou editando uma), o "Ao lado"
+ * do pé abre, à direita da folha, a leitura de outra ficha ou o dicionário, para consultar; o que se escreve fica.
+ * Montado como no app.html: a leitura no modo ao lado, posta dentro do editor de sempre.
+ */
+@Component({
+  imports: [ReviewEditor, ReviewReader],
+  template: `
+    <app-review-editor #ed (closed)="closed = closed + 1">
+      @if (ed.beside()) {
+        <app-review-reader #lado [aoLado]="true" (left)="ed.closeBeside()" (closeAll)="ed.closeBeside()" (revisit)="ed.whenFree(revisit)" />
+      }
+    </app-review-editor>
+  `,
+})
+class Host {
+  readonly editor = viewChild.required(ReviewEditor);
+  closed = 0;
+  revisited = 0;
+  readonly revisit = () => this.revisited++;
+}
+
+class MemoryData {
+  private readonly map = new Map<string, string>();
+  readonly where = 'local';
+  getItem(key: string): string | null {
+    return this.map.get(key) ?? null;
+  }
+  setItem(key: string, value: string): void {
+    this.map.set(key, value);
+  }
+  onExternalChange(): void {
+    /* sem outras abas */
+  }
+  takeForeign(): null {
+    return null;
+  }
+}
+
+function note(id: string, name: string, text: string): Review {
+  return sanitizeReview({
+    id,
+    kind: 'anotacoes',
+    game: { name, coverUrl: null, source: 'manual' },
+    scores: { final: 0 },
+    status: 'finalizado',
+    difficulty: 'nenhuma',
+    verdict: null,
+    text,
+    completedAt: '2026-01-01',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  })!;
+}
+
+const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+
+describe('uma ficha ao lado do editor (para consultar enquanto se escreve)', () => {
+  let fixture: ComponentFixture<Host>;
+  let host: Host;
+  let el: HTMLElement;
+  let store: ReviewStore;
+  let asked: { options: ConfirmOptions; answer: (yes: boolean) => void }[];
+  let wide = true;
+
+  beforeEach(() => {
+    localStorage.clear();
+    wide = true;
+    // a janela dos testes é estreita: o "cabem duas" é dito aqui
+    const real = window.matchMedia.bind(window);
+    spyOn(window, 'matchMedia').and.callFake((q: string) =>
+      q === BESIDE_MEDIA ? ({ get matches() { return wide; }, media: q, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList) : real(q),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: SPEECH, useValue: null },
+        provideRouter([]),
+        { provide: LocalData, useClass: MemoryData },
+        { provide: SHARED_AUTO, useValue: false },
+        { provide: Cloud, useValue: { ready: Promise.resolve(), config: signal({ api: 'https://api.teste', googleClientId: 'x' }) } },
+        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}) } },
+      ],
+    });
+    asked = [];
+    spyOn(TestBed.inject(Confirm), 'ask').and.callFake((options: ConfirmOptions) => new Promise<boolean>((answer) => asked.push({ options, answer })));
+    // (a anotação nova sem grupo nem tag pergunta antes: aqui, sempre "Pregar assim")
+    spyOn(TestBed.inject(Confirm), 'askChecked').and.resolveTo({ ok: true, checked: false });
+    store = TestBed.inject(ReviewStore);
+    store.add(note('nota-a', 'Receita de pão', 'Farinha e água.'));
+    store.add(note('nota-b', 'Cronograma', 'Oito horas.'));
+    fixture = TestBed.createComponent(Host);
+    host = fixture.componentInstance;
+    el = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    el.querySelectorAll('dialog').forEach((d) => d.open && d.close());
+    localStorage.clear();
+  });
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await wait(20);
+    }
+  }
+
+  const editor = () => el.querySelector<HTMLDialogElement>('app-review-editor:not(.no-lado) > dialog.editor')!;
+  const side = () => el.querySelector<HTMLDialogElement>('app-review-editor > dialog.editor app-review-reader dialog.reader.ao-lado');
+  const sideEditor = () => side()?.querySelector<HTMLDialogElement>(':scope > app-review-editor dialog.editor') ?? null;
+  const title = () => editor().querySelector<HTMLTextAreaElement>(':scope > .ficha #editor-titulo-nota')!;
+  const besideBtn = () => editor().querySelector<HTMLButtonElement>(':scope > .ficha .etq-ao-lado');
+
+  function retitle(field: HTMLTextAreaElement, text: string): void {
+    field.value = text;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  /** Escreve uma anotação nova e abre `name` ao lado pelo seletor (ou o dicionário). */
+  async function writeWithBeside(name: string | 'dicionario'): Promise<void> {
+    host.editor().openNote('Plano da fornada');
+    await settle();
+    besideBtn()!.click();
+    for (let i = 0; i < 40 && !document.querySelector('app-card-picker dialog[open]'); i++) await settle();
+    const rows = [...document.querySelectorAll<HTMLButtonElement>('app-card-picker .escolha')];
+    const row = name === 'dicionario' ? rows.find((r) => r.classList.contains('extra')) : rows.find((r) => r.textContent?.includes(name));
+    expect(row).withContext('a linha de ' + name).toBeDefined();
+    row!.click();
+    await settle();
+  }
+
+  it('o Ao lado está no pé do editor de sempre, e abre a ficha escolhida à direita sem perder o que se escreve', async () => {
+    host.editor().openNote('Plano da fornada');
+    await settle();
+    expect(besideBtn()).withContext('o Ao lado').not.toBeNull();
+    expect(besideBtn()!.getAttribute('aria-haspopup')).toBe('dialog');
+    retitle(title(), 'Plano da fornada de sábado');
+    await settle();
+    besideBtn()!.click();
+    for (let i = 0; i < 40 && !document.querySelector('app-card-picker dialog[open]'); i++) await settle();
+    const picker = document.querySelector('app-card-picker dialog[open]')!;
+    expect(picker.textContent).toContain('Abrir ao lado');
+    expect(picker.textContent).toContain('Dicionário Japonês');
+    [...picker.querySelectorAll<HTMLButtonElement>('.escolha')].find((r) => r.textContent?.includes('Cronograma'))!.click();
+    await settle();
+    expect(side()?.open).withContext('a leitura ao lado').toBeTrue();
+    expect(side()!.querySelector('.par > article h2')!.textContent!.trim()).toBe('Cronograma');
+    expect(side()!.matches(':modal')).toBeFalse();
+    // dentro do editor (o modal), à direita da folha
+    expect(editor().contains(side())).toBeTrue();
+    expect(el.querySelector('app-review-editor:not(.no-lado)')!.classList).toContain('com-lado');
+    expect(document.activeElement?.id).toBe('leitura-titulo-2');
+    // o que se escrevia, intacto; e com uma ao lado, o Ao lado sai
+    expect(title().value).toBe('Plano da fornada de sábado');
+    expect(besideBtn()).toBeNull();
+  });
+
+  it('o X da ficha ao lado fecha só ela: o editor fica, e o foco volta ao Ao lado', async () => {
+    await writeWithBeside('Receita de pão');
+    side()!.querySelector<HTMLButtonElement>('.par .faixa-nome .fecha')!.click();
+    await settle();
+    expect(side()).toBeNull();
+    expect(editor().open).toBeTrue();
+    expect(host.closed).toBe(0);
+    // (o foco volta ao Ao lado: a janela dos testes é estreita e o esconde; o roteiro de fotos confere, a 1280px e mais)
+    expect(besideBtn()).not.toBeNull();
+  });
+
+  it('o Dicionário Japonês também abre ao lado', async () => {
+    await writeWithBeside('dicionario');
+    expect(side()?.open).toBeTrue();
+    expect(side()!.classList).toContain('e-dicionario');
+  });
+
+  it('fechar o editor leva a ficha ao lado junto; abrir de novo começa sozinho', async () => {
+    await writeWithBeside('Receita de pão');
+    editor().querySelector<HTMLButtonElement>('.cancelar')!.click();
+    await settle();
+    // (o título dado pelo link não é coisa por salvar)
+    expect(editor().open).toBeFalse();
+    expect(side()).toBeNull();
+    host.editor().openNote('Outra');
+    await settle();
+    expect(side()).toBeNull();
+    expect(besideBtn()).not.toBeNull();
+  });
+
+  it('editando a ficha ao lado, fechar ou salvar o editor de sempre pergunta antes pelo de lá', async () => {
+    await writeWithBeside('Cronograma');
+    [...side()!.querySelectorAll<HTMLButtonElement>('.par .foot .btn-ink')].find((b) => b.textContent?.includes('Editar'))!.click();
+    await settle();
+    expect(sideEditor()?.open).withContext('o editor no lado dela').toBeTrue();
+    retitle(sideEditor()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!, 'Cronograma novo');
+    await settle();
+    // salvar o de sempre: pergunta pelo de lá; continuar escrevendo não salva nada
+    editor().querySelector<HTMLButtonElement>(':scope > .ficha button[type=submit]')!.click();
+    await settle();
+    expect(asked.length).toBe(1);
+    expect(asked[0].options.text).toContain('Cronograma');
+    asked[0].answer(false);
+    await settle();
+    expect(editor().open).toBeTrue();
+    expect(sideEditor()?.open).toBeTrue();
+    expect(store.reviews().some((r) => r.game.name === 'Plano da fornada')).toBeFalse();
+    // agora descarta o de lá: o de sempre salva, e o de lá não salvou nada
+    editor().querySelector<HTMLButtonElement>(':scope > .ficha button[type=submit]')!.click();
+    await settle();
+    asked[1].answer(true);
+    await settle();
+    await wait(50);
+    await settle();
+    expect(store.get('nota-b')!.game.name).toBe('Cronograma');
+    expect(store.reviews().some((r) => r.game.name === 'Plano da fornada')).toBeTrue();
+    expect(editor().open).toBeFalse();
+  });
+
+  it('o Esc que fecha o editor mesmo cancelado (o segundo, seguido) não leva o que se edita ao lado: ele volta e pergunta', async () => {
+    await writeWithBeside('Cronograma');
+    [...side()!.querySelectorAll<HTMLButtonElement>('.par .foot .btn-ink')].find((b) => b.textContent?.includes('Editar'))!.click();
+    await settle();
+    retitle(sideEditor()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!, 'Cronograma novo');
+    await settle();
+    // o Chrome fecha a folha no segundo Esc seguido, mesmo com o cancel desfeito
+    editor().close();
+    await settle();
+    expect(editor().open).withContext('a folha abre de novo').toBeTrue();
+    expect(sideEditor()?.open).toBeTrue();
+    expect(asked.length).toBe(1);
+    expect(asked[0].options.text).toContain('Cronograma');
+  });
+
+  it('o Apagar do pé, com a ficha ao lado em edição, pergunta antes pelo de lá', async () => {
+    const removed = spyOn(TestBed.inject(Desk), 'removeReview');
+    store.add(note('nota-c', 'Lista de compras', 'Fermento.'));
+    host.editor().open(store.get('nota-c')!);
+    await settle();
+    besideBtn()!.click();
+    for (let i = 0; i < 40 && !document.querySelector('app-card-picker dialog[open]'); i++) await settle();
+    [...document.querySelectorAll<HTMLButtonElement>('app-card-picker .escolha')].find((r) => r.textContent?.includes('Cronograma'))!.click();
+    await settle();
+    [...side()!.querySelectorAll<HTMLButtonElement>('.par .foot .btn-ink')].find((b) => b.textContent?.includes('Editar'))!.click();
+    await settle();
+    retitle(sideEditor()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!, 'Cronograma novo');
+    await settle();
+    editor().querySelector<HTMLButtonElement>(':scope > .ficha .apagar')!.click();
+    await settle();
+    expect(asked.length).toBe(1);
+    expect(removed).not.toHaveBeenCalled();
+    asked[0].answer(true);
+    await settle();
+    expect(removed).toHaveBeenCalledWith('nota-c');
+    // o editor de lá saiu, e a ficha dele voltou à leitura
+    expect(sideEditor()).toBeNull();
+  });
+
+  it('o que a ficha ao lado pede que troca o editor (escrever outra vez) pergunta antes pelo que não foi salvo', async () => {
+    await writeWithBeside('Receita de pão');
+    retitle(title(), 'Plano mudado');
+    await settle();
+    host.editor().whenFree(host.revisit);
+    await settle();
+    expect(asked.length).toBe(1);
+    expect(host.revisited).toBe(0);
+    asked[0].answer(true);
+    await settle();
+    expect(host.revisited).toBe(1);
+  });
+
+  it('a ficha ao lado que sai do mural (apagada aqui ou em outro aparelho) fecha só ela', async () => {
+    await writeWithBeside('Receita de pão');
+    store.remove('nota-a');
+    await settle();
+    expect(side()).toBeNull();
+    expect(editor().open).toBeTrue();
+  });
+
+  it('onde não cabem duas, não há Ao lado', async () => {
+    wide = false;
+    host.editor().openNote('Plano');
+    await settle();
+    const nav = editor().querySelector<HTMLElement>('.trilho-editor');
+    expect(nav).not.toBeNull();
+    // o CSS esconde abaixo de 1180px (a janela dos testes é estreita)
+    expect(getComputedStyle(nav!).display).toBe('none');
+  });
+});

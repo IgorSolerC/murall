@@ -1,3 +1,4 @@
+import { BESIDE_MEDIA, DICTIONARY_ROW } from './beside';
 import { Router } from '@angular/router';
 import { NoteFolders } from '../core/note-folders';
 import { NO_FOLDERS, pathLabel } from '../core/folders';
@@ -111,11 +112,8 @@ const PATCH_GAP = 8;
 /** As linhas do texto onde se lê (as de dentro de uma lista também), para guardar o trecho no alto da folha. */
 const LINES = ':is(.linha, pre, .widget, .tabela-peca)';
 
-/**
- * Onde cabem duas anotações lado a lado (PLANO-DUAS-NOTAS.md): a medida da folha de comentários ao lado. A
- * tela que estreita para menos fecha a segunda.
- */
-export const BESIDE_MEDIA = '(min-width: 1180px)';
+// (a medida mora em ui/beside.ts, com o que o editor também usa; daqui ela segue para quem já a lia)
+export { BESIDE_MEDIA } from './beside';
 
 /**
  * Como a ficha aberta se mostra: a leitura (com a medida da tela cheia de antes:
@@ -894,6 +892,22 @@ export class ReviewReader implements Room {
     afterNextRender(() => this.focusName(), { injector: this.injector });
   }
 
+  /**
+   * (Ao lado) A sua ficha daqui saiu do mural (o Apagar, outro aparelho, a compartilhada que se deixou): este lado sai,
+   * e o outro fica. Editando, quem fecha é o editor (ver `editorClosed`).
+   */
+  private readonly goneBeside = effect(() => {
+    const r = this.review();
+    if (!this.aoLado() || !r || this.owner() !== null) return;
+    const here = !!this.store.get(r.id);
+    untracked(() => {
+      if (here) this.seenHere = r.id;
+      else if (this.seenHere === r.id && !this.editingHere()) this.leave();
+    });
+  });
+  /** A ficha ao lado que já esteve no mural (uma que nunca esteve, como a de um link de outra pessoa, não sai). */
+  private seenHere: string | null = null;
+
   /** Os editores abertos ao lado (este e o da outra), para perguntar antes de fechar a leitura inteira. */
   private openEditors(): ReviewEditor[] {
     return [this.editorRef(), this.ladoB()?.editorRef()].filter((e): e is ReviewEditor => !!e);
@@ -905,12 +919,23 @@ export class ReviewReader implements Room {
    */
   protected whenFree(then: () => void): void {
     if (this.aoLado() && this.outer) return this.outer.whenFree(then);
-    const editors = this.openEditors();
-    if (!editors.length) return then();
-    void (async () => {
-      for (const e of editors) if (!(await e.canLeave())) return;
-      then();
-    })();
+    if (!this.openEditors().length) return then();
+    void this.release().then((ok) => ok && then());
+  }
+
+  /**
+   * Os editores abertos aqui (e no outro lado) com coisa por salvar perguntam antes; true: pode fechar. Quem tem esta
+   * leitura ao lado (o editor de sempre, com uma ficha para consultar) pergunta antes de fechar ou salvar.
+   */
+  async release(): Promise<boolean> {
+    for (const e of this.openEditors()) if (!(await e.canLeave())) return false;
+    return true;
+  }
+
+  /** Os editores daqui saem sem perguntar de novo (já perguntaram, em `release`): cada ficha volta à leitura. */
+  dropEditor(): void {
+    if (this.editingHere()) this.editorClosed();
+    this.ladoB()?.dropEditor();
   }
 
   /** O que a segunda pede e fecha a leitura (apagar, escrever outra vez, criar a nota do link), depois de perguntar. */
@@ -1057,7 +1082,7 @@ export class ReviewReader implements Room {
   /** (Ao lado) Esta mostra o dicionário, e não uma ficha. */
   protected readonly dictionary = signal(false);
   /** A linha do dicionário no seletor do Ao lado. */
-  protected readonly dictionaryRow = { label: 'Dicionário Japonês', hint: 'Procurar palavras, filtrar e ver a escrita dos kanji ao lado', seal: '辞' };
+  protected readonly dictionaryRow = DICTIONARY_ROW;
   /** (Ao lado) O dicionário está sozinho (a primeira saiu da frente dele): tem o Ao lado para escolher outra coisa. */
   protected readonly dictionaryAlone = computed(() => this.dictionary() && !!this.outer && !this.outer.review());
   /** (Ao lado) Abre o dicionário aqui (no lugar de uma ficha). */

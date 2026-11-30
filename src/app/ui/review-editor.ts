@@ -5,7 +5,10 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
+  contentChild,
   linkedSignal,
   effect,
   inject,
@@ -128,6 +131,10 @@ import { KanbanActions } from '../core/kanban-actions';
 import { KanbanDeps } from '../core/kanban-deps';
 import { Importance, KanbanBoard, cleanStatus, setImportance, setStatus } from '../core/kanban';
 import { SaveKey } from './save-key';
+import { BESIDE_MEDIA, DICTIONARY_ROW } from './beside';
+import { CardPicker } from './card-picker';
+// (só o tipo: a leitura ao lado é posta por quem usa, no app.html; a leitura importa este editor)
+import type { ReviewReader } from './review-reader';
 
 /** A prévia mostra a ficha inteira (lembrado neste aparelho). */
 const WHOLE_KEY = 'meu-mural:editor:ficha-inteira';
@@ -182,6 +189,7 @@ let editorSeq = 0;
   imports: [
     SaveKey,
     BackdropClose,
+    CardPicker,
     FlashcardPreview,
     FlashcardTab,
     HeightVar,
@@ -216,7 +224,7 @@ let editorSeq = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './review-editor.html',
   styleUrls: ['./review-editor.scss', './review-editor-palcos.scss'],
-  host: { '[class.no-lado]': 'embedded()' },
+  host: { '[class.no-lado]': 'embedded()', '[class.com-lado]': '!!beside()' },
 })
 export class ReviewEditor {
   protected readonly store = inject(ReviewStore);
@@ -1241,11 +1249,12 @@ export class ReviewEditor {
     const mq = matchMedia('(max-width: 699px)');
     const wq = matchMedia('(min-width: 1024px)');
     const sync = () => {
-      // ao lado, quem diz é a largura do lado (ver `sideWidth`)
-      if (untracked(this.embedded)) return;
+      // ao lado, ou com uma ficha ao lado, quem diz é a largura do lado (ver `sideWidth`)
+      if (untracked(this.measured)) return;
       this.phone.set(mq.matches);
       this.wide.set(wq.matches);
     };
+    this.syncWindow = sync;
     sync();
     mq.addEventListener('change', sync);
     wq.addEventListener('change', sync);
@@ -1257,9 +1266,18 @@ export class ReviewEditor {
     });
   }
 
+  /** O jeito vem da largura do hospedeiro, e não da janela: ao lado, ou com uma ficha aberta ao lado deste. */
+  private readonly measured = computed(() => this.embedded() || !!this.beside());
+  /** O jeito pela largura da janela (o editor de sempre, sozinho). */
+  private syncWindow: () => void = () => undefined;
+
   /** Ao lado: o jeito pela largura do lado (as mesmas medidas que o modal tira da janela). */
   private readonly sideWidth = effect((onCleanup) => {
-    if (!this.embedded() || typeof ResizeObserver === 'undefined') return;
+    if (!this.measured() || typeof ResizeObserver === 'undefined') {
+      // a ficha ao lado fechou: volta a valer a janela
+      untracked(() => this.syncWindow());
+      return;
+    }
     const host = this.host.nativeElement;
     const watcher = new ResizeObserver(() => {
       const w = host.clientWidth;
@@ -1608,6 +1626,8 @@ export class ReviewEditor {
    */
   protected save(e: Event | null, other = false): void {
     e?.preventDefault();
+    // salvar fecha o editor, e a ficha ao lado com ele: se ela se edita com coisa por salvar, pergunta antes
+    if (this.sideEdits()) return this.whenSideFree(() => this.save(null, other));
     // o status do Kanban que ainda está sendo escrito vale também
     this.kanbanProps()?.flush();
     this.attempted.set(true);
@@ -1912,6 +1932,8 @@ export class ReviewEditor {
 
   /** Guarda só o nome e a capa, fora do mural, para terminar a resenha depois. */
   protected saveForLater(): void {
+    // fecha o editor, e a ficha ao lado com ele: se ela se edita com coisa por salvar, pergunta antes
+    if (this.sideEdits()) return this.whenSideFree(() => this.saveForLater());
     const game = this.game();
     if (!game) {
       this.draftError.set(true);
@@ -1969,6 +1991,7 @@ export class ReviewEditor {
   }
 
   protected async removeWish(): Promise<void> {
+    if (this.sideEdits()) return this.whenSideFree(() => void this.removeWish());
     const wish = this.fromWish();
     if (!wish) return;
     const sure = await this.confirm.ask({ text: this.removeText(wish.game.name, 'da wishlist'), confirm: 'Tirar da wishlist' });
@@ -1980,6 +2003,7 @@ export class ReviewEditor {
   }
 
   protected async removeDraft(): Promise<void> {
+    if (this.sideEdits()) return this.whenSideFree(() => void this.removeDraft());
     const draft = this.fromDraft();
     if (!draft) return;
     const sure = await this.confirm.ask({ text: this.removeText(draft.game.name, 'da fila'), confirm: 'Tirar da fila' });
@@ -2002,6 +2026,12 @@ export class ReviewEditor {
    * clique fora do cartão voltam para a folha como estava.
    */
   protected requestClose(e?: Event): void {
+    // a ficha ao lado se edita: o editor de lá pergunta antes, se tem coisa por salvar (o Esc não fecha nada até lá)
+    if (this.sideEdits()) {
+      e?.preventDefault();
+      this.whenSideFree(() => this.requestClose());
+      return;
+    }
     // o Esc fecha com o foco ainda no campo: a observação que está sendo escrita também é coisa por salvar
     this.kanbanProps()?.flush();
     if (this.isDirty()) {
@@ -2017,6 +2047,7 @@ export class ReviewEditor {
    * se a pessoa confirmar o editor fecha, sem perguntar de novo pelo que não foi salvo (ver `forget`).
    */
   protected requestRemove(): void {
+    if (this.sideEdits()) return this.whenSideFree(() => this.requestRemove());
     this.desk.removeReview(this.id());
   }
 
@@ -2094,6 +2125,88 @@ export class ReviewEditor {
     return this.dialog().nativeElement.open ? this.id() : null;
   }
 
+  // ===== Uma ficha ao lado, para consultar enquanto se escreve =====
+  /**
+   * O editor de sempre (o modal) abre, à direita da folha, outra coisa para ler enquanto se escreve: uma anotação,
+   * uma análise, um canvas ou o Dicionário Japonês. É a leitura de sempre no modo ao lado (a mesma da dupla), posta
+   * por quem usa este editor (o app.html) dentro dele, enquanto `beside` tem o que mostrar; o que se escreve fica
+   * aqui, sem sair do lugar. Só no editor de sempre e onde cabem duas (`BESIDE_MEDIA`).
+   */
+  private readonly besideNow = signal<Review | 'dicionario' | null>(null);
+  readonly beside = this.besideNow.asReadonly();
+  /** A leitura ao lado, posta por quem usa (`#lado`). */
+  private readonly sideReader = contentChild<ReviewReader>('lado');
+  /** O "Escolher a nota" do Ao lado está aberto. */
+  protected readonly pickBeside = signal(false);
+  protected readonly dictionaryRow = DICTIONARY_ROW;
+  protected readonly BesideIcon = ICON.adicionar;
+  private readonly injector = inject(Injector);
+
+  /** Escolheu no seletor: a ficha abre ao lado (lendo; o Editar dela abre o editor no lado dela). */
+  protected pickedBeside(r: Review): void {
+    if (!this.fitsBeside()) return;
+    this.besideNow.set(r);
+    afterNextRender(() => this.sideReader()?.open(r), { injector: this.injector });
+  }
+
+  /** Escolheu o Dicionário Japonês: ele abre ao lado. */
+  protected pickedDictionary(): void {
+    if (!this.fitsBeside()) return;
+    this.besideNow.set('dicionario');
+    afterNextRender(() => this.sideReader()?.openDictionary(), { injector: this.injector });
+  }
+
+  /** A ficha ao lado saiu (o X dela, ela sumiu): a folha volta a ser a única, e o foco vai para o Ao lado. */
+  closeBeside(): void {
+    if (!this.besideNow()) return;
+    this.besideNow.set(null);
+    afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLElement>('.etq-ao-lado')?.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
+  /** Ainda cabem duas (a janela pode ter estreitado com o seletor aberto). */
+  private fitsBeside(): boolean {
+    return typeof matchMedia === 'undefined' || matchMedia(BESIDE_MEDIA).matches;
+  }
+
+  /**
+   * Faz `then` (fechar, salvar, abrir outra coisa aqui) depois de o editor do lado, se a ficha de lá se edita com
+   * coisa por salvar, perguntar antes; sem nada lá, na hora.
+   */
+  private whenSideFree(then: () => void): void {
+    const side = this.sideReader();
+    if (!side?.editingId()) return then();
+    void side.release().then((ok) => {
+      if (!ok) return;
+      // já perguntou: o editor de lá sai sem perguntar de novo, e a ficha dele volta à leitura
+      side.dropEditor();
+      then();
+    });
+  }
+
+  /** A ficha ao lado está sendo editada (fechar este editor a levaria junto). */
+  private sideEdits(): boolean {
+    return !!this.sideReader()?.editingId();
+  }
+
+  /**
+   * O que a ficha ao lado pede que troca o que está aqui (escrever outra vez, a nota nova de um link): pergunta antes,
+   * pelo que não foi salvo lá e aqui, e depois faz.
+   */
+  whenFree(then: () => void): void {
+    this.whenSideFree(() => void this.canLeave().then((ok) => ok && then()));
+  }
+
+  /** A janela estreitou para não caberem duas: a ficha ao lado fecha (a que se edita fica: nada se perde). */
+  private readonly narrowCloses = effect((onCleanup) => {
+    if (!this.beside() || typeof matchMedia === 'undefined') return;
+    const mq = matchMedia(BESIDE_MEDIA);
+    const check = () => {
+      if (!mq.matches && !this.sideReader()?.editingId()) this.closeBeside();
+    };
+    mq.addEventListener('change', check);
+    onCleanup(() => mq.removeEventListener('change', check));
+  });
+
   /** Saiu da anotação compartilhada pelo Compartilhar: ela sumiu do mural, e o editor fecha sem salvar. */
   protected leftShared(): void {
     this.shareOpen.set(false);
@@ -2126,13 +2239,18 @@ export class ReviewEditor {
    * no meio): com o texto ainda por salvar, ela abre de novo, com a pergunta de descartar.
    */
   protected onClose(): void {
-    if (!this.closing && this.isDirty()) {
+    // (a ficha ao lado sendo editada também: o que se escreve lá não se perde)
+    const sideEdits = this.sideEdits();
+    if (!this.closing && (this.isDirty() || sideEdits)) {
       const m = this.mode();
       this.showDialog(m === 'kanban' || m === 'flashcard' ? m : null);
-      void this.askDiscard();
+      if (sideEdits) this.requestClose();
+      else void this.askDiscard();
       return;
     }
     this.closing = false;
+    this.besideNow.set(null);
+    this.pickBeside.set(false);
     this.closed.emit();
   }
 
