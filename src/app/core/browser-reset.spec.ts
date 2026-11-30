@@ -331,6 +331,15 @@ describe('limpar o navegador (sair da conta)', () => {
     expect(localStorage.getItem(TRACKS_KEY)).toBeNull();
   });
 
+  it('o volume da música do Pomodoro sai junto', async () => {
+    signedInBrowser();
+    localStorage.setItem('meu-mural:pomodoro-volume', '{"v":0.4,"antes":0.4}');
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.setItem(RESET_KEY, JSON.stringify({ keep: [], motivo: 'saiu' }));
+    expect(await resetOnBoot()).toBeTrue();
+    expect(localStorage.getItem('meu-mural:pomodoro-volume')).toBeNull();
+  });
+
   it('a velocidade, as vozes e o modo estudo de ouvir a nota (PLANO-VOZ.md, PLANO-VOZ-ESTUDO.md) saem junto', async () => {
     signedInBrowser();
     writeJson(VOZ_KEY, { rate: 1.25, voices: { ja: 'Google 日本語' }, estudo: true });

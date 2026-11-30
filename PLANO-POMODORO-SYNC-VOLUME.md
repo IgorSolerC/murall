@@ -43,4 +43,4 @@ estudo" (só com a música ligada).
   vez (não no módulo). Chave `meu-mural:pomodoro-volume`, sai no Sair pelo prefixo.
 - **A conta:** a música toca no volume do site vezes o dela (o do site continua mandando em tudo; o sininho segue só o
   do site). Mexer na barra muda o que está tocando na hora.
-- Texto: "Volume da música" e "Só a música, por cima do volume do site. O sininho não muda."
+- Texto: "Volume da música" e "Só a música: o sininho segue o volume do site."

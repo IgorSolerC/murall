@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
-import { setSoundVolume, settleSoundVolume, soundVolume, toggleMute } from '../core/volume';
+import { siteVolume } from '../core/volume';
+import { Falante, VolumeSlider, speakerLevel } from './volume-slider';
 
 let uid = 0;
 
@@ -17,7 +17,7 @@ let uid = 0;
  */
 @Component({
   selector: 'app-volume-knob',
-  imports: [NgTemplateOutlet],
+  imports: [Falante, VolumeSlider],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.aberto]': 'open()' },
   template: `
@@ -30,7 +30,7 @@ let uid = 0;
       [title]="'Volume: ' + percent() + '%'"
       (click)="$event.stopPropagation()"
     >
-      <span class="face"><ng-container *ngTemplateOutlet="falante" /></span>
+      <span class="face"><app-falante [level]="level()" /></span>
     </button>
     <div
       #panel
@@ -51,47 +51,9 @@ let uid = 0;
         <span class="titulo">Volume</span>
         <span class="numero" aria-hidden="true">{{ percent() }}%</span>
       </span>
-      <span class="linha">
-        <button type="button" class="calar" [attr.aria-label]="muted() ? 'Voltar o som' : 'Calar'" [attr.aria-pressed]="muted()" (click)="mute()">
-          <ng-container *ngTemplateOutlet="falante" />
-        </button>
-        <input
-          class="nivel"
-          type="range"
-          min="0"
-          max="100"
-          step="1"
-          [value]="percent()"
-          [style.--p]="percent() / 100"
-          aria-label="Volume de todo som do site"
-          [attr.aria-valuetext]="percent() + '%'"
-          (input)="slide($event)"
-          (change)="settle()"
-        />
-      </span>
+      <app-volume-slider [channel]="site" label="Volume de todo som do site" />
       <span class="nota">Vale para todo som do site, neste aparelho.</span>
     </div>
-
-    <!-- o alto-falante a tinta: a caixa cheia e as ondas a pena. O desenho inteiro (caixa e ondas)
-         fica no meio do quadro, e as ondas não somem: no baixo, a de fora fica clarinha; calado, um
-         X no lugar delas. Assim ele não pula de lado quando o volume muda -->
-    <ng-template #falante>
-      <svg class="falante" viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          class="caixa"
-          d="M3.5 9.5L7.2 9.2L11.7 5.2C12.2 4.8 12.6 5 12.6 5.6L12.4 18.5C12.4 19.2 12 19.3 11.5 18.9L7.2 15L3.6 14.7C3.2 14.7 3.1 14.4 3.1 14L3.1 10C3.1 9.7 3.2 9.5 3.5 9.5Z"
-        />
-        @switch (level()) {
-          @case ('mudo') {
-            <path class="pena" d="M15.3 8.9L20.2 15.1M20.2 8.9L15.3 15.1" />
-          }
-          @default {
-            <path class="pena" d="M15.3 9.1C16.9 10.9 17 13.2 15.4 15.1" />
-            <path class="pena" [class.fraca]="level() === 'baixo'" d="M17.9 6.4C21 9.7 21.1 14.4 18.1 17.8" />
-          }
-        }
-      </svg>
-    </ng-template>
   `,
   styles: `
     @use 'broche';
@@ -125,38 +87,14 @@ let uid = 0;
     /* 18 de 30: a mesma folga dos dois lados, em pixel inteiro (com 17, o navegador arredonda o meio
        pixel e o desenho escorrega para baixo e para a direita). E meio pixel acima do meio: a sombra da
        cúpula pesa embaixo, e o meio que o olho vê no broche fica mais alto que o da conta */
-    .face .falante {
-      width: 18px;
-      height: 18px;
-      translate: 0 -0.5px;
+    .face {
+      --falante-y: -0.5px;
     }
     /* aberto: o aro do broche fica amarelo, a cor de estado (como os do topo) */
     :host(.aberto) .face {
       @include broche.aro-aceso;
     }
 
-    /* o desenho: a caixa cheia de tinta, as ondas a pena, de ponta redonda */
-    .falante {
-      display: block;
-      overflow: visible;
-    }
-    .caixa {
-      fill: currentColor;
-      stroke: currentColor;
-      stroke-width: 0.9;
-      stroke-linejoin: round;
-    }
-    .pena {
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      transition: opacity var(--t-ui) var(--ease-ui);
-    }
-    .pena.fraca {
-      opacity: 0.25;
-    }
 
     /* ===== A tira do volume: papel branco preso com um pedaço de fita crepe ===== */
     .folha {
@@ -230,40 +168,6 @@ let uid = 0;
       letter-spacing: 0.02em;
       font-variant-numeric: tabular-nums;
     }
-    .linha {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
-      gap: 10px;
-    }
-    .calar {
-      display: grid;
-      place-items: center;
-      width: 32px;
-      height: 32px;
-      padding: 0;
-      border: 2px solid #151515;
-      border-radius: 50%;
-      background: transparent;
-      color: #151515;
-      cursor: pointer;
-      transition:
-        background var(--t-ui) var(--ease-ui),
-        color var(--t-ui) var(--ease-ui);
-    }
-    .calar .falante {
-      width: 18px;
-      height: 18px;
-    }
-    .calar:hover,
-    .calar[aria-pressed='true'] {
-      background: #151515;
-      color: #fbfaf6;
-    }
-    .calar:focus-visible {
-      outline: 3px solid var(--hi);
-      outline-offset: 2px;
-    }
     .nota {
       font-family: var(--f-ui);
       font-size: 0.74rem;
@@ -271,65 +175,6 @@ let uid = 0;
       color: rgb(21 21 21 / 0.72);
     }
 
-    /* a barra: o mesmo risco de tinta da barra de arrastar da faixa */
-    .nivel {
-      appearance: none;
-      -webkit-appearance: none;
-      display: block;
-      width: 100%;
-      height: 28px;
-      margin: 0;
-      padding: 0;
-      background: transparent;
-      color: #151515;
-      cursor: pointer;
-    }
-    .nivel::-webkit-slider-runnable-track {
-      height: 4px;
-      border-radius: 2px;
-      background: linear-gradient(to right, #151515 calc(var(--p) * 100%), rgb(21 21 21 / 0.2) 0);
-    }
-    .nivel::-moz-range-track {
-      height: 4px;
-      border-radius: 2px;
-      background: rgb(21 21 21 / 0.2);
-    }
-    .nivel::-moz-range-progress {
-      height: 4px;
-      border-radius: 2px;
-      background: #151515;
-    }
-    .nivel::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 16px;
-      height: 16px;
-      margin-top: -6px;
-      border: 0;
-      border-radius: 50%;
-      background: #151515;
-      transition: scale var(--t-ui) var(--ease-ui);
-    }
-    .nivel::-moz-range-thumb {
-      width: 16px;
-      height: 16px;
-      border: 0;
-      border-radius: 50%;
-      background: #151515;
-      transition: scale var(--t-ui) var(--ease-ui);
-    }
-    .nivel:hover::-webkit-slider-thumb,
-    .nivel:active::-webkit-slider-thumb {
-      scale: 1.2;
-    }
-    .nivel:hover::-moz-range-thumb,
-    .nivel:active::-moz-range-thumb {
-      scale: 1.2;
-    }
-    .nivel:focus-visible {
-      outline: 3px solid var(--hi);
-      outline-offset: 2px;
-      border-radius: 2px;
-    }
 
     @media (prefers-reduced-motion: reduce) {
       :host,
@@ -350,10 +195,10 @@ export class VolumeKnob {
   protected readonly open = signal(false);
   /** A tira aberta já foi posta no lugar, junto do botão. */
   protected readonly placed = signal(false);
-  protected readonly percent = computed(() => Math.round(soundVolume() * 100));
-  protected readonly muted = computed(() => soundVolume() === 0);
+  protected readonly site = siteVolume;
+  protected readonly percent = computed(() => Math.round(siteVolume.value() * 100));
   /** O desenho do alto-falante: calado (um X), baixo (a onda de fora clarinha) ou alto. */
-  protected readonly level = computed(() => (this.muted() ? 'mudo' : soundVolume() < 0.5 ? 'baixo' : 'alto'));
+  protected readonly level = computed(() => speakerLevel(siteVolume.value()));
 
   private readonly knob = viewChild.required<ElementRef<HTMLButtonElement>>('knob');
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
@@ -361,18 +206,6 @@ export class VolumeKnob {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.follow(false));
-  }
-
-  protected slide(e: Event): void {
-    setSoundVolume(Number((e.target as HTMLInputElement).value) / 100);
-  }
-
-  protected settle(): void {
-    settleSoundVolume();
-  }
-
-  protected mute(): void {
-    toggleMute();
   }
 
   protected onToggle(e: Event): void {

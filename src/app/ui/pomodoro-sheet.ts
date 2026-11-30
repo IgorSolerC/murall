@@ -4,11 +4,13 @@ import { POMODORO_CORNERS, POMODORO_PRESETS, POMODORO_SKINS } from '../core/pomo
 import { PomodoroStore } from '../core/pomodoro-store';
 import { trackName } from '../core/pomodoro-tracks';
 import { PomodoroTracks } from '../core/pomodoro-tracks-store';
+import { pomodoroVolume } from '../core/volume';
 import { BackdropClose } from './backdrop-close';
 import { ICON, IconModule } from './icons';
 import { MinutesRuler } from './minutes-ruler';
 import { PomodoroDial } from './pomodoro-dial';
 import { PomodoroTrackList } from './pomodoro-tracks';
+import { VolumeSlider } from './volume-slider';
 
 /** As partes da folha: cada fita da prateleira abre uma. */
 export type PomodoroPart = 'tempo' | 'musica' | 'relogio';
@@ -24,7 +26,7 @@ const SAMPLE_MS = (18 * 60 + 42) * 1000;
  */
 @Component({
   selector: 'app-pomodoro-sheet',
-  imports: [BackdropClose, IconModule, MinutesRuler, PomodoroDial, PomodoroTrackList],
+  imports: [BackdropClose, IconModule, MinutesRuler, PomodoroDial, PomodoroTrackList, VolumeSlider],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #dialog class="sheet pomodoro-folha" aria-labelledby="pomodoro-folha-titulo" (close)="closed.emit()" (backdropClose)="close()">
@@ -87,6 +89,16 @@ const SAMPLE_MS = (18 * 60 + 42) * 1000;
                 </button>
               </div>
               @if (s().music) {
+                <div class="linha volume-musica">
+                  <div class="linha-texto">
+                    <span class="linha-titulo">Volume da música</span>
+                    <span class="linha-desc">Só a música: o sininho segue o volume do site.</span>
+                  </div>
+                  <div class="volume-barra">
+                    <app-volume-slider [channel]="musicVolume" label="Volume da música do Pomodoro" />
+                    <span class="volume-numero" aria-hidden="true">{{ musicPercent() }}%</span>
+                  </div>
+                </div>
                 <app-pomodoro-tracks />
               }
             }
@@ -143,6 +155,9 @@ export class PomodoroSheet {
   ];
 
   protected readonly part = linkedSignal(() => this.start());
+  /** O volume só da música, neste aparelho (por cima do do site). */
+  protected readonly musicVolume = pomodoroVolume;
+  protected readonly musicPercent = computed(() => Math.round(pomodoroVolume.value() * 100));
 
   /** O que está valendo, embaixo do nome de cada adesivo. */
   protected readonly values = computed<Record<PomodoroPart, string>>(() => {

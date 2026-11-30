@@ -5,6 +5,7 @@ import { MusicTrouble, TRACKS_KEY, musicOf, troubleText } from '../core/pomodoro
 import { PomodoroTracks } from '../core/pomodoro-tracks-store';
 import { EmbedBridge, EmbedCommand, EmbedReport } from './embed-bridge';
 import { PomodoroMusic, youtubeEmbed } from './pomodoro-music';
+import { pomodoroVolume, setSoundVolume, settleSoundVolume, soundVolume } from '../core/volume';
 
 const PL = 'PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17';
 const PLAYLIST = `https://www.youtube.com/playlist?list=${PL}`;
@@ -185,6 +186,35 @@ describe('Pomodoro: o player da música', () => {
         expect(sent).not.toContain({ do: 'pause' });
       } finally {
         jasmine.clock().uninstall();
+      }
+    });
+
+    it('toca no volume do site vezes o da música, e mexer na barra muda o que está tocando', async () => {
+      const site = soundVolume();
+      const music = pomodoroVolume.value();
+      setSoundVolume(0.8);
+      pomodoroVolume.set(0.5);
+      jasmine.clock().install();
+      try {
+        const f = TestBed.createComponent(Host);
+        f.detectChanges();
+        TestBed.tick();
+        const h = f.componentInstance;
+        report(h, { ready: true });
+        report(h, { state: 'playing', time: 10 });
+        jasmine.clock().tick(2000);
+        const volumes = () => sent.filter((c): c is Extract<EmbedCommand, { do: 'volume' }> => c.do === 'volume').map((c) => c.v);
+        expect(volumes().at(-1)).toBeCloseTo(0.4, 5);
+        // a barra da música desce: o player acompanha
+        pomodoroVolume.set(0.25);
+        TestBed.tick();
+        jasmine.clock().tick(2000);
+        expect(volumes().at(-1)).toBeCloseTo(0.2, 5);
+      } finally {
+        jasmine.clock().uninstall();
+        setSoundVolume(site);
+        settleSoundVolume();
+        pomodoroVolume.set(music);
       }
     });
 

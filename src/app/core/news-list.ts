@@ -27,13 +27,14 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-29-musicas-do-pomodoro-na-conta',
+    id: '2026-11-29-volume-da-musica-do-pomodoro',
     version: '1.58.3',
     kind: 'ajustes',
     date: '2026-11-29',
-    title: 'As músicas do Pomodoro na conta, pranchetas do Kanban mais legíveis, a pergunta antes de apagar pixel arts e o Customizar das pastas em todo lugar',
+    title: 'As músicas do Pomodoro na conta e com volume próprio, pranchetas do Kanban mais legíveis, a pergunta antes de apagar pixel arts e o Customizar das pastas em todo lugar',
     melhorias: [
       'As músicas salvas do Pomodoro vão com a sua conta: pôr, renomear, marcar para o sorteio ou tirar uma num aparelho vale nos outros (onde cada uma parou continua de cada aparelho).',
+      'A música do Pomodoro ganhou volume próprio, nos ajustes da Música: mais baixa que o resto do site, sem mexer no sininho.',
     ],
     correcoes: [
       'Nas pranchetas do Kanban, o X que fecha o Adicionar nota e o contorno do foco do teclado saem em tinta clara e amarela (a preta sumia no feltro), e a costura das colunas cinza e branca ganha linha clara (sumia no grafite).',
