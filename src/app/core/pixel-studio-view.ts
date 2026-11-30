@@ -70,9 +70,9 @@ export const DOCAS: readonly Doca[] = ['esquerda', 'direita', 'embaixo'];
 export const DOCK_SIDE = { min: 200, max: 520 } as const;
 export const DOCK_BOTTOM = { min: 64, max: 900 } as const;
 export const DOCK_SPLIT = { min: 0.2, max: 0.8 } as const;
-/** Os limites do mapa: dos lados, a altura em que cabem o quadrado, o Hex e as barras; embaixo, a largura em que o mapa
- *  ainda fica ao lado do Hex e das barras sem nada cortado. */
-export const MAP_SIDE = { min: 220, max: 640 } as const;
+/** Os limites do mapa: dos lados, a altura em que cabem o quadrado e a linha do Hex; embaixo, a largura em que o mapa
+ *  ainda fica ao lado do Hex e dos quadrados sem nada cortado. */
+export const MAP_SIDE = { min: 170, max: 640 } as const;
 export const MAP_BOTTOM = { min: 330, max: 720 } as const;
 
 /** Os limites do lado da prévia (a mesa ainda corta o maior, para ela caber inteira). */
@@ -126,11 +126,11 @@ export function mapLimits(d: Doca): { min: number; max: number } {
 }
 
 /**
- * O mapa sem medida guardada: dos lados, 300 de altura, ou 220 dividindo o lado com as camadas (o mapa deita e a paleta
+ * O mapa sem medida guardada: dos lados, 250 de altura, ou 170 dividindo o lado com as camadas (o mapa deita e a paleta
  * fica com o espaço, como era); embaixo, 400 de largura.
  */
 export function mapDefault(d: Doca, shared: boolean): number {
-  return d === 'embaixo' ? 400 : shared ? MAP_SIDE.min : 300;
+  return d === 'embaixo' ? 400 : shared ? MAP_SIDE.min : 250;
 }
 
 /**

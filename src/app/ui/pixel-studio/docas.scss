@@ -319,8 +319,8 @@
 
     > .editor-cor {
       flex: 0 1 var(--mapa);
-      grid-template-rows: minmax(0, 1fr) auto auto;
-      min-height: 220px;
+      grid-template-rows: minmax(0, 1fr) auto;
+      min-height: 170px;
     }
   }
 
@@ -357,27 +357,23 @@
       grid-row: 3;
     }
 
-    /* o editor da cor em duas colunas: o mapa | o Hex e as barras (nada sai cortado na altura de baixo) */
+    /* o editor da cor em duas colunas: o mapa | o Hex e os quadrados (nada sai cortado na altura de baixo) */
     .editor-cor {
-      grid-template-columns: minmax(0, 1fr) minmax(140px, 170px);
-      grid-template-rows: auto minmax(0, 1fr);
-      align-content: start;
+      grid-template-columns: minmax(0, 1fr) 184px;
+      grid-template-rows: minmax(0, 1fr);
     }
 
     .mapa-caixa {
       grid-column: 1;
-      grid-row: 1 / span 2;
+      grid-row: 1;
     }
 
     .frente-linha {
       grid-column: 2;
       grid-row: 1;
-    }
-
-    .ff {
-      grid-column: 2;
-      grid-row: 2;
       align-self: start;
+      /* (a caixa rola e cortaria o anel do quadrado e o do foco) */
+      margin-top: 6px;
     }
   }
 

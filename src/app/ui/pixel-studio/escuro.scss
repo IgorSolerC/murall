@@ -110,7 +110,8 @@
 }
 
 /* a frente e o fundo: o anel sobre o grafite */
-.ferramentas .ff-cor {
+.ferramentas .ff-cor,
+.painel .ff-cor {
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.16),
     0 0 0 2px #54565c,

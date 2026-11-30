@@ -1,15 +1,8 @@
-@use 'xadrez' as x;
-
 /* As barras do ateliê no computador (PLANO-ATELIE-LAYOUT.md, rodada 4): o que o Aseprite não toma. As duas fitas de
    cima mais baixas, com as teclas de 28px e menos vão entre os grupos; as ferramentas numa tira fina, com a letra do
-   atalho só quando a mão ou o foco estão nela; a frente e o fundo em duas barras largas embaixo do mapa da cor, cada
-   uma pintada com a própria cor. O celular continua como era. À parte do pixel-studio.scss, que já está perto do teto
+   atalho só quando a mão ou o foco estão nela; a frente e o fundo na ponta da linha do Hex, nos mesmos dois quadrados do
+   celular. O celular continua como era. À parte do pixel-studio.scss, que já está perto do teto
    de uma folha de estilo. */
-
-/* o nome nas barras da frente e do fundo: só no computador */
-.ff-nome {
-  display: none;
-}
 
 /* a caixa do mapa só existe no computador (no celular, o mapa e o aviso seguem a ordem de sempre) */
 .mapa-caixa {
@@ -115,7 +108,7 @@
     opacity: 1;
   }
 
-  /* ===== a cor da frente: o mapa, a linha do Hex e, embaixo, a frente e o fundo ===== */
+  /* ===== a cor da frente: o mapa e, embaixo, a linha do Hex com a frente e o fundo na ponta ===== */
   /* (o aviso numa linha só não alarga a caixa: ele encolhe com reticências) */
   /* (sem o card claro em volta: o mapa vai até a margem da parte, como os painéis do Aseprite) */
   .editor-cor {
@@ -136,15 +129,14 @@
     .frente-linha {
       order: 2;
       min-width: 0;
-      min-height: 32px;
-    }
-
-    .ff {
-      order: 3;
+      min-height: 42px;
+      margin-top: 6px;
+      gap: 8px;
+      container-type: inline-size;
     }
   }
 
-  /* as barras dizem a cor e o nome: a amostra, o nome e o "apaga" da linha ficam para o celular */
+  /* os quadrados já mostram a cor: a amostra, o nome e o "apaga" da linha ficam para o celular */
   .editor-cor .frente-amostra,
   .editor-cor .frente-nome,
   .editor-cor .frente-hex {
@@ -152,6 +144,8 @@
   }
 
   .editor-cor .hex-campo {
+    flex: 0 1 132px;
+    min-width: 0;
     min-height: 32px;
 
     input {
@@ -176,94 +170,37 @@
 
   .frente-linha .voltar-paleta {
     flex: none;
-    margin-left: auto;
-    font-size: 0.84rem;
+    width: 24px;
+    height: 32px;
   }
 
-  /* a frente e o fundo: duas barras pintadas com a própria cor, a de trocar ao lado */
+  /* (na doca estreita, com o voltar à vista, o nome do campo cede: o valor continua inteiro) */
+  @container (max-width: 240px) {
+    .hex-campo:has(+ .voltar-paleta) {
+      padding: 0 6px;
+
+      .hex-nome {
+        display: none;
+      }
+    }
+  }
+
+  /* a frente e o fundo: os dois quadrados do celular, menores, encostados na ponta da linha */
   .editor-cor .ff {
-    position: static;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 28px;
-    grid-template-rows: 28px 28px;
-    gap: 3px 4px;
-    width: auto;
-    height: auto;
-    margin: 0;
+    width: 42px;
+    height: 42px;
+    margin: 0 4px 0 auto;
   }
 
   .editor-cor .ff-cor {
-    position: relative;
-    display: flex;
-    align-items: center;
-    width: auto;
-    height: auto;
-    min-width: 0;
-    padding: 0 9px;
-    border-radius: 2px;
-    box-shadow:
-      inset 0 0 0 1px rgb(0 0 0 / 0.35),
-      0 0 0 1px rgb(243 239 230 / 0.28);
-    color: var(--letra, #151515);
-    text-align: left;
-
-    /* a cor escura ganha um anel de giz por dentro: nunca parece um campo vazio na tira */
-    &.escura {
-      box-shadow:
-        inset 0 0 0 1px rgb(243 239 230 / 0.45),
-        0 0 0 1px rgb(243 239 230 / 0.28);
-    }
-
-    &.frente {
-      grid-area: 1 / 1;
-    }
-
-    &.fundo {
-      grid-area: 2 / 1;
-    }
-
-    /* o transparente: o xadrez de pontos da folha, sem o risco esticado */
-    &.vazia {
-      @include x.xadrez(8px);
-    }
+    width: 28px;
+    height: 28px;
 
     &:hover {
       box-shadow:
-        inset 0 0 0 1px rgb(0 0 0 / 0.35),
+        inset 0 0 0 1px rgb(255 255 255 / 0.16),
         0 0 0 2px var(--hi);
     }
-
-    &:focus-visible {
-      outline-offset: 2px;
-    }
-  }
-
-  .ff-nome {
-    display: block;
-    min-width: 0;
-    overflow: hidden;
-    font-family: var(--f-label);
-    font-weight: 700;
-    font-size: 0.8rem;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .ff-papel {
-    margin-right: 4px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    opacity: 0.88;
-  }
-
-  .editor-cor .ff-trocar {
-    position: static;
-    grid-area: 1 / 2 / 3 / 3;
-    width: 28px;
-    height: auto;
-    border-radius: 3px;
   }
 }
 

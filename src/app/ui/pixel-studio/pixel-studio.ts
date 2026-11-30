@@ -68,7 +68,6 @@ import { Toasts } from '../toast';
 import { LayersCanvas } from './layers-canvas';
 import { DOCAS, DOCK_LABEL, DOCK_SPLIT, Doca, LAYER_VIEWS, LayerView, PREVIEW, Parte, STUDIO_VIEW_DEFAULT, SWATCH_SIZES, StudioView, clamp, dockAtPoint, dockLimits, mapDefault, mapLimits, patchStudioView, previewZoom, readStudioView, rememberGroup } from '../../core/pixel-studio-view';
 import { Divisoria } from './divisoria';
-import { lightness } from '../free-board/far-palette';
 import { DraftOrigin, PixelDraft, PixelDrafts, draftKey, draftWhen, newDraftId } from '../../core/pixel-drafts';
 
 /** Onde o ateliê deixa de ser o do celular (a folha que sobe) e vira o do computador (as docas). */
@@ -505,7 +504,7 @@ export class PixelStudio {
     this.look.update((v) => ({ ...v, ...patch }));
     patchStudioView(patch);
   }
-  /** A tela larga (o computador, a partir de 761px): a frente e o fundo moram embaixo do mapa, e não na tira. */
+  /** A tela larga (o computador, a partir de 761px): a frente e o fundo moram na linha do Hex, e não na tira. */
   protected readonly wide = signal(typeof matchMedia === 'function' ? matchMedia(WIDE).matches : true);
 
   /** As cores e as camadas abertas no mesmo lado: o mapa deita, e a paleta fica com o espaço (o que mais se clica). */
@@ -513,13 +512,6 @@ export class PixelStudio {
     const v = this.look();
     return this.layered() && v.camadasAbertas && v.lugar.cores === v.lugar.camadas && v.lugar.cores !== 'embaixo';
   });
-
-  /** A letra por cima de uma cor (escura na clara, clara na escura): o nome nas barras da frente e do fundo. */
-  protected inkLetter(n: number): string {
-    const c = this.inks()[n];
-    if (n === 0 || !c) return '#151515';
-    return lightness(c.slice(0, 7)) > 0.2 ? '#151515' : '#fbfaf6';
-  }
 
   /** Os pedaços da vista que outras contas leem: puxar uma divisória (que muda a vista a cada passo) não as refaz. */
   private readonly thumbsOn = computed(() => this.look().camadas === 'miniaturas');
@@ -3734,6 +3726,14 @@ export class PixelStudio {
     const n = this.fg();
     const { [n]: _, ...rest } = this.colors();
     this.change({ colors: rest }, `A ${this.inkName(n)} voltou à da paleta`);
+  }
+
+  /** O voltar do painel some ao ser usado: pelo teclado, o foco vai para o campo do Hex (pelo mouse, fica como estava). */
+  protected resetInkHere(): void {
+    const key = this.dialog().nativeElement.querySelector('.voltar-paleta');
+    const had = !!key && key === document.activeElement && key.matches(':focus-visible');
+    this.resetInk();
+    if (had) afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLElement>('.hex-campo input')?.focus(), { injector: this.injector });
   }
 
   /** A cor da frente é trocada (diferente da paleta) e dá para voltar. */

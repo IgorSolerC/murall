@@ -382,18 +382,18 @@ describe('pixel art: a vista do ateliê', () => {
       };
       const borda = host.querySelector('.parte[data-parte="cores"] > .mapa-borda') as HTMLElement;
       expect(borda.getAttribute('aria-orientation')).toBe('horizontal');
-      expect(borda.getAttribute('aria-valuenow')).toBe('300');
+      expect(borda.getAttribute('aria-valuenow')).toBe('250');
       expect(borda.nextElementSibling!.classList).toContain('editor-cor');
-      expect((host.querySelector('.doca[data-doca="direita"]') as HTMLElement).style.getPropertyValue('--mapa')).toBe('300px');
+      expect((host.querySelector('.doca[data-doca="direita"]') as HTMLElement).style.getPropertyValue('--mapa')).toBe('250px');
       // puxar para cima cresce o mapa; End vai ao máximo; dois cliques voltam ao de antes
       press('ArrowUp', borda);
-      expect(readStudioView().mapa.direita).toBe(308);
+      expect(readStudioView().mapa.direita).toBe(258);
       press('End', borda);
       expect(borda.getAttribute('aria-valuenow')).toBe('640');
       borda.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       fixture.detectChanges();
       expect(readStudioView().mapa.direita).withContext('sem medida: o padrão do lugar').toBeNull();
-      expect(borda.getAttribute('aria-valuenow')).toBe('300');
+      expect(borda.getAttribute('aria-valuenow')).toBe('250');
       // as cores embaixo: a divisória fica em pé e a medida é a de lá
       studio()['placePart']('cores', 'embaixo');
       fixture.detectChanges();
@@ -404,7 +404,7 @@ describe('pixel art: a vista do ateliê', () => {
       expect(readStudioView().mapa.embaixo).toBe(408);
       expect(readStudioView().mapa.direita).toBeNull();
       press('Home', deitada);
-      expect(deitada.getAttribute('aria-valuenow')).withContext('embaixo, o mapa nunca fica cortado ao lado das barras').toBe('330');
+      expect(deitada.getAttribute('aria-valuenow')).withContext('embaixo, o mapa nunca fica cortado ao lado do Hex').toBe('330');
     });
 
     it('dividindo o lado com as camadas, o mapa começa deitado; ao soltar, guarda o tamanho que coube', async () => {
@@ -412,7 +412,7 @@ describe('pixel art: a vista do ateliê', () => {
       await make(art, { layered: true });
       wide(true);
       const borda = host.querySelector('.parte[data-parte="cores"] > .mapa-borda') as HTMLElement;
-      expect(borda.getAttribute('aria-valuenow')).withContext('a paleta fica com o espaço, como era').toBe('220');
+      expect(borda.getAttribute('aria-valuenow')).withContext('a paleta fica com o espaço, como era').toBe('170');
       // (a janela do Karma é estreita: aqui a doca fica de pé, com 520px, como no computador)
       const desk = document.createElement('style');
       desk.textContent =
@@ -424,39 +424,51 @@ describe('pixel art: a vista do ateliê', () => {
       fixture.detectChanges();
       const saved = readStudioView().mapa.direita!;
       expect(saved).withContext('não guarda os 640 que não cabem').toBeLessThan(640);
-      expect(saved).toBeGreaterThanOrEqual(220);
+      expect(saved).toBeGreaterThanOrEqual(170);
       expect(borda.getAttribute('aria-valuenow')).toBe(String(saved));
     });
 
-    it('no computador, a frente e o fundo saem da tira e viram barras embaixo do mapa, com o nome e a letra que se lê', async () => {
+    it('no computador, a frente e o fundo saem da tira e vão para a ponta da linha do Hex, nos mesmos dois quadrados', async () => {
       await make(art);
       expect(host.querySelector('nav.ferramentas .ff')).withContext('no celular, na tira').toBeTruthy();
       wide(true);
       expect(host.querySelector('nav.ferramentas .ff')).toBeNull();
       const ff = host.querySelectorAll('.ff');
       expect(ff.length).withContext('um molde só: nunca duas').toBe(1);
-      expect(ff[0].closest('.editor-cor')).toBeTruthy();
+      expect(ff[0].closest('.frente-linha')).withContext('na linha do Hex').toBeTruthy();
+      expect(ff[0].previousElementSibling!.classList).toContain('hex-campo');
+      expect(ff[0].textContent!.trim()).withContext('sem nome escrito: a cor fala').toBe('');
       const front = host.querySelector('.ff-cor.frente') as HTMLElement;
-      expect(front.querySelector('.ff-nome')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Frente Cor 1');
-      expect(front.getAttribute('aria-label')).toContain('Cor da frente');
+      const name = (studio()['inkName'] as unknown as (n: number) => string).call(studio(), 1);
+      expect(front.getAttribute('aria-label')).toContain('Cor da frente: ' + name);
+      expect(front.title).toContain('Frente: ' + name);
       // a frente vem antes no Tab; o fundo diz o que o clique faz
       expect([...host.querySelectorAll('.ff-cor')].map((b) => b.classList.contains('frente'))).toEqual([true, false]);
       expect(host.querySelector('.ff-cor.fundo')!.getAttribute('aria-label')).toContain('Trazer para a frente');
-      // a letra escura na cor clara, a clara na escura
-      const letter = (n: number) => (studio()['inkLetter'] as unknown as (n: number) => string).call(studio(), n);
-      const inks = studio()['inks']() as unknown as string[];
-      const light = inks.findIndex((c, i) => i > 0 && /^#f/i.test(c ?? ''));
-      const dark = inks.findIndex((c, i) => i > 0 && /^#[0-2][0-9a-f][0-2]/i.test(c ?? ''));
-      expect(letter(light)).toBe('#151515');
-      expect(letter(dark)).toBe('#fbfaf6');
-      expect(letter(0)).toBe('#151515');
       // o trocar continua trocando
       (host.querySelector('.ff-trocar') as HTMLButtonElement).click();
       fixture.detectChanges();
-      expect((host.querySelector('.ff-cor.frente .ff-nome') as HTMLElement).textContent).toContain('Transparente');
+      expect(host.querySelector('.ff-cor.frente')!.classList).toContain('vazia');
+      expect(host.querySelector('.ff-cor.frente')!.getAttribute('aria-label')).toContain('transparente');
       wide(false);
       expect(host.querySelector('nav.ferramentas .ff')).toBeTruthy();
       expect(host.querySelectorAll('.ff').length).toBe(1);
+    });
+
+    it('no computador, o voltar à da paleta é uma tecla entre o Hex e os quadrados; no celular, o link', async () => {
+      await make(art);
+      const st = studio();
+      (st['setInkColor'] as unknown as (c: string) => void).call(st, '#123456');
+      fixture.detectChanges();
+      expect(host.querySelector('.voltar-paleta')!.textContent).toContain('Voltar à da paleta');
+      wide(true);
+      const key = host.querySelector<HTMLButtonElement>('.frente-linha > .hex-campo + .voltar-paleta + .ff')!.previousElementSibling as HTMLButtonElement;
+      expect(key.getAttribute('aria-label')).toBe('Voltar à da paleta');
+      expect(key.textContent!.trim()).toBe('');
+      expect(host.querySelectorAll('.voltar-paleta').length).toBe(1);
+      key.click();
+      fixture.detectChanges();
+      expect(host.querySelector('.voltar-paleta')).toBeNull();
     });
 
     it('no computador, o aviso do transparente cobre o mapa apagado, inteiro (o mapa não pula); no celular, embaixo do mapa', async () => {

@@ -60,7 +60,8 @@ teclas de 28px, `.ferr-atual` com 150px fixos, o interruptor do kit com `zoom: 0
 `ng-template #frenteFundo`: no celular na tira (como antes), no computador embaixo do mapa como duas barras pintadas
 com a cor e o nome por cima (`inkLetter`, que usa `lightness` de `ui/free-board/far-palette.ts`). Quem decide é o sinal
 `wide` (matchMedia 761px), e só um dos dois lugares monta. O aviso do transparente e o voltar (`#dicaCor`) moram na
-linha do Hex no computador.
+linha do Hex no computador. **Depois (30/nov, BUILD 1163):** o dono achou as barras poluídas; a frente e o fundo são os
+dois quadrados do celular na ponta da linha do Hex, sem nome escrito (o `inkLetter` saiu), e o voltar é uma tecla.
 
 
 **Rodada 3, como ficou:** `StudioView.camadas` (`titulos`, o padrão, ou `miniaturas`). Só com o nome, nenhuma

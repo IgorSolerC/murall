@@ -595,9 +595,10 @@
           } @else {
             <span class="frente-hex">apaga</span>
           }
-          <!-- no computador, o voltar mora na linha do Hex: o mapa nunca pula -->
+          <!-- no computador, o voltar e os dois quadrados moram na linha do Hex: o mapa nunca pula -->
           @if (wide()) {
             <ng-container [ngTemplateOutlet]="voltarPaleta" />
+            <ng-container [ngTemplateOutlet]="frenteFundo" />
           }
         </div>
         <!-- (no computador, o aviso do transparente cobre o mapa apagado: a frase inteira, sem tirar nada do lugar) -->
@@ -609,8 +610,6 @@
         </div>
         @if (!wide()) {
           <ng-container [ngTemplateOutlet]="dicaCor" />
-        } @else {
-          <ng-container [ngTemplateOutlet]="frenteFundo" />
         }
       </div>
       <!-- o mapa apagado (o transparente) e o voltar à cor da paleta: no celular, os dois embaixo do mapa -->
@@ -625,7 +624,13 @@
       </ng-template>
       <ng-template #voltarPaleta>
         @if (fg() > 0 && fgSwapped()) {
-          <button type="button" class="link-voltar voltar-paleta" (click)="resetInk()">Voltar à da paleta</button>
+          @if (wide()) {
+            <button type="button" class="tecla voltar-paleta" title="Voltar à da paleta" aria-label="Voltar à da paleta" (click)="resetInkHere()">
+              <lucide-icon [img]="I.desfazer" [size]="16" aria-hidden="true" />
+            </button>
+          } @else {
+            <button type="button" class="link-voltar voltar-paleta" (click)="resetInkHere()">Voltar à da paleta</button>
+          }
         }
       </ng-template>
       @if (importing() || importError()) {
@@ -706,15 +711,11 @@
     </ng-template>
 
     <!-- a frente e o fundo, um molde só: no celular, os dois quadrados de tinta na ponta da tira das ferramentas; no
-         computador, duas barras largas pintadas com a própria cor e o nome por cima, embaixo do mapa -->
+         computador, os mesmos, menores, na ponta da linha do Hex (o nome da cor fica na dica e no leitor de tela) -->
     <ng-template #frenteFundo>
       <div class="ff" role="group" aria-label="Cores da frente e do fundo">
-        <button type="button" class="ff-cor frente" [class.vazia]="fg() === 0" [style.--cor]="inks()[fg()] ?? 'transparent'" [style.--letra]="inkLetter(fg())" [class.escura]="fg() > 0 && inkLetter(fg()) !== '#151515'" [title]="'Frente: ' + inkName(fg()) + ' · editar (A)'" [attr.aria-label]="'Cor da frente: ' + inkName(fg()) + '. Editar'" (click)="editInk()">
-          <span class="ff-nome" aria-hidden="true"><span class="ff-papel">Frente</span> {{ fg() === 0 ? 'Transparente' : 'Cor ' + inkChar(fg()) }}</span>
-        </button>
-        <button type="button" class="ff-cor fundo" [class.vazia]="bg() === 0" [style.--cor]="inks()[bg()] ?? 'transparent'" [style.--letra]="inkLetter(bg())" [class.escura]="bg() > 0 && inkLetter(bg()) !== '#151515'" [title]="'Fundo: ' + inkName(bg()) + ' · clique para trazê-la para a frente (X) · o botão direito pinta com ela'" [attr.aria-label]="'Cor do fundo: ' + inkName(bg()) + '. Trazer para a frente'" (click)="swapInks()">
-          <span class="ff-nome" aria-hidden="true"><span class="ff-papel">Fundo</span> {{ bg() === 0 ? 'Transparente' : 'Cor ' + inkChar(bg()) }}</span>
-        </button>
+        <button type="button" class="ff-cor frente" [class.vazia]="fg() === 0" [style.--cor]="inks()[fg()] ?? 'transparent'" [title]="'Frente: ' + inkName(fg()) + ' · editar (A)'" [attr.aria-label]="'Cor da frente: ' + inkName(fg()) + '. Editar'" (click)="editInk()"></button>
+        <button type="button" class="ff-cor fundo" [class.vazia]="bg() === 0" [style.--cor]="inks()[bg()] ?? 'transparent'" [title]="'Fundo: ' + inkName(bg()) + ' · clique para trazê-la para a frente (X) · o botão direito pinta com ela'" [attr.aria-label]="'Cor do fundo: ' + inkName(bg()) + '. Trazer para a frente'" (click)="swapInks()"></button>
         <button type="button" class="ff-trocar" title="Trocar a frente com o fundo (X)" aria-label="Trocar a frente com o fundo" (click)="swapInks()">
           <lucide-icon [img]="I.trocarCores" [size]="14" aria-hidden="true" />
         </button>
