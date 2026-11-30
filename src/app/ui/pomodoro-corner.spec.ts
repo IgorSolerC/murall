@@ -5,7 +5,9 @@ import { POMODORO_KEY } from '../core/pomodoro';
 import { PomodoroStore } from '../core/pomodoro-store';
 import { TRACKS_KEY } from '../core/pomodoro-tracks';
 import { PomodoroTracks } from '../core/pomodoro-tracks-store';
+import { By } from '@angular/platform-browser';
 import { EmbedBridge } from './embed-bridge';
+import { PomodoroMusic } from './pomodoro-music';
 import { expectEtiquetaPadrao } from '../testing/etiqueta-acoes.spec';
 import { PomodoroCorner } from './pomodoro-corner';
 import { Toasts } from './toast';
@@ -94,7 +96,11 @@ describe('o relógio do canto do Pomodoro', () => {
     (f.nativeElement as HTMLElement).querySelector('audio')!.dispatchEvent(new Event('error'));
     await f.whenStable();
     expect(tracks.save().turn!.id).toBe(now === 'a1' ? 'b2' : 'a1');
-    expect(show.calls.mostRecent().args[0]).toContain('não tocou: tocando');
+    const [text, open] = show.calls.mostRecent().args;
+    expect(text).toMatch(/^"[ab]" não tocou: o arquivo não abriu\. No lugar, "[ab]"\.$/);
+    // fora da página do Pomodoro, o recado leva até ela
+    expect(open!.label).toBe('Abrir');
+    expect(tracks.troubles().get(now)).toEqual({ kind: 'arquivo' });
     // a do estudo sai da lista no meio dele: a que entra no lugar fica gravada (marcar outra não a troca)
     const playing = tracks.save().turn!.id;
     tracks.remove(playing);
@@ -104,6 +110,52 @@ describe('o relógio do canto do Pomodoro', () => {
     tracks.setOn('c3', true);
     await f.whenStable();
     expect(tracks.save().turn).toEqual(instead);
+  });
+
+  it('conta à página o que a música faz (começando, tocando, esperando um clique), e o botão só com ela pedida', async () => {
+    spyOn(EmbedBridge.prototype, 'loaded');
+    spyOn(EmbedBridge.prototype, 'send');
+    spyOnProperty(navigator, 'locks', 'get').and.returnValue(undefined as unknown as LockManager);
+    const store = TestBed.inject(PomodoroStore);
+    const tracks = TestBed.inject(PomodoroTracks);
+    store.setMusic(true);
+    store.start();
+    const f = TestBed.createComponent(PomodoroCorner);
+    await f.whenStable();
+    const host = f.nativeElement as HTMLElement;
+    const music = f.debugElement.query(By.directive(PomodoroMusic)).componentInstance as PomodoroMusic;
+    expect(tracks.playback()).toBe('comecando');
+    music.blocked.emit(true);
+    await f.whenStable();
+    expect(tracks.playback()).toBe('segurada');
+    expect(host.querySelector('.tocar-musica')).not.toBeNull();
+    music.live.emit(true);
+    music.blocked.emit(false);
+    await f.whenStable();
+    expect(tracks.playback()).toBe('tocando');
+    expect(host.querySelector('.tocar-musica')).toBeNull();
+    // segurado e pausado: nada para tocar, nada de botão
+    music.live.emit(false);
+    music.blocked.emit(true);
+    store.togglePause();
+    await f.whenStable();
+    expect(host.querySelector('.tocar-musica')).toBeNull();
+    expect(tracks.playback()).toBe('quieta');
+    // a rádio não tocou e não há outra: o recado diz por quê, e ela fica quieta
+    store.togglePause();
+    await f.whenStable();
+    const show = spyOn(TestBed.inject(Toasts), 'show');
+    music.failed.emit({ kind: 'fora-do-ar', code: 100 });
+    await f.whenStable();
+    expect(show.calls.mostRecent().args[0]).toBe('"Rádio lofi de sempre" não tocou: o vídeo saiu do ar ou ficou privado.');
+    expect(tracks.playback()).toBe('quieta');
+    // tocou de novo: o motivo some
+    music.live.emit(true);
+    await f.whenStable();
+    expect(tracks.troubles().size).toBe(0);
+    expect(tracks.playback()).toBe('tocando');
+    f.destroy();
+    expect(tracks.playback()).toBe('quieta');
   });
 
   it('pausa, continua e pula a fase', async () => {

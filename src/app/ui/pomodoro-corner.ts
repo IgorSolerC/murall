@@ -8,7 +8,7 @@ import { chime, wakeChime } from '../core/chime';
 import { DEFAULT_MUSIC, PomodoroCorner as Corner, phaseMs, remainingMs, spokenTime } from '../core/pomodoro';
 import { PomodoroStore } from '../core/pomodoro-store';
 import { PomodoroTracks } from '../core/pomodoro-tracks-store';
-import { PomodoroTrack, trackName } from '../core/pomodoro-tracks';
+import { DEFAULT_TRACK_ID, MusicTrouble, PomodoroTrack, trackName, troubleText } from '../core/pomodoro-tracks';
 import { ICON, IconModule } from './icons';
 import { PomodoroDial } from './pomodoro-dial';
 import { PomodoroMusic } from './pomodoro-music';
@@ -68,8 +68,8 @@ const DRAG_PX = 6;
       </a>
 
       <!-- só com a música pedida agora (a pausa e o parado não têm o que tocar) -->
-      @if (blocked() && musicPlaying()) {
-        <button type="button" class="tocar-musica" (click)="retryMusic()">
+      @if (blocked() && musicPlaying() && !live()) {
+        <button type="button" class="tocar-musica" (click)="retryMusic()" title="O navegador só deixa tocar som depois de um clique na página">
           <lucide-icon [img]="ICON.estudar" [size]="14" aria-hidden="true" />
           Tocar a música
         </button>
@@ -77,7 +77,7 @@ const DRAG_PX = 6;
     </div>
 
     @if (owner() && s.music) {
-      <app-pomodoro-music #music [url]="musicUrl()" [trackId]="musicTrack()?.id ?? null" [playing]="musicPlaying()" (blocked)="onBlocked($event)" (failed)="onFailed()" />
+      <app-pomodoro-music #music [url]="musicUrl()" [trackId]="musicTrack()?.id ?? null" [playing]="musicPlaying()" (blocked)="onBlocked($event)" (live)="live.set($event)" (failed)="onFailed($event)" />
     }
   `,
 })
@@ -112,6 +112,8 @@ export class PomodoroCorner {
   /** Esta aba toca o som (segura a trava; sem trava no navegador, toca em todas). */
   protected readonly owner = signal(false);
   protected readonly blocked = signal(false);
+  /** A música está tocando de verdade (o player conta). */
+  protected readonly live = signal(false);
   protected readonly rang = signal(false);
   protected readonly musicPlaying = computed(() => {
     const s = this.store.save();
@@ -193,6 +195,25 @@ export class PomodoroCorner {
       });
     });
 
+    // o que a música está fazendo, para a página (a lista diz "tocando agora" só tocando); a música desligada (o player
+    // sai) esquece o que o player de antes contou
+    effect(() => {
+      const mounted = this.owner() && this.store.save().music;
+      const asked = mounted && this.musicPlaying();
+      const id = this.musicTrack()?.id ?? DEFAULT_TRACK_ID;
+      const live = this.live();
+      const held = this.blocked();
+      const broke = this.tracks.troubles().has(id);
+      untracked(() => {
+        if (!mounted) {
+          this.live.set(false);
+          this.blocked.set(false);
+        }
+        if (live) this.tracks.setTrouble(id, null);
+        this.tracks.playback.set(!asked || (broke && !live) ? 'quieta' : live ? 'tocando' : held ? 'segurada' : 'comecando');
+      });
+    });
+
     this.takeSoundLock();
     destroy.onDestroy(() => {
       document.removeEventListener('pointerdown', wake, { capture: true });
@@ -203,6 +224,7 @@ export class PomodoroCorner {
       this.endChannel.port1.close();
       this.endChannel.port2.close();
       this.lockAbort.abort();
+      this.tracks.playback.set('quieta');
       this.releaseLock?.();
     });
   }
@@ -291,20 +313,25 @@ export class PomodoroCorner {
 
   private readonly retryOnClick = () => setTimeout(() => this.music()?.retry());
 
-  protected onFailed(): void {
+  /**
+   * A música não tocou: o recado diz qual e por quê, e a lista mostra o motivo embaixo dela até ela tocar. Outra
+   * marcada que ainda não falhou neste estudo entra no lugar; fora da página do Pomodoro, o recado leva até ela.
+   */
+  protected onFailed(trouble: MusicTrouble): void {
     const t = this.musicTrack();
-    const what = t ? `"${trackName(t)}" não tocou` : 'A música do Pomodoro não tocou';
-    // outra marcada que ainda não falhou entra no lugar, neste estudo
+    this.tracks.setTrouble(t?.id ?? DEFAULT_TRACK_ID, trouble);
+    const what = `${t ? `"${trackName(t)}"` : 'A rádio lofi'} não tocou: ${troubleText(trouble)}.`;
+    const open = this.onPage() ? undefined : { label: 'Abrir', run: () => void this.router.navigateByUrl(this.path) };
     if (t) {
       this.broken.add(t.id);
       const other = this.tracks.tracks().find((x) => x.on && !this.broken.has(x.id));
       if (other && this.store.save().phase === 'estudo') {
         this.tracks.choose(other.id);
-        this.toasts.show(`${what}: tocando "${trackName(other)}". Confira o link na página do Pomodoro.`, { label: 'Abrir', run: () => void this.router.navigateByUrl(this.path) });
+        this.toasts.show(`${what} No lugar, "${trackName(other)}".`, open);
         return;
       }
     }
-    this.toasts.show(`${what}. Confira o link na página do Pomodoro.`, { label: 'Abrir', run: () => void this.router.navigateByUrl(this.path) });
+    this.toasts.show(what, open);
   }
 
   // ===== arrastar para outro canto =====

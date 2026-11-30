@@ -1,10 +1,10 @@
 import { Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { POMODORO_KEY } from '../core/pomodoro';
-import { TRACKS_KEY, musicOf } from '../core/pomodoro-tracks';
+import { MusicTrouble, TRACKS_KEY, musicOf, troubleText } from '../core/pomodoro-tracks';
 import { PomodoroTracks } from '../core/pomodoro-tracks-store';
 import { EmbedBridge, EmbedCommand, EmbedReport } from './embed-bridge';
-import { MusicTrouble, PomodoroMusic, troubleText, youtubeEmbed } from './pomodoro-music';
+import { PomodoroMusic, youtubeEmbed } from './pomodoro-music';
 
 const PL = 'PLOHoVaTp8R7dfrJW5pumS0iD_dhlXKv17';
 const PLAYLIST = `https://www.youtube.com/playlist?list=${PL}`;

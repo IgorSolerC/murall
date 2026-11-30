@@ -25,13 +25,16 @@
           <span class="faixa-de">
             {{ origin(t) }}
             @if (vez) {
-              <span class="faixa-vez"><lucide-icon [img]="ICON.musica" [size]="14" aria-hidden="true" />{{ playingNow() ? 'tocando agora' : inStudy() ? 'a deste estudo' : 'a do próximo estudo' }}</span>
+              <span class="faixa-vez"><lucide-icon [img]="ICON.musica" [size]="14" aria-hidden="true" />{{ turnLabel() }}</span>
             }
           </span>
+          @if (troubleOf(t); as why) {
+            <span class="faixa-problema">{{ why }}</span>
+          }
         </span>
         <span class="faixa-acoes">
           @if (!vez) {
-            <button type="button" class="olho" [attr.aria-label]="(inStudy() ? 'Tocar agora: ' : 'Tocar no próximo estudo: ') + name(t)" [title]="inStudy() ? 'Tocar agora' : 'Tocar no próximo estudo'" (click)="choose(t.id)">
+            <button type="button" class="olho" [attr.aria-label]="chooseLabel() + ': ' + name(t)" [title]="chooseLabel()" (click)="choose(t.id)">
               <lucide-icon [img]="ICON.estudar" [size]="18" aria-hidden="true" />
             </button>
           }

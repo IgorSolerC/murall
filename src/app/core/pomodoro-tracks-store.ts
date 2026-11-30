@@ -3,6 +3,7 @@ import { POMODORO_KEY, nextSession } from './pomodoro';
 import { PomodoroStore } from './pomodoro-store';
 import { readJson, writeJson } from './storage';
 import {
+  MusicTrouble,
   PomodoroTrack,
   TRACKS_KEY,
   TrackPlace,
@@ -22,6 +23,9 @@ import {
   setTrackTitle,
   settleTurn,
 } from './pomodoro-tracks';
+
+/** A música do estudo nesta aba: parada (ou tocando em outra aba), começando, tocando, ou esperando um clique. */
+export type MusicPlayback = 'quieta' | 'comecando' | 'tocando' | 'segurada';
 
 /**
  * As músicas do Pomodoro deste aparelho (core/pomodoro-tracks.ts), na chave `meu-mural:pomodoro-musicas`, que a
@@ -59,6 +63,24 @@ export class PomodoroTracks {
   });
   /** Quantas entram no sorteio. */
   readonly marked = computed(() => this.state().tracks.filter((t) => t.on).length);
+
+  /**
+   * O que a música do estudo está fazendo agora, nesta aba (o relógio do canto conta; só a aba do som sabe, e nas
+   * outras fica `quieta`): começando, tocando ou esperando um clique na página (o navegador segurou o som).
+   * Só da memória da aba: não fica guardado.
+   */
+  readonly playback = signal<MusicPlayback>('quieta');
+  /** As músicas da lista que não tocaram nesta aba, e por quê (sai quando ela toca, ou quando sai da lista). */
+  readonly troubles = signal<ReadonlyMap<string, MusicTrouble>>(new Map());
+
+  setTrouble(id: string, t: MusicTrouble | null): void {
+    const now = this.troubles();
+    if (t ? now.get(id) === t : !now.has(id)) return;
+    const next = new Map(now);
+    if (t) next.set(id, t);
+    else next.delete(id);
+    this.troubles.set(next);
+  }
 
   constructor() {
     window.addEventListener('storage', (e) => {
@@ -148,6 +170,7 @@ export class PomodoroTracks {
     if (index < 0) return null;
     const undo = { track: s.tracks[index], index, turn: s.turn };
     this.write(removeTrack(s, id));
+    this.setTrouble(id, null);
     return undo;
   }
 

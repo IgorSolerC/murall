@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DEFAULT_MUSIC } from '../core/pomodoro';
-import { MusicSource, TrackPlace, isPlaylist, musicOf } from '../core/pomodoro-tracks';
+import { MusicSource, MusicTrouble, TrackPlace, isPlaylist, musicOf, troubleOf } from '../core/pomodoro-tracks';
 import { PomodoroTracks } from '../core/pomodoro-tracks-store';
 import { soundVolume } from '../core/volume';
 import { EmbedBridge, EmbedCommand, EmbedReport } from './embed-bridge';
@@ -19,40 +19,6 @@ const READY_MS = 15_000;
 const PLACE_EVERY_MS = 60_000;
 /** Quantos vídeos seguidos de uma playlist podem não tocar antes de ela contar como fora do ar. */
 const MAX_SKIPS = 5;
-
-/** Por que a música não tocou (o recado diz com as palavras de `troubleText`). */
-export type MusicTroubleKind = 'fora-do-youtube' | 'fora-do-ar' | 'link' | 'player' | 'sem-resposta' | 'playlist' | 'arquivo';
-export interface MusicTrouble {
-  kind: MusicTroubleKind;
-  /** O código de erro do player, quando ele disse (o do YouTube). */
-  code?: number;
-}
-
-/** O erro do YouTube, no que a pessoa entende (2 link, 5 player, 100 fora do ar, 101 e 150 não deixa tocar fora dele). */
-export function troubleOf(code: number | undefined): MusicTrouble {
-  const kind: MusicTroubleKind = code === 100 ? 'fora-do-ar' : code === 101 || code === 150 ? 'fora-do-youtube' : code === 2 ? 'link' : 'player';
-  return code === undefined ? { kind } : { kind, code };
-}
-
-/** O motivo, numa frase que segue "não tocou: ". */
-export function troubleText(t: MusicTrouble): string {
-  switch (t.kind) {
-    case 'fora-do-youtube':
-      return 'o dono do vídeo não deixa tocar fora do YouTube';
-    case 'fora-do-ar':
-      return 'o vídeo saiu do ar ou ficou privado';
-    case 'link':
-      return 'o YouTube não reconheceu o link';
-    case 'sem-resposta':
-      return 'o player não respondeu (a internet caiu?)';
-    case 'playlist':
-      return 'vários vídeos seguidos da playlist não tocaram';
-    case 'arquivo':
-      return 'o arquivo não abriu';
-    default:
-      return 'o player deu erro, mesmo abrindo de novo';
-  }
-}
 
 /** O link que toca: o da pessoa, se o site souber tocar, senão a música padrão. */
 export function musicSource(url: string): MusicSource {

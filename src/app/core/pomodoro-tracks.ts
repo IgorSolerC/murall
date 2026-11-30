@@ -323,6 +323,40 @@ export function settleTurn(s: TracksSave, session: number): TracksSave {
   return t ? { ...s, turn: { id: t.id, session } } : s;
 }
 
+/** Por que a música não tocou (o recado e a lista dizem com as palavras de `troubleText`; quem descobre é ui/pomodoro-music.ts). */
+export type MusicTroubleKind = 'fora-do-youtube' | 'fora-do-ar' | 'link' | 'player' | 'sem-resposta' | 'playlist' | 'arquivo';
+export interface MusicTrouble {
+  kind: MusicTroubleKind;
+  /** O código de erro do player, quando ele disse (o do YouTube). */
+  code?: number;
+}
+
+/** O erro do YouTube, no que a pessoa entende (2 link, 5 player, 100 fora do ar, 101 e 150 não deixa tocar fora dele). */
+export function troubleOf(code: number | undefined): MusicTrouble {
+  const kind: MusicTroubleKind = code === 100 ? 'fora-do-ar' : code === 101 || code === 150 ? 'fora-do-youtube' : code === 2 ? 'link' : 'player';
+  return code === undefined ? { kind } : { kind, code };
+}
+
+/** O motivo, numa frase que segue "não tocou: ". */
+export function troubleText(t: MusicTrouble): string {
+  switch (t.kind) {
+    case 'fora-do-youtube':
+      return 'o dono do vídeo não deixa tocar fora do YouTube';
+    case 'fora-do-ar':
+      return 'o vídeo saiu do ar ou ficou privado';
+    case 'link':
+      return 'o YouTube não reconheceu o link';
+    case 'sem-resposta':
+      return 'o player não respondeu (a internet caiu?)';
+    case 'playlist':
+      return 'vários vídeos seguidos da playlist não tocaram';
+    case 'arquivo':
+      return 'o arquivo não abriu';
+    default:
+      return 'o player deu erro, mesmo abrindo de novo';
+  }
+}
+
 /** Quanto o título espera o oEmbed responder. */
 const TITLE_WAIT_MS = 8000;
 

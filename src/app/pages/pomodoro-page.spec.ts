@@ -10,6 +10,14 @@ import { ICON } from '../ui/icons';
 import { Toasts } from '../ui/toast';
 import { PomodoroPage } from './pomodoro-page';
 
+/** Uma segunda música na lista (um arquivo: sem título para procurar). */
+async function put2(f: { whenStable(): Promise<unknown> }, tracks: PomodoroTracks) {
+  const r = tracks.add('https://exemplo.com/chuva.mp3');
+  // fora do sorteio: a rádio continua a da vez
+  if ('track' in r) tracks.setOn(r.track.id, false);
+  await f.whenStable();
+}
+
 describe('a página do Pomodoro', () => {
   beforeEach(() => {
     localStorage.removeItem(POMODORO_KEY);
@@ -150,7 +158,41 @@ describe('a página do Pomodoro', () => {
     button('Começar o foco')!.click();
     await f.whenStable();
     expect(rows()[0].classList).toContain('da-vez');
-    expect(rows()[0].querySelector('.faixa-vez')!.textContent).toContain('tocando agora');
+    // a lista diz o que o player conta (o relógio do canto, que não está neste teste): sem ele, só que é a deste estudo
+    expect(rows()[0].querySelector('.faixa-vez')!.textContent).toContain('a deste estudo');
+  });
+
+  it('a da vez diz a verdade: tocando agora só tocando; começando, esperando um clique, e a que não tocou diz por quê', async () => {
+    const { f, tracks, rows, button } = await open('musica');
+    await put2(f, tracks);
+    button('Começar o foco')!.click();
+    await f.whenStable();
+    const label = () => rows()[0].querySelector('.faixa-vez')!.textContent!.trim();
+    for (const [state, text] of [
+      ['comecando', 'começando…'],
+      ['tocando', 'tocando agora'],
+      ['segurada', 'esperando um clique na página'],
+    ] as const) {
+      tracks.playback.set(state);
+      await f.whenStable();
+      expect(label()).withContext(state).toBe(text);
+    }
+    // não tocou: diz embaixo do nome, a caneta, até tocar
+    tracks.setTrouble('radio-lofi', { kind: 'fora-do-youtube', code: 150 });
+    tracks.playback.set('quieta');
+    await f.whenStable();
+    expect(label()).toBe('não tocou');
+    expect(rows()[0].querySelector('.faixa-problema')!.textContent!.trim()).toBe('Não tocou: o dono do vídeo não deixa tocar fora do YouTube.');
+    // a outra música: com o estudo andando, toca agora; parado, toca neste estudo (quando ele continuar)
+    expect(rows()[1].querySelector('.olho')!.getAttribute('title')).toBe('Tocar agora');
+    button('Pausar')!.click();
+    await f.whenStable();
+    expect(rows()[1].querySelector('.olho')!.getAttribute('title')).toBe('Tocar neste estudo');
+    expect(label()).toBe('a deste estudo');
+    // tocou: o motivo some
+    tracks.setTrouble('radio-lofi', null);
+    await f.whenStable();
+    expect(rows()[0].querySelector('.faixa-problema')).toBeNull();
   });
 
   it('as marcadas entram no sorteio de cada estudo; a dica diz quantas', async () => {
@@ -245,6 +287,8 @@ describe('a página do Pomodoro', () => {
     button('Começar o foco')!.click();
     await f.whenStable();
     expect(tracks.current()?.id).toBe(id);
+    tracks.playback.set('tocando');
+    await f.whenStable();
     expect(rows()[1].querySelector('.faixa-vez')!.textContent).toContain('tocando agora');
     // tirar a da vez: a primeira volta a ser a da vez, e o Desfazer põe de volta
     rows()[1].querySelector<HTMLButtonElement>('[title="Tirar da lista"]')!.click();

@@ -132,6 +132,14 @@
   }
 }
 
+/* a que não tocou nesta visita diz por quê, a caneta, na tinta do erro (como a dica do link que não serve) */
+.faixa-problema {
+  font-family: var(--f-hand);
+  font-size: 1.02rem;
+  line-height: 1.25;
+  color: var(--error-ink, #6b0000);
+}
+
 /* a da vez ganha o traço de marca-texto embaixo do nome, como a seção aberta do índice */
 .da-vez .faixa-nome {
   text-decoration: underline rgb(255 218 66 / 0.6);

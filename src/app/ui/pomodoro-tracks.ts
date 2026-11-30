@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { PomodoroStore } from '../core/pomodoro-store';
-import { MAX_TRACKS, MAX_TRACK_NAME, PomodoroTrack, isPlaylist, musicOf, trackName, trackOrigin, trackUrl } from '../core/pomodoro-tracks';
+import { MAX_TRACKS, MAX_TRACK_NAME, PomodoroTrack, isPlaylist, musicOf, trackName, trackOrigin, trackUrl, troubleText } from '../core/pomodoro-tracks';
 import { PomodoroTracks } from '../core/pomodoro-tracks-store';
 import { httpsUrl } from '../core/widgets';
 import { ICON, IconModule } from './icons';
@@ -39,11 +39,38 @@ export class PomodoroTrackList {
   protected readonly inStudy = computed(() => this.s().on && this.s().phase === 'estudo');
   /** A música marcada na lista: a deste estudo; na pausa e desligado, a escolhida para o próximo (se tiver). */
   protected readonly turnTrack = computed(() => (this.inStudy() ? this.tracks.current() : this.tracks.next()));
-  /** A música está tocando agora (o estudo andando, com a música ligada). */
-  protected readonly playingNow = computed(() => {
-    const s = this.s();
-    return s.on && s.music && s.phase === 'estudo' && s.pausedAt === null;
+  /** O estudo andando (não parado): escolher uma música toca agora mesmo. */
+  protected readonly running = computed(() => this.inStudy() && this.s().pausedAt === null);
+
+  /**
+   * O que a música da vez está fazendo, numa palavra: o que o player conta nesta aba (tocando agora só tocando de
+   * verdade); com a música tocando em outra aba do Murall, a deste estudo.
+   */
+  protected readonly turnLabel = computed(() => {
+    if (!this.inStudy()) return 'a do próximo estudo';
+    if (!this.running() || !this.s().music) return 'a deste estudo';
+    const t = this.turnTrack();
+    if (t && this.tracks.troubles().has(t.id)) return 'não tocou';
+    switch (this.tracks.playback()) {
+      case 'tocando':
+        return 'tocando agora';
+      case 'comecando':
+        return 'começando…';
+      case 'segurada':
+        return 'esperando um clique na página';
+      default:
+        return 'a deste estudo';
+    }
   });
+
+  /** O botão de tocar outra: agora (estudo andando), quando o estudo continuar, ou no próximo. */
+  protected readonly chooseLabel = computed(() => (this.running() ? 'Tocar agora' : this.inStudy() ? 'Tocar neste estudo' : 'Tocar no próximo estudo'));
+
+  /** Por que ela não tocou nesta aba ('' = tocou, ou ainda não tentou). */
+  protected troubleOf(t: PomodoroTrack): string {
+    const why = this.tracks.troubles().get(t.id);
+    return why ? `Não tocou: ${troubleText(why)}.` : '';
+  }
 
   /** O link que está sendo escrito no "Pôr uma música". */
   protected readonly draft = signal('');
