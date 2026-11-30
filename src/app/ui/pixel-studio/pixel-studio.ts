@@ -43,7 +43,7 @@ import {
 } from '../../core/pixel-art';
 import { addGroup, groupOfInk, groupsByHue, inkOrder, looseInks, moveGroup, moveToGroup, probeRow, remapInkGroups, removeGroup, suggestGroupName } from '../../core/pixel-ink-groups';
 import { dragPile, scopeOf } from '../drag-pile';
-import { Anchor, anchorOffset, BRUSH_MAX, BrushShape, Dither, STUDIO_SIDE, Symmetry, ZOOMS, ZOOM_KEYS, convertRows, ditherKeeps, medianCut, moveInk, removeInk, removeInks, unusedInks, usedInks, sortInks, ellipseCells, fitZoom, mirrored, perfectCorner, rectCells, replaceInk, resizeCanvas, shapeBox, snapLine, stampCells, stepZoom, zoomLabel } from '../../core/pixel-tools';
+import { Anchor, anchorOffset, BRUSH_MAX, BrushShape, Dither, STUDIO_SIDE, Symmetry, ZOOMS, ZOOM_KEYS, checkerDots, convertRows, ditherKeeps, medianCut, moveInk, removeInk, removeInks, unusedInks, usedInks, sortInks, ellipseCells, fitZoom, mirrored, perfectCorner, rectCells, replaceInk, resizeCanvas, shapeBox, snapLine, stampCells, stepZoom, zoomLabel } from '../../core/pixel-tools';
 import { ALL_HANDLES, Box, Handle, resizeBox } from '../../core/resize-box';
 import { Float, Mask, scaleFloat, combineMask, composite, flipMask, flipRows, invertMask, lift, maskAny, maskBounds, maskOutline, outline, placedMask, rectMask, rotateMask, rotateRows, wandMask } from '../../core/pixel-selection';
 import { WidgetValues } from '../../core/widgets';
@@ -508,6 +508,8 @@ export class PixelStudio {
   protected readonly grid8 = signal(true);
   protected readonly gridDots = signal(true);
   /** Os fios só aparecem quando cada ponto tem tamanho para eles (senão a folha vira um borrão cinza). */
+  /** O lado de uma casa do xadrez do transparente, na tela. */
+  protected readonly checker = computed(() => checkerDots(this.zoom()) * this.zoom());
   protected readonly showDots = computed(() => this.gridDots() && this.zoom() >= 6);
   /** O canto de cima da folha, na mesa. */
   protected readonly boardLeft = computed(() => Math.round(this.view().w / 2 + this.panX() - (this.w() * this.zoom()) / 2));
@@ -2155,8 +2157,8 @@ export class PixelStudio {
             { id: 'real', label: 'Tamanho de verdade (100%)', icon: ICON.tamanhoDaTela, keys: '1', run: () => this.zoomAt(ZOOM_KEYS[0]) },
           ],
           [
-            { id: 'grade', label: 'Grade de 8 em 8', hint: "Ctrl+' liga e desliga", icon: ICON.grade, on: this.grid8(), keys: "Ctrl+'", run: () => this.toggleGrid() },
-            { id: 'fios', label: 'Fios de cada ponto', hint: "Ctrl+Shift+' liga e desliga", icon: ICON.fios, on: this.gridDots(), keys: "Ctrl+Shift+'", run: () => this.toggleDots() },
+            { id: 'grade', label: 'Grade de 8 em 8', hint: "Ctrl+' liga e desliga", icon: ICON.fios, on: this.grid8(), keys: "Ctrl+'", run: () => this.toggleGrid() },
+            { id: 'fios', label: 'Fios de cada ponto', hint: "Ctrl+Shift+' liga e desliga", icon: ICON.grade, on: this.gridDots(), keys: "Ctrl+Shift+'", run: () => this.toggleDots() },
             { id: 'previa', label: 'Prévia no painel', hint: 'O desenho do tamanho de verdade, no alto do painel', icon: ICON.ver, on: this.previewOn(), run: () => this.togglePreview() },
           ],
         ],

@@ -247,7 +247,7 @@
           <button type="button" class="aviso-ok" (pointerdown)="$event.stopPropagation()" (click)="animNotice.set(false)">Entendi</button>
         </div>
       }
-      <div class="folha-papel" [hidden]="opening()" [style.left.px]="boardLeft()" [style.top.px]="boardTop()" [style.width.px]="iw * z" [style.height.px]="ih * z">
+      <div class="folha-papel" [hidden]="opening()" [style.left.px]="boardLeft()" [style.top.px]="boardTop()" [style.width.px]="iw * z" [style.height.px]="ih * z" [style.--casa.px]="checker()">
         <!-- as camadas à mostra, de baixo para cima, cortadas na beirada do papel: as de pontos e as referências (a
              escondida não aparece, e a referência nunca entra na pixel art) -->
         <div class="camadas-papel">

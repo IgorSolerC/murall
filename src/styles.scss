@@ -870,6 +870,11 @@ select optgroup {
     text-transform: uppercase;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+
+    /* no celular, a frase que não cabe quebra em vez de sair do cartão */
+    @media (max-width: 560px) {
+      white-space: normal;
+    }
   }
 
   /* os links impressos: "Limpar", "+2 em outras abas" */

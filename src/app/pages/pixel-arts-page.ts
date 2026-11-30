@@ -37,6 +37,8 @@ import {
 import { isPixelName } from '../core/images';
 import { PixelDownloadSheet } from '../ui/pixel-download-sheet';
 import { PixelFiles, isPixelFile } from '../core/pixel-files';
+import { PixelUses, artKey } from '../core/pixel-uses';
+import { PixelUsesOffer } from '../ui/pixel-uses-offer';
 import { artDoc } from '../core/aseprite/pixel-doc';
 import { AseProblem } from '../core/aseprite/ase-file';
 import { writePixelRef } from '../core/pixel-art';
@@ -553,7 +555,19 @@ export class PixelArtsPage {
   private readonly reviews = inject(ReviewStore);
   private readonly files = inject(PixelFiles);
   /** As pixel arts que moram como widget no texto das anotações (e das resenhas), e quais já estão aqui. */
-  protected readonly inNotes = computed(() => pixelArtsInNotes(this.reviews.reviews(), this.gallery.pieces()));
+  private readonly foundInNotes = computed(() => pixelArtsInNotes(this.reviews.reviews(), this.gallery.pieces()));
+  /** Os desenhos que já têm uma obra igual ponto a ponto, mesmo escritos por extenso ou noutro arquivo (ver `PixelUses.known`). */
+  private readonly sameDrawing = signal<ReadonlySet<string>>(new Set());
+  protected readonly inNotes = computed(() => this.foundInNotes().map((f) => (f.inGallery || !this.sameDrawing().has(artKey(f.art)) ? f : { ...f, inGallery: true })));
+  private readonly uses = inject(PixelUses);
+  private readonly usesOffer = inject(PixelUsesOffer);
+  private readonly compareDrawings = effect(() => {
+    const out = this.foundInNotes().filter((f) => !f.inGallery);
+    const pieces = this.gallery.pieces();
+    if (!out.length) return;
+    // (a lista que já mudou de novo não vale: a conta seguinte a refaz)
+    void this.uses.known(out.map((f) => f.art), pieces).then((s) => this.gallery.pieces() === pieces && this.sameDrawing.set(s));
+  });
   /** Quantas delas ainda não estão na galeria. */
   protected readonly newInNotes = computed(() => this.inNotes().filter((f) => !f.inGallery).length);
   /** A folha de trazer, aberta. */
@@ -1131,7 +1145,7 @@ export class PixelArtsPage {
       const undo = this.gallery.update(s.id, { art, layers: r.layers });
       // guardado (ou já era este desenho): o rascunho sai; não deu, ele fica
       if (undo || JSON.stringify([art, r.layers ?? null]) === JSON.stringify([p.art, p.layers ?? null])) this.dropDraft(r);
-      if (undo) this.toasts.show(`“${pieceTitle(p)}” mudou na galeria`, { label: 'Desfazer', run: () => this.transitions.run(undo) });
+      if (undo) void this.usesOffer.saved(`“${pieceTitle(p)}” mudou na galeria`, p, undo);
       else if (JSON.stringify([art, r.layers ?? null]) !== JSON.stringify([p.art, p.layers ?? null])) this.toasts.show(`Não deu para salvar “${pieceTitle(p)}”: o desenho ficou como era.`);
     } else if (p) {
       this.toasts.show('Uma pixel art precisa de pelo menos um ponto: o desenho ficou como era.');

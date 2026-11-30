@@ -75,8 +75,8 @@ export class PixelUpgrade {
     let kept = 0;
     const out: string[] = [];
     for (const raw of text.split('\n')) {
-      const [, indent, line] = /^((?:\s*>\s?)*\s*)(.*)$/.exec(raw)!;
-      const w = parseWidgetLine(line);
+      const [, indent, line] = /^((?:\s*>\s?)*\s*)([^\n]*)$/.exec(raw)!;
+      const w = parseWidgetLine(line.trimEnd());
       const ref = w?.name === 'pixel' ? readPixelRef(w.args) : null;
       if (!w || !ref) {
         out.push(raw);
@@ -100,10 +100,10 @@ export class PixelUpgrade {
     let fence: string | null = null;
     const out: string[] = [];
     for (const raw of text.split('\n')) {
-      const [, indent, line] = /^((?:\s*>\s?)*\s*)(.*)$/.exec(raw)!;
+      const [, indent, line] = /^((?:\s*>\s?)*\s*)([^\n]*)$/.exec(raw)!;
       const mark = /^(`{3,}|~{3,})/.exec(line)?.[1] ?? null;
       if (mark && (!fence || mark.startsWith(fence))) fence = fence ? null : mark;
-      const w = fence || mark ? null : parseWidgetLine(line);
+      const w = fence || mark ? null : parseWidgetLine(line.trimEnd());
       const art = w?.name === 'pixel' ? readPixelArt(w.args) : null;
       if (!w || !art || art.src || !hasInk(art.rows)) {
         out.push(raw);

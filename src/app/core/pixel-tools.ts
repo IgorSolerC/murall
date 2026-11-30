@@ -177,6 +177,19 @@ export function fitZoom(w: number, h: number, vw: number, vh: number, margin = 4
   return [...ZOOMS].reverse().find((z) => z <= fit) ?? ZOOMS[0];
 }
 
+/** O lado mínimo de uma casa do xadrez do transparente, na tela. */
+export const CHECKER_MIN = 56;
+
+/**
+ * Quantos pontos tem cada casa do xadrez do transparente: 2, 4, 8, 16… até dar `CHECKER_MIN` na tela. É sempre um
+ * número inteiro de pontos, e nunca um só: no zoom alto, a casa do tamanho de um ponto passaria por desenho.
+ */
+export function checkerDots(zoom: number): number {
+  let n = 2;
+  while (n * zoom < CHECKER_MIN && n < 4096) n *= 2;
+  return n;
+}
+
 /** "800%": o zoom como o Aseprite diz. */
 export function zoomLabel(z: number): string {
   return `${Math.round(z * 100)}%`;

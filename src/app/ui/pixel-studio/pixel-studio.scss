@@ -566,10 +566,11 @@
   }
 }
 
-/* a folha do desenho, pousada na base de corte, com o xadrez do transparente (fixo, como no Aseprite) */
+/* a folha do desenho, pousada na base de corte, com o xadrez do transparente. As casas são bem maiores que um ponto
+   (dois ou mais, sempre inteiros: `checkerDots`) e de um cinza mais escuro, para não se confundirem com o desenho */
 .folha-papel {
   position: absolute;
-  background: repeating-conic-gradient(#d9d4c7 0 25%, #f6f3ec 0 50%) 0 0 / 16px 16px;
+  background: repeating-conic-gradient(#979184 0 25%, #aea799 0 50%) 0 0 / calc(2 * var(--casa, 56px)) calc(2 * var(--casa, 56px));
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.5),
     0 18px 40px -14px rgb(0 0 0 / 0.75);

@@ -22,6 +22,7 @@ import { PixelDrafts } from '../core/pixel-drafts';
 import { RichEditor } from './rich-editor';
 import { TagPicker } from './tag-picker';
 import { Toasts } from './toast';
+import { PixelUsesOffer } from './pixel-uses-offer';
 import { PixelTagColors } from './pixel-tag-colors';
 import { WishTags } from './wish-tags';
 import { SaveKey } from './save-key';
@@ -58,6 +59,7 @@ export class PixelSheet {
   private readonly toasts = inject(Toasts);
   private readonly transitions = inject(ViewTransitions);
   private readonly confirm = inject(Confirm);
+  private readonly usesOffer = inject(PixelUsesOffer);
   protected readonly folders = inject(PixelFolders);
   private readonly pixelDrafts = inject(PixelDrafts);
 
@@ -358,13 +360,14 @@ export class PixelSheet {
       return;
     }
     this.transitions.run(() => {
+      const before = this.gallery.get(editing.id) ?? editing;
       const undo = this.gallery.update(editing.id, patch);
       if (!undo) return;
       saved?.();
       const name = pieceTitle(this.gallery.get(editing.id) ?? editing);
       // mudou de pasta: o aviso diz para onde (ela sai da parede aberta)
       const moved = 'folder' in patch ? (patch.folder ? `foi para ${this.folders.tree().live(patch.folder)?.name ?? 'outra pasta'}` : 'saiu das pastas') : null;
-      this.toasts.show(`“${name}” ${moved ?? 'mudou na galeria'}`, { label: 'Desfazer', run: () => this.transitions.run(undo) });
+      void this.usesOffer.saved(`“${name}” ${moved ?? 'mudou na galeria'}`, before, undo);
     });
   }
 

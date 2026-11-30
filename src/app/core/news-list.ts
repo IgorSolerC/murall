@@ -27,12 +27,20 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-30-pixel-art-de-longe-no-canvas',
+    id: '2026-11-30-atualizar-nas-anotacoes',
     version: '1.59.1',
     kind: 'ajustes',
     date: '2026-11-30',
-    title: 'A pixel art de arquivo vista de longe no canvas',
-    correcoes: ['No canvas, a pixel art que mora num arquivo também aparece com o zoom de longe e na ficha dele no mural (sumia).'],
+    title: 'Atualizar a pixel art nas anotações, e o xadrez do ateliê',
+    melhorias: [
+      'Ao salvar uma obra da galeria que está nas suas anotações ou canvas, o aviso oferece “Atualizar nelas”: só o desenho troca, e o jeito, a legenda e o tamanho ficam. Nada muda sem o toque no botão, e dá para desfazer. Nas compartilhadas, entram as que você pode editar.',
+      'No ateliê, as casas do xadrez do fundo ficaram bem maiores e mais escuras, sempre com um número inteiro de pontos, para não se confundirem com o desenho.',
+      'No menu Exibir do ateliê, a grade de 8 em 8 ficou com o ícone mais espaçado, e os fios de cada ponto, com o mais fechado.',
+    ],
+    correcoes: [
+      'No canvas, a pixel art que mora num arquivo também aparece com o zoom de longe e na ficha dele no mural (sumia).',
+      'O convite de trazer as pixel arts das anotações não conta mais as que já estão na galeria, e no celular a frase dele não sai do cartão.',
+    ],
   },
   {
     id: '2026-11-30-pixel-art-em-arquivo',

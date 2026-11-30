@@ -1,4 +1,4 @@
-import { brushCells, convertRows, ditherKeeps, ellipseCells, fitZoom, medianCut, mirrored, moveInk, ownColors, perfectCorner, rectCells, remapRows, removeInk, removeInks, replaceInk, unusedInks, usedInks, resizeCanvas, shapeBox, snapLine, sortInks, stampCells, stepZoom, zoomLabel } from './pixel-tools';
+import { brushCells, checkerDots, convertRows, ditherKeeps, ellipseCells, fitZoom, medianCut, mirrored, moveInk, ownColors, perfectCorner, rectCells, remapRows, removeInk, removeInks, replaceInk, unusedInks, usedInks, resizeCanvas, shapeBox, snapLine, sortInks, stampCells, stepZoom, zoomLabel } from './pixel-tools';
 
 /** As contas das ferramentas do ateliê (PLANO-ATELIE.md, seção 3). */
 describe('pixel art: as ferramentas do ateliê', () => {
@@ -70,6 +70,8 @@ describe('pixel art: as ferramentas do ateliê', () => {
     // (o 16 × 16 num celular de 390: o nível de 20 enche a tela)
     expect(fitZoom(16, 16, 390, 600, 16)).toBe(20);
     expect(zoomLabel(8)).toBe('800%');
+    // a casa do xadrez: pontos inteiros, nunca um só, e nunca menor que 56 px na tela
+    expect([64, 32, 16, 8, 1, 0.5].map(checkerDots)).toEqual([2, 2, 4, 8, 64, 128]);
   });
 });
 
