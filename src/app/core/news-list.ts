@@ -27,6 +27,16 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-11-30-pomodoro-no-volume-do-site',
+    version: '1.58.4',
+    kind: 'ajustes',
+    date: '2026-11-30',
+    title: 'O Pomodoro no volume do site',
+    melhorias: [
+      'A música e o sininho do Pomodoro tocam no volume do site, e a barra de volume nos ajustes da Música passou a ser ele: mostra e muda o volume de todo som do site (com o site baixo, a música de volume próprio parecia não tocar).',
+    ],
+  },
+  {
     id: '2026-11-29-volume-da-musica-do-pomodoro',
     version: '1.58.3',
     kind: 'ajustes',

@@ -331,7 +331,7 @@ describe('limpar o navegador (sair da conta)', () => {
     expect(localStorage.getItem(TRACKS_KEY)).toBeNull();
   });
 
-  it('o volume da música do Pomodoro sai junto', async () => {
+  it('o volume antigo da música do Pomodoro (build 1136) sai junto', async () => {
     signedInBrowser();
     localStorage.setItem('meu-mural:pomodoro-volume', '{"v":0.4,"antes":0.4}');
     localStorage.removeItem(SESSION_KEY);

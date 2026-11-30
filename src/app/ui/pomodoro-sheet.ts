@@ -4,7 +4,7 @@ import { POMODORO_CORNERS, POMODORO_PRESETS, POMODORO_SKINS } from '../core/pomo
 import { PomodoroStore } from '../core/pomodoro-store';
 import { trackName } from '../core/pomodoro-tracks';
 import { PomodoroTracks } from '../core/pomodoro-tracks-store';
-import { pomodoroVolume } from '../core/volume';
+import { siteVolume } from '../core/volume';
 import { BackdropClose } from './backdrop-close';
 import { ICON, IconModule } from './icons';
 import { MinutesRuler } from './minutes-ruler';
@@ -91,12 +91,12 @@ const SAMPLE_MS = (18 * 60 + 42) * 1000;
               @if (s().music) {
                 <div class="linha volume-musica">
                   <div class="linha-texto">
-                    <span class="linha-titulo">Volume da música</span>
-                    <span class="linha-desc">Só a música: o sininho segue o volume do site.</span>
+                    <span class="linha-titulo">Volume</span>
+                    <span class="linha-desc">O do site: a música e o sininho seguem ele, como os áudios e os vídeos.</span>
                   </div>
                   <div class="volume-barra">
-                    <app-volume-slider [channel]="musicVolume" label="Volume da música do Pomodoro" />
-                    <span class="volume-numero" aria-hidden="true">{{ musicPercent() }}%</span>
+                    <app-volume-slider [channel]="volume" label="Volume do site" />
+                    <span class="volume-numero" aria-hidden="true">{{ volumePercent() }}%</span>
                   </div>
                 </div>
                 <app-pomodoro-tracks />
@@ -155,9 +155,9 @@ export class PomodoroSheet {
   ];
 
   protected readonly part = linkedSignal(() => this.start());
-  /** O volume só da música, neste aparelho (por cima do do site). */
-  protected readonly musicVolume = pomodoroVolume;
-  protected readonly musicPercent = computed(() => Math.round(pomodoroVolume.value() * 100));
+  /** O volume do site, neste aparelho: a música e o sininho seguem ele (o mesmo do broche dos áudios e vídeos). */
+  protected readonly volume = siteVolume;
+  protected readonly volumePercent = computed(() => Math.round(siteVolume.value() * 100));
 
   /** O que está valendo, embaixo do nome de cada adesivo. */
   protected readonly values = computed<Record<PomodoroPart, string>>(() => {

@@ -3,7 +3,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DEFAULT_MUSIC } from '../core/pomodoro';
 import { MusicSource, MusicTrouble, TrackPlace, isPlaylist, musicOf, troubleOf } from '../core/pomodoro-tracks';
 import { PomodoroTracks } from '../core/pomodoro-tracks-store';
-import { pomodoroMusicVolume } from '../core/volume';
+import { soundVolume } from '../core/volume';
 import { EmbedBridge, EmbedCommand, EmbedReport } from './embed-bridge';
 
 /** Quanto tempo a música leva para sumir na pausa e voltar no estudo. */
@@ -54,7 +54,7 @@ export function youtubeEmbed(s: Extract<MusicSource, { kind: 'youtube' }>, place
  * A música do estudo do Pomodoro (PLANO-POMODORO.md, seção 7; PLANO-POMODORO-MUSICA.md): um player escondido, o
  * `<audio>` do navegador para um arquivo ou o player do YouTube/Vimeo num iframe, pela mesma conversa do widget Áudio
  * (ui/embed-bridge.ts). `playing` diz se é para tocar agora: na pausa a música some em 1,5 s e para; na volta,
- * continua de onde parou e sobe em 1,5 s. O volume é o do site vezes o da música (core/volume.ts, `pomodoroMusicVolume`).
+ * continua de onde parou e sobe em 1,5 s. O volume é o do site (core/volume.ts, `soundVolume`), como o do sininho.
  *
  * Conta o que acontece de verdade: `live` (tocando: o player disse, ou o tempo dele anda; pedir para tocar quem já
  * toca não gera aviso nenhum do YouTube), `blocked` (o pedido chegou a um player pronto e nada andou: o navegador quer
@@ -226,7 +226,7 @@ export class PomodoroMusic {
 
     effect(() => {
       const want = this.playing();
-      const v = pomodoroMusicVolume();
+      const v = soundVolume();
       untracked(() => this.steer(want, v));
     });
 
@@ -318,7 +318,7 @@ export class PomodoroMusic {
     if (this.gaveUp) return;
     this.apply(this.level);
     this.send({ do: 'play' });
-    this.fadeTo(pomodoroMusicVolume());
+    this.fadeTo(soundVolume());
     // já tocando (a volta logo depois de pausar, antes de o esmaecer mandar parar): o player não avisa nada de novo
     if (this.playingNow) return;
     if (this.bridge && !this.bridge.isReady) this.waitReady();
@@ -491,7 +491,7 @@ export class PomodoroMusic {
       const next = (this.tryAt >= 0 ? this.tryAt : this.here.index) + 1;
       this.tryAt = this.count ? next % this.count : next;
       this.send({ do: 'at', i: this.tryAt });
-      this.fadeTo(pomodoroMusicVolume());
+      this.fadeTo(soundVolume());
       // pulou e ficou calado: sem nenhum clique na página ainda (recarregou), é o navegador segurando o som; senão, a
       // playlist não toca
       this.awaitSound('skipTimer', BLOCKED_MS * 2, () => (navigator.userActivation?.hasBeenActive === false ? this.setHeld(true) : this.fail({ kind: 'playlist' })));

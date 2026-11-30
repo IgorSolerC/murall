@@ -69,7 +69,7 @@ export function speakerLevel(v: number): 'mudo' | 'baixo' | 'alto' {
 
 /**
  * A barra de volume de tinta: o alto-falante que cala (e volta ao volume de antes) e a barra de arrastar, de um canal de
- * core/volume.ts. É a linha da tira de volume do site (ui/volume-knob.ts) e o volume da música do Pomodoro
+ * core/volume.ts. É a linha da tira de volume dos widgets (ui/volume-knob.ts) e a da parte Música da folha do Pomodoro
  * (ui/pomodoro-sheet.ts). Fica no lugar do componente (`display: contents`): quem a usa põe onde quiser a linha.
  */
 @Component({

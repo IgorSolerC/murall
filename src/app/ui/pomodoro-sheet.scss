@@ -134,7 +134,7 @@ dialog.pomodoro-folha {
   @include kit.interruptor;
 }
 
-/* o volume da música: a barra de tinta da tira de volume do site (ui/volume-slider.ts) e o número, como nela */
+/* o volume do site, na parte Música: a barra de tinta da tira de volume (ui/volume-slider.ts) e o número, como nela */
 .volume-barra {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 3.2em;

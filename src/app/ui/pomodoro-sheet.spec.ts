@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { POMODORO_KEY, POMODORO_SKINS } from '../core/pomodoro';
 import { PomodoroStore } from '../core/pomodoro-store';
 import { TRACKS_KEY } from '../core/pomodoro-tracks';
-import { pomodoroVolume, setSoundVolume, soundVolume } from '../core/volume';
+import { setSoundVolume, settleSoundVolume, soundVolume } from '../core/volume';
 import { PomodoroPart, PomodoroSheet } from './pomodoro-sheet';
 
 describe('a folha dos ajustes do Pomodoro', () => {
@@ -112,50 +112,54 @@ describe('a folha dos ajustes do Pomodoro', () => {
     expect(closed).toHaveBeenCalled();
   });
 
-  describe('o volume da música', () => {
-    const MUSIC = 'meu-mural:pomodoro-volume';
+  describe('o volume', () => {
+    const KEY = 'meu-mural:volume';
     let before: string | null;
     beforeEach(() => {
-      before = localStorage.getItem(MUSIC);
-      pomodoroVolume.set(1);
-      pomodoroVolume.settle();
+      before = localStorage.getItem(KEY);
+      setSoundVolume(1);
+      settleSoundVolume();
     });
     afterEach(() => {
-      pomodoroVolume.set(1);
-      pomodoroVolume.settle();
-      if (before === null) localStorage.removeItem(MUSIC);
-      else localStorage.setItem(MUSIC, before);
+      setSoundVolume(1);
+      settleSoundVolume();
+      if (before === null) localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, before);
     });
 
-    it('a barra mexe só na música, com o número e o alto-falante que cala; sem música, some', async () => {
+    it('a barra é o volume do site (o da música e do sininho), com o número e o alto-falante que cala; sem música, some', async () => {
       const { f, host, store } = await open('musica');
-      const site = soundVolume();
       const range = host.querySelector<HTMLInputElement>('.volume-musica input[type="range"]')!;
-      expect(range.getAttribute('aria-label')).toBe('Volume da música do Pomodoro');
+      expect(range.getAttribute('aria-label')).toBe('Volume do site');
       expect(host.querySelector('.volume-numero')!.textContent).toBe('100%');
       range.value = '40';
       range.dispatchEvent(new Event('input'));
       range.dispatchEvent(new Event('change'));
       await f.whenStable();
-      expect(pomodoroVolume.value()).toBe(0.4);
-      expect(soundVolume()).toBe(site);
+      expect(soundVolume()).toBe(0.4);
+      expect(JSON.parse(localStorage.getItem(KEY)!).v).toBe(0.4);
       expect(host.querySelector('.volume-numero')!.textContent).toBe('40%');
       expect(range.getAttribute('aria-valuetext')).toBe('40%');
+
+      // mexer no volume do site por fora (o broche de um áudio, outra aba): a barra mostra
+      setSoundVolume(0.7);
+      await f.whenStable();
+      expect(host.querySelector('.volume-numero')!.textContent).toBe('70%');
+      settleSoundVolume();
 
       const mute = host.querySelector<HTMLButtonElement>('.volume-musica .calar')!;
       mute.click();
       await f.whenStable();
-      expect(pomodoroVolume.value()).toBe(0);
+      expect(soundVolume()).toBe(0);
       expect(mute.getAttribute('aria-pressed')).toBe('true');
       expect(mute.getAttribute('aria-label')).toBe('Voltar o som');
       mute.click();
       await f.whenStable();
-      expect(pomodoroVolume.value()).toBe(0.4);
+      expect(soundVolume()).toBe(0.7);
 
       store.setMusic(false);
       await f.whenStable();
       expect(host.querySelector('.volume-musica')).toBeNull();
-      setSoundVolume(site);
     });
   });
 });

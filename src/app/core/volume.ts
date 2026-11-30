@@ -2,12 +2,11 @@ import { WritableSignal, signal } from '@angular/core';
 import { writeJson } from './storage';
 
 /**
- * Os volumes do site, de 0 a 1, cada um num canal: o de tudo o que toca (`siteVolume`: os widgets de áudio e de vídeo,
- * o vinil das fichas de música, o sininho e a música do Pomodoro) e o só da música do Pomodoro (`pomodoroVolume`, por
- * cima do do site). Valem neste aparelho (localStorage, como as escolhas de Desempenho), e as abas abertas andam
- * juntas. Mudar aqui muda na hora o que está tocando.
+ * O volume do site, de 0 a 1, num canal (`siteVolume`): vale para tudo o que toca (os widgets de áudio e de vídeo, o
+ * vinil das fichas de música, o sininho e a música do Pomodoro). Vale neste aparelho (localStorage, como as escolhas
+ * de Desempenho), e as abas abertas andam juntas. Mudar aqui muda na hora o que está tocando.
  *
- * Calar guarda o volume de antes, e o alto-falante volta para ele. Cada canal é lido na primeira vez que alguém o
+ * Calar guarda o volume de antes, e o alto-falante volta para ele. O canal é lido na primeira vez que alguém o
  * usa, e não no módulo: a limpeza do logout roda depois dos imports (regra do CLAUDE.md).
  */
 const FULL = 1;
@@ -86,13 +85,9 @@ export class VolumeChannel {
 
 /** O volume de todo som do site. */
 export const siteVolume = new VolumeChannel('meu-mural:volume');
-/** O volume só da música do Pomodoro, por cima do do site (o sininho não muda). */
-export const pomodoroVolume = new VolumeChannel('meu-mural:pomodoro-volume');
 
 /** O volume do site, de 0 (calado) a 1. */
 export const soundVolume = (): number => siteVolume.value();
-/** O volume em que a música do Pomodoro toca: o do site vezes o dela. */
-export const pomodoroMusicVolume = (): number => siteVolume.value() * pomodoroVolume.value();
 
 export const setSoundVolume = (v: number): void => siteVolume.set(v);
 export const settleSoundVolume = (): void => siteVolume.settle();
