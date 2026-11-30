@@ -116,7 +116,11 @@
     &[aria-orientation='vertical'] {
       margin: 0 -4px;
     }
+  }
 
+  /* o fio de lápis no meio da divisória: mostra onde se puxa (a do mapa da cor também) */
+  .doca-meio,
+  .mapa-borda {
     &::before {
       content: '';
       position: absolute;
