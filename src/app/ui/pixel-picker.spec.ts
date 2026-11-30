@@ -66,6 +66,19 @@ describe('a folha da galeria de pixel arts (PixelPicker)', () => {
     expect(look.boxShadow).toBe('none');
   });
 
+  it('a obra em pé cabe no quadrado dela, como as outras (não estica a grade)', async () => {
+    const { sheet } = await make([...PIECES, { id: 'torre', title: 'Torre', art: ['2x6', '11/22/11/22/11/22'], createdAt: at(6), at: at(6) }]);
+    const boxes = [...sheet.querySelectorAll<HTMLElement>('.obra .desenho')];
+    expect(boxes.length).toBe(4);
+    const side = boxes[0].getBoundingClientRect().width;
+    for (const box of boxes) {
+      const b = box.getBoundingClientRect();
+      expect(Math.abs(b.width - side)).toBeLessThan(0.5);
+      expect(Math.abs(b.height - b.width)).toBeLessThan(0.5);
+      expect(box.querySelector('svg')!.getBoundingClientRect().height).toBeLessThanOrEqual(b.height + 0.5);
+    }
+  });
+
   it('a busca acha pelo nome e pela tag; Enter escolhe a primeira e fecha', async () => {
     const { fixture, sheet, host } = await make();
     const search = sheet.querySelector<HTMLInputElement>('input[type="search"]')!;

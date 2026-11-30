@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-30-na-no-dicionario',
+    id: '2026-11-30-imagem-em-pe-na-galeria',
     version: '1.58.4',
     kind: 'ajustes',
     date: '2026-11-30',
@@ -41,6 +41,7 @@ export const NEWS: NewsEntry[] = [
     ],
     correcoes: [
       'Trazer muitas imagens de uma vez para a galeria de pixel arts não fica mais calado: elas entram numa fila e chegam de lote em lote enquanto o resto é lido, um bilhete diz quantas chegaram e quantas faltam (com o Parar), e no fim o aviso conta o que ficou de fora e por quê, com o "Ver quais" de cada arquivo; com muitas grandes, a pergunta de ampliada vem por lote, com "Nas próximas, sem perguntar".',
+      'Na galeria de importação das pixel arts e no Escolher a pixel art, a imagem em pé cabe no quadrado dela: não cresce mais por cima das vizinhas nem alarga a grande ao lado.',
     ],
   },
   {

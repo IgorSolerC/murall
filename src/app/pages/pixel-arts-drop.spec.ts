@@ -269,6 +269,29 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     expect(big().querySelector('.fita')!.textContent).toBe('Fica de fora');
   });
 
+  it('a imagem em pé cabe no quadrado dela: não estica a grade, não invade as vizinhas, nem alarga a grande ao lado', async () => {
+    await mount();
+    const tall = [...HEART, ...HEART];
+    drag('drop', host.querySelector('.grade')!, [await png(tall, 'em-pe.png', 12), await png(HEART, 'deitada.png', 12), await png(['rr', 'ry'], 'pequena.png')]);
+    await until(() => !!sheet());
+    expect(tiles()[0].querySelector('.como-vem')!.textContent!.trim()).toBe('Reduzida · 7 × 14');
+    for (const t of tiles()) {
+      const box = t.querySelector('.desenho')!.getBoundingClientRect();
+      const art = t.querySelector('.desenho svg')!.getBoundingClientRect();
+      const cell = t.getBoundingClientRect();
+      expect(Math.abs(box.height - box.width)).withContext(t.textContent!).toBeLessThan(1);
+      expect(box.width).withContext(t.textContent!).toBeLessThanOrEqual(cell.width + 0.5);
+      expect(art.height).withContext(t.textContent!).toBeLessThanOrEqual(box.height + 0.5);
+    }
+    const big = sheet()!.querySelector<HTMLElement>('.grande')!;
+    const bigBox = big.getBoundingClientRect();
+    expect(Math.abs(bigBox.height - bigBox.width)).toBeLessThan(1);
+    expect(big.querySelector('svg')!.getBoundingClientRect().height).toBeLessThanOrEqual(bigBox.height + 0.5);
+    // (no Karma a folha cai no layout de celular; a coluna de 360px do computador se confere na build, com fotos)
+    const side = sheet()!.querySelector<HTMLElement>('.body.galeria')!;
+    expect(side.scrollWidth).toBeLessThanOrEqual(side.clientWidth);
+  });
+
   it('pelo teclado: as setas andam pela grade e o Delete descarta a selecionada', async () => {
     await mount();
     drag('drop', host.querySelector('.grade')!, [await png(HEART, 'a.png', 12), await png(['rr', 'ry'], 'b.png'), await png(['yy', 'yr'], 'c.png')]);

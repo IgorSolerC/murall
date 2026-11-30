@@ -19,10 +19,13 @@ import { PixelArt, inkOf, inkPaths } from '../core/pixel-art';
     </svg>
   `,
   styles: `
+    /* o tamanho vem do lugar, nunca do desenho: sem o contain, a obra em pé (173 × 256) esticava o quadrado de grade
+       que a recebe (a trilha auto media a altura do SVG pela largura) e invadia as vizinhas */
     :host {
       display: block;
       width: 100%;
       height: 100%;
+      contain: size;
     }
     svg {
       display: block;
