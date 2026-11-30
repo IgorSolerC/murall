@@ -77,10 +77,11 @@ export function writeText(key: string, value: string): void {
  * Guarda o valor em JSON; sem armazenamento, fica só nesta visita. Numa chave acompanhada (ver
  * `onOtherTab`) que outra aba gravou e esta ainda não ouviu, não grava por cima: quem acompanha ouve na
  * hora, com o que esta aba tinha visto, junta o que as duas fizeram (ver core/tab-join.ts) e o effect
- * grava a junção.
+ * grava a junção. Devolve false só quando o navegador não deixou guardar (sem espaço, ou sem armazenamento):
+ * quem precisa dizer isso a alguém (a galeria de pixel arts) olha.
  */
-export function writeJson(key: string, value: unknown): void {
-  if (frozen) return;
+export function writeJson(key: string, value: unknown): boolean {
+  if (frozen) return true;
   try {
     const text = JSON.stringify(value);
     const fns = watched.get(key);
@@ -91,17 +92,19 @@ export function writeJson(key: string, value: unknown): void {
         seen.set(key, now);
         taken.delete(key);
         for (const fn of [...fns]) fn(before);
-        return;
+        return true;
       }
       // o que o effect grava é o que acabou de vir da outra aba: o gravado fica como ela o deixou
       const same = taken.get(key);
       taken.delete(key);
-      if (same !== undefined && now !== null && same === canonicalJson(value)) return;
+      if (same !== undefined && now !== null && same === canonicalJson(value)) return true;
     }
     localStorage.setItem(key, text);
     if (fns) seen.set(key, text);
+    return true;
   } catch {
     /* sem armazenamento: vale só até recarregar */
+    return false;
   }
 }
 

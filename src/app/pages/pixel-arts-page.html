@@ -291,9 +291,15 @@
 
 <!-- trazer imagens do computador: o seletor de arquivos (as soltas chegam pelo soltar, pages/wall-file-drop.ts) -->
 <input #arquivos type="file" accept="image/*" multiple hidden (change)="picked($event)" />
-<!-- as maiores que 64 × 64 de uma soltada: é pixel art ampliada? (as pequenas vêm junto) -->
-@if (dropAsk(); as q) {
-  <app-pixel-drop-sheet [items]="q.big" [small]="q.read.length - q.big.length" [where]="q.where" (brought)="dropAnswered($event)" (closed)="dropClosed()" />
+<!-- as maiores que 64 × 64 de um lote: é pixel art ampliada? (as pequenas vêm junto); cada lote numa folha nova, mesmo
+     quando um vem logo depois do outro -->
+@for (q of dropAsks(); track q) {
+  <app-pixel-drop-sheet [items]="q.big" [small]="q.read.length - q.big.length" [where]="q.where" [after]="q.after" (skipAsking)="dropNoMore($event)" (brought)="dropAnswered($event)" (closed)="dropClosed()" />
+}
+
+<!-- o "Ver quais" do aviso do fim: cada arquivo que ficou de fora, com o motivo -->
+@if (leftOut(); as l) {
+  <app-pixel-left-sheet [left]="l" (closed)="leftOut.set(null)" />
 }
 
 <!-- trazer as pixel arts das anotações -->

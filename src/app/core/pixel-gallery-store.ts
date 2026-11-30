@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import {
   PixelGalleryState,
   PixelPatch,
@@ -42,10 +42,29 @@ export class PixelGallery {
   /** O topo (ou o N) pediu uma obra nova: a página abre a ficha. */
   readonly compose = signal(0);
 
+  /**
+   * O navegador não deixou guardar a última gravação (sem espaço): as obras valem até recarregar (e, com conta, vão
+   * para a nuvem do mesmo jeito). A fila de imagens diz isso no aviso do fim.
+   */
+  readonly unsaved = signal(false);
+
   constructor() {
-    effect(() => writeJson(PIXEL_GALLERY_KEY, this.state()));
+    effect(() => {
+      const state = this.state();
+      untracked(() => this.persist(state));
+    });
     // outra aba mexeu na galeria: esta acompanha, sem gravar a de antes por cima
     inject(DestroyRef).onDestroy(onOtherTab(PIXEL_GALLERY_KEY, (before) => this.state.set(fromOtherTab(PIXEL_GALLERY_KEY, before, this.state(), read, sanitizePixelGallery))));
+  }
+
+  /**
+   * Grava a galeria agora (o effect grava sozinho; quem precisa saber já se deu certo, como o aviso do fim da fila de
+   * imagens, chama direto). False: o navegador não deixou (ver `unsaved`).
+   */
+  persist(state = this.state()): boolean {
+    const ok = writeJson(PIXEL_GALLERY_KEY, state);
+    this.unsaved.set(!ok);
+    return ok;
   }
 
   ask(): void {
@@ -67,12 +86,32 @@ export class PixelGallery {
 
   /** Uma obra nova com o desenho e os campos (null: o desenho não vale, ou a galeria está cheia, de obras ou de peso). */
   create(fields: PixelPatch & Pick<PixelPiece, 'art'>): PixelPiece | null {
-    if (this.full()) return null;
-    const now = new Date().toISOString();
-    const piece = withPixelPatch({ id: newId(), title: '', art: [], createdAt: now, at: now }, fields);
-    if (!piece || this.weight() + pieceWeight(piece) > PIXEL_GALLERY_TEXT_MAX) return null;
-    this.put([piece]);
-    return piece;
+    return this.createMany([fields])[0];
+  }
+
+  /**
+   * Várias obras novas numa gravação só (a fila de imagens do computador traz um lote de cada vez), na ordem da
+   * lista: cada uma criada um milésimo depois da anterior (a última agora), para a ordem de criação ser a da lista em
+   * todo aparelho.
+   * Cada posição da resposta é a obra feita, ou null (o desenho não vale, ou a galeria encheu, de obras ou de peso).
+   */
+  createMany(list: readonly (PixelPatch & Pick<PixelPiece, 'art'>)[]): (PixelPiece | null)[] {
+    let count = this.count();
+    let weight = this.weight();
+    const base = Date.now();
+    const made: PixelPiece[] = [];
+    const out = list.map((fields, i) => {
+      if (count >= PIXEL_GALLERY_MAX || weight >= PIXEL_GALLERY_TEXT_MAX) return null;
+      const now = new Date(base - (list.length - 1 - i)).toISOString();
+      const piece = withPixelPatch({ id: newId(), title: '', art: [], createdAt: now, at: now }, fields);
+      if (!piece || weight + pieceWeight(piece) > PIXEL_GALLERY_TEXT_MAX) return null;
+      count++;
+      weight += pieceWeight(piece);
+      made.push(piece);
+      return piece;
+    });
+    if (made.length) this.put(made);
+    return out;
   }
 
   /**

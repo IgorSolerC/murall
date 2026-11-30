@@ -115,8 +115,16 @@ let uid = 0;
         </div>
 
         <footer class="foot">
+          @if (after()) {
+            <!-- uma leva grande pergunta por lote: daqui em diante, as grandes podem ir com o palpite do site -->
+            <label class="sem-perguntar">
+              <input type="checkbox" [checked]="noMore()" (change)="noMore.set($any($event.target).checked)" />
+              <span>Nas próximas, sem perguntar: elas vão como o site achar</span>
+            </label>
+          }
           <div class="fim">
-            <button type="button" class="btn-quiet" (click)="close()">Cancelar</button>
+            <!-- com mais imagens na fila, fechar a pergunta para a fila toda (o que já chegou fica): o botão diz -->
+            <button type="button" class="btn-quiet" (click)="close()">{{ after() ? 'Parar aqui' : 'Cancelar' }}</button>
             @if (small()) {
               <!-- as pequenas não precisam da resposta: dá para trazer só elas -->
               <button type="button" class="btn-quiet" (click)="bringSmall()">Só {{ small() === 1 ? 'a pequena' : 'as ' + small() + ' pequenas' }}</button>
@@ -135,6 +143,14 @@ export class PixelDropSheet {
   readonly small = input(0);
   /** Para onde vão ("Bichos", "a galeria"). */
   readonly where = input('a galeria');
+  /**
+   * Quantas imagens ainda esperam na fila depois destas (PLANO-FILA-IMAGENS.md: uma leva grande pergunta por lote).
+   * Com alguma, a folha diz e oferece "Nas próximas, sem perguntar".
+   */
+  readonly after = input(0);
+  /** "Nas próximas, sem perguntar", marcado (sai junto do Trazer: as grandes dos próximos lotes vão com o palpite). */
+  readonly skipAsking = output<boolean>();
+  protected readonly noMore = signal(false);
   /** O passo de cada uma (sem ampliação: um pixel por ponto); a que fica de fora não vem no mapa. */
   readonly brought = output<ReadonlyMap<string, PixelScale>>();
   readonly closed = output<void>();
@@ -161,7 +177,8 @@ export class PixelDropSheet {
   protected readonly subtitle = computed(() => {
     const n = this.items().length;
     const big = `${plural(n, 'imagem maior', 'imagens maiores')} que 64 × 64`;
-    return `${big}${this.small() ? ` · mais ${plural(this.small(), 'pequena vem', 'pequenas vêm')} junto` : ''} · para ${this.where()}`;
+    const rest = this.after() ? ` · ${plural(this.after(), 'outra espera', 'outras esperam')} na fila` : '';
+    return `${big}${this.small() ? ` · mais ${plural(this.small(), 'pequena vem', 'pequenas vêm')} junto` : ''} · para ${this.where()}${rest}`;
   });
   protected readonly total = computed(() => plural(this.items().length + this.small(), 'pixel art', 'pixel arts'));
 
@@ -246,6 +263,7 @@ export class PixelDropSheet {
       const c = this.choiceOf(it);
       out.set(it.key, c.as === 'ampliada' ? this.scaleOf(it, c.k) : { kx: 1, ky: 1, ox: 0, oy: 0 });
     }
+    if (this.after()) this.skipAsking.emit(this.noMore());
     this.brought.emit(out);
     this.close();
   }

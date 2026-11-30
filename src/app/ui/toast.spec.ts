@@ -117,6 +117,39 @@ describe('Toasts.copy', () => {
     }
   });
 
+  it('o bilhete de andamento fica até quem o pôs tirar, com a régua e o Parar; o aviso de agora vem por cima dele', async () => {
+    const fixture = TestBed.createComponent(Toast);
+    document.body.appendChild(fixture.nativeElement);
+    const toasts = TestBed.inject(Toasts);
+    const stop = jasmine.createSpy('parar');
+    toasts.progress.set({ title: 'Trazendo 333 imagens', line: '120 chegaram · faltam 213', done: 120, total: 333, stop: { label: 'Parar', run: stop } });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const card = el.querySelector<HTMLElement>('.andamento')!;
+    expect(card.textContent).toContain('Trazendo 333 imagens');
+    expect(card.textContent).toContain('120 chegaram · faltam 213');
+    // o passo a passo não é lido sozinho; a régua diz quanto falta
+    expect(card.getAttribute('aria-live')).toBe('off');
+    const bar = card.querySelector<HTMLElement>('[role="progressbar"]')!;
+    expect([bar.getAttribute('aria-valuenow'), bar.getAttribute('aria-valuemax'), bar.getAttribute('aria-valuetext')]).toEqual(['120', '333', '120 chegaram · faltam 213']);
+    expect(parseFloat(card.querySelector<HTMLElement>('.fita')!.style.width)).toBeCloseTo((120 / 333) * 100, 1);
+    // um aviso no meio aparece por cima, e o andamento fica
+    toasts.show('“Gato” saiu da galeria');
+    await fixture.whenStable();
+    const bilhetes = [...el.querySelectorAll('.bilhete')];
+    expect(bilhetes.length).toBe(2);
+    expect(bilhetes[0].getBoundingClientRect().bottom).toBeLessThanOrEqual(bilhetes[1].getBoundingClientRect().top);
+    toasts.dismiss();
+    await fixture.whenStable();
+    expect(el.querySelector('.andamento')).not.toBeNull();
+    el.querySelector<HTMLButtonElement>('.andamento button')!.click();
+    expect(stop).toHaveBeenCalled();
+    toasts.progress.set(null);
+    await fixture.whenStable();
+    expect(el.querySelector('.andamento')).toBeNull();
+    fixture.destroy();
+  });
+
   it('sem folha aberta, fica no lugar dele', async () => {
     const fixture = TestBed.createComponent(Toast);
     document.body.appendChild(fixture.nativeElement);

@@ -1,0 +1,21 @@
+/* A régua de escola com a fita-crepe que vai até onde já foi: a das cotas (pages/api-usage/cota.ts) e a do bilhete
+   de andamento (ui/toast.ts, a fila de imagens da galeria). Uma só, para nunca saírem diferentes. Quem usa diz a
+   altura e por onde a fita corre (`inset`) e põe a largura nela. */
+
+/* A régua: o papel claro com os riscos de 10 em 10% embaixo, e o fio de tinta da borda */
+@mixin regua {
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  border-bottom: 2px solid var(--ink);
+  background:
+    repeating-linear-gradient(90deg, rgb(21 21 21 / 0.5) 0 1.5px, transparent 1.5px 10%) bottom / 100% 7px no-repeat,
+    #fbf9f2;
+}
+
+/* A fita-crepe, com a ponta rasgada */
+@mixin fita {
+  position: absolute;
+  background: var(--paper-grain), rgb(222 205 160 / 0.95);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 50%, 100% 100%, 0 100%);
+}

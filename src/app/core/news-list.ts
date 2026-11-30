@@ -27,15 +27,18 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-30-editor-com-ficha-ao-lado',
+    id: '2026-11-30-fila-de-imagens-da-galeria',
     version: '1.58.4',
     kind: 'ajustes',
     date: '2026-11-30',
-    title: 'Uma ficha ao lado enquanto se escreve, o Pomodoro no volume do site e as palavras ligadas do dicionário',
+    title: 'Uma ficha ao lado enquanto se escreve, muitas imagens de uma vez na galeria de pixel arts, o Pomodoro no volume do site e as palavras ligadas do dicionário',
     melhorias: [
       'Escrevendo uma anotação nova (ou editando uma), o "Ao lado" do pé do editor abre outra anotação, análise, canvas ou o Dicionário Japonês à direita da folha, para consultar enquanto se escreve; o que está escrito fica onde está, e o X da de lado fecha só ela.',
       'No Dicionário Japonês, tocar numa das palavras ligadas de um verbete leva ao verbete dela, que pisca para o olho achar (antes abria a lousa da escrita); se a busca ou um filtro a escondia, a lista procura por ela, e o voltar volta à lista de antes.',
       'A música e o sininho do Pomodoro tocam no volume do site, e a barra de volume nos ajustes da Música passou a ser ele: mostra e muda o volume de todo som do site (com o site baixo, a música de volume próprio parecia não tocar).',
+    ],
+    correcoes: [
+      'Trazer muitas imagens de uma vez para a galeria de pixel arts não fica mais calado: elas entram numa fila e chegam de lote em lote enquanto o resto é lido, um bilhete diz quantas chegaram e quantas faltam (com o Parar), e no fim o aviso conta o que ficou de fora e por quê, com o "Ver quais" de cada arquivo; com muitas grandes, a pergunta de ampliada vem por lote, com "Nas próximas, sem perguntar".',
     ],
   },
   {

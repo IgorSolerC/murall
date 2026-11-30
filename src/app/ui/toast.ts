@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injectable, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injectable, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 
 export interface ToastMsg {
   id: number;
@@ -8,9 +8,28 @@ export interface ToastMsg {
   also?: { label: string; run: () => void };
 }
 
+/**
+ * Um trabalho longo andando (a fila de imagens da galeria): o bilhete de andamento fica enquanto ele anda, com a
+ * régua de fita-crepe do quanto já foi, a linha de como está ("120 chegaram · faltam 213") e o botão de parar.
+ */
+export interface ToastProgress {
+  /** "Trazendo 333 imagens". */
+  title: string;
+  /** "120 chegaram · faltam 213". */
+  line: string;
+  done: number;
+  total: number;
+  stop?: { label: string; run: () => void };
+}
+
 @Injectable({ providedIn: 'root' })
 export class Toasts {
   readonly current = signal<ToastMsg | null>(null);
+  /**
+   * O bilhete de andamento: fica até quem o pôs tirar (null). Os avisos de sempre aparecem por cima dele, sem
+   * tirá-lo do lugar.
+   */
+  readonly progress = signal<ToastProgress | null>(null);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private seq = 0;
 
@@ -57,6 +76,7 @@ export class Toasts {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div #live class="live" role="status" aria-live="polite" popover="manual">
+      <div class="pilha">
       @if (toasts.current(); as t) {
         <div
           class="bilhete"
@@ -74,9 +94,35 @@ export class Toasts {
           }
         </div>
       }
+      @if (toasts.progress(); as p) {
+        <!-- o andamento muda a cada passo: fora do que o leitor de tela lê sozinho (a régua diz quando se chega nela) -->
+        <div class="bilhete andamento" aria-live="off">
+          <div class="andamento-txt">
+            <p>{{ p.title }}</p>
+            <div
+              class="regua"
+              role="progressbar"
+              [attr.aria-label]="p.title"
+              aria-valuemin="0"
+              [attr.aria-valuemax]="p.total"
+              [attr.aria-valuenow]="p.done"
+              [attr.aria-valuetext]="p.line"
+            >
+              <span class="fita" [style.width.%]="p.total ? (p.done / p.total) * 100 : 0"></span>
+            </div>
+            <span class="linha">{{ p.line }}</span>
+          </div>
+          @if (p.stop; as b) {
+            <button type="button" (click)="b.run()">{{ b.label }}</button>
+          }
+        </div>
+      }
+      </div>
     </div>
   `,
   styles: `
+    @use 'regua-fita' as rf;
+
     .live {
       position: fixed;
       left: 50%;
@@ -120,6 +166,43 @@ export class Toasts {
       filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.5));
       animation: print var(--t-physical) var(--ease-physical);
     }
+    /* o aviso de agora por cima do andamento, que fica embaixo, parado */
+    .pilha {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .andamento {
+      width: min(420px, calc(100vw - 32px));
+    }
+    .andamento-txt {
+      display: grid;
+      flex: 1;
+      gap: 6px;
+      min-width: 0;
+    }
+    .andamento .regua {
+      @include rf.regua;
+      height: 14px;
+      border-bottom-width: 1.5px;
+    }
+    .andamento .fita {
+      @include rf.fita;
+      inset: 2px auto 3px 0;
+      transition: width 0.25s var(--ease-physical);
+    }
+    .linha {
+      font-family: var(--f-ui);
+      font-weight: 700;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .andamento .fita {
+        transition: none;
+      }
+    }
     p {
       font-family: var(--f-label);
       font-weight: 800;
@@ -156,6 +239,8 @@ export class Toast {
   protected readonly toasts = inject(Toasts);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly live = viewChild.required<ElementRef<HTMLElement>>('live');
+  /** Há um andamento (só o ter ou não: o passo a passo dele não sobe o bilhete de novo a cada imagem). */
+  private readonly working = computed(() => !!this.toasts.progress());
 
   constructor() {
     // Com uma folha aberta (um <dialog> modal), o resto da página fica por baixo dela e não responde:
@@ -170,7 +255,7 @@ export class Toast {
     effect((onCleanup) => {
       const live = this.live().nativeElement;
       const home = this.host.nativeElement;
-      if (!this.toasts.current()) {
+      if (!this.toasts.current() && !this.working()) {
         if (live.parentElement !== home) {
           home.append(live);
           raise(live);

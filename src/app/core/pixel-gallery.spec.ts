@@ -144,6 +144,17 @@ describe('a galeria de pixel arts (o armazém)', () => {
     expect(gallery.state().removed[p.id]).toBeUndefined();
   });
 
+  it('várias de uma vez: numa gravação só, na ordem da lista, e a que não cabe fica null no lugar dela', () => {
+    gallery.state.set({ pieces: Array.from({ length: PIXEL_GALLERY_MAX - 2 }, (_, i) => piece('p' + i, '2026-11-16T10:00:00.000Z')), removed: {} });
+    const sets = spyOn(gallery.state, 'set').and.callThrough();
+    const out = gallery.createMany([{ art: ['1x1', '1'], title: 'c' }, { art: ['1x1', '0'], title: 'vazia' }, { art: ['1x1', '1'], title: 'a' }, { art: ['1x1', '1'], title: 'b' }]);
+    expect(out.map((p) => p?.title ?? null)).toEqual(['c', null, 'a', null]);
+    expect(sets).toHaveBeenCalledTimes(1);
+    // a ordem de criação é a da lista (não a do id), em todo aparelho
+    expect(gallery.pieces().slice(-2).map((p) => p.title)).toEqual(['c', 'a']);
+    expect(gallery.full()).toBeTrue();
+  });
+
   it('não passa do teto', () => {
     gallery.state.set({ pieces: Array.from({ length: PIXEL_GALLERY_MAX }, (_, i) => piece('p' + i, '2026-11-16T10:00:00.000Z')), removed: {} });
     expect(gallery.full()).toBeTrue();

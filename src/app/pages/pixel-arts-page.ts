@@ -37,8 +37,10 @@ import {
 import { downloadBlob, pieceToPng, pngName } from '../core/pixel-png';
 import { NO_SCALE, PixelScale, Rgba, asksScale, fitSide, guessScale, imageArt, pixelSized, shrinkRgba, titleOfFile } from '../core/pixel-import';
 import { DroppedBig, PixelDropSheet } from '../ui/pixel-drop-sheet';
+import { PixelLeftSheet } from '../ui/pixel-left-sheet';
 import { ImageReadError, imageFilesOf, readImagePixels } from '../ui/image-pixels';
 import { WallFileDrop } from './wall-file-drop';
+import { ImportQueue, LeftFile, LeftReason, Lote, LoteLanded, QueueDone, QueueRead } from '../core/import-queue';
 import { lookKey } from '../core/category-looks';
 import { TEXT_MAX, fold } from '../core/review';
 import { Settings } from '../core/settings';
@@ -112,6 +114,22 @@ interface DropSkips {
   blank?: number;
   /** A galeria encheu (de obras ou de peso). */
   full?: number;
+  /** A fila parou no meio: pelo Parar, pelo Cancelar da pergunta, ou porque a página saiu. */
+  stopped?: number;
+  cancelled?: number;
+  gone?: number;
+}
+
+/** A linha do bilhete de andamento: quantas já chegaram e quantas faltam ler. */
+export function progressLine(made: number, waiting: number): string {
+  const came = made === 1 ? '1 chegou' : `${made} chegaram`;
+  return `${came} · ${!waiting ? 'terminando' : waiting === 1 ? 'falta 1' : `faltam ${waiting}`}`;
+}
+
+/** O que ficou de fora de uma leva, contado por motivo (para o aviso). */
+export function skipsOf(left: readonly LeftFile[]): DropSkips {
+  const n = (why: LeftReason) => left.filter((l) => l.why === why).length;
+  return { others: n('nao-imagem'), broken: n('nao-abriu'), big: n('grande'), blank: n('transparente'), full: n('cheia'), stopped: n('parou'), cancelled: n('cancelou'), gone: n('saiu') };
 }
 
 /**
@@ -126,6 +144,9 @@ export function droppedText(made: readonly Pick<PixelPiece, 'title'>[], where: s
     s.big && n(s.big, 'é grande demais', 'são grandes demais'),
     s.blank && n(s.blank, 'é toda transparente', 'são todas transparentes'),
     s.full && `${n(s.full, 'não coube', 'não couberam')}: a galeria encheu`,
+    s.stopped && `${n(s.stopped, 'não veio', 'não vieram')}: você parou`,
+    s.cancelled && `${n(s.cancelled, 'não veio', 'não vieram')}: você cancelou`,
+    s.gone && `${n(s.gone, 'não veio', 'não vieram')}: você saiu da galeria`,
   ].filter(Boolean);
   const place = where ? `em ${where}` : 'à galeria';
   const head = !made.length ? 'Nenhuma imagem virou pixel art' : made.length === 1 ? `“${pieceTitle(made[0])}” chegou ${place}` : `${made.length} pixel arts chegaram ${place}`;
@@ -147,7 +168,7 @@ export function droppedText(made: readonly Pick<PixelPiece, 'title'>[], where: s
  */
 @Component({
   selector: 'app-pixel-arts-page',
-  imports: [NgTemplateOutlet, PixelDraftTile, ContextMenu, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, Pin, PixelBulkTags, PixelDropSheet, PixelImportSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
+  imports: [NgTemplateOutlet, PixelDraftTile, ContextMenu, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, Pin, PixelBulkTags, PixelDropSheet, PixelImportSheet, PixelLeftSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.com-tira]': 'marking()' },
   templateUrl: './pixel-arts-page.html',
@@ -547,9 +568,24 @@ export class PixelArtsPage {
   }
 
   // ===== Trazer imagens do computador (PLANO-SOLTAR-IMAGENS.md): soltar na página, ou o seletor de arquivos =====
+  // (a fila, PLANO-FILA-IMAGENS.md: lidas uma a uma, em lotes que chegam assim que ficam prontos)
 
-  /** Lendo as imagens de uma soltada: outra espera esta acabar. */
-  protected readonly reading = signal(false);
+  private readonly imports = new ImportQueue<ReadImage, PixelPiece>({
+    read: (file) => this.readOne(file),
+    land: (lote) => this.landLote(lote),
+    full: () => this.gallery.full(),
+    done: (result) => this.importDone(result),
+  });
+  /** A fila de imagens está andando (lendo, ou perguntando das grandes): outra leva entra no fim dela. */
+  protected readonly reading = this.imports.running;
+  /** "Nas próximas, sem perguntar": as grandes dos próximos lotes desta leva vão com o palpite do site. */
+  private askNoMore = false;
+  private readSeq = 0;
+  /** A página saiu (a fila que ainda termina não mexe mais na parede). */
+  private gone = false;
+  /** O bilhete de andamento já pode aparecer (ver `takeFiles`). */
+  private readonly showProgress = signal(false);
+  private progressTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly filePicker = viewChild<ElementRef<HTMLInputElement>>('arquivos');
   /** A pasta de quando o seletor de arquivos abriu (as escolhidas vão para ela). */
   private pickFolder: string | null = null;
@@ -570,106 +606,157 @@ export class PixelArtsPage {
 
   /**
    * As imagens soltas (ou escolhidas) viram obras na pasta `folder`: cada uma lida pixel por pixel, a pixel art
-   * ampliada de volta ao tamanho dela (a adivinhada), no teto de 256, com as cores dela e o nome do arquivo.
+   * ampliada de volta ao tamanho dela (a adivinhada), no teto de 256, com as cores dela e o nome do arquivo. Entram
+   * na fila (com uma leva no meio, no fim dela); a promessa acaba quando a fila esvazia.
    */
-  async takeFiles(list: FileList | readonly File[], folder: string | null): Promise<void> {
-    if (this.reading()) return;
+  takeFiles(list: FileList | readonly File[], folder: string | null): Promise<void> {
     const all = Array.from(list);
     const files = imageFilesOf(all);
-    const skipped: DropSkips = { others: all.length - files.length, broken: 0, big: 0 };
-    if (!files.length) {
+    const others: LeftFile[] = all.filter((f) => !files.includes(f)).map((f) => ({ name: f.name, why: 'nao-imagem' }));
+    if (!files.length && !this.reading()) {
       this.toasts.show(all.length === 1 ? 'Isso não é uma imagem: traga um PNG, GIF, JPG ou WebP.' : 'Nenhum desses arquivos é uma imagem: traga PNG, GIF, JPG ou WebP.');
-      return;
+      return Promise.resolve();
     }
-    this.reading.set(true);
-    // ler demora (a imagem grande, ou muitas): o aviso diz que está lendo
-    const slow = setTimeout(() => this.toasts.show(files.length === 1 ? 'Lendo a imagem…' : `Lendo ${files.length} imagens…`), files.length > 3 ? 0 : 400);
-    const read: ReadImage[] = [];
-    try {
-      for (const [i, f] of files.entries()) {
-        try {
-          const img = await readImagePixels(f);
-          // a maior que 64 pergunta se é ampliada: o palpite vai junto
-          const ask = asksScale(img.w, img.h);
-          const guess = ask ? guessScale(img) : null;
-          // a grande que não é ampliada (uma foto) espera a resposta já encolhida: dez fotos inteiras na memória
-          // derrubariam o celular, e a obra para em 256 de qualquer jeito
-          const fit = !guess ? fitSide(img.w, img.h, WAIT_SIDE) : img;
-          const kept = fit.w < img.w ? shrinkRgba(img, fit.w, fit.h) : img;
-          read.push({ key: `${i}`, file: f, title: titleOfFile(f.name), img: kept, w: img.w, h: img.h, scale: NO_SCALE, ask, guess });
-        } catch (err) {
-          if (err instanceof ImageReadError && err.problem === 'grande') skipped.big++;
-          else skipped.broken++;
-        }
-      }
-    } finally {
-      clearTimeout(slow);
-      this.reading.set(false);
+    if (!this.reading()) {
+      // ler demora (a imagem grande, ou muitas): o andamento aparece logo numa leva grande, e depois de um instante
+      // numa pequena
+      clearTimeout(this.progressTimer);
+      this.showProgress.set(false);
+      this.progressTimer = setTimeout(() => this.showProgress.set(true), files.length > 3 ? 0 : 400);
     }
-    const asked = read.filter((r) => r.ask);
-    if (!asked.length) {
-      this.bringRead(read, folder, skipped);
-      return;
-    }
-    // as grandes: a folha pergunta (as pequenas esperam e vêm junto, num passo só do Desfazer)
-    const where = folder ? (this.folderTree().live(folder)?.name ?? 'a galeria') : 'a galeria';
-    this.dropAsk.set({ read, folder, skipped, where, big: asked.map((r) => ({ key: r.key, title: r.title, url: URL.createObjectURL(r.file), img: r.img, w: r.w, h: r.h, guess: r.guess })) });
+    return this.imports.add(files, folder, others);
   }
 
-  /** A soltada com imagens grandes, esperando a resposta da folha (ui/pixel-drop-sheet.ts). */
-  protected readonly dropAsk = signal<{ read: ReadImage[]; folder: string | null; skipped: DropSkips; where: string; big: DroppedBig[] } | null>(null);
+  /**
+   * Uma imagem da fila, lida: a maior que 64 leva o palpite de ampliada (para a pergunta), e a grande que não é
+   * ampliada (uma foto) espera a resposta já encolhida (a obra para em 256 de qualquer jeito).
+   */
+  private async readOne(f: File): Promise<QueueRead<ReadImage>> {
+    try {
+      const img = await readImagePixels(f);
+      const ask = asksScale(img.w, img.h);
+      const guess = ask ? guessScale(img) : null;
+      const fit = !guess ? fitSide(img.w, img.h, WAIT_SIDE) : img;
+      const kept = fit.w < img.w ? shrinkRgba(img, fit.w, fit.h) : img;
+      return { image: { key: `${++this.readSeq}`, file: f, title: titleOfFile(f.name), img: kept, w: img.w, h: img.h, scale: NO_SCALE, ask, guess }, bytes: kept.data.length };
+    } catch (err) {
+      return { fail: err instanceof ImageReadError && err.problem === 'grande' ? 'grande' : 'nao-abriu' };
+    }
+  }
+
+  /**
+   * Um lote pronto: as grandes perguntam na folha (as pequenas esperam e vêm junto, num passo só), a não ser que a
+   * pessoa já tenha dito "nas próximas, sem perguntar"; e o lote vira obras.
+   */
+  private async landLote(lote: Lote<ReadImage>): Promise<LoteLanded<PixelPiece>> {
+    const asked = lote.images.filter((r) => r.ask);
+    let chosen: ReadImage[];
+    if (asked.length && !this.askNoMore) {
+      const scales = await this.askBig(lote, asked);
+      if (!scales) return { made: [], left: [], cancelled: true };
+      chosen = lote.images.filter((r) => !r.ask || scales.has(r.key)).map((r) => ({ ...r, scale: scales.get(r.key) ?? r.scale }));
+    } else chosen = lote.images.map((r) => (r.ask ? { ...r, scale: r.guess ?? NO_SCALE } : r));
+    return this.bringImages(chosen, lote.folder, lote.first);
+  }
+
+  /** A resposta da folha que está aberta (null: cancelada). */
+  private answer: ((scales: ReadonlyMap<string, PixelScale> | null) => void) | null = null;
+
+  /**
+   * A folha das grandes do lote, aberta; a resposta chega pela promessa. Com o ateliê ou outra folha aberta (a fila
+   * anda enquanto se usa a galeria), ela espera essa fechar: nunca abre por cima do que a pessoa está fazendo.
+   */
+  private async askBig(lote: Lote<ReadImage>, asked: readonly ReadImage[]): Promise<ReadonlyMap<string, PixelScale> | null> {
+    while (!this.gone && (this.studio() || [...document.querySelectorAll('dialog[open]')].some((d) => d.matches(':modal')))) await new Promise((r) => setTimeout(r, 250));
+    if (this.gone) return null;
+    const where = lote.folder ? (this.folderTree().live(lote.folder)?.name ?? 'a galeria') : 'a galeria';
+    return new Promise((resolve) => {
+      this.answer = resolve;
+      this.dropAsk.set({ read: lote.images, folder: lote.folder, where, after: lote.after, big: asked.map((r) => ({ key: r.key, title: r.title, url: URL.createObjectURL(r.file), img: r.img, w: r.w, h: r.h, guess: r.guess })) });
+    });
+  }
+
+  /** O lote com imagens grandes, esperando a resposta da folha (ui/pixel-drop-sheet.ts). */
+  protected readonly dropAsk = signal<{ read: ReadImage[]; folder: string | null; where: string; after: number; big: DroppedBig[] } | null>(null);
 
   /** A folha respondeu: cada grande com o passo dela (a que não veio no mapa fica de fora), e as pequenas vêm junto. */
   protected dropAnswered(scales: ReadonlyMap<string, PixelScale>): void {
-    const q = this.dropAsk();
-    if (!q) return;
+    const done = this.answer;
+    this.answer = null;
     this.dropClosed();
-    this.bringRead(
-      q.read.filter((r) => !r.ask || scales.has(r.key)).map((r) => ({ ...r, scale: scales.get(r.key) ?? r.scale })),
-      q.folder,
-      q.skipped,
-    );
+    done?.(scales);
   }
 
-  /** A folha fechou (Cancelar, Esc, ou depois de responder): as miniaturas saem da memória. */
+  /** A folha do lote (uma lista de uma ou nenhuma: o lote seguinte é outra folha, que abre de novo). */
+  protected readonly dropAsks = computed(() => {
+    const q = this.dropAsk();
+    return q ? [q] : [];
+  });
+
+  /** "Nas próximas, sem perguntar", marcado na folha ao trazer. */
+  protected dropNoMore(on: boolean): void {
+    this.askNoMore = on;
+  }
+
+  /** A folha fechou (Cancelar, Esc, ou depois de responder): as miniaturas saem da memória; sem resposta, cancelou. */
   protected dropClosed(): void {
     const q = this.dropAsk();
-    if (!q) return;
-    for (const b of q.big) URL.revokeObjectURL(b.url);
+    if (q) for (const b of q.big) URL.revokeObjectURL(b.url);
     this.dropAsk.set(null);
+    const cancel = this.answer;
+    this.answer = null;
+    cancel?.(null);
   }
 
-  private bringRead(read: readonly ReadImage[], folder: string | null, skipped: DropSkips): void {
+  /** As lidas viram obras de uma vez (um passo do Desfazer no fim da leva); o que não deu, com o motivo. */
+  private bringImages(list: readonly ReadImage[], asked: string | null, first: boolean): LoteLanded<PixelPiece> {
     // a pasta pode ter saído enquanto as imagens eram lidas (desfeita aqui, ou noutro aparelho): elas vão para a raiz
-    this.bringImages(read, folder && this.folderTree().live(folder) ? folder : null, skipped);
-  }
-
-  /** As lidas viram obras de uma vez (um passo do Desfazer); o aviso diz quantas, para onde e o que ficou de fora. */
-  private bringImages(list: readonly { title: string; img: Rgba; scale: PixelScale }[], folder: string | null, skipped: DropSkips): void {
-    const made: PixelPiece[] = [];
-    let blank = 0;
-    let full = 0;
+    const folder = asked && this.folderTree().live(asked) ? asked : null;
+    const left: LeftFile[] = [];
+    const arts: { name: string; title: string; art: string[] }[] = [];
     for (const it of list) {
       const art = imageArt(pixelSized(it.img, it.scale));
-      if (!art) {
-        blank++;
-        continue;
-      }
-      const p = this.gallery.create({ art, title: it.title, folder: folder ?? undefined });
-      if (p) made.push(p);
-      else full++;
+      if (art) arts.push({ name: it.file.name, title: it.title, art });
+      else left.push({ name: it.file.name, why: 'transparente' });
     }
-    const text = droppedText(made, folder ? this.folderName(folder) : null, { ...skipped, blank, full });
+    const made: PixelPiece[] = [];
+    this.gallery.createMany(arts.map((a) => ({ art: a.art, title: a.title, folder: folder ?? undefined }))).forEach((p, i) => (p ? made.push(p) : left.push({ name: arts[i].name, why: 'cheia' })));
+    if (made.length && !this.gone) {
+      // os filtros que esconderiam as que chegaram saem da frente; no primeiro lote, a parede vai até a pasta delas
+      if (made.some((p) => !pieceMatches(p, this.filter()))) this.filter.set(NO_PIXEL_FILTER);
+      if (first) {
+        if (!this.filtering() && folder !== this.openFolder()) this.enterFolder(folder, true, false);
+        this.land(made[0].id);
+      }
+    }
+    return { made, left };
+  }
+
+  /** A leva acabou: o aviso diz quantas chegaram, para onde e o que ficou de fora (com o Desfazer de todas). */
+  private importDone({ made, left }: QueueDone<PixelPiece>): void {
+    this.askNoMore = false;
+    clearTimeout(this.progressTimer);
+    this.showProgress.set(false);
+    // cancelar a pergunta sem nada trazido foi escolha da pessoa: não há o que dizer (como sempre foi)
+    if (!made.length && left.every((l) => l.why === 'cancelou')) return;
+    const places = [...new Set(made.map((p) => p.folder ?? null))];
+    const where = places.length > 1 ? 'pastas diferentes' : places[0] ? this.folderName(places[0]) : null;
+    // o navegador sem espaço para guardar: as que chegaram valem até recarregar (com conta, vão para a nuvem)
+    const unsaved = made.length && !this.gallery.persist() ? ' Mas o navegador não deixou guardar a galeria neste aparelho (está sem espaço): sem conta, o que chegou some ao recarregar.' : '';
+    const text = droppedText(made, where, skipsOf(left)) + unsaved;
+    // o que ficou de fora, cada arquivo pelo nome e o motivo (a página que saiu não tem mais onde mostrar); com algo
+    // de fora, o aviso fica um pouco mais, para dar tempo de ler
+    const see = left.length && !this.gone ? { label: 'Ver quais', run: () => this.leftOut.set(left) } : undefined;
+    const ms = left.length || unsaved ? 9000 : undefined;
     if (!made.length) {
-      this.toasts.show(text);
+      this.toasts.show(text, see, ms);
       return;
     }
-    // os filtros que esconderiam as que chegaram saem da frente; a parede vai até a pasta delas
-    if (made.some((p) => !pieceMatches(p, this.filter()))) this.filter.set(NO_PIXEL_FILTER);
-    if (!this.filtering() && folder !== this.openFolder()) this.enterFolder(folder, true, false);
-    this.undoToast(text, () => this.gallery.remove(made.map((p) => p.id)));
-    this.land(made[0].id);
+    this.toasts.show(text, { label: 'Desfazer', run: () => this.transitions.run(() => this.gallery.remove(made.map((p) => p.id))) }, ms, see);
   }
+
+  /** "Ver quais": a folha com os arquivos que ficaram de fora da última leva (ui/pixel-left-sheet.ts). */
+  protected readonly leftOut = signal<readonly LeftFile[] | null>(null);
 
   /** O desenho aberto direto no ateliê (o Ateliê da etiqueta), com o que mudou até agora. */
   /** O Ateliê aberto pela etiqueta: a obra e o desenho dela quando abriu; `went`, para onde o foco vai ao fechar (a obra, ou a cópia). */
@@ -760,8 +847,9 @@ export class PixelArtsPage {
     // soltar imagens do computador: numa pasta, num pedaço do caminho, ou em qualquer lugar (a pasta aberta)
     const files = new WallFileDrop({
       host,
-      // (as folhas da página por cima; uma modal de fora já deixa a página inerte, e nada chega aqui)
-      on: () => !this.reading() && !this.studio() && !host.querySelector('dialog[open]'),
+      // (as folhas da página por cima; uma modal de fora já deixa a página inerte, e nada chega aqui; com a fila
+      // andando, a leva nova entra no fim dela)
+      on: () => !this.studio() && !host.querySelector('dialog[open]'),
       wall: () => host.querySelector<HTMLElement>('.mostra, .grade, .vazio'),
       scope: () => host.querySelector('.mostra, .grade, .vazio'),
       openFolder: () => this.openFolder(),
@@ -771,9 +859,32 @@ export class PixelArtsPage {
       open: (id) => this.enterFolder(id),
       drop: (list, folder) => void this.takeFiles(list, folder),
     });
+    // o bilhete de andamento da fila: logo numa leva grande, depois de um instante numa pequena (a rápida nem pisca);
+    // some enquanto a folha das grandes pergunta (ela diz quantas esperam) e no fim, quando vem o aviso de sempre
+    effect(() => {
+      const on = this.reading() && this.showProgress() && !this.dropAsk();
+      const total = this.imports.total();
+      const read = this.imports.read();
+      const made = this.imports.made();
+      const waiting = this.imports.waiting();
+      untracked(() =>
+        this.toasts.progress.set(on ? { title: total === 1 ? 'Trazendo a imagem' : `Trazendo ${total} imagens`, line: progressLine(made, waiting), done: read, total, stop: { label: 'Parar', run: () => this.imports.stop() } } : null),
+      );
+    });
+    // fechar a aba (ou recarregar) com a fila andando: o navegador pergunta antes
+    const unloading = (e: BeforeUnloadEvent) => {
+      if (this.reading()) e.preventDefault();
+    };
+    addEventListener('beforeunload', unloading);
     this.destroyRef.onDestroy(() => {
+      removeEventListener('beforeunload', unloading);
+      clearTimeout(this.progressTimer);
+      this.toasts.progress.set(null);
       files.off();
-      // a página saiu com a folha das grandes aberta: as miniaturas saem da memória
+      // a página saiu no meio da fila: ela para, e o aviso diz quantas chegaram e quantas não vieram (o que chegou
+      // fica); com a folha das grandes aberta, as miniaturas saem da memória
+      this.gone = true;
+      this.imports.stop('saiu');
       this.dropClosed();
     });
     // a pasta aberta mora no endereço (o Voltar do navegador sobe)

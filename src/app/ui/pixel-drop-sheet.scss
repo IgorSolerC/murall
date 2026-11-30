@@ -1,4 +1,5 @@
 @use 'trazer-cartao' as tc;
+@use 'caixinha-caneta' as cx;
 
 /* A folha das imagens grandes soltas na galeria (ui/pixel-drop-sheet.ts): a ficha de fichário do "Trazer das
    anotações" e, em cada imagem, os cartões de resposta do "Trazer a imagem" do ateliê, sem o xadrez (fora do
@@ -164,4 +165,13 @@
     opacity: 0.4;
     cursor: default;
   }
+}
+
+/* "Nas próximas, sem perguntar" (uma leva de mais de um lote): a caixinha a caneta do "Nunca mais me perguntar",
+   numa linha só, antes dos botões */
+.sem-perguntar {
+  @include cx.caixinha;
+  flex-basis: 100%;
+  margin: 0 0 4px;
+  padding-top: 0;
 }

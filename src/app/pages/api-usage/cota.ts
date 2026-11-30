@@ -47,6 +47,8 @@ import { ALMOST_OUT, NEAR_END, Quota, dayLabel, megabytes, percent, percentShort
     }
   `,
   styles: `
+    @use '../../ui/regua-fita' as rf;
+
     :host {
       display: block;
     }
@@ -75,22 +77,14 @@ import { ALMOST_OUT, NEAR_END, Quota, dayLabel, megabytes, percent, percentShort
     }
 
     .regua {
-      position: relative;
+      @include rf.regua;
       height: 26px;
       margin: 6px 0 5px;
-      overflow: hidden;
-      border-radius: 2px;
-      border-bottom: 2px solid var(--ink);
-      background:
-        repeating-linear-gradient(90deg, rgb(21 21 21 / 0.5) 0 1.5px, transparent 1.5px 10%) bottom / 100% 7px no-repeat,
-        #fbf9f2;
     }
 
     .fita {
-      position: absolute;
+      @include rf.fita;
       inset: 3px auto 5px 0;
-      background: var(--paper-grain), rgb(222 205 160 / 0.95);
-      clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 50%, 100% 100%, 0 100%);
 
       /* quase nada gasto: um risquinho reto, sem o recorte da ponta, que num pedaço tão curto parece defeito */
       &.pouca {

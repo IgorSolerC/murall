@@ -8,7 +8,9 @@ import { PixelPiece, pixelArtOf } from '../core/pixel-gallery';
 import { PixelGallery } from '../core/pixel-gallery-store';
 import { PIXEL_PREFS_KEY } from '../core/pixel-gallery-view';
 import { Toasts } from '../ui/toast';
-import { PixelArtsPage, droppedText } from './pixel-arts-page';
+import { PixelArtsPage, droppedText, progressLine, skipsOf } from './pixel-arts-page';
+import { LOTE_MAX } from '../core/import-queue';
+import { PIXEL_GALLERY_MAX } from '../core/pixel-gallery';
 
 /** Soltar imagens do computador na galeria (PLANO-SOLTAR-IMAGENS.md, rodada 3). */
 
@@ -281,6 +283,231 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     wall.dispatchEvent(e);
     expect(e.defaultPrevented).toBeFalse();
     expect(wall.hasAttribute('data-alvo')).toBeFalse();
+  });
+
+  // ===== A fila (PLANO-FILA-IMAGENS.md) =====
+
+  /** `n` cópias da mesma imagem, cada uma com o seu nome. */
+  async function many(n: number, prefix: string, rows = HEART, k = 1): Promise<File[]> {
+    const one = await png(rows, 'x.png', k);
+    return Array.from({ length: n }, (_, i) => new File([one], `${prefix}${i}.png`, { type: 'image/png' }));
+  }
+  const progress = () => TestBed.inject(Toasts).progress();
+  /** Pelo seletor de arquivos (com uma folha modal aberta, o soltar não chega à página). */
+  const takeFilesOf = (files: File[]) => void (fixture.componentInstance as PixelArtsPage).takeFiles(files, null);
+  /** Segura a leitura da imagem número `at` até `release` (imagens pequenas são lidas rápido demais para ver o meio). */
+  function holdRead(at: number): { release: () => void } {
+    const real = window.createImageBitmap.bind(window) as (b: ImageBitmapSource) => Promise<ImageBitmap>;
+    let n = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    spyOn(window, 'createImageBitmap').and.callFake((async (b: ImageBitmapSource) => {
+      if (++n === at) await gate;
+      return real(b);
+    }) as unknown as typeof createImageBitmap);
+    return { release };
+  }
+  const page = () => fixture.componentInstance as unknown as { reading: () => boolean };
+  const button = (text: string) => [...sheet()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === text)!;
+
+  it('o andamento e o aviso: a linha diz quantas chegaram e quantas faltam; o fim conta cada motivo de fora', () => {
+    expect(progressLine(0, 26)).toBe('0 chegaram · faltam 26');
+    expect(progressLine(1, 1)).toBe('1 chegou · falta 1');
+    expect(progressLine(24, 0)).toBe('24 chegaram · terminando');
+    const left = skipsOf([
+      { name: 'a', why: 'nao-imagem' },
+      { name: 'b', why: 'parou' },
+      { name: 'c', why: 'parou' },
+      { name: 'd', why: 'saiu' },
+      { name: 'e', why: 'cancelou' },
+    ]);
+    expect(droppedText([{ title: 'a' }, { title: 'b' }], null, left)).toBe('2 pixel arts chegaram à galeria (1 não é imagem, 2 não vieram: você parou, 1 não veio: você cancelou, 1 não veio: você saiu da galeria).');
+  });
+
+  it('uma leva maior que um lote: as obras chegam lote a lote, o bilhete de andamento fica até o fim, e o aviso de sempre desfaz todas', async () => {
+    await mount();
+    const hold = holdRead(LOTE_MAX + 1);
+    drag('drop', host.querySelector('.grade')!, await many(LOTE_MAX + 2, 'sprite'));
+    // o primeiro lote chega com o resto ainda na fila, e o bilhete diz quantas
+    await until(() => gallery.count() > 1 && !!progress());
+    expect(gallery.count()).toBe(1 + LOTE_MAX);
+    expect(progress()!.title).toBe(`Trazendo ${LOTE_MAX + 2} imagens`);
+    expect(progress()!.line).toBe(`${LOTE_MAX} chegaram · faltam 2`);
+    expect([progress()!.done, progress()!.total]).toEqual([LOTE_MAX, LOTE_MAX + 2]);
+    expect(progress()!.stop!.label).toBe('Parar');
+    hold.release();
+    await until(() => !page().reading());
+    expect(gallery.count()).toBe(1 + LOTE_MAX + 2);
+    expect(progress()).toBeNull();
+    // na ordem dos arquivos
+    expect(gallery.pieces().slice(1, 4).map((p) => p.title)).toEqual(['sprite0', 'sprite1', 'sprite2']);
+    expect(toast()?.text).toBe(`${LOTE_MAX + 2} pixel arts chegaram à galeria.`);
+    toast()!.action!.run();
+    await settle();
+    expect(gallery.count()).toBe(1);
+  });
+
+  it('soltar outra leva no meio entra na fila (nunca é ignorada calada), e tudo acaba num aviso só', async () => {
+    await mount();
+    const wall = host.querySelector('.grade')!;
+    drag('drop', wall, await many(5, 'a'));
+    expect(page().reading()).toBeTrue();
+    // a parede ainda acende para a leva nova
+    const more = await many(3, 'b');
+    expect(drag('dragover', wall, more).defaultPrevented).toBeTrue();
+    expect(wall.hasAttribute('data-alvo')).toBeTrue();
+    drag('drop', wall, more);
+    await until(() => !page().reading() && gallery.count() === 9);
+    expect(gallery.count()).toBe(9);
+    expect(toast()?.text).toBe('8 pixel arts chegaram à galeria.');
+  });
+
+  it('Parar: o que chegou fica, e o aviso diz quantas não vieram', async () => {
+    await mount();
+    const hold = holdRead(LOTE_MAX + 1);
+    drag('drop', host.querySelector('.grade')!, await many(LOTE_MAX + 4, 'p'));
+    await until(() => gallery.count() > 1 && !!progress());
+    progress()!.stop!.run();
+    hold.release();
+    await until(() => !page().reading());
+    expect(gallery.count()).toBe(1 + LOTE_MAX);
+    expect(toast()?.text).toBe(`${LOTE_MAX} pixel arts chegaram à galeria (4 não vieram: você parou).`);
+    expect(progress()).toBeNull();
+  });
+
+  it('sair da galeria no meio para a fila, e o aviso diz o que chegou e o que não veio', async () => {
+    await mount();
+    const hold = holdRead(LOTE_MAX + 1);
+    drag('drop', host.querySelector('.grade')!, await many(LOTE_MAX + 4, 's'));
+    await until(() => gallery.count() > 1);
+    fixture.destroy();
+    expect(progress()).toBeNull();
+    hold.release();
+    for (let i = 0; i < 100 && !toast()?.text.includes('saiu'); i++) await new Promise((r) => setTimeout(r, 20));
+    expect(toast()?.text).toBe(`${LOTE_MAX} pixel arts chegaram à galeria (4 não vieram: você saiu da galeria).`);
+    expect(gallery.count()).toBe(1 + LOTE_MAX);
+  });
+
+  it('fechar a aba com a fila andando: o navegador pergunta antes', async () => {
+    // (o evento de verdade faria o Karma achar que a página recarregou: o ouvinte é chamado direto)
+    const listen = spyOn(window, 'addEventListener').and.callThrough();
+    await mount();
+    const handler = listen.calls.all().find((c) => c.args[0] === 'beforeunload')!.args[1] as (e: Event) => void;
+    const unload = () => {
+      const e = new Event('teste', { cancelable: true });
+      handler(e);
+      return e.defaultPrevented;
+    };
+    expect(unload()).toBeFalse();
+    drag('drop', host.querySelector('.grade')!, await many(6, 'u'));
+    expect(unload()).toBeTrue();
+    await until(() => !page().reading());
+    expect(unload()).toBeFalse();
+  });
+
+  it('as grandes de uma leva grande perguntam por lote; "Nas próximas, sem perguntar" traz o resto com o palpite', async () => {
+    await mount();
+    drag('drop', host.querySelector('.grade')!, await many(LOTE_MAX + 1, 'g', HEART, 12));
+    await until(() => !!sheet());
+    // a folha só com o lote (e nada do andamento por cima dela)
+    expect(sheet()!.querySelectorAll('.solta').length).toBe(LOTE_MAX);
+    expect(sheet()!.querySelector('.sub')!.textContent).toContain('1 outra espera na fila');
+    expect(progress()).toBeNull();
+    // com fila depois, fechar a pergunta para a fila toda: o botão diz
+    expect(button('Parar aqui')).toBeDefined();
+    expect(button('Cancelar')).toBeUndefined();
+    const box = sheet()!.querySelector<HTMLInputElement>('.sem-perguntar input')!;
+    expect(box.closest('label')!.textContent).toContain('Nas próximas, sem perguntar');
+    box.click();
+    button(`Trazer ${LOTE_MAX} pixel arts`).click();
+    await until(() => !page().reading());
+    expect(sheet()).toBeNull();
+    expect(gallery.count()).toBe(1 + LOTE_MAX + 1);
+    // o último veio com o palpite (12 × 12), de volta ao 7 × 7
+    const last = pixelArtOf(gallery.pieces().find((p) => p.title === `g${LOTE_MAX}`)!);
+    expect([last.w, last.h]).toEqual([7, 7]);
+    expect(toast()?.text).toBe(`${LOTE_MAX + 1} pixel arts chegaram à galeria.`);
+  });
+
+  it('Cancelar no segundo lote para a fila: o primeiro fica, e o aviso diz o que não veio', async () => {
+    await mount();
+    drag('drop', host.querySelector('.grade')!, await many(LOTE_MAX + 1, 'c', HEART, 12));
+    await until(() => !!sheet());
+    button(`Trazer ${LOTE_MAX} pixel arts`).click();
+    await until(() => !!sheet() && sheet()!.querySelectorAll('.solta').length === 1);
+    // o último lote não tem fila depois dele: sem a caixinha
+    expect(sheet()!.querySelector('.sem-perguntar')).toBeNull();
+    button('Cancelar').click();
+    await until(() => !page().reading());
+    expect(gallery.count()).toBe(1 + LOTE_MAX);
+    expect(toast()?.text).toBe(`${LOTE_MAX} pixel arts chegaram à galeria (1 não veio: você cancelou).`);
+  });
+
+  it('com outra folha aberta (a fila anda enquanto se usa a galeria), a pergunta das grandes espera ela fechar', async () => {
+    await mount();
+    const other = document.createElement('dialog');
+    document.body.append(other);
+    other.showModal();
+    try {
+      takeFilesOf(await many(1, 'espera', HEART, 12));
+      await until(() => !!document.querySelector('app-pixel-drop-sheet'));
+      expect(document.querySelector('app-pixel-drop-sheet')).toBeNull();
+      expect(page().reading()).toBeTrue();
+      other.close();
+      await until(() => !!sheet());
+      expect(sheet()).not.toBeNull();
+      button('Cancelar').click();
+      await until(() => !page().reading());
+    } finally {
+      other.remove();
+    }
+  });
+
+  it('a galeria que enche no meio: as que couberam chegam, e a cheia para a fila sem ler nada', async () => {
+    gallery.state.set({ pieces: Array.from({ length: PIXEL_GALLERY_MAX - 1 }, (_, i) => piece(`cheia${String(i).padStart(4, '0')}`, `${i}`)), removed: {} });
+    await mount();
+    const wall = () => host.querySelector('.grade, .mostra')!;
+    drag('drop', wall(), await many(3, 'z'));
+    await until(() => !page().reading());
+    expect(gallery.count()).toBe(PIXEL_GALLERY_MAX);
+    expect(toast()?.text).toBe('“z0” chegou à galeria (2 não couberam: a galeria encheu).');
+    drag('drop', wall(), await many(2, 'y'));
+    await until(() => !page().reading() && !!toast()?.text.startsWith('Nenhuma'));
+    expect(toast()?.text).toBe('Nenhuma imagem virou pixel art (2 não couberam: a galeria encheu).');
+  });
+
+  it('"Ver quais": o aviso do fim abre a folha com cada arquivo que ficou de fora, pelo nome e pelo motivo', async () => {
+    await mount();
+    const broken = new File(['não sou png'], 'quebrado.png', { type: 'image/png' });
+    drag('drop', host.querySelector('.grade')!, [await png(HEART, 'boa.png'), broken, new File(['oi'], 'nota.txt', { type: 'text/plain' })]);
+    await until(() => !page().reading() && !!toast());
+    expect(toast()!.text).toBe('“boa” chegou à galeria (1 não é imagem, 1 não abriu).');
+    expect(toast()!.action!.label).toBe('Desfazer');
+    expect(toast()!.also!.label).toBe('Ver quais');
+    toast()!.also!.run();
+    await until(() => !!document.querySelector('app-pixel-left-sheet dialog[open]'));
+    const left = document.querySelector('app-pixel-left-sheet dialog[open]')!;
+    const groups = [...left.querySelectorAll('.motivo')].map((g) => [g.querySelector('h3')!.textContent!.replace(/\s+/g, ' ').trim(), [...g.querySelectorAll('li')].map((li) => li.textContent!.trim())]);
+    expect(groups).toEqual([
+      ['Não abriram 1', ['quebrado.png']],
+      ['Não são imagens 1', ['nota.txt']],
+    ]);
+    left.querySelector<HTMLButtonElement>('.aplicar')!.click();
+    await until(() => !document.querySelector('app-pixel-left-sheet'));
+    expect(document.querySelector('app-pixel-left-sheet')).toBeNull();
+  });
+
+  it('o navegador sem espaço para guardar a galeria: o aviso do fim diz (nunca calado)', async () => {
+    await mount();
+    const real = Storage.prototype.setItem;
+    spyOn(Storage.prototype, 'setItem').and.callFake(function (this: Storage, k: string, v: string) {
+      if (k === 'meu-mural:pixel-arts:v1') throw new DOMException('cheio', 'QuotaExceededError');
+      real.call(this, k, v);
+    });
+    drag('drop', host.querySelector('.grade')!, [await png(HEART, 'sem-lugar.png')]);
+    await until(() => !page().reading() && !!toast());
+    expect(toast()!.text).toBe('“sem-lugar” chegou à galeria. Mas o navegador não deixou guardar a galeria neste aparelho (está sem espaço): sem conta, o que chegou some ao recarregar.');
+    expect(gallery.unsaved()).toBeTrue();
   });
 
   it('sem arrastar: o seletor de arquivos traz para a pasta aberta (o menu do vão e o cartaz vazio o abrem)', async () => {
