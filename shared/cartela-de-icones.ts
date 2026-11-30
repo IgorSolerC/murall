@@ -307,7 +307,7 @@ export function hexDaCor(id: string | null | undefined): string | null {
 }
 
 /**
- * As gavetas da cartela: os 110 desenhos por assunto, cada um numa gaveta só, para a escolha mostrar uma
+ * As gavetas da cartela: todos os desenhos por assunto, cada um numa gaveta só, para a escolha mostrar uma
  * gaveta por vez (como as gavetas dos emojis das reações) em vez da cartela inteira. Mudar um desenho de
  * gaveta não muda nada guardado (os ids continuam os mesmos); um desenho novo entra na gaveta dele.
  */

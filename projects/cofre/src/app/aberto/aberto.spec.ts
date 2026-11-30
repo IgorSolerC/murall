@@ -1,5 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { CARTELA_DE_ICONES } from '../../../../../shared/cartela-de-icones';
 import type { CofreAberto } from '../../core/abrir';
 import { ApiCofre, ErroApi, type Gravacao, type ItensDaApi } from '../../core/api';
 import { aleatorios, deBase64url, paraBase64url } from '../../core/bytes';
@@ -903,7 +904,8 @@ describe('as pastas do cofre (os grupos)', () => {
       botao(el, /Escolher ícone e cor/).click();
       await estabilizar(fixture);
       const cartela = () => [...el.querySelectorAll<HTMLButtonElement>('#item-cartela .icone')];
-      expect(cartela().length).toBe(111);
+      // a letra de sempre e a cartela inteira (a do Murall, que ganha desenhos: o número não se fixa aqui)
+      expect(cartela().length).toBe(1 + CARTELA_DE_ICONES.length);
       expect(cartela()[0]!.getAttribute('aria-pressed')).toBe('true');
       const cores = () => [...el.querySelectorAll<HTMLButtonElement>('#item-cartela .selo')];
       expect(cores().map((b) => b.getAttribute('aria-label'))).toEqual(['Pelo nome', 'Amarelo', 'Azul', 'Verde', 'Rosa', 'Laranja', 'Lilás', 'Vermelho', 'Cinza', 'Preto']);
