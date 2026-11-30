@@ -198,9 +198,73 @@
   }
 
   .parte-camadas .painel-nome {
+    display: flex;
     flex: 1 1 auto;
     min-width: 0;
-    margin-left: 4px;
+    margin-right: 8px;
+  }
+
+  /* o nome é a seta de recolher (o cabeçalho de um painel de IDE); sem lugar, a palavra ganha reticências e a
+     contagem fica */
+  .camadas-seta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 28px;
+    padding: 0 6px 0 2px;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--t-ui) var(--ease-ui);
+
+    &:hover {
+      background: rgb(var(--traco, 21 21 21) / 0.08);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 1px;
+    }
+
+    .painel-palavra {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .painel-n {
+      flex: none;
+      margin-left: 2px;
+    }
+  }
+
+  .camadas-seta-desenho {
+    display: inline-flex;
+    flex: none;
+    color: var(--ink-2);
+    transition: rotate var(--t-ui) var(--ease-ui);
+
+    [aria-expanded='false'] > & {
+      rotate: -90deg;
+    }
+  }
+
+  /* as teclas do cabeçalho das camadas, finas como a fileira: cabem numa doca do lado */
+  .parte-camadas .cores-topo .tecla {
+    width: 28px;
+    height: 28px;
+  }
+
+  .parte-camadas .paleta-linha {
+    flex: none;
   }
 
   /* embaixo, a fileira é larga: a escolhida leva o tom de marca-texto inteiro (o traço viraria uma barra) */
@@ -340,7 +404,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .alvo-doca {
+  .alvo-doca,
+  .camadas-seta,
+  .camadas-seta-desenho {
     transition: none;
   }
 }

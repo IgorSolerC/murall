@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-30-atelie-docas',
+    id: '2026-11-30-atelie-camadas-titulos',
     version: '1.59.1',
     kind: 'ajustes',
     date: '2026-11-30',
@@ -39,6 +39,7 @@ export const NEWS: NewsEntry[] = [
       'No ateliê, o ponto debaixo do mouse mostra a cor exata que o toque vai pintar, com as camadas de cima e a opacidade; com a borracha, o que fica à vista.',
       'No ateliê, as cores da paleta ficaram coladas, como numa paleta de verdade: quantas couberem na fileira, com um fio entre elas, e a paleta rola sozinha, sem tirar o mapa de cor do lugar. O tamanho delas (pequenas, médias ou grandes) fica no “…” das cores e no Exibir, e o ateliê lembra da escolha neste aparelho. A cor da frente rola para a vista quando muda pelo teclado ou pelo conta-gotas, e o Novo grupo virou uma tecla ao lado do nome da paleta.',
       'No ateliê, as cores e as camadas mudam de lugar como os painéis de um editor de imagem: segure a pega ⠿ do cabeçalho e solte à esquerda, à direita ou embaixo da folha (ou clique nela e escolha; também no Exibir). As camadas agora começam embaixo da folha, numa faixa larga. A borda de cada lado se puxa para mudar a largura ou a altura, com dois cliques voltando ao tamanho de antes, e duas partes no mesmo lado dividem o lugar com uma divisória entre elas. O Shift+L recolhe e abre a lista das camadas. O ateliê lembra de tudo neste aparelho, e no celular continua a folha de sempre.',
+      'No ateliê, a lista das camadas mostra só o nome de cada uma, numa fileira baixa (cabem bem mais), com uma nota miúda quando ela está vazia, escondida, ou é uma referência; quem prefere a miniatura de cada camada escolhe no “…” do cabeçalho das camadas ou no Exibir. O nome “Camadas” virou a seta de recolher, e o cabeçalho ficou só com a pega e três teclas.',
       'No menu Exibir do ateliê, a grade de 8 em 8 ficou com o ícone mais espaçado, e os fios de cada ponto, com o mais fechado.',
     ],
     correcoes: [

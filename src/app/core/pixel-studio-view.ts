@@ -16,6 +16,9 @@ export type Doca = 'esquerda' | 'direita' | 'embaixo';
 /** As partes que mudam de lugar. */
 export type Parte = 'cores' | 'camadas';
 
+/** As camadas na lista: só o nome (a densidade do Aseprite) ou com a miniatura de cada uma. */
+export type LayerView = 'titulos' | 'miniaturas';
+
 export interface StudioView {
   cores: SwatchSize;
   /** Onde mora cada parte. */
@@ -26,6 +29,8 @@ export interface StudioView {
   divisao: Record<Doca, number>;
   /** A lista das camadas aberta (recolhida, fica só o cabeçalho). */
   camadasAbertas: boolean;
+  /** Como a lista mostra as camadas. */
+  camadas: LayerView;
 }
 
 export const STUDIO_VIEW_KEY = 'meu-mural:atelie:vista:v1';
@@ -43,7 +48,13 @@ export const STUDIO_VIEW_DEFAULT: StudioView = {
   tam: { esquerda: 288, direita: 288, embaixo: 160 },
   divisao: { esquerda: 0.7, direita: 0.7, embaixo: 0.6 },
   camadasAbertas: true,
+  camadas: 'titulos',
 };
+
+export const LAYER_VIEWS: readonly { value: LayerView; label: string; hint: string }[] = [
+  { value: 'titulos', label: 'Camadas só com o nome', hint: 'Uma fileira baixa por camada: cabem mais' },
+  { value: 'miniaturas', label: 'Camadas com miniatura', hint: 'O desenho de cada camada ao lado do nome' },
+];
 
 export const SWATCH_SIZES: readonly { value: SwatchSize; label: string }[] = [
   { value: 'pequenas', label: 'Cores pequenas' },
@@ -83,6 +94,7 @@ export function sanitizeStudioView(raw: unknown): StudioView {
     tam: each((k) => num(tam[k], d.tam[k], dockLimits(k).min, dockLimits(k).max)),
     divisao: each((k) => num(divisao[k], d.divisao[k], DOCK_SPLIT.min, DOCK_SPLIT.max, false)),
     camadasAbertas: typeof r['camadasAbertas'] === 'boolean' ? r['camadasAbertas'] : d.camadasAbertas,
+    camadas: LAYER_VIEWS.some((v) => v.value === r['camadas']) ? (r['camadas'] as LayerView) : d.camadas,
   };
 }
 

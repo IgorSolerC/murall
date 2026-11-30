@@ -265,7 +265,7 @@ describe('pixel art: a vista do ateliê', () => {
       await make(art, layered);
       // (a janela do Karma é estreita, com o CSS do celular: aqui a lista e a seta ficam à vista como no computador)
       const show = document.createElement('style');
-      show.textContent = '.parte-camadas { display: flex !important } .camadas-seta { display: inline-grid !important }';
+      show.textContent = '.parte-camadas { display: flex !important } .parte-camadas .painel-nome { display: flex !important } .camadas-seta { display: inline-flex !important }';
       host.appendChild(show);
       const seta = host.querySelector('.camadas-seta') as HTMLButtonElement;
       expect(seta.getAttribute('aria-expanded')).toBe('true');
@@ -292,6 +292,76 @@ describe('pixel art: a vista do ateliê', () => {
       const keys = (fixture.componentInstance as unknown as { KEYS: { items: string[][] }[] }).KEYS.flatMap((g) => g.items.map((i) => i[0]));
       expect(keys).toContain('Shift+L');
       expect(keys.some((k) => k.includes('pega'))).toBeTrue();
+    });
+  });
+
+  describe('as camadas só com o nome ou com miniatura (rodada 3)', () => {
+    const art = { width: '4', height: '4', pixels: '1000/0000/0000/0000', palette: 'completa' };
+    const layered = { layered: true };
+    const list = () => host.querySelector('.camadas-lista') as HTMLElement;
+    const drawn = () => list().querySelectorAll('app-pixel-thumb, app-layers-canvas, .camada-miniatura img').length;
+    const exibir = () => (studio()['barMenus']() as { id: string; sections: Item[][] }[]).find((m) => m.id === 'exibir')!.sections.flat();
+
+    it('no começo, só o nome: nenhuma miniatura é montada (nem calculada), e o que ela dizia vira a nota miúda', async () => {
+      await make(art, layered);
+      expect(host.querySelector('.camadas')!.getAttribute('data-vista')).toBe('titulos');
+      expect(drawn()).toBe(0);
+      expect(list().querySelector('.camada-miniatura')).toBeNull();
+      const rows = studio()['layerRows']() as { art: unknown; paint: unknown }[];
+      expect(rows.every((r) => r.art === null && r.paint === null)).toBeTrue();
+      // a camada nova é vazia; esconder uma diz "escondida"
+      studio()['addLayer']();
+      fixture.detectChanges();
+      expect(list().querySelector('.camada-linha.on .camada-nota')?.textContent?.trim()).toBe('vazia');
+      (host.querySelectorAll('.camada-olho')[1] as HTMLButtonElement).click();
+      fixture.detectChanges();
+      const note = host.querySelectorAll('.camada-nota')[1] as HTMLElement;
+      expect(note.textContent?.trim()).toBe('escondida');
+      // o leitor de tela já ouve isso no nome do botão: a nota fica fora dele
+      expect(note.getAttribute('aria-hidden')).toBe('true');
+      expect(note.closest('.camada-escolher')!.getAttribute('aria-label')).toContain('escondida');
+    });
+
+    it('a nota diz a referência com a opacidade, o grupo e os ladrilhos guardados, e junta com "escondida"', async () => {
+      await make(art, layered);
+      const note = studio()['layerNote'] as unknown as (l: unknown) => string;
+      expect(note.call(studio(), { kind: 'ref', hidden: false, ref: { opacity: 0.5 } })).toBe('referência 50%');
+      expect(note.call(studio(), { kind: 'guardada', what: 'ladrilhos', hidden: true })).toBe('ladrilhos · escondida');
+      expect(note.call(studio(), { kind: 'guardada', what: 'grupo', hidden: false })).toBe('grupo');
+      expect(note.call(studio(), { kind: 'pontos', rows: ['01', '00'], hidden: false })).toBe('');
+    });
+
+    it('o "…" do cabeçalho troca para a miniatura e diz onde as camadas ficam; a escolha fica, e o Exibir diz qual vale', async () => {
+      await make(art, layered);
+      // o cabeçalho fica enxuto: a pega, o nome que recolhe, e três teclas
+      expect(host.querySelector('.camadas-vista')).toBeNull();
+      const head = host.querySelector('.parte-camadas .cores-topo') as HTMLElement;
+      expect(head.querySelectorAll('button').length).toBe(6);
+      expect(head.querySelector('h3 .camadas-seta')!.textContent).toContain('Camadas');
+      (head.querySelector('[aria-label="Mais sobre as camadas"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      const options = () => [...host.querySelectorAll<HTMLButtonElement>('.menu-contexto:popover-open button')];
+      expect(options().some((b) => b.textContent?.includes('As camadas à esquerda'))).toBeTrue();
+      options().find((b) => b.textContent?.includes('Camadas com miniatura'))!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(host.querySelector('.camadas')!.getAttribute('data-vista')).toBe('miniaturas');
+      expect(drawn()).toBe(1);
+      expect(list().querySelector('.camada-nota')).toBeNull();
+      expect(readStudioView().camadas).toBe('miniaturas');
+      expect(exibir().find((i) => i.id === 'vista-miniaturas')!.on).toBeTrue();
+      // o "…" de uma fileira (botão direito) é só da camada
+      (host.querySelector('.camada-linha') as HTMLElement).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+      expect(options().some((b) => b.textContent?.includes('miniatura'))).toBeFalse();
+      const was = JSON.stringify(values);
+      close();
+      await make(art, layered);
+      expect(drawn()).toBe(1);
+      expect(JSON.stringify(values)).toBe(was);
+      exibir().find((i) => i.id === 'vista-titulos')!.run();
+      fixture.detectChanges();
+      expect(drawn()).toBe(0);
     });
   });
 });

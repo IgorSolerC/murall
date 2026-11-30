@@ -27,8 +27,18 @@ Condições do dono:
 
 ## 2. Onde parou
 
-**Rodadas 1 (as cores coladas, BUILD 1152) e 2 (as docas, BUILD 1153): feitas e publicadas.** A próxima é a
-**rodada 3** (prévias ou só títulos nas camadas).
+**Rodadas 1 (as cores coladas, BUILD 1152), 2 (as docas, BUILD 1153) e 3 (só o nome ou miniatura, BUILD 1154): feitas
+e publicadas.** A próxima é a **rodada 4** (o lugar e o tamanho dos botões).
+
+**Rodada 3, como ficou:** `StudioView.camadas` (`titulos`, o padrão, ou `miniaturas`). Só com o nome, nenhuma
+miniatura é montada nem calculada (`thumbsOn` em `layerRows`), a fileira tem 24px (44 no dedo) e o que a miniatura
+dizia vira `.camada-nota` (`layerNote`: vazia, escondida, referência N%, grupo, ladrilhos; `aria-hidden`, o nome do
+botão já diz). A miniatura é um `ng-template #miniatura` só. **O dono achou o cabeçalho das camadas apertado e
+confuso** com o par de teclas Títulos/Miniaturas (oito peças em 288px, três desenhos parecidos): o par saiu, a escolha
+mora no "…" do cabeçalho (junto do lugar das camadas; `menuHead`) e no Exibir, e a seta virou o próprio nome
+("▾ Camadas 7", `.camadas-seta` dentro do `h3`). Ficaram a pega, o nome e três teclas. Na rodada 4, não pôr teclas
+novas nesse cabeçalho.
+
 
 **A rodada 2 cresceu a pedido do dono (30/nov):** além das camadas embaixo, ele quis mudar a largura das cores, a
 altura das camadas e poder **arrastar cada parte para a esquerda, a direita ou embaixo**, "como o Photoshop, os
@@ -157,7 +167,7 @@ da paleta: **não** trocar por `scrollIntoView`, que no celular rolaria o `<dial
 - Continuam valendo: arrastar a fileira, Alt+↑/↓, F2, dois cliques, o botão direito, o recuo dos grupos (`--nivel`), as
   guardadas do Aseprite só de olhar.
 
-### Rodada 3: prévias ou só títulos
+### Rodada 3: prévias ou só títulos (feita; o par de teclas virou menu, ver seção 2)
 
 - `StudioView.camadas: 'titulos' | 'miniaturas'`, padrão **só títulos** (a densidade do print).
 - Dois lugares: um par de teclas (`role="radiogroup"`) na ponta direita do cabeçalho das camadas, e Exibir. Vale também

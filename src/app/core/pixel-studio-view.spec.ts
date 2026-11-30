@@ -24,6 +24,7 @@ describe('a vista do ateliê', () => {
 
   it('as docas: o lugar de cada parte, o tamanho e a divisão, sempre dentro dos limites', () => {
     expect(STUDIO_VIEW_DEFAULT.lugar).toEqual({ cores: 'direita', camadas: 'embaixo' });
+    expect(STUDIO_VIEW_DEFAULT.camadas).toBe('titulos');
     const v = sanitizeStudioView({
       lugar: { cores: 'esquerda', camadas: 'teto' },
       tam: { esquerda: 9999, direita: 10, embaixo: 180.6 },
@@ -35,7 +36,8 @@ describe('a vista do ateliê', () => {
     expect(v.divisao).toEqual({ esquerda: DOCK_SPLIT.min, direita: DOCK_SPLIT.max, embaixo: STUDIO_VIEW_DEFAULT.divisao.embaixo });
     expect(v.camadasAbertas).toBeFalse();
     expect(sanitizeStudioView({ tam: { embaixo: -5 } }).tam.embaixo).toBe(DOCK_BOTTOM.min);
-    for (const raw of [{ lugar: 3 }, { tam: [] }, { divisao: null }, { camadasAbertas: 'sim' }, { tam: { esquerda: NaN, direita: Infinity } }])
+    expect(sanitizeStudioView({ camadas: 'miniaturas' }).camadas).toBe('miniaturas');
+    for (const raw of [{ lugar: 3 }, { tam: [] }, { divisao: null }, { camadasAbertas: 'sim' }, { camadas: 'grandes' }, { tam: { esquerda: NaN, direita: Infinity } }])
       expect(sanitizeStudioView(raw)).withContext(JSON.stringify(raw)).toEqual(STUDIO_VIEW_DEFAULT);
   });
 

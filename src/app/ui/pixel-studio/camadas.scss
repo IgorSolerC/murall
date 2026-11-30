@@ -397,3 +397,66 @@
   margin: 0;
   color: rgb(243 236 224 / 0.85);
 }
+
+/* ===== só com o nome ou com miniatura (PLANO-ATELIE-LAYOUT.md, rodada 3): só com o nome, a fileira baixa da linha do
+   tempo do Aseprite, e o que a miniatura dizia vira uma nota miúda na ponta ===== */
+.camadas[data-vista='titulos'] {
+  .camada-linha {
+    gap: 1px;
+  }
+
+  .camada-olho {
+    width: 24px;
+    height: 24px;
+  }
+
+  .camada-escolher {
+    gap: 6px;
+    min-height: 24px;
+    padding: 1px 8px 1px 6px;
+  }
+
+  .camada-nome-campo {
+    height: 24px;
+  }
+}
+
+.camadas[data-vista='miniaturas'] .camada-escolher {
+  min-height: 40px;
+}
+
+/* a guardada do Aseprite, só com o nome: o desenho dela, pequeno, sem a caixinha */
+.camada-icone {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.camada-nota {
+  flex: none;
+  margin-left: auto;
+  padding-left: 10px;
+  color: var(--ink-2);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+
+  [aria-current='true'] > & {
+    color: inherit;
+    opacity: 0.75;
+  }
+}
+
+/* no dedo, a fileira baixa ainda se acerta */
+@media (pointer: coarse) {
+  .camadas[data-vista='titulos'] {
+    .camada-olho {
+      width: 44px;
+      height: 44px;
+    }
+
+    .camada-escolher {
+      min-height: 44px;
+    }
+  }
+}

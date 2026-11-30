@@ -571,15 +571,19 @@
 
     <ng-template #parteCamadas>
       <!-- as camadas: de cima para baixo, como a pilha se vê; só nas obras da galeria -->
-      <section class="camadas parte-camadas" [class.camadas-recolhidas]="!look().camadasAbertas" [attr.aria-labelledby]="ids + '-camadas'">
+      <section class="camadas parte-camadas" [class.camadas-recolhidas]="!look().camadasAbertas" [attr.data-vista]="look().camadas" [attr.aria-labelledby]="ids + '-camadas'">
         <div class="cores-topo">
-          <button type="button" class="grupo-seta camadas-seta" [attr.aria-expanded]="look().camadasAbertas" [attr.aria-label]="look().camadasAbertas ? 'Recolher as camadas' : 'Abrir as camadas'" [title]="(look().camadasAbertas ? 'Recolher' : 'Abrir') + ' as camadas (Shift L)'" (click)="toggleLayersOpen()">
-            <lucide-icon [img]="I.abrir" [size]="16" aria-hidden="true" />
-          </button>
           <button type="button" class="pega" aria-haspopup="menu" [attr.aria-label]="'Lugar das camadas: ' + dockName(look().lugar.camadas) + '. Arraste ou escolha'" title="Arraste para levar as camadas a outro lado, ou clique para escolher" (pointerdown)="gripDown($event, 'camadas')" (pointermove)="gripMove($event)" (pointerup)="gripUp($event)" (pointercancel)="gripUp($event)" (click)="gripClick($event, 'camadas')">
             <lucide-icon [img]="I.arrastar" [size]="16" aria-hidden="true" />
           </button>
-          <h3 class="painel-nome" [id]="ids + '-camadas'">Camadas <span class="painel-n">{{ layerRows().length }}</span></h3>
+          <!-- o nome é a seta: um clique recolhe e abre a lista, como o cabeçalho de um painel de IDE -->
+          <h3 class="painel-nome" [id]="ids + '-camadas'">
+            <button type="button" class="camadas-seta" [attr.aria-expanded]="look().camadasAbertas" [title]="(look().camadasAbertas ? 'Recolher' : 'Abrir') + ' as camadas (Shift L)'" (click)="toggleLayersOpen()">
+              <lucide-icon class="camadas-seta-desenho" [img]="I.abrir" [size]="16" aria-hidden="true" />
+              <span class="painel-palavra">Camadas</span>
+              <span class="painel-n">{{ layerRows().length }}</span>
+            </button>
+          </h3>
           <span class="paleta-linha">
             <button type="button" class="tecla" [title]="dotsTotal() >= LAYERS_MAX ? 'Cabem ' + LAYERS_MAX + ' camadas' : 'Camada nova (Shift N)'" aria-label="Camada nova" [disabled]="dotsTotal() >= LAYERS_MAX" (click)="addLayer()">
               <lucide-icon [img]="I.novaCamada" [size]="18" aria-hidden="true" />
@@ -587,7 +591,7 @@
             <button type="button" class="tecla" [title]="refsTotal() >= REFS_MAX ? 'Cabem ' + REFS_MAX + ' referências' : 'Imagem de referência: fica no papel para copiar, não entra no desenho'" aria-label="Imagem de referência" [disabled]="refsTotal() >= REFS_MAX" (click)="chooseRef()">
               <lucide-icon [img]="I.imagem" [size]="18" aria-hidden="true" />
             </button>
-            <button type="button" class="tecla" title="Mais sobre a camada escolhida" aria-label="Mais sobre a camada escolhida" aria-haspopup="menu" (click)="openLayerMenu($event, chosenId())">
+            <button type="button" class="tecla" title="Mais: a camada escolhida, só o nome ou com miniatura, e onde as camadas ficam" aria-label="Mais sobre as camadas" aria-haspopup="menu" (click)="openLayerMenu($event, chosenId(), true)">
               <lucide-icon [img]="I.maisOpcoes" [size]="18" aria-hidden="true" />
             </button>
             <button type="button" class="tecla cores-fechar" title="Fechar as camadas" aria-label="Fechar as camadas" (click)="colorsOpen.set(false)">
@@ -619,38 +623,42 @@
                 <lucide-icon [img]="l.hidden ? I.esconder : I.ver" [size]="16" aria-hidden="true" />
               </button>
               @if (naming() === l.id) {
-                <span class="camada-miniatura" aria-hidden="true">
-                  @if (r.art; as a) {
-                    <app-pixel-thumb [art]="a" />
-                  } @else if (r.paint; as pt) {
-                    <app-layers-canvas [paint]="pt" [w]="iw" [h]="ih" [lut]="lut()" />
-                  } @else if (r.kept; as k) {
-                    <lucide-icon [img]="k === 'grupo' ? I.pasta : k === 'ladrilhos' ? I.grade : I.imagem" [size]="18" />
-                  } @else if (refSrc(l); as src) {
-                    <img alt="" [muralSrc]="src" />
-                  }
-                </span>
+                <ng-container [ngTemplateOutlet]="miniatura" [ngTemplateOutletContext]="{ $implicit: r }" />
                 <input class="camada-nome-campo" type="text" autocomplete="off" spellcheck="false" maxlength="40" [value]="l.name" [attr.aria-label]="'Nome da ' + l.name" (keydown)="renameKey($event, l.id)" (blur)="finishRename(l.id, $any($event.target).value)" />
               } @else {
                 <button type="button" class="camada-escolher" [attr.aria-current]="on ? 'true' : null" [attr.aria-label]="l.name + (l.kind === 'ref' ? ', referência' : r.kept ? ', guardada, só de olhar' : '') + (l.hidden ? ', escondida' : '') + (on ? ', escolhida' : '')" [title]="on ? 'Dois cliques ou F2: renomear' : r.kept ? 'Guardada como veio: o ateliê ainda não a edita' : l.kind === 'ref' ? 'Mover e mudar o tamanho da referência' : 'Pintar nesta camada'" (click)="selectLayer(l.id)" (dblclick)="startRename(l.id)" (keydown)="layerKey($event, l.id)">
-                  <span class="camada-miniatura" aria-hidden="true">
-                    @if (r.art; as a) {
-                      <app-pixel-thumb [art]="a" />
-                    } @else if (r.paint; as pt) {
-                      <app-layers-canvas [paint]="pt" [w]="iw" [h]="ih" [lut]="lut()" />
-                    } @else if (r.kept; as k) {
-                      <lucide-icon [img]="k === 'grupo' ? I.pasta : k === 'ladrilhos' ? I.grade : I.imagem" [size]="18" />
-                    } @else if (refSrc(l); as src) {
-                      <img alt="" [muralSrc]="src" />
-                    }
-                  </span>
+                  <ng-container [ngTemplateOutlet]="miniatura" [ngTemplateOutletContext]="{ $implicit: r }" />
                   <span class="camada-nome">{{ l.name }}</span>
+                  @if (r.note) {
+                    <!-- (o leitor de tela já ouve "referência", "guardada" e "escondida" no nome do botão) -->
+                    <span class="camada-nota" aria-hidden="true">{{ r.note }}</span>
+                  }
                 </button>
               }
             </li>
           }
         </ul>
       </section>
+    </ng-template>
+
+    <!-- a miniatura de uma fileira das camadas: o desenho dela no xadrez (com miniaturas) ou, só com o nome, nada além do
+         desenho das guardadas do Aseprite. Sem miniatura, nenhuma tela é montada -->
+    <ng-template #miniatura let-r>
+      @if (look().camadas === 'miniaturas') {
+        <span class="camada-miniatura" aria-hidden="true">
+          @if (r.art; as a) {
+            <app-pixel-thumb [art]="a" />
+          } @else if (r.paint; as pt) {
+            <app-layers-canvas [paint]="pt" [w]="iw" [h]="ih" [lut]="lut()" />
+          } @else if (r.kept; as k) {
+            <lucide-icon [img]="k === 'grupo' ? I.pasta : k === 'ladrilhos' ? I.grade : I.imagem" [size]="18" />
+          } @else if (refSrc(r.layer); as src) {
+            <img alt="" [muralSrc]="src" />
+          }
+        </span>
+      } @else if (r.kept; as k) {
+        <lucide-icon class="camada-icone" [img]="k === 'grupo' ? I.pasta : k === 'ladrilhos' ? I.grade : I.imagem" [size]="14" aria-hidden="true" />
+      }
     </ng-template>
 
     <!-- embaixo: onde está o mouse, a cor debaixo dele, a tela, o zoom e o que os modificadores fazem -->

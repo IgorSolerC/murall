@@ -66,7 +66,7 @@ import { srcValues } from '../../core/pixel-gallery';
 import { localPixelId } from '../../core/images';
 import { Toasts } from '../toast';
 import { LayersCanvas } from './layers-canvas';
-import { DOCAS, DOCK_LABEL, DOCK_SPLIT, Doca, Parte, STUDIO_VIEW_DEFAULT, SWATCH_SIZES, StudioView, dockAtPoint, dockLimits, readStudioView, saveStudioView } from '../../core/pixel-studio-view';
+import { DOCAS, DOCK_LABEL, DOCK_SPLIT, Doca, LAYER_VIEWS, LayerView, Parte, STUDIO_VIEW_DEFAULT, SWATCH_SIZES, StudioView, dockAtPoint, dockLimits, readStudioView, saveStudioView } from '../../core/pixel-studio-view';
 import { Divisoria } from './divisoria';
 import { DraftOrigin, PixelDraft, PixelDrafts, draftKey, draftWhen, newDraftId } from '../../core/pixel-drafts';
 
@@ -443,16 +443,34 @@ export class PixelStudio {
     const w = this.w();
     const h = this.h();
     const canvas = this.onCanvas();
+    // só com o nome (Exibir), nenhuma miniatura é montada: na folha grande, cada uma seria uma tela
+    const thumbs = this.thumbsOn();
     // (no canvas, cada miniatura é uma tela: com a folha enorme, só o nome)
     const tiny = canvas && w * h <= 1024 * 1024;
     return [...this.stackNow()].reverse().map((l) => ({
       layer: l,
-      art: l.kind === 'pontos' && !canvas ? this.thumbArt(l.rows, w, h, pal, colors) : null,
-      paint: tiny && l.kind === 'pontos' ? this.thumbPaint(l) : null,
+      art: thumbs && l.kind === 'pontos' && !canvas ? this.thumbArt(l.rows, w, h, pal, colors) : null,
+      paint: thumbs && tiny && l.kind === 'pontos' ? this.thumbPaint(l) : null,
       level: l.level ?? 0,
       kept: l.kind === 'guardada' ? l.what : null,
+      note: thumbs ? '' : this.layerNote(l),
     }));
   });
+  /** Sem a miniatura, o que ela dizia sem palavras vira uma nota miúda ("vazia", "escondida", "referência 50%"). */
+  private layerNote(l: Layer): string {
+    const out: string[] = [];
+    if (l.kind === 'pontos' && this.blankRows(l.rows)) out.push('vazia');
+    if (l.kind === 'ref') out.push(`referência ${Math.round(l.ref.opacity * 100)}%`);
+    if (l.kind === 'guardada') out.push(l.what === 'grupo' ? 'grupo' : l.what === 'ladrilhos' ? 'ladrilhos' : 'referência');
+    if (l.hidden) out.push('escondida');
+    return out.join(' · ');
+  }
+  private blanks = new WeakMap<readonly string[], boolean>();
+  private blankRows(rows: readonly string[]): boolean {
+    let b = this.blanks.get(rows);
+    if (b === undefined) this.blanks.set(rows, (b = rows.every((r) => /^0*$/.test(r))));
+    return b;
+  }
   private thumbArts = new WeakMap<readonly string[], { w: number; h: number; rows: string[]; palette: PaletteName; colors: Record<number, string> }>();
   private thumbPaints = new WeakMap<Layer, PaintLayer[]>();
   private thumbPaint(l: DotsLayer): PaintLayer[] {
@@ -483,6 +501,10 @@ export class PixelStudio {
     this.look.update((v) => ({ ...v, ...patch }));
     saveStudioView(this.look());
   }
+  /** Os pedaços da vista que outras contas leem: puxar uma divisória (que muda a vista a cada passo) não as refaz. */
+  private readonly thumbsOn = computed(() => this.look().camadas === 'miniaturas');
+  private readonly swatchSize = computed(() => this.look().cores);
+  private readonly layersOpen = computed(() => this.look().camadasAbertas);
   /** Guarda a vista como está (ao soltar uma divisória: enquanto puxa, ela muda sem gravar). */
   protected saveLook(): void {
     saveStudioView(this.look());
@@ -666,6 +688,24 @@ export class PixelStudio {
       ...(p === 'camadas' ? [[this.layersOpenItem()]] : []),
     ];
   });
+
+  /** Só o nome ou com miniatura: o "…" do cabeçalho das camadas e o Exibir. */
+  protected setLayerView(v: LayerView): void {
+    if (this.look().camadas === v) return;
+    this.setLook({ camadas: v });
+    this.said.set(LAYER_VIEWS.find((x) => x.value === v)!.label);
+  }
+
+  private layerViewItems(): MenuItem[] {
+    return LAYER_VIEWS.map((v) => ({
+      id: 'vista-' + v.value,
+      label: v.label,
+      hint: v.hint,
+      icon: v.value === 'titulos' ? ICON.lista : ICON.listaComFotos,
+      on: this.look().camadas === v.value,
+      run: () => this.setLayerView(v.value),
+    }));
+  }
 
   private layersOpenItem(): MenuItem {
     return { id: 'camadas-abertas', label: 'Lista das camadas', hint: 'Recolhida, fica só o cabeçalho', icon: ICON.camadas, on: this.look().camadasAbertas, keys: 'Shift+L', run: () => this.toggleLayersOpen() };
@@ -884,7 +924,7 @@ export class PixelStudio {
     // paleta muda de forma (o tamanho das pastilhas, um grupo que abre ou fecha)
     effect(() => {
       this.fg();
-      this.look().cores;
+      this.swatchSize();
       this.folded();
       afterNextRender(() => this.showInk(), { injector: this.injector });
     });
@@ -892,7 +932,7 @@ export class PixelStudio {
     effect(() => {
       this.chosenId();
       this.layerRows().length;
-      this.look().camadasAbertas;
+      this.layersOpen();
       afterNextRender(() => this.keepLayerInView(), { injector: this.injector });
     });
     // a folha da imagem aberta quando o ateliê some: o endereço da prévia não fica segurando a imagem
@@ -2426,7 +2466,7 @@ export class PixelStudio {
           ],
           this.swatchItems(),
           this.placeItems('cores'),
-          ...(this.layered() ? [[...this.placeItems('camadas'), this.layersOpenItem()]] : []),
+          ...(this.layered() ? [[...this.placeItems('camadas'), this.layersOpenItem()], this.layerViewItems()] : []),
         ],
       },
       {
@@ -2854,16 +2894,22 @@ export class PixelStudio {
   }
 
   /** O menu de uma camada: no "…" do painel (a escolhida) ou no botão direito de uma fileira. */
-  protected openLayerMenu(e: MouseEvent, id: string): void {
+  protected openLayerMenu(e: MouseEvent, id: string, head = false): void {
     e.preventDefault();
     this.menuLayer.set(id);
+    this.menuHead.set(head);
     const btn = e.currentTarget as HTMLElement;
     const r = btn.getBoundingClientRect();
     const byKeys = e.detail === 0;
     this.layerMenu().show({ key: 'camada-' + id, x: byKeys || e.type === 'click' ? r.left : e.clientX, y: byKeys || e.type === 'click' ? r.bottom + 4 : e.clientY, back: btn, by: byKeys ? 'teclado' : 'mouse' });
   }
 
-  protected readonly layerItems = computed<MenuSections>(() => this.layerSections(this.menuLayer()));
+  /** O "…" do cabeçalho das camadas: o menu da escolhida e, por último, como a lista mostra e onde ela fica. */
+  private readonly menuHead = signal(false);
+  protected readonly layerItems = computed<MenuSections>(() => [
+    ...this.layerSections(this.menuLayer()),
+    ...(this.menuHead() ? [this.layerViewItems(), this.placeItems('camadas')] : []),
+  ]);
 
   private layerSections(id: string | null): MenuItem[][] {
     const stack = this.stackNow();
@@ -2908,7 +2954,11 @@ export class PixelStudio {
   }
 
   /** O nome no alto do menu da camada. */
-  protected readonly menuLayerName = computed(() => this.stackNow().find((l) => l.id === this.menuLayer())?.name ?? 'Camada');
+  protected readonly menuLayerName = computed(() => {
+    const name = this.stackNow().find((l) => l.id === this.menuLayer())?.name ?? 'Camada';
+    // o do cabeçalho também tem o que é de todas: o nome diz as duas coisas
+    return this.menuHead() ? `Camadas · ${name}` : name;
+  });
 
   /** Os atalhos da folha do ?: os das camadas só onde há camadas. */
   protected readonly keyGroups = computed(() => (this.layered() ? this.KEYS : this.KEYS.filter((g) => g.title !== 'Camadas')));
