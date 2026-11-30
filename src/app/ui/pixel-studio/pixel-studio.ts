@@ -725,7 +725,12 @@ export class PixelStudio {
     return { id: 'camadas-abertas', label: 'Lista das camadas', hint: 'Recolhida, fica só o cabeçalho', icon: ICON.camadas, on: this.look().camadasAbertas, keys: 'Shift+L', run: () => this.toggleLayersOpen() };
   }
   /** A prévia do tamanho de verdade no alto do painel (Exibir › Prévia). */
-  protected readonly previewOn = signal(true);
+  protected readonly previewOn = computed(() => this.look().previa);
+  /** A prévia esmaece com o ponteiro debaixo dela: nunca atrapalha o desenho. */
+  protected readonly previewShy = signal(false);
+  private previewBox: { key: string; r: DOMRect } | null = null;
+  private readonly preview = viewChild<ElementRef<HTMLElement>>('previa');
+  protected readonly rulersOn = computed(() => this.look().reguas);
   protected readonly paletteLabel = computed(() => PALETTES.find((p) => p.value === this.palette())?.label ?? '');
 
   // ===== as ferramentas =====
@@ -876,6 +881,7 @@ export class PixelStudio {
         ['1 a 6', 'Zoom de 100% a 3200%'],
         ['Ctrl + e Ctrl -', 'Aproximar e afastar'],
         ['Ctrl+0', 'Caber na tela'],
+        ['F7', 'A prévia do tamanho de verdade'],
         ["Ctrl+' · Ctrl+Shift+'", 'Grade de 8 · fios de cada ponto'],
         ['F10', 'A barra de menus (as setas andam entre eles)'],
         ['Arrastar a pega ⠿', 'Leva as cores ou as camadas para a esquerda, a direita ou embaixo'],
@@ -1819,7 +1825,8 @@ export class PixelStudio {
   protected fit(): void {
     const v = this.view();
     // (no celular a folga em volta é menor: a folha é o que importa)
-    this.zoom.set(fitZoom(this.w(), this.h(), v.w, v.h, v.w < 560 ? 16 : 48));
+    // (no computador, 28: o bastante para o desenho não ficar embaixo das réguas, de 24 e 20)
+    this.zoom.set(fitZoom(this.w(), this.h(), v.w, v.h, v.w < 560 ? 16 : 28));
     this.panX.set(0);
     this.panY.set(0);
   }
@@ -1837,6 +1844,11 @@ export class PixelStudio {
       e.preventDefault();
       this.endGrip();
       this.said.set('Ficou onde estava');
+      return;
+    }
+    if (k === 'f7' && !mod && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      this.togglePreview();
       return;
     }
     if (k === 'f10' && !mod && !e.shiftKey && !e.altKey) {
@@ -2488,7 +2500,8 @@ export class PixelStudio {
           [
             { id: 'grade', label: 'Grade de 8 em 8', hint: "Ctrl+' liga e desliga", icon: ICON.fios, on: this.grid8(), keys: "Ctrl+'", run: () => this.toggleGrid() },
             { id: 'fios', label: 'Fios de cada ponto', hint: "Ctrl+Shift+' liga e desliga", icon: ICON.grade, on: this.gridDots(), keys: "Ctrl+Shift+'", run: () => this.toggleDots() },
-            { id: 'previa', label: 'Prévia no painel', hint: 'O desenho do tamanho de verdade, no alto do painel', icon: ICON.ver, on: this.previewOn(), run: () => this.togglePreview() },
+            { id: 'previa', label: 'Prévia', hint: 'O desenho do tamanho de verdade, no canto da mesa', icon: ICON.ver, on: this.previewOn(), keys: 'F7', run: () => this.togglePreview() },
+            { id: 'reguas', label: 'Réguas', hint: 'Os números dos pontos em volta da mesa', icon: ICON.regua, on: this.rulersOn(), run: () => this.toggleRulers() },
           ],
           this.swatchItems(),
           this.placeItems('cores'),
@@ -2640,8 +2653,26 @@ export class PixelStudio {
   }
 
   protected togglePreview(): void {
-    this.previewOn.update((v) => !v);
+    this.setLook({ previa: !this.look().previa });
+    this.previewShy.set(false);
     this.said.set(this.previewOn() ? 'Prévia à mostra' : 'Prévia escondida');
+  }
+
+  protected toggleRulers(): void {
+    this.setLook({ reguas: !this.look().reguas });
+    this.said.set(this.rulersOn() ? 'Réguas à mostra' : 'Réguas escondidas');
+  }
+
+  /** O ponteiro na mesa: perto da prévia, ela esmaece (ela não recebe o ponteiro, então a mesa é quem vê). */
+  protected previewNear(e: PointerEvent): void {
+    const el = this.preview()?.nativeElement;
+    if (!el) return;
+    // a caixa medida uma vez por tamanho da mesa e da obra (pintando, cada movimento mediria de novo)
+    const key = `${this.view().w}x${this.view().h}:${this.w()}x${this.h()}:${this.rulersOn()}`;
+    if (this.previewBox?.key !== key || !el.isConnected) this.previewBox = { key, r: el.getBoundingClientRect() };
+    const r = this.previewBox.r;
+    const near = e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12;
+    if (near !== this.previewShy()) this.previewShy.set(near);
   }
 
   /** O Assentar do menu Selecionar (o Enter na folha faz o mesmo). */

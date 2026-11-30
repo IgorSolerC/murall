@@ -210,6 +210,7 @@ import {
   Rocket,
   RotateCcw,
   Rows2,
+  Ruler,
   Rows3,
   Scale,
   Scissors,
@@ -429,6 +430,7 @@ export const ICON = {
   docaEsquerda: PanelLeft,
   docaDireita: PanelRight,
   docaEmbaixo: PanelBottom,
+  regua: Ruler,
   aumentar: Maximize2,
   diminuir: Minimize2,
   /** Ler em tela cheia (a ficha aberta só com o nome e o texto) e sair dela: os cantos da tela. */

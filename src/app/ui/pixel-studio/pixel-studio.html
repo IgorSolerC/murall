@@ -217,16 +217,17 @@
     <section
       #mesa
       class="mesa"
+      [class.sem-reguas]="!rulersOn()"
       [class.arrastando]="active() === 'mao'"
       [class.movendo]="active() === 'mover' || !!refLayer()"
       [class.nao-pinta]="cantPaint()"
       aria-label="Mesa de desenho"
       (pointerdown)="down($event)"
-      (pointermove)="move($event)"
+      (pointermove)="move($event); previewNear($event)"
       (pointerup)="up($event)"
       (pointercancel)="up($event)"
       (lostpointercapture)="up($event)"
-      (pointerleave)="leave()"
+      (pointerleave)="leave(); previewShy.set(false)"
       (wheel)="wheel($event)"
       (contextmenu)="$event.preventDefault()"
       (dragover)="dragOver($event)"
@@ -310,24 +311,40 @@
         </svg>
       </div>
 
-      <!-- as réguas: os números a cada passo que cabe, e o ponto do mouse marcado -->
-      <div class="regua regua-x" aria-hidden="true">
-        @if (hover(); as hv) {
-          <span class="regua-mouse" [style.left.px]="boardLeft() + hv.x * z" [style.width.px]="z"></span>
-        }
-        @for (t of rulerX(); track t) {
-          <span class="tique" [style.left.px]="boardLeft() + t * z">{{ t }}</span>
-        }
-      </div>
-      <div class="regua regua-y" aria-hidden="true">
-        @if (hover(); as hv) {
-          <span class="regua-mouse" [style.top.px]="boardTop() + hv.y * z" [style.height.px]="z"></span>
-        }
-        @for (t of rulerY(); track t) {
-          <span class="tique" [style.top.px]="boardTop() + t * z">{{ t }}</span>
-        }
-      </div>
-      <span class="regua-canto" aria-hidden="true"></span>
+      @if (rulersOn()) {
+        <!-- as réguas: os números a cada passo que cabe, e o ponto do mouse marcado -->
+        <div class="regua regua-x" aria-hidden="true">
+          @if (hover(); as hv) {
+            <span class="regua-mouse" [style.left.px]="boardLeft() + hv.x * z" [style.width.px]="z"></span>
+          }
+          @for (t of rulerX(); track t) {
+            <span class="tique" [style.left.px]="boardLeft() + t * z">{{ t }}</span>
+          }
+        </div>
+        <div class="regua regua-y" aria-hidden="true">
+          @if (hover(); as hv) {
+            <span class="regua-mouse" [style.top.px]="boardTop() + hv.y * z" [style.height.px]="z"></span>
+          }
+          @for (t of rulerY(); track t) {
+            <span class="tique" [style.top.px]="boardTop() + t * z">{{ t }}</span>
+          }
+        </div>
+        <span class="regua-canto" aria-hidden="true"></span>
+      }
+      <!-- a prévia do tamanho de verdade, boiando no canto da mesa; não pega o ponteiro e esmaece com ele embaixo -->
+      @if (previewOn()) {
+        <div #previa class="previa" [class.timida]="previewShy() || handles().length > 0" aria-hidden="true">
+          @if (onCanvas()) {
+            <app-layers-canvas class="previa-arte" [style.width.px]="previewScale() * iw" [style.height.px]="previewScale() * ih" [paint]="paint()" [w]="iw" [h]="ih" [lut]="lut()" />
+          } @else {
+          <svg class="previa-arte" [attr.viewBox]="'0 0 ' + iw + ' ' + ih" [style.width.px]="previewScale() * iw" [style.height.px]="previewScale() * ih" shape-rendering="crispEdges">
+            @for (p of paths(); track p.ink) {
+              <path [attr.d]="p.d" [attr.fill]="inks()[p.ink]" />
+            }
+          </svg>
+          }
+        </div>
+      }
       <!-- as alças em volta do que está escolhido: puxar estica (o Tamanho da seleção, no menu Imagem, faz o mesmo pelo teclado) -->
       @if (refShown(); as r) {
         <span class="referencia-moldura" aria-hidden="true" [style.left.px]="boardLeft() + r.ref.x * z" [style.top.px]="boardTop() + r.ref.y * z" [style.width.px]="r.ref.w * z" [style.height.px]="r.ref.h * z"></span>
@@ -400,19 +417,6 @@
 
     <!-- as cores: a prévia, a paleta, o mapa da cor da frente e o aviso da imagem trazida -->
     <ng-template #parteCores>
-      @if (previewOn()) {
-        <div class="previa" aria-hidden="true">
-          @if (onCanvas()) {
-            <app-layers-canvas class="previa-arte" [style.width.px]="previewScale() * iw" [style.height.px]="previewScale() * ih" [paint]="paint()" [w]="iw" [h]="ih" [lut]="lut()" />
-          } @else {
-          <svg class="previa-arte" [attr.viewBox]="'0 0 ' + iw + ' ' + ih" [style.width.px]="previewScale() * iw" [style.height.px]="previewScale() * ih" shape-rendering="crispEdges">
-            @for (p of paths(); track p.ink) {
-              <path [attr.d]="p.d" [attr.fill]="inks()[p.ink]" />
-            }
-          </svg>
-          }
-        </div>
-      }
 
       <div class="cores-topo parte-cores">
         <h3 class="painel-nome sr-only">Cores</h3>

@@ -1,5 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { STUDIO_VIEW_KEY } from '../../core/pixel-studio-view';
 import { WidgetValues } from '../../core/widgets';
 import { PixelStudio } from './pixel-studio';
 
@@ -23,10 +24,13 @@ describe('pixel art: a barra de menus do ateliê', () => {
     await fixture.whenStable();
     fixture.detectChanges();
   }
+  // a vista do ateliê (a prévia, as réguas) fica no aparelho: cada teste começa do padrão e não deixa a dele
+  beforeEach(() => localStorage.removeItem(STUDIO_VIEW_KEY));
   afterEach(() => {
     host?.querySelectorAll('dialog').forEach((d) => d.open && d.close());
     host?.remove();
     TestBed.resetTestingModule();
+    localStorage.removeItem(STUDIO_VIEW_KEY);
   });
 
   const top = (id: string) => host.querySelector(`.barra-menus [data-menu="${id}"]`) as HTMLButtonElement;
@@ -140,7 +144,7 @@ describe('pixel art: a barra de menus do ateliê', () => {
     expect(host.querySelector('.previa')).not.toBeNull();
     open('exibir');
     expect(option('Grade de 8 em 8').querySelector('.marcada')).toBeNull();
-    pick('Prévia no painel');
+    pick('Prévia');
     expect(host.querySelector('.previa')).toBeNull();
     expect(host.querySelector('.estado [aria-label="Aproximar"]')).not.toBeNull();
     open('exibir');

@@ -28,8 +28,15 @@ Condições do dono:
 ## 2. Onde parou
 
 **Rodadas 1 (as cores coladas, BUILD 1152), 2 (as docas, BUILD 1153) e 3 (só o nome ou miniatura, BUILD 1154): feitas
-e publicadas.** A **rodada 4** saiu em duas partes: **4a+4b (BUILD 1155)** feita; falta a **4c** (a prévia que boia,
-as réguas e a folha maior).
+e publicadas.** A **rodada 4** saiu em duas partes, **4a+4b (BUILD 1155)** e **4c (BUILD 1156)**: feitas. A próxima é
+a **rodada 5** (a crítica do Impeccable, `/code-review high`, `DESIGN.md` e a build de produção com vistas estragadas).
+
+**Rodada 4c, como ficou:** a prévia saiu da parte das cores e boia na mesa (`.mesa .previa`, `barras.scss`): sem
+ponteiro, esmaece a 12% com o ponteiro perto (`previewNear`, a caixa medida uma vez por tamanho) e enquanto há alças de
+seleção; F7 e Exibir › Prévia (`StudioView.previa`). Exibir › Réguas (`StudioView.reguas`; sem elas, `.mesa.sem-reguas`).
+A folga do `fit()` no computador é 28 (o padrão de `fitZoom` continua 48). Nas fotos com puppeteer, o recorte do
+screenshot dispara `pointerleave`: ler o estado antes de fotografar.
+
 
 **Rodada 4a+4b, como ficou:** as ferramentas **ficam à esquerda** (decidido: como no Photoshop, no Krita e no GIMP;
 com as docas, trocar de lado só mexeria no costume). Tira de 40px, teclas de 32px coladas, a letra do atalho com a mão
@@ -191,7 +198,7 @@ da paleta: **não** trocar por `scrollIntoView`, que no celular rolaria o `<dial
   50%", "grupo", "ladrilhos". O leitor de tela já fala parte disso no `aria-label`: não repetir.
 - O ícone das guardadas e o itálico das referências ficam nos dois modos.
 
-### Rodada 4: o lugar e o tamanho dos botões
+### Rodada 4: o lugar e o tamanho dos botões (feita: 4a+4b e 4c, ver seção 2)
 
 - **As ferramentas à direita** (ou continuam à esquerda: decidir olhando, agora que as cores e as camadas vão para onde
   a pessoa quiser). A largura das cores já é a das docas (rodada 2): não criar `StudioView.coluna`.

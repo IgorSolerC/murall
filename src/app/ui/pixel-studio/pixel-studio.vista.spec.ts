@@ -410,4 +410,66 @@ describe('pixel art: a vista do ateliê', () => {
       expect(host.querySelectorAll('.mapa-dica').length).toBe(1);
     });
   });
+
+  describe('a prévia que boia, as réguas e a folha maior (rodada 4c)', () => {
+    const art = { width: '4', height: '4', pixels: '1000/0000/0000/0000', palette: 'completa' };
+    const key = (k: string) => {
+      host.querySelector('svg.folha')!.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+    };
+
+    it('a prévia mora na mesa, sem pegar o ponteiro; o F7 a esconde e a escolha fica', async () => {
+      await make(art);
+      const previa = () => host.querySelector('.mesa .previa') as HTMLElement | null;
+      expect(previa()).toBeTruthy();
+      expect(host.querySelector('.painel .previa')).toBeNull();
+      key('F7');
+      expect(previa()).toBeNull();
+      expect(readStudioView().previa).toBeFalse();
+      close();
+      await make(art);
+      expect(previa()).toBeNull();
+      key('F7');
+      expect(previa()).toBeTruthy();
+    });
+
+    it('com o ponteiro debaixo dela, a prévia esmaece; longe, volta', async () => {
+      await make(art);
+      const previa = host.querySelector('.mesa .previa') as HTMLElement;
+      // (a janela do Karma tem o CSS do celular, que esconde a prévia: aqui ela aparece num canto conhecido)
+      previa.style.cssText = 'display: block; position: fixed; left: 10px; top: 10px; width: 60px; height: 60px';
+      const mesa = host.querySelector('.mesa') as HTMLElement;
+      const at = (x: number, y: number) => {
+        mesa.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y, pointerType: 'mouse' }));
+        fixture.detectChanges();
+      };
+      at(30, 30);
+      expect(previa.classList).toContain('timida');
+      at(300, 300);
+      expect(previa.classList).not.toContain('timida');
+    });
+
+    it('as réguas saem pelo Exibir, e a mesa vai até a beirada; voltam como estavam', async () => {
+      await make(art);
+      expect(host.querySelectorAll('.regua').length).toBe(2);
+      const exibir = () => (studio()['barMenus']() as { id: string; sections: Item[][] }[]).find((m) => m.id === 'exibir')!.sections.flat();
+      exibir().find((i) => i.id === 'reguas')!.run();
+      fixture.detectChanges();
+      expect(host.querySelectorAll('.regua').length).toBe(0);
+      expect(host.querySelector('.mesa.sem-reguas')).toBeTruthy();
+      expect(readStudioView().reguas).toBeFalse();
+      exibir().find((i) => i.id === 'reguas')!.run();
+      fixture.detectChanges();
+      expect(host.querySelectorAll('.regua').length).toBe(2);
+    });
+
+    it('o Caber na tela deixa 28 pontos de folga no computador (o bastante para as réguas)', async () => {
+      await make({ width: '32', height: '32' });
+      const st = studio() as unknown as { view: { set: (v: { w: number; h: number }) => void }; zoom: () => number; fit: () => void };
+      // 32 pontos a 1200% = 384, + 2 × 28 = 440: cabe numa mesa de 450 com a folga de 28 (com a de 48, 480, não)
+      st.view.set({ w: 450, h: 450 });
+      st.fit();
+      expect(st.zoom()).toBe(12);
+    });
+  });
 });

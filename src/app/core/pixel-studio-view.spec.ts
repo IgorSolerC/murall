@@ -37,6 +37,8 @@ describe('a vista do ateliê', () => {
     expect(v.camadasAbertas).toBeFalse();
     expect(sanitizeStudioView({ tam: { embaixo: -5 } }).tam.embaixo).toBe(DOCK_BOTTOM.min);
     expect(sanitizeStudioView({ camadas: 'miniaturas' }).camadas).toBe('miniaturas');
+    expect(sanitizeStudioView({ previa: false, reguas: false })).toEqual({ ...STUDIO_VIEW_DEFAULT, previa: false, reguas: false });
+    expect(sanitizeStudioView({ previa: 'nao', reguas: 0 })).toEqual(STUDIO_VIEW_DEFAULT);
     for (const raw of [{ lugar: 3 }, { tam: [] }, { divisao: null }, { camadasAbertas: 'sim' }, { camadas: 'grandes' }, { tam: { esquerda: NaN, direita: Infinity } }])
       expect(sanitizeStudioView(raw)).withContext(JSON.stringify(raw)).toEqual(STUDIO_VIEW_DEFAULT);
   });

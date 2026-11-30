@@ -31,6 +31,10 @@ export interface StudioView {
   camadasAbertas: boolean;
   /** Como a lista mostra as camadas. */
   camadas: LayerView;
+  /** A prévia do tamanho de verdade, boiando no canto da mesa. */
+  previa: boolean;
+  /** As réguas em volta da mesa. */
+  reguas: boolean;
 }
 
 export const STUDIO_VIEW_KEY = 'meu-mural:atelie:vista:v1';
@@ -49,6 +53,8 @@ export const STUDIO_VIEW_DEFAULT: StudioView = {
   divisao: { esquerda: 0.7, direita: 0.7, embaixo: 0.6 },
   camadasAbertas: true,
   camadas: 'titulos',
+  previa: true,
+  reguas: true,
 };
 
 export const LAYER_VIEWS: readonly { value: LayerView; label: string; hint: string }[] = [
@@ -95,6 +101,8 @@ export function sanitizeStudioView(raw: unknown): StudioView {
     divisao: each((k) => num(divisao[k], d.divisao[k], DOCK_SPLIT.min, DOCK_SPLIT.max, false)),
     camadasAbertas: typeof r['camadasAbertas'] === 'boolean' ? r['camadasAbertas'] : d.camadasAbertas,
     camadas: LAYER_VIEWS.some((v) => v.value === r['camadas']) ? (r['camadas'] as LayerView) : d.camadas,
+    previa: typeof r['previa'] === 'boolean' ? r['previa'] : d.previa,
+    reguas: typeof r['reguas'] === 'boolean' ? r['reguas'] : d.reguas,
   };
 }
 
