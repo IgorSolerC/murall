@@ -316,14 +316,14 @@
     > .editor-cor {
       flex: 0 1 var(--mapa);
       grid-template-rows: minmax(0, 1fr) auto auto;
-      min-height: 180px;
+      min-height: 220px;
     }
   }
 
   /* ===== as cores embaixo: a prévia, a paleta e o mapa lado a lado ===== */
   .doca[data-doca='embaixo'] > .parte[data-parte='cores'] {
     display: grid;
-    grid-template-columns: minmax(160px, 1fr) auto minmax(0, var(--mapa));
+    grid-template-columns: minmax(160px, 1fr) auto minmax(330px, var(--mapa));
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 6px 14px;
     padding: 8px 12px;

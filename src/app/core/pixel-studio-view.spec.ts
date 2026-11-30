@@ -1,4 +1,4 @@
-import { DOCK_BOTTOM, DOCK_SIDE, DOCK_SPLIT, MAP_SIZE, STUDIO_VIEW_DEFAULT, STUDIO_VIEW_KEY, dockAtPoint, readStudioView, sanitizeStudioView, saveStudioView } from './pixel-studio-view';
+import { DOCK_BOTTOM, DOCK_SIDE, DOCK_SPLIT, MAP_BOTTOM, MAP_SIDE, STUDIO_VIEW_DEFAULT, STUDIO_VIEW_KEY, dockAtPoint, readStudioView, sanitizeStudioView, saveStudioView } from './pixel-studio-view';
 import { freezeStorage, thawStorage } from './storage';
 
 /** Como a pessoa deixou o ateliê arrumado (PLANO-ATELIE-LAYOUT.md). */
@@ -37,7 +37,9 @@ describe('a vista do ateliê', () => {
     expect(v.camadasAbertas).toBeFalse();
     expect(sanitizeStudioView({ tam: { embaixo: -5 } }).tam.embaixo).toBe(DOCK_BOTTOM.min);
     expect(sanitizeStudioView({ camadas: 'miniaturas' }).camadas).toBe('miniaturas');
-    expect(sanitizeStudioView({ mapa: { esquerda: 9999, direita: 12, embaixo: 'x' } }).mapa).toEqual({ esquerda: MAP_SIZE.max, direita: MAP_SIZE.min, embaixo: STUDIO_VIEW_DEFAULT.mapa.embaixo });
+    expect(STUDIO_VIEW_DEFAULT.mapa).toEqual({ esquerda: null, direita: null, embaixo: null });
+    expect(sanitizeStudioView({ mapa: { esquerda: 9999, direita: 12, embaixo: 'x' } }).mapa).toEqual({ esquerda: MAP_SIDE.max, direita: MAP_SIDE.min, embaixo: null });
+    expect(sanitizeStudioView({ mapa: { embaixo: 100.4 } }).mapa.embaixo).toBe(MAP_BOTTOM.min);
     expect(sanitizeStudioView({ previa: false, reguas: false })).toEqual({ ...STUDIO_VIEW_DEFAULT, previa: false, reguas: false });
     expect(sanitizeStudioView({ previa: 'nao', reguas: 0 })).toEqual(STUDIO_VIEW_DEFAULT);
     for (const raw of [{ lugar: 3 }, { tam: [] }, { divisao: null }, { camadasAbertas: 'sim' }, { camadas: 'grandes' }, { tam: { esquerda: NaN, direita: Infinity } }])

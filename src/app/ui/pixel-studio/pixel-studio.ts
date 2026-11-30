@@ -66,7 +66,7 @@ import { srcValues } from '../../core/pixel-gallery';
 import { localPixelId } from '../../core/images';
 import { Toasts } from '../toast';
 import { LayersCanvas } from './layers-canvas';
-import { DOCAS, DOCK_LABEL, DOCK_SPLIT, Doca, MAP_SIZE, LAYER_VIEWS, LayerView, Parte, STUDIO_VIEW_DEFAULT, SWATCH_SIZES, StudioView, dockAtPoint, dockLimits, readStudioView, saveStudioView } from '../../core/pixel-studio-view';
+import { DOCAS, DOCK_LABEL, DOCK_SPLIT, Doca, LAYER_VIEWS, LayerView, Parte, STUDIO_VIEW_DEFAULT, SWATCH_SIZES, StudioView, dockAtPoint, dockLimits, mapDefault, mapLimits, readStudioView, saveStudioView } from '../../core/pixel-studio-view';
 import { Divisoria } from './divisoria';
 import { lightness } from '../free-board/far-palette';
 import { DraftOrigin, PixelDraft, PixelDrafts, draftKey, draftWhen, newDraftId } from '../../core/pixel-drafts';
@@ -537,7 +537,7 @@ export class PixelStudio {
   // ===== as docas: onde moram as cores e as camadas (PLANO-ATELIE-LAYOUT.md) =====
 
   protected readonly DOCK_SPLIT = DOCK_SPLIT;
-  protected readonly MAP_SIZE = MAP_SIZE;
+  protected readonly mapLimits = mapLimits;
   /** As docas com alguma parte, cada uma com as dela (as cores antes das camadas). */
   protected readonly docks = computed(() => {
     const v = this.look();
@@ -590,6 +590,11 @@ export class PixelStudio {
     this.look.update((x) => ({ ...x, divisao: { ...x.divisao, [d]: v } }));
   }
 
+  /** O tamanho de agora do mapa da cor numa doca: o que a pessoa puxou ou o padrão do lugar. */
+  protected mapPx(d: Doca): number {
+    return this.look().mapa[d] ?? mapDefault(d, this.mapCompact());
+  }
+
   /** Puxa a divisória entre a paleta e o mapa da cor: a altura do mapa nas docas dos lados, a largura na de baixo. */
   protected sizeMap(v: number): void {
     const d = this.look().lugar.cores;
@@ -608,7 +613,8 @@ export class PixelStudio {
         const doca = el?.closest<HTMLElement>('.doca');
         if (el && doca && getComputedStyle(doca).display !== 'contents') {
           const real = Math.round(d === 'embaixo' ? el.offsetWidth : el.offsetHeight);
-          if (real >= MAP_SIZE.min && real < this.look().mapa[d]) this.look.update((x) => ({ ...x, mapa: { ...x.mapa, [d]: real } }));
+          const fit = Math.max(real, mapLimits(d).min);
+          if (fit < this.mapPx(d)) this.look.update((x) => ({ ...x, mapa: { ...x.mapa, [d]: fit } }));
         }
         this.saveLook();
       },
@@ -618,7 +624,7 @@ export class PixelStudio {
 
   protected resetMap(): void {
     const d = this.look().lugar.cores;
-    this.setLook({ mapa: { ...this.look().mapa, [d]: STUDIO_VIEW_DEFAULT.mapa[d] } });
+    this.setLook({ mapa: { ...this.look().mapa, [d]: null } });
     this.said.set('O tamanho de antes');
   }
 

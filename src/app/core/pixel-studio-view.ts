@@ -27,8 +27,11 @@ export interface StudioView {
   tam: Record<Doca, number>;
   /** Com as duas partes na mesma doca, quanto dela é das cores (a primeira); o resto é das camadas. */
   divisao: Record<Doca, number>;
-  /** O mapa da cor na doca das cores: a altura dele nas dos lados, a largura na de baixo (em pixels da tela). */
-  mapa: Record<Doca, number>;
+  /**
+   * O mapa da cor na doca das cores: a altura dele nas dos lados, a largura na de baixo (em pixels da tela). Sem medida
+   * (`null`, até a pessoa puxar a divisória), vale o padrão do lugar (`mapDefault`).
+   */
+  mapa: Record<Doca, number | null>;
   /** A lista das camadas aberta (recolhida, fica só o cabeçalho). */
   camadasAbertas: boolean;
   /** Como a lista mostra as camadas. */
@@ -47,14 +50,17 @@ export const DOCAS: readonly Doca[] = ['esquerda', 'direita', 'embaixo'];
 export const DOCK_SIDE = { min: 200, max: 520 } as const;
 export const DOCK_BOTTOM = { min: 64, max: 900 } as const;
 export const DOCK_SPLIT = { min: 0.2, max: 0.8 } as const;
-export const MAP_SIZE = { min: 180, max: 640 } as const;
+/** Os limites do mapa: dos lados, a altura em que cabem o quadrado, o Hex e as barras; embaixo, a largura em que o mapa
+ *  ainda fica ao lado do Hex e das barras sem nada cortado. */
+export const MAP_SIDE = { min: 220, max: 640 } as const;
+export const MAP_BOTTOM = { min: 330, max: 720 } as const;
 
 export const STUDIO_VIEW_DEFAULT: StudioView = {
   cores: 'medias',
   lugar: { cores: 'direita', camadas: 'embaixo' },
   tam: { esquerda: 288, direita: 288, embaixo: 160 },
   divisao: { esquerda: 0.7, direita: 0.7, embaixo: 0.6 },
-  mapa: { esquerda: 300, direita: 300, embaixo: 400 },
+  mapa: { esquerda: null, direita: null, embaixo: null },
   camadasAbertas: true,
   camadas: 'titulos',
   previa: true,
@@ -76,6 +82,19 @@ export const SWATCH_SIZES: readonly { value: SwatchSize; label: string }[] = [
 export const DOCK_LABEL: Record<Doca, string> = { esquerda: 'à esquerda', direita: 'à direita', embaixo: 'embaixo' };
 
 export const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
+
+/** Os limites do mapa da cor numa doca. */
+export function mapLimits(d: Doca): { min: number; max: number } {
+  return d === 'embaixo' ? MAP_BOTTOM : MAP_SIDE;
+}
+
+/**
+ * O mapa sem medida guardada: dos lados, 300 de altura, ou 220 dividindo o lado com as camadas (o mapa deita e a paleta
+ * fica com o espaço, como era); embaixo, 400 de largura.
+ */
+export function mapDefault(d: Doca, shared: boolean): number {
+  return d === 'embaixo' ? 400 : shared ? MAP_SIDE.min : 300;
+}
 
 /** Os limites da medida de uma doca. */
 export function dockLimits(d: Doca): { min: number; max: number } {
@@ -104,7 +123,7 @@ export function sanitizeStudioView(raw: unknown): StudioView {
     },
     tam: each((k) => num(tam[k], d.tam[k], dockLimits(k).min, dockLimits(k).max)),
     divisao: each((k) => num(divisao[k], d.divisao[k], DOCK_SPLIT.min, DOCK_SPLIT.max, false)),
-    mapa: each((k) => num(mapa[k], d.mapa[k], MAP_SIZE.min, MAP_SIZE.max)),
+    mapa: each((k) => (typeof mapa[k] === 'number' && Number.isFinite(mapa[k]) ? num(mapa[k], 0, mapLimits(k).min, mapLimits(k).max) : null)),
     camadasAbertas: typeof r['camadasAbertas'] === 'boolean' ? r['camadasAbertas'] : d.camadasAbertas,
     camadas: LAYER_VIEWS.some((v) => v.value === r['camadas']) ? (r['camadas'] as LayerView) : d.camadas,
     previa: typeof r['previa'] === 'boolean' ? r['previa'] : d.previa,

@@ -365,7 +365,7 @@
       }
       @for (dk of docks(); track dk.doca) {
         @let shut = dockShut(dk);
-        <div class="doca" [attr.data-doca]="dk.doca" [class.recolhida]="shut" [class.dupla]="dk.partes.length > 1" [class.camadas-fechadas]="!look().camadasAbertas" [style.--tam.px]="dockPx(dk.doca)" [style.--divisao]="look().divisao[dk.doca]" [style.--mapa.px]="look().mapa[dk.doca]">
+        <div class="doca" [attr.data-doca]="dk.doca" [class.recolhida]="shut" [class.dupla]="dk.partes.length > 1" [class.camadas-fechadas]="!look().camadasAbertas" [style.--tam.px]="dockPx(dk.doca)" [style.--divisao]="look().divisao[dk.doca]" [style.--mapa.px]="mapPx(dk.doca)">
           @if (!shut) {
             <app-divisoria
               class="doca-borda"
@@ -550,9 +550,9 @@
         <app-divisoria
           class="mapa-borda"
           [orientacao]="embaixo ? 'vertical' : 'horizontal'"
-          [valor]="look().mapa[look().lugar.cores]"
-          [min]="MAP_SIZE.min"
-          [max]="MAP_SIZE.max"
+          [valor]="mapPx(look().lugar.cores)"
+          [min]="mapLimits(look().lugar.cores).min"
+          [max]="mapLimits(look().lugar.cores).max"
           [sentido]="-1"
           [rotulo]="(embaixo ? 'Largura' : 'Altura') + ' do mapa da cor'"
           (muda)="sizeMap($event)"

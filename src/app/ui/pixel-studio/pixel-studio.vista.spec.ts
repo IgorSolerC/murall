@@ -392,7 +392,8 @@ describe('pixel art: a vista do ateliê', () => {
       expect(borda.getAttribute('aria-valuenow')).toBe('640');
       borda.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
       fixture.detectChanges();
-      expect(readStudioView().mapa.direita).toBe(300);
+      expect(readStudioView().mapa.direita).withContext('sem medida: o padrão do lugar').toBeNull();
+      expect(borda.getAttribute('aria-valuenow')).toBe('300');
       // as cores embaixo: a divisória fica em pé e a medida é a de lá
       studio()['placePart']('cores', 'embaixo');
       fixture.detectChanges();
@@ -401,7 +402,30 @@ describe('pixel art: a vista do ateliê', () => {
       expect(deitada.getAttribute('aria-valuenow')).toBe('400');
       press('ArrowLeft', deitada);
       expect(readStudioView().mapa.embaixo).toBe(408);
-      expect(readStudioView().mapa.direita).toBe(300);
+      expect(readStudioView().mapa.direita).toBeNull();
+      press('Home', deitada);
+      expect(deitada.getAttribute('aria-valuenow')).withContext('embaixo, o mapa nunca fica cortado ao lado das barras').toBe('330');
+    });
+
+    it('dividindo o lado com as camadas, o mapa começa deitado; ao soltar, guarda o tamanho que coube', async () => {
+      localStorage.setItem(STUDIO_VIEW_KEY, JSON.stringify({ lugar: { cores: 'direita', camadas: 'direita' } }));
+      await make(art, { layered: true });
+      wide(true);
+      const borda = host.querySelector('.parte[data-parte="cores"] > .mapa-borda') as HTMLElement;
+      expect(borda.getAttribute('aria-valuenow')).withContext('a paleta fica com o espaço, como era').toBe('220');
+      // (a janela do Karma é estreita: aqui a doca fica de pé, com 520px, como no computador)
+      const desk = document.createElement('style');
+      desk.textContent =
+        '.doca[data-doca="direita"] { display: flex !important; flex-direction: column; height: 520px } ' +
+        '.doca[data-doca="direita"] > .parte { display: flex !important; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden } ' +
+        '.doca[data-doca="direita"] .editor-cor { display: grid; flex: 0 1 var(--mapa) !important; min-height: 0 }';
+      host.appendChild(desk);
+      borda.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+      const saved = readStudioView().mapa.direita!;
+      expect(saved).withContext('não guarda os 640 que não cabem').toBeLessThan(640);
+      expect(saved).toBeGreaterThanOrEqual(220);
+      expect(borda.getAttribute('aria-valuenow')).toBe(String(saved));
     });
 
     it('no computador, a frente e o fundo saem da tira e viram barras embaixo do mapa, com o nome e a letra que se lê', async () => {
