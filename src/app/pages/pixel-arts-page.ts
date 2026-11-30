@@ -35,8 +35,8 @@ import {
   sortPieces,
 } from '../core/pixel-gallery-view';
 import { downloadBlob, pieceToPng, pngName } from '../core/pixel-png';
-import { NO_SCALE, PixelScale, Rgba, asksScale, fitSide, guessScale, imageArt, pixelSized, shrinkRgba, titleOfFile } from '../core/pixel-import';
-import { DroppedBig, PixelDropSheet } from '../ui/pixel-drop-sheet';
+import { NO_SCALE, PixelScale, Rgba, asksScale, fitSide, guessScale, imageArt, offersReduce, pixelSized, shrinkRgba, titleOfFile } from '../core/pixel-import';
+import { DroppedImage, PixelDropSheet } from '../ui/pixel-drop-sheet';
 import { PixelLeftSheet } from '../ui/pixel-left-sheet';
 import { ImageReadError, imageFilesOf, readImagePixels } from '../ui/image-pixels';
 import { WallFileDrop } from './wall-file-drop';
@@ -94,9 +94,11 @@ interface ReadImage {
   w: number;
   h: number;
   scale: PixelScale;
-  /** Maior que 64 × 64: a folha pergunta se é ampliada. */
+  /** Maior que 64 × 64: o site procura a ampliação (o palpite). */
   ask: boolean;
   guess: PixelScale | null;
+  /** Reduzir faz sentido (`offersReduce`): o lote com uma assim abre a galeria de importação. */
+  reduce: boolean;
 }
 
 /** O lado maior de uma imagem grande sem palpite enquanto a folha pergunta (ver `takeFiles`). */
@@ -638,24 +640,24 @@ export class PixelArtsPage {
       const guess = ask ? guessScale(img) : null;
       const fit = !guess ? fitSide(img.w, img.h, WAIT_SIDE) : img;
       const kept = fit.w < img.w ? shrinkRgba(img, fit.w, fit.h) : img;
-      return { image: { key: `${++this.readSeq}`, file: f, title: titleOfFile(f.name), img: kept, w: img.w, h: img.h, scale: NO_SCALE, ask, guess }, bytes: kept.data.length };
+      return { image: { key: `${++this.readSeq}`, file: f, title: titleOfFile(f.name), img: kept, w: img.w, h: img.h, scale: NO_SCALE, ask, guess, reduce: offersReduce(img.w, img.h, guess) }, bytes: kept.data.length };
     } catch (err) {
       return { fail: err instanceof ImageReadError && err.problem === 'grande' ? 'grande' : 'nao-abriu' };
     }
   }
 
   /**
-   * Um lote pronto: as grandes perguntam na folha (as pequenas esperam e vêm junto, num passo só), a não ser que a
-   * pessoa já tenha dito "nas próximas, sem perguntar"; e o lote vira obras.
+   * Um lote pronto: com alguma imagem que se pode reduzir, todas as do lote vão para a galeria de importação (cada uma
+   * importada como a pessoa escolher, ou descartada), a não ser que a pessoa já tenha dito "nas próximas, sem
+   * perguntar" (elas vão como o site achou); e o lote vira obras.
    */
   private async landLote(lote: Lote<ReadImage>): Promise<LoteLanded<PixelPiece>> {
-    const asked = lote.images.filter((r) => r.ask);
     let chosen: ReadImage[];
-    if (asked.length && !this.askNoMore) {
-      const scales = await this.askBig(lote, asked);
+    if (lote.images.some((r) => r.reduce) && !this.askNoMore) {
+      const scales = await this.askBig(lote);
       if (!scales) return { made: [], left: [], cancelled: true };
-      chosen = lote.images.filter((r) => !r.ask || scales.has(r.key)).map((r) => ({ ...r, scale: scales.get(r.key) ?? r.scale }));
-    } else chosen = lote.images.map((r) => (r.ask ? { ...r, scale: r.guess ?? NO_SCALE } : r));
+      chosen = lote.images.filter((r) => scales.has(r.key)).map((r) => ({ ...r, scale: scales.get(r.key)! }));
+    } else chosen = lote.images.map((r) => (r.guess ? { ...r, scale: r.guess } : r));
     return this.bringImages(chosen, lote.folder, lote.first);
   }
 
@@ -663,23 +665,23 @@ export class PixelArtsPage {
   private answer: ((scales: ReadonlyMap<string, PixelScale> | null) => void) | null = null;
 
   /**
-   * A folha das grandes do lote, aberta; a resposta chega pela promessa. Com o ateliê ou outra folha aberta (a fila
+   * A galeria de importação do lote, aberta; a resposta chega pela promessa. Com o ateliê ou outra folha aberta (a fila
    * anda enquanto se usa a galeria), ela espera essa fechar: nunca abre por cima do que a pessoa está fazendo.
    */
-  private async askBig(lote: Lote<ReadImage>, asked: readonly ReadImage[]): Promise<ReadonlyMap<string, PixelScale> | null> {
+  private async askBig(lote: Lote<ReadImage>): Promise<ReadonlyMap<string, PixelScale> | null> {
     while (!this.gone && (this.studio() || [...document.querySelectorAll('dialog[open]')].some((d) => d.matches(':modal')))) await new Promise((r) => setTimeout(r, 250));
     if (this.gone) return null;
     const where = lote.folder ? (this.folderTree().live(lote.folder)?.name ?? 'a galeria') : 'a galeria';
     return new Promise((resolve) => {
       this.answer = resolve;
-      this.dropAsk.set({ read: lote.images, folder: lote.folder, where, after: lote.after, big: asked.map((r) => ({ key: r.key, title: r.title, url: URL.createObjectURL(r.file), img: r.img, w: r.w, h: r.h, guess: r.guess })) });
+      this.dropAsk.set({ folder: lote.folder, where, after: lote.after, images: lote.images.map((r) => ({ key: r.key, title: r.title, img: r.img, w: r.w, h: r.h, guess: r.guess, reduce: r.reduce })) });
     });
   }
 
-  /** O lote com imagens grandes, esperando a resposta da folha (ui/pixel-drop-sheet.ts). */
-  protected readonly dropAsk = signal<{ read: ReadImage[]; folder: string | null; where: string; after: number; big: DroppedBig[] } | null>(null);
+  /** O lote esperando a resposta da galeria de importação (ui/pixel-drop-sheet.ts). */
+  protected readonly dropAsk = signal<{ folder: string | null; where: string; after: number; images: DroppedImage[] } | null>(null);
 
-  /** A folha respondeu: cada grande com o passo dela (a que não veio no mapa fica de fora), e as pequenas vêm junto. */
+  /** A folha respondeu: cada imagem que vem com o passo dela (a que não veio no mapa foi descartada). */
   protected dropAnswered(scales: ReadonlyMap<string, PixelScale>): void {
     const done = this.answer;
     this.answer = null;
@@ -698,10 +700,8 @@ export class PixelArtsPage {
     this.askNoMore = on;
   }
 
-  /** A folha fechou (Cancelar, Esc, ou depois de responder): as miniaturas saem da memória; sem resposta, cancelou. */
+  /** A folha fechou (Cancelar, Esc, ou depois de responder): sem resposta, cancelou. */
   protected dropClosed(): void {
-    const q = this.dropAsk();
-    if (q) for (const b of q.big) URL.revokeObjectURL(b.url);
     this.dropAsk.set(null);
     const cancel = this.answer;
     this.answer = null;
@@ -738,6 +738,7 @@ export class PixelArtsPage {
     clearTimeout(this.progressTimer);
     this.showProgress.set(false);
     // cancelar a pergunta sem nada trazido foi escolha da pessoa: não há o que dizer (como sempre foi)
+    // (descartar na galeria de importação também: as descartadas não ficam na lista do que ficou de fora)
     if (!made.length && left.every((l) => l.why === 'cancelou')) return;
     const places = [...new Set(made.map((p) => p.folder ?? null))];
     const where = places.length > 1 ? 'pastas diferentes' : places[0] ? this.folderName(places[0]) : null;

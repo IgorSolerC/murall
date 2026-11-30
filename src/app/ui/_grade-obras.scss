@@ -1,0 +1,79 @@
+// As pixel arts em grade numa folha: o desenho grande, quadrado, e o nome miúdo embaixo. O "Escolher a pixel art"
+// (ui/pixel-picker.ts) e a galeria de importação (ui/pixel-drop-sheet.ts). Quem usa dá a lista (`.grade-px`, com o
+// display grid) e cada obra é um botão `.obra` com o `.desenho` e o `.nome`; a escolhida é `.on`.
+@mixin obras {
+  /* as obras em grade: o desenho grande, quadrado, e o nome miúdo embaixo */
+  .grade-px {
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 18px 14px;
+    padding: 6px 4px 10px;
+
+    .nada {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .obra {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    padding: 6px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      background-color var(--t-ui) var(--ease-ui),
+      translate var(--t-ui) var(--ease-ui);
+
+    &:hover {
+      background: rgb(21 21 21 / 0.06);
+      translate: 0 -2px;
+    }
+
+    /* o foco é tracejado (como no seletor de capa): não se confunde com a borda da escolhida */
+    &:focus-visible {
+      outline: 2px dashed var(--ink);
+      outline-offset: 2px;
+    }
+
+    /* a escolhida: a borda de tinta no desenho (a da capa escolhida) */
+    &.on {
+      background: rgb(21 21 21 / 0.08);
+
+      .desenho {
+        outline: 3px solid var(--ink);
+        outline-offset: 3px;
+      }
+    }
+  }
+
+  /* o desenho sozinho, num quadrado, sem margem nem o xadrez (o xadrez é só do ateliê): o transparente mostra a folha */
+  .desenho {
+    display: grid;
+    aspect-ratio: 1;
+  }
+
+  .nome {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-family: var(--f-ui);
+    font-weight: 600;
+    font-size: 0.86rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 720px) {
+    .grade-px {
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 14px 10px;
+    }
+  }
+}

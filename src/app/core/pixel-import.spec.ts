@@ -1,5 +1,5 @@
 import { readPixelArt, inkOf } from './pixel-art';
-import { Rgba, asksScale, fitSide, guessScale, scaleFor, imageArt, imageInks, pixelSized, scaledSize, shrinkRgba, titleOfFile, undoScale } from './pixel-import';
+import { NO_SCALE, Rgba, asksScale, offersReduce, fitSide, guessScale, scaleFor, imageArt, imageInks, pixelSized, scaledSize, shrinkRgba, titleOfFile, undoScale } from './pixel-import';
 
 /** Uma imagem de pontos: cada caractere uma cor (o "." é o transparente). */
 const PAINT: Record<string, [number, number, number]> = {
@@ -203,5 +203,12 @@ describe('da imagem à pixel art', () => {
     expect(asksScale(64, 64)).toBeFalse();
     expect(asksScale(65, 10)).toBeTrue();
     expect(asksScale(10, 300)).toBeTrue();
+  });
+
+  it('reduzir só se oferece com a ampliação achada ou acima do teto de 256', () => {
+    expect(offersReduce(200, 200, null)).toBeFalse();
+    expect(offersReduce(256, 256, null)).toBeFalse();
+    expect(offersReduce(257, 40, null)).toBeTrue();
+    expect(offersReduce(84, 84, { ...NO_SCALE, kx: 12, ky: 12 })).toBeTrue();
   });
 });

@@ -1,81 +1,180 @@
 @use 'trazer-cartao' as tc;
 @use 'caixinha-caneta' as cx;
+@use 'grade-obras' as go;
+@use 'etiqueta-acoes' as et;
+@use 'dymo';
 
-/* A folha das imagens grandes soltas na galeria (ui/pixel-drop-sheet.ts): a ficha de fichário do "Trazer das
-   anotações" e, em cada imagem, os cartões de resposta do "Trazer a imagem" do ateliê, sem o xadrez (fora do
-   ateliê, a pixel art vai sem ele). */
+/* A galeria de importação (ui/pixel-drop-sheet.ts): a ficha de fichário do "Trazer das anotações", mais larga. À
+   esquerda, as imagens do lote na grade do "Escolher a pixel art" (ui/_grade-obras.scss); à direita, a selecionada
+   grande e as escolhas dela nos cartões do "Trazer a imagem" do ateliê, sem o xadrez (fora do ateliê, a pixel art vai
+   sem ele). No celular, a grande em cima, as imagens numa faixa que rola de lado, e as escolhas embaixo. */
 @include tc.cartoes($xadrez: false);
+@include go.obras;
 
-.soltar .ficha {
-  width: min(680px, calc(100vw - 24px));
+dialog.massa.soltar {
+  max-width: min(1040px, calc(100vw - 24px));
+}
+
+/* as duas colunas rolam cada uma por si: a grande nunca sai da vista enquanto se anda pela grade */
+.body.galeria {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .soltas {
   display: grid;
-  gap: 22px;
+  align-content: start;
   margin: 0;
-  padding: 0;
+  padding: 14px 18px 20px 22px;
   list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgb(21 21 21 / 0.35) transparent;
 }
 
-/* entre uma imagem e a outra, o fio pontilhado das fichas */
-.solta + .solta {
-  padding-top: 20px;
-  border-top: 1.5px dashed rgb(21 21 21 / 0.2);
-}
-
-.solta-nome {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 10px;
-}
-
-/* a imagem como veio: nítida, como pixel art, sem fundo nem moldura em volta */
-.solta-foto {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.3));
-}
-
-.solta-txt {
-  display: grid;
-  gap: 1px;
+/* cada imagem: o botão que seleciona e, por cima do canto, a etiqueta do Descartar */
+.solta {
+  position: relative;
   min-width: 0;
 }
 
-.solta-titulo {
+/* o nome miúdo da grade (o .nome das linhas destas folhas, organize-sheet.scss, é letra de etiqueta: aqui, o da
+   grade de obras de volta) */
+.obra .nome {
+  display: -webkit-box;
+  min-height: 0;
+  font-family: var(--f-ui);
+  font-weight: 600;
+  font-size: 0.86rem;
+  letter-spacing: normal;
+  line-height: 1.2;
+  text-transform: none;
+  color: var(--ink);
+}
+
+/* como ela vem, embaixo do nome, em letra de etiqueta */
+.como-vem {
+  font-family: var(--f-label);
   font-weight: 700;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+/* a descartada: o desenho apagado, e a escolha em vermelho */
+.fora {
+  .desenho {
+    opacity: 0.4;
+    filter: grayscale(1);
+  }
+  .como-vem {
+    color: var(--red-deep);
+  }
+}
+
+/* a etiqueta de tinta do Descartar (a peça única dos botões de hover dos cards) */
+.acoes {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  z-index: 2;
+  @include et.grupo;
+}
+.botao {
+  @include et.botao;
+  @include et.cor-na-mao(var(--etiqueta-vermelho));
+
+  &.traz {
+    @include et.cor-na-mao(var(--etiqueta-verde));
+  }
+}
+.solta:hover .botao,
+.acoes:has(:focus-visible) .botao {
+  @include et.mostra;
+}
+
+/* ===== ao lado: a selecionada ===== */
+.ao-lado {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 16px 24px 22px 22px;
+  border-left: 2px dashed rgb(21 21 21 / 0.25);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgb(21 21 21 / 0.35) transparent;
+}
+
+/* a grande: o desenho enchendo o quadrado, nítido (o transparente mostra a folha) */
+.grande {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 30dvh);
+  aspect-ratio: 1;
+  justify-self: center;
+
+  app-pixel-thumb {
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.22));
+    transition:
+      opacity var(--t-ui) var(--ease-ui),
+      filter var(--t-ui) var(--ease-ui);
+  }
+
+  &.fora app-pixel-thumb {
+    opacity: 0.25;
+    filter: grayscale(1);
+  }
+}
+
+/* a descartada leva a fita Dymo atravessada: "Fica de fora" */
+.fita {
+  @include dymo.fita;
+  position: absolute;
+  rotate: -6deg;
+  font-size: 0.95rem;
+}
+
+.detalhe {
+  display: grid;
+  gap: 4px;
+}
+
+.grande-nome {
+  margin: 0;
+  font-family: var(--f-ui);
+  font-weight: 700;
+  font-size: 1.08rem;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.solta-tam {
+.grande-tam {
+  margin: 0 0 10px;
   color: var(--ink-2);
   font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
 }
 
-/* as duas respostas lado a lado quando cabem */
-@media (min-width: 600px) {
-  .trazer-escolhas {
-    grid-template-columns: 1fr 1fr;
-  }
-  .trazer-cartao {
-    align-items: start;
-  }
-}
-
-/* a prévia maior que a do ateliê: aqui ela é a resposta; as duas na mesma medida, no meio da caixa */
+/* as prévias das escolhas na mesma medida, no meio da caixa */
 .trazer-previa {
-  width: 72px;
-  height: 72px;
+  width: 56px;
+  height: 56px;
   place-items: center;
 }
 
-/* a ampliada: o rótulo (o rádio, a prévia e o texto) e, embaixo, os pixels por ponto alinhados com o texto */
+/* o descartar: no lugar da prévia, o desenho da imagem que não vem */
+.descartar .trazer-previa {
+  color: var(--ink-2);
+}
+
+/* a reduzida: o rótulo (o rádio, a prévia e o texto) e, embaixo, os pixels por ponto alinhados com o texto */
 .trazer-cartao.com-passo {
   display: grid;
   align-items: start;
@@ -89,7 +188,10 @@
   cursor: pointer;
 }
 .com-passo .passo {
-  margin-left: 84px;
+  margin-left: 68px;
+}
+.trazer-cartao {
+  align-items: start;
 }
 
 .achou {
@@ -167,6 +269,8 @@
   }
 }
 
+/* ===== o pé ===== */
+
 /* "Nas próximas, sem perguntar" (uma leva de mais de um lote): a caixinha a caneta do "Nunca mais me perguntar",
    numa linha só, antes dos botões */
 .sem-perguntar {
@@ -174,4 +278,79 @@
   flex-basis: 100%;
   margin: 0 0 4px;
   padding-top: 0;
+}
+
+/* quantas ficam de fora, quieto, à esquerda dos botões */
+.conta {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+
+/* ===== estreita (o celular): a grande em cima, a faixa das imagens, as escolhas embaixo; a folha rola inteira ===== */
+@media (max-width: 760px) {
+  .body.galeria {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .ao-lado {
+    display: contents;
+  }
+
+  .grande {
+    order: 1;
+    width: min(62vw, 30dvh);
+    margin: 14px auto 0;
+  }
+
+  /* a faixa: as imagens lado a lado, rolando de lado */
+  .soltas.grade-px {
+    order: 2;
+    grid-auto-flow: column;
+    grid-auto-columns: 112px;
+    grid-template-columns: none;
+    gap: 10px;
+    flex: none;
+    padding: 16px 16px 12px;
+    overflow-x: auto;
+    overflow-y: visible;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
+    border-block: 2px dashed rgb(21 21 21 / 0.25);
+    margin-top: 14px;
+
+    .solta {
+      scroll-snap-align: start;
+    }
+  }
+
+  /* na faixa, como ela vem numa linha só */
+  .como-vem {
+    white-space: nowrap;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+  }
+
+  .detalhe {
+    order: 3;
+    padding: 14px 16px 18px;
+  }
+
+  /* o quantas ficam de fora numa linha própria: os dois botões juntos embaixo */
+  .conta {
+    flex-basis: 100%;
+  }
+
+  /* o Cancelar e o Importar numa linha só, o Importar com o resto da largura */
+  .fim {
+    flex: 1;
+    flex-wrap: nowrap;
+  }
+  .aplicar {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 14px;
+  }
 }

@@ -1,33 +1,33 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, input, output, signal, viewChild } from '@angular/core';
 import { PIXEL_MAX, PixelArt, readPixelArt } from '../core/pixel-art';
-import { PixelScale, Rgba, imageArt, pixelSized, scaleFor, scaledSize } from '../core/pixel-import';
+import { NO_SCALE, PixelScale, Rgba, imageArt, pixelSized, scaleFor, scaledSize } from '../core/pixel-import';
 import { plural } from '../core/text';
 import { BackdropClose } from './backdrop-close';
 import { ICON, IconModule } from './icons';
 import { Pin } from './pin';
 import { PixelThumb } from './pixel-thumb';
 
-/** Uma imagem solta maior que 64 × 64: a pergunta é se ela é uma pixel art ampliada. */
-export interface DroppedBig {
+/** Uma imagem de um lote que pergunta: como ela vem (ou se fica de fora). */
+export interface DroppedImage {
   key: string;
   title: string;
-  /** O endereço da imagem do arquivo (a miniatura de como ela veio); quem abriu a folha o solta. */
-  url: string;
-  /** A imagem lida (a que não parece ampliada pode vir já encolhida: os passos à mão contam nela). */
+  /** A imagem lida (a grande que não parece ampliada pode vir já encolhida: os passos à mão contam nela). */
   img: Rgba;
   /** O tamanho dela, como veio. */
   w: number;
   h: number;
   /** O passo que o site adivinhou (null: não parece ampliada). */
   guess: PixelScale | null;
+  /** Reduzir faz sentido (`offersReduce`): sem isso, a folha só oferece a original e o descartar. */
+  reduce: boolean;
 }
 
-/** A resposta de cada uma: ampliada (com o passo) ou do tamanho dela. */
-type Choice = { as: 'ampliada'; k: number } | { as: 'tamanho' };
+/** Como uma imagem vem: reduzida (com os pixels por ponto) ou original (cada pixel um ponto). */
+type Choice = { as: 'reduzida'; k: number } | { as: 'original' };
 
-/** A caixa das prévias, e o lado da menor delas (uma de 7 × 7 ao lado de uma de 256 sumiria). */
-const PREVIEW_BOX = 72;
-const PREVIEW_MIN = 22;
+/** A caixa das prévias dos cartões, e o lado da menor delas (uma de 7 × 7 ao lado de uma de 256 sumiria). */
+const PREVIEW_BOX = 56;
+const PREVIEW_MIN = 18;
 
 /** O maior passo que se escolhe à mão (mais que isso, nenhuma pixel art). */
 const STEP_MAX = 64;
@@ -35,11 +35,14 @@ const STEP_MAX = 64;
 let uid = 0;
 
 /**
- * A pergunta das imagens grandes (PLANO-SOLTAR-IMAGENS.md, rodada 4): numa soltada, as maiores que 64 × 64 vêm aqui,
- * todas numa folha só, cada uma com as duas respostas em cartões e a prévia de como fica: "Pixel art ampliada" (cada
- * ponto com N × N pixels, o N que o site adivinhou, ajustável) ou "Do tamanho dela" (cada pixel um ponto). As duas
- * param no teto de 256 × 256. A adivinhada já vem escolhida; Trazer leva todas da soltada (as pequenas também). A
- * ficha de fichário do "Trazer das anotações"; os cartões, os do "Trazer a imagem" do ateliê (ui/_trazer-cartao.scss).
+ * A galeria de importação (PLANO-GALERIA-IMPORTACAO.md): um lote de imagens soltas na galeria de pixel arts em que
+ * alguma se pode reduzir (a pixel art ampliada, ou a maior que 256). À esquerda, todas as do lote em grade (a peça da
+ * grade do "Escolher a pixel art", ui/_grade-obras.scss), cada uma como vai ficar e a escolha dela embaixo; com a mão em
+ * cima, a etiqueta padrão (ui/_etiqueta-acoes.scss) descarta ou traz de volta. À direita, a selecionada em tamanho
+ * grande e as escolhas dela, em cartões (ui/_trazer-cartao.scss): "Importar original" (cada pixel um ponto),
+ * "Importar reduzida" (só onde faz sentido: cada quadradinho da ampliada volta a ser um ponto, com os pixels por
+ * ponto ajustáveis) e "Descartar". Já vem escolhida a reduzida quando o site achou a ampliação; senão, a original. No
+ * celular, a grande vem em cima, as imagens numa faixa que rola de lado, e as escolhas embaixo.
  */
 @Component({
   selector: 'app-pixel-drop-sheet',
@@ -51,7 +54,7 @@ let uid = 0;
         <app-pin class="pin" />
         <header class="head">
           <div class="titulos">
-            <h2 [id]="id + '-t'">{{ items().length === 1 ? 'É uma pixel art ampliada?' : 'São pixel arts ampliadas?' }}</h2>
+            <h2 [id]="id + '-t'">{{ heading() }}</h2>
             <p class="sub">
               <lucide-icon [img]="ImageIcon" [size]="14" aria-hidden="true" />{{ subtitle() }}
             </p>
@@ -61,75 +64,107 @@ let uid = 0;
           </button>
         </header>
 
-        <div class="body">
-          <p class="vale">Ampliada, cada ponto da pixel art virou um quadradinho de pixels: ela volta ao tamanho de verdade. Nenhuma passa de {{ MAX }} × {{ MAX }} pontos.</p>
-          <ul class="soltas" role="list">
-            @for (it of items(); track it.key; let i = $index) {
-              @let c = choiceOf(it);
-              @let pv = previews().get(it.key)!;
-              <li class="solta">
-                <p class="solta-nome">
-                  <img class="solta-foto" alt="" [src]="it.url" />
-                  <span class="solta-txt">
-                    <span class="solta-titulo" [id]="id + '-n' + i">{{ it.title || 'Sem título' }}</span>
-                    <span class="solta-tam">{{ it.w }} × {{ it.h }} pixels</span>
-                  </span>
-                </p>
-                <div class="trazer-escolhas" role="radiogroup" [attr.aria-labelledby]="id + '-n' + i">
-                  <!-- a ampliada: o cartão com o passo embaixo, fora do rótulo do botão de rádio (um botão dentro de
-                       um rótulo não vale, e o leitor de tela juntaria tudo no nome da resposta) -->
-                  <div class="trazer-cartao com-passo" [class.on]="c.as === 'ampliada'">
-                    <label class="cartao-escolha">
-                      <input type="radio" [name]="id + '-como' + i" [checked]="c.as === 'ampliada'" (change)="choose(it, { as: 'ampliada', k: stepOf(it) })" />
-                      <span class="trazer-previa" aria-hidden="true"><app-pixel-thumb [art]="pv.ampliada" [style.width.px]="pv.aw" [style.height.px]="pv.ah" /></span>
-                      <span class="trazer-texto">
-                        <span class="trazer-titulo">Pixel art ampliada@if (it.guess) {<span class="achou"> · o site achou</span>}</span>
-                        <span class="trazer-desc">{{ scaledText(it) }}</span>
-                      </span>
-                    </label>
-                    <div class="passo" role="group" [attr.aria-label]="'Pixels por ponto de ' + (it.title || 'Sem título')">
-                      <span class="passo-nome" aria-hidden="true">Pixels por ponto</span>
-                      <span class="passo-ctl">
-                        <button type="button" class="passo-btn" [disabled]="stepOf(it) <= 2" [attr.aria-label]="'Menos pixels por ponto (agora ' + stepLabel(it) + ')'" (click)="step(it, -1)">
-                          <lucide-icon [img]="LessIcon" [size]="16" aria-hidden="true" />
-                        </button>
-                        <span class="passo-n" aria-live="polite">{{ stepLabel(it) }}</span>
-                        <button type="button" class="passo-btn" [disabled]="stepOf(it) >= stepMax(it)" [attr.aria-label]="'Mais pixels por ponto (agora ' + stepLabel(it) + ')'" (click)="step(it, 1)">
-                          <lucide-icon [img]="MoreIcon" [size]="16" aria-hidden="true" />
-                        </button>
-                      </span>
-                    </div>
-                  </div>
-                  <label class="trazer-cartao" [class.on]="c.as === 'tamanho'">
-                    <input type="radio" [name]="id + '-como' + i" [checked]="c.as === 'tamanho'" (change)="choose(it, { as: 'tamanho' })" />
-                    <span class="trazer-previa" aria-hidden="true"><app-pixel-thumb [art]="pv.tamanho" [style.width.px]="pv.tw" [style.height.px]="pv.th" /></span>
-                    <span class="trazer-texto">
-                      <span class="trazer-titulo">Do tamanho dela</span>
-                      <span class="trazer-desc">{{ plainText(it) }}</span>
-                    </span>
-                  </label>
+        <div class="body galeria">
+          <!-- as imagens do lote: tocar seleciona (a grande e as escolhas ao lado); as setas andam, o Delete descarta -->
+          <ul #grade class="grade-px soltas" aria-label="As imagens do lote" (keydown)="onGridKey($event)">
+            @for (it of items(); track it.key) {
+              @let on = it.key === selected()?.key;
+              @let out = discarded().has(it.key);
+              <li class="solta" [class.fora]="out">
+                <button type="button" class="obra" [class.on]="on" [attr.aria-current]="on ? 'true' : null" [attr.tabindex]="on ? 0 : -1" [attr.data-key]="it.key" (click)="select(it)">
+                  <span class="desenho" aria-hidden="true"><app-pixel-thumb [art]="shownArt(it)" /></span>
+                  <span class="nome">{{ it.title || 'Sem título' }}</span>
+                  <span class="como-vem">{{ tagOf(it) }}</span>
+                </button>
+                <div class="acoes">
+                  <button type="button" class="botao" [class.traz]="out" [attr.tabindex]="on ? 0 : -1" [attr.aria-label]="(out ? 'Trazer de volta ' : 'Descartar ') + (it.title || 'Sem título')" [title]="out ? 'Trazer de volta' : 'Descartar'" (click)="discard(it, !out)">
+                    <lucide-icon [img]="out ? BackIcon : DiscardIcon" [size]="16" aria-hidden="true" />
+                  </button>
                 </div>
               </li>
             }
           </ul>
+
+          @if (selected(); as it) {
+            @let c = choiceOf(it);
+            @let out = discarded().has(it.key);
+            @let pv = previews().get(it.key)!;
+            <div class="ao-lado">
+              <!-- a selecionada em tamanho grande, como vai ficar (a descartada, apagada, com a fita) -->
+              <div class="grande" [class.fora]="out" aria-hidden="true">
+                <app-pixel-thumb [art]="shownArt(it)" />
+                @if (out) {
+                  <span class="fita">Fica de fora</span>
+                }
+              </div>
+              <div class="detalhe">
+                <h3 class="grande-nome" [id]="id + '-sel'">{{ it.title || 'Sem título' }}</h3>
+                <p class="grande-tam">{{ it.w }} × {{ it.h }} pixels, como veio</p>
+                <div class="trazer-escolhas" role="radiogroup" [attr.aria-labelledby]="id + '-sel'">
+                  <label class="trazer-cartao" [class.on]="!out && c.as === 'original'">
+                    <input type="radio" [name]="id + '-como'" [checked]="!out && c.as === 'original'" (change)="choose(it, { as: 'original' })" />
+                    <span class="trazer-previa" aria-hidden="true"><app-pixel-thumb [art]="pv.original" [style.width.px]="pv.ow" [style.height.px]="pv.oh" /></span>
+                    <span class="trazer-texto">
+                      <span class="trazer-titulo">Importar original</span>
+                      <span class="trazer-desc">{{ originalText(it) }}</span>
+                    </span>
+                  </label>
+                  @if (it.reduce) {
+                    <!-- a reduzida: o cartão com o passo embaixo, fora do rótulo do botão de rádio (um botão dentro de
+                         um rótulo não vale, e o leitor de tela juntaria tudo no nome da resposta) -->
+                    <div class="trazer-cartao com-passo" [class.on]="!out && c.as === 'reduzida'">
+                      <label class="cartao-escolha">
+                        <input type="radio" [name]="id + '-como'" [checked]="!out && c.as === 'reduzida'" (change)="choose(it, { as: 'reduzida', k: stepOf(it) })" />
+                        <span class="trazer-previa" aria-hidden="true"><app-pixel-thumb [art]="pv.reduzida!" [style.width.px]="pv.rw" [style.height.px]="pv.rh" /></span>
+                        <span class="trazer-texto">
+                          <span class="trazer-titulo">Importar reduzida@if (it.guess) {<span class="achou"> · o site achou</span>}</span>
+                          <span class="trazer-desc">{{ reducedText(it) }}</span>
+                        </span>
+                      </label>
+                      <div class="passo" role="group" [attr.aria-label]="'Pixels por ponto de ' + (it.title || 'Sem título')">
+                        <span class="passo-nome" aria-hidden="true">Pixels por ponto</span>
+                        <span class="passo-ctl">
+                          <button type="button" class="passo-btn" [disabled]="stepOf(it) <= 2" [attr.aria-label]="'Menos pixels por ponto (agora ' + stepLabel(it) + ')'" (click)="step(it, -1)">
+                            <lucide-icon [img]="LessIcon" [size]="16" aria-hidden="true" />
+                          </button>
+                          <span class="passo-n" aria-live="polite">{{ stepLabel(it) }}</span>
+                          <button type="button" class="passo-btn" [disabled]="stepOf(it) >= stepMax(it)" [attr.aria-label]="'Mais pixels por ponto (agora ' + stepLabel(it) + ')'" (click)="step(it, 1)">
+                            <lucide-icon [img]="MoreIcon" [size]="16" aria-hidden="true" />
+                          </button>
+                        </span>
+                      </div>
+                    </div>
+                  }
+                  <label class="trazer-cartao descartar" [class.on]="out">
+                    <input type="radio" [name]="id + '-como'" [checked]="out" (change)="discard(it, true)" />
+                    <span class="trazer-previa" aria-hidden="true"><lucide-icon [img]="DiscardIcon" [size]="24" /></span>
+                    <span class="trazer-texto">
+                      <span class="trazer-titulo">Descartar</span>
+                      <span class="trazer-desc">Não vem para a galeria.</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          }
         </div>
 
         <footer class="foot">
           @if (after()) {
-            <!-- uma leva grande pergunta por lote: daqui em diante, as grandes podem ir com o palpite do site -->
+            <!-- uma leva grande pergunta por lote: daqui em diante, as que se podem reduzir vão como o site achar -->
             <label class="sem-perguntar">
               <input type="checkbox" [checked]="noMore()" (change)="noMore.set($any($event.target).checked)" />
               <span>Nas próximas, sem perguntar: elas vão como o site achar</span>
             </label>
           }
+          <p class="conta" aria-live="polite">{{ keptLine() }}</p>
           <div class="fim">
             <!-- com mais imagens na fila, fechar a pergunta para a fila toda (o que já chegou fica): o botão diz -->
             <button type="button" class="btn-quiet" (click)="close()">{{ after() ? 'Parar aqui' : 'Cancelar' }}</button>
-            @if (small()) {
-              <!-- as pequenas não precisam da resposta: dá para trazer só elas -->
-              <button type="button" class="btn-quiet" (click)="bringSmall()">Só {{ small() === 1 ? 'a pequena' : 'as ' + small() + ' pequenas' }}</button>
-            }
-            <button type="button" class="btn-ink aplicar" (click)="bring()">Trazer {{ total() }}</button>
+            <!-- nenhuma ficou: sem fila depois, nada a importar (o Cancelar faz o mesmo); com fila, segue para o próximo lote -->
+            <button type="button" class="aplicar" [class.btn-ink]="kept() > 0 || after() > 0" [class.btn-quiet]="!kept() && !after()" [disabled]="!kept() && !after()" (click)="bring()">
+              {{ bringLabel() }}
+            </button>
           </div>
         </footer>
       </div>
@@ -138,9 +173,8 @@ let uid = 0;
   styleUrls: ['./organize-sheet.scss', './bulk-edit-sheet.scss', './pixel-drop-sheet.scss'],
 })
 export class PixelDropSheet {
-  readonly items = input.required<readonly DroppedBig[]>();
-  /** As pequenas (até 64 × 64) da mesma soltada: vêm junto, sem pergunta. */
-  readonly small = input(0);
+  /** Todas as imagens do lote (as pequenas também: qualquer uma pode ficar de fora). */
+  readonly items = input.required<readonly DroppedImage[]>();
   /** Para onde vão ("Bichos", "a galeria"). */
   readonly where = input('a galeria');
   /**
@@ -148,70 +182,143 @@ export class PixelDropSheet {
    * Com alguma, a folha diz e oferece "Nas próximas, sem perguntar".
    */
   readonly after = input(0);
-  /** "Nas próximas, sem perguntar", marcado (sai junto do Trazer: as grandes dos próximos lotes vão com o palpite). */
+  /** "Nas próximas, sem perguntar", marcado (sai junto do Importar: as dos próximos lotes vão com o palpite). */
   readonly skipAsking = output<boolean>();
   protected readonly noMore = signal(false);
-  /** O passo de cada uma (sem ampliação: um pixel por ponto); a que fica de fora não vem no mapa. */
+  /** O passo de cada uma que vem (a original: um pixel por ponto); a descartada não vem no mapa. */
   readonly brought = output<ReadonlyMap<string, PixelScale>>();
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly grade = viewChild<ElementRef<HTMLElement>>('grade');
   protected readonly id = `pixel-soltar-${++uid}`;
-  protected readonly MAX = PIXEL_MAX;
   protected readonly ImageIcon = ICON.imagem;
   protected readonly CloseIcon = ICON.fechar;
   protected readonly LessIcon = ICON.tirar;
   protected readonly MoreIcon = ICON.adicionar;
+  protected readonly DiscardIcon = ICON.apagar;
+  protected readonly BackIcon = ICON.desfazer;
 
-  /** As respostas que a pessoa mudou (as outras: a adivinhada já escolhida; sem palpite, do tamanho dela). */
+  /** As escolhas que a pessoa mudou (as outras: a reduzida quando o site achou a ampliação; senão, a original). */
   protected readonly choices = signal<ReadonlyMap<string, Choice>>(new Map());
+  /** As descartadas (à parte da escolha: trazer de volta volta ao que ela era). */
+  protected readonly discarded = signal<ReadonlySet<string>>(new Set());
+
+  /** A selecionada que a pessoa tocou; antes disso, a primeira que se pode reduzir (a que tem o que decidir). */
+  private readonly picked = signal<string | null>(null);
+  protected readonly selected = computed<DroppedImage | null>(() => {
+    const list = this.items();
+    return list.find((it) => it.key === this.picked()) ?? list.find((it) => it.reduce) ?? list[0] ?? null;
+  });
 
   constructor() {
     afterNextRender(() => this.dialog().nativeElement.showModal());
   }
 
-  protected choiceOf(it: DroppedBig): Choice {
-    return this.choices().get(it.key) ?? (it.guess ? { as: 'ampliada', k: Math.max(it.guess.kx, it.guess.ky) } : { as: 'tamanho' });
+  protected choiceOf(it: DroppedImage): Choice {
+    const c = this.choices().get(it.key);
+    if (c) return c;
+    return it.reduce && it.guess ? { as: 'reduzida', k: Math.max(it.guess.kx, it.guess.ky) } : { as: 'original' };
   }
 
-  protected readonly subtitle = computed(() => {
-    const n = this.items().length;
-    const big = `${plural(n, 'imagem maior', 'imagens maiores')} que 64 × 64`;
-    const rest = this.after() ? ` · ${plural(this.after(), 'outra espera', 'outras esperam')} na fila` : '';
-    return `${big}${this.small() ? ` · mais ${plural(this.small(), 'pequena vem', 'pequenas vêm')} junto` : ''} · para ${this.where()}${rest}`;
-  });
-  protected readonly total = computed(() => plural(this.items().length + this.small(), 'pixel art', 'pixel arts'));
+  /** As que vêm (as não descartadas). */
+  protected readonly kept = computed(() => this.items().filter((it) => !this.discarded().has(it.key)).length);
 
-  /** O passo de agora no cartão da ampliada (o escolhido, o adivinhado, ou o que deixa a obra com até 64 pontos). */
-  protected stepOf(it: DroppedBig): number {
+  protected readonly heading = computed(() => `Importar ${plural(this.items().length, 'imagem', 'imagens')}`);
+
+  protected readonly subtitle = computed(() => {
+    const rest = this.after() ? ` · ${plural(this.after(), 'outra espera', 'outras esperam')} na fila` : '';
+    return `para ${this.where()}${rest}`;
+  });
+
+  /** "2 ficam de fora", ou como vêm todas (no pé, e no nome da grade para o leitor de tela). */
+  protected readonly keptLine = computed(() => {
+    const out = this.items().length - this.kept();
+    return out ? `${plural(out, 'fica', 'ficam')} de fora` : 'Todas vêm para a galeria';
+  });
+
+  protected readonly bringLabel = computed(() => {
+    const n = this.kept();
+    if (n) return `Importar ${plural(n, 'pixel art', 'pixel arts')}`;
+    return this.after() ? 'Seguir sem estas' : 'Nenhuma para importar';
+  });
+
+  protected select(it: DroppedImage): void {
+    this.picked.set(it.key);
+  }
+
+  /** O passo de agora na reduzida (o escolhido, o adivinhado, ou o que deixa a obra com até 64 pontos). */
+  protected stepOf(it: DroppedImage): number {
     const c = this.choiceOf(it);
-    if (c.as === 'ampliada') return c.k;
+    if (c.as === 'reduzida') return c.k;
     return it.guess ? Math.max(it.guess.kx, it.guess.ky) : Math.min(this.stepMax(it), Math.max(2, Math.ceil(Math.max(it.img.w, it.img.h) / 64)));
   }
 
-  protected stepMax(it: DroppedBig): number {
+  protected stepMax(it: DroppedImage): number {
     // (o palpite maior que o teto do passo continua alcançável)
     const guess = it.guess ? Math.max(it.guess.kx, it.guess.ky) : 0;
     return Math.max(2, Math.min(Math.max(STEP_MAX, guess), it.img.w, it.img.h));
   }
 
-  /** O passo da ampliada: o adivinhado, enquanto é o mesmo (os pontos que não são quadrados também). */
-  private scaleOf(it: DroppedBig, k: number): PixelScale {
+  /** O passo da reduzida: o adivinhado, enquanto é o mesmo (os pontos que não são quadrados também). */
+  private scaleOf(it: DroppedImage, k: number): PixelScale {
     return it.guess && Math.max(it.guess.kx, it.guess.ky) === k ? it.guess : scaleFor(it.img, k, it.guess);
   }
 
-  protected stepLabel(it: DroppedBig): string {
+  protected stepLabel(it: DroppedImage): string {
     const s = this.scaleOf(it, this.stepOf(it));
     return s.kx === s.ky ? `${s.kx} × ${s.kx}` : `${s.kx} × ${s.ky}`;
   }
 
-  protected step(it: DroppedBig, by: number): void {
+  /** O − e o + do passo: mudam o passo e escolhem a reduzida (a descartada volta). */
+  protected step(it: DroppedImage, by: number): void {
     const k = Math.max(2, Math.min(this.stepMax(it), this.stepOf(it) + by));
-    this.choose(it, { as: 'ampliada', k });
+    this.choose(it, { as: 'reduzida', k });
   }
 
-  protected choose(it: DroppedBig, c: Choice): void {
+  protected choose(it: DroppedImage, c: Choice): void {
     this.choices.update((m) => new Map(m).set(it.key, c));
+    this.discard(it, false);
+  }
+
+  protected discard(it: DroppedImage, out: boolean): void {
+    if (this.discarded().has(it.key) === out) return;
+    this.discarded.update((s) => {
+      const next = new Set(s);
+      if (out) next.add(it.key);
+      else next.delete(it.key);
+      return next;
+    });
+  }
+
+  /**
+   * As setas andam pela grade (para cima e para baixo, uma fileira; na faixa do celular, só para os lados), o Home e o
+   * End vão às pontas, e o Delete (ou o Backspace) descarta a selecionada ou a traz de volta.
+   */
+  protected onGridKey(e: KeyboardEvent): void {
+    const list = this.items();
+    // a imagem do botão com o foco (a etiqueta de outra, tocada com o mouse, também), ou a selecionada
+    const cell = (e.target as HTMLElement).closest<HTMLElement>('.solta');
+    const now = list.find((it) => it.key === cell?.querySelector<HTMLElement>('.obra')?.dataset['key']) ?? this.selected();
+    if (!now || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      this.discard(now, !this.discarded().has(now.key));
+      return;
+    }
+    // as fileiras pelos itens da lista (o botão mede a altura dentro do item dele, sempre 0)
+    const cells = [...(this.grade()?.nativeElement.querySelectorAll<HTMLElement>('.solta') ?? [])];
+    const tiles = cells.map((c) => c.querySelector<HTMLElement>('.obra'));
+    const cols = Math.max(1, cells.filter((c) => c.offsetTop === cells[0]?.offsetTop).length);
+    const at = list.indexOf(now);
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, ArrowUp: at - cols, ArrowDown: at + cols, Home: 0, End: list.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    if (to < 0 || to >= list.length) return;
+    this.picked.set(list[to].key);
+    const tile = tiles[to];
+    tile?.focus();
+    tile?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   /** "Vira 32 × 32 pontos" (e o teto, quando ele encolhe). */
@@ -221,38 +328,59 @@ export class PixelDropSheet {
     return cap ? `vira ${Math.max(1, Math.round(w * k))} × ${Math.max(1, Math.round(h * k))} pontos (encolhida até o teto de ${PIXEL_MAX})` : `vira ${w} × ${h} pontos`;
   }
 
-  protected scaledText(it: DroppedBig): string {
+  protected reducedText(it: DroppedImage): string {
     const size = scaledSize(it.img.w, it.img.h, this.scaleOf(it, this.stepOf(it)));
-    return `Cada quadradinho volta a ser um ponto: ${this.sizeText(size.w, size.h)}.`;
+    return it.guess ? `Cada quadradinho volta a ser um ponto: ${this.sizeText(size.w, size.h)}.` : `Vários pixels viram um ponto: ${this.sizeText(size.w, size.h)}.`;
   }
 
-  protected plainText(it: DroppedBig): string {
+  protected originalText(it: DroppedImage): string {
     return `Cada pixel vira um ponto: ${this.sizeText(it.w, it.h)}.`;
   }
 
+  /** Como ela vai ficar, na escolha de agora (a descartada: como ficaria). */
+  protected shownArt(it: DroppedImage): PixelArt {
+    const pv = this.previews().get(it.key)!;
+    return this.choiceOf(it).as === 'reduzida' && pv.reduzida ? pv.reduzida : pv.original;
+  }
+
+  /** A escolha embaixo da miniatura: "Reduzida · 7 × 7", "Original · 84 × 84" ou "Fica de fora". */
+  protected tagOf(it: DroppedImage): string {
+    if (this.discarded().has(it.key)) return 'Fica de fora';
+    const art = this.shownArt(it);
+    return `${this.choiceOf(it).as === 'reduzida' && it.reduce ? 'Reduzida' : 'Original'} · ${art.w} × ${art.h}`;
+  }
+
   /**
-   * As prévias de cada resposta (a da ampliada muda com o passo): cada uma feita uma vez por imagem e passo, para o
+   * As prévias de cada escolha (a da reduzida muda com o passo): cada uma feita uma vez por imagem e passo, para o
    * − e o + de uma não refazerem as das outras.
    */
   private readonly made = new Map<string, PixelArt>();
-  private previewOf(it: DroppedBig, s: PixelScale | null): PixelArt {
-    const key = s ? `${it.key}|${s.kx},${s.ky},${s.ox},${s.oy}` : `${it.key}|tamanho`;
+  private previewOf(it: DroppedImage, s: PixelScale | null): PixelArt {
+    const key = s ? `${it.key}|${s.kx},${s.ky},${s.ox},${s.oy}` : `${it.key}|original`;
     let art = this.made.get(key);
     if (!art) this.made.set(key, (art = artOf(s ? pixelSized(it.img, s) : pixelSized(it.img))));
     return art;
   }
   /**
-   * As duas prévias na mesma medida (os mesmos pixels de tela por ponto, a maior enchendo a caixa): a de 7 × 7 sai
-   * pequena e a de 84 × 84 grande, e a diferença das respostas se vê. A menor nunca fica abaixo de `PREVIEW_MIN`.
+   * As prévias de uma imagem na mesma medida (os mesmos pixels de tela por ponto, a maior enchendo a caixa): a de
+   * 7 × 7 sai pequena e a de 84 × 84 grande, e a diferença das escolhas se vê. A menor nunca fica abaixo de
+   * `PREVIEW_MIN`.
    */
   protected readonly previews = computed(() => {
-    const out = new Map<string, { ampliada: PixelArt; tamanho: PixelArt; aw: number; ah: number; tw: number; th: number }>();
+    const out = new Map<string, { original: PixelArt; reduzida: PixelArt | null; ow: number; oh: number; rw: number; rh: number }>();
     for (const it of this.items()) {
-      const ampliada = this.previewOf(it, this.scaleOf(it, this.stepOf(it)));
-      const tamanho = this.previewOf(it, null);
-      const k = PREVIEW_BOX / Math.max(ampliada.w, ampliada.h, tamanho.w, tamanho.h);
+      const original = this.previewOf(it, null);
+      const reduzida = it.reduce ? this.previewOf(it, this.scaleOf(it, this.stepOf(it))) : null;
+      const k = PREVIEW_BOX / Math.max(original.w, original.h, reduzida?.w ?? 0, reduzida?.h ?? 0);
       const side = (a: PixelArt, n: number) => Math.max(n * k, (PREVIEW_MIN * n) / Math.max(a.w, a.h));
-      out.set(it.key, { ampliada, tamanho, aw: side(ampliada, ampliada.w), ah: side(ampliada, ampliada.h), tw: side(tamanho, tamanho.w), th: side(tamanho, tamanho.h) });
+      out.set(it.key, {
+        original,
+        reduzida,
+        ow: side(original, original.w),
+        oh: side(original, original.h),
+        rw: reduzida ? side(reduzida, reduzida.w) : 0,
+        rh: reduzida ? side(reduzida, reduzida.h) : 0,
+      });
     }
     return out;
   });
@@ -260,17 +388,12 @@ export class PixelDropSheet {
   protected bring(): void {
     const out = new Map<string, PixelScale>();
     for (const it of this.items()) {
+      if (this.discarded().has(it.key)) continue;
       const c = this.choiceOf(it);
-      out.set(it.key, c.as === 'ampliada' ? this.scaleOf(it, c.k) : { kx: 1, ky: 1, ox: 0, oy: 0 });
+      out.set(it.key, c.as === 'reduzida' && it.reduce ? this.scaleOf(it, c.k) : NO_SCALE);
     }
     if (this.after()) this.skipAsking.emit(this.noMore());
     this.brought.emit(out);
-    this.close();
-  }
-
-  /** Só as pequenas da soltada: nenhuma grande no mapa. */
-  protected bringSmall(): void {
-    this.brought.emit(new Map());
     this.close();
   }
 

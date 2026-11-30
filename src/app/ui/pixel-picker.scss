@@ -1,0 +1,18 @@
+@use 'grade-obras' as go;
+
+/* Escolher a pixel art (ui/pixel-picker.ts): as obras em grade, a peça de ui/_grade-obras.scss */
+@include go.obras;
+
+/* o tique da escolhida: o disco de tinta do "Escolher a nota", no canto do desenho */
+.obra .marca {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 30px;
+  height: 30px;
+  outline: 0;
+  background: var(--ink);
+  color: var(--hi);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  animation: cola var(--t-physical) var(--ease-physical);
+}

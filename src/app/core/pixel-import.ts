@@ -324,3 +324,11 @@ export const ASK_SIDE = 64;
 export function asksScale(w: number, h: number): boolean {
   return w > ASK_SIDE || h > ASK_SIDE;
 }
+
+/**
+ * Reduzir faz sentido (PLANO-GALERIA-IMPORTACAO.md): o site achou a ampliação, ou a imagem passa do teto de
+ * 256 × 256. A que não passa e não parece ampliada já está no tamanho dela: nada a reduzir, e a folha nem oferece.
+ */
+export function offersReduce(w: number, h: number, guess: PixelScale | null): boolean {
+  return !!guess || w > PIXEL_MAX || h > PIXEL_MAX;
+}

@@ -11,6 +11,7 @@ import { Toasts } from '../ui/toast';
 import { PixelArtsPage, droppedText, progressLine, skipsOf } from './pixel-arts-page';
 import { LOTE_MAX } from '../core/import-queue';
 import { PIXEL_GALLERY_MAX } from '../core/pixel-gallery';
+import { expectEtiquetaPadrao } from '../testing/etiqueta-acoes.spec';
 
 /** Soltar imagens do computador na galeria (PLANO-SOLTAR-IMAGENS.md, rodada 3). */
 
@@ -134,23 +135,43 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
 
   /** A folha das grandes, aberta. */
   const sheet = () => document.querySelector<HTMLDialogElement>('app-pixel-drop-sheet dialog[open]');
-  const cards = () => [...sheet()!.querySelectorAll<HTMLLabelElement>('.trazer-cartao')];
+  /** As escolhas da selecionada, no painel ao lado: a original, a reduzida (quando há) e o descartar. */
+  const cards = () => [...sheet()!.querySelectorAll<HTMLElement>('.ao-lado .trazer-cartao')];
+  const tiles = () => [...sheet()!.querySelectorAll<HTMLElement>('.solta')];
+  /** Toca na imagem `i` da grade (ela vai para o painel ao lado). */
+  async function pick(i: number): Promise<void> {
+    tiles()[i].querySelector<HTMLButtonElement>('.obra')!.click();
+    await settle();
+  }
+  const sheetButton = (text: string) => [...sheet()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === text)!;
 
-  it('a maior que 64 pergunta se é pixel art ampliada, com o palpite já escolhido; Trazer volta ao tamanho de verdade, com as pequenas junto', async () => {
+  it('um lote com uma pixel art ampliada abre a galeria de importação com todas as imagens; a reduzida já vem escolhida e volta ao tamanho de verdade', async () => {
     await mount();
     drag('drop', host.querySelector('.grade')!, [await png(HEART, 'grande.png', 12), await png(['rr', 'ry'], 'pequena.png')]);
     await until(() => !!sheet());
-    // as pequenas esperam a resposta
+    // as pequenas esperam a resposta, e aparecem também (qualquer uma pode ficar de fora)
     expect(gallery.count()).toBe(1);
-    expect(sheet()!.querySelector('h2')!.textContent).toContain('É uma pixel art ampliada?');
-    expect(sheet()!.querySelector('.sub')!.textContent).toContain('mais 1 pequena vem junto');
-    expect(sheet()!.querySelector('.solta-tam')!.textContent).toContain('84 × 84 pixels');
+    expect(sheet()!.querySelector('h2')!.textContent).toBe('Importar 2 imagens');
+    expect(sheet()!.querySelector('.sub')!.textContent).toContain('para a galeria');
+    expect(sheet()!.querySelectorAll('.solta').length).toBe(2);
+    expect(sheet()!.querySelector('.grande-tam')!.textContent).toContain('84 × 84 pixels');
+    // a selecionada é a que tem o que decidir; a escolha de cada uma embaixo da miniatura
+    expect(tiles()[0].querySelector('.obra')!.getAttribute('aria-current')).toBe('true');
+    expect(tiles().map((t) => t.querySelector('.como-vem')!.textContent!.trim())).toEqual(['Reduzida · 7 × 7', 'Original · 2 × 2']);
+    const [original, reduzida, descartar] = cards();
+    expect(original.textContent).toContain('Importar original');
+    expect(original.querySelector('.trazer-desc')!.textContent).toContain('vira 84 × 84 pontos');
+    expect(reduzida.classList).toContain('on');
+    expect(reduzida.textContent).toContain('o site achou');
+    expect(reduzida.querySelector('.passo-n')!.textContent).toBe('12 × 12');
+    expect(reduzida.querySelector('.trazer-desc')!.textContent).toContain('vira 7 × 7 pontos');
+    expect(descartar.textContent).toContain('Descartar');
+    // a pequena já está no tamanho dela: nada a reduzir, nem a escolha aparece
+    await pick(1);
+    expect(sheet()!.querySelector('.grande-nome')!.textContent).toBe('pequena');
+    expect(cards().map((c) => c.querySelector('.trazer-titulo')!.textContent!.trim())).toEqual(['Importar original', 'Descartar']);
     expect(cards()[0].classList).toContain('on');
-    expect(cards()[0].textContent).toContain('o site achou');
-    expect(cards()[0].querySelector('.passo-n')!.textContent).toBe('12 × 12');
-    expect(cards()[0].querySelector('.trazer-desc')!.textContent).toContain('vira 7 × 7 pontos');
-    expect(cards()[1].querySelector('.trazer-desc')!.textContent).toContain('vira 84 × 84 pontos');
-    [...sheet()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes('Trazer 2'))!.click();
+    sheetButton('Importar 2 pixel arts').click();
     await settle();
     expect(gallery.count()).toBe(3);
     const art = pixelArtOf(gallery.pieces().find((p) => p.title === 'grande')!);
@@ -158,20 +179,150 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     expect(toast()?.text).toBe('2 pixel arts chegaram à galeria.');
   });
 
-  it('"Só as pequenas" traz as pequenas e deixa as grandes de fora; as prévias saem na mesma medida (a diferença se vê)', async () => {
+  it('Descartar deixa só aquela de fora (a pequena também); o passo traz de volta como reduzida; as prévias saem na mesma medida', async () => {
+    await mount();
+    drag('drop', host.querySelector('.grade')!, [await png(HEART, 'grande.png', 12), await png(['rr', 'ry'], 'pequena.png'), await png(['yy', 'yr'], 'outra.png')]);
+    await until(() => !!sheet());
+    const thumbs = [...cards()[0].querySelectorAll<HTMLElement>('app-pixel-thumb'), ...cards()[1].querySelectorAll<HTMLElement>('app-pixel-thumb')].map((t) => t.getBoundingClientRect().width);
+    // a original de 84 × 84 enche a caixa, e a reduzida de 7 × 7 fica bem menor
+    expect(thumbs[0]).toBeCloseTo(56, 0);
+    expect(thumbs[1]).toBeLessThan(30);
+    // o passo fica fora do rótulo do rádio
+    expect(sheet()!.querySelector('label .passo-btn')).toBeNull();
+    cards()[2].querySelector('input')!.click();
+    await settle();
+    expect(cards()[2].classList).toContain('on');
+    expect(cards()[1].classList).not.toContain('on');
+    expect(sheetButton('Importar 2 pixel arts')).toBeDefined();
+    // o − escolhe a reduzida de novo (com o passo mudado), e a descartada volta
+    cards()[1].querySelectorAll<HTMLButtonElement>('.passo-btn')[0].click();
+    await settle();
+    expect(cards()[1].classList).toContain('on');
+    expect(cards()[1].querySelector('.passo-n')!.textContent).toBe('11 × 11');
+    // a pequena descartada
+    await pick(1);
+    cards()[1].querySelector('input')!.click();
+    await settle();
+    expect(tiles()[1].classList).toContain('fora');
+    expect(tiles()[1].querySelector('.como-vem')!.textContent!.trim()).toBe('Fica de fora');
+    expect(sheet()!.querySelector('.conta')!.textContent).toBe('1 fica de fora');
+    sheetButton('Importar 2 pixel arts').click();
+    await settle();
+    const titles = gallery.pieces().map((p) => p.title);
+    expect(titles).toContain('grande');
+    expect(titles).toContain('outra');
+    expect(titles).not.toContain('pequena');
+  });
+
+  it('com todas descartadas não há o que importar (o Cancelar fecha)', async () => {
+    await mount();
+    drag('drop', host.querySelector('.grade')!, [await png(HEART, 'grande.png', 12)]);
+    await until(() => !!sheet());
+    cards()[2].querySelector('input')!.click();
+    await settle();
+    expect(sheetButton('Nenhuma para importar').disabled).toBeTrue();
+    sheetButton('Cancelar').click();
+    await settle();
+    expect(gallery.count()).toBe(1);
+  });
+
+  it('a etiqueta de cada imagem descarta e traz de volta sem mudar a selecionada; é a etiqueta padrão dos cards', async () => {
     await mount();
     drag('drop', host.querySelector('.grade')!, [await png(HEART, 'grande.png', 12), await png(['rr', 'ry'], 'pequena.png')]);
     await until(() => !!sheet());
-    const thumbs = [...sheet()!.querySelectorAll<HTMLElement>('app-pixel-thumb')].map((t) => t.getBoundingClientRect().width);
-    // a de 7 × 7 bem menor que a de 84 × 84 (que enche a caixa)
-    expect(thumbs[1]).toBeCloseTo(72, 0);
-    expect(thumbs[0]).toBeLessThan(30);
-    // o passo fica fora do rótulo do rádio
-    expect(sheet()!.querySelector('label .passo-btn')).toBeNull();
-    [...sheet()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes('Só a pequena'))!.click();
+    expectEtiquetaPadrao(tiles()[1].querySelector<HTMLElement>('.acoes')!);
+    const botao = tiles()[1].querySelector<HTMLButtonElement>('.acoes .botao')!;
+    expect(botao.getAttribute('aria-label')).toBe('Descartar pequena');
+    botao.click();
     await settle();
-    expect(gallery.pieces().map((p) => p.title)).toContain('pequena');
-    expect(gallery.pieces().map((p) => p.title)).not.toContain('grande');
+    expect(tiles()[1].classList).toContain('fora');
+    expect(tiles()[0].querySelector('.obra')!.getAttribute('aria-current')).toBe('true');
+    expect(botao.getAttribute('aria-label')).toBe('Trazer de volta pequena');
+    // o Delete com o foco na etiqueta dela vale para ela (não para a selecionada)
+    botao.focus();
+    botao.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+    await settle();
+    expect(tiles()[1].classList).not.toContain('fora');
+    expect(tiles()[0].classList).not.toContain('fora');
+    botao.click();
+    await settle();
+    botao.click();
+    await settle();
+    expect(tiles()[1].classList).not.toContain('fora');
+    expect(sheetButton('Importar 2 pixel arts')).toBeDefined();
+  });
+
+  it('a grande ao lado mostra a selecionada como vai ficar; a descartada, apagada com a fita', async () => {
+    await mount();
+    drag('drop', host.querySelector('.grade')!, [await png(HEART, 'grande.png', 12)]);
+    await until(() => !!sheet());
+    const big = () => sheet()!.querySelector<HTMLElement>('.grande')!;
+    expect(big().getBoundingClientRect().width).toBeGreaterThan(100);
+    expect(big().querySelector('app-pixel-thumb svg')!.getAttribute('viewBox')).toBe('0 0 7 7');
+    cards()[0].querySelector('input')!.click();
+    await settle();
+    expect(big().querySelector('app-pixel-thumb svg')!.getAttribute('viewBox')).toBe('0 0 84 84');
+    expect(big().querySelector('.fita')).toBeNull();
+    cards()[2].querySelector('input')!.click();
+    await settle();
+    expect(big().classList).toContain('fora');
+    expect(big().querySelector('.fita')!.textContent).toBe('Fica de fora');
+  });
+
+  it('pelo teclado: as setas andam pela grade e o Delete descarta a selecionada', async () => {
+    await mount();
+    drag('drop', host.querySelector('.grade')!, [await png(HEART, 'a.png', 12), await png(['rr', 'ry'], 'b.png'), await png(['yy', 'yr'], 'c.png')]);
+    await until(() => !!sheet());
+    const key = (k: string) => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    };
+    tiles()[0].querySelector<HTMLButtonElement>('.obra')!.focus();
+    key('ArrowRight');
+    await settle();
+    expect(sheet()!.querySelector('.grande-nome')!.textContent).toBe('b');
+    expect(document.activeElement).toBe(tiles()[1].querySelector('.obra'));
+    // para baixo, uma fileira: na grade de duas colunas (a folha larga), de a para a de baixo dela
+    const grid = sheet()!.querySelector<HTMLElement>('.soltas')!;
+    grid.style.cssText = 'display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, 120px); overflow: visible';
+    key('Home');
+    await settle();
+    key('ArrowDown');
+    await settle();
+    expect(sheet()!.querySelector('.grande-nome')!.textContent).toBe('c');
+    key('ArrowUp');
+    await settle();
+    expect(sheet()!.querySelector('.grande-nome')!.textContent).toBe('a');
+    grid.style.cssText = '';
+    key('End');
+    await settle();
+    expect(sheet()!.querySelector('.grande-nome')!.textContent).toBe('c');
+    key('Delete');
+    await settle();
+    expect(tiles()[2].classList).toContain('fora');
+    key('Delete');
+    await settle();
+    expect(tiles()[2].classList).not.toContain('fora');
+    // uma só imagem pega o Tab (a selecionada): as setas fazem o resto
+    expect(tiles().map((t) => t.querySelector('.obra')!.getAttribute('tabindex'))).toEqual(['-1', '-1', '0']);
+  });
+
+  it('a de 65 a 256 que não parece ampliada já está no tamanho dela: nada a escolher, chega direto', async () => {
+    await mount();
+    const c = document.createElement('canvas');
+    c.width = 100;
+    c.height = 90;
+    const g = c.getContext('2d')!;
+    for (let x = 0; x < 100; x++)
+      for (let y = 0; y < 90; y++) {
+        g.fillStyle = `rgb(${(x * 37 + y * 11) % 256} ${(x * 13 + y * 53) % 256} ${(x * y) % 256})`;
+        g.fillRect(x, y, 1, 1);
+      }
+    const noisy = await new Promise<File>((res) => c.toBlob((b) => res(new File([b!], 'ruido.png', { type: 'image/png' })), 'image/png'));
+    drag('drop', host.querySelector('.grade')!, [noisy]);
+    await until(() => gallery.count() === 2);
+    expect(document.querySelector('app-pixel-drop-sheet')).toBeNull();
+    const art = pixelArtOf(gallery.pieces().find((p) => p.title === 'ruido')!);
+    expect([art.w, art.h]).toEqual([100, 90]);
   });
 
   it('a barra da galeria tem o Trazer (sem arrastar), para a pasta aberta', async () => {
@@ -182,27 +333,27 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     expect(clicked).toHaveBeenCalled();
   });
 
-  it('"Do tamanho dela" deixa cada pixel um ponto; o passo à mão muda o tamanho; Cancelar não traz nenhuma', async () => {
+  it('"Importar original" deixa cada pixel um ponto; o passo à mão muda o tamanho; Cancelar não traz nenhuma', async () => {
     await mount();
     drag('drop', host.querySelector('.grade')!, [await png(HEART, 'grande.png', 12)]);
     await until(() => !!sheet());
-    // o + muda o passo (e escolhe a ampliada)
-    const more = cards()[0].querySelectorAll<HTMLButtonElement>('.passo-btn')[1];
+    // o + muda o passo (e escolhe a reduzida)
+    const more = cards()[1].querySelectorAll<HTMLButtonElement>('.passo-btn')[1];
     more.click();
     await settle();
-    expect(cards()[0].querySelector('.passo-n')!.textContent).toBe('13 × 13');
-    expect(cards()[0].querySelector('.trazer-desc')!.textContent).toContain('vira 7 × 7 pontos');
-    cards()[1].querySelector('input')!.click();
+    expect(cards()[1].querySelector('.passo-n')!.textContent).toBe('13 × 13');
+    expect(cards()[1].querySelector('.trazer-desc')!.textContent).toContain('vira 7 × 7 pontos');
+    cards()[0].querySelector('input')!.click();
     await settle();
-    expect(cards()[1].classList).toContain('on');
-    [...sheet()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes('Trazer 1'))!.click();
+    expect(cards()[0].classList).toContain('on');
+    sheetButton('Importar 1 pixel art').click();
     await settle();
     const art = pixelArtOf(gallery.pieces().find((p) => p.title === 'grande')!);
     expect([art.w, art.h]).toEqual([84, 84]);
     // de novo, e Cancelar
     drag('drop', host.querySelector('.grade')!, [await png(HEART, 'outra.png', 12)]);
     await until(() => !!sheet());
-    [...sheet()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === 'Cancelar')!.click();
+    sheetButton('Cancelar').click();
     await settle();
     expect(sheet()).toBeNull();
     expect(gallery.pieces().some((p) => p.title === 'outra')).toBeFalse();
@@ -246,13 +397,16 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     const photo = await new Promise<File>((res) => c.toBlob((b) => res(new File([b!], 'foto.png', { type: 'image/png' })), 'image/png'));
     drag('drop', host.querySelector('.grade')!, [photo]);
     await until(() => !!sheet());
-    expect(sheet()!.querySelector('.solta-tam')!.textContent).toContain('1500 × 1000 pixels');
-    expect(cards()[1].classList).toContain('on');
-    expect(cards()[1].querySelector('.trazer-desc')!.textContent).toContain('vira 256 × 171 pontos');
+    expect(sheet()!.querySelector('.grande-tam')!.textContent).toContain('1500 × 1000 pixels');
+    // maior que 256: reduzir aparece, mas sem a ampliação achada vem a original
+    expect(cards()[0].classList).toContain('on');
+    expect(cards()[0].querySelector('.trazer-desc')!.textContent).toContain('vira 256 × 171 pontos');
+    expect(cards()[1].textContent).toContain('Importar reduzida');
+    expect(cards()[1].textContent).not.toContain('o site achou');
     // a guardada para a resposta tem no máximo 1024 de lado
-    const page = fixture.componentInstance as unknown as { dropAsk: () => { big: { img: { w: number; h: number } }[] } };
-    expect(Math.max(page.dropAsk().big[0].img.w, page.dropAsk().big[0].img.h)).toBe(1024);
-    [...sheet()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes('Trazer 1'))!.click();
+    const page = fixture.componentInstance as unknown as { dropAsk: () => { images: { img: { w: number; h: number } }[] } };
+    expect(Math.max(page.dropAsk().images[0].img.w, page.dropAsk().images[0].img.h)).toBe(1024);
+    sheetButton('Importar 1 pixel art').click();
     await settle();
     const art = pixelArtOf(gallery.pieces().find((p) => p.title === 'foto')!);
     expect([art.w, art.h]).toEqual([256, 171]);
@@ -419,7 +573,7 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     const box = sheet()!.querySelector<HTMLInputElement>('.sem-perguntar input')!;
     expect(box.closest('label')!.textContent).toContain('Nas próximas, sem perguntar');
     box.click();
-    button(`Trazer ${LOTE_MAX} pixel arts`).click();
+    button(`Importar ${LOTE_MAX} pixel arts`).click();
     await until(() => !page().reading());
     expect(sheet()).toBeNull();
     expect(gallery.count()).toBe(1 + LOTE_MAX + 1);
@@ -433,7 +587,7 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     await mount();
     drag('drop', host.querySelector('.grade')!, await many(LOTE_MAX + 1, 'c', HEART, 12));
     await until(() => !!sheet());
-    button(`Trazer ${LOTE_MAX} pixel arts`).click();
+    button(`Importar ${LOTE_MAX} pixel arts`).click();
     await until(() => !!sheet() && sheet()!.querySelectorAll('.solta').length === 1);
     // o último lote não tem fila depois dele: sem a caixinha
     expect(sheet()!.querySelector('.sem-perguntar')).toBeNull();
