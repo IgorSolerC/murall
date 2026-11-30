@@ -66,7 +66,7 @@ import { srcValues } from '../../core/pixel-gallery';
 import { localPixelId } from '../../core/images';
 import { Toasts } from '../toast';
 import { LayersCanvas } from './layers-canvas';
-import { DOCAS, DOCK_LABEL, DOCK_SPLIT, Doca, LAYER_VIEWS, LayerView, Parte, STUDIO_VIEW_DEFAULT, SWATCH_SIZES, StudioView, dockAtPoint, dockLimits, mapDefault, mapLimits, patchStudioView, readStudioView, rememberGroup } from '../../core/pixel-studio-view';
+import { DOCAS, DOCK_LABEL, DOCK_SPLIT, Doca, LAYER_VIEWS, LayerView, PREVIEW, Parte, STUDIO_VIEW_DEFAULT, SWATCH_SIZES, StudioView, clamp, dockAtPoint, dockLimits, mapDefault, mapLimits, patchStudioView, previewZoom, readStudioView, rememberGroup } from '../../core/pixel-studio-view';
 import { Divisoria } from './divisoria';
 import { lightness } from '../free-board/far-palette';
 import { DraftOrigin, PixelDraft, PixelDrafts, draftKey, draftWhen, newDraftId } from '../../core/pixel-drafts';
@@ -775,8 +775,76 @@ export class PixelStudio {
   }
   /** A prévia do tamanho de verdade no alto do painel (Exibir › Prévia). */
   protected readonly previewOn = computed(() => this.look().previa);
-  /** A prévia esmaece com o ponteiro debaixo dela: nunca atrapalha o desenho. */
+  /** O ponteiro está na prévia (ou bem perto): por cima do desenho, ela esmaece e nunca atrapalha. */
   protected readonly previewShy = signal(false);
+  /** O ponteiro está no que se puxa da prévia (puxando ou só em cima): ela fica à vista. */
+  private readonly previewHand = signal(false);
+  protected readonly PREVIEW = PREVIEW;
+  private readonly previewTop = computed(() => (this.rulersOn() ? 28 : 8));
+  /** O maior lado que cabe: a prévia inteira dentro da mesa, com a folga da régua e da borda dela. */
+  protected readonly previewRoom = computed(() => {
+    const { w, h } = this.view();
+    const scale = Math.min((w - 10 - 12 - 30) / this.w(), (h - this.previewTop() - 12 - 18) / this.h());
+    return clamp(Math.floor(scale * Math.max(this.w(), this.h())), PREVIEW.min, PREVIEW.max);
+  });
+  /** O lado maior do desenho na prévia, como está na tela. */
+  protected readonly previewSide = computed(() => Math.round(this.previewScale() * Math.max(this.w(), this.h())));
+  /** O passo das setas do teclado: o que dá para ver mudar (um inteiro nos desenhos pequenos). */
+  protected readonly previewStep = computed(() => {
+    const side = Math.max(this.w(), this.h());
+    return side <= 64 ? Math.ceil(8 / side) * side : 8;
+  });
+  /** A prévia está por cima da folha (ou há alças do que está escolhido): o ponteiro é do desenho. */
+  private readonly previewOver = computed(() => {
+    if (this.handles().length) return true;
+    const s = this.previewScale();
+    const z = this.zoom();
+    const right = this.view().w - 10;
+    const left = right - this.w() * s - 12;
+    const top = this.previewTop();
+    const bottom = top + this.h() * s + 12;
+    return this.boardLeft() < right && this.boardLeft() + this.w() * z > left && this.boardTop() < bottom && this.boardTop() + this.h() * z > top;
+  });
+  /** Longe do desenho, ela se puxa de qualquer lugar; por cima dele (ou com a mão), só do canto. */
+  protected readonly previewFree = computed(() => !this.previewOver() && this.active() !== 'mao');
+  /** O canto que se puxa só se mostra com o ponteiro perto, e nunca no meio de um traço. */
+  protected readonly previewMark = computed(() => this.previewShy() && !this.busy());
+  protected readonly previewDim = computed(() => !this.previewHand() && (this.handles().length > 0 || (this.previewShy() && this.previewOver())));
+
+  /** Puxa a prévia: o tamanho segue a mão, e só fica guardado ao soltar. */
+  protected sizePreview(v: number): void {
+    this.look.update((x) => ({ ...x, previaTam: Math.round(v) }));
+  }
+
+  /** Ao soltar, a medida guardada é a que está na tela (a inteira): voltar não tem um trecho morto. No tamanho de
+   *  sempre (um clique tremido), continua sem medida. */
+  protected fitPreview(): void {
+    const usual = previewZoom(Math.max(this.w(), this.h()), null, 0);
+    this.setLook({ previaTam: this.previewScale() === usual ? null : this.previewSide() });
+  }
+
+  protected resetPreview(): void {
+    this.setLook({ previaTam: null });
+    this.said.set('O tamanho de antes');
+  }
+
+  /** O clique na prévia é dela, e não pinta embaixo; os outros botões (a mão, a cor do fundo) seguem para a mesa. */
+  protected previewDown(e: PointerEvent): void {
+    if (e.button === 0) e.stopPropagation();
+  }
+
+  protected previewLeave(): void {
+    this.previewShy.set(false);
+    this.previewHand.set(false);
+  }
+
+  /** O ponteiro na mesa: no que se puxa da prévia, a mira some; no resto, é do desenho. */
+  protected overMesa(e: PointerEvent): void {
+    this.previewNear(e);
+    if (this.previewHand() && !this.drag) this.leave();
+    else this.move(e);
+  }
+
   private previewBox: { key: string; r: DOMRect } | null = null;
   private readonly preview = viewChild<ElementRef<HTMLElement>>('previa');
   protected readonly rulersOn = computed(() => this.look().reguas);
@@ -2556,7 +2624,7 @@ export class PixelStudio {
           [
             { id: 'grade', label: 'Grade de 8 em 8', hint: "Ctrl+' liga e desliga", icon: ICON.fios, on: this.grid8(), keys: "Ctrl+'", run: () => this.toggleGrid() },
             { id: 'fios', label: 'Fios de cada ponto', hint: "Ctrl+Shift+' liga e desliga", icon: ICON.grade, on: this.gridDots(), keys: "Ctrl+Shift+'", run: () => this.toggleDots() },
-            { id: 'previa', label: 'Prévia', hint: 'O desenho do tamanho de verdade, no canto da mesa', icon: ICON.ver, on: this.previewOn(), keys: 'F7', run: () => this.togglePreview() },
+            { id: 'previa', label: 'Prévia', hint: 'O desenho inteiro, no canto da mesa: puxe em diagonal para mudar o tamanho', icon: ICON.ver, on: this.previewOn(), keys: 'F7', run: () => this.togglePreview() },
             { id: 'reguas', label: 'Réguas', hint: 'Os números dos pontos em volta da mesa', icon: ICON.regua, on: this.rulersOn(), run: () => this.toggleRulers() },
           ],
           this.swatchItems(),
@@ -2710,7 +2778,7 @@ export class PixelStudio {
 
   protected togglePreview(): void {
     this.setLook({ previa: !this.look().previa });
-    this.previewShy.set(false);
+    this.previewLeave();
     this.said.set(this.previewOn() ? 'Prévia à mostra' : 'Prévia escondida');
   }
 
@@ -2719,10 +2787,12 @@ export class PixelStudio {
     this.said.set(this.rulersOn() ? 'Réguas à mostra' : 'Réguas escondidas');
   }
 
-  /** O ponteiro na mesa: perto da prévia, ela esmaece (ela não recebe o ponteiro, então a mesa é quem vê). */
+  /** O ponteiro na mesa: perto da prévia, ou no que se puxa dela (por cima da folha ela não recebe o ponteiro: a mesa é quem vê). */
   protected previewNear(e: PointerEvent): void {
     const el = this.preview()?.nativeElement;
     if (!el) return;
+    const hand = !!(e.target as Element | null)?.closest?.('.previa-tam');
+    if (hand !== this.previewHand()) this.previewHand.set(hand);
     // a caixa medida uma vez por tamanho da mesa e da obra (pintando, cada movimento mediria de novo)
     const key = `${this.view().w}x${this.view().h}:${this.w()}x${this.h()}:${this.lookKey()}`;
     if (this.previewBox?.key !== key || !el.isConnected) this.previewBox = { key, r: el.getBoundingClientRect() };
@@ -4127,12 +4197,12 @@ export class PixelStudio {
   });
 
   /**
-   * A prévia: o desenho no maior tamanho inteiro (1×, 2×, 3×…) que cabe em 112 pontos de tela; maior que 112 pontos,
-   * encolhido até caber (menos de um pixel por ponto).
+   * A prévia: o maior tamanho inteiro (1×, 2×, 3×…) que cabe em 112 pontos de tela, ou o que a pessoa puxou
+   * (`previewZoom`).
    */
   protected readonly previewScale = computed(() => {
-    const side = Math.max(this.w(), this.h());
-    return side > 112 ? 112 / side : Math.floor(112 / side);
+    const want = this.look().previaTam;
+    return previewZoom(Math.max(this.w(), this.h()), want, want === null ? 0 : this.previewRoom());
   });
 
   /** O nome de um ponto da âncora, para quem não vê: "em cima, à esquerda", "no meio". */

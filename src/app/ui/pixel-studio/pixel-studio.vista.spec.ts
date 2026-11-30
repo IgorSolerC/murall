@@ -498,6 +498,7 @@ describe('pixel art: a vista do ateliê', () => {
       // (a janela do Karma tem o CSS do celular, que esconde a prévia: aqui ela aparece num canto conhecido)
       previa.style.cssText = 'display: block; position: fixed; left: 10px; top: 10px; width: 60px; height: 60px';
       const mesa = host.querySelector('.mesa') as HTMLElement;
+      place(true);
       const at = (x: number, y: number) => {
         mesa.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y, pointerType: 'mouse' }));
         fixture.detectChanges();
@@ -506,6 +507,156 @@ describe('pixel art: a vista do ateliê', () => {
       expect(previa.classList).toContain('timida');
       at(300, 300);
       expect(previa.classList).not.toContain('timida');
+      // longe do desenho ela não esmaece: é dela que se puxa
+      place(false);
+      at(30, 30);
+      expect(previa.classList).not.toContain('timida');
+    });
+
+    /** Põe a prévia por cima da folha (a mesa pequena) ou longe dela (a mesa larga, a folha no meio). */
+    function place(over: boolean): void {
+      const st = studio() as unknown as Record<string, { set: (v: unknown) => void }>;
+      st['view'].set(over ? { w: 200, h: 200 } : { w: 1200, h: 800 });
+      st['zoom'].set(4);
+      st['panX'].set(0);
+      st['panY'].set(0);
+      st['wide'].set(true);
+      fixture.detectChanges();
+    }
+    const corner = () => host.querySelector<HTMLElement>('.previa-tam')!;
+    const pointer = (type: string, x: number, y: number, button = 0) => {
+      corner().dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button, pointerId: 7, pointerType: 'mouse', clientX: x, clientY: y }));
+      fixture.detectChanges();
+    };
+    const side = () => parseFloat(host.querySelector<HTMLElement>('.previa .previa-arte')!.style.width);
+
+    it('puxar a prévia em diagonal muda o tamanho (de inteiro em inteiro), só grava ao soltar e volta na próxima abertura', async () => {
+      await make({ width: '16', height: '16' });
+      place(false);
+      expect(side()).toBe(112);
+      const before = values['pixels'];
+      pointer('pointerdown', 500, 200);
+      pointer('pointermove', 400, 300);
+      // 100 para a esquerda e 100 para baixo: 112 + 100 = 212, e o inteiro mais perto é 13 × 16
+      expect(side()).toBe(208);
+      expect(readStudioView().previaTam).toBeNull();
+      pointer('pointerup', 400, 300);
+      expect(readStudioView().previaTam).toBe(208);
+      // nada foi pintado embaixo
+      expect(values['pixels']).toBe(before);
+      expect(studio()['canUndo']()).toBeFalse();
+      close();
+      await make({ width: '16', height: '16' });
+      place(false);
+      expect(side()).toBe(208);
+      corner().dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      fixture.detectChanges();
+      expect(side()).toBe(112);
+      expect(readStudioView().previaTam).toBeNull();
+    });
+
+    it('o clique tremido, que não muda o tamanho, não fixa uma medida', async () => {
+      await make({ width: '16', height: '16' });
+      place(false);
+      pointer('pointerdown', 500, 200);
+      pointer('pointermove', 498, 201);
+      pointer('pointerup', 498, 201);
+      expect(side()).toBe(112);
+      expect(readStudioView().previaTam).toBeNull();
+    });
+
+    it('o canto só se mostra com o ponteiro perto da prévia, e não no meio de um traço', async () => {
+      await make({ width: '16', height: '16' });
+      place(true);
+      const st = studio() as unknown as Record<string, { set: (v: unknown) => void }>;
+      expect(corner().classList).not.toContain('perto');
+      st['previewShy'].set(true);
+      fixture.detectChanges();
+      expect(corner().classList).toContain('perto');
+      st['busy'].set(true);
+      fixture.detectChanges();
+      expect(corner().classList).not.toContain('perto');
+      st['busy'].set(false);
+      host.querySelector('.mesa')!.dispatchEvent(new PointerEvent('pointerleave'));
+      fixture.detectChanges();
+      expect(corner().classList).not.toContain('perto');
+    });
+
+    it('o Esc no meio do puxão volta ao tamanho de antes, sem sair do ateliê', async () => {
+      await make({ width: '16', height: '16' });
+      place(false);
+      pointer('pointerdown', 500, 200);
+      pointer('pointermove', 400, 300);
+      expect(side()).toBe(208);
+      const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      corner().dispatchEvent(esc);
+      fixture.detectChanges();
+      expect(esc.defaultPrevented).toBeTrue();
+      expect(side()).toBe(112);
+      expect(readStudioView().previaTam).toBeNull();
+      // o puxão acabou: andar com o ponteiro não muda mais nada, e o Esc seguinte é do ateliê
+      pointer('pointermove', 300, 400);
+      expect(side()).toBe(112);
+      expect(host.querySelector('dialog')!.open).toBeTrue();
+    });
+
+    it('puxar e voltar ao lugar, sem soltar no meio, deixa a prévia sem medida', async () => {
+      await make({ width: '16', height: '16' });
+      place(false);
+      pointer('pointerdown', 500, 200);
+      pointer('pointermove', 400, 300);
+      pointer('pointermove', 500, 200);
+      pointer('pointerup', 500, 200);
+      expect((studio()['look']() as { previaTam: number | null }).previaTam).toBeNull();
+    });
+
+    it('longe do desenho, a prévia inteira se puxa; por cima dele (ou com alças), só o canto', async () => {
+      await make({ width: '16', height: '16' });
+      place(false);
+      expect(corner().classList).not.toContain('so-canto');
+      place(true);
+      expect(corner().classList).toContain('so-canto');
+      place(false);
+      studio()['selectAll']?.();
+      studio()['pickTool']('selecao');
+      fixture.detectChanges();
+      expect(corner().classList).toContain('so-canto');
+    });
+
+    it('o outro botão segue para a mesa, e o da prévia não pinta embaixo', async () => {
+      await make({ width: '16', height: '16' });
+      place(true);
+      const downs: number[] = [];
+      host.querySelector('.mesa')!.addEventListener('pointerdown', (e) => downs.push((e as PointerEvent).button));
+      pointer('pointerdown', 10, 10, 0);
+      pointer('pointerup', 10, 10, 0);
+      pointer('pointerdown', 10, 10, 1);
+      expect(downs).toEqual([1]);
+    });
+
+    it('a prévia nunca passa da mesa; pelo teclado, as setas mudam um passo que se vê', async () => {
+      await make({ width: '16', height: '32' });
+      place(false);
+      pointer('pointerdown', 500, 200);
+      pointer('pointermove', -4000, 4000);
+      pointer('pointerup', -4000, 4000);
+      const h = parseFloat(host.querySelector<HTMLElement>('.previa .previa-arte')!.style.height);
+      expect(h).toBeLessThanOrEqual(800 - 28 - 12);
+      expect(h % 32).toBe(0);
+      corner().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+      expect(parseFloat(host.querySelector<HTMLElement>('.previa .previa-arte')!.style.height)).toBe(h - 32);
+      expect(readStudioView().previaTam).toBe(h - 32);
+      corner().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+      expect(readStudioView().previaTam).toBe(h);
+    });
+
+    it('no celular, a prévia não tem o que puxar', async () => {
+      await make({ width: '16', height: '16' });
+      (studio() as unknown as { wide: { set: (v: boolean) => void } }).wide.set(false);
+      fixture.detectChanges();
+      expect(corner()).toBeNull();
     });
 
     it('as réguas saem pelo Exibir, e a mesa vai até a beirada; voltam como estavam', async () => {

@@ -40,6 +40,8 @@ export interface StudioView {
   camadas: LayerView;
   /** A prévia do tamanho de verdade, boiando no canto da mesa. */
   previa: boolean;
+  /** O lado maior do desenho na prévia, em pixels da tela; sem medida (`null`, até a pessoa puxar o canto), o de sempre. */
+  previaTam: number | null;
   /** As réguas em volta da mesa. */
   reguas: boolean;
   /** A grade de 8 em 8 (Ctrl+') e os fios de cada ponto (Ctrl+Shift+'). */
@@ -73,6 +75,9 @@ export const DOCK_SPLIT = { min: 0.2, max: 0.8 } as const;
 export const MAP_SIDE = { min: 220, max: 640 } as const;
 export const MAP_BOTTOM = { min: 330, max: 720 } as const;
 
+/** Os limites do lado da prévia (a mesa ainda corta o maior, para ela caber inteira). */
+export const PREVIEW = { min: 48, max: 1600 } as const;
+
 export const STUDIO_VIEW_DEFAULT: StudioView = {
   cores: 'medias',
   lugar: { cores: 'direita', camadas: 'embaixo' },
@@ -82,6 +87,7 @@ export const STUDIO_VIEW_DEFAULT: StudioView = {
   camadasAbertas: true,
   camadas: 'titulos',
   previa: true,
+  previaTam: null,
   reguas: true,
   grade: true,
   fios: true,
@@ -127,6 +133,19 @@ export function mapDefault(d: Doca, shared: boolean): number {
   return d === 'embaixo' ? 400 : shared ? MAP_SIDE.min : 300;
 }
 
+/**
+ * Quantos pixels da tela cada ponto do desenho tem na prévia. Sem medida, o maior tamanho inteiro (1×, 2×…) que cabe em
+ * 112 pontos de tela (o desenho maior encolhe até caber). Com a medida da pessoa (`want`, até o `room` da mesa): o
+ * desenho de até 64 anda de inteiro em inteiro, e o maior (em que cada passo seria um salto) segue a mão e gruda no
+ * inteiro quando passa perto.
+ */
+export function previewZoom(side: number, want: number | null, room: number): number {
+  if (want === null) return side > 112 ? 112 / side : Math.floor(112 / side);
+  const px = clamp(want, Math.min(PREVIEW.min, room), room);
+  const whole = Math.max(1, Math.min(Math.floor(room / side), Math.round(px / side)));
+  return side <= 64 || (whole * side <= room && Math.abs(whole * side - px) < 8) ? whole : px / side;
+}
+
 /** Os limites da medida de uma doca. */
 export function dockLimits(d: Doca): { min: number; max: number } {
   return d === 'embaixo' ? DOCK_BOTTOM : DOCK_SIDE;
@@ -168,6 +187,7 @@ export function sanitizeStudioView(raw: unknown): StudioView {
     camadasAbertas: flag(r['camadasAbertas'], d.camadasAbertas),
     camadas: LAYER_VIEWS.some((v) => v.value === r['camadas']) ? (r['camadas'] as LayerView) : d.camadas,
     previa: flag(r['previa'], d.previa),
+    previaTam: typeof r['previaTam'] === 'number' && Number.isFinite(r['previaTam']) ? num(r['previaTam'], 0, PREVIEW.min, PREVIEW.max) : null,
     reguas: flag(r['reguas'], d.reguas),
     grade: flag(r['grade'], d.grade),
     fios: flag(r['fios'], d.fios),

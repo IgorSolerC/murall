@@ -267,12 +267,28 @@
   }
 }
 
-/* ===== a prévia: boia no canto de cima da mesa, embaixo da régua; não pega o ponteiro, e esmaece com ele embaixo ===== */
-.mesa .previa {
+/* ===== a prévia: boia no canto de cima da mesa, embaixo da régua. Longe do desenho, puxa-se em diagonal de qualquer
+   lugar dela; por cima dele, não pega o ponteiro (só o canto) e esmaece com ele embaixo ===== */
+.previa-caixa {
   position: absolute;
   z-index: 3;
   top: 28px;
   right: 10px;
+  pointer-events: none;
+}
+
+.previa-tam {
+  inset: 0 0 -8px -8px;
+  pointer-events: auto;
+
+  &.so-canto {
+    inset: auto auto -8px -8px;
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.mesa .previa {
   min-height: 0;
   padding: 6px;
   border-radius: 3px;
@@ -287,7 +303,7 @@
   }
 }
 
-.mesa.sem-reguas .previa {
+.mesa.sem-reguas .previa-caixa {
   top: 8px;
 }
 

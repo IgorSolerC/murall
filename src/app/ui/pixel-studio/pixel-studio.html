@@ -223,11 +223,11 @@
       [class.nao-pinta]="cantPaint()"
       aria-label="Mesa de desenho"
       (pointerdown)="down($event)"
-      (pointermove)="move($event); previewNear($event)"
+      (pointermove)="overMesa($event)"
       (pointerup)="up($event)"
       (pointercancel)="up($event)"
       (lostpointercapture)="up($event)"
-      (pointerleave)="leave(); previewShy.set(false)"
+      (pointerleave)="leave(); previewLeave()"
       (wheel)="wheel($event)"
       (contextmenu)="$event.preventDefault()"
       (dragover)="dragOver($event)"
@@ -331,9 +331,11 @@
         </div>
         <span class="regua-canto" aria-hidden="true"></span>
       }
-      <!-- a prévia do tamanho de verdade, boiando no canto da mesa; não pega o ponteiro e esmaece com ele embaixo -->
+      <!-- a prévia do tamanho de verdade, boiando no canto da mesa; puxar em diagonal muda o tamanho. Por cima do
+           desenho, ela não pega o ponteiro e esmaece com ele embaixo: só o canto se puxa -->
       @if (previewOn()) {
-        <div #previa class="previa" [class.timida]="previewShy() || handles().length > 0" aria-hidden="true">
+        <div class="previa-caixa" (pointerdown)="previewDown($event)">
+        <div #previa class="previa" [class.timida]="previewDim()" aria-hidden="true">
           @if (onCanvas()) {
             <app-layers-canvas class="previa-arte" [style.width.px]="previewScale() * iw" [style.height.px]="previewScale() * ih" [paint]="paint()" [w]="iw" [h]="ih" [lut]="lut()" />
           } @else {
@@ -343,6 +345,24 @@
             }
           </svg>
           }
+        </div>
+        @if (wide()) {
+          <app-divisoria
+            class="previa-tam"
+            orientacao="diagonal"
+            [class.so-canto]="!previewFree()"
+            [class.perto]="previewMark()"
+            [lados]="{ w: iw, h: ih }"
+            [valor]="previewSide()"
+            [min]="PREVIEW.min"
+            [max]="previewRoom()"
+            [passo]="previewStep()"
+            rotulo="Tamanho da prévia"
+            (muda)="sizePreview($event)"
+            (solta)="fitPreview()"
+            (padrao)="resetPreview()"
+          />
+        }
         </div>
       }
       <!-- as alças em volta do que está escolhido: puxar estica (o Tamanho da seleção, no menu Imagem, faz o mesmo pelo teclado) -->

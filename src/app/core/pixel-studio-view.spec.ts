@@ -1,4 +1,4 @@
-import { DOCK_BOTTOM, DOCK_SIDE, DOCK_SPLIT, MAP_BOTTOM, MAP_SIDE, STUDIO_GROUPS_MAX, STUDIO_VIEW_DEFAULT, STUDIO_VIEW_KEY, StudioView, dockAtPoint, patchStudioView, readStudioView, rememberGroup, sanitizeStudioView, saveStudioView } from './pixel-studio-view';
+import { DOCK_BOTTOM, DOCK_SIDE, DOCK_SPLIT, MAP_BOTTOM, MAP_SIDE, PREVIEW, STUDIO_GROUPS_MAX, STUDIO_VIEW_DEFAULT, STUDIO_VIEW_KEY, StudioView, dockAtPoint, patchStudioView, previewZoom, readStudioView, rememberGroup, sanitizeStudioView, saveStudioView } from './pixel-studio-view';
 import { freezeStorage, thawStorage } from './storage';
 
 /** Como a pessoa deixou o ateliê arrumado (PLANO-ATELIE-LAYOUT.md). */
@@ -70,6 +70,25 @@ describe('a vista do ateliê', () => {
     patchStudioView({ grade: false });
     patchStudioView({ pincel: 3 });
     expect(readStudioView()).toEqual({ ...STUDIO_VIEW_DEFAULT, grade: false, pincel: 3 });
+  });
+
+  it('a prévia sem medida é a de sempre; com ela, anda de inteiro em inteiro, e o desenho grande segue a mão', () => {
+    expect([16, 64, 112, 128].map((s) => previewZoom(s, null, 0))).toEqual([7, 1, 1, 112 / 128]);
+    expect(previewZoom(16, 200, 600)).toBe(13);
+    expect(previewZoom(16, 9999, 600)).toBe(37);
+    expect(previewZoom(16, 1, 600)).toBe(3);
+    expect(previewZoom(64, 1, 600)).toBe(1);
+    // o de 128: livre no meio do caminho, e gruda perto do inteiro
+    expect(previewZoom(128, 192, 600)).toBe(1.5);
+    expect(previewZoom(128, 250, 600)).toBe(2);
+    expect(previewZoom(128, 250, 252)).toBe(250 / 128);
+    // um passo do teclado (8) sai do inteiro
+    expect(previewZoom(128, 264, 600)).toBe(264 / 128);
+    expect(previewZoom(128, 248, 600)).toBe(248 / 128);
+    expect(previewZoom(256, 60, 600)).toBe(60 / 256);
+    expect(sanitizeStudioView({ previaTam: 240.4 }).previaTam).toBe(240);
+    expect(sanitizeStudioView({ previaTam: 1 }).previaTam).toBe(PREVIEW.min);
+    for (const t of ['x', NaN, null, undefined]) expect(sanitizeStudioView({ previaTam: t }).previaTam).toBeNull();
   });
 
   it('soltar a pega: as faixas dos lados levam para os lados, a metade de baixo do meio leva para baixo', () => {

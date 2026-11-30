@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, output, signal } from '@angular/core';
 
 /**
  * A divisória que se puxa (PLANO-ATELIE-LAYOUT.md), como a dos painéis dos editores de imagem e das IDEs: puxar com o
@@ -8,7 +8,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, 
  *
  * `orientacao` é a da linha: `vertical` fica em pé e se puxa de lado (a largura); `horizontal` se puxa para cima e para
  * baixo (a altura). `sentido` diz para que lado a medida cresce (-1: puxando para a esquerda ou para cima). Com
- * `proporcao`, a medida é uma fração da caixa em volta (de 0 a 1), e não pixels.
+ * `proporcao`, a medida é uma fração da caixa em volta (de 0 a 1), e não pixels. A `diagonal` é o canto de baixo, à
+ * esquerda, de uma caixa presa no canto oposto: puxar para fora cresce o lado maior dela (as proporções são os `lados`).
  */
 @Component({
   selector: 'app-divisoria',
@@ -18,7 +19,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, 
     role: 'separator',
     tabindex: '0',
     class: 'divisoria',
-    '[attr.aria-orientation]': 'orientacao()',
+    '[attr.aria-orientation]': "orientacao() === 'diagonal' ? null : orientacao()",
+    '[class.diagonal]': "orientacao() === 'diagonal'",
     '[attr.aria-label]': 'rotulo()',
     '[attr.aria-valuenow]': 'shown(valor())',
     '[attr.aria-valuemin]': 'shown(min())',
@@ -63,6 +65,21 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, 
     :host([aria-orientation='horizontal']) .divisoria-fio {
       inset: 3px 0;
     }
+    /* a diagonal: um canto de marca-texto por fora da caixa, na ponta que se puxa */
+    :host(.diagonal) {
+      cursor: nesw-resize;
+    }
+    :host(.diagonal) .divisoria-fio {
+      bottom: 4px;
+      left: 4px;
+      width: 16px;
+      height: 16px;
+      border: solid var(--hi, #ffda42);
+      border-width: 0 0 4px 4px;
+      background: none;
+      filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.7));
+    }
+    :host(.perto) .divisoria-fio,
     :host(:hover) .divisoria-fio,
     :host(.puxando) .divisoria-fio,
     :host(:focus-visible) .divisoria-fio {
@@ -79,7 +96,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, 
   `,
 })
 export class Divisoria {
-  readonly orientacao = input<'vertical' | 'horizontal'>('vertical');
+  readonly orientacao = input<'vertical' | 'horizontal' | 'diagonal'>('vertical');
+  readonly lados = input<{ w: number; h: number }>({ w: 1, h: 1 });
   readonly valor = input.required<number>();
   readonly min = input(0);
   readonly max = input(100);
@@ -95,6 +113,28 @@ export class Divisoria {
   protected readonly pulling = signal(false);
   private start: { at: number; value: number; size: number; id: number } | null = null;
   private last = 0;
+  /** Já mudou alguma coisa neste puxão (voltar ao lugar também se guarda). */
+  private moved = false;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.listenEsc(false));
+  }
+
+  /** O Esc no meio do puxão volta ao tamanho de antes (e não sai de onde a divisória mora). */
+  private readonly esc = (e: KeyboardEvent): void => {
+    const s = this.start;
+    if (e.key !== 'Escape' || !s) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    this.last = s.value;
+    if (this.moved) this.muda.emit(s.value);
+    this.end(s.id);
+  };
+
+  private listenEsc(on: boolean): void {
+    if (on) window.addEventListener('keydown', this.esc, true);
+    else window.removeEventListener('keydown', this.esc, true);
+  }
 
   protected shown(v: number): number {
     return Math.round(this.proporcao() ? v * 100 : v);
@@ -105,6 +145,11 @@ export class Divisoria {
   }
 
   private axis(e: PointerEvent): number {
+    if (this.orientacao() === 'diagonal') {
+      // o caminho da mão projetado na diagonal da caixa, medido no lado maior
+      const { w, h } = this.lados();
+      return ((e.clientY * h - e.clientX * w) * Math.max(w, h)) / (w * w + h * h);
+    }
     return this.orientacao() === 'vertical' ? e.clientX : e.clientY;
   }
 
@@ -115,7 +160,9 @@ export class Divisoria {
     const size = box ? (this.orientacao() === 'vertical' ? box.clientWidth : box.clientHeight) : 1;
     this.start = { at: this.axis(e), value: this.valor(), size: Math.max(1, size), id: e.pointerId };
     this.last = this.valor();
+    this.moved = false;
     this.pulling.set(true);
+    this.listenEsc(true);
     // (lança se o ponteiro já foi solto, num toque muito rápido)
     try {
       this.host.setPointerCapture(e.pointerId);
@@ -141,25 +188,32 @@ export class Divisoria {
     const v = this.clamp(s.value + (this.proporcao() ? px / s.size : px));
     if (v === this.last) return;
     this.last = v;
+    this.moved = true;
     this.muda.emit(v);
   }
 
   protected up(e: PointerEvent): void {
     const s = this.start;
     if (!s || e.pointerId !== s.id) return;
+    this.end(s.id);
+  }
+
+  private end(id: number): void {
     this.start = null;
     this.pulling.set(false);
+    this.listenEsc(false);
     try {
-      if (this.host.hasPointerCapture(e.pointerId)) this.host.releasePointerCapture(e.pointerId);
+      if (this.host.hasPointerCapture(id)) this.host.releasePointerCapture(id);
     } catch {
       /* já solto */
     }
-    if (this.last !== s.value) this.solta.emit(this.last);
+    if (this.moved) this.solta.emit(this.last);
   }
 
   protected key(e: KeyboardEvent): void {
     const vertical = this.orientacao() === 'vertical';
-    const grow: Record<string, number> = vertical ? { ArrowRight: 1, ArrowLeft: -1 } : { ArrowDown: 1, ArrowUp: -1 };
+    const diagonal = this.orientacao() === 'diagonal';
+    const grow: Record<string, number> = diagonal ? { ArrowLeft: 1, ArrowDown: 1, ArrowRight: -1, ArrowUp: -1 } : vertical ? { ArrowRight: 1, ArrowLeft: -1 } : { ArrowDown: 1, ArrowUp: -1 };
     const dir = grow[e.key];
     let v: number | null = null;
     if (dir) {
