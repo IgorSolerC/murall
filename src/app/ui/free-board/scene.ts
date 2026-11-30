@@ -1,7 +1,8 @@
 import { FbEdge, FbNode, FbSide, FreeBoard, noteFont, shownEdges, shownNodes } from '../../core/free-board';
 import { CARD_FONT, cardTextNearPx } from './card-sketch';
 import { Camera, EdgePath, GridIndex, Point, Rect, grow, intersects, paintOrder, routedEdgePath, viewRect } from '../../core/free-board-geometry';
-import { localImageId } from '../../core/images';
+import { localImageId, localPixelId } from '../../core/images';
+import { readPixelRef } from '../../core/pixel-art';
 import { parseWidgetLine, readMedia } from '../../core/widgets';
 
 /**
@@ -50,6 +51,8 @@ function readInfo(node: FbNode): PieceInfo {
   if (node.t === 'x') return { kind: 'bilhete', image: null };
   const parsed = parseWidgetLine(node.src);
   if (parsed?.name === 'imagem') return { kind: 'imagem', image: localImageId(readMedia(parsed.args).url) };
+  // a pixel art de um arquivo: a miniatura dele, de longe e no meio, como a da foto
+  if (parsed?.name === 'pixel') return { kind: 'widget', image: localPixelId(readPixelRef(parsed.args)?.src ?? '') };
   if (parsed?.name === 'nota') return { kind: 'nota', image: null };
   return { kind: 'widget', image: null };
 }

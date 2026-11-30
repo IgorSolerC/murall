@@ -27,6 +27,15 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-11-30-pixel-art-de-longe-no-canvas',
+    version: '1.59.1',
+    kind: 'ajustes',
+    date: '2026-11-30',
+    title: 'A pixel art de arquivo vista de longe no canvas',
+    melhorias: [],
+    correcoes: ['No canvas, a pixel art que mora num arquivo também aparece com o zoom de longe e na ficha dele no mural (sumia).'],
+  },
+  {
     id: '2026-11-30-pixel-art-em-arquivo',
     version: '1.59.0',
     kind: 'funcionalidade',

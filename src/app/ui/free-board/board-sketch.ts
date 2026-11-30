@@ -1,3 +1,5 @@
+import { PIXEL_TYPE } from '../../core/images';
+import { pixelCanvas } from './thumbs';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { guardarNoForno, lerDoForno } from '../../core/forno-store';
 import { ImageStore } from '../../core/image-store';
@@ -209,7 +211,9 @@ export class BoardSketch {
       const side = Math.min(512, Math.max(8, Math.ceil(Math.max(it.w, it.h) * s * dpr)));
       const scale = Math.min(1, side / Math.max(1, image.largura, image.altura));
       try {
-        out.set(it.id, await createImageBitmap(image.blob, { resizeWidth: Math.max(1, Math.round(image.largura * scale)), resizeHeight: Math.max(1, Math.round(image.altura * scale)), resizeQuality: 'medium' }));
+        // a pixel art não é uma imagem que o navegador abra: o arquivo é desenhado antes
+        if (image.tipo === PIXEL_TYPE) out.set(it.id, await createImageBitmap(await pixelCanvas(image.blob, side)));
+        else out.set(it.id, await createImageBitmap(image.blob, { resizeWidth: Math.max(1, Math.round(image.largura * scale)), resizeHeight: Math.max(1, Math.round(image.altura * scale)), resizeQuality: 'medium' }));
       } catch {
         /* uma imagem que não abre: a peça fica no escuro */
       }

@@ -117,7 +117,7 @@ export type PieceMeasured = PieceMeasure & { id: string; settled: boolean };
               </div>
             }
           }
-        } @else if (info().kind === 'imagem') {
+        } @else if (info().kind === 'imagem' || info().image) {
           @if (thumb(); as url) {
             <img class="miniatura" [src]="url" alt="" decoding="async" draggable="false" />
           } @else {

@@ -6,6 +6,20 @@ import { ImageStore } from '../../core/image-store';
 
 /** O lado maior da miniatura (seção 9.4 do plano). */
 export const THUMB_PX = 256;
+/** O arquivo de uma pixel art num canvas de até `side` de lado, com os pontos nítidos (também no assado da ficha do canvas). */
+export async function pixelCanvas(file: Blob, side: number): Promise<OffscreenCanvas> {
+  const r = await composeFrame(parseAse(new Uint8Array(await file.arrayBuffer())));
+  const one = new OffscreenCanvas(r.w, r.h);
+  one.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(r.px.buffer as ArrayBuffer), r.w, r.h), 0, 0);
+  const fit = side / Math.max(r.w, r.h);
+  const k = fit >= 1 ? Math.floor(fit) : fit;
+  const canvas = new OffscreenCanvas(Math.max(1, Math.round(r.w * k)), Math.max(1, Math.round(r.h * k)));
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingEnabled = k < 1;
+  ctx.drawImage(one, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 /** Quanto as miniaturas podem ocupar na memória; as menos usadas saem primeiro. */
 export const THUMB_BUDGET = 40 * 1024 * 1024;
 /** Quantas são feitas ao mesmo tempo (decodificar a de 900 px custa uns ms cada). */
@@ -98,16 +112,8 @@ export class FreeBoardThumbs {
 
   /** A pixel art: o desenho inteiro com os pontos nítidos, ampliado por um número inteiro até caber (ou encolhido). */
   private async pixel(file: Blob): Promise<Thumb | null> {
-    const r = await composeFrame(parseAse(new Uint8Array(await file.arrayBuffer())));
+    const canvas = await pixelCanvas(file, THUMB_PX);
     if (this.dead) return null;
-    const one = new OffscreenCanvas(r.w, r.h);
-    one.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(r.px.buffer as ArrayBuffer), r.w, r.h), 0, 0);
-    const fit = THUMB_PX / Math.max(r.w, r.h);
-    const k = fit >= 1 ? Math.floor(fit) : fit;
-    const canvas = new OffscreenCanvas(Math.max(1, Math.round(r.w * k)), Math.max(1, Math.round(r.h * k)));
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-    ctx.imageSmoothingEnabled = k < 1;
-    ctx.drawImage(one, 0, 0, canvas.width, canvas.height);
     const bitmap = await createImageBitmap(canvas);
     const blob = await canvas.convertToBlob({ type: 'image/png' });
     return { bitmap, url: URL.createObjectURL(blob), bytes: bitmap.width * bitmap.height * 4 + blob.size };
