@@ -1,10 +1,12 @@
+import { BRUSH_MAX, BrushShape, Dither, Symmetry } from './pixel-tools';
 import { readJson, writeJson } from './storage';
 
 /**
  * Como a pessoa deixou o ateliê da pixel art arrumado (PLANO-ATELIE-LAYOUT.md): o tamanho das pastilhas, onde moram as
- * cores e as camadas (à esquerda, à direita ou embaixo, como os painéis dos editores de imagem e das IDEs) e o tamanho
- * de cada doca. É só da vista, deste aparelho (`meu-mural:atelie:vista:v1`, sai na limpeza do logout): nada disto entra
- * no desenho nem sincroniza.
+ * cores e as camadas (à esquerda, à direita ou embaixo, como os painéis dos editores de imagem e das IDEs), o tamanho
+ * de cada doca, o que a mesa mostra (a grade, os fios, as réguas, a prévia), as opções das ferramentas e os grupos de
+ * cores recolhidos. O que é do desenho ou da hora (a cor, a ferramenta, o zoom) nasce a cada abertura. É só da vista,
+ * deste aparelho (`meu-mural:atelie:vista:v1`, sai na limpeza do logout): nada disto entra no desenho nem sincroniza.
  */
 
 /** O tamanho das pastilhas da paleta. */
@@ -40,6 +42,22 @@ export interface StudioView {
   previa: boolean;
   /** As réguas em volta da mesa. */
   reguas: boolean;
+  /** A grade de 8 em 8 (Ctrl+') e os fios de cada ponto (Ctrl+Shift+'). */
+  grade: boolean;
+  fios: boolean;
+  /** As opções das ferramentas, na fita de cima. */
+  pincel: number;
+  forma: BrushShape;
+  pontilhado: Dither;
+  /** O lápis de um ponto sem os cantos do L (o "pixel perfect" do Aseprite). */
+  perfeito: boolean;
+  /** O balde e a varinha só na mancha (contíguo) ou na cor inteira. */
+  mancha: boolean;
+  /** O retângulo e a elipse cheios. */
+  cheia: boolean;
+  simetria: Symmetry;
+  /** Os grupos de cores que a pessoa recolheu (`true`) ou abriu (`false`), pelo nome, o mexido por último no fim. */
+  grupos: readonly [name: string, shut: boolean][];
 }
 
 export const STUDIO_VIEW_KEY = 'meu-mural:atelie:vista:v1';
@@ -65,7 +83,20 @@ export const STUDIO_VIEW_DEFAULT: StudioView = {
   camadas: 'titulos',
   previa: true,
   reguas: true,
+  grade: true,
+  fios: true,
+  pincel: 1,
+  forma: 'quadrado',
+  pontilhado: 'nenhum',
+  perfeito: false,
+  mancha: true,
+  cheia: false,
+  simetria: 'nenhuma',
+  grupos: [],
 };
+
+/** Quantos grupos recolhidos (ou abertos) o aparelho lembra: passando disso, saem os mexidos há mais tempo. */
+export const STUDIO_GROUPS_MAX = 200;
 
 export const LAYER_VIEWS: readonly { value: LayerView; label: string; hint: string }[] = [
   { value: 'titulos', label: 'Camadas só com o nome', hint: 'Uma fileira baixa por camada: cabem mais' },
@@ -106,6 +137,16 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 const num = (v: unknown, d: number, min: number, max: number, round = true): number =>
   typeof v === 'number' && Number.isFinite(v) ? clamp(round ? Math.round(v) : v, min, max) : d;
 
+const flag = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
+const one = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
+const isGroup = (g: unknown): g is [string, boolean] => Array.isArray(g) && g.length === 2 && typeof g[0] === 'string' && typeof g[1] === 'boolean';
+
+/** O grupo recolhido ou aberto (`null`: esquece), no fim da fila dos lembrados. */
+export function rememberGroup(grupos: StudioView['grupos'], name: string, shut: boolean | null): StudioView['grupos'] {
+  const rest = grupos.filter((g) => g[0] !== name);
+  return shut === null ? rest : [...rest, [name, shut] as [string, boolean]].slice(-STUDIO_GROUPS_MAX);
+}
+
 /** O que está guardado, conferido campo a campo (o que não serve volta ao padrão). */
 export function sanitizeStudioView(raw: unknown): StudioView {
   const r = obj(raw);
@@ -124,10 +165,20 @@ export function sanitizeStudioView(raw: unknown): StudioView {
     tam: each((k) => num(tam[k], d.tam[k], dockLimits(k).min, dockLimits(k).max)),
     divisao: each((k) => num(divisao[k], d.divisao[k], DOCK_SPLIT.min, DOCK_SPLIT.max, false)),
     mapa: each((k) => (typeof mapa[k] === 'number' && Number.isFinite(mapa[k]) ? num(mapa[k], 0, mapLimits(k).min, mapLimits(k).max) : null)),
-    camadasAbertas: typeof r['camadasAbertas'] === 'boolean' ? r['camadasAbertas'] : d.camadasAbertas,
+    camadasAbertas: flag(r['camadasAbertas'], d.camadasAbertas),
     camadas: LAYER_VIEWS.some((v) => v.value === r['camadas']) ? (r['camadas'] as LayerView) : d.camadas,
-    previa: typeof r['previa'] === 'boolean' ? r['previa'] : d.previa,
-    reguas: typeof r['reguas'] === 'boolean' ? r['reguas'] : d.reguas,
+    previa: flag(r['previa'], d.previa),
+    reguas: flag(r['reguas'], d.reguas),
+    grade: flag(r['grade'], d.grade),
+    fios: flag(r['fios'], d.fios),
+    pincel: num(r['pincel'], d.pincel, 1, BRUSH_MAX),
+    forma: one(r['forma'], ['quadrado', 'redondo'], d.forma),
+    pontilhado: one(r['pontilhado'], ['nenhum', 'par', 'impar'], d.pontilhado),
+    perfeito: flag(r['perfeito'], d.perfeito),
+    mancha: flag(r['mancha'], d.mancha),
+    cheia: flag(r['cheia'], d.cheia),
+    simetria: one(r['simetria'], ['nenhuma', 'lado', 'cima', 'ambas'], d.simetria),
+    grupos: Array.isArray(r['grupos']) ? r['grupos'].filter(isGroup).slice(-STUDIO_GROUPS_MAX) : d.grupos,
   };
 }
 
@@ -148,4 +199,9 @@ export function readStudioView(): StudioView {
 
 export function saveStudioView(view: StudioView): void {
   writeJson(STUDIO_VIEW_KEY, view);
+}
+
+/** Guarda só o que mudou, por cima do que está guardado agora: um ateliê noutra aba não perde o que se ajustou nele. */
+export function patchStudioView(patch: Partial<StudioView>): void {
+  saveStudioView({ ...readStudioView(), ...patch });
 }

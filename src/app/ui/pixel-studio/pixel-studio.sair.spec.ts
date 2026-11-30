@@ -4,6 +4,7 @@ import type { DotsLayer } from '../../core/pixel-layers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WidgetValues } from '../../core/widgets';
 import { Confirm } from '../confirm';
+import { STUDIO_VIEW_KEY } from '../../core/pixel-studio-view';
 import { PixelStudio, StudioResult } from './pixel-studio';
 
 /** Sair do ateliê (PLANO-RASCUNHOS-PIXEL.md, rodada 1): nada sai antes de a pessoa dizer, e sem mudança não se pergunta. */
@@ -14,6 +15,8 @@ async function rowsOf(src: string): Promise<string[]> {
 }
 
 describe('pixel art: sair do ateliê', () => {
+  // (as opções das ferramentas ficam no aparelho: cada teste começa do padrão)
+  beforeEach(() => localStorage.removeItem(STUDIO_VIEW_KEY));
   let fixture: ComponentFixture<PixelStudio>;
   let host: HTMLElement;
   let confirm: Confirm;

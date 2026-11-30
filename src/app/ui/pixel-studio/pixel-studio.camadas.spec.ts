@@ -4,10 +4,13 @@ import { REF_REACH, StoredLayer } from '../../core/pixel-layers';
 import { WidgetValues } from '../../core/widgets';
 import { Confirm } from '../confirm';
 import { ImageStore } from '../../core/image-store';
+import { STUDIO_VIEW_KEY } from '../../core/pixel-studio-view';
 import { PixelStudio } from './pixel-studio';
 
 /** As camadas do ateliê (PLANO-CAMADAS.md, rodada 2): pintar na escolhida, a pilha achatada, o painel e o widget sem camadas. */
 describe('pixel art: as camadas do ateliê', () => {
+  // (as opções das ferramentas ficam no aparelho: cada teste começa do padrão)
+  beforeEach(() => localStorage.removeItem(STUDIO_VIEW_KEY));
   let fixture: ComponentFixture<PixelStudio>;
   let values: WidgetValues;
   let stack: StoredLayer[] | undefined;
@@ -259,6 +262,8 @@ describe('pixel art: as camadas do ateliê', () => {
 
 /** Esticar a seleção (PLANO-CAMADAS.md, rodada 3): as alças, o Shift e o Tamanho da seleção. */
 describe('pixel art: esticar a seleção', () => {
+  // (as opções das ferramentas ficam no aparelho: cada teste começa do padrão)
+  beforeEach(() => localStorage.removeItem(STUDIO_VIEW_KEY));
   let fixture: ComponentFixture<PixelStudio>;
   let values: WidgetValues;
   let host: HTMLElement;
@@ -346,6 +351,8 @@ describe('pixel art: esticar a seleção', () => {
 
 /** As camadas de referência (PLANO-CAMADAS.md, rodada 5): deitar, mover, esticar, a opacidade, e nunca no desenho. */
 describe('pixel art: as referências do ateliê', () => {
+  // (as opções das ferramentas ficam no aparelho: cada teste começa do padrão)
+  beforeEach(() => localStorage.removeItem(STUDIO_VIEW_KEY));
   const ID = 'A'.repeat(22);
   let fixture: ComponentFixture<PixelStudio>;
   let values: WidgetValues;
@@ -475,6 +482,8 @@ describe('pixel art: as referências do ateliê', () => {
 
 /** Trazer uma imagem pergunta (PLANO-CAMADAS.md, rodada 6): as cores da paleta, as dela, ou a referência. */
 describe('pixel art: trazer uma imagem', () => {
+  // (as opções das ferramentas ficam no aparelho: cada teste começa do padrão)
+  beforeEach(() => localStorage.removeItem(STUDIO_VIEW_KEY));
   const ID = 'B'.repeat(22);
   let fixture: ComponentFixture<PixelStudio>;
   let values: WidgetValues;

@@ -1,10 +1,13 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WidgetValues, widgetDef } from '../../core/widgets';
+import { STUDIO_VIEW_KEY } from '../../core/pixel-studio-view';
 import { PixelStudio } from './pixel-studio';
 
 /** O ateliê da pixel art (PLANO-ATELIE.md, seção 3): o mouse, os dedos, os atalhos do Aseprite e o que vai para a folha. */
 describe('pixel art: o ateliê', () => {
+  // (as opções das ferramentas ficam no aparelho: cada teste começa do padrão)
+  beforeEach(() => localStorage.removeItem(STUDIO_VIEW_KEY));
   let fixture: ComponentFixture<PixelStudio>;
   let values: WidgetValues;
   let host: HTMLElement;

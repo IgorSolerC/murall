@@ -1,3 +1,4 @@
+import { STUDIO_VIEW_KEY } from '../../core/pixel-studio-view';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { PixelFiles } from '../../core/pixel-files';
 import type { DotsLayer } from '../../core/pixel-layers';
@@ -11,6 +12,8 @@ import { offerUndoDiscard } from './draft-ask';
 
 /** O rascunho que o ateliê guarda neste aparelho (PLANO-RASCUNHOS-PIXEL.md, rodada 2): nada se perde, nem descartando. */
 describe('pixel art: o rascunho do ateliê', () => {
+  // (as opções das ferramentas ficam no aparelho: cada teste começa do padrão)
+  beforeEach(() => localStorage.removeItem(STUDIO_VIEW_KEY));
   let fixture: ComponentFixture<PixelStudio>;
   let host: HTMLElement;
   let confirm: Confirm;

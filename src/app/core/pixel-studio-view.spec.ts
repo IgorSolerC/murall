@@ -1,4 +1,4 @@
-import { DOCK_BOTTOM, DOCK_SIDE, DOCK_SPLIT, MAP_BOTTOM, MAP_SIDE, STUDIO_VIEW_DEFAULT, STUDIO_VIEW_KEY, dockAtPoint, readStudioView, sanitizeStudioView, saveStudioView } from './pixel-studio-view';
+import { DOCK_BOTTOM, DOCK_SIDE, DOCK_SPLIT, MAP_BOTTOM, MAP_SIDE, STUDIO_GROUPS_MAX, STUDIO_VIEW_DEFAULT, STUDIO_VIEW_KEY, StudioView, dockAtPoint, patchStudioView, readStudioView, rememberGroup, sanitizeStudioView, saveStudioView } from './pixel-studio-view';
 import { freezeStorage, thawStorage } from './storage';
 
 /** Como a pessoa deixou o ateliê arrumado (PLANO-ATELIE-LAYOUT.md). */
@@ -44,6 +44,32 @@ describe('a vista do ateliê', () => {
     expect(sanitizeStudioView({ previa: 'nao', reguas: 0 })).toEqual(STUDIO_VIEW_DEFAULT);
     for (const raw of [{ lugar: 3 }, { tam: [] }, { divisao: null }, { camadasAbertas: 'sim' }, { camadas: 'grandes' }, { tam: { esquerda: NaN, direita: Infinity } }])
       expect(sanitizeStudioView(raw)).withContext(JSON.stringify(raw)).toEqual(STUDIO_VIEW_DEFAULT);
+  });
+
+  it('a grade, os fios e as opções das ferramentas voltam como ficaram; a que não serve volta sozinha ao padrão', () => {
+    const mine: StudioView = { ...STUDIO_VIEW_DEFAULT, grade: false, fios: false, pincel: 5, forma: 'redondo', pontilhado: 'impar', perfeito: true, mancha: false, cheia: true, simetria: 'ambas', grupos: [['Pele', true], ['Verdes', false]] };
+    saveStudioView(mine);
+    expect(readStudioView()).toEqual(mine);
+    expect(sanitizeStudioView({ pincel: 99 }).pincel).toBe(16);
+    expect(sanitizeStudioView({ pincel: -2 }).pincel).toBe(1);
+    expect(sanitizeStudioView({ grade: 0, fios: 'nao', pincel: 'x', forma: 'oval', pontilhado: 1, perfeito: null, mancha: 'sim', cheia: [], simetria: 'torta', grupos: { Pele: true } })).toEqual(STUDIO_VIEW_DEFAULT);
+    expect(sanitizeStudioView({ grupos: [['Pele', true], ['x'], 3, [4, true], ['Azuis', 'sim']] }).grupos).toEqual([['Pele', true]]);
+  });
+
+  it('os grupos recolhidos: o mexido por último no fim, esquecer tira, e há um limite', () => {
+    const two = rememberGroup(rememberGroup([], 'Pele', true), 'Verdes', true);
+    expect(rememberGroup(two, 'Pele', false)).toEqual([['Verdes', true], ['Pele', false]]);
+    expect(rememberGroup(two, 'Pele', null)).toEqual([['Verdes', true]]);
+    let many: StudioView['grupos'] = [];
+    for (let i = 0; i <= STUDIO_GROUPS_MAX; i++) many = rememberGroup(many, 'g' + i, true);
+    expect(many.length).toBe(STUDIO_GROUPS_MAX);
+    expect(many[0][0]).toBe('g1');
+  });
+
+  it('guardar um pedaço não leva por cima o que outra aba ajustou', () => {
+    patchStudioView({ grade: false });
+    patchStudioView({ pincel: 3 });
+    expect(readStudioView()).toEqual({ ...STUDIO_VIEW_DEFAULT, grade: false, pincel: 3 });
   });
 
   it('soltar a pega: as faixas dos lados levam para os lados, a metade de baixo do meio leva para baixo', () => {

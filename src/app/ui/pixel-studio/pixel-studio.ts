@@ -43,7 +43,7 @@ import {
 } from '../../core/pixel-art';
 import { addGroup, groupOfInk, groupsByHue, inkOrder, looseInks, moveGroup, moveToGroup, probeRow, remapInkGroups, removeGroup, suggestGroupName } from '../../core/pixel-ink-groups';
 import { dragPile, scopeOf } from '../drag-pile';
-import { Anchor, anchorOffset, BRUSH_MAX, BrushShape, Dither, STUDIO_SIDE, Symmetry, ZOOMS, ZOOM_KEYS, checkerDots, convertRows, ditherKeeps, medianCut, moveInk, removeInk, removeInks, unusedInks, usedInks, sortInks, ellipseCells, fitZoom, mirrored, perfectCorner, rectCells, replaceInk, resizeCanvas, shapeBox, snapLine, stampCells, stepZoom, zoomLabel } from '../../core/pixel-tools';
+import { Anchor, anchorOffset, BRUSH_MAX, Dither, STUDIO_SIDE, Symmetry, ZOOMS, ZOOM_KEYS, checkerDots, convertRows, ditherKeeps, medianCut, moveInk, removeInk, removeInks, unusedInks, usedInks, sortInks, ellipseCells, fitZoom, mirrored, perfectCorner, rectCells, replaceInk, resizeCanvas, shapeBox, snapLine, stampCells, stepZoom, zoomLabel } from '../../core/pixel-tools';
 import { ALL_HANDLES, Box, Handle, resizeBox } from '../../core/resize-box';
 import { Float, Mask, scaleFloat, combineMask, composite, flipMask, flipRows, invertMask, lift, maskAny, maskBounds, maskOutline, outline, placedMask, rectMask, rotateMask, rotateRows, wandMask } from '../../core/pixel-selection';
 import { WidgetValues } from '../../core/widgets';
@@ -66,7 +66,7 @@ import { srcValues } from '../../core/pixel-gallery';
 import { localPixelId } from '../../core/images';
 import { Toasts } from '../toast';
 import { LayersCanvas } from './layers-canvas';
-import { DOCAS, DOCK_LABEL, DOCK_SPLIT, Doca, LAYER_VIEWS, LayerView, Parte, STUDIO_VIEW_DEFAULT, SWATCH_SIZES, StudioView, dockAtPoint, dockLimits, mapDefault, mapLimits, readStudioView, saveStudioView } from '../../core/pixel-studio-view';
+import { DOCAS, DOCK_LABEL, DOCK_SPLIT, Doca, LAYER_VIEWS, LayerView, Parte, STUDIO_VIEW_DEFAULT, SWATCH_SIZES, StudioView, dockAtPoint, dockLimits, mapDefault, mapLimits, patchStudioView, readStudioView, rememberGroup } from '../../core/pixel-studio-view';
 import { Divisoria } from './divisoria';
 import { lightness } from '../free-board/far-palette';
 import { DraftOrigin, PixelDraft, PixelDrafts, draftKey, draftWhen, newDraftId } from '../../core/pixel-drafts';
@@ -503,7 +503,7 @@ export class PixelStudio {
   protected readonly look = signal<StudioView>(readStudioView());
   protected setLook(patch: Partial<StudioView>): void {
     this.look.update((v) => ({ ...v, ...patch }));
-    saveStudioView(this.look());
+    patchStudioView(patch);
   }
   /** A tela larga (o computador, a partir de 761px): a frente e o fundo moram embaixo do mapa, e não na tira. */
   protected readonly wide = signal(typeof matchMedia === 'function' ? matchMedia(WIDE).matches : true);
@@ -529,9 +529,9 @@ export class PixelStudio {
   private readonly lookKey = computed(() => JSON.stringify(this.look()));
   /** Quantas fileiras a lista tem (pintar refaz as fileiras, não a conta: o efeito da rolagem não roda a cada traço). */
   private readonly layerCount = computed(() => this.layerRows().length);
-  /** Guarda a vista como está (ao soltar uma divisória: enquanto puxa, ela muda sem gravar). */
-  protected saveLook(): void {
-    saveStudioView(this.look());
+  /** Guarda um pedaço da vista como está (ao soltar uma divisória: enquanto puxa, ela muda sem gravar). */
+  protected saveLook(piece: keyof StudioView): void {
+    patchStudioView({ [piece]: this.look()[piece] });
   }
 
   // ===== as docas: onde moram as cores e as camadas (PLANO-ATELIE-LAYOUT.md) =====
@@ -616,7 +616,7 @@ export class PixelStudio {
           const fit = Math.max(real, mapLimits(d).min);
           if (fit < this.mapPx(d)) this.look.update((x) => ({ ...x, mapa: { ...x.mapa, [d]: fit } }));
         }
-        this.saveLook();
+        this.saveLook('mapa');
       },
       { injector: this.injector },
     );
@@ -791,17 +791,18 @@ export class PixelStudio {
   /** A cor da frente (o botão esquerdo) e a do fundo (o direito; o transparente no começo). */
   protected readonly fg = signal(1);
   protected readonly bg = signal(0);
-  protected readonly brush = signal(1);
-  protected readonly shape = signal<BrushShape>('quadrado');
+  /** As opções da fita moram na vista deste aparelho (`look`): o ateliê abre como a pessoa deixou. */
+  protected readonly brush = computed(() => this.look().pincel);
+  protected readonly shape = computed(() => this.look().forma);
   /** O lápis de um ponto sem os cantos do L (o "pixel perfect" do Aseprite). */
-  protected readonly perfect = signal(false);
+  protected readonly perfect = computed(() => this.look().perfeito);
   /** O pontilhado (dithering) do lápis e da borracha: um ponto sim, um não, no xadrez par ou no ímpar. */
-  protected readonly dither = signal<Dither>('nenhum');
+  protected readonly dither = computed(() => this.look().pontilhado);
   /** O balde só na mancha (contíguo) ou na cor inteira. */
-  protected readonly contiguous = signal(true);
-  protected readonly symmetry = signal<Symmetry>('nenhuma');
+  protected readonly contiguous = computed(() => this.look().mancha);
+  protected readonly symmetry = computed(() => this.look().simetria);
   /** O retângulo e a elipse cheios (U e Shift+U de novo alternam, como no Aseprite). */
-  protected readonly filled = signal(false);
+  protected readonly filled = computed(() => this.look().cheia);
   /** Os pontos escolhidos (a seleção); null, nenhum. */
   protected readonly sel = signal<Mask | null>(null);
   /** O pedaço solto (movido, colado, virado): os pontos de baixo ficam em `base` até ele assentar. */
@@ -837,8 +838,8 @@ export class PixelStudio {
   /** O tamanho da mesa (para caber, as réguas e onde a folha fica). */
   protected readonly view = signal({ w: 0, h: 0 });
   /** A grade de 8 em 8 (Ctrl+') e os fios de cada ponto (Ctrl+Shift+'). */
-  protected readonly grid8 = signal(true);
-  protected readonly gridDots = signal(true);
+  protected readonly grid8 = computed(() => this.look().grade);
+  protected readonly gridDots = computed(() => this.look().fios);
   /** Os fios só aparecem quando cada ponto tem tamanho para eles (senão a folha vira um borrão cinza). */
   /** O lado de uma casa do xadrez do transparente, na tela. */
   protected readonly checker = computed(() => checkerDots(this.zoom()) * this.zoom());
@@ -1114,8 +1115,7 @@ export class PixelStudio {
     this.ops.set(doc.ops);
     this.base.set(doc.base);
     // (um grupo enorme, o das cores de uma imagem, começa recolhido)
-    const huge = this.groups().filter((g) => g.inks.length > 64);
-    if (huge.length) this.folded.set(new Set(huge.map((g) => g.name)));
+    this.openFolds((g) => g.inks.length > 64);
     if (this.fg() > this.count()) this.fg.set(Math.min(1, this.count()));
   }
 
@@ -1148,7 +1148,14 @@ export class PixelStudio {
     this.palette.set(paletteWord(v['palette'] ?? '') ?? DEFAULT_PALETTE);
     this.colors.set(parseColors(v['colors'] ?? '') ?? {});
     this.groups.set(sanitizeInkGroups(parseInkGroups(v['groups'] ?? ''), this.count()));
+    this.openFolds(() => false);
     if (this.fg() > this.count()) this.fg.set(Math.min(1, this.count()));
+  }
+
+  /** Ao abrir: cada grupo como a pessoa o deixou neste aparelho; o que ela nunca mexeu, pelo `first`. */
+  private openFolds(first: (g: InkGroup) => boolean): void {
+    const kept = new Map(this.look().grupos);
+    this.folded.set(new Set(this.groups().filter((g) => kept.get(g.name) ?? first(g)).map((g) => g.name)));
   }
 
   // ===== o rascunho (PLANO-RASCUNHOS-PIXEL.md, rodada 2) =====
@@ -2163,22 +2170,22 @@ export class PixelStudio {
   }
 
   protected toggleFilled(): void {
-    this.filled.update((v) => !v);
+    this.setLook({ cheia: !this.filled() });
     this.said.set(this.filled() ? 'Forma cheia' : 'Só a beirada da forma');
   }
 
   protected setBrush(n: number): void {
-    this.brush.set(Math.max(1, Math.min(BRUSH_MAX, n)));
+    this.setLook({ pincel: Math.max(1, Math.min(BRUSH_MAX, n)) });
     this.said.set(`Pincel de ${this.brush()}`);
   }
 
   protected toggleGrid(): void {
-    this.grid8.update((v) => !v);
+    this.setLook({ grade: !this.grid8() });
     this.said.set(this.grid8() ? 'Grade de 8 ligada' : 'Grade de 8 desligada');
   }
 
   protected toggleDots(): void {
-    this.gridDots.update((v) => !v);
+    this.setLook({ fios: !this.gridDots() });
     this.said.set(this.gridDots() ? 'Fios dos pontos ligados' : 'Fios dos pontos desligados');
   }
 
@@ -3359,6 +3366,7 @@ export class PixelStudio {
     const groups = groupsByHue(drawingInks(this.palette(), this.colors()));
     this.change({ groups }, `Cores agrupadas pelo tom, em ${groups.length} grupos`);
     this.folded.set(new Set());
+    this.forgetFolds(groups.map((g) => g.name));
   }
 
   protected swatchDragOver(e: DragEvent, n: number): void {
@@ -3476,6 +3484,7 @@ export class PixelStudio {
       groups.map((g) => g.name),
     );
     this.change({ groups: addGroup(groups, name, inks) }, inks.length ? `Grupo ${name} novo, com ${inks.length === 1 ? 'a cor' : `as ${inks.length} cores`}` : `Grupo ${name} novo: arraste cores para ele (Ctrl ou Shift + clique marcam várias)`);
+    this.forgetFolds([name]);
     this.startGroupRename(this.groups().length - 1);
   }
 
@@ -3485,6 +3494,12 @@ export class PixelStudio {
     const who = inks.length === 1 ? `A cor ${inkChar(inks[0])}` : `${inks.length} cores`;
     this.change({ groups: moveToGroup(this.groups(), inks, to) }, g ? `${who} em ${g.name}` : inks.length === 1 ? `${who} ficou solta` : `${who} ficaram soltas`);
     if (g && this.folded().has(g.name)) this.setFolded(g.name, false);
+  }
+
+  /** Um grupo novo (ou desfeito) não herda o recolhido de um de antes com o mesmo nome. */
+  private forgetFolds(names: readonly string[]): void {
+    const kept = this.look().grupos;
+    if (kept.some((g) => names.includes(g[0]))) this.setLook({ grupos: names.reduce((all, n) => rememberGroup(all, n, null), kept) });
   }
 
   private setFolded(name: string, shut: boolean): void {
@@ -3499,6 +3514,7 @@ export class PixelStudio {
     if (!g) return;
     const shut = !this.folded().has(g.name);
     this.setFolded(g.name, shut);
+    this.setLook({ grupos: rememberGroup(this.look().grupos, g.name, shut) });
     // o que some não fica marcado: arrastar ou pôr num grupo levaria cores que não se veem
     if (shut && g.inks.some((n) => this.marked().has(n))) this.marked.set(new Set([...this.marked()].filter((n) => !g.inks.includes(n))));
   }
@@ -3536,6 +3552,9 @@ export class PixelStudio {
         this.setFolded(g.name, false);
         this.setFolded(name, true);
       }
+      // o lembrado vai com o nome novo (que pode ser o de um grupo lembrado noutro desenho)
+      const kept = this.look().grupos;
+      if (kept.some((x) => x[0] === g.name || x[0] === name)) this.setLook({ grupos: rememberGroup(rememberGroup(kept, g.name, null), name, shut) });
     }
     queueMicrotask(() => this.dialog().nativeElement.querySelector<HTMLElement>(`[data-grupo="${i}"] .grupo-seta`)?.focus());
   }
@@ -3562,6 +3581,7 @@ export class PixelStudio {
     if (!g) return;
     this.change({ groups: removeGroup(this.groups(), i) }, g.inks.length ? `Grupo ${g.name} desfeito: as cores ficaram soltas` : `Grupo ${g.name} desfeito`);
     this.setFolded(g.name, false);
+    this.forgetFolds([g.name]);
   }
 
   /** O menu de um grupo: no "…" do grupo ou no botão direito no nome dele. */

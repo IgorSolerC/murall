@@ -531,4 +531,99 @@ describe('pixel art: a vista do ateliê', () => {
       expect(st.zoom()).toBe(12);
     });
   });
+
+  describe('o ateliê abre como ficou (30/nov)', () => {
+    const art = { width: '16', height: '16', palette: 'completa', groups: 'grupos [Pele]34 [Verdes]56' };
+    const again = async () => {
+      close();
+      await make(art);
+    };
+    const click = (q: string) => {
+      const el = host.querySelector<HTMLElement>(q)!;
+      el.click();
+      fixture.detectChanges();
+    };
+    const key = (k: string, o: KeyboardEventInit = {}) => {
+      host.querySelector('dialog')!.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
+      fixture.detectChanges();
+    };
+
+    it('a grade e os fios, pelo Exibir ou pelo atalho', async () => {
+      await make(art);
+      const exibir = (id: string) => (studio()['barMenus']() as { id: string; sections: Item[][] }[]).find((m) => m.id === 'exibir')!.sections.flat().find((i) => i.id === id)!;
+      exibir('grade').run();
+      exibir('fios').run();
+      await again();
+      expect(exibir('grade').on).toBeFalse();
+      expect(exibir('fios').on).toBeFalse();
+      expect(host.querySelector('.fios')).toBeNull();
+      exibir('fios').run();
+      fixture.detectChanges();
+      expect(host.querySelector('.fios')).toBeTruthy();
+    });
+
+    it('as opções das ferramentas: o pincel, o jeito, o pontilhado, o pixel perfeito, a mancha, a cheia e a simetria', async () => {
+      await make(art);
+      click('button[aria-label="Pincel maior"]');
+      click('button[aria-label="Redondo"]');
+      click('.interruptor');
+      click('.sim[title="Simetria: ' + (studio()['SYMMETRIES'] as unknown as { label: string }[])[1].label + '"]');
+      studio()['pickTool']('balde');
+      fixture.detectChanges();
+      click('.interruptor');
+      studio()['pickTool']('retangulo');
+      fixture.detectChanges();
+      click('.interruptor');
+      await again();
+      expect(studio()['brush']()).toBe(2);
+      expect(studio()['shape']()).toBe('redondo');
+      expect(studio()['perfect']()).toBeTrue();
+      expect(studio()['contiguous']()).toBeFalse();
+      expect(studio()['filled']()).toBeTrue();
+      expect(studio()['symmetry']()).toBe('lado');
+      // a ferramenta e a cor são do desenho da hora: começam no lápis
+      expect(studio()['tool']()).toBe('lapis');
+      click('.tecla[aria-label="Par"]');
+      await again();
+      expect(studio()['dither']()).toBe('par');
+      key('+');
+      expect(readStudioView().pincel).toBe(3);
+    });
+
+    it('o grupo novo, ou renomeado para um nome já lembrado, não nasce recolhido', async () => {
+      await make(art);
+      studio()['toggleFold'](0);
+      studio()['dissolveGroup'](0);
+      expect(readStudioView().grupos).toEqual([]);
+      localStorage.setItem(STUDIO_VIEW_KEY, JSON.stringify({ grupos: [['Rosto', true]] }));
+      await again();
+      studio()['startGroupRename'](0);
+      studio()['finishGroupRename'](0, 'Rosto');
+      expect(readStudioView().grupos).toEqual([['Rosto', false]]);
+    });
+
+    it('o grupo de cores recolhido continua recolhido, com o nome novo também; agrupar pelo tom começa de novo', async () => {
+      await make(art);
+      const shut = () => [...(studio()['folded']() as Set<string>)];
+      studio()['toggleFold'](0);
+      await again();
+      expect(shut()).toEqual(['Pele']);
+      studio()['startGroupRename'](0);
+      studio()['finishGroupRename'](0, 'Rosto');
+      expect(readStudioView().grupos).toEqual([['Rosto', true]]);
+      await again();
+      expect(shut()).toEqual([]);
+      studio()['toggleFold'](1);
+      studio()['toggleFold'](1);
+      await again();
+      expect(shut()).toEqual([]);
+      expect(readStudioView().grupos).toEqual([['Rosto', true], ['Verdes', false]]);
+      studio()['groupByHue']();
+      const name = (studio()['groups']() as { name: string }[])[0].name;
+      studio()['toggleFold'](0);
+      expect(readStudioView().grupos).toContain([name, true]);
+      studio()['groupByHue']();
+      expect(readStudioView().grupos.some((g) => g[0] === name)).toBeFalse();
+    });
+  });
 });

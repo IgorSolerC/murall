@@ -1,3 +1,4 @@
+import { STUDIO_VIEW_KEY } from '../core/pixel-studio-view';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { WidgetDone, WidgetSheet } from './widget-sheet';
@@ -11,6 +12,8 @@ import { PixelDrafts, draftKey } from '../core/pixel-drafts';
 
 /** A folha do widget com a pixel art: o desenho numa linha, o ateliê por cima, e o Pôr sai com a marca. */
 describe('a folha do widget com a pixel art', () => {
+  // (as opções das ferramentas ficam no aparelho: cada teste começa do padrão)
+  beforeEach(() => localStorage.removeItem(STUDIO_VIEW_KEY));
   afterEach(() => {
     document.querySelectorAll('dialog').forEach((d) => d.open && d.close());
     document.querySelectorAll('app-widget-sheet').forEach((e) => e.remove());

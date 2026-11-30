@@ -85,7 +85,7 @@
             }
             @case ('varinha') {
               <label class="chave">
-                <button type="button" role="switch" class="interruptor" [attr.aria-checked]="contiguous()" (click)="contiguous.set(!contiguous())">
+                <button type="button" role="switch" class="interruptor" [attr.aria-checked]="contiguous()" (click)="setLook({ mancha: !contiguous() })">
                   <span class="bolinha"></span>
                 </button>
                 <span class="chave-nome">Só a mancha</span>
@@ -98,7 +98,7 @@
             }
             @case ('balde') {
               <label class="chave">
-                <button type="button" role="switch" class="interruptor" [attr.aria-checked]="contiguous()" (click)="contiguous.set(!contiguous())">
+                <button type="button" role="switch" class="interruptor" [attr.aria-checked]="contiguous()" (click)="setLook({ mancha: !contiguous() })">
                   <span class="bolinha"></span>
                 </button>
                 <span class="chave-nome">Só a mancha</span>
@@ -123,10 +123,10 @@
                   </button>
                 </span>
                 <span class="teclas" role="radiogroup" aria-label="Jeito do pincel">
-                  <button type="button" role="radio" class="tecla" [class.on]="shape() === 'quadrado'" [attr.aria-checked]="shape() === 'quadrado'" title="Pincel quadrado" aria-label="Quadrado" (click)="shape.set('quadrado')">
+                  <button type="button" role="radio" class="tecla" [class.on]="shape() === 'quadrado'" [attr.aria-checked]="shape() === 'quadrado'" title="Pincel quadrado" aria-label="Quadrado" (click)="setLook({ forma: 'quadrado' })">
                     <span class="forma quadrada" aria-hidden="true"></span>
                   </button>
-                  <button type="button" role="radio" class="tecla" [class.on]="shape() === 'redondo'" [attr.aria-checked]="shape() === 'redondo'" title="Pincel redondo" aria-label="Redondo" (click)="shape.set('redondo')">
+                  <button type="button" role="radio" class="tecla" [class.on]="shape() === 'redondo'" [attr.aria-checked]="shape() === 'redondo'" title="Pincel redondo" aria-label="Redondo" (click)="setLook({ forma: 'redondo' })">
                     <span class="forma redonda" aria-hidden="true"></span>
                   </button>
                 </span>
@@ -138,7 +138,7 @@
                   <span class="teclas">
                     @for (d of DITHERS; track d.value) {
                       @let on = dither() === d.value;
-                      <button type="button" role="radio" class="tecla com-nome" [class.on]="on" [attr.aria-checked]="on" [title]="d.title" [attr.aria-label]="d.label" (click)="dither.set(d.value)">
+                      <button type="button" role="radio" class="tecla com-nome" [class.on]="on" [attr.aria-checked]="on" [title]="d.title" [attr.aria-label]="d.label" (click)="setLook({ pontilhado: d.value })">
                         <svg class="xadrez" viewBox="0 0 3 3" aria-hidden="true" shape-rendering="crispEdges">
                           @for (q of DITHER_CELLS; track $index) {
                             <rect [attr.x]="q.x" [attr.y]="q.y" width="1" height="1" [class.pula]="d.value !== 'nenhum' && (q.x + q.y) % 2 !== (d.value === 'par' ? 0 : 1)" />
@@ -160,7 +160,7 @@
               }
               @if (active() === 'lapis' && dither() === 'nenhum') {
                 <label class="chave" title="Tira o canto dos traços de um ponto, para a linha não engrossar">
-                  <button type="button" role="switch" class="interruptor" [attr.aria-checked]="perfect()" (click)="perfect.set(!perfect())">
+                  <button type="button" role="switch" class="interruptor" [attr.aria-checked]="perfect()" (click)="setLook({ perfeito: !perfect() })">
                     <span class="bolinha"></span>
                   </button>
                   <span class="chave-nome">Pixel perfeito</span>
@@ -175,7 +175,7 @@
               <span class="teclas">
                 @for (s of SYMMETRIES; track s.value) {
                   @let on = symmetry() === s.value;
-                  <button type="button" role="radio" class="tecla sim" [class.on]="on" [attr.aria-checked]="on" [title]="'Simetria: ' + s.label" [attr.aria-label]="s.label" (click)="symmetry.set(s.value)">
+                  <button type="button" role="radio" class="tecla sim" [class.on]="on" [attr.aria-checked]="on" [title]="'Simetria: ' + s.label" [attr.aria-label]="s.label" (click)="setLook({ simetria: s.value })">
                     <span class="sim-desenho" [attr.data-sim]="s.value" aria-hidden="true"></span>
                   </button>
                 }
@@ -376,7 +376,7 @@
               [sentido]="dk.doca === 'esquerda' ? 1 : -1"
               [rotulo]="(dk.doca === 'embaixo' ? 'Altura' : 'Largura') + ' da doca ' + dockName(dk.doca)"
               (muda)="sizeDock(dk.doca, $event)"
-              (solta)="saveLook()"
+              (solta)="saveLook('tam')"
               (padrao)="resetDock(dk.doca)"
             />
           }
@@ -392,7 +392,7 @@
                 [max]="DOCK_SPLIT.max"
                 rotulo="Divisão entre as cores e as camadas"
                 (muda)="splitDock(dk.doca, $event)"
-                (solta)="saveLook()"
+                (solta)="saveLook('divisao')"
                 (padrao)="resetSplit(dk.doca)"
               />
             }

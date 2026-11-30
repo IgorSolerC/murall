@@ -3,10 +3,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { inkIndex } from '../../core/pixel-art';
 import { WidgetValues } from '../../core/widgets';
 import { Confirm } from '../confirm';
+import { STUDIO_VIEW_KEY } from '../../core/pixel-studio-view';
 import { PixelStudio } from './pixel-studio';
 
 /** Os grupos das cores no ateliê (PLANO-GRUPOS-CORES.md): o modelo, o painel, marcar e arrastar. */
 describe('pixel art: os grupos das cores no ateliê', () => {
+  // (as opções das ferramentas ficam no aparelho: cada teste começa do padrão)
+  beforeEach(() => localStorage.removeItem(STUDIO_VIEW_KEY));
   let fixture: ComponentFixture<PixelStudio>;
   let values: WidgetValues;
   let host: HTMLElement;
