@@ -375,6 +375,8 @@
                   <span class="imagem-mini" aria-hidden="true">
                     @if (r.thumb) {
                       <img [src]="r.thumb" alt="" />
+                    } @else if (r.art; as a) {
+                      <app-pixel-thumb [art]="a" />
                     } @else {
                       <lucide-icon [img]="ImageIcon" [size]="20" />
                     }

@@ -27,6 +27,19 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-11-30-pixel-art-em-arquivo',
+    version: '1.59.0',
+    kind: 'funcionalidade',
+    date: '2026-11-30',
+    title: 'As pixel arts viraram arquivos, e o Murall abre e baixa os do Aseprite',
+    items: [
+      'Traga um .aseprite (ou .ase) para a galeria, para uma anotação ou para um canvas, soltando ou escolhendo o arquivo: as camadas, os grupos, as mesclagens, os tilemaps e os outros frames ficam guardados como vieram, mesmo o que o ateliê ainda não edita. Com animação, o ateliê avisa e mostra o primeiro frame.',
+      'Baixe em .aseprite, que abre no Aseprite com tudo o que é dele, em .pxmurall, o arquivo do Murall, que leva também os grupos de cores, as referências e o jeito, ou em PNG: o Baixar da galeria virou uma folha com os formatos.',
+      'Acabou o limite de 256 × 256 (o ateliê vai até 4096 de lado) e o de 61 cores.',
+      'Nas anotações, a pixel art mostra só o endereço do arquivo, como a imagem colada, e também tem camadas. As de antes continuam valendo: as da galeria já viraram arquivos, e a de uma anotação vira ao abrir para editar.',
+    ],
+  },
+  {
     id: '2026-11-30-imagem-em-pe-na-galeria',
     version: '1.58.4',
     kind: 'ajustes',

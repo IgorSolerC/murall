@@ -1,4 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
+import { PixelFiles } from '../../core/pixel-files';
+import type { DotsLayer } from '../../core/pixel-layers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DRAFTS_DB, PixelDraft, PixelDrafts, STASH_PREFIX, draftKey } from '../../core/pixel-drafts';
 import { WidgetValues } from '../../core/widgets';
@@ -192,7 +194,8 @@ describe('pixel art: o rascunho do ateliê', () => {
     expect(confirm.current()!.text).toContain('e o rascunho guardado em ');
     confirm.answer('confirm');
     await tick();
-    expect(saved[0].values['pixels']).toBe('22');
+    const doc = (await TestBed.inject(PixelFiles).doc([saved[0].values['pixels']]))!;
+    expect((doc.layers[0] as DotsLayer).rows).toEqual(['22']);
     expect(saved[0].draft).toBe('rcontinua');
   });
 

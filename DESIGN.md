@@ -2240,6 +2240,16 @@ The owner asked for up to 61 colours (letters after the digits), more ready pale
 - **Selection:** marching ants (ink line under a moving cream dash, still with reduced motion). The lifted piece floats over the canvas leaving the transparent hole; Enter or painting settles it.
 - **Mobile:** the mat fills the screen, tools become a strip at the bottom with the colours button, the colour panel slides up as a sheet, the status bar hides; two fingers zoom and pan.
 
+## Pixel art em arquivo (Aseprite pass, 2026-11-30)
+
+The owner asked for the art to live in an Aseprite-family file (`PLANO-ASEPRITE.md`). What it looks like:
+
+- **Baixar (`ui/pixel-download-sheet.ts`):** the white index card of the gallery sheets with one `_trazer-cartao` per format (PNG grande, PNG original, .aseprite, .pxmurall), each with the drawing and one sentence. A new format is one more card.
+- **The animation notice:** a yellow slip on the top of the mat with the owner's sentence and an ink Entendi; it never blocks the menus and leaves once read.
+- **Kept layers:** groups, tilemaps and Aseprite references appear in the panel in italics with their icon; the eye works, editing says why not. Layers inside a group step 12px to the right.
+- **Big drawings** (over 256 × 256, over 256 colors, or with opacity, blending or alpha) are painted on a 1px-per-dot canvas (`ui/pixel-studio/layers-canvas.ts`) or shown as a pixelated image; small ones keep the SVG untouched. A huge color group starts folded.
+- **While the file arrives** the widget keeps its height; what is nowhere says so in the dashed slip of the missing photo.
+
 ## Camadas e referências no ateliê (layers pass, 2026-11-16)
 
 The owner asked for layers (create, rename, move), stretching the selection, an import that asks about the palette, the colour map always open as in Aseprite, real images as references that never enter the art, a button to drop unused colours and an original-size download (PLANO-CAMADAS.md). Only gallery pieces keep layers; a widget in notes, reviews or comments stays one flattened drawing (the owner's choice). Nothing new in the world: every addition is one more piece of the Ateliê's strips.

@@ -1,3 +1,4 @@
+import { isPixelName } from '../../core/images';
 import { FB_FONT_SIZES, FbColor, FbNode, FbNote, FbSide, FreeBoard, connect, groupPieces, noteColor, noteFont, noteLook, patchNodes, removePieces, restack, shownNodes, ungroupPieces } from '../../core/free-board';
 import { CALLOUT_PAPERS, calloutColorWord } from '../../core/callouts';
 import { DEFAULT_FRAME, STOCK_HEX } from './far-layer';
@@ -344,13 +345,17 @@ export class BoardEditing {
 
   async addImages(files: readonly Blob[], at: Point): Promise<FbNode[]> {
     const owner = this.h.owner();
-    const images = files.filter((f) => f.type.startsWith('image/'));
-    if (!owner || !images.length) return [];
-    const stored = await owner.storeImages(images);
-    return this.addLines(
+    const arts = files.filter((f): f is File => f instanceof File && isPixelName(f.name));
+    const images = files.filter((f) => f.type.startsWith('image/') && !arts.includes(f as File));
+    if (!owner || (!images.length && !arts.length)) return [];
+    const drawn = arts.length ? ((await owner.storePixels?.(arts)) ?? []) : [];
+    const stored = images.length ? await owner.storeImages(images) : [];
+    return this.addLines([
+      // o .aseprite e o .pxmurall entram como o widget da pixel art
+      ...drawn.map((src) => ({ line: `{{pixel: ${src}}}` })),
       // a sem fundo (um PNG recortado) entra no Recorte: a Foto poria o papel branco em volta dela
-      stored.map((s) => ({ line: `{{imagem: murall://imagem/${s.id}${s.alpha ? ' | recorte' : ''}}}`, image: { w: s.w, h: s.h } })),
-      at,
+      ...stored.map((s) => ({ line: `{{imagem: murall://imagem/${s.id}${s.alpha ? ' | recorte' : ''}}}`, image: { w: s.w, h: s.h } })),
+    ], at,
     );
   }
 
@@ -530,7 +535,7 @@ export class BoardEditing {
     const own = data.getData(CLIP_TYPE);
     const clip = own ? readClip(own) : null;
     if (clip) return this.pasteClipAt(clip, at);
-    const files = [...data.files].filter((f) => f.type.startsWith('image/'));
+    const files = [...data.files].filter((f) => f.type.startsWith('image/') || isPixelName(f.name));
     if (files.length) {
       await this.addImages(files, at);
       return;
@@ -937,7 +942,7 @@ function chooseFiles(): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/*';
+    input.accept = 'image/*,.aseprite,.ase,.pxmurall';
     input.multiple = true;
     input.onchange = () => resolve([...(input.files ?? [])]);
     input.addEventListener('cancel', () => resolve([]));

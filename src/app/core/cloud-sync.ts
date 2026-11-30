@@ -252,8 +252,10 @@ export const BASE_KEY = 'meu-mural:nuvem:base';
  * 66: o canvas (`canvas` nas anotações, o id do quadro; PLANO-CANVAS.md, 4.1). Um site da 65 limparia a anotação sem
  *     o campo; ele volta pelo id (`cv-` e o do quadro), mas o site velho não deve nem enviar. Desde a build 1049, a
  *     build do mural também trava (ver core/newer-build.ts): campo novo não precisa mais esperar esta versão.
+ * 67: as pixel arts em arquivos (PLANO-ASEPRITE.md): o `art` da obra leva o endereço do arquivo (`murall://pixel/ID`) e o
+ *     `size`. Um site da 66 não acharia desenho nenhum, jogaria a obra fora e a mandaria embora da nuvem.
  */
-export const SYNC_SCHEMA = 66;
+export const SYNC_SCHEMA = 67;
 
 export { SYNC_STORAGE };
 export type { KeyValueStore };

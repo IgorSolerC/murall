@@ -9,11 +9,11 @@ import { Pin } from './pin';
 
 /** O nome e a explicação de cada motivo, na ordem em que a folha mostra (o que a pessoa pode resolver primeiro). */
 const REASONS: readonly { why: LeftReason; title: string; text: string }[] = [
-  { why: 'cheia', title: 'Não couberam: a galeria encheu', text: `A galeria guarda até ${PIXEL_GALLERY_MAX} pixel arts e um tanto de pontos no total. Apague algumas para trazer estas.` },
-  { why: 'nao-abriu', title: 'Não abriram', text: 'O navegador não conseguiu ler o arquivo: ele pode estar quebrado, ou num formato que o navegador não lê.' },
+  { why: 'cheia', title: 'Não couberam: a galeria encheu', text: `A galeria guarda até ${PIXEL_GALLERY_MAX} pixel arts. Apague algumas para trazer estas.` },
+  { why: 'nao-abriu', title: 'Não abriram', text: 'O navegador não conseguiu ler o arquivo, ou não deixou guardá-lo: ele pode estar quebrado, ou num formato que o navegador não lê.' },
   { why: 'grande', title: 'Grandes demais', text: `O arquivo passa de ${MAX_SOURCE_BYTES / 1024 / 1024} MB.` },
   { why: 'transparente', title: 'Todas transparentes', text: 'Não têm nenhum ponto para virar pixel art.' },
-  { why: 'nao-imagem', title: 'Não são imagens', text: 'A galeria traz PNG, GIF, JPG e WebP.' },
+  { why: 'nao-imagem', title: 'Não são imagens', text: 'A galeria traz PNG, GIF, JPG, WebP, .aseprite e .pxmurall.' },
   { why: 'parou', title: 'Não vieram: você parou', text: 'Ficaram na fila quando você tocou em Parar. Traga de novo para continuar.' },
   { why: 'cancelou', title: 'Não vieram: você cancelou', text: 'Ficaram na fila quando você cancelou a pergunta das grandes. Traga de novo para continuar.' },
   { why: 'saiu', title: 'Não vieram: você saiu da galeria', text: 'Ficaram na fila quando a galeria fechou. Traga de novo para continuar.' },

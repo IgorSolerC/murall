@@ -237,10 +237,27 @@
       @if (refShown(); as r) {
         <img class="referencia-fora" alt="" aria-hidden="true" draggable="false" [muralSrc]="r.ref.src" [style.left.px]="boardLeft() + r.ref.x * z" [style.top.px]="boardTop() + r.ref.y * z" [style.width.px]="r.ref.w * z" [style.height.px]="r.ref.h * z" [style.opacity]="r.ref.opacity * 0.4" />
       }
-      <div class="folha-papel" [style.left.px]="boardLeft()" [style.top.px]="boardTop()" [style.width.px]="iw * z" [style.height.px]="ih * z">
+      @if (opening()) {
+        <p class="abrindo" role="status">Abrindo a pixel art…</p>
+      }
+      @if (animNotice()) {
+        <div class="aviso-animacao" role="status">
+          <lucide-icon [img]="I.video" [size]="18" aria-hidden="true" />
+          <p>Este arquivo possui uma animação ({{ frames() }} frames). Como esta funcionalidade ainda não está implementada, o editor mostra apenas o primeiro frame da animação. Os outros ficam guardados.</p>
+          <button type="button" class="aviso-ok" (pointerdown)="$event.stopPropagation()" (click)="animNotice.set(false)">Entendi</button>
+        </div>
+      }
+      <div class="folha-papel" [hidden]="opening()" [style.left.px]="boardLeft()" [style.top.px]="boardTop()" [style.width.px]="iw * z" [style.height.px]="ih * z">
         <!-- as camadas à mostra, de baixo para cima, cortadas na beirada do papel: as de pontos e as referências (a
              escondida não aparece, e a referência nunca entra na pixel art) -->
         <div class="camadas-papel">
+          @for (l of boardParts(); track l.id) {
+            @if (l.ref; as ref) {
+              <img class="referencia" alt="" aria-hidden="true" draggable="false" [muralSrc]="ref.src" [style.left.px]="ref.x * z" [style.top.px]="ref.y * z" [style.width.px]="ref.w * z" [style.height.px]="ref.h * z" [style.opacity]="ref.opacity" />
+            } @else {
+              <app-layers-canvas class="camada" [paint]="l.paint" [w]="iw" [h]="ih" [lut]="lut()" />
+            }
+          }
           @for (l of boardLayers(); track l.id) {
             @if (l.paths) {
               <svg class="camada" [attr.viewBox]="'0 0 ' + iw + ' ' + ih" preserveAspectRatio="none" aria-hidden="true">
@@ -331,11 +348,15 @@
       }
       @if (previewOn()) {
         <div class="previa" aria-hidden="true">
+          @if (onCanvas()) {
+            <app-layers-canvas class="previa-arte" [style.width.px]="previewScale() * iw" [style.height.px]="previewScale() * ih" [paint]="paint()" [w]="iw" [h]="ih" [lut]="lut()" />
+          } @else {
           <svg class="previa-arte" [attr.viewBox]="'0 0 ' + iw + ' ' + ih" [style.width.px]="previewScale() * iw" [style.height.px]="previewScale() * ih" shape-rendering="crispEdges">
             @for (p of paths(); track p.ink) {
               <path [attr.d]="p.d" [attr.fill]="inks()[p.ink]" />
             }
           </svg>
+          }
         </div>
       }
 
@@ -414,8 +435,8 @@
           @for (n of loose(); track n) {
             <ng-container *ngTemplateOutlet="pastilha; context: { $implicit: n }" />
           }
-          @if (count() < INK_MAX) {
-            <button type="button" class="pastilha mais" [title]="'Acrescentar uma cor (até ' + INK_MAX + ')'" aria-label="Acrescentar uma cor" (click)="addInk()">
+          @if (count() < INKS_MAX) {
+            <button type="button" class="pastilha mais" [title]="'Acrescentar uma cor (até ' + INKS_MAX + ')'" aria-label="Acrescentar uma cor" (click)="addInk()">
               <lucide-icon [img]="I.adicionar" [size]="16" aria-hidden="true" />
             </button>
           }
@@ -433,7 +454,7 @@
                 <h4 class="cor-grupo-nome" [id]="ids + '-grupo-' + gi" title="Dois cliques: renomear" (dblclick)="startGroupRename(gi)">{{ gr.name }}<span class="cor-grupo-n">{{ gr.inks.length }}</span></h4>
                 @if (shut && gr.inks.length) {
                   <span class="grupo-fita" aria-hidden="true">
-                    @for (n of gr.inks; track n) {
+                    @for (n of gr.inks.slice(0, 14); track n) {
                       <span [style.--cor]="inks()[n]"></span>
                     }
                   </span>
@@ -513,9 +534,11 @@
                 [class.on]="on"
                 [class.escondida]="l.hidden"
                 [class.ref]="l.kind === 'ref'"
+                [class.guardada]="!!r.kept"
+                [style.--nivel]="r.level || null"
                 [class.arrastada]="layerDrag() === l.id"
                 [attr.data-camada]="l.id"
-                [attr.draggable]="naming() === l.id ? null : 'true'"
+                [attr.draggable]="naming() === l.id || r.kept ? null : 'true'"
                 (dragstart)="layerDragStart($event, l.id)"
                 (dragover)="layerDragOver($event)"
                 (drop)="layerDrop($event, l.id)"
@@ -529,16 +552,24 @@
                   <span class="camada-miniatura" aria-hidden="true">
                     @if (r.art; as a) {
                       <app-pixel-thumb [art]="a" />
+                    } @else if (r.paint; as pt) {
+                      <app-layers-canvas [paint]="pt" [w]="iw" [h]="ih" [lut]="lut()" />
+                    } @else if (r.kept; as k) {
+                      <lucide-icon [img]="k === 'grupo' ? I.pasta : k === 'ladrilhos' ? I.grade : I.imagem" [size]="18" />
                     } @else if (refSrc(l); as src) {
                       <img alt="" [muralSrc]="src" />
                     }
                   </span>
                   <input class="camada-nome-campo" type="text" autocomplete="off" spellcheck="false" maxlength="40" [value]="l.name" [attr.aria-label]="'Nome da ' + l.name" (keydown)="renameKey($event, l.id)" (blur)="finishRename(l.id, $any($event.target).value)" />
                 } @else {
-                  <button type="button" class="camada-escolher" [attr.aria-current]="on ? 'true' : null" [attr.aria-label]="l.name + (l.kind === 'ref' ? ', referência' : '') + (l.hidden ? ', escondida' : '') + (on ? ', escolhida' : '')" [title]="on ? 'Dois cliques ou F2: renomear' : l.kind === 'ref' ? 'Mover e mudar o tamanho da referência' : 'Pintar nesta camada'" (click)="selectLayer(l.id)" (dblclick)="startRename(l.id)" (keydown)="layerKey($event, l.id)">
+                  <button type="button" class="camada-escolher" [attr.aria-current]="on ? 'true' : null" [attr.aria-label]="l.name + (l.kind === 'ref' ? ', referência' : r.kept ? ', guardada, só de olhar' : '') + (l.hidden ? ', escondida' : '') + (on ? ', escolhida' : '')" [title]="on ? 'Dois cliques ou F2: renomear' : r.kept ? 'Guardada como veio: o ateliê ainda não a edita' : l.kind === 'ref' ? 'Mover e mudar o tamanho da referência' : 'Pintar nesta camada'" (click)="selectLayer(l.id)" (dblclick)="startRename(l.id)" (keydown)="layerKey($event, l.id)">
                     <span class="camada-miniatura" aria-hidden="true">
                       @if (r.art; as a) {
                         <app-pixel-thumb [art]="a" />
+                      } @else if (r.paint; as pt) {
+                        <app-layers-canvas [paint]="pt" [w]="iw" [h]="ih" [lut]="lut()" />
+                      } @else if (r.kept; as k) {
+                        <lucide-icon [img]="k === 'grupo' ? I.pasta : k === 'ladrilhos' ? I.grade : I.imagem" [size]="18" />
                       } @else if (refSrc(l); as src) {
                         <img alt="" [muralSrc]="src" />
                       }
@@ -566,7 +597,7 @@
       @if (under(); as u) {
         <span class="estado-item cor">
           <span class="estado-amostra" [class.vazia]="u.n === 0" [style.--cor]="u.color ?? 'transparent'"></span>
-          {{ u.n === 0 ? 'transparente' : inkChar(u.n) + ' ' + u.color }}
+          {{ u.n === 0 ? 'transparente' : inkLabel(u.n) + ' ' + u.color }}
         </span>
       }
       @if (selSize(); as ss) {
@@ -618,7 +649,7 @@
     }
   </ng-template>
 
-  <input #arquivo class="arquivo" type="file" accept="image/*" tabindex="-1" aria-hidden="true" (change)="fromFile($event)" />
+  <input #arquivo class="arquivo" type="file" accept="image/*,.aseprite,.ase,.pxmurall" tabindex="-1" aria-hidden="true" (change)="fromFile($event)" />
   <app-context-menu #menuBarra [caption]="barCaption()" [sections]="barSections()" (closed)="barClosed()" (sideways)="barSide($event)" />
   <app-context-menu #menuCores caption="Cores" [sections]="colorItems()" />
   <app-context-menu #menuCamada [caption]="menuLayerName()" [sections]="layerItems()" />
@@ -726,12 +757,12 @@
         <div class="tamanho-campos">
           <label class="tam-campo">
             <span class="tam-nome">Largura</span>
-            <input type="number" inputmode="numeric" min="1" [max]="PIXEL_MAX" [value]="s.w" (input)="setSizing({ w: +$any($event.target).value })" />
+            <input type="number" inputmode="numeric" min="1" [max]="SIDE_MAX" [value]="s.w" (input)="setSizing({ w: +$any($event.target).value })" />
           </label>
           <span class="tam-x" aria-hidden="true">×</span>
           <label class="tam-campo">
             <span class="tam-nome">Altura</span>
-            <input type="number" inputmode="numeric" min="1" [max]="PIXEL_MAX" [value]="s.h" (input)="setSizing({ h: +$any($event.target).value })" />
+            <input type="number" inputmode="numeric" min="1" [max]="SIDE_MAX" [value]="s.h" (input)="setSizing({ h: +$any($event.target).value })" />
           </label>
         </div>
         <div class="tam-prontos" role="group" aria-label="Tamanhos quadrados">

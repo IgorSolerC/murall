@@ -344,7 +344,7 @@ describe('a galeria de pixel arts', () => {
     await mount();
     expectEtiquetaPadrao(host.querySelector('[data-ficha="pa"] app-pixel-actions .acoes')!);
     const names = [...host.querySelectorAll('[data-ficha="pa"] app-pixel-actions button')].map((b) => b.getAttribute('aria-label'));
-    expect(names).toEqual(['Abrir Gato no ateliê', 'Baixar Gato em PNG']);
+    expect(names).toEqual(['Abrir Gato no ateliê', 'Baixar Gato']);
     button('Grade').click();
     await settle();
     expectEtiquetaPadrao(host.querySelector('[data-ficha="pa"] app-pixel-actions .acoes')!);
@@ -353,7 +353,7 @@ describe('a galeria de pixel arts', () => {
   it('o botão direito numa obra: editar, o ateliê, o PNG, copiar como widget, duplicar e, sozinho no fim, apagar', async () => {
     await mount();
     await rightClick(host.querySelector('[data-ficha="pa"] .hit')!);
-    expect(labels()).toEqual(['Editar', 'Abrir no ateliê', 'Baixar PNG', 'Baixar no tamanho original (2 × 2)', 'Copiar como widget', 'Duplicar', 'Mover para pasta…', 'Apagar']);
+    expect(labels()).toEqual(['Editar', 'Abrir no ateliê', 'Baixar…', 'Copiar como widget', 'Duplicar', 'Mover para pasta…', 'Apagar']);
     option('Duplicar').click();
     await settle();
     const copy = gallery.pieces().find((p) => p.title === 'Gato (cópia)')!;
@@ -543,7 +543,8 @@ describe('a galeria de pixel arts', () => {
       await idle();
       await idle();
       expect(gallery.count()).toBe(n + 1);
-      expect(gallery.pieces().find((p) => p.title === 'Lua')!.art).toEqual(['2x2', '3/03']);
+      expect(gallery.pieces().find((p) => p.title === 'Lua')!.art).toEqual([jasmine.stringContaining('murall:')]);
+      expect(gallery.pieces().find((p) => p.title === 'Lua')!.size).toEqual([2, 2, 1]);
       expect(await drafts.get('rgal0015')).toBeNull();
       expect(tiles()).toEqual([]);
     });

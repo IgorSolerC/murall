@@ -1,3 +1,4 @@
+import { localPixelId } from './images';
 import { labelKey as key } from './text';
 
 /**
@@ -479,8 +480,35 @@ export function hasInk(rows: readonly string[]): boolean {
   return rows.some((r) => /[^0]/.test(r));
 }
 
+// ===== o desenho que mora num arquivo (PLANO-ASEPRITE.md): {{pixel: murall://pixel/ID | jeito | legenda}} =====
+
+/** O arquivo, o jeito e a legenda de uma pixel art escrita pelo endereço; null, ela está escrita por extenso. */
+export function readPixelRef(args: readonly string[]): { src: string; look: PixelLook; caption: string } | null {
+  const at = args.findIndex((a) => localPixelId(a) !== null);
+  if (at < 0) return null;
+  let look: PixelLook | null = null;
+  let caption = '';
+  args.forEach((a, i) => {
+    if (i === at) return;
+    const l = look ? null : pixelLookWord(a);
+    if (l) look = l;
+    else if (!caption && a.trim()) caption = a.trim();
+  });
+  return { src: args[at].trim(), look: look ?? DEFAULT_PIXEL_LOOK, caption };
+}
+
+/** Os parâmetros da pixel art de um arquivo (o jeito de sempre não se escreve, a não ser que a legenda seja a palavra de um). */
+export function writePixelRef(src: string, look: PixelLook, caption = ''): string[] {
+  const c = caption.replace(/\s+/g, ' ').trim();
+  return [src, look !== DEFAULT_PIXEL_LOOK || (c && pixelLookWord(c)) ? look : '', c].filter(Boolean);
+}
+
 /** A pixel art como foi escrita. */
 export interface PixelArt {
+  /** O arquivo em que ela mora (`murall://pixel/ID`): os pontos chegam dele (core/pixel-files.ts); sem ele, vêm do texto. */
+  src?: string;
+  /** Uma grande (ou com muitas cores): a imagem dela, um pixel por ponto, no lugar das fileiras. */
+  image?: string;
   w: number;
   h: number;
   /** As fileiras, `h` delas, cada uma com `w` caracteres (ver `inkChar`). */
@@ -504,6 +532,8 @@ export interface PixelArt {
  * lugar, como sempre, só os de algarismos.
  */
 export function readPixelArt(args: readonly string[]): PixelArt {
+  const file = readPixelRef(args);
+  if (file) return { ...file, w: PIXEL_DEFAULT_SIDE, h: PIXEL_DEFAULT_SIDE, rows: [], raw: '', palette: DEFAULT_PALETTE, colors: {}, groups: [] };
   let dims: { w: number; h: number } | null = null;
   let raw: string | null = null;
   let palette: PaletteName | null = null;

@@ -1,3 +1,4 @@
+import { PixelFiles } from '../core/pixel-files';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Desk } from '../core/desk';
 import { FreeBoard } from '../core/free-board';
@@ -120,6 +121,7 @@ export class BoardScreen {
   private readonly boardSync = inject(FreeBoardSync);
   private readonly reviews = inject(ReviewStore);
   private readonly images = inject(ImageStore);
+  private readonly pixelFiles = inject(PixelFiles);
   private readonly desk = inject(Desk);
   private readonly noteAsk = inject(FreeBoardNoteAsk);
   protected readonly toasts = inject(Toasts);
@@ -180,6 +182,20 @@ export class BoardScreen {
       const key = title.trim().toLocaleLowerCase('pt-BR');
       const n = this.notes().find((r) => r.game.name.trim().toLocaleLowerCase('pt-BR') === key);
       return n ? { id: n.id, title: n.game.name } : null;
+    },
+    storePixels: async (files) => {
+      const out: string[] = [];
+      for (const f of files) {
+        try {
+          const art = await this.pixelFiles.take(f);
+          if (!art) throw new Error();
+          out.push(art.src);
+          if (art.frames > 1) this.toasts.show(`“${f.name}” possui uma animação: aparece apenas o primeiro frame, e os outros ficam guardados.`);
+        } catch {
+          this.toasts.show(`“${f.name}” não abriu.`);
+        }
+      }
+      return out;
     },
     storeImages: async (files) => {
       const out: { id: string; w: number; h: number; alpha?: boolean }[] = [];

@@ -102,7 +102,7 @@ export class WallFileDrop {
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
     // (o navegador só diz o tipo de cada arquivo, não qual, enquanto se arrasta: contam as imagens)
     const items = Array.from(e.dataTransfer?.items ?? []).filter((i) => i.kind === 'file');
-    this.count = items.filter((i) => i.type.startsWith('image/')).length || items.length || 1;
+    this.count = items.filter((i) => i.type.startsWith('image/') || !i.type).length || items.length || 1;
     this.at = { x: e.clientX, y: e.clientY };
     this.follow(e.target instanceof Element ? e.target : null);
   }

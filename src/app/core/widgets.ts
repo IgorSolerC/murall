@@ -1,8 +1,8 @@
 import { DAY_MS } from './dates';
-import { DEFAULT_PIXEL_LOOK, PALETTES, PIXEL_LOOKS, PIXEL_MAX, clampSide, gridOf, inkCount, paletteWord, parseColors, parseInkGroups, pixelLookWord, pixelSummary, readPixelArt, writeColors, writeGrid, writeInkGroups, writePixelArt } from './pixel-art';
+import { DEFAULT_PIXEL_LOOK, PALETTES, PIXEL_LOOKS, PIXEL_MAX, clampSide, gridOf, inkCount, paletteWord, parseColors, parseInkGroups, pixelLookWord, pixelSummary, readPixelArt, readPixelRef, writeColors, writeGrid, writePixelRef, writeInkGroups, writePixelArt } from './pixel-art';
 import { DEFAULT_TABLE_LOOK, TABLE_LOOKS, parseTableText, tableIsEmpty, tableLookOf, tableLookWord, writeTable } from './tables';
 import { cap } from './text';
-import { localImageId } from './images';
+import { localImageId, localPixelId } from './images';
 /**
  * Os widgets das anotações: peças vivas que moram no próprio texto, numa linha só delas, como as
  * outras marcas (ver core/rich-text.ts):
@@ -1193,7 +1193,7 @@ const PIXEL: WidgetDef = {
   name: 'pixel',
   aliases: ['pixels', 'pixelart', 'pixel-art'],
   label: 'Pixel art',
-  about: 'Um desenho de quadradinhos, com até 61 cores, feito ali mesmo.',
+  about: 'Um desenho de quadradinhos, feito ali mesmo ou trazido do Aseprite.',
   hint: 'Um desenho de quadradinhos',
   what: 'O desenho',
   put: 'Pôr o desenho',
@@ -1209,6 +1209,9 @@ const PIXEL: WidgetDef = {
     { key: 'look', label: 'Jeito', kind: 'choice', options: PIXEL_LOOKS, display: 'tiles' },
   ],
   read(args) {
+    // a que mora num arquivo (PLANO-ASEPRITE.md): o campo do desenho leva o endereço dele
+    const file = readPixelRef(args);
+    if (file) return { pixels: file.src, look: file.look, caption: file.caption } as WidgetValues;
     const art = readPixelArt(args);
     return {
       pixels: art.raw || writeGrid(art.rows),
@@ -1222,6 +1225,7 @@ const PIXEL: WidgetDef = {
     };
   },
   write(v) {
+    if (localPixelId(v['pixels'] ?? '')) return writePixelRef(v['pixels'], pixelLookWord(v['look'] ?? '') ?? DEFAULT_PIXEL_LOOK, v['caption'] ?? '');
     const w = clampSide(v['width']);
     const h = clampSide(v['height']);
     return writePixelArt({
@@ -1237,11 +1241,15 @@ const PIXEL: WidgetDef = {
   },
   // "Coração · 16 × 16 · Pastel": a legenda (se tiver), a grade e a paleta
   summary(v) {
+    if (localPixelId(v['pixels'] ?? '')) return (v['caption'] ?? '').trim() || 'Pixel art guardada no Murall';
     const grid = pixelSummary({ w: clampSide(v['width']), h: clampSide(v['height']), palette: paletteWord(v['palette'] ?? '') ?? 'classica' });
     return [(v['caption'] ?? '').trim(), grid].filter(Boolean).join(' · ');
   },
   plain: (args) => readPixelArt(args).caption,
   copy(args) {
+    // (o arquivo não abre fora do Murall: o endereço dele não diria nada a quem lê)
+    const file = readPixelRef(args);
+    if (file) return joinCopy('pixel art guardada no Murall', file.caption);
     const art = readPixelArt(args);
     return joinCopy(`pixel art ${art.w}×${art.h}`, art.caption);
   },

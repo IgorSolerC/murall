@@ -47,10 +47,12 @@ import { ApiKeySheet } from '../ui/api-key-sheet';
 import { ApiRequests, waitingWords } from '../core/api-requests';
 import { ApiRequestsSheet, RequestsSheetMode } from '../ui/api-requests-sheet';
 import { ImageSync, shortReason } from '../core/image-sync';
-import { localImageId, localImageIds, sizeLabel } from '../core/images';
+import { PIXEL_TYPE, localImageId, localImageIds, localPixelId, localPixelUrl, sizeLabel } from '../core/images';
+import { PixelArt, readPixelArt } from '../core/pixel-art';
+import { PixelThumb } from '../ui/pixel-thumb';
 import { StudyStore } from '../core/study-store';
 import { PixelGallery } from '../core/pixel-gallery-store';
-import { pieceTitle } from '../core/pixel-gallery';
+import { pieceSrc, pieceTitle } from '../core/pixel-gallery';
 import { refSources } from '../core/pixel-layers';
 
 
@@ -74,6 +76,8 @@ interface CloudImages {
 }
 
 /** Uma linha da lista de Ajustes › Imagens. */
+const artOf = (i: StoredImage | undefined): PixelArt | null => (i?.tipo === PIXEL_TYPE ? { ...readPixelArt([localPixelUrl(i.id)]), w: i.largura || 1, h: i.altura || 1 } : null);
+
 interface ImageRow {
   id: string;
   size: string;
@@ -85,6 +89,8 @@ interface ImageRow {
   /** Solta: quando sai da nuvem. */
   leaves: string | null;
   thumb: string | null;
+  /** Uma pixel art guardada aqui: o desenho dela é a miniatura. */
+  art: PixelArt | null;
 }
 
 /**
@@ -98,7 +104,7 @@ interface ImageRow {
  */
 @Component({
   selector: 'app-settings-page',
-  imports: [Busy, IconModule, Pin, GoogleButton, RouterLink, NgTemplateOutlet, JudgeLabel, BonusSticker, Rabisco, ApiKeySheet, ApiRequestsSheet, RichText],
+  imports: [Busy, IconModule, Pin, PixelThumb, GoogleButton, RouterLink, NgTemplateOutlet, JudgeLabel, BonusSticker, Rabisco, ApiKeySheet, ApiRequestsSheet, RichText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
@@ -953,6 +959,8 @@ export class SettingsPage {
     const here = (await this.images.all()).filter((i) => !i.alheia);
     const thumbs = new Map<string, string>();
     for (const i of here) {
+      // a pixel art não é uma imagem que o <img> abra: a miniatura é o desenho dela
+      if (i.tipo === PIXEL_TYPE) continue;
       const url = await this.images.url(i.id);
       if (url) thumbs.set(i.id, url);
     }
@@ -985,6 +993,7 @@ export class SettingsPage {
       out.set(id, [...(out.get(id) ?? []), `Frente do flashcard: ${c.front.title || name}`]);
     }
     for (const p of this.pixelGallery.pieces()) for (const src of refSources(p.layers)) add(localImageId(src), `Referência da pixel art ${pieceTitle(p)}`);
+    for (const p of this.pixelGallery.pieces()) add(localPixelId(pieceSrc(p) ?? ''), `Galeria de pixel arts: ${pieceTitle(p)}`);
     // os templates do texto também levam imagens (a folha deles é o editor das anotações)
     for (const t of this.settings.notesConfig().templates) for (const id of localImageIds(t.text)) add(id, `Template ${t.title}`);
     return out;
@@ -1003,6 +1012,7 @@ export class SettingsPage {
       used: use.get(c.id) ?? [],
       leaves: c.saiEm ?? null,
       thumb: this.imageThumbs().get(c.id) ?? null,
+      art: artOf(here.get(c.id)),
     }));
     const inCloud = new Set(cloud.map((c) => c.id));
     for (const i of here.values()) {
@@ -1016,6 +1026,7 @@ export class SettingsPage {
         used: use.get(i.id) ?? [],
         leaves: null,
         thumb: this.imageThumbs().get(i.id) ?? null,
+        art: artOf(i),
       });
     }
     return rows.sort((a, b) => b.at.localeCompare(a.at));

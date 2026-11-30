@@ -1,5 +1,6 @@
+import type { Raster } from './aseprite/compose';
 import { PixelArt, inkIndex, inkOf } from './pixel-art';
-import { PixelPiece, pixelArtOf } from './pixel-gallery';
+import { PixelPiece } from './pixel-gallery';
 import { slugOf } from './text';
 
 /**
@@ -26,6 +27,14 @@ export function pngName(p: Pick<PixelPiece, 'title'>, taken: ReadonlySet<string>
   return name;
 }
 
+/** O nome de um arquivo baixado: o título como pedaço de endereço, sem repetir os de `taken` ("gato-preto.aseprite"). */
+export function fileName(title: string, ext: string, taken: ReadonlySet<string> = new Set()): string {
+  const base = slugOf(title) || 'pixel-art';
+  let name = `${base}.${ext}`;
+  for (let n = 2; taken.has(name); n++) name = `${base}-${n}.${ext}`;
+  return name;
+}
+
 /** O desenho num canvas, `scale` pixels por ponto. */
 export function drawPixelArt(art: Pick<PixelArt, 'w' | 'h' | 'rows' | 'palette' | 'colors'>, scale: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -47,10 +56,26 @@ export function drawPixelArt(art: Pick<PixelArt, 'w' | 'h' | 'rows' | 'palette' 
   return canvas;
 }
 
-/** A obra em PNG, grande (cada ponto um quadrado) ou no tamanho original (`original`); null: o navegador não conseguiu. */
-export function pieceToPng(p: PixelPiece, original = false): Promise<Blob | null> {
-  const art = pixelArtOf(p);
-  const canvas = drawPixelArt(art, original ? 1 : pngScale(art.w, art.h));
+/** Uma imagem RGBA num canvas, `scale` pixels por ponto, sem borrar. */
+export function drawRaster(r: Raster, scale: number): HTMLCanvasElement {
+  const one = document.createElement('canvas');
+  one.width = r.w;
+  one.height = r.h;
+  one.getContext('2d')?.putImageData(new ImageData(new Uint8ClampedArray(r.px.buffer as ArrayBuffer, r.px.byteOffset, r.px.length * 4), r.w, r.h), 0, 0);
+  if (scale === 1) return one;
+  const out = document.createElement('canvas');
+  out.width = r.w * scale;
+  out.height = r.h * scale;
+  const ctx = out.getContext('2d');
+  if (!ctx) return out;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(one, 0, 0, out.width, out.height);
+  return out;
+}
+
+/** O desenho em PNG, grande (cada ponto um quadrado) ou no tamanho original (`original`); null: o navegador não conseguiu. */
+export function rasterToPng(r: Raster, original = false): Promise<Blob | null> {
+  const canvas = drawRaster(r, original ? 1 : pngScale(r.w, r.h));
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
 }
 

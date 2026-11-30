@@ -11,6 +11,26 @@
  * src/domain/image.ts): 900 px e 200 KB.
  */
 
+/**
+ * O arquivo de uma pixel art (o `.pxmurall`, PLANO-ASEPRITE.md): mora no mesmo armazém e na mesma nuvem das imagens, com
+ * o mesmo tipo de id, e o endereço dele no texto é `murall://pixel/ID`.
+ */
+export const LOCAL_PIXEL = 'murall://pixel/';
+export const PIXEL_TYPE = 'application/x-pxmurall';
+/** O teto da nuvem para uma pixel art (a maior fica só neste aparelho). */
+export const PIXEL_MAX_BYTES = 6 * 1024 * 1024;
+const PIXEL_URL = /^murall:\/\/pixel\/([A-Za-z0-9_-]{22})$/;
+
+/** O id do arquivo de uma pixel art, ou null. */
+export function localPixelId(url: string): string | null {
+  return PIXEL_URL.exec(url.trim())?.[1] ?? null;
+}
+
+export function localPixelUrl(id: string): string {
+  if (!ID.test(id)) throw new Error(`id de pixel art inválido: ${id}`);
+  return LOCAL_PIXEL + id;
+}
+
 /** O começo do endereço de uma imagem guardada pelo Murall. */
 export const LOCAL_IMAGE = 'murall://imagem/';
 /** O lado maior, em pixels (o mesmo que a nuvem confere). */
@@ -30,18 +50,22 @@ export function localImageId(url: string): string | null {
   return LOCAL.exec(url.trim())?.[1] ?? null;
 }
 
-/** Um endereço de imagem do Murall dentro de um texto. */
-const LOCAL_IN_TEXT = /murall:\/\/imagem\/([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/g;
+/** Um endereço de imagem (ou de pixel art) do Murall dentro de um texto. */
+const LOCAL_IN_TEXT = /murall:\/\/(imagem|pixel)\/([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/g;
 
-/** Os ids das imagens do Murall num texto (o mural público em JSON, por exemplo), sem repetir. */
+/** Os ids das imagens e das pixel arts do Murall num texto (o mural público em JSON, por exemplo), sem repetir. */
 export function localImageIds(text: string): string[] {
-  return [...new Set(Array.from(text.matchAll(LOCAL_IN_TEXT), (m) => m[1]))];
+  return [...new Set(Array.from(text.matchAll(LOCAL_IN_TEXT), (m) => m[2]))];
 }
 
 /** O texto com os endereços das imagens do Murall trocados, pelo id (os que não estão no mapa ficam). */
 export function swapLocalImages(text: string, images: ReadonlyMap<string, string>): string {
   if (!images.size) return text;
-  return text.replace(LOCAL_IN_TEXT, (all, id: string) => images.get(id) ?? all);
+  // (a imagem troca por imagem, e a pixel art por pixel art: só o id muda)
+  return text.replace(LOCAL_IN_TEXT, (all, kind: string, id: string) => {
+    const to = images.get(id);
+    return !to ? all : kind === 'pixel' ? LOCAL_PIXEL + to.slice(-22) : to;
+  });
 }
 
 export function localImageUrl(id: string): string {
@@ -143,10 +167,16 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promi
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
+/** O nome do arquivo é o de uma pixel art (.aseprite, .ase ou .pxmurall)? */
+export function isPixelName(name: string): boolean {
+  return /\.(aseprite|ase|pxmurall)$/i.test(name);
+}
+
 /** A imagem de um colar ou de um soltar (a primeira; o resto fica de fora), ou null. */
 export function imageFileOf(data: DataTransfer | null | undefined): File | null {
   if (!data) return null;
-  for (const file of Array.from(data.files ?? [])) if (file.type.startsWith('image/')) return file;
+  // (o .aseprite e o .pxmurall não têm tipo de imagem: valem pelo nome, e quem recebe olha o que é)
+  for (const file of Array.from(data.files ?? [])) if (file.type.startsWith('image/') || isPixelName(file.name)) return file;
   for (const item of Array.from(data.items ?? [])) {
     if (item.kind === 'file' && item.type.startsWith('image/')) {
       const file = item.getAsFile();

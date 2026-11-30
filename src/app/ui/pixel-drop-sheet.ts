@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, input, output, signal, viewChild } from '@angular/core';
 import { PIXEL_MAX, PixelArt, readPixelArt } from '../core/pixel-art';
-import { NO_SCALE, PixelScale, Rgba, imageArt, pixelSized, scaleFor, scaledSize } from '../core/pixel-import';
+import { NO_SCALE, PixelScale, Rgba, imageDrawing, pixelSized, scaleFor, scaledSize } from '../core/pixel-import';
+import { inkLut, rowsRaster } from '../core/aseprite/pixel-doc';
+import { rasterCanvas } from '../core/pixel-files';
+import { STUDIO_SIDE } from '../core/pixel-tools';
 import { plural } from '../core/text';
 import { BackdropClose } from './backdrop-close';
 import { ICON, IconModule } from './icons';
@@ -323,9 +326,9 @@ export class PixelDropSheet {
 
   /** "Vira 32 × 32 pontos" (e o teto, quando ele encolhe). */
   private sizeText(w: number, h: number): string {
-    const cap = Math.max(w, h) > PIXEL_MAX;
-    const k = PIXEL_MAX / Math.max(w, h);
-    return cap ? `vira ${Math.max(1, Math.round(w * k))} × ${Math.max(1, Math.round(h * k))} pontos (encolhida até o teto de ${PIXEL_MAX})` : `vira ${w} × ${h} pontos`;
+    const cap = Math.max(w, h) > STUDIO_SIDE;
+    const k = STUDIO_SIDE / Math.max(w, h);
+    return cap ? `vira ${Math.max(1, Math.round(w * k))} × ${Math.max(1, Math.round(h * k))} pontos (encolhida até ${STUDIO_SIDE})` : `vira ${w} × ${h} pontos`;
   }
 
   protected reducedText(it: DroppedImage): string {
@@ -406,5 +409,9 @@ export class PixelDropSheet {
 
 /** A obra de uma imagem pronta, lida para a miniatura (toda transparente: um ponto vazio). */
 function artOf(img: Rgba): PixelArt {
-  return readPixelArt(imageArt(img) ?? ['1x1']);
+  const d = imageDrawing(img) ?? { w: 1, h: 1, rows: ['0'], palette: 'propria' as const, colors: {} };
+  const art: PixelArt = { ...readPixelArt([]), ...d };
+  // a grande, ou com muitas cores, é mostrada como imagem
+  if (d.w * d.h <= PIXEL_MAX * PIXEL_MAX && Object.keys(d.colors).length <= 256) return art;
+  return { ...art, rows: [], image: rasterCanvas(rowsRaster(d.rows, d.w, d.h, inkLut(d.palette, d.colors))).toDataURL('image/png') };
 }

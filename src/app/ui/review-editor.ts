@@ -1,4 +1,5 @@
 import { NoteFolders } from '../core/note-folders';
+import { PixelUpgrade } from '../core/pixel-upgrade';
 import { pathLabel } from '../core/folders';
 import {
   ChangeDetectionStrategy,
@@ -1416,6 +1417,23 @@ export class ReviewEditor {
 
   private snapshot = '';
 
+  /**
+   * A pixel art escrita por extenso no texto vira um arquivo ao abrir para editar (PLANO-ASEPRITE.md, A2): o texto mostra só
+   * o endereço dela. Não conta como mudança: só se a pessoa salvar é que a anotação muda.
+   */
+  private async filePixels(): Promise<void> {
+    const text = this.text();
+    if (!/\{\{\s*pixel/i.test(text) || this.readOnly()) return;
+    const id = this.id();
+    const next = await this.pixelUpgrade.text(text);
+    // (a pessoa já escreveu, ou abriu outra: o texto dela manda)
+    if (next === text || this.text() !== text || this.id() !== id) return;
+    const pristine = this.serialize() === this.snapshot;
+    this.text.set(next);
+    if (pristine) this.snapshot = this.serialize();
+  }
+  private readonly pixelUpgrade = inject(PixelUpgrade);
+
   /** A aba pedida por `openAt`, para o `open` que vem em seguida. */
   private askedTab: EditorTab | null = null;
 
@@ -1507,6 +1525,7 @@ export class ReviewEditor {
     this.askedTab = null;
     if (tab) this.mode.set(tab);
     this.snapshot = this.serialize();
+    void this.filePixels();
     const dialog = this.dialog().nativeElement;
     // O diálogo é sempre o mesmo: sem isso, abre rolado onde a resenha anterior ficou
     const toTop = () => {

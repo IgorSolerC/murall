@@ -12,7 +12,7 @@ import { FolderMoveSheet } from '../ui/folder-move-sheet';
 import { FolderPath } from '../ui/folder-path';
 import { WallDrag, WallDragItem, WallDrop, grabOf } from './wall-drag';
 import { PixelLook } from '../core/pixel-art';
-import { FoundPixelArt, PIXEL_TAG_SPACE, PixelPiece, artValues, pieceTitle, pieceWidgetLine, pixelArtOf, pixelArtsInNotes, pixelRemovalAsk, valuesArt } from '../core/pixel-gallery';
+import { FoundPixelArt, PIXEL_GALLERY_MAX, PIXEL_TAG_SPACE, PixelPiece, PixelSize, artValues, pieceTitle, pieceWidgetLine, pixelArtOf, pixelArtsInNotes, pixelRemovalAsk, valuesArt } from '../core/pixel-gallery';
 import { StoredLayer } from '../core/pixel-layers';
 import { ReviewStore } from '../core/review-store';
 import { plainText } from '../core/rich-text';
@@ -34,8 +34,13 @@ import {
   sanitizePixelPrefs,
   sortPieces,
 } from '../core/pixel-gallery-view';
-import { downloadBlob, pieceToPng, pngName } from '../core/pixel-png';
-import { NO_SCALE, PixelScale, Rgba, asksScale, fitSide, guessScale, imageArt, offersReduce, pixelSized, shrinkRgba, titleOfFile } from '../core/pixel-import';
+import { isPixelName } from '../core/images';
+import { PixelDownloadSheet } from '../ui/pixel-download-sheet';
+import { PixelFiles, isPixelFile } from '../core/pixel-files';
+import { artDoc } from '../core/aseprite/pixel-doc';
+import { AseProblem } from '../core/aseprite/ase-file';
+import { writePixelRef } from '../core/pixel-art';
+import { NO_SCALE, PixelScale, Rgba, asksScale, guessScale, imageDrawing, offersReduce, pixelSized, titleOfFile } from '../core/pixel-import';
 import { DroppedImage, PixelDropSheet } from '../ui/pixel-drop-sheet';
 import { PixelLeftSheet } from '../ui/pixel-left-sheet';
 import { ImageReadError, imageFilesOf, readImagePixels } from '../ui/image-pixels';
@@ -88,7 +93,9 @@ interface ReadImage {
   key: string;
   file: File;
   title: string;
-  /** A imagem lida (a grande sem palpite, já encolhida até `WAIT_SIDE`). */
+  /** Um arquivo da família do Aseprite: vem inteiro, sem perguntar nada (e sem imagem). */
+  ase?: Uint8Array;
+  /** A imagem lida. */
   img: Rgba;
   /** O tamanho dela, como veio. */
   w: number;
@@ -102,7 +109,14 @@ interface ReadImage {
 }
 
 /** O lado maior de uma imagem grande sem palpite enquanto a folha pergunta (ver `takeFiles`). */
-const WAIT_SIDE = 1024;
+const FILE_MAX = 64 * 1024 * 1024;
+
+/** O aviso das que têm animação: o editor mostra o primeiro frame, e os outros ficam no arquivo. */
+function animatedText(made: readonly PixelPiece[]): string {
+  const n = made.filter((p) => (p.size?.[2] ?? 1) > 1).length;
+  if (!n) return '';
+  return ` ${n === 1 ? (made.length === 1 ? 'Ela possui' : 'Uma possui') : `${n} possuem`} uma animação: o editor mostra apenas o primeiro frame, e os outros ficam guardados.`;
+}
 
 /** O que ficou de fora de uma soltada de imagens, por quê. */
 interface DropSkips {
@@ -170,7 +184,7 @@ export function droppedText(made: readonly Pick<PixelPiece, 'title'>[], where: s
  */
 @Component({
   selector: 'app-pixel-arts-page',
-  imports: [NgTemplateOutlet, PixelDraftTile, ContextMenu, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, Pin, PixelBulkTags, PixelDropSheet, PixelImportSheet, PixelLeftSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
+  imports: [NgTemplateOutlet, PixelDraftTile, ContextMenu, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, Pin, PixelBulkTags, PixelDownloadSheet, PixelDropSheet, PixelImportSheet, PixelLeftSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.com-tira]': 'marking()' },
   templateUrl: './pixel-arts-page.html',
@@ -378,7 +392,7 @@ export class PixelArtsPage {
     return [
       { id: 'todas', label: 'Marcar todas', icon: ICON.marcado, disabled: all, hint: 'As à mostra agora', run: () => this.selection.add(shown) },
       { id: 'copiar', label: 'Copiar', icon: ICON.copiar, disabled: !n, hint: 'Como widgets, para colar numa anotação', run: () => void this.selection.copy() },
-      { id: 'baixar', label: 'Baixar', icon: ICON.baixar, disabled: !pieces, hint: inside ?? 'Um PNG de cada', run: () => void this.downloadMany(this.marked()) },
+      { id: 'baixar', label: 'Baixar', icon: ICON.baixar, disabled: !pieces, hint: inside ?? 'Um arquivo de cada', run: () => void this.downloadMany(this.marked()) },
       { id: 'tags', label: 'Tags…', icon: ICON.etiquetas, disabled: !pieces, hint: inside, run: () => this.bulkTags.set(this.marked()) },
       { id: 'apagar', label: 'Apagar', icon: ICON.apagar, disabled: !n, danger: true, run: () => void this.removeMarked() },
       { id: 'mover', label: 'Mover para pasta…', icon: ICON.guardarNaPasta, primary: true, run: () => this.moveMarked() },
@@ -474,16 +488,9 @@ export class PixelArtsPage {
     });
   }
 
-  /** Um PNG de cada marcada (grande, ou no tamanho original), com nomes que não se repetem. */
-  private async downloadMany(list: readonly PixelPiece[], original = false): Promise<void> {
-    const taken = new Set<string>();
-    for (const p of list) {
-      const blob = await pieceToPng(p, original);
-      if (!blob) continue;
-      const name = pngName(p, taken, original ? pixelArtOf(p) : undefined);
-      taken.add(name);
-      downloadBlob(blob, name);
-    }
+  /** As marcadas na folha de baixar. */
+  private downloadMany(list: readonly PixelPiece[]): void {
+    if (list.length) this.downloading.set(list);
   }
 
   // ===== O menu do botão direito (e do dedo segurado, e do Shift+F10) =====
@@ -521,7 +528,6 @@ export class PixelArtsPage {
         [as('mover', `Mover as ${n} para pasta…`, ICON.guardarNaPasta, true), as('tags', `Tags das ${k}…`, ICON.etiquetas, true)],
         [
           as('baixar', `Baixar as ${k}`, ICON.baixar),
-          { id: 'baixar-original', label: `Baixar as ${k} no tamanho original`, hint: 'Um pixel por ponto', icon: ICON.baixar, run: () => void this.downloadMany(this.marked(), true) },
           as('copiar', `Copiar as ${k} como widgets`, ICON.copiar),
         ],
         [{ ...as('apagar', `Apagar as ${n}`, ICON.apagar), danger: true }],
@@ -533,8 +539,7 @@ export class PixelArtsPage {
         { id: 'atelie', label: 'Abrir no ateliê', icon: ICON.paleta, dialog: true, run: () => this.atelie(p.id) },
       ],
       [
-        { id: 'baixar', label: 'Baixar PNG', hint: 'Grande, cada ponto um quadrado nítido', icon: ICON.baixar, run: () => void this.download(p.id) },
-        { id: 'baixar-original', label: `Baixar no tamanho original (${pixelArtOf(p).w} × ${pixelArtOf(p).h})`, hint: 'Um pixel por ponto, para abrir num editor de pixel art', icon: ICON.baixar, run: () => void this.download(p.id, true) },
+        { id: 'baixar', label: 'Baixar…', hint: 'Em PNG, .aseprite ou .pxmurall', icon: ICON.baixar, dialog: true, run: () => this.download(p.id) },
         { id: 'widget', label: 'Copiar como widget', icon: ICON.copiar, hint: 'Para colar numa anotação', run: () => void this.copyWidget(p.id) },
         { id: 'duplicar', label: 'Duplicar', icon: ICON.camadas, run: () => this.duplicate(p.id) },
       ],
@@ -546,6 +551,7 @@ export class PixelArtsPage {
   // ===== Trazer das anotações (PLANO-PIXEL-ARTS.md, 6) =====
 
   private readonly reviews = inject(ReviewStore);
+  private readonly files = inject(PixelFiles);
   /** As pixel arts que moram como widget no texto das anotações (e das resenhas), e quais já estão aqui. */
   protected readonly inNotes = computed(() => pixelArtsInNotes(this.reviews.reviews(), this.gallery.pieces()));
   /** Quantas delas ainda não estão na galeria. */
@@ -613,10 +619,11 @@ export class PixelArtsPage {
    */
   takeFiles(list: FileList | readonly File[], folder: string | null): Promise<void> {
     const all = Array.from(list);
-    const files = imageFilesOf(all);
+    const images = new Set(imageFilesOf(all));
+    const files = all.filter((f) => images.has(f) || isPixelName(f.name));
     const others: LeftFile[] = all.filter((f) => !files.includes(f)).map((f) => ({ name: f.name, why: 'nao-imagem' }));
     if (!files.length && !this.reading()) {
-      this.toasts.show(all.length === 1 ? 'Isso não é uma imagem: traga um PNG, GIF, JPG ou WebP.' : 'Nenhum desses arquivos é uma imagem: traga PNG, GIF, JPG ou WebP.');
+      this.toasts.show(all.length === 1 ? 'Isso não é uma imagem: traga um PNG, GIF, JPG, WebP, .aseprite ou .pxmurall.' : 'Nenhum desses arquivos é uma imagem: traga PNG, GIF, JPG, WebP, .aseprite ou .pxmurall.');
       return Promise.resolve();
     }
     if (!this.reading()) {
@@ -635,12 +642,15 @@ export class PixelArtsPage {
    */
   private async readOne(f: File): Promise<QueueRead<ReadImage>> {
     try {
+      if (await isPixelFile(f)) {
+        if (f.size > FILE_MAX) return { fail: 'grande' };
+        const ase = new Uint8Array(await f.arrayBuffer());
+        return { image: { key: `${++this.readSeq}`, file: f, title: titleOfFile(f.name), ase, img: { data: [], w: 0, h: 0 }, w: 0, h: 0, scale: NO_SCALE, ask: false, guess: null, reduce: false }, bytes: ase.length };
+      }
       const img = await readImagePixels(f);
       const ask = asksScale(img.w, img.h);
       const guess = ask ? guessScale(img) : null;
-      const fit = !guess ? fitSide(img.w, img.h, WAIT_SIDE) : img;
-      const kept = fit.w < img.w ? shrinkRgba(img, fit.w, fit.h) : img;
-      return { image: { key: `${++this.readSeq}`, file: f, title: titleOfFile(f.name), img: kept, w: img.w, h: img.h, scale: NO_SCALE, ask, guess, reduce: offersReduce(img.w, img.h, guess) }, bytes: kept.data.length };
+      return { image: { key: `${++this.readSeq}`, file: f, title: titleOfFile(f.name), img, w: img.w, h: img.h, scale: NO_SCALE, ask, guess, reduce: offersReduce(img.w, img.h, guess) }, bytes: img.data.length };
     } catch (err) {
       return { fail: err instanceof ImageReadError && err.problem === 'grande' ? 'grande' : 'nao-abriu' };
     }
@@ -656,7 +666,7 @@ export class PixelArtsPage {
     if (lote.images.some((r) => r.reduce) && !this.askNoMore) {
       const scales = await this.askBig(lote);
       if (!scales) return { made: [], left: [], cancelled: true };
-      chosen = lote.images.filter((r) => scales.has(r.key)).map((r) => ({ ...r, scale: scales.get(r.key)! }));
+      chosen = lote.images.filter((r) => r.ase || scales.has(r.key)).map((r) => ({ ...r, scale: scales.get(r.key) ?? NO_SCALE }));
     } else chosen = lote.images.map((r) => (r.guess ? { ...r, scale: r.guess } : r));
     return this.bringImages(chosen, lote.folder, lote.first);
   }
@@ -674,7 +684,7 @@ export class PixelArtsPage {
     const where = lote.folder ? (this.folderTree().live(lote.folder)?.name ?? 'a galeria') : 'a galeria';
     return new Promise((resolve) => {
       this.answer = resolve;
-      this.dropAsk.set({ folder: lote.folder, where, after: lote.after, images: lote.images.map((r) => ({ key: r.key, title: r.title, img: r.img, w: r.w, h: r.h, guess: r.guess, reduce: r.reduce })) });
+      this.dropAsk.set({ folder: lote.folder, where, after: lote.after, images: lote.images.filter((r) => !r.ase).map((r) => ({ key: r.key, title: r.title, img: r.img, w: r.w, h: r.h, guess: r.guess, reduce: r.reduce })) });
     });
   }
 
@@ -709,18 +719,36 @@ export class PixelArtsPage {
   }
 
   /** As lidas viram obras de uma vez (um passo do Desfazer no fim da leva); o que não deu, com o motivo. */
-  private bringImages(list: readonly ReadImage[], asked: string | null, first: boolean): LoteLanded<PixelPiece> {
+  private async bringImages(list: readonly ReadImage[], asked: string | null, first: boolean): Promise<LoteLanded<PixelPiece>> {
     // a pasta pode ter saído enquanto as imagens eram lidas (desfeita aqui, ou noutro aparelho): elas vão para a raiz
     const folder = asked && this.folderTree().live(asked) ? asked : null;
     const left: LeftFile[] = [];
-    const arts: { name: string; title: string; art: string[] }[] = [];
+    const arts: { name: string; title: string; art: string[]; size: PixelSize }[] = [];
     for (const it of list) {
-      const art = imageArt(pixelSized(it.img, it.scale));
-      if (art) arts.push({ name: it.file.name, title: it.title, art });
-      else left.push({ name: it.file.name, why: 'transparente' });
+      // (a galeria que encheu no meio: o resto nem é guardado)
+      if (this.gallery.count() + arts.length >= PIXEL_GALLERY_MAX) {
+        left.push({ name: it.file.name, why: 'cheia' });
+        continue;
+      }
+      try {
+        if (it.ase) {
+          const f = await this.files.import(it.ase);
+          arts.push({ name: it.file.name, title: f.title || it.title, art: writePixelRef(f.src, f.look ?? 'pixel'), size: [f.w, f.h, f.frames] });
+          continue;
+        }
+        const drawing = imageDrawing(pixelSized(it.img, it.scale));
+        if (!drawing) {
+          left.push({ name: it.file.name, why: 'transparente' });
+          continue;
+        }
+        const f = await this.files.save(artDoc(drawing));
+        arts.push({ name: it.file.name, title: it.title, art: writePixelRef(f.src, 'pixel'), size: [f.w, f.h, f.frames] });
+      } catch (e) {
+        left.push({ name: it.file.name, why: e instanceof AseProblem && /grande demais/.test(e.message) ? 'grande' : 'nao-abriu' });
+      }
     }
     const made: PixelPiece[] = [];
-    this.gallery.createMany(arts.map((a) => ({ art: a.art, title: a.title, folder: folder ?? undefined }))).forEach((p, i) => (p ? made.push(p) : left.push({ name: arts[i].name, why: 'cheia' })));
+    this.gallery.createMany(arts.map((a) => ({ art: a.art, size: a.size, title: a.title, folder: folder ?? undefined }))).forEach((p, i) => (p ? made.push(p) : left.push({ name: arts[i].name, why: 'cheia' })));
     if (made.length && !this.gone) {
       // os filtros que esconderiam as que chegaram saem da frente; no primeiro lote, a parede vai até a pasta delas
       if (made.some((p) => !pieceMatches(p, this.filter()))) this.filter.set(NO_PIXEL_FILTER);
@@ -744,7 +772,7 @@ export class PixelArtsPage {
     const where = places.length > 1 ? 'pastas diferentes' : places[0] ? this.folderName(places[0]) : null;
     // o navegador sem espaço para guardar: as que chegaram valem até recarregar (com conta, vão para a nuvem)
     const unsaved = made.length && !this.gallery.persist() ? ' Mas o navegador não deixou guardar a galeria neste aparelho (está sem espaço): sem conta, o que chegou some ao recarregar.' : '';
-    const text = droppedText(made, where, skipsOf(left)) + unsaved;
+    const text = droppedText(made, where, skipsOf(left)) + animatedText(made) + unsaved;
     // o que ficou de fora, cada arquivo pelo nome e o motivo (a página que saiu não tem mais onde mostrar); com algo
     // de fora, o aviso fica um pouco mais, para dar tempo de ler
     const see = left.length && !this.gone ? { label: 'Ver quais', run: () => this.leftOut.set(left) } : undefined;
@@ -1174,16 +1202,11 @@ export class PixelArtsPage {
     else this.follow(s.id, 'app-pixel-actions .atelie');
   }
 
-  /** O Baixar: o PNG nítido da obra (grande, ou no tamanho original: um pixel por ponto). */
-  protected async download(id: string, original = false): Promise<void> {
+  /** O Baixar: a folha com os formatos, para uma obra ou para as marcadas. */
+  protected readonly downloading = signal<readonly PixelPiece[] | null>(null);
+  protected download(id: string): void {
     const p = this.gallery.get(id);
-    if (!p) return;
-    const blob = await pieceToPng(p, original);
-    if (!blob) {
-      this.toasts.show('Não consegui montar a imagem agora. Tente de novo.');
-      return;
-    }
-    downloadBlob(blob, pngName(p, new Set(), original ? pixelArtOf(p) : undefined));
+    if (p) this.downloading.set([p]);
   }
 
   // ===== As pastas: entrar, arrastar, dar nome, os menus, mover sem arrastar =====

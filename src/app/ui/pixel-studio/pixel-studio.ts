@@ -8,8 +8,8 @@ import {
   INK_GROUP_NAME_MAX,
   INK_MAX,
   InkGroup,
-  PALETTES,
   PIXEL_MAX,
+  PALETTES,
   PaletteName,
   blankGrid,
   clampSide,
@@ -43,7 +43,7 @@ import {
 } from '../../core/pixel-art';
 import { addGroup, groupOfInk, groupsByHue, inkOrder, looseInks, moveGroup, moveToGroup, probeRow, remapInkGroups, removeGroup, suggestGroupName } from '../../core/pixel-ink-groups';
 import { dragPile, scopeOf } from '../drag-pile';
-import { Anchor, anchorOffset, BRUSH_MAX, BrushShape, Dither, Symmetry, ZOOMS, ZOOM_KEYS, convertRows, ditherKeeps, medianCut, moveInk, removeInk, removeInks, unusedInks, usedInks, sortInks, ellipseCells, fitZoom, mirrored, perfectCorner, rectCells, replaceInk, resizeCanvas, shapeBox, snapLine, stampCells, stepZoom, zoomLabel } from '../../core/pixel-tools';
+import { Anchor, anchorOffset, BRUSH_MAX, BrushShape, Dither, STUDIO_SIDE, Symmetry, ZOOMS, ZOOM_KEYS, convertRows, ditherKeeps, medianCut, moveInk, removeInk, removeInks, unusedInks, usedInks, sortInks, ellipseCells, fitZoom, mirrored, perfectCorner, rectCells, replaceInk, resizeCanvas, shapeBox, snapLine, stampCells, stepZoom, zoomLabel } from '../../core/pixel-tools';
 import { ALL_HANDLES, Box, Handle, resizeBox } from '../../core/resize-box';
 import { Float, Mask, scaleFloat, combineMask, composite, flipMask, flipRows, invertMask, lift, maskAny, maskBounds, maskOutline, outline, placedMask, rectMask, rotateMask, rotateRows, wandMask } from '../../core/pixel-selection';
 import { WidgetValues } from '../../core/widgets';
@@ -53,11 +53,19 @@ import { MuralSrc } from '../stored-image';
 import { REF_REACH, DotsLayer, PIXEL_REFS_MAX, PixelRef, RefLayer, fitRef, mapRefs, refsCount, RowsCache, Layer, PIXEL_LAYERS_MAX, StoredLayer, acrossDots, cleanLayerName, dotsBelow, dotsCount, duplicateLayer, flattenLayers, insertAbove, mapDots, mergeDown, moveLayerTo, newLayerId, nextLayerName, readLayers, sameStack, setRows, singleLayer, writeLayers } from '../../core/pixel-layers';
 import { Confirm } from '../confirm';
 import { ContextMenu, MenuBy, MenuItem, MenuSections } from '../context-menu';
-import { downloadBlob, drawPixelArt, pngName, pngScale } from '../../core/pixel-png';
+import { downloadBlob, fileName, pngName, rasterToPng } from '../../core/pixel-png';
 import { PaletteSheet } from './palette-sheet';
 import { ICON, IconModule } from '../icons';
 import { PixelThumb } from '../pixel-thumb';
 import { ColorMap } from './color-map';
+import { PixelFiles, isPixelFile } from '../../core/pixel-files';
+import { AREA_MAX, AseFile, parseAse } from '../../core/aseprite/ase-file';
+import { composeFrame, drawSheet } from '../../core/aseprite/compose';
+import { CanvasOp, DOC_INKS, PaintLayer, PixelDoc, PlainDoc, docRaster, fromPlain, hexOf, inkLut, paintLayers, plainDoc, plainOf, rowsRaster, settleLevel } from '../../core/aseprite/pixel-doc';
+import { srcValues } from '../../core/pixel-gallery';
+import { localPixelId } from '../../core/images';
+import { Toasts } from '../toast';
+import { LayersCanvas } from './layers-canvas';
 import { DraftOrigin, PixelDraft, PixelDrafts, draftKey, draftWhen, newDraftId } from '../../core/pixel-drafts';
 
 /** As ferramentas do ateliê (as que pintam e a mão). */
@@ -89,6 +97,8 @@ interface Snap {
   palette: PaletteName;
   colors: Record<number, string>;
   groups: InkGroup[];
+  /** As mudanças da tela toda desde que o arquivo abriu (valem nos frames que o ateliê não mostra). */
+  ops: CanvasOp[];
 }
 
 /** O arrasto de agora: pintando, arrastando a vista ou aproximando com dois dedos. */
@@ -164,7 +174,7 @@ let uid = 0;
  */
 @Component({
   selector: 'app-pixel-studio',
-  imports: [ColorMap, ContextMenu, IconModule, MuralSrc, NgTemplateOutlet, PaletteSheet, PixelThumb],
+  imports: [ColorMap, ContextMenu, IconModule, LayersCanvas, MuralSrc, NgTemplateOutlet, PaletteSheet, PixelThumb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pixel-studio.html',
   styleUrls: ['./pixel-studio.scss', './camadas.scss', './grupos.scss'],
@@ -207,6 +217,8 @@ export class PixelStudio {
   private readonly confirm = inject(Confirm);
   private readonly images = inject(ImageStore);
   private readonly drafts = inject(PixelDrafts);
+  private readonly files = inject(PixelFiles);
+  private readonly toasts = inject(Toasts);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly mesa = viewChild.required<ElementRef<HTMLElement>>('mesa');
   private readonly board = viewChild.required<ElementRef<SVGSVGElement>>('folha');
@@ -252,9 +264,9 @@ export class PixelStudio {
   protected readonly DITHER_CELLS = [0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => ({ x, y })));
   protected readonly SIZES = [8, 16, 24, 32, 48, 64];
   protected readonly ANCHORS: readonly Anchor[] = [0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => ({ x, y }) as Anchor));
-  protected readonly PIXEL_MAX = PIXEL_MAX;
+  protected readonly SIDE_MAX = STUDIO_SIDE;
   protected readonly BRUSH_MAX = BRUSH_MAX;
-  protected readonly INK_MAX = INK_MAX;
+  protected readonly INKS_MAX = DOC_INKS;
   protected readonly GROUPS_MAX = INK_GROUPS_MAX;
   protected readonly GROUP_NAME_MAX = INK_GROUP_NAME_MAX;
 
@@ -273,6 +285,15 @@ export class PixelStudio {
   /** Os grupos das cores (PLANO-GRUPOS-CORES.md): só organizam o painel; nenhum muda o número de uma cor. */
   protected readonly groups = signal<InkGroup[]>([]);
 
+  /** O arquivo de onde o desenho veio (salvar remenda ele) e as mudanças da tela toda desde que abriu. */
+  private readonly base = signal<AseFile | null>(null);
+  private readonly ops = signal<CanvasOp[]>([]);
+  /** O arquivo ainda está abrindo. */
+  protected readonly opening = signal(false);
+  /** Quantos frames o arquivo guarda, e o aviso da animação (até o Entendi). */
+  protected readonly frames = computed(() => this.base()?.frames.length ?? 1);
+  protected readonly animNotice = signal(false);
+
   /** A pilha de agora, com os pontos da escolhida em dia. */
   protected readonly stackNow = computed<Layer[]>(() => {
     const id = this.current();
@@ -280,7 +301,63 @@ export class PixelStudio {
     return this.layers().map((l) => (l.id === id && l.kind === 'pontos' ? { ...l, rows } : l));
   });
   /** O desenho achatado: as camadas de pontos à mostra (o que a prévia, o conta-gotas e a folha do widget veem). */
-  protected readonly flat = computed(() => (this.layers().length === 1 && !this.layers()[0].hidden ? this.rows() : flattenLayers(this.stackNow(), this.w(), this.h())));
+  protected readonly flat = computed(() => (this.layers().length === 1 && !this.layers()[0].hidden ? this.rows() : this.flatten(this.paint(), this.w(), this.h())));
+  /** As camadas que se veem, com a opacidade e a mesclagem (as dos grupos em volta também). */
+  protected readonly paint = computed<PaintLayer[]>(() => paintLayers(this.stackNow()));
+  /** A cor de cada número, em RGBA. */
+  protected readonly lut = computed(() => inkLut(this.palette(), this.colors()));
+  /**
+   * O desenho que o SVG não mostra (opacidade, mesclagem, alfa, camadas guardadas) ou em que ele pesaria (grande, muitas
+   * cores): a folha, a prévia e as miniaturas vão num canvas.
+   */
+  protected readonly onCanvas = computed(() => this.w() * this.h() > BIG_AREA || this.count() > 256 || !plainDoc(this.stackNow(), drawingInks(this.palette(), this.colors())));
+  /** A pilha no canvas, em pedaços: as referências ficam entre eles, no lugar delas. */
+  protected readonly boardParts = computed<{ id: string; paint: PaintLayer[]; ref: PixelRef | null }[]>(() => {
+    if (!this.onCanvas()) return [];
+    const by = new Map(this.paint().map((p) => [p.layer.id, p]));
+    const out: { id: string; paint: PaintLayer[]; ref: PixelRef | null }[] = [];
+    let part: PaintLayer[] | null = null;
+    for (const l of this.stackNow()) {
+      if (l.kind === 'ref') {
+        if (l.hidden) continue;
+        part = null;
+        out.push({ id: l.id, paint: [], ref: l.ref });
+      } else if (by.has(l.id)) {
+        if (!part) out.push({ id: 'p' + out.length, paint: (part = []), ref: null });
+        part.push(by.get(l.id)!);
+      }
+    }
+    return out;
+  });
+  /** O achatado de antes, para refazer só as fileiras que mudaram (numa tela grande, achatar tudo a cada traço pesaria). */
+  private flatWas: { layers: readonly (readonly string[])[]; w: number; out: string[] } | null = null;
+  private flatten(paint: readonly PaintLayer[], w: number, h: number): string[] {
+    const layers = paint.flatMap((p) => (p.layer.kind === 'pontos' ? [p.layer.rows] : []));
+    const was = this.flatWas;
+    const same = was && was.w === w && was.out.length === h && was.layers.length === layers.length ? was : null;
+    const blank = '0'.repeat(w);
+    const out: string[] = [];
+    for (let y = 0; y < h; y++) {
+      if (same && layers.every((r, i) => r[y] === same.layers[i][y])) {
+        out.push(same.out[y]);
+        continue;
+      }
+      let row = blank;
+      for (const r of layers) {
+        const top = r[y] ?? blank;
+        if (top === blank) continue;
+        if (row === blank) row = top;
+        else {
+          let line = '';
+          for (let x = 0; x < w; x++) line += top[x] === '0' ? row[x] : top[x];
+          row = line;
+        }
+      }
+      out.push(row);
+    }
+    this.flatWas = { layers, w, out };
+    return out;
+  }
   protected readonly inks = computed(() => inkOf(this.palette(), this.colors()));
   /** Quantas cores o desenho tem (as pastilhas, fora o transparente). */
   protected readonly count = computed(() => inkCount(this.palette(), this.colors()));
@@ -304,10 +381,10 @@ export class PixelStudio {
   protected readonly dropZone = signal<number | null>(null);
   /** Os caminhos de cada grade, guardados pela grade: pintar refaz só os da camada escolhida. */
   private readonly pathCache = new RowsCache((rows) => inkPaths(rows, 'pixel'));
-  protected readonly paths = computed(() => this.pathCache.of(this.flat()));
+  protected readonly paths = computed(() => (this.onCanvas() ? [] : this.pathCache.of(this.flat())));
   /** As camadas que a folha desenha, de baixo para cima: as de pontos à mostra, cada uma num svg. */
   protected readonly boardLayers = computed<{ id: string; paths: readonly InkPath[] | null; ref: PixelRef | null }[]>(() =>
-    this.stackNow().flatMap((l): { id: string; paths: readonly InkPath[] | null; ref: PixelRef | null }[] => (l.hidden ? [] : l.kind === 'pontos' ? [{ id: l.id, paths: this.pathCache.of(l.rows), ref: null }] : l.kind === 'ref' ? [{ id: l.id, paths: null, ref: l.ref }] : [])),
+    this.onCanvas() ? [] : this.stackNow().flatMap((l): { id: string; paths: readonly InkPath[] | null; ref: PixelRef | null }[] => (l.hidden ? [] : l.kind === 'pontos' ? [{ id: l.id, paths: this.pathCache.of(l.rows), ref: null }] : l.kind === 'ref' ? [{ id: l.id, paths: null, ref: l.ref }] : [])),
   );
   /** A referência escolhida no painel (o id): enquanto ela está escolhida, o papel a move e estica, e nada pinta. */
   protected readonly chosenRef = signal<string | null>(null);
@@ -334,9 +411,24 @@ export class PixelStudio {
     const colors = this.colors();
     const w = this.w();
     const h = this.h();
-    return [...this.stackNow()].reverse().map((l) => ({ layer: l, art: l.kind === 'pontos' ? this.thumbArt(l.rows, w, h, pal, colors) : null }));
+    const canvas = this.onCanvas();
+    // (no canvas, cada miniatura é uma tela: com a folha enorme, só o nome)
+    const tiny = canvas && w * h <= 1024 * 1024;
+    return [...this.stackNow()].reverse().map((l) => ({
+      layer: l,
+      art: l.kind === 'pontos' && !canvas ? this.thumbArt(l.rows, w, h, pal, colors) : null,
+      paint: tiny && l.kind === 'pontos' ? this.thumbPaint(l) : null,
+      level: l.level ?? 0,
+      kept: l.kind === 'guardada' ? l.what : null,
+    }));
   });
   private thumbArts = new WeakMap<readonly string[], { w: number; h: number; rows: string[]; palette: PaletteName; colors: Record<number, string> }>();
+  private thumbPaints = new WeakMap<Layer, PaintLayer[]>();
+  private thumbPaint(l: DotsLayer): PaintLayer[] {
+    let p = this.thumbPaints.get(l);
+    if (!p) this.thumbPaints.set(l, (p = [{ layer: l, opacity: 255, blend: 0 }]));
+    return p;
+  }
   private thumbArt(rows: string[], w: number, h: number, palette: PaletteName, colors: Record<number, string>) {
     const had = this.thumbArts.get(rows);
     if (had && had.w === w && had.h === h && had.palette === palette && had.colors === colors) return had;
@@ -518,7 +610,7 @@ export class PixelStudio {
   protected readonly sizing = signal<{ w: number; h: number; anchor: Anchor; target: 'tela' | 'selecao' } | null>(null);
 
   /** A tela debaixo do pedaço solto, e o desenho de antes de ele soltar (o passo do desfazer). */
-  private base: string[] | null = null;
+  private under0: string[] | null = null;
   private floatBefore: Snap | null = null;
   /** A última seleção tirada (Ctrl+Shift+D a traz de volta). */
   private lastSel: Mask | null = null;
@@ -572,20 +664,20 @@ export class PixelStudio {
       void this.flushDraft().finally(() => this.unhold?.());
     });
     afterNextRender(() => {
-      this.load(this.values());
-      this.startDraft();
+      const sync = this.begin();
       const el = this.dialog().nativeElement;
       if (!el.open) el.showModal();
       const mesa = this.mesa().nativeElement;
       const measure = () => {
         const r = mesa.getBoundingClientRect();
         this.view.set({ w: r.width, h: r.height });
-        if (!this.fitted && r.width > 0) {
+        if (!this.fitted && r.width > 0 && !this.opening()) {
           this.fitted = true;
           this.fit();
         }
       };
       measure();
+      void sync?.then(measure);
       const ro = new ResizeObserver(measure);
       ro.observe(mesa);
       destroy.onDestroy(() => ro.disconnect());
@@ -594,11 +686,73 @@ export class PixelStudio {
     });
   }
 
-  /** Os valores da folha viram o desenho do ateliê. */
-  private load(v: WidgetValues): void {
-    this.fill(v, this.stack() as StoredLayer[] | undefined);
-    this.opened = this.written();
-    this.openedInk = hasInk(this.flat());
+  /**
+   * Abre o desenho da folha (e o rascunho que continua). O escrito por extenso abre na hora; o de um arquivo, quando ele
+   * chega (a promessa). O que não chega fecha o ateliê, dizendo por quê: nada é desenhado por cima dele.
+   */
+  private begin(): Promise<void> | null {
+    const src = this.values()['pixels'] ?? '';
+    const resume = this.draft() ? this.resume() : null;
+    if (!localPixelId(src) && !resume?.doc) {
+      this.fill(this.values(), this.stack() as StoredLayer[] | undefined);
+      this.opened = this.snap();
+      this.openedInk = this.shows();
+      this.startDraft();
+      return null;
+    }
+    this.opening.set(true);
+    return (async () => {
+      try {
+        if (localPixelId(src)) {
+          const doc = await this.files.doc([src]);
+          if (!doc) throw new Error('A pixel art ainda não chegou a este aparelho. Tente de novo daqui a pouco.');
+          this.fillDoc(doc);
+        } else this.fill(this.values(), this.stack() as StoredLayer[] | undefined);
+        this.opened = this.snap();
+        this.openedInk = this.shows();
+        if (resume?.doc) {
+          const id = localPixelId(resume.from ?? '');
+          const bytes = id ? await this.files.bytes(id) : null;
+          this.fillDoc(await fromPlain(resume.doc, bytes && parseAse(bytes)));
+        }
+        this.startDraft();
+        this.animNotice.set(this.frames() > 1);
+        this.opening.set(false);
+      } catch (e) {
+        this.toasts.show(e instanceof Error && e.message ? e.message : 'Essa pixel art não abriu no ateliê.');
+        this.exit();
+      }
+    })();
+  }
+
+  /** Põe um documento no ateliê, sem passo no desfazer. */
+  private fillDoc(doc: PixelDoc): void {
+    const dots = [...doc.layers].reverse().filter((l): l is DotsLayer => l.kind === 'pontos');
+    const top = dots.find((l) => !l.hidden) ?? dots[0];
+    this.w.set(doc.w);
+    this.h.set(doc.h);
+    this.layers.set([...doc.layers]);
+    this.current.set(top.id);
+    this.rows.set(top.rows);
+    this.palette.set(doc.palette);
+    this.colors.set(doc.colors);
+    this.groups.set(sanitizeInkGroups(doc.groups, this.count()));
+    this.ops.set(doc.ops);
+    this.base.set(doc.base);
+    // (um grupo enorme, o das cores de uma imagem, começa recolhido)
+    const huge = this.groups().filter((g) => g.inks.length > 64);
+    if (huge.length) this.folded.set(new Set(huge.map((g) => g.name)));
+    if (this.fg() > this.count()) this.fg.set(Math.min(1, this.count()));
+  }
+
+  /** O documento de agora (o que se salva e se baixa). */
+  private doc(): PixelDoc {
+    return { w: this.w(), h: this.h(), palette: this.palette(), colors: this.colors(), groups: this.groups(), layers: this.stackNow(), ops: this.ops(), base: this.base() };
+  }
+
+  /** Há alguma coisa à mostra (um ponto, ou uma camada guardada que desenha)? */
+  private shows(): boolean {
+    return hasInk(this.flat()) || this.paint().some((p) => p.layer.kind === 'guardada');
   }
 
   /** Põe o desenho no ateliê (os valores e, numa obra da galeria, a pilha), sem passo no desfazer. */
@@ -612,6 +766,8 @@ export class PixelStudio {
     // abre na camada de pontos de cima que está à mostra (onde se desenha por último; a escondida não pinta)
     const dots = [...stack].reverse().filter((l): l is DotsLayer => l.kind === 'pontos');
     const top = dots.find((l) => !l.hidden) ?? dots[0] ?? (stack[0] as DotsLayer);
+    this.base.set(null);
+    this.ops.set([]);
     this.layers.set(stack);
     this.current.set(top.id);
     this.rows.set(top.rows);
@@ -656,7 +812,7 @@ export class PixelStudio {
     this.draftCreated = r?.createdAt ?? Date.now();
     if (this.draftId) this.unhold = this.drafts.hold(this.draftId);
     if (r) {
-      this.fill(r.values, r.layers);
+      if (!r.doc) this.fill(r.values, r.layers);
       this.draftSaved.set(r.savedAt || null);
     }
   }
@@ -665,7 +821,7 @@ export class PixelStudio {
   private stashDraft(): void {
     if (!this.draft() || this.draftSettled || !this.opened) return;
     if (!this.changedSinceOpen() && !this.draftCarried) return;
-    this.drafts.stash(this.draftOf(this.result()));
+    this.drafts.stash(this.draftOf(this.snap()));
   }
 
   /** A mudança chegou: grava o rascunho um pouco depois (e no máximo a cada cinco segundos desenhando sem parar). */
@@ -678,13 +834,17 @@ export class PixelStudio {
   }
 
   /** O rascunho com o desenho de agora (ou outro: o de quando abriu, no Descartar do rascunho da ficha). */
-  private draftOf(r: Omit<StudioResult, 'draft'>): PixelDraft {
+  private draftOf(s: Snap): PixelDraft {
     const t = this.draft()!;
     if (!this.draftId) {
       this.draftId = newDraftId();
       this.unhold = this.drafts.hold(this.draftId);
     }
-    return { id: this.draftId, origin: t.origin, title: t.title, values: r.values, ...(r.layers ? { layers: r.layers } : {}), base: this.draftBase, createdAt: this.draftCreated, savedAt: Date.now() };
+    const src = this.values()['pixels'] ?? '';
+    const r = this.writtenOf(s);
+    // o que não se escreve por extenso (veio de um arquivo, é grande, tem muitas cores) vai como documento
+    const doc: PlainDoc | null = r ? null : plainOf({ w: s.w, h: s.h, palette: s.palette, colors: s.colors, groups: s.groups, layers: s.layers, ops: s.ops, base: null });
+    return { id: this.draftId, origin: t.origin, title: t.title, values: r?.values ?? { width: String(s.w), height: String(s.h) }, ...(r?.layers ? { layers: r.layers } : {}), ...(doc ? { doc, ...(localPixelId(src) ? { from: src } : this.resume()?.from ? { from: this.resume()!.from } : {}) } : {}), base: this.draftBase, createdAt: this.draftCreated, savedAt: Date.now() };
   }
 
   /**
@@ -706,7 +866,7 @@ export class PixelStudio {
       }
       return;
     }
-    const d = this.draftOf(this.result());
+    const d = this.draftOf(this.snap());
     if (await this.drafts.put(d)) this.draftSaved.set(d.savedAt);
   }
 
@@ -725,23 +885,21 @@ export class PixelStudio {
     const id = this.draftId;
     if (answer === 'copia' && this.draftCarried && id) {
       // a cópia vai para um rascunho dela (quem a guardar o tira), e o da ficha volta ao desenho que a ficha tem
-      const [values, layers] = JSON.parse(this.opened) as [WidgetValues, StoredLayer[] | null];
-      const copy: PixelDraft = { ...this.draftOf(this.result()), id: newDraftId(), origin: { kind: 'nova' } };
+      const copy: PixelDraft = { ...this.draftOf(this.snap()), id: newDraftId(), origin: { kind: 'nova' } };
       await this.drafts.put(copy);
-      await this.drafts.put(this.draftOf({ values, layers: layers ?? undefined }));
+      await this.drafts.put(this.draftOf(this.opened!));
       return copy.id;
     }
     if (answer === 'descartar' && id) {
       if (this.draftCarried) {
-        const [values, layers] = JSON.parse(this.opened) as [WidgetValues, StoredLayer[] | null];
-        await this.drafts.put(this.draftOf({ values, layers: layers ?? undefined }));
+        await this.drafts.put(this.draftOf(this.opened!));
       } else await this.drafts.remove(id);
     }
     return id;
   }
 
-  /** O desenho escrito de quando o ateliê abriu: sair com o mesmo não pergunta nada (D2). */
-  private opened = '';
+  /** O desenho de quando o ateliê abriu: sair com o mesmo não pergunta nada (D2). */
+  private opened: Snap | null = null;
   /** O desenho de quando abriu tinha algum ponto (descartar volta a ele; sem ponto, o desenho some). */
   private openedInk = false;
   /** Fechando (a pergunta de sair aberta): outro Pronto, ou outro Esc, não abre outra. */
@@ -749,23 +907,19 @@ export class PixelStudio {
   /** O ateliê está saindo de propósito: o `close` do `<dialog>` agora é o fim (ver `onDialogClosed`). */
   private leaving = false;
 
-  /** O desenho de agora escrito como sai do ateliê: o que se compara com o de quando abriu. */
-  private written(): string {
-    const r = this.result();
-    return JSON.stringify([r.values, r.layers ?? null]);
-  }
-
-  /** O desenho que sai do ateliê: o achatado nos valores do widget e, numa obra da galeria, a pilha. */
-  private result(): Omit<StudioResult, 'draft'> {
+  /** Um desenho escrito por extenso (o rascunho de um simples); null, ele só cabe num arquivo. */
+  private writtenOf(s: Snap): { values: WidgetValues; layers: StoredLayer[] | undefined } | null {
+    const count = inkCount(s.palette, s.colors);
+    if (this.base() || s.w > PIXEL_MAX || s.h > PIXEL_MAX || count > INK_MAX || s.layers.some((l) => l.kind === 'guardada' || l.opacity !== undefined || l.blend || l.level) || Object.values(s.colors).some((c) => c.length > 7)) return null;
     return {
-      values: { pixels: writeGrid(this.flat()), width: String(this.w()), height: String(this.h()), palette: this.palette(), colors: writeColors(this.colors(), this.palette()), groups: writeInkGroups(this.groups(), this.count()) },
-      layers: this.layered() ? writeLayers(this.stackNow()) : undefined,
+      values: { pixels: writeGrid(flattenLayers(s.layers, s.w, s.h)), width: String(s.w), height: String(s.h), palette: s.palette, colors: writeColors(s.colors, s.palette), groups: writeInkGroups(s.groups, count) },
+      layers: this.layered() ? writeLayers(s.layers) : undefined,
     };
   }
 
   /** Mudou alguma coisa desde que o ateliê abriu (o desenho escrito, não o desfazer: desfazer tudo é não mudar nada). */
   protected changedSinceOpen(): boolean {
-    return this.written() !== this.opened;
+    return !!this.opened && !sameDrawing(this.opened, this.snap());
   }
 
   /**
@@ -774,6 +928,10 @@ export class PixelStudio {
    */
   protected async close(): Promise<void> {
     if (this.closing) return;
+    if (this.opening()) {
+      this.exit();
+      return;
+    }
     this.endStroke();
     this.anchor();
     if (!this.changedSinceOpen()) {
@@ -786,15 +944,25 @@ export class PixelStudio {
       if (answer === null) return;
       if (answer === 'descartar') {
         // o que foi descartado, para o Desfazer (antes de o rascunho sair do banco)
-        const gone = this.draft() ? this.draftOf(this.result()) : null;
+        const gone = this.draft() ? this.draftOf(this.snap()) : null;
         await this.settleDraft('descartar');
         if (gone) this.discarded.emit(gone);
         this.exit();
         return;
       }
       if (!(await this.readyToClose())) return;
+      // o arquivo fica guardado antes de o desenho sair: sem onde guardar, o ateliê continua aberto e nada se perde
+      let values: WidgetValues = { pixels: '', width: String(this.w()), height: String(this.h()) };
+      if (this.shows()) {
+        try {
+          values = srcValues((await this.files.save(this.doc())).src);
+        } catch (e) {
+          this.say(e instanceof ImageProblem ? e.message : 'Não deu para guardar o desenho. Ele continua aqui; tente de novo.');
+          return;
+        }
+      }
       const draft = await this.settleDraft(answer);
-      const r = { ...this.result(), draft };
+      const r: StudioResult = { values, layers: undefined, draft };
       if (answer === 'copia') this.copied.emit(r);
       else this.saved.emit(r);
       this.exit();
@@ -856,7 +1024,7 @@ export class PixelStudio {
   // ===== o desenho e o desfazer =====
 
   private snap(): Snap {
-    return { layers: this.stackNow(), current: this.current(), w: this.w(), h: this.h(), palette: this.palette(), colors: this.colors(), groups: this.groups() };
+    return { layers: this.stackNow(), current: this.current(), w: this.w(), h: this.h(), palette: this.palette(), colors: this.colors(), groups: this.groups(), ops: this.ops() };
   }
 
   /** O desenho de agora com outros pontos na camada escolhida (o de antes de um traço, para o desfazer). */
@@ -867,9 +1035,12 @@ export class PixelStudio {
 
   /** Conta o desenho de agora a quem acompanha (o achatado e, numa obra da galeria, a pilha). */
   private emit(): void {
-    const r = this.result();
-    this.changed.emit(r.values);
-    if (this.layered()) this.stackChanged.emit(r.layers);
+    // (só o desenho pequeno: escrever um grande a cada traço travaria, e quem salva espera o `saved`)
+    const r = this.w() * this.h() <= FOLLOW_AREA ? this.writtenOf(this.snap()) : null;
+    if (r) {
+      this.changed.emit(r.values);
+      if (this.layered()) this.stackChanged.emit(r.layers);
+    }
     this.scheduleDraft();
   }
 
@@ -889,7 +1060,7 @@ export class PixelStudio {
   private restore(s: Snap): void {
     this.float.set(null);
     this.scaleSrc = null;
-    this.base = null;
+    this.under0 = null;
     this.floatBefore = null;
     if (s.w !== this.w() || s.h !== this.h()) this.sel.set(null);
     this.w.set(s.w);
@@ -903,6 +1074,7 @@ export class PixelStudio {
     this.palette.set(s.palette);
     this.colors.set(s.colors);
     this.groups.set(s.groups);
+    this.ops.set(s.ops);
     if (this.marked().size) this.marked.set(new Set());
     this.clampInks();
     this.emit();
@@ -982,7 +1154,12 @@ export class PixelStudio {
 
   /** O nome de uma cor, como se fala: "transparente", "cor b". */
   protected inkName(n: number): string {
-    return n === 0 ? 'transparente' : `cor ${inkChar(n)}`;
+    return n === 0 ? 'transparente' : `cor ${this.inkLabel(n)}`;
+  }
+
+  /** A marca de uma cor: a letra dela (até 61), ou o número. */
+  protected inkLabel(n: number): string {
+    return n <= INK_MAX ? inkChar(n) : String(n);
   }
 
   /** O ponto debaixo do toque, com a ferramenta dada; `alt`: o botão direito (a cor do fundo). */
@@ -1615,12 +1792,31 @@ export class PixelStudio {
 
   protected flipSide(): void {
     if (this.transformSel((f) => ({ ...f, rows: flipRows(f.rows, 'h'), mask: flipMask(f.mask, 'h') }), 'Seleção virada de lado')) return;
-    this.change({ layers: mapDots(this.stackNow(), (r) => flipH(r, this.w(), this.h())) }, 'Desenho virado de lado');
+    if (this.blockedByTiles()) return;
+    this.change({ layers: mapDots(this.stackNow(), (r) => flipH(r, this.w(), this.h())), ops: this.withOp({ kind: 'vira', dir: 'h', w: this.w(), h: this.h() }) }, 'Desenho virado de lado');
   }
 
   protected flipUpside(): void {
     if (this.transformSel((f) => ({ ...f, rows: flipRows(f.rows, 'v'), mask: flipMask(f.mask, 'v') }), 'Seleção de cabeça para baixo')) return;
-    this.change({ layers: mapDots(this.stackNow(), (r) => flipV(r, this.w(), this.h())) }, 'Desenho de cabeça para baixo');
+    if (this.blockedByTiles()) return;
+    this.change({ layers: mapDots(this.stackNow(), (r) => flipV(r, this.w(), this.h())), ops: this.withOp({ kind: 'vira', dir: 'v', w: this.w(), h: this.h() }) }, 'Desenho de cabeça para baixo');
+  }
+
+  /** As mudanças da tela com mais uma (só contam num desenho que veio de um arquivo). */
+  private withOp(op: CanvasOp): CanvasOp[] {
+    return this.base() ? [...this.ops(), op] : this.ops();
+  }
+
+  /** A paleta renumerada por `fn`, para os frames que o ateliê não mostra. */
+  private paletteOp(fn: (rows: string[]) => string[]): CanvasOp[] {
+    return this.withOp({ kind: 'paleta', map: [...(fn([probeRow(this.count())])[0] ?? '')].map((ch) => Math.max(0, inkIndex(ch))) });
+  }
+
+  /** O tilemap ainda não vira nem gira: virar a tela o deixaria para trás. */
+  private blockedByTiles(): boolean {
+    if (!this.layers().some((l) => l.kind === 'guardada' && l.what === 'ladrilhos')) return false;
+    this.say('Esta pixel art tem um tilemap, que o ateliê ainda não vira nem gira. Dá para virar só a seleção.');
+    return true;
   }
 
   /** Girar: a seleção (no meio de onde estava) ou a tela inteira (a largura troca com a altura). */
@@ -1631,10 +1827,11 @@ export class PixelStudio {
       return { x: f.x + Math.floor((f.mask.w - mask.w) / 2), y: f.y + Math.floor((f.mask.h - mask.h) / 2), rows: rotateRows(f.rows, dir), mask };
     }, `Seleção ${said}`);
     if (moved) return;
+    if (this.blockedByTiles()) return;
     const layers = mapDots(this.stackNow(), (r) => rotateRows(r, dir));
     const w = dir === '180' ? this.w() : this.h();
     const h = dir === '180' ? this.h() : this.w();
-    this.change({ layers, w, h }, `Desenho ${said}`);
+    this.change({ layers, w, h, ops: this.withOp({ kind: 'gira', dir, w: this.w(), h: this.h() }) }, `Desenho ${said}`);
     if (dir !== '180') this.fit();
   }
 
@@ -1659,7 +1856,7 @@ export class PixelStudio {
       mapDots(this.stackNow(), (r) => r.slice(b.y, b.y + b.h).map((row) => row.slice(b.x, b.x + b.w))),
       (r) => ({ ...r, x: r.x - b.x, y: r.y - b.y }),
     );
-    this.change({ layers, w: b.w, h: b.h }, `Tela recortada em ${b.w} por ${b.h}`);
+    this.change({ layers: this.shiftKept(layers, -b.x, -b.y), w: b.w, h: b.h, ops: this.withOp({ kind: 'tela', dx: -b.x, dy: -b.y, w: b.w, h: b.h }) }, `Tela recortada em ${b.w} por ${b.h}`);
     this.sel.set(null);
     this.fit();
   }
@@ -1703,7 +1900,7 @@ export class PixelStudio {
     if (!out) return false;
     this.floatBefore = this.snap();
     this.scaleSrc = null;
-    this.base = out.base;
+    this.under0 = out.base;
     this.placeFloat(out.float);
     return true;
   }
@@ -1711,7 +1908,7 @@ export class PixelStudio {
   /** O pedaço solto num lugar novo (ou virado): a folha mostra a tela com ele por cima. */
   private placeFloat(f: Float): void {
     this.float.set(f);
-    this.rows.set(composite(this.base ?? this.rows(), f));
+    this.rows.set(composite(this.under0 ?? this.rows(), f));
     this.emit();
   }
 
@@ -1733,7 +1930,7 @@ export class PixelStudio {
     this.sel.set(placedMask(f, this.w(), this.h()));
     this.float.set(null);
     this.scaleSrc = null;
-    this.base = null;
+    this.under0 = null;
     const before = this.floatBefore;
     this.floatBefore = null;
     if (before && !sameSnap(before, this.snap())) this.remember(before);
@@ -1778,10 +1975,10 @@ export class PixelStudio {
     const f = this.float();
     if (f) {
       const before = this.floatBefore;
-      this.rows.set(this.base ?? this.rows());
+      this.rows.set(this.under0 ?? this.rows());
       this.float.set(null);
       this.scaleSrc = null;
-      this.base = null;
+      this.under0 = null;
       this.floatBefore = null;
       this.emit();
       if (before && !sameSnap(before, this.snap())) this.remember(before);
@@ -1825,7 +2022,7 @@ export class PixelStudio {
     const y = Math.max(0, Math.min(c.y, this.h() - c.mask.h));
     this.floatBefore = this.snap();
     this.scaleSrc = null;
-    this.base = this.rows();
+    this.under0 = this.rows();
     this.placeFloat({ ...c, x, y });
     this.tool.set('mover');
     this.said.set('Colado: arraste ou use as setas, e Enter para assentar');
@@ -1858,6 +2055,8 @@ export class PixelStudio {
           [
             { id: 'baixar', label: 'Baixar em PNG', hint: 'Cada ponto um quadrado, para mostrar', icon: ICON.baixar, run: () => void this.download(false) },
             { id: 'baixar-original', label: 'Baixar no tamanho original', hint: 'Um pixel por ponto, para abrir num editor de pixel art', icon: ICON.baixar, run: () => void this.download(true) },
+            { id: 'baixar-aseprite', label: 'Baixar em .aseprite', hint: 'Abre no Aseprite, com as camadas e tudo o que é dele', icon: ICON.baixar, run: () => void this.downloadFile('aseprite') },
+            { id: 'baixar-pxmurall', label: 'Baixar em .pxmurall', hint: 'O arquivo do Murall: também os grupos de cores e as referências', icon: ICON.baixar, run: () => void this.downloadFile('pxmurall') },
           ],
           [{ id: 'pronto', label: 'Pronto', hint: 'Sai do ateliê (com mudança, pergunta se salva)', icon: ICON.pronto, keys: 'Esc', run: () => void this.close() }],
         ],
@@ -1939,7 +2138,7 @@ export class PixelStudio {
             { id: 'trocar-ff', label: 'Trocar a frente com o fundo', icon: ICON.trocarCores, keys: 'X', run: () => this.swapInks() },
             { id: 'cor-antes', label: 'A cor anterior', icon: ICON.anterior, keys: '[', run: () => this.stepInk(-1) },
             { id: 'cor-depois', label: 'A próxima cor', icon: ICON.proximo, keys: ']', run: () => this.stepInk(1) },
-            { id: 'nova-cor', label: 'Acrescentar uma cor', icon: ICON.adicionar, disabled: this.count() >= INK_MAX, run: () => this.addInk() },
+            { id: 'nova-cor', label: 'Acrescentar uma cor', icon: ICON.adicionar, disabled: this.count() >= DOC_INKS, run: () => this.addInk() },
           ],
           ...this.colorItems(),
         ],
@@ -2120,15 +2319,38 @@ export class PixelStudio {
   /** Baixa o desenho (o achatado, como a pixel art fica) em PNG: grande, ou um pixel por ponto (`original`). */
   protected async download(original: boolean): Promise<void> {
     this.anchor();
-    const art = { w: this.w(), h: this.h(), rows: this.flat(), palette: this.palette(), colors: this.colors() };
-    const canvas = drawPixelArt(art, original ? 1 : pngScale(art.w, art.h));
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const art = docRaster(this.doc());
+    const blob = await rasterToPng(art, original);
     if (!blob) {
       this.say('O navegador não conseguiu fazer o PNG');
       return;
     }
     downloadBlob(blob, pngName({ title: this.artName() }, new Set(), original ? { w: art.w, h: art.h } : undefined));
     this.said.set(original ? 'Baixando no tamanho original' : 'Baixando em PNG');
+  }
+
+  /** Baixa o arquivo de agora (sem salvar): o do Aseprite, ou o do Murall. */
+  protected async downloadFile(kind: 'aseprite' | 'pxmurall'): Promise<void> {
+    this.anchor();
+    try {
+      downloadBlob(await this.files.docFile(this.doc(), kind, this.artName()), fileName(this.artName(), kind));
+      this.said.set(`Baixando em .${kind}`);
+    } catch {
+      this.say('Não consegui montar o arquivo agora. Tente de novo.');
+    }
+  }
+
+  /** As camadas guardadas andam com a tela (o que elas desenham; o arquivo anda na hora de salvar). */
+  private shiftKept(layers: readonly Layer[], dx: number, dy: number): Layer[] {
+    return layers.map((l) => (l.kind === 'guardada' && l.raster ? { ...l, raster: { ...l.raster, x: l.raster.x + dx, y: l.raster.y + dy } } : l));
+  }
+
+  /** A camada guardada não se edita aqui: diz o que ela é, e que ela fica. */
+  private isKept(id: string): boolean {
+    const l = this.stackNow().find((x) => x.id === id);
+    if (l?.kind !== 'guardada') return false;
+    this.say(`${l.name}: ${KEPT_WHAT[l.what]}. O ateliê ainda não edita, mas ela fica guardada como veio`);
+    return true;
   }
 
   // ===== as camadas (PLANO-CAMADAS.md, rodada 2) =====
@@ -2173,6 +2395,7 @@ export class PixelStudio {
       this.said.set(`${l.name}: arraste para mover, as alças mudam o tamanho`);
       return;
     }
+    if (this.isKept(id)) return;
     this.chosenRef.set(null);
     if (id === this.current()) return;
     if (!l || l.kind !== 'pontos') return;
@@ -2198,10 +2421,11 @@ export class PixelStudio {
     }
     const layer: Layer = { id: newLayerId(), name: name || nextLayerName(base.filter((l) => l.kind === 'pontos')), hidden: false, kind: 'pontos', rows };
     this.chosenRef.set(null);
-    this.change({ ...extra, layers: insertAbove(base, this.current(), layer), current: layer.id }, said || `${layer.name} nova`);
+    this.change({ ...extra, layers: settleLevel(insertAbove(base, this.current(), { ...layer, ...(this.activeLayer().level ? { level: this.activeLayer().level } : {}) }), layer.id), current: layer.id }, said || `${layer.name} nova`);
   }
 
   protected duplicateLayer(id: string): void {
+    if (this.isKept(id)) return;
     if (this.isFull(id)) {
       this.said.set(this.stackNow().find((l) => l.id === id)?.kind === 'ref' ? `Cabem ${PIXEL_REFS_MAX} referências numa pixel art` : `Cabem ${PIXEL_LAYERS_MAX} camadas numa pixel art`);
       return;
@@ -2228,7 +2452,7 @@ export class PixelStudio {
   protected removeLayer(id: string): void {
     const stack = this.stackNow();
     const l = stack.find((x) => x.id === id);
-    if (!l || (l.kind === 'pontos' && dotsCount(stack) <= 1)) return;
+    if (!l || this.isKept(id) || (l.kind === 'pontos' && dotsCount(stack) <= 1)) return;
     const layers = stack.filter((x) => x.id !== id);
     // a escolhida apagada: escolhe a de pontos logo abaixo (ou a de cima, se era a de baixo)
     const next = id === this.current() ? (dotsBelow(stack, id) ?? [...layers].reverse().find((x): x is DotsLayer => x.kind === 'pontos')!).id : this.current();
@@ -2237,7 +2461,13 @@ export class PixelStudio {
 
   /** Juntar com a de baixo (Ctrl+E). */
   protected mergeLayerDown(id: string): void {
+    if (this.isKept(id)) return;
     const top = this.stackNow().find((l) => l.id === id);
+    const below = dotsBelow(this.stackNow(), id);
+    if (top && below && (top.level ?? 0) !== (below.level ?? 0)) {
+      this.say('A de baixo está em outro grupo: leve uma para perto da outra antes de juntar');
+      return;
+    }
     if (top?.hidden) {
       this.say(`A ${top.name} está escondida: mostre para juntar`);
       return;
@@ -2247,7 +2477,43 @@ export class PixelStudio {
       this.said.set('Não há camada embaixo para juntar');
       return;
     }
-    this.change({ layers: out.layers, current: out.into }, 'Camadas juntadas');
+    const mixed = top?.kind === 'pontos' && below && [top, below].some((l) => l.opacity !== undefined || l.blend || l.rows.some((r) => [...new Set(r)].some((ch) => (this.inks()[Math.max(0, inkIndex(ch))]?.length ?? 7) > 7))) ? this.mixDown(top, below) : null;
+    this.change({ layers: mixed ? out.layers.map((l) => (l.id === below!.id ? mixed.layer : l)) : out.layers, current: out.into, ...(mixed ? { colors: mixed.colors } : {}) }, 'Camadas juntadas');
+  }
+
+  /**
+   * As duas camadas juntas com a opacidade e a mesclagem da de cima: as cores que saem da mistura entram na paleta (as que
+   * não couberem viram a mais perto que já há).
+   */
+  private mixDown(top: DotsLayer, below: DotsLayer): { layer: DotsLayer; colors: Record<number, string> } {
+    const w = this.w();
+    const h = this.h();
+    const out = rowsRaster(below.rows, w, h, this.lut());
+    drawSheet(out, { raster: rowsRaster(top.rows, w, h, this.lut()), x: 0, y: 0, opacity: top.opacity ?? 255, blend: top.blend ?? 0 });
+    const colors = { ...this.colors() };
+    const by = new Map<number, number>();
+    this.lut().forEach((c, i) => i > 0 && i <= this.count() && !by.has(c) && by.set(c, i));
+    let n = this.count();
+    const rows: string[] = [];
+    for (let y = 0; y < h; y++) {
+      let row = '';
+      for (let x = 0; x < w; x++) {
+        const c = out.px[y * w + x];
+        if (!(c >>> 24)) {
+          row += '0';
+          continue;
+        }
+        let ink = by.get(c);
+        if (ink === undefined) {
+          if (n < DOC_INKS) colors[(ink = ++n)] = hexOf(c);
+          else ink = Math.max(1, inkIndex(quantize([c & 255, (c >> 8) & 255, (c >> 16) & 255, 255], 1, 1, this.inks())[0]));
+          by.set(c, ink);
+        }
+        row += inkChar(ink);
+      }
+      rows.push(row);
+    }
+    return { layer: { ...below, rows }, colors };
   }
 
   /** Mostra ou esconde a camada: a escondida não entra na pixel art (um passo do desfazer, porque muda o desenho). */
@@ -2261,8 +2527,8 @@ export class PixelStudio {
   protected stepLayer(id: string, dir: 1 | -1): void {
     const i = this.stackNow().findIndex((l) => l.id === id);
     const to = i + dir;
-    if (i < 0 || to < 0 || to >= this.stackNow().length) return;
-    this.change({ layers: moveLayerTo(this.stackNow(), id, to) }, dir > 0 ? 'Camada para cima' : 'Camada para baixo');
+    if (i < 0 || to < 0 || to >= this.stackNow().length || this.isKept(id)) return;
+    this.change({ layers: settleLevel(moveLayerTo(this.stackNow(), id, to), id) }, dir > 0 ? 'Camada para cima' : 'Camada para baixo');
   }
 
   protected startRename(id: string): void {
@@ -2316,7 +2582,7 @@ export class PixelStudio {
     if (!id || id === onto) return;
     e.preventDefault();
     const to = this.stackNow().findIndex((l) => l.id === onto);
-    if (to >= 0) this.change({ layers: moveLayerTo(this.stackNow(), id, to) }, 'Camada mudou de lugar');
+    if (to >= 0 && !this.isKept(id)) this.change({ layers: settleLevel(moveLayerTo(this.stackNow(), id, to), id) }, 'Camada mudou de lugar');
   }
 
   /** O menu de uma camada: no "…" do painel (a escolhida) ou no botão direito de uma fileira. */
@@ -2342,14 +2608,14 @@ export class PixelStudio {
       [
         { id: 'renomear', label: 'Renomear', icon: ICON.editar, keys: 'F2', run: () => this.startRename(id) },
         { id: 'esconder', label: l.hidden ? 'Mostrar' : 'Esconder', hint: 'A escondida não entra na pixel art', icon: l.hidden ? ICON.ver : ICON.esconder, run: () => this.toggleLayer(id) },
-        ...(full ? [] : [{ id: 'duplicar', label: 'Duplicar', icon: ICON.camadas, run: () => this.duplicateLayer(id) }]),
+        ...(full || l.kind === 'guardada' ? [] : [{ id: 'duplicar', label: 'Duplicar', icon: ICON.camadas, run: () => this.duplicateLayer(id) }]),
       ],
       [
-        ...(i < stack.length - 1 ? [{ id: 'subir', label: 'Subir', icon: ICON.acima, run: () => this.stepLayer(id, 1) }] : []),
-        ...(i > 0 ? [{ id: 'descer', label: 'Descer', icon: ICON.abaixo, run: () => this.stepLayer(id, -1) }] : []),
+        ...(i < stack.length - 1 && l.kind !== 'guardada' ? [{ id: 'subir', label: 'Subir', icon: ICON.acima, run: () => this.stepLayer(id, 1) }] : []),
+        ...(i > 0 && l.kind !== 'guardada' ? [{ id: 'descer', label: 'Descer', icon: ICON.abaixo, run: () => this.stepLayer(id, -1) }] : []),
         ...(canMerge ? [{ id: 'juntar', label: 'Juntar com a de baixo', icon: ICON.juntar, keys: 'Ctrl+E', run: () => this.mergeLayerDown(id) }] : []),
       ],
-      ...(l.kind !== 'pontos' || this.dotsTotal() > 1 ? [[{ id: 'apagar', label: 'Apagar a camada', icon: ICON.apagar, danger: true, run: () => this.removeLayer(id) }]] : []),
+      ...(l.kind === 'ref' || (l.kind === 'pontos' && this.dotsTotal() > 1) ? [[{ id: 'apagar', label: 'Apagar a camada', icon: ICON.apagar, danger: true, run: () => this.removeLayer(id) }]] : []),
     ].filter((sec) => sec.length);
   }
 
@@ -2358,7 +2624,7 @@ export class PixelStudio {
    * (mostrar todas e sair, ou voltar). True: pode fechar.
    */
   private async readyToClose(): Promise<boolean> {
-    if (!this.layered() || hasInk(this.flat())) return true;
+    if (!this.layered() || this.shows()) return true;
     const hidden = this.stackNow().some((l) => l.kind === 'pontos' && l.hidden && hasInk(l.rows));
     if (!hidden) return true;
     const yes = await this.confirm.ask({
@@ -2450,7 +2716,7 @@ export class PixelStudio {
     const to = drawingInks(p.palette, {});
     const layers = mapDots(this.stackNow(), (r) => convertRows(r, from, to));
     const groups = this.groupsAfter((r) => convertRows(r, from, to), to.length - 1);
-    this.change({ layers, palette: p.palette, colors: {}, groups }, `Paleta ${PALETTES.find((x) => x.value === p.palette)?.label ?? ''}, com as cores mais perto`);
+    this.change({ layers, palette: p.palette, colors: {}, groups, ops: this.paletteOp((r) => convertRows(r, from, to)) }, `Paleta ${PALETTES.find((x) => x.value === p.palette)?.label ?? ''}, com as cores mais perto`);
   }
 
   /**
@@ -2461,7 +2727,7 @@ export class PixelStudio {
     const bgColor = this.bg() > 0 ? this.inks()[this.bg()] : null;
     const { layers, out } = acrossDots(this.stackNow(), fn);
     const groups = this.groupsAfter((r) => fn(r).rows, inkCount('propria', out.colors));
-    this.change({ layers, palette: 'propria', colors: out.colors, groups }, said);
+    this.change({ layers, palette: 'propria', colors: out.colors, groups, ops: this.paletteOp((r) => fn(r).rows) }, said);
     if (bgColor) {
       const at = Object.entries(out.colors).find(([, c]) => c === bgColor)?.[0];
       this.bg.set(at ? Number(at) : 0);
@@ -2873,9 +3139,9 @@ export class PixelStudio {
   /** "+": uma cor nova no fim da paleta (a cópia da da frente), já escolhida e aberta para editar. */
   protected addInk(): void {
     const n = this.count() + 1;
-    if (n > INK_MAX) return;
+    if (n > DOC_INKS) return;
     const color = this.inks()[this.fg()] ?? '#808080';
-    this.change({ colors: { ...this.colors(), [n]: color } }, `Cor ${inkChar(n)} acrescentada`);
+    this.change({ colors: { ...this.colors(), [n]: color } }, `Cor ${this.inkLabel(n)} acrescentada`);
     this.fg.set(n);
     this.editInk();
   }
@@ -2899,7 +3165,9 @@ export class PixelStudio {
     const hex = normalHex(t.startsWith('#') ? t : '#' + t);
     if (n < 1 || !hex || hex === this.inks()[n]) return;
     if (!this.colorsBefore) this.colorsBefore = this.snap();
-    this.colors.set({ ...this.colors(), [n]: hex });
+    // a cor meio transparente (de um arquivo do Aseprite) continua meio transparente: aqui muda só a cor
+    const was = this.inks()[n] ?? '';
+    this.colors.set({ ...this.colors(), [n]: was.length === 9 && hex.length === 7 ? hex + was.slice(7) : hex });
     this.emit();
   }
 
@@ -2924,7 +3192,7 @@ export class PixelStudio {
   });
 
   protected swatchTitle(n: number): string {
-    return n === 0 ? 'Transparente (0)' : `Cor ${inkChar(n)} · ${this.inks()[n]}`;
+    return n === 0 ? 'Transparente (0)' : `Cor ${this.inkLabel(n)} · ${this.inks()[n]}`;
   }
 
   // ===== o tamanho da tela (C) =====
@@ -2962,18 +3230,23 @@ export class PixelStudio {
     const s = this.sizing();
     if (!s) return;
     if (s.target === 'selecao') {
-      this.resizeSel(clampSide(s.w, 1), clampSide(s.h, 1), s.anchor);
+      this.resizeSel(studioSide(s.w, 1), studioSide(s.h, 1), s.anchor);
       this.closeSize();
       return;
     }
-    const w = clampSide(s.w, this.w());
-    const h = clampSide(s.h, this.h());
+    const w = studioSide(s.w, this.w());
+    const h = studioSide(s.h, this.h());
     const off = anchorOffset(this.w(), this.h(), w, h, s.anchor);
     const layers = mapRefs(
       mapDots(this.stackNow(), (r) => resizeCanvas(r, this.w(), this.h(), w, h, s.anchor)),
       (r) => ({ ...r, x: r.x + off.x, y: r.y + off.y }),
     );
-    this.change({ layers, w, h }, `Tela de ${w} por ${h} pontos`);
+    if (w * h > AREA_MAX) {
+      this.closeSize();
+      this.say(`${w} × ${h} é mais do que um navegador aguenta pintar. Tente um lado menor.`);
+      return;
+    }
+    this.change({ layers: this.shiftKept(layers, off.x, off.y), w, h, ops: this.withOp({ kind: 'tela', dx: off.x, dy: off.y, w, h }) }, `Tela de ${w} por ${h} pontos`);
     this.closeSize();
     this.fit();
   }
@@ -3203,6 +3476,12 @@ export class PixelStudio {
     this.importing.set(true);
     this.importError.set(null);
     try {
+      // um .aseprite (ou .pxmurall) entra como imagem: o primeiro frame, como ele se vê
+      if (await isPixelFile(file)) {
+        const png = await rasterToPng(await composeFrame(parseAse(new Uint8Array(await file.arrayBuffer()))), true);
+        if (!png) throw new Error();
+        file = new File([png], file instanceof File ? file.name : 'pixel-art', { type: 'image/png' });
+      }
       const bitmap = await createImageBitmap(file);
       const w = this.w();
       const h = this.h();
@@ -3277,7 +3556,7 @@ export class PixelStudio {
         const to = q.ownInks;
         const layers = mapDots(this.stackNow(), (r) => convertRows(r, from, to));
         const groups = this.groupsAfter((r) => convertRows(r, from, to), n);
-        this.addLayerWith(q.ownRows, `${q.name} numa camada nova, com as ${n} cores dela`, { layers, palette: 'propria', colors: q.ownColors, groups }, q.name);
+        this.addLayerWith(q.ownRows, `${q.name} numa camada nova, com as ${n} cores dela`, { ops: this.paletteOp((r) => convertRows(r, from, to)), layers, palette: 'propria', colors: q.ownColors, groups }, q.name);
         // (o desenho inteiro com as cores dela: os grupos ficam, vazios, para a pessoa encher de novo)
       } else this.change({ rows: q.ownRows, palette: 'propria', colors: q.ownColors, groups: this.groups().map((g) => ({ ...g, inks: [] })) }, `Imagem trazida para ${w} por ${h} pontos, com as ${n} cores dela`);
       return;
@@ -3302,7 +3581,7 @@ export class PixelStudio {
 
   /** Os fios entre os pontos (os de dentro, sem a beirada), os que `keep` aceita pelo número deles. */
   protected readonly dotLines = computed(() => gridLines(this.w(), this.h(), (i) => i % 8 !== 0 || !this.grid8()));
-  protected readonly majorLines = computed(() => (this.grid8() ? gridLines(this.w(), this.h(), (i) => i % 8 === 0) : ''));
+  protected readonly majorLines = computed(() => (this.grid8() && this.zoom() >= 1 ? gridLines(this.w(), this.h(), (i) => i % 8 === 0) : ''));
   /** A mira: os pontos que o toque pinta (o pincel, com a simetria). */
   protected readonly aim = computed(() => {
     const c = this.hover();
@@ -3326,7 +3605,7 @@ export class PixelStudio {
   });
 
   /** Os números das réguas: a cada passo que cabe (1, 2, 4, 8 ou 16 pontos), conforme o zoom. */
-  protected readonly rulerStep = computed(() => [1, 2, 4, 8, 16].find((s) => s * this.zoom() >= 28) ?? 16);
+  protected readonly rulerStep = computed(() => [1, 2, 4, 8, 16, 32, 64, 128, 256, 512].find((s) => s * this.zoom() >= 28) ?? 512);
   protected readonly rulerX = computed(() => ticks(this.w(), this.rulerStep()));
   protected readonly rulerY = computed(() => ticks(this.h(), this.rulerStep()));
 
@@ -3420,7 +3699,18 @@ function shrink(image: ImageBitmap, w: number, h: number): Uint8ClampedArray {
 }
 
 /** O maior pedaço esticado (o dobro da maior tela): passar disso só pinta fora da tela, e a conta pesaria a cada movimento. */
-const STRETCH_MAX = PIXEL_MAX * 2;
+const STRETCH_MAX = STUDIO_SIDE * 2;
+
+/** Até onde a folha é o SVG de sempre, e até onde cada mudança é contada por extenso a quem acompanha. */
+const BIG_AREA = PIXEL_MAX * PIXEL_MAX;
+const FOLLOW_AREA = 64 * 64;
+/** O que cada camada guardada é, para a frase. */
+const KEPT_WHAT = { grupo: 'um grupo de camadas', ladrilhos: 'um tilemap', referencia: 'uma referência do Aseprite' } as const;
+
+/** Um lado da tela do ateliê, entre 1 e o maior (o que não é número vira `fallback`). */
+function studioSide(n: number, fallback: number): number {
+  return Number.isFinite(n) && n >= 1 ? Math.min(STUDIO_SIDE, Math.round(n)) : fallback;
+}
 
 /** A caixa até o teto do esticar, presa no lado oposto ao da alça puxada. */
 function capBox(b: Box, h: Handle): Box {
@@ -3441,8 +3731,15 @@ function sameSnap(a: Snap, b: Snap): boolean {
     a.current === b.current &&
     sameStack(a.layers, b.layers) &&
     JSON.stringify(a.colors) === JSON.stringify(b.colors) &&
-    JSON.stringify(a.groups) === JSON.stringify(b.groups)
+    JSON.stringify(a.groups) === JSON.stringify(b.groups) &&
+    // (virar um frame simétrico não muda o que se vê, mas vira os outros frames)
+    JSON.stringify(a.ops) === JSON.stringify(b.ops)
   );
+}
+
+/** O mesmo desenho (sem ligar para a camada escolhida nem para o caminho até ele). */
+function sameDrawing(a: Snap, b: Snap): boolean {
+  return sameSnap({ ...a, current: '' }, { ...b, current: '' });
 }
 
 function gridLines(w: number, h: number, keep: (i: number) => boolean): string {

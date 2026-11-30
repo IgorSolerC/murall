@@ -1,6 +1,7 @@
 import { PixelArt } from './pixel-art';
 import { MAX_BYTES } from './images';
-import { drawPixelArt } from './pixel-png';
+import type { Raster } from './aseprite/compose';
+import { drawPixelArt, drawRaster } from './pixel-png';
 
 /**
  * A pixel art como capa (PLANO-CAPAS.md): o desenho sozinho, o transparente transparente (desde 16/nov, sem o papel
@@ -32,7 +33,7 @@ export function gridOf(cell: number): { pitch: number; every: number } {
   return { pitch: cell * Math.max(1, Math.round(PITCH / cell)), every: 5 };
 }
 
-type Art = Pick<PixelArt, 'w' | 'h' | 'rows' | 'palette' | 'colors'>;
+type Art = Pick<PixelArt, 'w' | 'h' | 'rows' | 'palette' | 'colors'> | Raster;
 
 /** A capa num canvas: só o desenho no meio, o resto transparente (sem o papel milimetrado, pedido do dono em 16/nov). `k` encolhe tudo (1 = 720 × 900). */
 export function drawPixelCover(art: Art, k = 1): HTMLCanvasElement {
@@ -43,11 +44,22 @@ export function drawPixelCover(art: Art, k = 1): HTMLCanvasElement {
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
-  const cell = coverScale(art.w, art.h, Math.round(COVER_ART_BOX * k));
+  const box = Math.round(COVER_ART_BOX * k);
+  const drawn = (scale: number) => ('px' in art ? drawRaster(art, scale) : drawPixelArt(art, scale));
+  if (Math.max(art.w, art.h) > box) {
+    // maior que o quadrado (um ponto tem menos de um pixel): encolhe até caber, com a suavização boa
+    const s = box / Math.max(art.w, art.h);
+    const w = Math.max(1, Math.round(art.w * s));
+    const h = Math.max(1, Math.round(art.h * s));
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(drawn(1), Math.round((width - w) / 2), Math.round((height - h) / 2), w, h);
+    return canvas;
+  }
+  const cell = coverScale(art.w, art.h, box);
   const x0 = Math.round((width - art.w * cell) / 2);
   const y0 = Math.round((height - art.h * cell) / 2);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(drawPixelArt(art, cell), x0, y0);
+  ctx.drawImage(drawn(cell), x0, y0);
   return canvas;
 }
 

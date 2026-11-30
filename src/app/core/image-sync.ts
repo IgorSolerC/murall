@@ -1,6 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { CloudAccount, CloudError } from './cloud-account';
 import { ImageStore } from './image-store';
+import { PIXEL_TYPE } from './images';
+import { headerOf, isAse } from './aseprite/ase-file';
 import { Cloud } from './cloud-config';
 import { oneTabAtATime } from './tab-lock';
 
@@ -30,6 +32,7 @@ const WAIT_AFTER: Record<string, number> = {
   'imagens-cheio': 6 * 60 * 60_000,
   'cota-diaria': 60 * 60_000,
   'imagens-indisponiveis': 15 * 60_000,
+  'imagem-tipo': 15 * 60_000,
 };
 /** O que a nuvem nunca vai aceitar para aquela imagem (mandar de novo não adianta). */
 const NEVER = new Set(['imagem-grande', 'imagem-tipo', 'imagem-vazia', 'imagem-id-em-uso', 'imagem-diferente']);
@@ -85,8 +88,10 @@ export class ImageSync {
         this.problem.set(null);
       } catch (error) {
         if (!(error instanceof CloudError)) throw error;
-        if (NEVER.has(error.code)) {
-          await this.images.mark(image.id, 'recusada');
+        // (a nuvem de antes das pixel arts recusa o tipo: a pixel art espera o deploy, e não fica recusada para sempre)
+        if (NEVER.has(error.code) && !(error.code === 'imagem-tipo' && image.tipo === PIXEL_TYPE)) {
+          // (a pixel art convertida noutro aparelho da conta tem o mesmo id, e o zlib de lá pode ter outro tamanho: é a mesma)
+          await this.images.mark(image.id, image.tipo === PIXEL_TYPE && error.code === 'imagem-diferente' ? 'na-nuvem' : 'recusada');
           continue;
         }
         this.problem.set({ code: error.code, message: error.message });
@@ -146,6 +151,27 @@ export class ImageSync {
     }
   }
 
+  /**
+   * O arquivo guardado (a pixel art), com os bytes: o deste aparelho; sem ele aqui, o da nuvem (com a conta, fica
+   * guardado; quem visita sem conta só o lê, e a nuvem só entrega o que está à mostra). Null, não está em lugar nenhum.
+   */
+  async file(id: string): Promise<Blob | null> {
+    const here = await this.images.get(id);
+    if (here) return here.blob;
+    if (this.account.signedIn()) {
+      await this.fetch(id);
+      return (await this.images.get(id))?.blob ?? null;
+    }
+    const url = this.publicUrl(id);
+    if (!url) return null;
+    try {
+      const res = await this.slot(() => fetch(url, { credentials: 'omit' }));
+      return res.ok ? await res.blob() : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** Até `PARALLEL` descidas ao mesmo tempo; as outras esperam a vez. */
   private async slot<T>(job: () => Promise<T>): Promise<T> {
     if (this.active >= PARALLEL) await new Promise<void>((resolve) => this.queue.push(resolve));
@@ -176,6 +202,11 @@ export class ImageSync {
 /** A largura e a altura de uma imagem (para a folha dizer o tamanho); 0 se o navegador não abrir. */
 async function sizeOf(blob: Blob): Promise<{ width: number; height: number }> {
   try {
+    if (blob.type === PIXEL_TYPE) {
+      const head = new Uint8Array(await blob.slice(0, 128).arrayBuffer());
+      const h = isAse(head) ? headerOf(head) : { width: 0, height: 0 };
+      return { width: h.width, height: h.height };
+    }
     const bitmap = await createImageBitmap(blob);
     const size = { width: bitmap.width, height: bitmap.height };
     bitmap.close();

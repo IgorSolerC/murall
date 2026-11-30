@@ -16,7 +16,7 @@ import { ICON, IconModule } from './icons';
       <button type="button" class="botao atelie" [attr.aria-label]="'Abrir ' + title() + ' no ateliê'" title="Abrir no ateliê" (click)="atelie.emit()">
         <lucide-icon [img]="BrushIcon" [size]="16" aria-hidden="true" />
       </button>
-      <button type="button" class="botao baixar" [attr.aria-label]="'Baixar ' + title() + ' em PNG'" title="Baixar em PNG" (click)="download.emit()">
+      <button type="button" class="botao baixar" [attr.aria-label]="'Baixar ' + title()" title="Baixar" aria-haspopup="dialog" (click)="download.emit()">
         <lucide-icon [img]="DownloadIcon" [size]="16" aria-hidden="true" />
       </button>
     </div>
@@ -51,7 +51,7 @@ export class PixelActions {
   readonly title = input.required<string>();
   /** Abrir no ateliê. */
   readonly atelie = output<void>();
-  /** Baixar o PNG. */
+  /** Baixar: a folha com os formatos. */
   readonly download = output<void>();
 
   protected readonly BrushIcon = ICON.paleta;

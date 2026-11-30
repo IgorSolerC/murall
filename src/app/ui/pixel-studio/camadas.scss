@@ -321,3 +321,79 @@
     display: none;
   }
 }
+
+/* ===== O que veio de um arquivo do Aseprite (PLANO-ASEPRITE.md): a camada dentro de um grupo recua, e a guardada (o grupo,
+   o tilemap, a referência dele) é só de olhar ===== */
+.camada-linha {
+  padding-left: calc(var(--nivel, 0) * 12px);
+}
+.camada-linha.guardada {
+  .camada-miniatura {
+    display: grid;
+    place-items: center;
+    background: none;
+    color: var(--ink-2);
+  }
+  .camada-nome {
+    font-style: italic;
+  }
+}
+
+/* o bilhete da animação, colado no alto da mesa: não tapa o meio da folha e sai no Entendi */
+.aviso-animacao {
+  position: absolute;
+  top: 34px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: min(620px, calc(100% - 72px));
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border-radius: 3px;
+  background: #fff3c4;
+  color: #1d1b22;
+  box-shadow: var(--shadow-card);
+
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+}
+.aviso-ok {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 3px;
+  background: #151515;
+  color: #fbfaf6;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px dashed #151515;
+    outline-offset: 2px;
+  }
+}
+@media (max-width: 560px) {
+  .aviso-animacao {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .aviso-ok {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+.abrindo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: rgb(243 236 224 / 0.85);
+}

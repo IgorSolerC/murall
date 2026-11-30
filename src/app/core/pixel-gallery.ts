@@ -1,14 +1,14 @@
 import { PASTA_ID_RE } from '../../../contrato/api-v1/notas';
 import { sanitizeTags } from './note-labels';
-import { PixelArt, gridOf, hasInk, readPixelArt, writePixelArt } from './pixel-art';
+import { PixelArt, gridOf, hasInk, readPixelArt, readPixelRef, writePixelArt, writePixelRef } from './pixel-art';
 import { StoredLayer, flattenStored, plainStack, sanitizeLayers } from './pixel-layers';
 import { WISH_NOTE_MAX, WISH_TAGS_MAX, cleanWishNote } from './review';
 import { WidgetValues, parseWidgetLine, widgetDef, widgetLine } from './widgets';
 
 /**
  * A galeria de pixel arts (PLANO-PIXEL-ARTS.md): as obras guardadas da conta, fora de qualquer mural. Cada obra
- * é o desenho do widget `{{pixel: …}}` (os parâmetros de `writePixelArt`, sem a legenda), com um título, tags,
- * uma pasta e uma descrição. Guardada neste navegador e no mural privado da nuvem (`pixelArts`), obra a obra:
+ * é o desenho do widget `{{pixel: …}}` (o endereço do arquivo dela e o jeito, PLANO-ASEPRITE.md; a de antes, o desenho
+ * escrito por extenso), com um título, tags, uma pasta e uma descrição. Guardada neste navegador e no mural privado da nuvem (`pixelArts`), obra a obra:
  * vale a mudada por último, e a apagada fica apagada (`mergePixelGallery`, o modelo dos Gastos). Nunca no mural
  * público. Tudo aqui é puro.
  */
@@ -17,8 +17,8 @@ import { WidgetValues, parseWidgetLine, widgetDef, widgetLine } from './widgets'
 export const PIXEL_TITLE_MAX = 80;
 export const PIXEL_TAGS_MAX = WISH_TAGS_MAX;
 export const PIXEL_NOTE_MAX = WISH_NOTE_MAX;
-/** Até quantas obras (um 64 × 64 de 61 cores é uns 5 kB; 500 cabem no navegador com folga). */
-export const PIXEL_GALLERY_MAX = 500;
+/** Até quantas obras (cada uma pesa só o nome, as tags e o endereço do arquivo, que mora à parte). */
+export const PIXEL_GALLERY_MAX = 3000;
 /**
  * O peso que a galeria pode ter, em letras dos desenhos (o `art` e as camadas): com obras de até 256 × 256, umas
  * poucas muito picadas encheriam o armazenamento do navegador e o mural da nuvem antes das 500. Como o teto das
@@ -47,6 +47,18 @@ export const PIXEL_TAG_SPACE = 'pixel';
 /** O tamanho do que um desenho escrito pode ter (256 × 256 com letras, sem abreviar, cabe com folga). */
 const ART_TEXT_MAX = 70_000;
 
+/** A largura, a altura e os frames do arquivo de uma obra. */
+export type PixelSize = [w: number, h: number, frames: number];
+
+function cleanSize(raw: unknown): PixelSize | undefined {
+  return Array.isArray(raw) && raw.length === 3 && raw.every((n) => Number.isInteger(n) && n > 0 && n <= 65_535) ? (raw as PixelSize) : undefined;
+}
+
+/** A obra já mora num arquivo? */
+export function pieceSrc(p: Pick<PixelPiece, 'art'>): string | null {
+  return readPixelRef(p.art)?.src ?? null;
+}
+
 export interface PixelPiece {
   id: string;
   /** O nome da obra; vazio, "Sem título". */
@@ -64,6 +76,8 @@ export interface PixelPiece {
    * Sem o campo, a obra tem uma camada só (o próprio `art`).
    */
   layers?: StoredLayer[];
+  /** O tamanho do desenho e quantos frames o arquivo guarda (a ordem por tamanho e o rótulo, sem abrir o arquivo). */
+  size?: PixelSize;
   createdAt: string;
   /** A última mudança (a junção fica com a mais nova). */
   at: string;
@@ -82,7 +96,7 @@ export const EMPTY_PIXEL_GALLERY: PixelGalleryState = { pieces: [], removed: {} 
  * O que o editar muda numa obra; o resto (id, datas) fica. Com `layers` (mesmo `undefined`: volta a uma camada só),
  * as camadas mandam e o desenho do `art` sai delas; sem a chave, as de antes ficam se ainda dão o mesmo desenho.
  */
-export type PixelPatch = Partial<Pick<PixelPiece, 'title' | 'art' | 'tags' | 'folder' | 'note' | 'layers'>>;
+export type PixelPatch = Partial<Pick<PixelPiece, 'title' | 'art' | 'tags' | 'folder' | 'note' | 'layers' | 'size'>>;
 
 const ID_RE = /^[\w-]{1,64}$/;
 
@@ -97,6 +111,8 @@ function isStamp(v: unknown): v is string {
 export function cleanArt(raw: unknown): string[] | null {
   if (!Array.isArray(raw) || !raw.every((a) => typeof a === 'string')) return null;
   if (raw.reduce((n: number, a: string) => n + a.length, 0) > ART_TEXT_MAX) return null;
+  const file = readPixelRef(raw as string[]);
+  if (file) return writePixelRef(file.src, file.look);
   const art = readPixelArt(raw as string[]);
   if (!hasInk(art.rows)) return null;
   return writePixelArt({ ...art, caption: '' });
@@ -111,7 +127,9 @@ export function withPixelPatch(p: PixelPiece, patch: PixelPatch): PixelPiece | n
   let art = patch.art ? cleanArt(patch.art) : next.art;
   if (!art) return null;
   let layers: StoredLayer[] | undefined;
-  if ('layers' in patch) {
+  // a que mora num arquivo: as camadas estão nele
+  if (readPixelRef(art)) layers = undefined;
+  else if ('layers' in patch) {
     // as camadas mandam: o desenho do art é o achatado delas (com a grade, a paleta e o jeito do art)
     const drawn = readPixelArt(art);
     layers = (patch.layers && sanitizeLayers(patch.layers, drawn.w, drawn.h)) || undefined;
@@ -121,7 +139,9 @@ export function withPixelPatch(p: PixelPiece, patch: PixelPatch): PixelPiece | n
     if (layers && plainStack(layers)) layers = undefined;
     // (sem desenho novo, as de antes continuam batendo: só o desenho mudado pede a conferência)
   } else layers = p.layers && (patch.art ? agreeingLayers(p.layers, art) : p.layers);
-  const { tags, folder, note, layers: _layers, ...rest } = next;
+  const { tags, folder, note, layers: _layers, size: _size, ...rest } = next;
+  // o tamanho é o do arquivo: trocado o desenho, o de antes não vale mais
+  const size = readPixelRef(art) ? cleanSize(patch.size ?? (patch.art && pieceSrc(p) !== pieceSrc({ art }) ? undefined : p.size)) : undefined;
   const cleanTags = sanitizeTags(tags ?? [], PIXEL_TAGS_MAX);
   const cleanNote = cleanWishNote(note);
   return {
@@ -132,6 +152,7 @@ export function withPixelPatch(p: PixelPiece, patch: PixelPatch): PixelPiece | n
     ...(typeof folder === 'string' && PASTA_ID_RE.test(folder) ? { folder } : {}),
     ...(cleanNote ? { note: cleanNote } : {}),
     ...(layers ? { layers } : {}),
+    ...(size ? { size } : {}),
   };
 }
 
@@ -163,15 +184,20 @@ export function sanitizePixelPiece(raw: unknown): PixelPiece | null {
   if (!id || !art || !isStamp(r['at'])) return null;
   const createdAt = isStamp(r['createdAt']) ? r['createdAt'] : r['at'];
   // (as camadas guardadas só ficam se dão o desenho guardado: a obra nunca some por causa delas)
-  const layers = r['layers'] === undefined ? undefined : agreeingLayers(r['layers'], art);
+  const size = cleanSize(r['size']);
+  const layers = r['layers'] === undefined || readPixelRef(art) ? undefined : agreeingLayers(r['layers'], art);
   return withPixelPatch(
-    { id, title: '', art, createdAt, at: r['at'], ...(layers ? { layers } : {}) },
+    { id, title: '', art, createdAt, at: r['at'], ...(layers ? { layers } : {}), ...(size ? { size } : {}) },
     { title: typeof r['title'] === 'string' ? r['title'] : '', tags: r['tags'] as string[], folder: r['folder'] as string, note: r['note'] as string },
   );
 }
 
 function newer(a: PixelPiece | undefined, b: PixelPiece): boolean {
-  return !a || b.at > a.at || (b.at === a.at && JSON.stringify(b) > JSON.stringify(a));
+  if (!a || b.at > a.at) return true;
+  if (b.at < a.at) return false;
+  // a mesma obra, já convertida para o arquivo num dos aparelhos (a conversão não muda a data): vale a convertida
+  if (!pieceSrc(a) !== !pieceSrc(b)) return !!pieceSrc(b);
+  return JSON.stringify(b) > JSON.stringify(a);
 }
 
 /** Na ordem de criação; no empate, pelo id (a mesma ordem em todo aparelho). */
@@ -228,6 +254,11 @@ export function artValues(art: readonly string[]): WidgetValues {
   return PIXEL_WIDGET.read(art);
 }
 
+/** O que a ficha põe no lugar dos pontos quando o desenho passa a morar num arquivo. */
+export function srcValues(src: string): WidgetValues {
+  return { pixels: src, width: '', height: '', palette: '', colors: '', groups: '' };
+}
+
 /** Os valores do widget de volta para o desenho guardado (sem a legenda); null sem nenhum ponto. */
 export function valuesArt(values: WidgetValues): string[] | null {
   return cleanArt(PIXEL_WIDGET.write({ ...values, caption: '' }) ?? []);
@@ -242,7 +273,12 @@ export function pieceTitleOf(raw: string): string {
 const arts = new WeakMap<PixelPiece, PixelArt>();
 export function pixelArtOf(p: PixelPiece): PixelArt {
   let art = arts.get(p);
-  if (!art) arts.set(p, (art = readPixelArt(p.art)));
+  if (!art) {
+    art = readPixelArt(p.art);
+    // (a do arquivo: o tamanho vem da obra; os pontos, de quem desenha, ver core/pixel-files.ts)
+    if (art.src && p.size) art = { ...art, w: p.size[0], h: p.size[1] };
+    arts.set(p, art);
+  }
   return art;
 }
 
@@ -269,6 +305,7 @@ export function pixelRemovalAsk(pieces: readonly Pick<PixelPiece, 'title'>[]): {
 /** A obra como widget, para colar numa anotação: o desenho com o título de legenda. */
 export function pieceWidgetLine(p: PixelPiece): string {
   const art = pixelArtOf(p);
+  if (art.src) return widgetLine('pixel', writePixelRef(art.src, art.look, p.title));
   return widgetLine('pixel', writePixelArt({ ...art, caption: p.title }) ?? p.art);
 }
 

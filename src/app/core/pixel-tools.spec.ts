@@ -54,14 +54,17 @@ describe('pixel art: as ferramentas do ateliê', () => {
     expect(resizeCanvas(rows, 2, 2, 4, 4, { x: 1, y: 1 })).toEqual(['0000', '0120', '0340', '0000']);
     expect(resizeCanvas(rows, 2, 2, 3, 2, { x: 2, y: 0 })).toEqual(['012', '034']);
     expect(resizeCanvas(rows, 2, 2, 1, 1, { x: 2, y: 2 })).toEqual(['4']);
-    expect(resizeCanvas(rows, 2, 2, 300, 1, { x: 0, y: 0 })[0].length).toBe(256);
+    // sem o teto de 256 (só o que o ateliê pinta)
+    expect(resizeCanvas(rows, 2, 2, 300, 1, { x: 0, y: 0 })[0].length).toBe(300);
+    expect(resizeCanvas(rows, 2, 2, 9000, 1, { x: 0, y: 0 })[0].length).toBe(4096);
   });
 
   it('o zoom anda pelos níveis, cabe na tela e se diz em porcento', () => {
     expect(stepZoom(8, 1)).toBe(12);
     expect(stepZoom(8, -1)).toBe(6);
     expect(stepZoom(64, 1)).toBe(64);
-    expect(stepZoom(1, -1)).toBe(1);
+    expect(stepZoom(1, -1)).toBe(0.5);
+    expect(stepZoom(0.125, -1)).toBe(0.125);
     expect(fitZoom(16, 16, 800, 600)).toBe(24);
     expect(fitZoom(64, 64, 300, 300)).toBe(3);
     // (o 16 × 16 num celular de 390: o nível de 20 enche a tela)

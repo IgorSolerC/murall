@@ -1,8 +1,11 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { PixelFiles } from './pixel-files';
+import { readPixelRef } from './pixel-art';
 import {
   PixelGalleryState,
   PixelPatch,
   PixelPiece,
+  PixelSize,
   PIXEL_GALLERY_MAX,
   PIXEL_GALLERY_TEXT_MAX,
   mergePixelGallery,
@@ -47,6 +50,33 @@ export class PixelGallery {
    * para a nuvem do mesmo jeito). A fila de imagens diz isso no aviso do fim.
    */
   readonly unsaved = signal(false);
+  private readonly files = inject(PixelFiles);
+
+  /** O tamanho do arquivo, quando o desenho mudou e o arquivo já está aberto aqui (acabou de ser guardado). */
+  private sized<T extends PixelPatch>(patch: T): T {
+    const src = patch.art && !patch.size && readPixelRef(patch.art)?.src;
+    const v = src ? untracked(() => this.files.known(src)) : null;
+    return v ? { ...patch, size: [v.w, v.h, v.frames] } : patch;
+  }
+
+  /**
+   * As obras de antes convertidas para o arquivo delas (core/pixel-upgrade.ts): só o desenho muda de lugar, e a data
+   * fica, porque ninguém mexeu na obra. A que mudou no meio da conversão fica para a próxima vez.
+   */
+  convert(list: readonly { from: PixelPiece; art: string[]; size: PixelSize }[]): void {
+    const by = new Map(list.map((c) => [c.from.id, c]));
+    const st = this.state();
+    let changed = false;
+    const pieces = st.pieces.map((p) => {
+      const c = by.get(p.id);
+      if (!c || c.from !== p) return p;
+      const next = withPixelPatch(p, { art: c.art, size: c.size });
+      if (!next) return p;
+      changed = true;
+      return next;
+    });
+    if (changed) this.set(orderedGallery(pieces, st.removed));
+  }
 
   constructor() {
     effect(() => {
@@ -103,7 +133,7 @@ export class PixelGallery {
     const out = list.map((fields, i) => {
       if (count >= PIXEL_GALLERY_MAX || weight >= PIXEL_GALLERY_TEXT_MAX) return null;
       const now = new Date(base - (list.length - 1 - i)).toISOString();
-      const piece = withPixelPatch({ id: newId(), title: '', art: [], createdAt: now, at: now }, fields);
+      const piece = withPixelPatch({ id: newId(), title: '', art: [], createdAt: now, at: now }, this.sized(fields));
       if (!piece || weight + pieceWeight(piece) > PIXEL_GALLERY_TEXT_MAX) return null;
       count++;
       weight += pieceWeight(piece);
@@ -131,12 +161,12 @@ export class PixelGallery {
     const changed: { before: PixelPiece; after: PixelPiece }[] = [];
     for (const { id, patch } of list) {
       const before = this.get(id);
-      const after = before && withPixelPatch(before, patch);
+      const after = before && withPixelPatch(before, this.sized(patch));
       if (before && after && JSON.stringify(after) !== JSON.stringify(before)) changed.push({ before, after });
     }
     if (!changed.length) return null;
     this.put(changed.map((c) => c.after));
-    const keys = ['title', 'art', 'tags', 'folder', 'note', 'layers'] as const;
+    const keys = ['title', 'art', 'tags', 'folder', 'note', 'layers', 'size'] as const;
     const stamped = new Map(changed.map((c) => [c.before.id, this.get(c.before.id)!]));
     return () => {
       const back: PixelPiece[] = [];

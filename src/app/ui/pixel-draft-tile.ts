@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { DEFAULT_PALETTE, clampSide, gridOf, paletteWord, parseColors } from '../core/pixel-art';
 import { PixelDraft, draftWhen } from '../core/pixel-drafts';
 import { ICON, IconModule } from './icons';
+import { flattenLayers } from '../core/pixel-layers';
 import { PixelThumb } from './pixel-thumb';
 
 /**
@@ -130,6 +131,8 @@ export class PixelDraftTile {
 
   protected readonly title = computed(() => this.draft().title || 'Sem título');
   protected readonly art = computed(() => {
+    const d = this.draft().doc;
+    if (d) return { w: d.w, h: d.h, rows: flattenLayers(d.layers, d.w, d.h), palette: d.palette, colors: d.colors };
     const v = this.draft().values;
     const w = clampSide(v['width']);
     const h = clampSide(v['height']);

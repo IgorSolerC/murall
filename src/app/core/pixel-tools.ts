@@ -1,4 +1,4 @@
-import { Cell, PIXEL_MAX, inkChar, inkIndex, inksRgb, nearestInk } from './pixel-art';
+import { Cell, inkChar, inkIndex, inksRgb, nearestInk } from './pixel-art';
 
 /**
  * As ferramentas do ateliê da pixel art (ui/pixel-studio/, PLANO-ATELIE.md), como contas: o pincel, a
@@ -6,6 +6,9 @@ import { Cell, PIXEL_MAX, inkChar, inkIndex, inksRgb, nearestInk } from './pixel
  * fileiras (`string[]`, um caractere de cor por ponto, ver `inkChar`) e devolve fileiras novas, para o
  * desfazer guardar as de antes. O que é de core/pixel-art.ts (a reta, o balde contíguo, virar) fica lá.
  */
+
+/** O maior lado da tela no ateliê: o que um navegador pinta sem engasgar (não é uma regra do formato). */
+export const STUDIO_SIDE = 4096;
 
 // ===== o pincel =====
 
@@ -138,8 +141,8 @@ export function anchorOffset(w: number, h: number, nw: number, nh: number, ancho
 }
 
 export function resizeCanvas(rows: readonly string[], w: number, h: number, nw: number, nh: number, anchor: Anchor): string[] {
-  const W = Math.max(1, Math.min(PIXEL_MAX, Math.round(nw)));
-  const H = Math.max(1, Math.min(PIXEL_MAX, Math.round(nh)));
+  const W = Math.max(1, Math.min(STUDIO_SIDE, Math.round(nw)));
+  const H = Math.max(1, Math.min(STUDIO_SIDE, Math.round(nh)));
   // quanto o desenho anda: na âncora do meio, metade da diferença (a sobra ímpar vai para o fim)
   const { x: ox, y: oy } = anchorOffset(w, h, W, H, anchor);
   const out: string[] = [];
@@ -158,7 +161,7 @@ export function resizeCanvas(rows: readonly string[], w: number, h: number, nw: 
 // ===== o zoom =====
 
 /** Os zooms da folha, em pixels da tela por ponto (1 é o 100% do Aseprite). */
-export const ZOOMS: readonly number[] = [1, 2, 3, 4, 6, 8, 12, 16, 20, 24, 32, 48, 64];
+export const ZOOMS: readonly number[] = [0.125, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 12, 16, 20, 24, 32, 48, 64];
 /** Os atalhos 1 a 6 do Aseprite: 100%, 200%, 400%, 800%, 1600% e 3200%. */
 export const ZOOM_KEYS: readonly number[] = [1, 2, 4, 8, 16, 32];
 

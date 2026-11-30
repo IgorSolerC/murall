@@ -1,3 +1,6 @@
+import { composeFrame } from '../../core/aseprite/compose';
+import { parseAse } from '../../core/aseprite/ase-file';
+import { PIXEL_TYPE } from '../../core/images';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { ImageStore } from '../../core/image-store';
 
@@ -81,6 +84,7 @@ export class FreeBoardThumbs {
   private async make(id: string): Promise<Thumb | null> {
     const image = await this.images.get(id);
     if (!image || this.dead) return null;
+    if (image.tipo === PIXEL_TYPE) return this.pixel(image.blob);
     const scale = Math.min(1, THUMB_PX / Math.max(1, image.largura, image.altura));
     const w = Math.max(1, Math.round(image.largura * scale));
     const h = Math.max(1, Math.round(image.altura * scale));
@@ -89,6 +93,23 @@ export class FreeBoardThumbs {
     // um canvas da CPU: o da placa de vídeo precisaria trazer os pixels de volta (travava a página ao dar zoom)
     canvas.getContext('2d', { willReadFrequently: true })!.drawImage(bitmap, 0, 0);
     const blob = await canvas.convertToBlob({ type: 'image/webp', quality: 0.82 });
+    return { bitmap, url: URL.createObjectURL(blob), bytes: bitmap.width * bitmap.height * 4 + blob.size };
+  }
+
+  /** A pixel art: o desenho inteiro com os pontos nítidos, ampliado por um número inteiro até caber (ou encolhido). */
+  private async pixel(file: Blob): Promise<Thumb | null> {
+    const r = await composeFrame(parseAse(new Uint8Array(await file.arrayBuffer())));
+    if (this.dead) return null;
+    const one = new OffscreenCanvas(r.w, r.h);
+    one.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(r.px.buffer as ArrayBuffer), r.w, r.h), 0, 0);
+    const fit = THUMB_PX / Math.max(r.w, r.h);
+    const k = fit >= 1 ? Math.floor(fit) : fit;
+    const canvas = new OffscreenCanvas(Math.max(1, Math.round(r.w * k)), Math.max(1, Math.round(r.h * k)));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.imageSmoothingEnabled = k < 1;
+    ctx.drawImage(one, 0, 0, canvas.width, canvas.height);
+    const bitmap = await createImageBitmap(canvas);
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
     return { bitmap, url: URL.createObjectURL(blob), bytes: bitmap.width * bitmap.height * 4 + blob.size };
   }
 

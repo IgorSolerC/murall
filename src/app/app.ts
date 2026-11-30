@@ -52,6 +52,7 @@ import { StudyStore } from './core/study-store';
 import { PublicDeckNudge } from './ui/public-deck-nudge';
 import { SpendingStore } from './core/spending-store';
 import { PixelGallery } from './core/pixel-gallery-store';
+import { PixelUpgrade } from './core/pixel-upgrade';
 import { KanbanDresser } from './core/kanban-dresser';
 import { doneChange, placeCard, setDeps, setImportance, setStatus, setWall } from './core/kanban';
 import { NoteDone } from './core/note-done';
@@ -85,6 +86,7 @@ export class App {
   private readonly publicDeckNudge = inject(PublicDeckNudge);
   private readonly spending = inject(SpendingStore);
   private readonly pixel = inject(PixelGallery);
+  private readonly pixelUpgrade = inject(PixelUpgrade);
   /** O card padrão das colunas do Kanban veste as anotações em qualquer página (o que chega da nuvem também). */
   private readonly dresser = inject(KanbanDresser);
   private readonly noteDone = inject(NoteDone);
@@ -167,6 +169,7 @@ export class App {
   });
 
   constructor() {
+    this.pixelUpgrade.start();
     // a página recarregou limpa depois de sair da conta, em qualquer parte do site (ver core/browser-reset.ts)
     const reset = takeReset();
     if (reset === 'saiu') this.toasts.show('Você saiu da conta. Nada dela ficou neste navegador.');

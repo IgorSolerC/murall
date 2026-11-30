@@ -1,5 +1,6 @@
 import { hasInk, gridOf, clampSide } from '../../core/pixel-art';
 import { PixelDraft, PixelDrafts, draftKey, draftWhen } from '../../core/pixel-drafts';
+import { localPixelId } from '../../core/images';
 import { WidgetValues } from '../../core/widgets';
 import { Confirm } from '../confirm';
 import { ICON } from '../icons';
@@ -16,7 +17,7 @@ export function sameArt(target: Pick<DraftTarget, 'origin'>, values: WidgetValue
   const o = target.origin;
   if (o.kind === 'obra') return (d) => d.origin.kind === 'obra' && d.origin.id === o.id;
   if (o.kind === 'widget') {
-    if (!hasInk(gridOf(values['pixels'] ?? '', clampSide(values['width']), clampSide(values['height'])))) return () => false;
+    if (!localPixelId(values['pixels'] ?? '') && !hasInk(gridOf(values['pixels'] ?? '', clampSide(values['width']), clampSide(values['height'])))) return () => false;
     const key = draftKey(values);
     return (d) => d.origin.kind === 'widget' && d.base === key;
   }

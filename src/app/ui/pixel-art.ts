@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { PixelLook, hasInk, inkOf, lookBox, readPixelArt } from '../core/pixel-art';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { PixelArt as Art, PixelLook, inkOf, lookBox, readPixelArt } from '../core/pixel-art';
+import { PixelFiles, artShows } from '../core/pixel-files';
+import { CloudAccount } from '../core/cloud-account';
 import { inlineField } from '../core/widgets';
 import { ICON, IconModule } from './icons';
 import { snapToLines } from './line-snap';
@@ -34,7 +36,7 @@ const OBJECTS: ReadonlySet<PixelLook> = new Set<PixelLook>(['ponto-cruz', 'mican
       <figure #quadro class="pixel" [class]="'pixel jeito-' + a.look" [class.objeto]="object()" [style.--prop]="ratio()" [style.--giro.deg]="tilt()" [attr.data-papel-proprio]="a.look === 'ponto-cruz' ? '' : null" data-ergue-justo>
         <span class="desenho amplia" data-colado data-ergue-giro data-ergue-largura data-ergue-canto>
           <svg class="arte" [attr.viewBox]="viewBox()" role="img" [attr.aria-label]="spoken()">
-            <svg:g appPixelLookArt [rows]="a.rows" [look]="a.look" [inks]="inks()" [w]="a.w" [h]="a.h" />
+            <svg:g appPixelLookArt [rows]="a.rows" [look]="a.look" [inks]="inks()" [w]="a.w" [h]="a.h" [image]="a.image" />
           </svg>
           <app-zoom-knob class="ampliar" [label]="'Ampliar o desenho' + (a.caption ? ': ' + a.caption : '')" (pressed)="lift.toggle(quadro)" />
         </span>
@@ -48,6 +50,19 @@ const OBJECTS: ReadonlySet<PixelLook> = new Set<PixelLook>(['ponto-cruz', 'mican
           </figcaption>
         }
       </figure>
+    } @else if (waiting()) {
+      <!-- o arquivo a caminho: o lugar dele, da altura do tamanho, para o texto não pular (o PDF espera) -->
+      <div class="chegando" data-esperando data-sem-medida role="status"><span class="sr-only">A pixel art está chegando</span></div>
+    } @else if (missing()) {
+      <div class="pixel vazio" role="note">
+        <lucide-icon class="vazio-icone" [img]="EmptyIcon" [size]="22" aria-hidden="true" />
+        <span class="vazio-lado">
+          <span class="vazio-nome">{{ missing() }}</span>
+          @if (a.caption) {
+            <span class="vazio-dica">{{ a.caption }}</span>
+          }
+        </span>
+      </div>
     } @else {
       <!-- sem ponto nenhum: o lugar dele, tracejado, dizendo como escrever -->
       <div class="pixel vazio" role="note">
@@ -136,6 +151,9 @@ const OBJECTS: ReadonlySet<PixelLook> = new Set<PixelLook>(['ponto-cruz', 'mican
       outline: none;
       border-bottom-style: solid;
     }
+    .chegando {
+      min-height: max(1.5em, calc(var(--widget-alto, 12em) - 0.8em));
+    }
     /* sem pontos: o lugar dele, tracejado */
     .vazio {
       display: flex;
@@ -179,8 +197,15 @@ export class PixelArt {
   protected readonly inline = inlineField('pixel');
   protected readonly lift = pieceLift();
 
-  protected readonly art = computed(() => readPixelArt(this.args()));
-  protected readonly inked = computed(() => hasInk(this.art().rows));
+  private readonly files = inject(PixelFiles);
+  private readonly account = inject(CloudAccount);
+  /** O desenho como se mostra: o escrito no texto, ou o do arquivo (`undefined` chegando, null em lugar nenhum). */
+  private readonly found = computed(() => this.files.art(this.args()));
+  protected readonly art = computed<Art>(() => this.found() ?? readPixelArt(this.args()));
+  protected readonly inked = computed(() => !!this.found() && artShows(this.art()));
+  protected readonly waiting = computed(() => this.found() === undefined);
+  /** O arquivo não está em lugar nenhum: o que dizer dele. */
+  protected readonly missing = computed(() => (this.found() !== null ? '' : this.account.signedIn() || !this.files.publicSide() ? 'A pixel art ainda não chegou a este aparelho' : 'Esta pixel art não está à mostra'));
   protected readonly inks = computed(() => inkOf(this.art().palette, this.art().colors));
   protected readonly object = computed(() => OBJECTS.has(this.art().look));
   /** O quadro do desenho: a grade com a sobra do jeito (a borda, o pano), ou o bloco girado do voxel. */
@@ -195,7 +220,7 @@ export class PixelArt {
     const art = this.art();
     if (art.look === 'pixel' || art.look === 'voxel') return 0;
     let h = 0;
-    for (const ch of art.rows.join('')) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    for (const ch of art.src ?? art.rows.join('')) h = (h * 31 + ch.charCodeAt(0)) | 0;
     const mag = 0.5 + (Math.abs(h) % 110) / 100;
     return h & 1 ? mag : -mag;
   });

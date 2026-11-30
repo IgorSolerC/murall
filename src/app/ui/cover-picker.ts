@@ -17,7 +17,8 @@ import { CoverChoice, GameLookup, LookupError, STORED_COVER, coverFrom, imageLoa
 import { ImageStore, StoredImage } from '../core/image-store';
 import { ImageProblem, imageFileOf, localImageId, localImageUrl } from '../core/images';
 import { pixelCoverPng } from '../core/pixel-cover';
-import { PixelPiece, artValues, pieceTitle, pieceTitleOf, pixelArtOf, valuesArt } from '../core/pixel-gallery';
+import { PixelPiece, artValues, pieceTitle, pieceTitleOf, valuesArt } from '../core/pixel-gallery';
+import { PixelFiles } from '../core/pixel-files';
 import { PixelPicker } from './pixel-picker';
 import { WidgetValues } from '../core/widgets';
 import { PixelGallery } from '../core/pixel-gallery-store';
@@ -505,6 +506,7 @@ export class CoverPicker {
   private readonly fileField = viewChild<ElementRef<HTMLInputElement>>('fileField');
   private readonly images = inject(ImageStore);
   private readonly gallery = inject(PixelGallery);
+  private readonly files = inject(PixelFiles);
   private readonly pixelDrafts = inject(PixelDrafts);
   private readonly toasts = inject(Toasts);
 
@@ -780,7 +782,9 @@ export class CoverPicker {
   protected async usePiece(p: PixelPiece): Promise<boolean> {
     this.drawnNote.set(null);
     return this.store(async () => {
-      const png = await pixelCoverPng(pixelArtOf(p));
+      const raster = await this.files.raster(p.art);
+      if (!raster) throw new ImageProblem('Essa pixel art ainda não chegou a este aparelho.');
+      const png = await pixelCoverPng(raster);
       if (!png) throw new ImageProblem('O navegador não conseguiu montar a imagem. Tente de novo.');
       const image = await this.images.addPng(png.blob, png.width, png.height, p.id);
       this.remember(localImageUrl(image.id), p.id);

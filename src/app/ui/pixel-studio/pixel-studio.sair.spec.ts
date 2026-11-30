@@ -1,10 +1,18 @@
 import { provideZonelessChangeDetection } from '@angular/core';
+import { PixelFiles } from '../../core/pixel-files';
+import type { DotsLayer } from '../../core/pixel-layers';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WidgetValues } from '../../core/widgets';
 import { Confirm } from '../confirm';
 import { PixelStudio, StudioResult } from './pixel-studio';
 
 /** Sair do ateliê (PLANO-RASCUNHOS-PIXEL.md, rodada 1): nada sai antes de a pessoa dizer, e sem mudança não se pergunta. */
+/** Os pontos da primeira camada do arquivo salvo. */
+async function rowsOf(src: string): Promise<string[]> {
+  const doc = (await TestBed.inject(PixelFiles).doc([src]))!;
+  return (doc.layers[0] as DotsLayer).rows;
+}
+
 describe('pixel art: sair do ateliê', () => {
   let fixture: ComponentFixture<PixelStudio>;
   let host: HTMLElement;
@@ -103,7 +111,8 @@ describe('pixel art: sair do ateliê', () => {
     expect(closed).toBe(0);
     confirm.answer('confirm');
     await tick();
-    expect(saved.map((r) => r.values['pixels'])).toEqual(['11']);
+    expect(saved.length).toBe(1);
+    expect(await rowsOf(saved[0].values['pixels'])).toEqual(['11']);
     expect(copied).toEqual([]);
     expect(closed).toBe(1);
   });
@@ -146,7 +155,8 @@ describe('pixel art: sair do ateliê', () => {
     expect(q.text).toContain('o original fica como era');
     confirm.answer('secondary');
     await tick();
-    expect(copied.map((r) => r.values['pixels'])).toEqual(['11']);
+    expect(copied.length).toBe(1);
+    expect(await rowsOf(copied[0].values['pixels'])).toEqual(['11']);
     expect(saved).toEqual([]);
     expect(closed).toBe(1);
   });
@@ -191,7 +201,7 @@ describe('pixel art: sair do ateliê', () => {
     await tick();
     confirm.answer('confirm');
     await tick();
-    expect(saved[0].values['pixels']).toBe('11');
-    expect('layers' in saved[0]).toBeTrue();
+    // as camadas vão no arquivo
+    expect(await rowsOf(saved[0].values['pixels'])).toEqual(['11']);
   });
 });

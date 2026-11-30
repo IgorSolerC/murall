@@ -5,7 +5,7 @@ import { Stock, isDarkStock } from '../../core/review';
 import { plainText } from '../../core/rich-text';
 import { TableLook, parseTableText, tableLookOf } from '../../core/tables';
 import { Frame, When, parseWidgetLine, readAudio, readCardRef, readCountdown, readMedia } from '../../core/widgets';
-import { localImageId } from '../../core/images';
+import { localImageId, localPixelId } from '../../core/images';
 import type { CardFinder } from '../../core/card-finder';
 import { pinningFor } from '../../core/wall-physics';
 import { DEFAULT_FRAME, FELT_HEX, STOCK_HEX, cardPaper, jeitoInks, lightness, manilha, rootColor, stockColor } from './far-palette';
@@ -177,6 +177,8 @@ function readLook(node: FbNode, found: CardInfo | null, info: PieceInfo): PieceL
     }
     case 'pixel': {
       const art = readPixelArt(args);
+      // a que mora num arquivo: a miniatura dele, como a da foto (ui/free-board/thumbs.ts)
+      if (art.src) return { ...base, paper: '', title: '', inner: { kind: 'image', id: localPixelId(art.src), frame: 'recorte' } };
       return { ...base, paper: '', title: art.caption, inner: { kind: 'pixels', art } };
     }
     case 'contador': {

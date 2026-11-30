@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
-import { DEFAULT_PALETTE, PALETTES, clampSide, gridOf, hasInk, inkCount, paletteWord, parseColors } from '../../core/pixel-art';
+import { localPixelId } from '../../core/images';
+import { srcValues } from '../../core/pixel-gallery';
+import { AseProblem } from '../../core/aseprite/ase-file';
+import { PixelFiles } from '../../core/pixel-files';
+import { DEFAULT_PALETTE, PixelArt, PALETTES, clampSide, gridOf, hasInk, inkCount, paletteWord, parseColors } from '../../core/pixel-art';
 import { StoredLayer } from '../../core/pixel-layers';
 import { WidgetValues } from '../../core/widgets';
 import { ICON, IconModule } from '../icons';
@@ -29,8 +33,8 @@ import { PixelThumb } from '../pixel-thumb';
   template: `
     <div class="linha" [class.falta]="missing()">
       <span class="miniatura" [class.vazia]="!inked()" aria-hidden="true">
-        @if (inked()) {
-          <app-pixel-thumb [art]="drawing()" />
+        @if (inked() && drawing(); as d) {
+          <app-pixel-thumb [art]="d" />
         } @else {
           <lucide-icon [img]="EmptyIcon" [size]="22" />
         }
@@ -44,6 +48,16 @@ import { PixelThumb } from '../pixel-thumb';
         {{ inked() ? 'Abrir o ateliê' : 'Desenhar' }}
       </button>
     </div>
+    <div class="arquivo-linha">
+      <button type="button" class="btn-quiet abrir-arquivo" [disabled]="reading()" (click)="arquivo.click()">
+        <lucide-icon [img]="FileIcon" [size]="16" aria-hidden="true" />
+        {{ reading() ? 'Abrindo…' : 'Abrir um .aseprite ou .pxmurall' }}
+      </button>
+      <input #arquivo type="file" accept=".aseprite,.ase,.pxmurall" hidden (change)="takeFile(arquivo)" />
+    </div>
+    @if (fileError()) {
+      <p class="falta-texto" role="alert">{{ fileError() }}</p>
+    }
     @if (missing()) {
       <p class="falta-texto" [id]="ids() + '-falta'">Abra o ateliê e pinte pelo menos um ponto.</p>
     }
@@ -64,7 +78,7 @@ export class PixelField {
   readonly autoOpen = input(false);
   readonly ids = input('px');
   /** Uma obra da galeria: o ateliê tem as camadas (PLANO-CAMADAS.md). */
-  readonly layered = input(false);
+  readonly layered = input(true);
   /** As camadas da obra (sem elas, uma só). */
   readonly stack = input<readonly StoredLayer[] | undefined>(undefined);
   /**
@@ -106,16 +120,51 @@ export class PixelField {
   protected readonly h = computed(() => clampSide(this.values()['height']));
   private readonly palette = computed(() => paletteWord(this.values()['palette'] ?? '') ?? DEFAULT_PALETTE);
   private readonly colors = computed(() => parseColors(this.values()['colors'] ?? '') ?? {});
-  private readonly rows = computed(() => gridOf(this.values()['pixels'] ?? '', this.w(), this.h()));
-  protected readonly drawing = computed(() => ({ w: this.w(), h: this.h(), rows: this.rows(), palette: this.palette(), colors: this.colors() }));
-  protected readonly inked = computed(() => hasInk(this.rows()));
+  private readonly rows = computed(() => gridOf(this.src() ? '' : (this.values()['pixels'] ?? ''), this.w(), this.h()));
+  protected readonly drawing = computed<Pick<PixelArt, 'w' | 'h' | 'rows' | 'palette' | 'colors' | 'src'>>(() => ({ ...(this.src() ? { src: this.src() } : {}), w: this.w(), h: this.h(), rows: this.rows(), palette: this.palette(), colors: this.colors() }));
+  private readonly files = inject(PixelFiles);
+  /** O arquivo em que o desenho mora (`murall://pixel/ID`), ou "". */
+  private readonly src = computed(() => (localPixelId(this.values()['pixels'] ?? '') ? this.values()['pixels'] : ''));
+  protected readonly inked = computed(() => !!this.src() || hasInk(this.rows()));
   protected readonly copyable = computed(() => this.copy() ?? this.inked());
   protected readonly summary = computed(() => {
+    if (this.src()) {
+      const v = this.files.view(this.src());
+      if (!v) return v === null ? 'O arquivo ainda não chegou a este aparelho' : 'Abrindo…';
+      const colors = v.art.image ? '' : ` · ${inkCount(v.art.palette, v.art.colors)} ${inkCount(v.art.palette, v.art.colors) === 1 ? 'cor' : 'cores'}`;
+      return `${v.w} × ${v.h}${colors}${v.layers > 1 ? ` · ${v.layers} camadas` : ''}${v.frames > 1 ? ` · ${v.frames} frames` : ''}`;
+    }
     const n = inkCount(this.palette(), this.colors());
     const label = PALETTES.find((p) => p.value === this.palette())?.label ?? '';
     const layers = (this.stack() ?? []).filter((l) => l.rows !== undefined).length;
     return `${this.w()} × ${this.h()} · ${n} ${n === 1 ? 'cor' : 'cores'} · ${label}${layers > 1 ? ` · ${layers} camadas` : ''}`;
   });
+
+  protected readonly FileIcon = ICON.pasta;
+  protected readonly reading = signal(false);
+  protected readonly fileError = signal('');
+
+  /** Um arquivo do computador vira o desenho daqui, com tudo o que ele tem; o de antes volta pelo Desfazer do aviso. */
+  protected async takeFile(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.reading()) return;
+    this.reading.set(true);
+    this.fileError.set('');
+    try {
+      const art = await this.files.take(file);
+      if (!art) throw new AseProblem('Esse arquivo não é do Aseprite nem do Murall.');
+      const before = this.inked() ? { ...this.values() } : null;
+      this.changed.emit({ ...srcValues(art.src), ...(art.look ? { look: art.look } : {}) });
+      this.stackChanged.emit(undefined);
+      const anim = art.frames > 1 ? ` Ele possui uma animação (${art.frames} frames): o editor mostra apenas o primeiro frame, e os outros ficam guardados.` : '';
+      if (before || anim) this.toasts.show((before ? 'O desenho de antes saiu.' : 'O arquivo abriu.') + anim, before ? { label: 'Desfazer', run: () => this.changed.emit(before) } : undefined, 9000);
+    } catch (e) {
+      this.fileError.set(e instanceof Error && e.message ? e.message : 'O arquivo não abriu.');
+    } finally {
+      this.reading.set(false);
+    }
+  }
 
   constructor() {
     afterNextRender(() => {

@@ -3,7 +3,7 @@ import { Rgba } from '../core/pixel-import';
 
 /**
  * O lado maior que se lê pixel por pixel (4096², 64 MB, é o que um celular aguenta); a maior vem já encolhida até ele
- * (uma foto: nenhuma pixel art ampliada é tão grande, e a obra para em 256 de qualquer jeito).
+ * (uma foto: nenhuma pixel art ampliada é tão grande, e é o maior lado que o ateliê pinta).
  */
 export const READ_SIDE_MAX = 4096;
 

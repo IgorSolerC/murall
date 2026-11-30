@@ -290,7 +290,10 @@
 }
 
 <!-- trazer imagens do computador: o seletor de arquivos (as soltas chegam pelo soltar, pages/wall-file-drop.ts) -->
-<input #arquivos type="file" accept="image/*" multiple hidden (change)="picked($event)" />
+@if (downloading(); as list) {
+  <app-pixel-download-sheet [pieces]="list" (closed)="downloading.set(null)" />
+}
+<input #arquivos type="file" accept="image/*,.aseprite,.ase,.pxmurall" multiple hidden (change)="picked($event)" />
 <!-- a galeria de importação de um lote com alguma imagem que se pode reduzir (todas as do lote, cada uma importada ou
      descartada); cada lote numa folha nova, mesmo quando um vem logo depois do outro -->
 @for (q of dropAsks(); track q) {

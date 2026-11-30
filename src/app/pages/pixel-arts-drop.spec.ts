@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { inkOf } from '../core/pixel-art';
 import { PixelFolders } from '../core/pixel-folders';
 import { PixelPiece, pixelArtOf } from '../core/pixel-gallery';
+import { PixelFiles } from '../core/pixel-files';
 import { PixelGallery } from '../core/pixel-gallery-store';
 import { PIXEL_PREFS_KEY } from '../core/pixel-gallery-view';
 import { Toasts } from '../ui/toast';
@@ -107,7 +108,8 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     expect(host.querySelector('.arrasto-dica')).toBeNull();
     await until(() => gallery.count() === 2);
     const made = gallery.pieces().find((p) => p.title === 'Coração vermelho')!;
-    const art = pixelArtOf(made);
+    const art = (await TestBed.inject(PixelFiles).doc(made.art))!;
+    expect(made.size).toEqual([7, 7, 1]);
     expect([art.w, art.h, art.palette]).toEqual([7, 7, 'propria']);
     expect(inkOf(art.palette, art.colors).slice(1, 4)).toEqual(['#14121e', '#e43b44', '#fee761']);
     expect(made.folder).toBeUndefined();
@@ -406,7 +408,7 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     expect(gallery.pieces().find((p) => p.title === 'orfa')!.folder).toBeUndefined();
   });
 
-  it('a foto grande (sem palpite) espera a resposta já encolhida, e a folha diz o tamanho de como veio', async () => {
+  it('a foto grande (sem palpite) vem do tamanho dela, sem teto, e a folha diz o tamanho de como veio', async () => {
     await mount();
     const c = document.createElement('canvas');
     c.width = 1500;
@@ -423,16 +425,13 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     expect(sheet()!.querySelector('.grande-tam')!.textContent).toContain('1500 × 1000 pixels');
     // maior que 256: reduzir aparece, mas sem a ampliação achada vem a original
     expect(cards()[0].classList).toContain('on');
-    expect(cards()[0].querySelector('.trazer-desc')!.textContent).toContain('vira 256 × 171 pontos');
+    expect(cards()[0].querySelector('.trazer-desc')!.textContent).toContain('vira 1500 × 1000 pontos');
     expect(cards()[1].textContent).toContain('Importar reduzida');
     expect(cards()[1].textContent).not.toContain('o site achou');
-    // a guardada para a resposta tem no máximo 1024 de lado
-    const page = fixture.componentInstance as unknown as { dropAsk: () => { images: { img: { w: number; h: number } }[] } };
-    expect(Math.max(page.dropAsk().images[0].img.w, page.dropAsk().images[0].img.h)).toBe(1024);
     sheetButton('Importar 1 pixel art').click();
-    await settle();
+    await until(() => gallery.pieces().some((p) => p.title === 'foto'));
     const art = pixelArtOf(gallery.pieces().find((p) => p.title === 'foto')!);
-    expect([art.w, art.h]).toEqual([256, 171]);
+    expect([art.w, art.h]).toEqual([1500, 1000]);
   });
 
   it('a etiqueta conta só as imagens do arrasto', async () => {

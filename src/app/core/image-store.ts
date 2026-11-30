@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { ImageProblem, MAX_BYTES, MAX_SIDE, hashOf, localImageId, localImageUrl, newImageId, shrinkImage } from './images';
+import { ImageProblem, MAX_BYTES, MAX_SIDE, PIXEL_MAX_BYTES, PIXEL_TYPE, hashOf, localImageId, localImageUrl, newImageId, shrinkImage } from './images';
 import { storageFrozen } from './storage';
 
 /** O banco do IndexedDB com as imagens coladas nas anotações (sai na limpeza do Sair: core/browser-reset.ts). */
@@ -47,6 +47,8 @@ export interface BackupImage {
 }
 
 const TYPES = ['image/webp', 'image/jpeg', 'image/png'];
+/** O maior arquivo de pixel art que um backup traz de volta (os que passam do teto da nuvem também). */
+const BACKUP_PIXEL_MAX = 64 * 1024 * 1024;
 
 /**
  * As imagens coladas (PLANO-IMAGENS.md, rodada 2): encolhe, guarda no IndexedDB e devolve o endereço
@@ -83,6 +85,26 @@ export class ImageStore {
     if (storageFrozen()) throw new ImageProblem('O Murall está recarregando. Tente de novo daqui a pouco.');
     const hash = await hashOf(blob);
     return this.keepOnce(hash, () => ({ id: newImageId(), blob, tipo: 'image/png', largura, altura, bytes: blob.size, hash, criada: new Date().toISOString(), estado: 'local', ...(pixel ? { pixel } : {}) }));
+  }
+
+  /**
+   * Guarda o arquivo de uma pixel art (`.pxmurall`, PLANO-ASEPRITE.md), como está. Com `id` (a conversão de uma obra de
+   * antes, que dá o mesmo id em todo aparelho da conta), guarda com ele; sem, o mesmo desenho reaproveita o que já está.
+   * O que passa do teto da nuvem fica só aqui (`recusada`).
+   */
+  async addFile(bytes: Uint8Array<ArrayBuffer>, largura: number, altura: number, id?: string): Promise<StoredImage> {
+    if (storageFrozen()) throw new ImageProblem('O Murall está recarregando. Tente de novo daqui a pouco.');
+    const blob = new Blob([bytes], { type: PIXEL_TYPE });
+    const hash = await hashOf(blob);
+    const image = (): StoredImage => ({ id: id ?? newImageId(), blob, tipo: PIXEL_TYPE, largura, altura, bytes: blob.size, hash, criada: new Date().toISOString(), estado: blob.size > PIXEL_MAX_BYTES ? 'recusada' : 'local' });
+    if (!id) return this.keepOnce(hash, image);
+    const had = await this.get(id);
+    if (had) return had;
+    const made = image();
+    await this.write(await this.open(), (store) => store.put(made));
+    this.version.update((v) => v + 1);
+    this.count.update((n) => n + 1);
+    return made;
   }
 
   /**
@@ -223,11 +245,12 @@ export class ImageStore {
     const raw = (object as { imagens?: unknown } | null)?.imagens;
     if (!Array.isArray(raw)) return 0;
     const images: StoredImage[] = [];
-    for (const item of raw.slice(0, 5000) as Partial<BackupImage>[]) {
+    for (const item of raw.slice(0, 20_000) as Partial<BackupImage>[]) {
       const { id, tipo, largura, altura, criada, dados } = item ?? {};
       if (typeof id !== 'string' || !localImageId(localImageUrlSafe(id))) continue;
-      if (typeof tipo !== 'string' || !TYPES.includes(tipo) || typeof dados !== 'string' || dados.length > (MAX_BYTES * 4) / 3 + 8) continue;
-      if (!Number.isInteger(largura) || !Number.isInteger(altura) || largura! < 1 || altura! < 1 || Math.max(largura!, altura!) > MAX_SIDE) continue;
+      const art = tipo === PIXEL_TYPE;
+      if (typeof tipo !== 'string' || (!art && !TYPES.includes(tipo)) || typeof dados !== 'string' || dados.length > ((art ? BACKUP_PIXEL_MAX : MAX_BYTES) * 4) / 3 + 8) continue;
+      if (!Number.isInteger(largura) || !Number.isInteger(altura) || largura! < 1 || altura! < 1 || Math.max(largura!, altura!) > (art ? 16_384 : MAX_SIDE)) continue;
       let bytes: Uint8Array<ArrayBuffer>;
       try {
         bytes = fromBase64(dados);
@@ -235,7 +258,7 @@ export class ImageStore {
         continue;
       }
       const blob = new Blob([bytes], { type: tipo });
-      images.push({ id, blob, tipo, largura: largura!, altura: altura!, bytes: blob.size, hash: await hashOf(blob), criada: typeof criada === 'string' ? criada : new Date().toISOString(), estado: 'local' });
+      images.push({ id, blob, tipo, largura: largura!, altura: altura!, bytes: blob.size, hash: await hashOf(blob), criada: typeof criada === 'string' ? criada : new Date().toISOString(), estado: art && blob.size > PIXEL_MAX_BYTES ? 'recusada' : 'local' });
     }
     const before = (await this.all()).length;
     await this.restore(images);

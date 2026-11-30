@@ -238,6 +238,8 @@ class CruView implements NodeView {
   }
 }
 
+import { localPixelId } from '../../core/images';
+
 @Component({
   selector: 'app-visual-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -813,7 +815,7 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
     const tr = tiraEnvio(v.state.tr, marca);
     // o trecho onde ela ia foi apagado (ou o marcador sumiu): ela entra onde o cursor estiver
     const lugar = m && !m.perdida ? m : lugarDoCursor(v.state);
-    const at = poeNoLugar(v.state, tr, Math.min(lugar.pos, tr.doc.content.size), { nome: 'imagem', args: [url], tamanho: 'medio' });
+    const at = poeNoLugar(v.state, tr, Math.min(lugar.pos, tr.doc.content.size), { nome: localPixelId(url) ? 'pixel' : 'imagem', args: [url], tamanho: 'medio' });
     // escreveu enquanto ela era guardada: o cursor fica com quem escreve; senão, ele vai para depois dela
     if (!m?.mexeu) tr.setSelection(depoisDaPeca(tr, at));
     v.dispatch(tr.scrollIntoView());

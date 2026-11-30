@@ -1,14 +1,16 @@
 import { PixelPiece } from './pixel-gallery';
-import { pieceToPng, pngName, pngScale } from './pixel-png';
+import { artDoc, docRaster } from './aseprite/pixel-doc';
+import { pixelArtOf } from './pixel-gallery';
+import { rasterToPng, pngName, pngScale } from './pixel-png';
 
 describe('a pixel art em PNG', () => {
   const piece: PixelPiece = { id: 'p', title: 'Gato preto', art: ['16x8', '1'], createdAt: '2026-11-16T10:00:00.000Z', at: '2026-11-16T10:00:00.000Z' };
 
   it('o grande passa de 512 px no lado maior; o original tem um pixel por ponto', async () => {
     expect(pngScale(16, 8)).toBe(32);
-    const big = await createImageBitmap((await pieceToPng(piece))!);
+    const big = await createImageBitmap((await rasterToPng(docRaster(artDoc(pixelArtOf(piece)))))!);
     expect([big.width, big.height]).toEqual([512, 256]);
-    const small = await createImageBitmap((await pieceToPng(piece, true))!);
+    const small = await createImageBitmap((await rasterToPng(docRaster(artDoc(pixelArtOf(piece))), true))!);
     expect([small.width, small.height]).toEqual([16, 8]);
   });
 

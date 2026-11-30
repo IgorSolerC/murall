@@ -14,6 +14,8 @@ export interface FreeBoardOwner {
    * Guarda as imagens coladas ou soltas (encolhe a 900 px, sem repetir a mesma); devolve o id e o tamanho de cada,
    * e se ela tem partes transparentes (o PNG sem fundo entra no Recorte, sem o papel branco da foto).
    */
+  /** Guarda os .aseprite e .pxmurall (o que não abre fica de fora, com o aviso) e devolve o endereço de cada um. */
+  storePixels?(files: readonly File[]): Promise<string[]>;
   storeImages(files: readonly Blob[]): Promise<{ id: string; w: number; h: number; alpha?: boolean }[]>;
   /**
    * A folha do widget das anotações, com a linha de agora (ou só o nome, `{{contador}}`, para um novo). Devolve a

@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { ICON, IconModule } from './icons';
+import { PixelUpgrade } from '../core/pixel-upgrade';
 import { CloudError } from '../core/cloud-account';
 import { COMMENT_MAX, Comment, CommentNode, CommentTarget, Comments, QuoteRequest, commentTree, commentWhen, liveCount, spokenComments, withQuote } from '../core/comments';
 import { reducedMotion } from '../core/motion';
@@ -385,6 +386,15 @@ export class CommentsPanel {
     setTimeout(() => this.editor()?.focusEnd());
   }
 
+  private readonly pixelUpgrade = inject(PixelUpgrade);
+
+  /** O texto que vai: a pixel art por extenso (quem lê o comentário não alcança o arquivo de quem escreve). */
+  private async spelled(): Promise<string> {
+    const { text, kept } = await this.pixelUpgrade.spelled(this.text());
+    if (kept || text.length > this.max) throw new CloudError('Essa pixel art é grande demais para um comentário. Use uma menor, ou uma imagem por link.', 'pixel-grande', 0);
+    return text;
+  }
+
   protected async send(): Promise<void> {
     if (!this.sendable()) return;
     if (this.editing()) return this.save();
@@ -394,7 +404,7 @@ export class CommentsPanel {
     const key = this.key();
     const reply = this.replyTo();
     try {
-      const made = await this.comments.post(target, this.text(), reply?.id);
+      const made = await this.comments.post(target, await this.spelled(), reply?.id);
       // a folha passou para outra ficha enquanto ia: o rascunho que foi é o daquela, e o desta fica
       if (this.key() !== key) {
         this.comments.setDraft(target, '');
@@ -427,7 +437,7 @@ export class CommentsPanel {
     const target = this.target();
     const key = this.key();
     try {
-      await this.comments.update(target, e.id, this.text());
+      await this.comments.update(target, e.id, await this.spelled());
       // a folha passou para outra ficha (ou a edição acabou) enquanto ia: nada mais a fazer aqui
       if (this.key() !== key || this.editing()?.id !== e.id) return;
       this.stopEditing();

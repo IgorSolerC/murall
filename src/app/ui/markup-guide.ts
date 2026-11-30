@@ -62,7 +62,7 @@ export const GUIDE: readonly { title: string; items: readonly GuideItem[] }[] = 
       { what: 'Vídeo', mark: '{{video: https://youtu.be/… | legenda}}', note: 'YouTube, Vimeo ou um .mp4, que toca ali.' },
       { what: 'Áudio', mark: '{{audio: https://… | nome}}', note: 'Um .mp3, YouTube, Vimeo ou .mp4. Outros jeitos: simples, vinil.' },
       { what: 'Nota', mark: '{{nota: Título}}', note: 'A ficha colada em miniatura. Pelo Inserir, qualquer ficha, de qualquer mural.' },
-      { what: 'Pixel art', mark: '{{pixel: 8x8 | 0110/1221/1221/0110}}', note: 'A grade e logo os pontos, fileira por fileira, separadas por /: 0 é o transparente; 1–9, a–z e A–Z, até 61 cores; cinco ou mais iguais seguidos se abreviam, com dois algarismos: 0*12 são doze 0. Paletas: pastel, terra, mar, neon, cinzas, completa, bitonal, gameboy, pico8, c64, sweetie16, db16, endesga32, propria; uma cor trocada ou acrescentada: 3#e43b44, h#ffcc00. Outros jeitos: figurinha, ponto-cruz, micanga, voxel, blocos, lego. Pelo Inserir, desenhando.' },
+      { what: 'Pixel art', mark: '{{pixel: 8x8 | 0110/1221/1221/0110}}', note: 'Desenhada no ateliê ou trazida do Aseprite, ela mora num arquivo, e o texto mostra só o endereço: {{pixel: murall://pixel/…}}. À mão, dá para escrever por extenso: a grade e logo os pontos, fileira por fileira, separadas por /: 0 é o transparente; 1–9, a–z e A–Z, até 61 cores; cinco ou mais iguais seguidos se abreviam, com dois algarismos: 0*12 são doze 0. Paletas: pastel, terra, mar, neon, cinzas, completa, bitonal, gameboy, pico8, c64, sweetie16, db16, endesga32, propria; uma cor trocada ou acrescentada: 3#e43b44, h#ffcc00. Outros jeitos: figurinha, ponto-cruz, micanga, voxel, blocos, lego. Pelo Inserir, desenhando.' },
       { what: 'Tamanho', mark: '{{… | mini}}', note: 'Também pequeno e grande; sem nada, o médio.' },
     ],
   },
@@ -135,7 +135,7 @@ export const GUIDE_VISUAL: readonly { title: string; items: readonly GuideItem[]
   {
     title: 'Widgets',
     items: [
-      { what: 'Pôr um widget', note: 'Pelo Inserir: o contador, a imagem, o vídeo, o áudio, a nota e a pixel art, cada um numa linha só dele. Colar ou soltar uma imagem também.' },
+      { what: 'Pôr um widget', note: 'Pelo Inserir: o contador, a imagem, o vídeo, o áudio, a nota e a pixel art, cada um numa linha só dele. Colar ou soltar uma imagem (ou um .aseprite ou .pxmurall) também.' },
       { what: 'Mexer num widget', note: 'Um toque nele mostra o Editar e o Tirar. A legenda da imagem e do vídeo e o título do contador e da faixa se escrevem direto nele: Enter guarda, Esc desiste.' },
       { what: 'Tamanho e jeito', note: 'Embaixo do widget selecionado: o − e o + mudam o tamanho, e o botão do jeito (ou da moldura) troca para o próximo a cada toque; com Shift, volta.' },
       { what: 'Tirar o widget', keys: 'Delete', note: 'Com ele selecionado (ou o Backspace); o Ctrl+Z volta. O Enter abre uma linha embaixo dele, e dá para arrastá-lo para outro lugar.' },

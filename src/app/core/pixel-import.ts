@@ -1,6 +1,6 @@
-import { INK_MAX, PIXEL_MAX, quantize, writePixelArt } from './pixel-art';
+import { INK_MAX, PIXEL_MAX, PixelArt, inkChar, inksRgb, nearestInk, quantize, writePixelArt } from './pixel-art';
 import { pieceTitleOf } from './pixel-gallery';
-import { medianCut } from './pixel-tools';
+import { STUDIO_SIDE, medianCut } from './pixel-tools';
 
 /**
  * Da imagem à obra (PLANO-SOLTAR-IMAGENS.md, rodada 2): uma imagem do computador vira uma pixel art da galeria. Os
@@ -10,9 +10,9 @@ import { medianCut } from './pixel-tools';
  *   dos quadradinhos. `guessScale` procura, em cada eixo, o maior passo em que quase todas as mudanças de cor caem
  *   (e onde a grade começa, que a imagem cortada não começa no canto); `undoScale` volta cada quadradinho a um
  *   ponto, com a cor que mais aparece nele.
- * - **O teto**: maior que `PIXEL_MAX` depois disso, encolhe até caber, sem deformar (`fitSide`, `shrinkRgba`).
- * - **A paleta da imagem**: até 61 cores, as dela, exatas; mais que isso, as 61 do corte na mediana (o "com as cores
- *   dela" do ateliê). Da mais escura para a mais clara, como no ateliê.
+ * - **O tamanho**: o dela (o desenho mora num arquivo, PLANO-ASEPRITE.md); só o que passa do que o ateliê pinta encolhe.
+ * - **As cores**: as dela, exatas, até `EXACT_INKS`; mais que isso (uma foto), as 256 do corte na mediana. Da mais
+ *   escura para a mais clara, como no ateliê.
  */
 
 /** Uma imagem em bytes: RGBA, linha por linha. */
@@ -272,7 +272,7 @@ export function shrinkRgba(img: Rgba, w: number, h: number): Rgba {
 /** A imagem pronta para virar obra: sem a ampliação (o passo `s`) e no teto. */
 export function pixelSized(img: Rgba, s: PixelScale = NO_SCALE): Rgba {
   const plain = undoScale(img, s);
-  const fit = fitSide(plain.w, plain.h);
+  const fit = fitSide(plain.w, plain.h, STUDIO_SIDE);
   return shrinkRgba(plain, fit.w, fit.h);
 }
 
@@ -310,12 +310,54 @@ export function imageArt(img: Rgba): string[] | null {
   return writePixelArt({ w: img.w, h: img.h, rows: quantize(img.data, img.w, img.h, all), palette: 'propria', colors, look: 'pixel', caption: '' });
 }
 
+/** Até quantas cores de uma imagem ficam exatas; uma foto, com mais, vira 256 (como um GIF). */
+export const EXACT_INKS = 4096;
+const PHOTO_INKS = 256;
+
+/** O desenho de uma imagem (já sem a ampliação): cada ponto com a cor dela. Null: a imagem é toda transparente. */
+export function imageDrawing(img: Rgba): Pick<PixelArt, 'w' | 'h' | 'rows' | 'palette' | 'colors'> | null {
+  const seen = new Map<number, number>();
+  const at = (o: number) => (img.data[o] << 16) | (img.data[o + 1] << 8) | img.data[o + 2];
+  let many = false;
+  for (let o = 0; o + 3 < img.data.length && !many; o += 4) {
+    if (transparent(img.data, o)) continue;
+    const c = at(o);
+    if (seen.has(c)) continue;
+    many = seen.size >= EXACT_INKS;
+    seen.set(c, 0.2126 * img.data[o] + 0.7152 * img.data[o + 1] + 0.0722 * img.data[o + 2]);
+  }
+  if (!seen.size) return null;
+  const inks = many ? medianCut(img.data, PHOTO_INKS) : [...seen.entries()].sort((a, b) => a[1] - b[1] || a[0] - b[0]).map(([c]) => '#' + c.toString(16).padStart(6, '0'));
+  const colors: Record<number, string> = {};
+  inks.forEach((c, i) => (colors[i + 1] = c));
+  const of = new Map<number, string>();
+  if (!many) inks.forEach((c, i) => of.set(parseInt(c.slice(1), 16), inkChar(i + 1)));
+  const palette = inksRgb([null, ...inks]);
+  const rows: string[] = [];
+  for (let y = 0; y < img.h; y++) {
+    let row = '';
+    for (let x = 0; x < img.w; x++) {
+      const o = (y * img.w + x) * 4;
+      if (transparent(img.data, o)) {
+        row += '0';
+        continue;
+      }
+      const c = at(o);
+      let ch = of.get(c);
+      if (ch === undefined) of.set(c, (ch = inkChar(nearestInk(img.data[o], img.data[o + 1], img.data[o + 2], palette))));
+      row += ch;
+    }
+    rows.push(row);
+  }
+  return { w: img.w, h: img.h, rows, palette: 'propria', colors };
+}
+
 /**
  * O nome da obra: o do arquivo, sem a extensão (como a pessoa escreveu; os espaços de sobra saem). O "image.png" do
  * que se cola não diz nada: vira sem título.
  */
 export function titleOfFile(name: string): string {
-  const base = pieceTitleOf(name.replace(/\.[a-z0-9]{1,5}$/i, ''));
+  const base = pieceTitleOf(name.replace(/\.[a-z0-9]{1,8}$/i, ''));
   return /^image$/i.test(base) ? '' : base;
 }
 

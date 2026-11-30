@@ -142,7 +142,8 @@ describe('da imagem à pixel art', () => {
     const big = upscale(art(SPRITE), 40, 40);
     expect([big.w, big.h]).toEqual([320, 360]);
     const sized = pixelSized(big);
-    expect([sized.w, sized.h]).toEqual([228, 256]);
+    // sem o teto de 256: a imagem fica do tamanho dela
+    expect([sized.w, sized.h]).toEqual([320, 360]);
     // desfeita a ampliação, nem precisa encolher
     const plain = pixelSized(big, guessScale(big)!);
     expect(back(plain)).toEqual(SPRITE);

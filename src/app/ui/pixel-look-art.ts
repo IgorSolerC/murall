@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { BEAD_HOLE, BEAD_R, InkPath, LOOK_PAD, PixelLook, inkArea, inkPaths, lookBox, n3, stitchArms, stitchBack, stitchFills, stitchFront, voxelFaces } from '../core/pixel-art';
+import { VOXEL_VIEW, BEAD_HOLE, BEAD_R, InkPath, LOOK_PAD, PixelLook, inkArea, inkPaths, lookBox, n3, stitchArms, stitchBack, stitchFills, stitchFront, voxelFaces } from '../core/pixel-art';
 
 let uid = 0;
 
@@ -31,6 +31,35 @@ let uid = 0;
     '[attr.shape-rendering]': "look() === 'pixel' || look() === 'figurinha' ? 'crispEdges' : null",
   },
   template: `
+    @if (image(); as url) {
+      <!-- a grande (ou com muitas cores): a imagem de um pixel por ponto, com o que o jeito tem em volta dela -->
+      @switch (look()) {
+        @case ('figurinha') {
+          <svg:defs>
+            <svg:filter [attr.id]="ids + '-corte'" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+              <svg:feMorphology in="SourceAlpha" operator="dilate" [attr.radius]="0.6" result="borda" />
+              <svg:feFlood flood-color="#fffdf7" />
+              <svg:feComposite in2="borda" operator="in" result="branco" />
+              <svg:feMerge>
+                <svg:feMergeNode in="branco" />
+                <svg:feMergeNode in="SourceGraphic" />
+              </svg:feMerge>
+            </svg:filter>
+          </svg:defs>
+          <svg:image class="grande" [attr.filter]="'url(#' + ids + '-corte)'" [attr.href]="url" [attr.width]="w()" [attr.height]="h()" preserveAspectRatio="none" style="image-rendering: pixelated" />
+        }
+        @case ('ponto-cruz') {
+          <svg:rect class="pano" [attr.x]="-pad()" [attr.y]="-pad()" [attr.width]="w() + pad() * 2" [attr.height]="h() + pad() * 2" fill="#f1e8d2" />
+          <svg:image class="grande" [attr.href]="url" [attr.width]="w()" [attr.height]="h()" preserveAspectRatio="none" style="image-rendering: pixelated" />
+        }
+        @case ('voxel') {
+          <svg:image class="grande" [attr.transform]="tilted" [attr.href]="url" [attr.width]="w()" [attr.height]="h()" preserveAspectRatio="none" style="image-rendering: pixelated" />
+        }
+        @default {
+          <svg:image class="grande" [attr.href]="url" [attr.width]="w()" [attr.height]="h()" preserveAspectRatio="none" style="image-rendering: pixelated" />
+        }
+      }
+    } @else {
     @switch (look()) {
       @case ('figurinha') {
         <svg:defs>
@@ -218,6 +247,7 @@ let uid = 0;
         }
       }
     }
+    }
   `,
 })
 export class PixelLookArt {
@@ -229,6 +259,10 @@ export class PixelLookArt {
   /** A grade: o pano do ponto-cruz cobre ela inteira, não só os pontos. */
   readonly w = input.required<number>();
   readonly h = input.required<number>();
+  /** O desenho grande vem como imagem, no lugar das fileiras (core/pixel-files.ts). */
+  readonly image = input<string | undefined>(undefined);
+  /** A frente do voxel (ver `VOXEL_VIEW`), para a imagem. */
+  protected readonly tilted = `matrix(${n3(VOXEL_VIEW.ax)} ${n3(VOXEL_VIEW.ay)} 0 ${n3(VOXEL_VIEW.by)} 0 0)`;
 
   protected readonly ids = 'pl-' + ++uid;
   protected readonly corners = [

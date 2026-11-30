@@ -19,7 +19,10 @@ import { WIDGET_ICONS } from './widget-icons';
 import { MarkupGuide } from './markup-guide';
 import { WIDGETS, WidgetDef, WidgetValues, hostOf, parseWidgetLine, widgetDef, widgetLines } from '../core/widgets';
 import { watchVisualViewport } from './visual-viewport';
-import { ImageProblem, imageFileOf, localImageIds, localImageUrl } from '../core/images';
+import { ImageProblem, imageFileOf, localImageIds, localImageUrl, localPixelUrl } from '../core/images';
+import { PixelFiles } from '../core/pixel-files';
+import { AseProblem } from '../core/aseprite/ase-file';
+import { writePixelRef } from '../core/pixel-art';
 import { ImageStore } from '../core/image-store';
 import { ImageSync } from '../core/image-sync';
 import { Toasts } from './toast';
@@ -4101,11 +4104,13 @@ export class RichEditor {
   protected async putVisualImage(big: boolean, order: ImagemVisual): Promise<void> {
     this.savingImage.set(true);
     try {
-      const image = await this.images.add(order.arquivo);
-      this.visualOf(big)?.poeImagem(order.marca, localImageUrl(image.id));
+      const art = order.arquivo.type.startsWith('image/') ? null : await this.pixelFiles.take(order.arquivo);
+      const url = art ? art.src : localImageUrl((await this.images.add(order.arquivo)).id);
+      if (art) this.tellFrames(art.frames);
+      this.visualOf(big)?.poeImagem(order.marca, url);
     } catch (error) {
       this.visualOf(big)?.tiraMarca(order.marca);
-      this.toasts.show(error instanceof ImageProblem ? error.message : 'A imagem não entrou. Tente de novo.');
+      this.toasts.show(error instanceof ImageProblem || error instanceof AseProblem ? error.message : 'A imagem não entrou. Tente de novo.');
     } finally {
       this.savingImage.set(false);
     }
@@ -5079,14 +5084,23 @@ export class RichEditor {
     let at = { start: area.selectionStart, end: area.selectionEnd, swap: false };
     this.savingImage.set(true);
     try {
-      const image = await this.images.add(file);
+      const art = file.type.startsWith('image/') ? null : await this.pixelFiles.take(file);
+      const line = art ? widgetLines('pixel', writePixelRef(art.src, art.look ?? 'pixel')) : widgetLines('imagem', [localImageUrl((await this.images.add(file)).id)]);
+      if (art) this.tellFrames(art.frames);
       if (area.value !== before) at = { start: area.selectionStart, end: area.selectionEnd, swap: false };
-      this.writeWidget(area, at, widgetLines('imagem', [localImageUrl(image.id)]).join('\n'));
+      this.writeWidget(area, at, line.join('\n'));
     } catch (error) {
-      this.toasts.show(error instanceof ImageProblem ? error.message : 'A imagem não entrou. Tente de novo.');
+      this.toasts.show(error instanceof ImageProblem || error instanceof AseProblem ? error.message : 'A imagem não entrou. Tente de novo.');
     } finally {
       this.savingImage.set(false);
     }
+  }
+
+  private readonly pixelFiles = inject(PixelFiles);
+
+  /** A pixel art que chegou com animação: o que se vê é o primeiro frame, e os outros ficam no arquivo. */
+  private tellFrames(frames: number): void {
+    if (frames > 1) this.toasts.show(`Este arquivo possui uma animação (${frames} frames). Como esta funcionalidade ainda não está implementada, aparece apenas o primeiro frame. Os outros ficam guardados.`, undefined, 9000);
   }
 
   private readonly imageSync = inject(ImageSync);
@@ -5110,7 +5124,8 @@ export class RichEditor {
           if (!here) await this.imageSync.fetch(id);
           const mine = await this.images.adopt(id);
           if (!mine || mine.id === id) continue;
-          if (swap(localImageUrl(id), localImageUrl(mine.id))) copied++;
+          // (a pixel art tem o endereço dela, com o mesmo tipo de id)
+          if (swap(localImageUrl(id), localImageUrl(mine.id)) || swap(localPixelUrl(id), localPixelUrl(mine.id))) copied++;
         } catch {
           // a que não deu para copiar fica como veio
         }

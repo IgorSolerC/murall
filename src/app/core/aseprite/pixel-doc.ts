@@ -642,28 +642,57 @@ export function plainDoc(layers: readonly Layer[], inks: readonly (string | null
   return layers.every((l) => l.kind !== 'guardada' && (l.opacity ?? 255) === 255 && !l.blend && !l.level) && inks.every((c) => !c || c.length === 7);
 }
 
+/** Uma camada que se vê, com a opacidade (a dela e a dos grupos em volta) e a mesclagem. */
+export interface PaintLayer {
+  layer: DotsLayer | KeptLayer;
+  opacity: number;
+  blend: number;
+}
+
+/** As camadas que se veem, de baixo para cima (as escondidas e as de referência não entram). */
+export function paintLayers(layers: readonly Layer[]): PaintLayer[] {
+  const out: PaintLayer[] = [];
+  const open: { shown: boolean; opacity: number }[] = [];
+  const own = layers.filter((l): l is FileLayer => l.kind !== 'ref');
+  own.forEach((l, i) => {
+    const level = fitLevel(own, i);
+    open.length = Math.min(open.length, level);
+    const up = level ? (open[level - 1] ?? { shown: true, opacity: 255 }) : { shown: true, opacity: 255 };
+    const here = { shown: up.shown && !l.hidden, opacity: mulOpacity(up.opacity, l.opacity ?? 255) };
+    open[level] = here;
+    if (here.shown && (l.kind === 'pontos' || (l.what === 'ladrilhos' && l.raster))) out.push({ layer: l, opacity: here.opacity, blend: l.blend ?? 0 });
+  });
+  return out;
+}
+
+/** A camada num lugar novo da pilha fica no grupo de quem está em volta (e não desmancha o grupo de ninguém). */
+export function settleLevel(layers: readonly Layer[], id: string): Layer[] {
+  const i = layers.findIndex((l) => l.id === id);
+  const near = (step: 1 | -1) => {
+    let k = i + step;
+    while (layers[k]?.kind === 'ref') k += step;
+    return layers[k];
+  };
+  const above = near(1)?.level ?? 0;
+  const below = near(-1);
+  const inside = below?.kind === 'guardada' && below.what === 'grupo' ? (below.level ?? 0) + 1 : (below?.level ?? 0);
+  const own = layers[i]?.level ?? 0;
+  const level = above > 0 ? Math.min(above, inside) : own === inside ? own : 0;
+  return layers.map((l, k) => {
+    if (k !== i) return l;
+    const { level: _, ...rest } = l;
+    return (level ? { ...rest, level } : rest) as Layer;
+  });
+}
+
 /**
  * As folhas a pintar da pilha, de baixo para cima (as escondidas e as de referência não entram), com a opacidade dos
  * grupos em volta já somada. (O grupo com mesclagem própria se mistura camada a camada: o que se vê salvo é o certo.)
  */
 export function docSheets(layers: readonly Layer[], raster: (l: DotsLayer) => Raster): Sheet[] {
-  const out: Sheet[] = [];
-  const open: { shown: boolean; opacity: number }[] = [];
-  layers.forEach((l, i) => {
-    if (l.kind === 'ref') return;
-    const level = fitLevel(
-      layers.filter((x) => x.kind !== 'ref'),
-      layers.slice(0, i).filter((x) => x.kind !== 'ref').length,
-    );
-    open.length = Math.min(open.length, level);
-    const up = level ? (open[level - 1] ?? { shown: true, opacity: 255 }) : { shown: true, opacity: 255 };
-    const here = { shown: up.shown && !l.hidden, opacity: mulOpacity(up.opacity, l.opacity ?? 255) };
-    open[level] = here;
-    if (!here.shown || (l.kind === 'guardada' && (l.what !== 'ladrilhos' || !l.raster))) return;
-    const r = l.kind === 'pontos' ? raster(l) : { w: l.raster!.w, h: l.raster!.h, px: l.raster!.px };
-    out.push({ raster: r, x: l.kind === 'pontos' ? 0 : l.raster!.x, y: l.kind === 'pontos' ? 0 : l.raster!.y, opacity: here.opacity, blend: l.blend ?? 0 });
-  });
-  return out;
+  return paintLayers(layers).map(({ layer: l, opacity, blend }) =>
+    l.kind === 'pontos' ? { raster: raster(l), x: 0, y: 0, opacity, blend } : { raster: l.raster!, x: l.raster!.x, y: l.raster!.y, opacity, blend },
+  );
 }
 
 /** O documento inteiro em RGBA. */
@@ -690,6 +719,48 @@ export function rasterArt(r: Raster, max = 256): Pick<PixelArt, 'w' | 'h' | 'row
   const colors: Record<number, string> = {};
   list.forEach((c, i) => (colors[i + 1] = c));
   return { w: r.w, h: r.h, rows: rasterRows(r.px.some((c) => c && !(c >>> 24)) ? { ...r, px: r.px.map((c) => (c >>> 24 ? c : 0)) } : r, 0, 0, r.w, r.h, (c) => by.get(c)!), palette: 'propria', colors };
+}
+
+/**
+ * O documento sem o arquivo de onde veio, como um rascunho o guarda (só textos e números: cabe num JSON). O que as
+ * camadas guardadas desenham volta do arquivo.
+ */
+export interface PlainDoc {
+  w: number;
+  h: number;
+  palette: PaletteName;
+  colors: Record<number, string>;
+  groups: InkGroup[];
+  layers: Layer[];
+  ops: CanvasOp[];
+}
+
+export function plainOf(doc: PixelDoc): PlainDoc {
+  const { base: _, ...rest } = doc;
+  return { ...rest, layers: doc.layers.map((l) => (l.kind === 'guardada' ? (({ raster: _r, ...k }) => k)(l) : l)) };
+}
+
+/** Um documento guardado por extenso, conferido (veio do banco do navegador); null, não serve. */
+export function cleanPlain(raw: unknown): PlainDoc | null {
+  const d = raw as Partial<PlainDoc> | null;
+  const side = (n: unknown) => Number.isInteger(n) && (n as number) > 0 && (n as number) <= 16_384;
+  if (!d || typeof d !== 'object' || !side(d.w) || !side(d.h) || !Array.isArray(d.layers) || typeof d.colors !== 'object' || typeof d.palette !== 'string') return null;
+  const ok = d.layers.every((l) => l && typeof l.id === 'string' && typeof l.name === 'string' && (l.kind === 'pontos' ? Array.isArray(l.rows) && l.rows.length === d.h && l.rows.every((r) => typeof r === 'string' && r.length === d.w) : l.kind === 'ref' ? !!l.ref : l.kind === 'guardada'));
+  if (!ok || !d.layers.some((l) => l.kind === 'pontos')) return null;
+  return { w: d.w!, h: d.h!, palette: d.palette as PaletteName, colors: d.colors ?? {}, groups: Array.isArray(d.groups) ? d.groups : [], layers: d.layers, ops: Array.isArray(d.ops) ? d.ops : [] };
+}
+
+/** O documento guardado de volta, com o arquivo de onde veio (sem ele, as camadas guardadas dele não têm de onde vir). */
+export async function fromPlain(p: PlainDoc, base: AseFile | null): Promise<PixelDoc> {
+  const was = base ? await readDoc(base) : null;
+  const rasters = new Map(was?.layers.flatMap((l) => (l.kind === 'guardada' ? [[l.from, l.raster] as const] : [])) ?? []);
+  const layers = p.layers.flatMap((l): Layer[] => {
+    if (l.kind !== 'guardada') return [base ? l : { ...l, from: undefined }];
+    if (!base) return [];
+    const raster = rasters.get(l.from);
+    return [raster ? { ...l, raster } : l];
+  });
+  return { ...p, layers, base, ops: base ? p.ops : [] };
 }
 
 /** As referências do documento (os endereços das imagens guardadas pelo Murall). */

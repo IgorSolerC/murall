@@ -1,4 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { PlainDoc, cleanPlain } from './aseprite/pixel-doc';
+import { localPixelId } from './images';
 import { StoredLayer, sanitizeLayers } from './pixel-layers';
 import { clampSide } from './pixel-art';
 import { readJson, removeKey, storageFrozen, writeJson } from './storage';
@@ -37,6 +39,10 @@ export interface PixelDraft {
   values: WidgetValues;
   /** As camadas (só de uma obra da galeria). */
   layers?: StoredLayer[];
+  /** O documento inteiro, do que não se escreve por extenso (veio de um arquivo, é grande): os `values` só dizem o tamanho. */
+  doc?: PlainDoc;
+  /** O arquivo de onde o documento veio (`murall://pixel/ID`): salvar remenda ele. */
+  from?: string;
   /** O desenho de quando o ateliê abriu, escrito (`draftKey`): acha o rascunho ao abrir o mesmo desenho de novo. */
   base: string;
   createdAt: number;
@@ -83,12 +89,16 @@ export function sanitizeDraft(raw: unknown): PixelDraft | null {
   if (values['width'] === undefined || values['height'] === undefined) return null;
   const at = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
   const layers = r['layers'] === undefined ? null : sanitizeLayers(r['layers'], clampSide(values['width']), clampSide(values['height']));
+  const doc = r['doc'] === undefined ? null : cleanPlain(r['doc']);
+  const from = typeof r['from'] === 'string' && localPixelId(r['from']) ? r['from'] : null;
   return {
     id: r['id'],
     origin,
     title: typeof r['title'] === 'string' ? r['title'].slice(0, 120) : '',
     values,
     ...(layers ? { layers } : {}),
+    ...(doc ? { doc } : {}),
+    ...(doc && from ? { from } : {}),
     base: typeof r['base'] === 'string' ? r['base'] : '',
     createdAt: at(r['createdAt']),
     savedAt: at(r['savedAt']),

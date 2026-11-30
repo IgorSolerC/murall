@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { WidgetDone, WidgetSheet } from './widget-sheet';
 import { PIXEL_GALLERY_KEY, PixelGallery } from '../core/pixel-gallery-store';
 import { Toasts } from './toast';
+import { PixelFiles } from '../core/pixel-files';
+import type { DotsLayer } from '../core/pixel-layers';
 import { Confirm } from './confirm';
 import { widgetDef } from '../core/widgets';
 import { PixelDrafts, draftKey } from '../core/pixel-drafts';
@@ -56,11 +58,15 @@ describe('a folha do widget com a pixel art', () => {
       fixture.detectChanges();
     }
     expect(host.querySelector('app-pixel-field .linha-nome')?.textContent).toContain('O desenho');
-    expect(host.querySelector('app-pixel-field .linha-desc')?.textContent).toContain('2 × 1 · 9 cores · Clássica');
+    expect(host.querySelector('app-pixel-field .linha-desc')?.textContent).toContain('2 × 1 · 1 cor');
     (host.querySelector('.jeito input[value="figurinha"]') as HTMLInputElement).click();
     fixture.detectChanges();
     (host.querySelector('.pe .ok') as HTMLButtonElement).click();
-    expect(done).toEqual([{ name: 'pixel', args: ['2x1', '4', 'figurinha'], size: 'medio' }]);
+    // o texto leva só o endereço do arquivo, e o arquivo tem o desenho
+    expect(done).toEqual([{ name: 'pixel', args: [jasmine.stringMatching(/^murall:\/\/pixel\/[\w-]{22}$/), 'figurinha'], size: 'medio' }]);
+    const doc = (await TestBed.inject(PixelFiles).doc((done[0] as { args: string[] }).args))!;
+    expect((doc.layers[0] as DotsLayer).rows).toEqual(['40']);
+    expect(doc.palette).toBe('classica');
   });
 
   it('os sete jeitos em duas fileiras (quatro e três), cada miniatura desenhada pela peça dos jeitos', async () => {

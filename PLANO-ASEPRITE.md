@@ -78,3 +78,10 @@ Editar frames, opacidade e mesclagem; GIF/JPEG/sprite sheet; alfa no seletor de 
   um .aseprite no texto de uma nota ou no quadro põe o widget, como a imagem.
 - **Enquanto o arquivo chega**: o lugar da peça fica do tamanho dela (sem pular); o que não está em lugar nenhum diz "A pixel art
   ainda não chegou a este aparelho", o tracejado da foto.
+
+- 30/nov/2026, rodadas 1 a 7: o formato (BUILD 1144), a nuvem (1145) e o resto (1146). Conferido ponto a ponto contra o Aseprite
+  1.3.18 (19 mesclagens, grupos, indexado com e sem fundo, cinza, tilemap, girar, virar, tela, paleta renumerada). Medidas na
+  build de produção: 400 obras antigas convertidas em 4,8 s (o localStorage da galeria vai a 69 kB), as 20 primeiras à mostra
+  em 0,9 s; pintar, 7 ms por quadro até 640 × 360 e 40 ms em 2048 × 2048; importar e salvar 2048 × 2048, 0,7 e 1,5 s.
+  Mudou do desenho: a referência vai dentro do arquivo (a lista das usadas do mural não a veria), e o comentário leva a pixel
+  art por extenso (quem lê não alcança o arquivo de quem escreve). O teto do SVG ficou em 256 (a aparência de antes).
