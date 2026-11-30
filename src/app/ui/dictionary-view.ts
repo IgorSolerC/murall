@@ -290,6 +290,19 @@ export class DictionaryView {
         });
       this.sentQuery = fromUrl;
     });
+    // a palavra ligada tocada: com a lista já mostrando o verbete dela (e depois de a caixa ao lado voltar ao alto)
+    afterRenderEffect(() => {
+      const r = this.revealing();
+      if (!r) return;
+      const ready = this.shown().some((w) => w.id === r.id);
+      untracked(() => {
+        if (performance.now() > r.until) this.revealing.set(null);
+        else if (ready) {
+          this.revealing.set(null);
+          this.revealEntry(r.id);
+        }
+      });
+    });
   }
 
   /** Ao lado, a caixa das palavras rolou (o índice de dedo acompanha). */
@@ -488,7 +501,7 @@ export class DictionaryView {
    * desenha pela primeira vez), a linha sai do lugar. O pulo é refeito a cada quadro até ela ficar parada por três
    * quadros, por no máximo 15; a pessoa rolando, tocando (a barra de rolagem também) ou teclando, para na hora.
    */
-  private holdJump(el: HTMLElement): void {
+  private holdJump(el: HTMLElement, block: ScrollLogicalPosition = 'start'): void {
     this.stopJump?.(false);
     const target = el.getBoundingClientRect().top;
     let frames = 0;
@@ -507,12 +520,48 @@ export class DictionaryView {
     const redo = () => {
       if (!el.isConnected || ++frames > 15) return stop();
       if (Math.abs(el.getBoundingClientRect().top - target) > 1) {
-        el.scrollIntoView({ block: 'start' });
+        el.scrollIntoView({ block });
         still = 0;
       } else if (++still >= 3) return stop();
       this.jumpFrame = requestAnimationFrame(redo);
     };
     this.jumpFrame = requestAnimationFrame(redo);
+  }
+
+  /* ===== As palavras ligadas: ir ao verbete ===== */
+
+  /** O verbete a mostrar assim que a lista o tiver (a busca de `gotoEntry` chega ao endereço depois de um tempo). */
+  private readonly revealing = signal<{ id: string; until: number } | null>(null);
+
+  /**
+   * Uma palavra ligada do verbete: a lista vai até o verbete dela, que pisca o marca-texto, e o foco entra nele. Se a
+   * busca ou um filtro o deixam de fora, a lista procura pela palavra (sem os filtros), numa entrada nova do histórico:
+   * o voltar volta à lista de antes.
+   */
+  protected gotoEntry(w: Word): void {
+    if (!this.shown().some((x) => x.id === w.id)) this.go({ query: w.text, filter: stateFromParams({}).filter }, true);
+    this.revealing.set({ id: w.id, until: performance.now() + 2000 });
+  }
+
+  private revealEntry(id: string): void {
+    const place = this.host.nativeElement.querySelector<HTMLElement>(`.lugar-verbete[data-lugar="${id}"]`);
+    if (!place) return;
+    place.scrollIntoView({ block: 'center' });
+    // o que ficou na tela é montado já (o verbete também), e as vagas de altura estimada não o tiram do lugar
+    this.nearPool.settle();
+    this.holdJump(place, 'center');
+    afterNextRender(
+      () => {
+        const card = place.querySelector<HTMLElement>('.verbete');
+        if (!card) return;
+        card.classList.remove('chegou');
+        void card.offsetWidth;
+        card.classList.add('chegou');
+        setTimeout(() => card.classList.remove('chegou'), 950);
+        card.querySelector<HTMLElement>('.palavra')?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected readonly searching = computed(() => !!this.searched().trim());

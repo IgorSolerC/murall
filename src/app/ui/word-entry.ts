@@ -169,9 +169,9 @@ export function entryHeightGuess(w: Word, width: number): number {
           <ul class="cartoezinhos" role="list" [attr.aria-labelledby]="'lig-' + w.id">
             @for (r of related(); track $index) {
               <li>
-                <!-- na página, a que é outra palavra do dicionário abre a lousa dela -->
+                <!-- na página, a que é outra palavra do dicionário leva ao verbete dela -->
                 @if (r.word && drawable()) {
-                  <button type="button" class="ligada abre" [attr.aria-label]="r.text + ', ' + r.gloss + ': abrir na lousa'" [title]="r.word.meaning" (click)="draw.emit(r.word)">
+                  <button type="button" class="ligada abre" [attr.aria-label]="r.text + ', ' + r.gloss + ': ir ao verbete'" [title]="r.word.meaning" (click)="visit.emit(r.word)">
                     <span class="lig-ja" lang="ja">{{ r.text }}</span>
                     @if (r.gloss) {
                       <span class="lig-pt">{{ r.gloss }}</span>
@@ -207,9 +207,13 @@ export class WordEntry {
   private readonly toasts = inject(Toasts);
 
   readonly word = input.required<Word>();
-  /** A palavra é o botão que abre a lousa (na página do dicionário), e as ligadas que estão no dicionário também. */
+  /**
+   * Na página do dicionário: a palavra é o botão que abre a lousa (`draw`), e as ligadas que estão no dicionário levam
+   * ao verbete delas (`visit`).
+   */
   readonly drawable = input(false);
   readonly draw = output<Word>();
+  readonly visit = output<Word>();
   /** A forma conjugada que achou a palavra (a busca, a seleção da leitura): a tira no topo do papel. */
   readonly found = input<Conjugated | null>(null);
   /** As conjugações do verbo, abertas numa forma ou não: quem mostra o verbete abre a folha (ui/word-conjugations.ts). */
@@ -217,7 +221,7 @@ export class WordEntry {
 
   /** A família de cor da classe, no `data-familia` do cartão (o SCSS dá a faixa e o tom de cada uma). */
   protected readonly family = computed(() => classFamily(this.word().wordClass));
-  /** As palavras ligadas em itens; as que estão no dicionário levam a palavra, para abrir na lousa. */
+  /** As palavras ligadas em itens; as que estão no dicionário levam a palavra, para ir ao verbete dela. */
   protected readonly related = computed(() => relatedWords(this.word().composition, dictionaryWords().byText, this.word().id));
   /** As frases em pedaços, com a palavra marcada. */
   protected readonly examples = computed(() => this.word().examples.map((e) => ({ parts: exampleParts(e.ja), pt: e.pt })));

@@ -170,7 +170,18 @@ describe('o Dicionário Japonês', () => {
     localStorage.removeItem(DICT_MARKS_KEY);
   });
 
-  it('nas palavras ligadas de um verbete, a que está no dicionário é um cartãozinho que abre a lousa dela', async () => {
+  /** Espera o verbete chegar (a busca vai ao endereço, a lista rola e o foco entra nele). */
+  async function arrival(text: string): Promise<HTMLElement | null> {
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      await settle();
+      const p = document.activeElement?.closest('.verbete')?.querySelector('.palavra');
+      if (p && (p.querySelector('ruby')?.firstChild?.textContent ?? p.textContent)!.trim() === text) return p.closest<HTMLElement>('.verbete');
+    }
+    return null;
+  }
+
+  it('nas palavras ligadas de um verbete, a que está no dicionário é um cartãozinho que leva ao verbete dela', async () => {
     await open('/extras/dicionario?q=taberu');
     const verbete = host.querySelector('.verbete')!;
     const cards = [...verbete.querySelectorAll('.cartoezinhos .ligada')];
@@ -180,10 +191,26 @@ describe('o Dicionário Japonês', () => {
     const link = verbete.querySelector<HTMLButtonElement>('.cartoezinhos button.ligada.abre')!;
     expect(verbete.querySelectorAll('.cartoezinhos button').length).toBe(1);
     expect(link.querySelector('.lig-ja')!.textContent!.trim()).toBe('食べ物');
+    expect(link.getAttribute('aria-label')).toBe('食べ物, comida: ir ao verbete');
     link.click();
-    await settle();
-    const id = query()['palavra'];
-    expect(dictionaryWords().words.find((w) => w.id === id)?.text).toBe('食べ物');
+    // fora da busca de agora: a lista procura por ela, e não abre a lousa
+    const card = await arrival('食べ物');
+    expect(query()['palavra']).toBeUndefined();
+    expect(query()['q']).toBe('食べ物');
+    expect(card).not.toBeNull();
+    expect(card!.classList).toContain('chegou');
+    expect(host.querySelector('app-word-board')).toBeNull();
+  });
+
+  it('a palavra ligada que a lista já mostra: vai até ela, sem buscar nem tirar os filtros', async () => {
+    await open('/extras/dicionario?q=tabe');
+    expect(words()).toContain('食べ物');
+    const before = { ...query() };
+    const link = [...host.querySelectorAll<HTMLButtonElement>('.cartoezinhos button.ligada.abre')].find((b) => b.querySelector('.lig-ja')!.textContent!.trim() === '食べ物')!;
+    link.click();
+    const card = await arrival('食べ物');
+    expect(card).not.toBeNull();
+    expect(query()).toEqual(before);
   });
 
   it('o verbete de um verbo tem as Conjugações, que abrem a folha dele; o que não é verbo não tem (PLANO-CONJUGACOES.md)', async () => {

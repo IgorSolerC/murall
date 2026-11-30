@@ -657,3 +657,16 @@
     translate: none;
   }
 }
+
+/* chegou por uma palavra ligada: o cartão pisca o marca-texto da busca uma vez, para o olho achar onde ele está (o
+   molde da ficha que chega pela seta no Kanban) */
+:host(.chegou) {
+  animation: chegou 900ms var(--ease-ui);
+}
+
+@keyframes chegou {
+  0%,
+  35% {
+    filter: drop-shadow(0 0 0 rgb(255 218 66 / 0)) drop-shadow(0 0 10px rgb(255 218 66 / 0.95));
+  }
+}

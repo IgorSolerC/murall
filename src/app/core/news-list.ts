@@ -27,12 +27,13 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-30-pomodoro-no-volume-do-site',
+    id: '2026-11-30-palavras-ligadas-levam-ao-verbete',
     version: '1.58.4',
     kind: 'ajustes',
     date: '2026-11-30',
-    title: 'O Pomodoro no volume do site',
+    title: 'O Pomodoro no volume do site e as palavras ligadas do dicionário',
     melhorias: [
+      'No Dicionário Japonês, tocar numa das palavras ligadas de um verbete leva ao verbete dela, que pisca para o olho achar (antes abria a lousa da escrita); se a busca ou um filtro a escondia, a lista procura por ela, e o voltar volta à lista de antes.',
       'A música e o sininho do Pomodoro tocam no volume do site, e a barra de volume nos ajustes da Música passou a ser ele: mostra e muda o volume de todo som do site (com o site baixo, a música de volume próprio parecia não tocar).',
     ],
   },
