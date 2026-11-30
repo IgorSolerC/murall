@@ -857,12 +857,13 @@ export class ReviewEditor {
     const value = this.dateValue();
     if (value === null) return '';
     const y = this.dateYear().trim();
-    const top = this.today().slice(0, 4);
+    // a anotação pode ser de um dia que ainda vem; a resenha diz quando algo terminou
+    const top = this.notes() ? null : this.today().slice(0, 4);
     if (!y) return this.dateDay().trim() || this.dateMonth() ? 'Falta o ano. Se não lembra nem o ano, deixe tudo em branco.' : '';
-    if (!/^\d{4}$/.test(y) || Number(y) < MIN_YEAR || y > top) return `O ano vai de ${MIN_YEAR} a ${top}.`;
+    if (!/^\d{4}$/.test(y) || Number(y) < MIN_YEAR || (top && y > top)) return `O ano vai de ${MIN_YEAR} ${top ? `a ${top}` : 'em diante'}.`;
     if (this.dateDay().trim() && !this.dateMonth()) return 'Para o dia valer, escolha o mês também.';
     if (!isValidReviewDate(value)) return `${MONTHS_LONG[Number(this.dateMonth()) - 1]} de ${y} não tem dia ${Number(this.dateDay())}.`;
-    if (value > this.today().slice(0, value.length)) return 'Essa data ainda não chegou.';
+    if (top && value > this.today().slice(0, value.length)) return 'Essa data ainda não chegou.';
     return '';
   });
   protected readonly dateValid = computed(() => !this.dateProblem());
@@ -2000,9 +2001,9 @@ export class ReviewEditor {
   }
 
   protected stepYear(delta: number): void {
-    const top = Number(this.today().slice(0, 4));
-    const y = Number(this.dateYear()) || top;
-    this.dateYear.set(String(Math.min(top, Math.max(MIN_YEAR, y + delta))));
+    const now = Number(this.today().slice(0, 4));
+    const y = Number(this.dateYear()) || now;
+    this.dateYear.set(String(Math.min(this.notes() ? 9999 : now, Math.max(MIN_YEAR, y + delta))));
   }
 
   protected cancelDraft(): void {

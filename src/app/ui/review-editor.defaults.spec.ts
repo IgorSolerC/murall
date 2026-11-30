@@ -205,6 +205,51 @@ describe('o editor segue as configurações do mural', () => {
     expect(settings.askNoTag()).toBeFalse();
   });
 
+  describe('a data no futuro', () => {
+    type Dates = { dateDay: { set(v: string): void }; dateMonth: { set(v: string): void }; dateYear: { (): string; set(v: string): void }; dateProblem(): string; dateReading(): string; stepYear(d: number): void };
+    const dates = () => fixture.componentInstance as unknown as Dates;
+    const put = async (y: string, m = '', d = '') => {
+      dates().dateYear.set(y);
+      dates().dateMonth.set(m);
+      dates().dateDay.set(d);
+      await fixture.whenStable();
+    };
+
+    it('a anotação é salva com o dia que ainda vem, e volta para o editor com ele', async () => {
+      fixture.componentInstance.openInCategory('Viagens!');
+      await fixture.whenStable();
+      await typeTitle('Lista de compras do aniversário');
+      await put('2099', '03', '15');
+      expect(dates().dateProblem()).toBe('');
+      expect(dates().dateReading()).toBe('15 de março de 2099.');
+      await saveAndWait();
+      const saved = titled('Lista de compras do aniversário');
+      expect(saved.completedAt).toBe('2099-03-15');
+      fixture.componentInstance.open(store.get(saved.id));
+      await fixture.whenStable();
+      expect(dates().dateYear()).toBe('2099');
+      // a seta do ano passa de hoje
+      dates().stepYear(1);
+      expect(dates().dateYear()).toBe('2100');
+      // um ano que o site não guarda e um dia que não existe continuam sem valer
+      await put('1950');
+      expect(dates().dateProblem()).toBe('O ano vai de 1971 em diante.');
+      await put('2099', '02', '30');
+      expect(dates().dateProblem()).toContain('não tem dia 30');
+    });
+
+    it('a resenha continua só até hoje', async () => {
+      fixture.componentInstance.open(undefined, undefined, undefined, undefined, 'jogos');
+      await fixture.whenStable();
+      const year = new Date().getFullYear();
+      await put('2099', '03', '15');
+      expect(dates().dateProblem()).toBe(`O ano vai de 1971 a ${year}.`);
+      await put(String(year));
+      dates().stepYear(1);
+      expect(dates().dateYear()).toBe(String(year));
+    });
+  });
+
   describe('o link para uma anotação que não existe, criada sem sair do editor', () => {
     const create = (title: string) => (fixture.componentInstance as unknown as { createLinked(t: string): Review | null }).createLinked(title);
     const dialogOpen = () => el.querySelector('dialog')!.open;

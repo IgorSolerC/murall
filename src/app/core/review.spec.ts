@@ -11,6 +11,7 @@ import {
   sanitizeBonuses,
   sanitizeDraft,
   sanitizeReview,
+  storedNote,
   sanitizeWish,
   relevanceLabel,
   isValidDay,
@@ -435,6 +436,23 @@ describe('datas e iniciais (caça a bugs)', () => {
     expect(formatReviewDate('2024-03', true)).toBe('mar');
     expect(formatReviewDateLong('2024-03')).toBe('março de 2024');
     expect(sanitizeReview({ ...review, completedAt: '9999-12' })!.completedAt).toBe(todayISO().slice(0, 7));
+  });
+  it('a anotação (e o canvas) pode ser de um dia que ainda vem, com o dia, só o mês ou só o ano; a resenha não', () => {
+    const base = { game: { name: 'Lista de compras do aniversário' }, createdAt: '2026-10-01T15:00:00.000Z' };
+    for (const day of ['2099-02-28', '2099-02', '2099']) {
+      const note = sanitizeReview({ ...base, kind: 'anotacoes', completedAt: day })!;
+      expect(note.completedAt).toBe(day);
+      // guardar e ler de novo não muda nada
+      expect(sanitizeReview(storedNote(note))!.completedAt).toBe(day);
+      expect(sanitizeReview({ ...base, id: 'cv-AAAAAAAAAAAAAAAAAAAAAA', kind: 'anotacoes', completedAt: day })!.completedAt).toBe(day);
+      for (const kind of ['jogos', 'livros', 'musicas']) {
+        const r = sanitizeReview({ ...base, kind, scores: { final: 8 }, completedAt: day });
+        if (r) expect(r.completedAt).withContext(kind).toBe(todayISO().slice(0, day.length));
+      }
+    }
+    // o dia que não existe continua sem valer (fica o dia em que a anotação nasceu), e sem data continua sem data
+    expect(sanitizeReview({ ...base, kind: 'anotacoes', completedAt: '2099-02-31' })!.completedAt).toBe('2026-10-01');
+    expect(sanitizeReview({ ...base, kind: 'anotacoes', completedAt: null })!.completedAt).toBeNull();
   });
   it('11 é exclusivo da nota manual; categorias e média automática continuam até 10', () => {
     const review = { game: { name: 'Hades' }, scores: { final: 11, historia: 11, diversao: 11, jogabilidade: 11, visual: 11 } };

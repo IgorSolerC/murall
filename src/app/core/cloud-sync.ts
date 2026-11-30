@@ -254,8 +254,9 @@ export const BASE_KEY = 'meu-mural:nuvem:base';
  *     build do mural também trava (ver core/newer-build.ts): campo novo não precisa mais esperar esta versão.
  * 67: as pixel arts em arquivos (PLANO-ASEPRITE.md): o `art` da obra leva o endereço do arquivo (`murall://pixel/ID`) e o
  *     `size`. Um site da 66 não acharia desenho nenhum, jogaria a obra fora e a mandaria embora da nuvem.
+ * 68: a anotação pode ser de um dia que ainda vem. Um site da 67 traria a data para hoje ao ler e enviaria assim.
  */
-export const SYNC_SCHEMA = 67;
+export const SYNC_SCHEMA = 68;
 
 export { SYNC_STORAGE };
 export type { KeyValueStore };

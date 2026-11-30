@@ -1294,15 +1294,7 @@ export function sanitizeReview(raw: unknown, from = 0): Review | null {
     ...optional('stains', sanitizeStains(r['stains'])),
     ...optional('decors', sanitizeDecors(r['decors'])),
     text: str(r['text']),
-    completedAt:
-      r['completedAt'] === null
-        ? null
-        : isValidReviewDate(r['completedAt'])
-          ? // nunca no futuro (um backup de um fuso adiantado pode trazer o dia de amanhã)
-            r['completedAt'] > todayISO()
-            ? todayISO().slice(0, r['completedAt'].length)
-            : r['completedAt']
-          : localDay(new Date(createdAt)),
+    completedAt: readDate(r['completedAt'], createdAt),
     ...optional('revisitOf', sanitizeRevisitOf(r['revisitOf'], r['id'])),
     ...optional('artFrom', sanitizeArtFrom(r['artFrom'])),
     ...optional('category', artist || undefined),
@@ -1312,6 +1304,18 @@ export function sanitizeReview(raw: unknown, from = 0): Review | null {
     createdAt,
     updatedAt: isoOr(r['updatedAt'], createdAt),
   };
+}
+
+/**
+ * A data guardada: a que veio, sem data (null) ou, se não dá para ler, o dia em que a ficha nasceu. A resenha diz quando
+ * algo terminou, então nunca passa de hoje (um backup de um fuso adiantado pode trazer o dia de amanhã); a anotação pode
+ * ser de um dia que ainda vem (a lista de compras do aniversário de alguém).
+ */
+function readDate(raw: unknown, createdAt: string, future = false): string | null {
+  if (raw === null) return null;
+  if (!isValidReviewDate(raw)) return localDay(new Date(createdAt));
+  const today = todayISO();
+  return !future && raw > today ? today.slice(0, raw.length) : raw;
 }
 
 /**
@@ -1354,6 +1358,7 @@ export function sanitizeNote(r: Record<string, any>, game: PickedGame): Review {
     verdict: null,
     weights: {},
     bonuses: [],
+    completedAt: readDate(r['completedAt'], createdAt, true),
     ...(category ? { category } : {}),
     ...(subject ? { subject } : {}),
     ...(folder ? { folder } : {}),

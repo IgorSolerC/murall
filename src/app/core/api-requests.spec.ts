@@ -169,6 +169,14 @@ describe('os pedidos da API: aplicar nas Anotações', () => {
     expect(n.noteRank).toBe('fixada');
   });
 
+  it('a data de um dia que ainda vem fica como foi pedida, ao criar e ao editar', () => {
+    apply('nota.criar', 'rfut0000000000000', { titulo: 'Aniversário', data: '2099-05-02' });
+    const n = store.get('rfut0000000000000')!;
+    expect(n.completedAt).toBe('2099-05-02');
+    apply('nota.editar', n.id, { versao: n.updatedAt, data: '2099-06' });
+    expect(store.get(n.id)!.completedAt).toBe('2099-06');
+  });
+
   it('editar: com a versão lida, muda; o título novo leva os [[links]] junto; a de antes vai no antes', () => {
     const out = apply('nota.editar', 'r0001', { versao: '2026-10-02T10:00:00.000Z', titulo: 'Reunião geral', grupo: null, tags: [] });
     expect(out.estado).toBe('aplicado');

@@ -288,7 +288,7 @@ export function applyNoteRequest(
   const antes = storedNote(before);
   /** Grava a anotação mudada (com a hora de agora), e o resultado. */
   const save = (next: Review, aviso: string | null = null) => {
-    // pelas conferências de sempre, como se viesse do armazenamento (uma data no futuro volta para hoje)
+    // pelas conferências de sempre, como se viesse do armazenamento
     const stamped = sanitizeReview({ ...next, updatedAt: now }, BUILD) ?? { ...next, updatedAt: now };
     store.update(stamped, before);
     const after = store.get(before.id) ?? stamped;
