@@ -24,8 +24,8 @@ import {
   settleTurn,
 } from './pomodoro-tracks';
 
-/** A música do estudo nesta aba: parada (ou tocando em outra aba), começando, tocando, ou esperando um clique. */
-export type MusicPlayback = 'quieta' | 'comecando' | 'tocando' | 'segurada';
+/** A música do estudo nesta aba: parada, começando, tocando, esperando um clique, ou tocando em outra aba do Murall. */
+export type MusicPlayback = 'quieta' | 'comecando' | 'tocando' | 'segurada' | 'outra-aba';
 
 /**
  * As músicas do Pomodoro deste aparelho (core/pomodoro-tracks.ts), na chave `meu-mural:pomodoro-musicas`, que a
@@ -65,8 +65,9 @@ export class PomodoroTracks {
   readonly marked = computed(() => this.state().tracks.filter((t) => t.on).length);
 
   /**
-   * O que a música do estudo está fazendo agora, nesta aba (o relógio do canto conta; só a aba do som sabe, e nas
-   * outras fica `quieta`): começando, tocando ou esperando um clique na página (o navegador segurou o som).
+   * O que a música do estudo está fazendo agora, nesta aba (o relógio do canto conta): começando, tocando ou esperando
+   * um clique na página (o navegador segurou o som). Com o som em outra aba do Murall (a que segura a trava), só isso:
+   * `outra-aba`.
    * Só da memória da aba: não fica guardado.
    */
   readonly playback = signal<MusicPlayback>('quieta');

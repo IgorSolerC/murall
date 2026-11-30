@@ -120,13 +120,23 @@ describe('Pomodoro: o player da música', () => {
       expect(failed).not.toHaveBeenCalled();
       report(h, { error: true });
       expect(failed).toHaveBeenCalledTimes(1);
-      // pulou e o player ficou calado: também conta como fora do ar
+      // pulou e o player ficou calado: também conta como fora do ar (com a página já clicada)
+      const clicked = spyOnProperty(UserActivation.prototype, 'hasBeenActive', 'get').and.returnValue(true);
+      const held: boolean[] = [];
+      h.music().blocked.subscribe((b) => held.push(b));
       report(h, { state: 'playing', video: 'xXZwZ0DolJc', index: 4 });
       jasmine.clock().install();
       try {
         report(h, { error: true });
         jasmine.clock().tick(7100);
         expect(failed).toHaveBeenCalledTimes(2);
+        // sem nenhum clique na página ainda (recarregou), calado é o navegador segurando o som: pede o clique
+        clicked.and.returnValue(false);
+        report(h, { state: 'playing', video: 'xXZwZ0DolJc', index: 4 });
+        report(h, { error: true });
+        jasmine.clock().tick(7100);
+        expect(failed).toHaveBeenCalledTimes(2);
+        expect(held).toEqual([true]);
       } finally {
         jasmine.clock().uninstall();
       }
@@ -271,7 +281,7 @@ describe('Pomodoro: o player da música', () => {
       report(h, { ready: true });
       report(h, { error: true, code: 150 });
       expect(o.failed).toEqual([{ kind: 'fora-do-youtube', code: 150 }]);
-      expect(troubleText(o.failed[0])).toBe('o dono do vídeo não deixa tocar fora do YouTube');
+      expect(troubleText(o.failed[0])).toBe('o YouTube não deixa tocar este vídeo fora do site (o dono não permite, ou ele saiu do ar)');
       // e diz uma vez só
       report(h, { error: true, code: 150 });
       expect(o.failed.length).toBe(1);
@@ -310,6 +320,29 @@ describe('Pomodoro: o player da música', () => {
         jasmine.clock().tick(15_100);
         expect(o.failed).toEqual([{ kind: 'sem-resposta' }]);
         expect(o.held).not.toContain(true);
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('com a aba escondida, o player lento não vira recado: a espera só conta à vista', async () => {
+      const visibility = spyOnProperty(document, 'visibilityState', 'get').and.returnValue('hidden');
+      jasmine.clock().install();
+      try {
+        const f = TestBed.createComponent(Host);
+        f.detectChanges();
+        TestBed.tick();
+        const h = f.componentInstance;
+        const o = listen(h);
+        const first = frameOf(f);
+        jasmine.clock().tick(120_000);
+        expect(frameOf(f)).toBe(first);
+        expect(o.failed).toEqual([]);
+        // voltou à vista: agora, sim, espera os 15 s
+        visibility.and.returnValue('visible');
+        jasmine.clock().tick(15_100);
+        TestBed.tick();
+        expect(frameOf(f)).not.toBe(first);
       } finally {
         jasmine.clock().uninstall();
       }

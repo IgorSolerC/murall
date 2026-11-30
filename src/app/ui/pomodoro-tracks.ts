@@ -44,7 +44,7 @@ export class PomodoroTrackList {
 
   /**
    * O que a música da vez está fazendo, numa palavra: o que o player conta nesta aba (tocando agora só tocando de
-   * verdade); com a música tocando em outra aba do Murall, a deste estudo.
+   * verdade); com o som em outra aba do Murall, que ela toca lá.
    */
   protected readonly turnLabel = computed(() => {
     if (!this.inStudy()) return 'a do próximo estudo';
@@ -58,6 +58,8 @@ export class PomodoroTrackList {
         return 'começando…';
       case 'segurada':
         return 'esperando um clique na página';
+      case 'outra-aba':
+        return 'tocando na outra aba do Murall';
       default:
         return 'a deste estudo';
     }

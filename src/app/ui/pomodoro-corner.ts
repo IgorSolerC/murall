@@ -198,8 +198,10 @@ export class PomodoroCorner {
     // o que a música está fazendo, para a página (a lista diz "tocando agora" só tocando); a música desligada (o player
     // sai) esquece o que o player de antes contou
     effect(() => {
-      const mounted = this.owner() && this.store.save().music;
-      const asked = mounted && this.musicPlaying();
+      const owner = this.owner();
+      const wanted = this.musicPlaying();
+      const mounted = owner && this.store.save().music;
+      const asked = mounted && wanted;
       const id = this.musicTrack()?.id ?? DEFAULT_TRACK_ID;
       const live = this.live();
       const held = this.blocked();
@@ -210,7 +212,9 @@ export class PomodoroCorner {
           this.blocked.set(false);
         }
         if (live) this.tracks.setTrouble(id, null);
-        this.tracks.playback.set(!asked || (broke && !live) ? 'quieta' : live ? 'tocando' : held ? 'segurada' : 'comecando');
+        // a música pedida, mas o som é de outra aba do Murall: a página daqui diz que ela toca lá
+        const elsewhere = !owner && wanted;
+        this.tracks.playback.set(elsewhere ? 'outra-aba' : !asked || (broke && !live) ? 'quieta' : live ? 'tocando' : held ? 'segurada' : 'comecando');
       });
     });
 

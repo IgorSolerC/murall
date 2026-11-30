@@ -20,6 +20,9 @@ const PLACE_EVERY_MS = 60_000;
 /** Quantos vídeos seguidos de uma playlist podem não tocar antes de ela contar como fora do ar. */
 const MAX_SKIPS = 5;
 
+/** A aba está escondida (os relógios dela andam devagar, e o player nela também). */
+const hidden = (): boolean => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+
 /** O link que toca: o da pessoa, se o site souber tocar, senão a música padrão. */
 export function musicSource(url: string): MusicSource {
   return musicOf(url) ?? (musicOf(DEFAULT_MUSIC) as MusicSource);
@@ -327,6 +330,8 @@ export class PomodoroMusic {
     clearTimeout(this.readyTimer);
     this.readyTimer = window.setTimeout(() => {
       if (!this.wantPlay || this.bridge?.isReady !== false || this.gaveUp) return;
+      // com a aba escondida, o navegador segura os relógios do player (e a conversa) por até um minuto: só conta à vista
+      if (hidden()) return this.waitReady();
       if (this.reloadsLeft > 0) {
         this.reloadsLeft--;
         this.reload();
@@ -340,10 +345,12 @@ export class PomodoroMusic {
    */
   private awaitSound(slot: 'waitTimer' | 'skipTimer', first: number, then: () => void): void {
     clearTimeout(this[slot]);
-    const from = Date.now();
+    let from = Date.now();
     const check = () => {
       if (!this.wantPlay || this.playingNow || this.gaveUp) return;
-      if (this.state === 'waiting' && Date.now() - from < LOADING_MS) this[slot] = window.setTimeout(check, BLOCKED_MS);
+      // a aba escondida não conta (o player anda devagar nela): a espera recomeça quando ela volta à vista
+      if (hidden()) from = Date.now();
+      if (hidden() || (this.state === 'waiting' && Date.now() - from < LOADING_MS)) this[slot] = window.setTimeout(check, BLOCKED_MS);
       else then();
     };
     this[slot] = window.setTimeout(check, first);
@@ -485,7 +492,9 @@ export class PomodoroMusic {
       this.tryAt = this.count ? next % this.count : next;
       this.send({ do: 'at', i: this.tryAt });
       this.fadeTo(soundVolume());
-      this.awaitSound('skipTimer', BLOCKED_MS * 2, () => this.fail({ kind: 'playlist' }));
+      // pulou e ficou calado: sem nenhum clique na página ainda (recarregou), é o navegador segurando o som; senão, a
+      // playlist não toca
+      this.awaitSound('skipTimer', BLOCKED_MS * 2, () => (navigator.userActivation?.hasBeenActive === false ? this.setHeld(true) : this.fail({ kind: 'playlist' })));
       return;
     }
     if (s.kind === 'file') return this.fail({ kind: 'arquivo' });

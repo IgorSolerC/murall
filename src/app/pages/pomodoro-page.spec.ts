@@ -172,6 +172,7 @@ describe('a página do Pomodoro', () => {
       ['comecando', 'começando…'],
       ['tocando', 'tocando agora'],
       ['segurada', 'esperando um clique na página'],
+      ['outra-aba', 'tocando na outra aba do Murall'],
     ] as const) {
       tracks.playback.set(state);
       await f.whenStable();
@@ -182,7 +183,7 @@ describe('a página do Pomodoro', () => {
     tracks.playback.set('quieta');
     await f.whenStable();
     expect(label()).toBe('não tocou');
-    expect(rows()[0].querySelector('.faixa-problema')!.textContent!.trim()).toBe('Não tocou: o dono do vídeo não deixa tocar fora do YouTube.');
+    expect(rows()[0].querySelector('.faixa-problema')!.textContent!.trim()).toBe('Não tocou: o YouTube não deixa tocar este vídeo fora do site (o dono não permite, ou ele saiu do ar).');
     // a outra música: com o estudo andando, toca agora; parado, toca neste estudo (quando ele continuar)
     expect(rows()[1].querySelector('.olho')!.getAttribute('title')).toBe('Tocar agora');
     button('Pausar')!.click();

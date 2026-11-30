@@ -158,6 +158,23 @@ describe('o relógio do canto do Pomodoro', () => {
     expect(tracks.playback()).toBe('quieta');
   });
 
+  it('com o som em outra aba do Murall (a trava é dela), a página daqui diz que a música toca lá', async () => {
+    // a trava nunca chega a esta aba
+    const locks = { request: () => new Promise(() => {}) } as unknown as LockManager;
+    spyOnProperty(navigator, 'locks', 'get').and.returnValue(locks);
+    const store = TestBed.inject(PomodoroStore);
+    const tracks = TestBed.inject(PomodoroTracks);
+    store.setMusic(true);
+    store.start();
+    const f = TestBed.createComponent(PomodoroCorner);
+    await f.whenStable();
+    expect((f.nativeElement as HTMLElement).querySelector('app-pomodoro-music')).toBeNull();
+    expect(tracks.playback()).toBe('outra-aba');
+    store.togglePause();
+    await f.whenStable();
+    expect(tracks.playback()).toBe('quieta');
+  });
+
   it('pausa, continua e pula a fase', async () => {
     const { host, store, f } = await open();
     host.querySelector<HTMLButtonElement>('.pausar')!.click();

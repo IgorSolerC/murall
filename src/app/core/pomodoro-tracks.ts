@@ -331,7 +331,10 @@ export interface MusicTrouble {
   code?: number;
 }
 
-/** O erro do YouTube, no que a pessoa entende (2 link, 5 player, 100 fora do ar, 101 e 150 não deixa tocar fora dele). */
+/**
+ * O erro do YouTube, no que a pessoa entende (2 link, 5 player, 100 fora do ar, 101 e 150 não deixa tocar fora dele; o
+ * 150 vem também para um vídeo que não existe mais, como se viu no laboratório).
+ */
 export function troubleOf(code: number | undefined): MusicTrouble {
   const kind: MusicTroubleKind = code === 100 ? 'fora-do-ar' : code === 101 || code === 150 ? 'fora-do-youtube' : code === 2 ? 'link' : 'player';
   return code === undefined ? { kind } : { kind, code };
@@ -341,7 +344,7 @@ export function troubleOf(code: number | undefined): MusicTrouble {
 export function troubleText(t: MusicTrouble): string {
   switch (t.kind) {
     case 'fora-do-youtube':
-      return 'o dono do vídeo não deixa tocar fora do YouTube';
+      return 'o YouTube não deixa tocar este vídeo fora do site (o dono não permite, ou ele saiu do ar)';
     case 'fora-do-ar':
       return 'o vídeo saiu do ar ou ficou privado';
     case 'link':

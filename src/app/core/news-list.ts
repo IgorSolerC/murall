@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-29-musica-do-pomodoro-lista',
+    id: '2026-11-29-musica-do-pomodoro-abas',
     version: '1.58.3',
     kind: 'ajustes',
     date: '2026-11-29',
@@ -40,7 +40,7 @@ export const NEWS: NewsEntry[] = [
       'Apagar pixel arts da galeria pergunta antes, como no resto do site: pelo botão direito, pela ficha da obra e pelas marcadas, com o nome dela (ou quantas) e o Desfazer depois.',
       'O Customizar… das pastas abre também na Wishlist e na galeria de pixel arts (só funcionava nas Anotações).',
       'Na galeria de pixel arts e na Grade da Wishlist, um nome ou uma tag compridos sem espaço (como "dado_grande_cubomagico") não alargam mais a obra por cima das vizinhas: o nome quebra nas duas linhas de sempre, e a tag termina em reticências.',
-      'A música do Pomodoro: o "Tocar a música" só aparece quando o navegador segurou o som de verdade (não mais com ela tocando, na pausa ou depois de ela não tocar), o clique abre o player de novo do ponto em que parou, e um vídeo que falha ganha outra chance (na rádio e na playlist, o vídeo seguinte) antes do recado, que agora diz por que ela não tocou. Na lista de músicas, "tocando agora" só com ela tocando (senão "começando…" ou "esperando um clique na página"), e a que não tocou leva o motivo embaixo do nome.',
+      'A música do Pomodoro: o "Tocar a música" só aparece quando o navegador segurou o som de verdade (não mais com ela tocando, na pausa ou depois de ela não tocar), o clique abre o player de novo do ponto em que parou, e um vídeo que falha ganha outra chance (na rádio e na playlist, o vídeo seguinte) antes do recado, que agora diz por que ela não tocou. Na lista de músicas, "tocando agora" só com ela tocando (senão "começando…" ou "esperando um clique na página"), e a que não tocou leva o motivo embaixo do nome; noutra aba do Murall, a lista diz que ela toca na outra aba, e com a aba escondida o player lento não vira mais um falso "não tocou".',
     ],
   },
   {
