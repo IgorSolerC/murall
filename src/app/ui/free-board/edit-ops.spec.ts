@@ -148,6 +148,9 @@ describe('Quadro livre: a edição (funções puras)', () => {
     expect(text).toBe('a\n\nb');
     expect(readClip(JSON.stringify(clip))).toEqual(clip);
     expect(readClip('{"v":2}')).toBeNull();
+    // o que veio de outro lugar: só as peças que um quadro guardaria
+    expect(readClip('{"v":1,"n":[null,{"i":"a"},7],"e":[null]}')).toBeNull();
+    expect(readClip(JSON.stringify({ v: 1, n: [null, ...clip.n], e: [{ i: 'solta', a: 'a', b: 'nada' }] }))).toEqual({ ...clip, e: [] });
     const pasted = pasteClip(b, clip, { x: 1000, y: 520 }, '2026-11-10T00:00:00.000Z');
     expect(pasted.added.length).toBe(2);
     expect(pasted.added.every((n) => !['a', 'b'].includes(n.i))).toBeTrue();

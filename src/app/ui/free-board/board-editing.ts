@@ -5,12 +5,13 @@ import { DEFAULT_FRAME, STOCK_HEX } from './far-layer';
 import { CALLOUT_STRONG_HEX } from './far-palette';
 import { LIGHT_STOCKS } from '../../core/review';
 import { Camera, Point, Rect, center, insideFrame, toWorld } from '../../core/free-board-geometry';
+import { copiarMarcado, marcadoNoHtml } from '../../core/transferencia';
 import { parseWidgetLine, widgetCycles, widgetDef, widgetLines, withChoice } from '../../core/widgets';
 import { ICON } from '../icons';
 import { MenuItem, MenuSections } from '../context-menu';
 import { BoardEditor, EdgeEnd } from './board-editor';
 import { DRAG_SLOP } from './camera-rig';
-import { CLIP_TYPE, Clip, classifyPaste, copyPieces, fitFrame, freeSpot, hitEdge, hitPiece, newNode, noteLine, pasteClip, placeGrid, readClip, sizeForLine } from './edit-ops';
+import { CLIP_ATTR, CLIP_TYPE, Clip, classifyPaste, copyPieces, fitFrame, freeSpot, hitEdge, hitPiece, newNode, noteLine, pasteClip, placeGrid, readClip, sizeForLine } from './edit-ops';
 import { SelectionAction } from './edit-overlay';
 import { FreeBoardOwner } from './owner-tools';
 import { RulerAsk } from './tool-ruler';
@@ -561,7 +562,7 @@ export class BoardEditing {
   private async paste(e: ClipboardEvent): Promise<void> {
     const data = e.clipboardData;
     if (!data || !this.ownPaste(e)) return;
-    const own = data.getData(CLIP_TYPE);
+    const own = data.getData(CLIP_TYPE) || marcadoNoHtml(data.getData('text/html'), CLIP_ATTR);
     const clip = own ? readClip(own) : null;
     const files = clip ? [] : [...data.files].filter((f) => f.type.startsWith('image/') || isPixelName(f.name));
     const editing = this.h.editing();
@@ -675,8 +676,7 @@ export class BoardEditing {
       }
       if (parsed?.name === 'imagem') first.push({ id: 'ampliar', label: 'Ampliar', icon: ICON.aumentar, run: () => this.enlarge(hit.i) });
       if (hit.t === 'x') first.push({ id: 'ler', label: 'Ler o texto inteiro', icon: ICON.ver, keys: 'Enter', dialog: true, run: () => this.h.read(hit.i) });
-      const text = copyPieces(this.h.board(), new Set([hit.i])).text;
-      first.push({ id: 'copiar', label: 'Copiar', icon: ICON.copiar, run: () => void navigator.clipboard?.writeText(text).catch(() => undefined) });
+      first.push({ id: 'copiar', label: 'Copiar', icon: ICON.copiar, run: () => void this.copyToClipboard(new Set([hit.i])) });
       first.push({ id: 'ir', label: 'Ir até aqui', icon: ICON.alvo, run: () => this.h.goTo(center(hit)) });
       sections.push(first);
     } else {
@@ -728,7 +728,7 @@ export class BoardEditing {
     if (look) first.push({ id: 'jeito', label: look, icon: ICON.moldura, run: () => this.cycleLook() });
     if (n.t === 'x' && this.ed.selectedNodes().every((x) => x.t === 'x')) first.push({ id: 'letra', label: 'Tamanho da letra…', icon: ICON.tamanhoDaLetra, dialog: true, run: () => this.reopenFonts() });
     const order: MenuItem[] = [
-      { id: 'copiar', label: 'Copiar', icon: ICON.copiar, keys: 'Ctrl+C', run: () => this.copyToClipboard() },
+      { id: 'copiar', label: 'Copiar', icon: ICON.copiar, keys: 'Ctrl+C', run: () => void this.copyToClipboard() },
       { id: 'duplicar', label: 'Duplicar', icon: ICON.copiar, keys: 'Ctrl+D', run: () => this.duplicate() },
       { id: 'frente', label: 'Trazer para frente', icon: ICON.frente, keys: ']', run: () => this.act('frente', { x: 0, y: 0 }) },
       { id: 'tras', label: 'Mandar para trás', icon: ICON.tras, keys: '[', run: () => this.act('tras', { x: 0, y: 0 }) },
@@ -834,10 +834,11 @@ export class BoardEditing {
     this.h.menu('seta-solta', 'Ligar em', [items], r.left + screen.x, r.top + screen.y, 'mouse');
   }
 
-  private copyToClipboard(): void {
-    const { clip, text } = copyPieces(this.h.board(), this.ed.selected());
+  /** O Copiar dos menus: as peças para o Murall e o texto delas para fora, como no Ctrl+C. */
+  private async copyToClipboard(ids: ReadonlySet<string> = this.ed.selected()): Promise<void> {
+    const { clip, text } = copyPieces(this.h.board(), ids);
     this.clip = clip;
-    void navigator.clipboard?.writeText(text).catch(() => undefined);
+    if (!(await copiarMarcado(CLIP_ATTR, JSON.stringify(clip), text))) await navigator.clipboard?.writeText(text).catch(() => undefined);
   }
 
   // ===== o teclado do editar =====

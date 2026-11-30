@@ -1,4 +1,4 @@
-import { FbColor, FbEdge, FbNode, FbSide, FreeBoard, addPieces, idsOf, knownNode, newNodeId, shownNodes, withGroups } from '../../core/free-board';
+import { FbColor, FbEdge, FbNode, FbSide, FreeBoard, addPieces, idsOf, knownNode, newBoardId, newNodeId, sanitizeFreeBoard, shownNodes, withGroups } from '../../core/free-board';
 import { GridIndex, HOLE, Point, Rect, boundsOf, contains, distanceToPath, grow, insideFrame, intersects, paintOrder, routedEdgePath, snap } from '../../core/free-board-geometry';
 import { parseVideo, parseWidgetLine, widgetDef } from '../../core/widgets';
 import { Handle, SizeRule, resizeBox } from '../../core/resize-box';
@@ -289,6 +289,8 @@ export function newNode(board: Pick<FreeBoard, 'n' | 'e'>, kind: 'm' | 'x' | 'w'
 
 /** O tipo da área de transferência das peças (para colar em outro quadro, no mesmo navegador). */
 export const CLIP_TYPE = 'application/x-murall-quadro';
+/** Onde o Copiar dos menus guarda as peças (sem o evento do Ctrl+C, o tipo próprio não vai): ver core/transferencia.ts. */
+export const CLIP_ATTR = 'data-murall-quadro';
 
 export interface Clip {
   v: 1;
@@ -313,7 +315,10 @@ export function readClip(raw: string): Clip | null {
   try {
     const o = JSON.parse(raw) as Partial<Clip>;
     if (o?.v !== 1 || !Array.isArray(o.n) || !Array.isArray(o.e)) return null;
-    return { v: 1, n: o.n as FbNode[], e: o.e as FbEdge[] };
+    // a área de transferência é de todos (um site pode pôr o que quiser nela): só passa o que um quadro guardaria
+    const board = sanitizeFreeBoard({ v: 1, id: newBoardId(), nome: 'Recorte', grupo: 'Recorte', n: o.n, e: o.e });
+    const n = board ? shownNodes(board) : [];
+    return n.length ? { v: 1, n, e: board!.e } : null;
   } catch {
     return null;
   }

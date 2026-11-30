@@ -36,9 +36,17 @@ export function markdownColado(data: DataTransfer | null | undefined): string | 
  * Markdown). Sem `ClipboardItem` (ou recusado), vai o próprio markdown, que o Murall também lê.
  */
 export async function copiarMarkdown(markdown: string, texto: string): Promise<void> {
+  if (!(await copiarMarcado(ATRIBUTO_MURALL, markdown, texto))) await navigator.clipboard.writeText(markdown);
+}
+
+/**
+ * Copia o texto para fora e, junto, o que só o Murall lê: um HTML com o `valor` no `atributo` (o tipo próprio só
+ * existe no evento do Ctrl+C; o Copiar de um menu não tem como pôr um). False: o navegador não deixou.
+ */
+export async function copiarMarcado(atributo: string, valor: string, texto: string): Promise<boolean> {
   if (typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function') {
     const raiz = document.createElement('div');
-    raiz.setAttribute(ATRIBUTO_MURALL, markdown);
+    raiz.setAttribute(atributo, valor);
     for (const linha of texto.split('\n')) {
       const p = document.createElement('p');
       p.textContent = linha;
@@ -46,18 +54,24 @@ export async function copiarMarkdown(markdown: string, texto: string): Promise<v
     }
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([texto], { type: 'text/plain' }), 'text/html': new Blob([raiz.outerHTML], { type: 'text/html' }) })]);
-      return;
+      return true;
     } catch {
-      // o navegador que não aceita o HTML: só o texto, abaixo
+      // o navegador que não aceita o HTML: quem chamou copia só o texto
     }
   }
-  await navigator.clipboard.writeText(markdown);
+  return false;
 }
 
 /** O markdown guardado no HTML do Visual (lido num documento à parte: nada roda, nada carrega). */
 export function markdownDoHtml(html: string): string | null {
+  return marcadoNoHtml(html, ATRIBUTO_MURALL);
+}
+
+/** O que `copiarMarcado` guardou no atributo do HTML; null: não veio de lá. */
+export function marcadoNoHtml(html: string, atributo: string): string | null {
+  if (!html.includes(atributo)) return null;
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  return doc.querySelector(`[${ATRIBUTO_MURALL}]`)?.getAttribute(ATRIBUTO_MURALL) ?? null;
+  return doc.querySelector(`[${atributo}]`)?.getAttribute(atributo) ?? null;
 }
 
 /**

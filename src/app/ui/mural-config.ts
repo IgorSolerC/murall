@@ -855,8 +855,9 @@ export class MuralConfig {
     this.settings.setCategoryPrefs(row.label, patch);
   }
 
+  /** "Voltar a seguir o mural": tira tudo o que o resumo (`summaryOf`) diz que é do grupo. */
   protected resetPrefs(row: CategoryRow): void {
-    this.settings.setCategoryPrefs(row.label, { audience: undefined, askTag: undefined, kanbanOnly: undefined, folderSort: undefined, shows: undefined });
+    this.settings.setCategoryPrefs(row.label, { audience: undefined, askTag: undefined, view: undefined, sort: undefined, kanbanOnly: undefined, folderSort: undefined, shows: undefined });
   }
 
   /** O grupo abre com isto do "Mostrar também" ligado? */

@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-30-copiar-do-atelie',
+    id: '2026-11-30-copiar-do-canvas',
     version: '1.59.1',
     kind: 'ajustes',
     date: '2026-11-30',
@@ -55,6 +55,8 @@ export const NEWS: NewsEntry[] = [
     ],
     correcoes: [
       'No ateliê, o Ctrl+V logo depois de copiar uma seleção cola a seleção, e não mais uma imagem copiada antes em outro programa. Vale o que foi copiado por último, também no Colar do menu.',
+      'No canvas, o Copiar do botão direito seguido do Ctrl+V cola a peça inteira, também em outro canvas, e não mais um texto com o que ela diz.',
+      'Nas configurações de um grupo, o “Voltar a seguir o mural” tira também a visualização e a ordenação padrão (ficava sem fazer nada).',
       'Quem só lê o canvas de outra pessoa não entra mais no Editar pela tecla E.',
       'No canvas, a pixel art que mora num arquivo também aparece com o zoom de longe e na ficha dele no mural (sumia).',
       'O convite de trazer as pixel arts das anotações não conta mais as que já estão na galeria, e no celular a frase dele não sai do cartão.',

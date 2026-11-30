@@ -838,6 +838,78 @@ describe('Quadro livre: a tela (o motor de ver)', () => {
       expect(toggles).toEqual([false]);
     });
 
+    describe('o Copiar do menu', () => {
+      let written: Record<string, string>;
+      const menu = async (label: string, x: number, y: number) => {
+        visor().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x + 20, clientY: y + 20 }));
+        await settle();
+        [...document.querySelectorAll<HTMLElement>('.menu-contexto [role="menuitem"]')].find((b) => b.textContent!.trim().startsWith(label))!.click();
+        await sleep(30);
+        await settle();
+      };
+      /** Cola o que o Copiar pôs na área de transferência. */
+      const paste = async (types = written) => {
+        const dt = new DataTransfer();
+        for (const [t, v] of Object.entries(types)) dt.setData(t, v);
+        visor().dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+        await settle();
+      };
+      beforeEach(() => {
+        written = {};
+        spyOn(navigator.clipboard, 'write').and.callFake(async (items: ClipboardItem[]) => {
+          for (const t of items[0].types) written[t] = await (await items[0].getType(t)).text();
+        });
+      });
+      const BLUE: FbNode = { i: 'a', t: 'x', x: 52, y: 104, w: 182, h: 104, txt: 'Senha "do" <b>cofre</b>\nlinha 2', c: 'azul' };
+
+      it('e o Ctrl+V colam a peça inteira (a cor, o tamanho), e não um bilhete com o texto; fora do Murall, o texto', async () => {
+        await edit(board([BLUE]));
+        await menu('Copiar', 100, 150);
+        expect(written['text/plain']).toBe('Senha "do" <b>cofre</b>\nlinha 2');
+        await paste();
+        const n = changes.at(-1)!.n;
+        expect(n.length).toBe(2);
+        expect(n[1]).toEqual(jasmine.objectContaining({ t: 'x', txt: BLUE.txt as string, c: 'azul', w: 182, h: 104 }));
+      });
+
+      it('a moldura copiada pelo menu cola como moldura, também em outro quadro', async () => {
+        await edit(board([{ i: 'm', t: 'm', x: 0, y: 0, w: 780, h: 520, nome: 'Sala', c: 'lilas' }]));
+        await menu('Copiar', 400, 10);
+        const copied = { ...written };
+        fixture.destroy();
+        el.remove();
+        await edit(board([]));
+        await paste(copied);
+        expect(changes.at(-1)!.n).toEqual([jasmine.objectContaining({ t: 'm', nome: 'Sala', c: 'lilas', w: 780, h: 520 })]);
+      });
+
+      it('o que se copia depois (um texto de fora) é o que se cola', async () => {
+        await edit(board([BLUE]));
+        await menu('Copiar', 100, 150);
+        await paste({ 'text/plain': 'de fora', 'text/html': '<p>de fora</p>' });
+        expect(changes.at(-1)!.n[1]).toEqual(jasmine.objectContaining({ t: 'x', txt: 'de fora' }));
+      });
+
+      it('vendo, o Copiar também leva a peça', async () => {
+        await open(board([BLUE]));
+        await menu('Copiar', 100, 150);
+        const copied = { ...written };
+        fixture.destroy();
+        el.remove();
+        await edit(board([]));
+        await paste(copied);
+        expect(changes.at(-1)!.n).toEqual([jasmine.objectContaining({ t: 'x', c: 'azul' })]);
+      });
+
+      it('o navegador que não deixa o HTML: vai o texto, como antes', async () => {
+        (navigator.clipboard.write as jasmine.Spy).and.rejectWith(new DOMException('não', 'NotAllowedError'));
+        const plain = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+        await edit(board([BLUE]));
+        await menu('Copiar', 100, 150);
+        expect(plain).toHaveBeenCalledWith(BLUE.txt as string);
+      });
+    });
+
     describe('colar uma imagem copiada', () => {
       let stored: Blob[];
       const owner = (extra: object = {}) => ({

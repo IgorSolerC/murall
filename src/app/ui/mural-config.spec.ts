@@ -195,6 +195,19 @@ describe('as configurações do mural (a folha)', () => {
     expect(segment(pastas, 'De A a Z').checked).toBeTrue();
   });
 
+  it('voltar a seguir o mural tira tudo o que o resumo diz que é do grupo, e o botão some; o nome e o olho ficam', async () => {
+    settings.setCategoryPrefs('Viagens!', { audience: 'publicar', askTag: true, view: 'lista', sort: 'tag', folderSort: 'cor', kanbanOnly: false, shows: ['finalizadas'], hidden: true, name: 'Viagens!' });
+    await go('categorias');
+    const first = [...el.querySelectorAll('.cat')].find((c) => c.textContent!.includes('Viagens!'))!;
+    first.querySelector<HTMLButtonElement>('.cat-abre')!.click();
+    await fixture.whenStable();
+    first.querySelector<HTMLButtonElement>('.voltar')!.click();
+    await fixture.whenStable();
+    expect(settings.notesConfig().categories['viagens!']).toEqual({ hidden: true, name: 'Viagens!' });
+    expect(first.querySelector('.voltar')).toBeNull();
+    expect(first.querySelector('.cat-resumo')!.textContent!.trim()).toBe('Segue o mural');
+  });
+
   it('a ordenação padrão do grupo: a última usada até escolher uma; o resumo diz qual', async () => {
     await go('categorias');
     const first = el.querySelector('.cat')!;
