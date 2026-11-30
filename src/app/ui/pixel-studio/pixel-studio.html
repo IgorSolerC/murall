@@ -186,7 +186,8 @@
       </div>
     </header>
 
-    <!-- à esquerda: as ferramentas, cada uma com a letra do atalho; embaixo, as cores da frente e do fundo -->
+    <!-- à esquerda: as ferramentas, cada uma com a letra do atalho (no computador, à mostra com o mouse ou o foco na
+         tira) -->
     <nav class="ferramentas" aria-label="Ferramentas">
       <div class="ferr-lista" role="radiogroup" aria-label="Ferramenta">
         @for (t of TOOLS; track t.value) {
@@ -197,13 +198,10 @@
           </button>
         }
       </div>
-      <div class="ff" role="group" aria-label="Cores da frente e do fundo">
-        <button type="button" class="ff-cor fundo" [class.vazia]="bg() === 0" [style.--cor]="inks()[bg()] ?? 'transparent'" [title]="'Fundo: ' + inkName(bg()) + ' (o botão direito pinta com ela)'" [attr.aria-label]="'Cor do fundo: ' + inkName(bg())" (click)="swapInks()"></button>
-        <button type="button" class="ff-cor frente" [class.vazia]="fg() === 0" [style.--cor]="inks()[fg()] ?? 'transparent'" [title]="'Frente: ' + inkName(fg()) + ' · editar (A)'" [attr.aria-label]="'Cor da frente: ' + inkName(fg()) + '. Editar'" (click)="editInk()"></button>
-        <button type="button" class="ff-trocar" title="Trocar a frente com o fundo (X)" aria-label="Trocar a frente com o fundo" (click)="swapInks()">
-          <lucide-icon [img]="I.trocarCores" [size]="14" aria-hidden="true" />
-        </button>
-      </div>
+      <!-- no celular, a frente e o fundo ficam na ponta da tira; no computador, embaixo do mapa da cor -->
+      @if (!wide()) {
+        <ng-container [ngTemplateOutlet]="frenteFundo" />
+      }
       <!-- no celular: as cores sobem numa folha -->
       <button type="button" class="ferr cores-botao" [attr.aria-expanded]="colorsOpen() && sheetTab() === 'cores'" aria-label="Cores" (click)="openSheet('cores')">
         <lucide-icon [img]="I.paleta" [size]="20" aria-hidden="true" />
@@ -556,14 +554,26 @@
           } @else {
             <span class="frente-hex">apaga</span>
           }
+          <!-- no computador, o aviso e o voltar moram na linha do Hex: o mapa nunca pula -->
+          @if (wide()) {
+            <ng-container [ngTemplateOutlet]="dicaCor" />
+          }
         </div>
         <app-color-map #mapa [color]="fg() > 0 ? (inks()[fg()] ?? null) : null" [disabled]="fg() === 0" (picking)="setInkColor($event)" (picked)="inkEdited()" />
+        @if (!wide()) {
+          <ng-container [ngTemplateOutlet]="dicaCor" />
+        } @else {
+          <ng-container [ngTemplateOutlet]="frenteFundo" />
+        }
+      </div>
+      <!-- o mapa apagado (o transparente) e o voltar à cor da paleta -->
+      <ng-template #dicaCor>
         @if (fg() === 0) {
-          <p class="mapa-dica">O transparente não tem cor: escolha uma pastilha para mudar a dela.</p>
+          <p class="mapa-dica" title="O transparente não tem cor: escolha uma pastilha para mudar a dela.">O transparente não tem cor: escolha uma pastilha para mudar a dela.</p>
         } @else if (fgSwapped()) {
           <button type="button" class="link-voltar voltar-paleta" (click)="resetInk()">Voltar à da paleta</button>
         }
-      </div>
+      </ng-template>
       @if (importing() || importError()) {
         <p class="painel-aviso" [class.ruim]="!!importError()">{{ importing() ? 'Trazendo a imagem…' : importError() }}</p>
       }
@@ -639,6 +649,22 @@
           }
         </ul>
       </section>
+    </ng-template>
+
+    <!-- a frente e o fundo, um molde só: no celular, os dois quadrados de tinta na ponta da tira das ferramentas; no
+         computador, duas barras largas pintadas com a própria cor e o nome por cima, embaixo do mapa -->
+    <ng-template #frenteFundo>
+      <div class="ff" role="group" aria-label="Cores da frente e do fundo">
+        <button type="button" class="ff-cor fundo" [class.vazia]="bg() === 0" [style.--cor]="inks()[bg()] ?? 'transparent'" [style.--letra]="inkLetter(bg())" [title]="'Fundo: ' + inkName(bg()) + ' (o botão direito pinta com ela)'" [attr.aria-label]="'Cor do fundo: ' + inkName(bg())" (click)="swapInks()">
+          <span class="ff-nome" aria-hidden="true"><span class="ff-papel">Fundo</span> {{ bg() === 0 ? 'Transparente' : 'Cor ' + inkChar(bg()) }}</span>
+        </button>
+        <button type="button" class="ff-cor frente" [class.vazia]="fg() === 0" [style.--cor]="inks()[fg()] ?? 'transparent'" [style.--letra]="inkLetter(fg())" [title]="'Frente: ' + inkName(fg()) + ' · editar (A)'" [attr.aria-label]="'Cor da frente: ' + inkName(fg()) + '. Editar'" (click)="editInk()">
+          <span class="ff-nome" aria-hidden="true"><span class="ff-papel">Frente</span> {{ fg() === 0 ? 'Transparente' : 'Cor ' + inkChar(fg()) }}</span>
+        </button>
+        <button type="button" class="ff-trocar" title="Trocar a frente com o fundo (X)" aria-label="Trocar a frente com o fundo" (click)="swapInks()">
+          <lucide-icon [img]="I.trocarCores" [size]="14" aria-hidden="true" />
+        </button>
+      </div>
     </ng-template>
 
     <!-- a miniatura de uma fileira das camadas: o desenho dela no xadrez (com miniaturas) ou, só com o nome, nada além do

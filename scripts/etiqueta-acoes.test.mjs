@@ -25,6 +25,7 @@ const FORA_DO_PADRAO = [
   ['src/app/ui/rich-text.ts', '.cartao-seta', 'a seta do card recolhível, dentro do texto'],
   ['src/app/ui/flashcard-preview.scss', 'lucide-icon', 'o desenho do próprio botão clareia'],
   ['src/app/ui/pixel-studio/divisoria.ts', '.divisoria-fio', 'o fio da divisória que se puxa no ateliê, aceso sob o mouse: não é card nem botão'],
+  ['src/app/ui/pixel-studio/barras.scss', '.ferr-tecla', 'a letra do atalho na tira das ferramentas do ateliê, à mostra com a mão ou o foco: não é card nem botão, e o título da tecla diz sempre'],
 ];
 
 function files(dir) {

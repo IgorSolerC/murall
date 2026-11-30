@@ -68,7 +68,11 @@ import { Toasts } from '../toast';
 import { LayersCanvas } from './layers-canvas';
 import { DOCAS, DOCK_LABEL, DOCK_SPLIT, Doca, LAYER_VIEWS, LayerView, Parte, STUDIO_VIEW_DEFAULT, SWATCH_SIZES, StudioView, dockAtPoint, dockLimits, readStudioView, saveStudioView } from '../../core/pixel-studio-view';
 import { Divisoria } from './divisoria';
+import { lightness } from '../free-board/far-palette';
 import { DraftOrigin, PixelDraft, PixelDrafts, draftKey, draftWhen, newDraftId } from '../../core/pixel-drafts';
+
+/** Onde o ateliê deixa de ser o do celular (a folha que sobe) e vira o do computador (as docas). */
+const WIDE = '(min-width: 761px)';
 
 /** Rola só a caixa (nunca a folha do celular nem o ateliê) até o item ficar à vista. */
 function inView(box: HTMLElement | null | undefined, el: HTMLElement | null | undefined): void {
@@ -188,7 +192,7 @@ let uid = 0;
   imports: [ColorMap, ContextMenu, Divisoria, IconModule, LayersCanvas, MuralSrc, NgTemplateOutlet, PaletteSheet, PixelThumb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pixel-studio.html',
-  styleUrls: ['./pixel-studio.scss', './camadas.scss', './grupos.scss', './docas.scss', './escuro.scss'],
+  styleUrls: ['./pixel-studio.scss', './camadas.scss', './grupos.scss', './docas.scss', './barras.scss', './escuro.scss'],
   host: { '(window:blur)': 'onBlur()' },
 })
 export class PixelStudio {
@@ -501,6 +505,16 @@ export class PixelStudio {
     this.look.update((v) => ({ ...v, ...patch }));
     saveStudioView(this.look());
   }
+  /** A tela larga (o computador, a partir de 761px): a frente e o fundo moram embaixo do mapa, e não na tira. */
+  protected readonly wide = signal(typeof matchMedia === 'function' ? matchMedia(WIDE).matches : true);
+
+  /** A letra por cima de uma cor (escura na clara, clara na escura): o nome nas barras da frente e do fundo. */
+  protected inkLetter(n: number): string {
+    const c = this.inks()[n];
+    if (n === 0 || !c) return '#151515';
+    return lightness(c.slice(0, 7)) > 0.2 ? '#151515' : '#fbfaf6';
+  }
+
   /** Os pedaços da vista que outras contas leem: puxar uma divisória (que muda a vista a cada passo) não as refaz. */
   private readonly thumbsOn = computed(() => this.look().camadas === 'miniaturas');
   private readonly swatchSize = computed(() => this.look().cores);
@@ -920,6 +934,18 @@ export class PixelStudio {
 
   constructor() {
     const destroy = inject(DestroyRef);
+    if (typeof matchMedia === 'function') {
+      const mq = matchMedia(WIDE);
+      const wide = () => {
+        // a frente e o fundo mudam de lugar: o foco que estava num deles vai junto
+        const had = (document.activeElement as HTMLElement | null)?.closest?.('.ff-cor.frente, .ff-cor.fundo, .ff-trocar');
+        const which = had ? ['.ff-cor.frente', '.ff-cor.fundo', '.ff-trocar'].find((q) => had.matches(q)) : null;
+        this.wide.set(mq.matches);
+        if (which) afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLElement>(which)?.focus(), { injector: this.injector });
+      };
+      mq.addEventListener('change', wide);
+      destroy.onDestroy(() => mq.removeEventListener('change', wide));
+    }
     // a cor da frente que veio de longe (as teclas [ e ], o conta-gotas) rola para a vista na paleta; também quando a
     // paleta muda de forma (o tamanho das pastilhas, um grupo que abre ou fecha)
     effect(() => {

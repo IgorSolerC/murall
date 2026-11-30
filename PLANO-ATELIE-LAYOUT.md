@@ -28,7 +28,18 @@ Condições do dono:
 ## 2. Onde parou
 
 **Rodadas 1 (as cores coladas, BUILD 1152), 2 (as docas, BUILD 1153) e 3 (só o nome ou miniatura, BUILD 1154): feitas
-e publicadas.** A próxima é a **rodada 4** (o lugar e o tamanho dos botões).
+e publicadas.** A **rodada 4** saiu em duas partes: **4a+4b (BUILD 1155)** feita; falta a **4c** (a prévia que boia,
+as réguas e a folha maior).
+
+**Rodada 4a+4b, como ficou:** as ferramentas **ficam à esquerda** (decidido: como no Photoshop, no Krita e no GIMP;
+com as docas, trocar de lado só mexeria no costume). Tira de 40px, teclas de 32px coladas, a letra do atalho com a mão
+ou o foco na tira (`barras.scss`; entrou em FORA_DO_PADRAO das etiquetas). Topo: barra de menus ~34px, opções ~36px,
+teclas de 28px, `.ferr-atual` com 150px fixos, o interruptor do kit com `zoom: 0.8` só aqui. A frente e o fundo são um
+`ng-template #frenteFundo`: no celular na tira (como antes), no computador embaixo do mapa como duas barras pintadas
+com a cor e o nome por cima (`inkLetter`, que usa `lightness` de `ui/free-board/far-palette.ts`). Quem decide é o sinal
+`wide` (matchMedia 761px), e só um dos dois lugares monta. O aviso do transparente e o voltar (`#dicaCor`) moram na
+linha do Hex no computador.
+
 
 **Rodada 3, como ficou:** `StudioView.camadas` (`titulos`, o padrão, ou `miniaturas`). Só com o nome, nenhuma
 miniatura é montada nem calculada (`thumbsOn` em `layerRows`), a fileira tem 24px (44 no dedo) e o que a miniatura

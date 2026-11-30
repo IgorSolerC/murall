@@ -1,0 +1,249 @@
+@use 'xadrez' as x;
+
+/* As barras do ateliê no computador (PLANO-ATELIE-LAYOUT.md, rodada 4): o que o Aseprite não toma. As duas fitas de
+   cima mais baixas, com as teclas de 28px e menos vão entre os grupos; as ferramentas numa tira fina, com a letra do
+   atalho só quando a mão ou o foco estão nela; a frente e o fundo em duas barras largas embaixo do mapa da cor, cada
+   uma pintada com a própria cor. O celular continua como era. À parte do pixel-studio.scss, que já está perto do teto
+   de uma folha de estilo. */
+
+/* o nome nas barras da frente e do fundo: só no computador */
+.ff-nome {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  /* ===== em cima ===== */
+  .barra {
+    gap: 10px;
+    min-height: 34px;
+    padding: 1px 8px 1px 12px;
+  }
+
+  .titulo {
+    font-size: 1.02rem;
+  }
+
+  .menu-topo {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 0.92rem;
+  }
+
+  .barra-acoes .tecla {
+    width: 28px;
+    height: 28px;
+  }
+
+  .pronto {
+    min-height: 28px;
+    padding: 3px 12px 2px;
+    font-size: 0.92rem;
+  }
+
+  .contexto {
+    gap: 14px;
+    min-height: 36px;
+    padding: 2px 12px;
+  }
+
+  /* o nome da ferramenta tem largura fixa: trocar de ferramenta não empurra as opções */
+  .ferr-atual {
+    box-sizing: border-box;
+    width: 150px;
+    gap: 7px;
+    padding-right: 12px;
+    font-size: 0.84rem;
+  }
+
+  .ferr-atual-nome {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .opcoes {
+    gap: 14px;
+    padding: 2px;
+  }
+
+  .topo .tecla {
+    height: 28px;
+
+    &:not(.com-nome) {
+      width: 28px;
+    }
+  }
+
+  /* o interruptor é o do kit (compartilhado): menor só aqui */
+  .topo .interruptor {
+    zoom: 0.8;
+  }
+
+  /* ===== as ferramentas: uma tira fina, as teclas coladas ===== */
+  .ferramentas {
+    gap: 0;
+    padding: 6px 0 8px;
+  }
+
+  .ferr-lista {
+    gap: 0;
+  }
+
+  .ferr {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* a letra do atalho aparece com a mão ou o foco na tira (o título da tecla diz sempre) */
+  .ferr-tecla {
+    right: -1px;
+    bottom: -1px;
+    min-width: 11px;
+    padding: 0 2px;
+    font-size: 0.62rem;
+    opacity: 0;
+    transition: opacity var(--t-ui) var(--ease-ui);
+  }
+
+  .ferramentas:hover .ferr-tecla,
+  .ferramentas:focus-within .ferr-tecla {
+    opacity: 1;
+  }
+
+  /* ===== a cor da frente: o mapa, a linha do Hex e, embaixo, a frente e o fundo ===== */
+  /* (o aviso numa linha só não alarga a caixa: ele encolhe com reticências) */
+  .editor-cor {
+    gap: 8px;
+    min-width: 0;
+    padding: 10px;
+
+    app-color-map {
+      order: 1;
+    }
+
+    .frente-linha {
+      order: 2;
+      min-width: 0;
+      min-height: 32px;
+    }
+
+    .ff {
+      order: 3;
+    }
+  }
+
+  /* as barras dizem a cor e o nome: a amostra e o nome da linha ficam para o celular */
+  .editor-cor .frente-amostra,
+  .editor-cor .frente-nome {
+    display: none;
+  }
+
+  .editor-cor .hex-campo {
+    min-height: 32px;
+
+    input {
+      height: 30px;
+    }
+  }
+
+  /* o aviso do transparente cabe na linha, sem empurrar nada (o texto inteiro no leitor de tela e no toque) */
+  .frente-linha .mapa-dica {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .frente-linha .voltar-paleta {
+    flex: none;
+    margin-left: auto;
+    font-size: 0.84rem;
+  }
+
+  /* a frente e o fundo: duas barras pintadas com a própria cor, a de trocar ao lado */
+  .editor-cor .ff {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 28px;
+    grid-template-rows: 28px 28px;
+    gap: 3px 4px;
+    width: auto;
+    height: auto;
+    margin: 0;
+  }
+
+  .editor-cor .ff-cor {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    padding: 0 9px;
+    border-radius: 2px;
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.35),
+      0 0 0 1px rgb(243 239 230 / 0.28);
+    color: var(--letra, #151515);
+    text-align: left;
+
+    &.frente {
+      grid-area: 1 / 1;
+    }
+
+    &.fundo {
+      grid-area: 2 / 1;
+    }
+
+    /* o transparente: o xadrez de pontos da folha, sem o risco esticado */
+    &.vazia {
+      @include x.xadrez(8px);
+    }
+
+    &:hover {
+      box-shadow:
+        inset 0 0 0 1px rgb(0 0 0 / 0.35),
+        0 0 0 2px var(--hi);
+    }
+
+    &:focus-visible {
+      outline-offset: 2px;
+    }
+  }
+
+  .ff-nome {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--f-label);
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .ff-papel {
+    margin-right: 4px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.72;
+  }
+
+  .editor-cor .ff-trocar {
+    position: static;
+    grid-area: 1 / 2 / 3 / 3;
+    width: 28px;
+    height: auto;
+    border-radius: 3px;
+  }
+}
+
+@media (min-width: 761px) and (prefers-reduced-motion: reduce) {
+  .ferr-tecla {
+    transition: none;
+  }
+}

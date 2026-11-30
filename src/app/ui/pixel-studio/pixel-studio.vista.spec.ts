@@ -364,4 +364,50 @@ describe('pixel art: a vista do ateliê', () => {
       expect(drawn()).toBe(0);
     });
   });
+
+  describe('as barras no computador (rodada 4)', () => {
+    const art = { width: '2', height: '1', palette: 'completa' };
+    const wide = (on: boolean) => {
+      (studio() as unknown as { wide: { set: (v: boolean) => void } }).wide.set(on);
+      fixture.detectChanges();
+    };
+
+    it('no computador, a frente e o fundo saem da tira e viram barras embaixo do mapa, com o nome e a letra que se lê', async () => {
+      await make(art);
+      expect(host.querySelector('nav.ferramentas .ff')).withContext('no celular, na tira').toBeTruthy();
+      wide(true);
+      expect(host.querySelector('nav.ferramentas .ff')).toBeNull();
+      const ff = host.querySelectorAll('.ff');
+      expect(ff.length).withContext('um molde só: nunca duas').toBe(1);
+      expect(ff[0].closest('.editor-cor')).toBeTruthy();
+      const front = host.querySelector('.ff-cor.frente') as HTMLElement;
+      expect(front.querySelector('.ff-nome')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Frente Cor 1');
+      expect(front.getAttribute('aria-label')).toContain('Cor da frente');
+      // a letra escura na cor clara, a clara na escura
+      const letter = (n: number) => (studio()['inkLetter'] as unknown as (n: number) => string).call(studio(), n);
+      const inks = studio()['inks']() as unknown as string[];
+      const light = inks.findIndex((c, i) => i > 0 && /^#f/i.test(c ?? ''));
+      const dark = inks.findIndex((c, i) => i > 0 && /^#[0-2][0-9a-f][0-2]/i.test(c ?? ''));
+      expect(letter(light)).toBe('#151515');
+      expect(letter(dark)).toBe('#fbfaf6');
+      expect(letter(0)).toBe('#151515');
+      // o trocar continua trocando
+      (host.querySelector('.ff-trocar') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect((host.querySelector('.ff-cor.frente .ff-nome') as HTMLElement).textContent).toContain('Transparente');
+      wide(false);
+      expect(host.querySelector('nav.ferramentas .ff')).toBeTruthy();
+      expect(host.querySelectorAll('.ff').length).toBe(1);
+    });
+
+    it('no computador, o aviso do transparente mora na linha do Hex (o mapa não pula); no celular, embaixo do mapa', async () => {
+      await make(art);
+      studio()['chooseInk'](0);
+      fixture.detectChanges();
+      expect(host.querySelector('app-color-map + .mapa-dica')).toBeTruthy();
+      wide(true);
+      expect(host.querySelector('.frente-linha .mapa-dica')).toBeTruthy();
+      expect(host.querySelectorAll('.mapa-dica').length).toBe(1);
+    });
+  });
 });
