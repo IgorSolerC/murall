@@ -80,6 +80,38 @@ describe('pixel art: o ateliê', () => {
     expect(light(css('.atalhos-grupo-nome').color)).toBeLessThan(60);
   });
 
+  it('com o mouse em cima, a folha mostra a cor exata que o toque pintaria; nada é pintado antes do clique', async () => {
+    await make({ width: '8', height: '4', pixels: '1' });
+    const svg = () => [...host.querySelectorAll('.camadas-papel svg.camada path')].map((p) => p.getAttribute('fill'));
+    const drawn = () => host.querySelectorAll('.previa path').length;
+    key(']');
+    const before = values['pixels'];
+    const painted = svg();
+    pointer('pointermove', 3, 2, { buttons: 0 });
+    const ink = getComputedStyle(host.querySelector('.ff-cor.frente')!).getPropertyValue('--cor').trim();
+    expect(svg()).toEqual([...painted, ink]);
+    expect(getComputedStyle(host.querySelector('.mira')!).fill).toBe('none');
+    expect(drawn()).toBe(painted.length);
+    expect(values['pixels']).toBe(before);
+    // a borracha mostra o que fica quando o ponto sai
+    key('e');
+    pointer('pointermove', 0, 0, { buttons: 0 });
+    expect(svg()).toEqual([]);
+    expect(drawn()).toBe(1);
+    // fora da folha, o desenho de verdade; o conta-gotas e a mão não mostram nada
+    pointer('pointermove', 20, 20, { buttons: 0 });
+    expect(svg()).toEqual(painted);
+    key('i');
+    pointer('pointermove', 3, 2, { buttons: 0 });
+    expect(svg()).toEqual(painted);
+    // pintando com o botão direito (o fundo), a folha mostra o traço, e não a cor da frente
+    key('b');
+    pointer('pointermove', 0, 0, { buttons: 0 });
+    pointer('pointerdown', 0, 0, { button: 2, buttons: 2 });
+    expect(svg()).toEqual([]);
+    pointer('pointerup', 0, 0, { button: 2, buttons: 0 });
+  });
+
   it('arrastar pinta a reta toda; o direito pinta com a do fundo (o transparente); um arrasto é um passo do desfazer', async () => {
     await make({ width: '4', height: '2' });
     pointer('pointerdown', 0, 0);

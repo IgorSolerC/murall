@@ -311,13 +311,32 @@ export class PixelStudio {
    * cores): a folha, a prévia e as miniaturas vão num canvas.
    */
   protected readonly onCanvas = computed(() => this.w() * this.h() > BIG_AREA || this.count() > 256 || !plainDoc(this.stackNow(), drawingInks(this.palette(), this.colors())));
+  /**
+   * A camada de agora como ficaria com um toque onde o mouse está: só para a folha mostrar a cor exata antes do clique (por
+   * baixo das camadas de cima, com a opacidade dela, e o que a borracha deixa à vista). Nunca é o desenho que se guarda.
+   */
+  private readonly ghost = computed<string[] | null>(() => {
+    const t = this.active();
+    if (this.busy() || t === 'conta-gotas' || this.cantPaint() || this.activeLayer().kind !== 'pontos') return null;
+    const cells = this.aim().filter((c) => this.paintable(c));
+    if (!cells.length) return null;
+    const rows = paintCells(this.rows(), cells, t === 'borracha' ? 0 : this.fg());
+    return sameRows(rows, this.rows()) ? null : rows;
+  });
+  /** A pilha que a folha desenha. */
+  private readonly boardStack = computed<Layer[]>(() => {
+    const rows = this.ghost();
+    const id = this.current();
+    return rows ? this.stackNow().map((l) => (l.id === id && l.kind === 'pontos' ? { ...l, rows } : l)) : this.stackNow();
+  });
   /** A pilha no canvas, em pedaços: as referências ficam entre eles, no lugar delas. */
   protected readonly boardParts = computed<{ id: string; paint: PaintLayer[]; ref: PixelRef | null }[]>(() => {
     if (!this.onCanvas()) return [];
-    const by = new Map(this.paint().map((p) => [p.layer.id, p]));
+    const stack = this.boardStack();
+    const by = new Map((stack === this.stackNow() ? this.paint() : paintLayers(stack)).map((p) => [p.layer.id, p]));
     const out: { id: string; paint: PaintLayer[]; ref: PixelRef | null }[] = [];
     let part: PaintLayer[] | null = null;
-    for (const l of this.stackNow()) {
+    for (const l of stack) {
       if (l.kind === 'ref') {
         if (l.hidden) continue;
         part = null;
@@ -384,7 +403,7 @@ export class PixelStudio {
   protected readonly paths = computed(() => (this.onCanvas() ? [] : this.pathCache.of(this.flat())));
   /** As camadas que a folha desenha, de baixo para cima: as de pontos à mostra, cada uma num svg. */
   protected readonly boardLayers = computed<{ id: string; paths: readonly InkPath[] | null; ref: PixelRef | null }[]>(() =>
-    this.onCanvas() ? [] : this.stackNow().flatMap((l): { id: string; paths: readonly InkPath[] | null; ref: PixelRef | null }[] => (l.hidden ? [] : l.kind === 'pontos' ? [{ id: l.id, paths: this.pathCache.of(l.rows), ref: null }] : l.kind === 'ref' ? [{ id: l.id, paths: null, ref: l.ref }] : [])),
+    this.onCanvas() ? [] : this.boardStack().flatMap((l): { id: string; paths: readonly InkPath[] | null; ref: PixelRef | null }[] => (l.hidden ? [] : l.kind === 'pontos' ? [{ id: l.id, paths: this.pathCache.of(l.rows), ref: null }] : l.kind === 'ref' ? [{ id: l.id, paths: null, ref: l.ref }] : [])),
   );
   /** A referência escolhida no painel (o id): enquanto ela está escolhida, o papel a move e estica, e nada pinta. */
   protected readonly chosenRef = signal<string | null>(null);
@@ -623,7 +642,17 @@ export class PixelStudio {
   protected readonly hasClip = signal(false);
   private undos: Snap[] = [];
   private redos: Snap[] = [];
-  private drag: Drag | null = null;
+  /** O arrasto de agora (pintar, mover, aproximar). */
+  private dragNow: Drag | null = null;
+  private get drag(): Drag | null {
+    return this.dragNow;
+  }
+  private set drag(d: Drag | null) {
+    this.dragNow = d;
+    this.busy.set(!!d);
+  }
+  /** Há um arrasto: a folha mostra o que ele faz, e não o que um toque faria. */
+  private readonly busy = signal(false);
   /** Os ponteiros na mesa agora (dois dedos aproximam). */
   private readonly pointers = new Map<number, { x: number; y: number }>();
   /**

@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-30-atelie-escuro',
+    id: '2026-11-30-atelie-cor-exata',
     version: '1.59.1',
     kind: 'ajustes',
     date: '2026-11-30',
@@ -36,6 +36,7 @@ export const NEWS: NewsEntry[] = [
       'Ao salvar uma obra da galeria que está nas suas anotações ou canvas, o aviso oferece “Atualizar nelas”: só o desenho troca, e o jeito, a legenda e o tamanho ficam. Nada muda sem o toque no botão, e dá para desfazer. Nas compartilhadas, entram as que você pode editar.',
       'No ateliê, as casas do xadrez do fundo ficaram bem maiores e mais escuras, sempre com um número inteiro de pontos, para não se confundirem com o desenho.',
       'As barras e os painéis do ateliê ficaram escuros, da família da mesa, para o desenho ser o mais claro da tela.',
+      'No ateliê, o ponto debaixo do mouse mostra a cor exata que o toque vai pintar, com as camadas de cima e a opacidade; com a borracha, o que fica à vista.',
       'No menu Exibir do ateliê, a grade de 8 em 8 ficou com o ícone mais espaçado, e os fios de cada ponto, com o mais fechado.',
     ],
     correcoes: [

@@ -611,9 +611,9 @@
   pointer-events: none;
 }
 
-/* a mira: a cor que vai cair ali, meio transparente, com o contorno de tinta */
+/* a mira: só o contorno de tinta (a cor que vai cair ali, a folha já mostra de verdade: `ghost`) */
 .mira {
-  fill-opacity: 0.55;
+  fill: none;
   stroke: var(--ink);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
@@ -625,6 +625,11 @@
   fill: none;
   stroke-opacity: 0.45;
   stroke-dasharray: 2 2;
+}
+
+/* de longe, o contorno cobriria o ponto */
+.folha.miuda .mira {
+  stroke: none;
 }
 
 .ferramenta-borracha .mira {
