@@ -1,0 +1,346 @@
+@use '../regua-teclas' as rt;
+
+/* As docas do ateliê (PLANO-ATELIE-LAYOUT.md): como os painéis dos editores de imagem e das IDEs, as cores e as camadas
+   moram à esquerda, à direita ou embaixo da mesa, onde a pessoa as deixou. A borda de cada doca se puxa (a largura
+   das dos lados, a altura da de baixo); duas partes na mesma doca dividem o lugar, com a divisória entre elas. A pega
+   (o ⠿ no cabeçalho de cada parte) leva a parte para outro lugar. No celular, nada disso: as duas moram na folha que
+   sobe, como antes. À parte do pixel-studio.scss, que já está perto do teto de uma folha de estilo. */
+
+/* a pega: segurar e arrastar leva a parte; um clique (ou Enter) abre o menu do lugar */
+.pega {
+  @include rt.tecla;
+  flex: none;
+  width: 18px;
+  height: 28px;
+  color: var(--ink-2);
+  cursor: grab;
+
+  lucide-icon {
+    display: inline-flex;
+  }
+}
+
+.movendo-parte .pega {
+  cursor: grabbing;
+}
+
+@media (min-width: 761px) {
+  /* o painel some como caixa: cada doca é um pedaço da grade do ateliê (as tintas do escuro passam por ele) */
+  .painel {
+    display: contents;
+  }
+
+  .doca {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background-color: var(--tira, var(--papel-ficha));
+    background-image: var(--paper-grain);
+    background-blend-mode: multiply;
+
+    &[data-doca='esquerda'],
+    &[data-doca='direita'] {
+      width: var(--tam);
+      max-width: 40vw;
+    }
+
+    &[data-doca='esquerda'] {
+      grid-area: esquerda;
+      box-shadow:
+        1px 0 0 rgb(255 255 255 / 0.08),
+        6px 0 14px -8px rgb(0 0 0 / 0.6);
+    }
+
+    &[data-doca='direita'] {
+      grid-area: direita;
+      box-shadow:
+        -1px 0 0 rgb(255 255 255 / 0.08),
+        -6px 0 14px -8px rgb(0 0 0 / 0.6);
+    }
+
+    /* embaixo, as duas lado a lado */
+    &[data-doca='embaixo'] {
+      grid-area: embaixo;
+      flex-direction: row;
+      height: var(--tam);
+      max-height: 60dvh;
+      box-shadow:
+        0 -1px 0 rgb(255 255 255 / 0.08),
+        0 -6px 14px -8px rgb(0 0 0 / 0.6);
+    }
+
+    /* só as camadas recolhidas: só o cabeçalho */
+    &.recolhida {
+      height: auto;
+    }
+  }
+
+  /* a borda que se puxa, em cima da junta com a mesa */
+  .doca-borda {
+    .doca[data-doca='esquerda'] > & {
+      top: 0;
+      bottom: 0;
+      right: -5px;
+    }
+
+    .doca[data-doca='direita'] > & {
+      top: 0;
+      bottom: 0;
+      left: -5px;
+    }
+
+    .doca[data-doca='embaixo'] > & {
+      left: 0;
+      right: 0;
+      top: -5px;
+    }
+  }
+
+  /* a divisória entre as duas partes: no meio do caminho, com o fio de lápis que separa */
+  .doca-meio {
+    position: relative;
+    flex: none;
+
+    &[aria-orientation='horizontal'] {
+      margin: -4px 0;
+    }
+
+    &[aria-orientation='vertical'] {
+      margin: 0 -4px;
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      background: rgb(var(--traco, 21 21 21) / 0.16);
+    }
+
+    &[aria-orientation='horizontal']::before {
+      left: 0;
+      right: 0;
+      top: 4px;
+      height: 1px;
+    }
+
+    &[aria-orientation='vertical']::before {
+      top: 0;
+      bottom: 0;
+      left: 4px;
+      width: 1px;
+    }
+  }
+
+  .parte {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    min-height: 0;
+    padding: 14px 16px 16px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .doca.dupla > .parte[data-parte='cores'] {
+    flex-grow: var(--divisao);
+  }
+
+  .doca.dupla > .parte[data-parte='camadas'] {
+    flex-grow: calc(1 - var(--divisao));
+  }
+
+  /* recolhidas junto das cores: as camadas ficam só com o cabeçalho e as cores com o resto */
+  .doca.dupla.camadas-fechadas > .parte[data-parte='cores'] {
+    flex-grow: 1;
+  }
+
+  .doca.dupla.camadas-fechadas > .parte[data-parte='camadas'] {
+    flex: none;
+  }
+
+  /* dividindo um lado, a paleta cede antes do mapa */
+  .doca.dupla:not([data-doca='embaixo']) .cores-paleta {
+    min-height: 44px;
+  }
+
+  /* ===== as camadas: a lista toma a altura da parte e rola sozinha ===== */
+  .parte[data-parte='camadas'] {
+    padding: 8px 12px 10px;
+    overflow: hidden;
+  }
+
+  .parte .camadas {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 0;
+  }
+
+  .parte .camadas-lista {
+    flex: 1 1 auto;
+    align-content: start;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .camadas-recolhidas .camadas-lista {
+    display: none;
+  }
+
+  .parte-camadas .cores-topo {
+    justify-content: flex-start;
+    gap: 2px;
+  }
+
+  .parte-camadas .painel-nome {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: 4px;
+  }
+
+  /* embaixo, a fileira é larga: a escolhida leva o tom de marca-texto inteiro (o traço viraria uma barra) */
+  .doca[data-doca='embaixo'] {
+    .camada-linha.on {
+      background: rgb(255 218 66 / 0.17);
+    }
+
+    .camada-escolher[aria-current='true'] {
+      color: var(--hi);
+
+      &::before {
+        opacity: 0;
+      }
+
+      .camada-miniatura {
+        color: inherit;
+      }
+    }
+  }
+
+  /* ===== as cores embaixo: a prévia, a paleta e o mapa lado a lado ===== */
+  .doca[data-doca='embaixo'] > .parte[data-parte='cores'] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(200px, 250px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 6px 14px;
+    padding: 8px 12px;
+    overflow: hidden;
+
+    > .previa {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      min-height: 0;
+    }
+
+    > .cores-topo {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    > .cores-paleta {
+      grid-column: 2;
+      grid-row: 2;
+      min-height: 0;
+    }
+
+    > .editor-cor {
+      grid-column: 3;
+      grid-row: 1 / -1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
+    > .painel-aviso {
+      grid-column: 2;
+      grid-row: 3;
+    }
+  }
+
+  /* ===== levando uma parte: os três lugares por cima da mesa e das docas ===== */
+  .alvos-doca {
+    position: relative;
+    z-index: 8;
+    grid-row: 2 / 4;
+    grid-column: 1 / -1;
+    pointer-events: none;
+  }
+
+  .alvo-doca {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    background: rgb(18 19 21 / 0.28);
+    outline: 2px dashed rgb(243 239 230 / 0.35);
+    outline-offset: -8px;
+    transition:
+      background-color var(--t-ui) var(--ease-ui),
+      outline-color var(--t-ui) var(--ease-ui);
+
+    &[data-doca='esquerda'] {
+      inset: 0 auto 0 0;
+      width: 22%;
+    }
+
+    &[data-doca='direita'] {
+      inset: 0 0 0 auto;
+      width: 22%;
+    }
+
+    &[data-doca='embaixo'] {
+      left: 22%;
+      right: 22%;
+      bottom: 0;
+      height: 50%;
+    }
+
+    &.on {
+      background: rgb(255 218 66 / 0.2);
+      outline-color: var(--hi);
+    }
+  }
+
+  .alvo-nome {
+    padding: 6px 10px;
+    border-radius: 3px;
+    background: #151515;
+    color: #f3efe6;
+    font-family: var(--f-label);
+    font-weight: 800;
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    opacity: 0.75;
+
+    .on > & {
+      background: var(--hi);
+      color: #151515;
+      opacity: 1;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .doca,
+  .parte {
+    display: contents;
+  }
+
+  app-divisoria,
+  .pega,
+  .camadas-seta,
+  .alvos-doca {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alvo-doca {
+    transition: none;
+  }
+}

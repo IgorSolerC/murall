@@ -1,4 +1,4 @@
-import { STUDIO_VIEW_DEFAULT, STUDIO_VIEW_KEY, readStudioView, sanitizeStudioView, saveStudioView } from './pixel-studio-view';
+import { DOCK_BOTTOM, DOCK_SIDE, DOCK_SPLIT, STUDIO_VIEW_DEFAULT, STUDIO_VIEW_KEY, dockAtPoint, readStudioView, sanitizeStudioView, saveStudioView } from './pixel-studio-view';
 import { freezeStorage, thawStorage } from './storage';
 
 /** Como a pessoa deixou o ateliê arrumado (PLANO-ATELIE-LAYOUT.md). */
@@ -20,6 +20,31 @@ describe('a vista do ateliê', () => {
     saveStudioView({ ...STUDIO_VIEW_DEFAULT, cores: 'pequenas' });
     expect(readStudioView().cores).toBe('pequenas');
     expect(sanitizeStudioView({ cores: 'grandes', outro: 1 })).toEqual({ ...STUDIO_VIEW_DEFAULT, cores: 'grandes' });
+  });
+
+  it('as docas: o lugar de cada parte, o tamanho e a divisão, sempre dentro dos limites', () => {
+    expect(STUDIO_VIEW_DEFAULT.lugar).toEqual({ cores: 'direita', camadas: 'embaixo' });
+    const v = sanitizeStudioView({
+      lugar: { cores: 'esquerda', camadas: 'teto' },
+      tam: { esquerda: 9999, direita: 10, embaixo: 180.6 },
+      divisao: { esquerda: 0.05, direita: 2, embaixo: 'meio' },
+      camadasAbertas: false,
+    });
+    expect(v.lugar).toEqual({ cores: 'esquerda', camadas: 'embaixo' });
+    expect(v.tam).toEqual({ esquerda: DOCK_SIDE.max, direita: DOCK_SIDE.min, embaixo: 181 });
+    expect(v.divisao).toEqual({ esquerda: DOCK_SPLIT.min, direita: DOCK_SPLIT.max, embaixo: STUDIO_VIEW_DEFAULT.divisao.embaixo });
+    expect(v.camadasAbertas).toBeFalse();
+    expect(sanitizeStudioView({ tam: { embaixo: -5 } }).tam.embaixo).toBe(DOCK_BOTTOM.min);
+    for (const raw of [{ lugar: 3 }, { tam: [] }, { divisao: null }, { camadasAbertas: 'sim' }, { tam: { esquerda: NaN, direita: Infinity } }])
+      expect(sanitizeStudioView(raw)).withContext(JSON.stringify(raw)).toEqual(STUDIO_VIEW_DEFAULT);
+  });
+
+  it('soltar a pega: as faixas dos lados levam para os lados, a metade de baixo do meio leva para baixo', () => {
+    expect(dockAtPoint(0.05, 0.5)).toBe('esquerda');
+    expect(dockAtPoint(0.95, 0.1)).toBe('direita');
+    expect(dockAtPoint(0.5, 0.8)).toBe('embaixo');
+    expect(dockAtPoint(0.5, 0.2)).toBeNull();
+    for (const [x, y] of [[-0.1, 0.5], [0.5, 1.2], [NaN, 0.5]]) expect(dockAtPoint(x, y)).toBeNull();
   });
 
   it('com o navegador sendo limpo (saiu da conta), nada se grava', () => {

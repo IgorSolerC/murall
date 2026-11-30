@@ -12,7 +12,7 @@
   (keyup)="onKeyUp($event)"
   (paste)="onPaste($event)"
 >
-  <div class="corpo" [class.cores-abertas]="colorsOpen()" [attr.data-folha]="sheetTab()">
+  <div class="corpo" [class.cores-abertas]="colorsOpen()" [class.movendo-parte]="!!moving()" [attr.data-folha]="sheetTab()">
     <!-- em cima, duas fitas: a barra de menus (como a de todo programa: Arquivo, Editar, Selecionar…), com o desfazer
          e o Pronto na ponta; embaixo dela, só as opções da ferramenta de agora -->
     <header class="topo">
@@ -339,7 +339,8 @@
       }
     </section>
 
-    <!-- à direita: a prévia do tamanho de verdade e as cores -->
+    <!-- as cores e as camadas, cada uma na doca em que a pessoa a deixou (à esquerda, à direita ou embaixo); no
+         celular, as duas moram na folha que sobe, com as orelhas -->
     <aside class="painel" [attr.aria-label]="layered() ? 'Cores e camadas' : 'Cores'">
       @if (layered()) {
         <div class="folha-orelhas plates" role="group" aria-label="Mostrar">
@@ -347,6 +348,60 @@
           <button type="button" class="plate" [attr.aria-pressed]="sheetTab() === 'camadas'" (click)="sheetTab.set('camadas')">Camadas <span class="count">{{ layerRows().length }}</span></button>
         </div>
       }
+      @for (dk of docks(); track dk.doca) {
+        @let shut = dockShut(dk);
+        <div class="doca" [attr.data-doca]="dk.doca" [class.recolhida]="shut" [class.dupla]="dk.partes.length > 1" [class.camadas-fechadas]="!look().camadasAbertas" [style.--tam.px]="dockPx(dk.doca)" [style.--divisao]="look().divisao[dk.doca]">
+          @if (!shut) {
+            <app-divisoria
+              class="doca-borda"
+              [orientacao]="dk.doca === 'embaixo' ? 'horizontal' : 'vertical'"
+              [valor]="dockPx(dk.doca)"
+              [min]="dockMin(dk.doca)"
+              [max]="dockMax(dk.doca)"
+              [sentido]="dk.doca === 'esquerda' ? 1 : -1"
+              [rotulo]="(dk.doca === 'embaixo' ? 'Altura' : 'Largura') + ' da doca ' + dockName(dk.doca)"
+              (muda)="sizeDock(dk.doca, $event)"
+              (solta)="saveLook()"
+              (padrao)="resetDock(dk.doca)"
+            />
+          }
+          @for (p of dk.partes; track p; let i = $index) {
+            @if (i === 1 && look().camadasAbertas) {
+              <app-divisoria
+                class="doca-meio"
+                [orientacao]="dk.doca === 'embaixo' ? 'vertical' : 'horizontal'"
+                [proporcao]="true"
+                [passo]="5"
+                [valor]="look().divisao[dk.doca]"
+                [min]="DOCK_SPLIT.min"
+                [max]="DOCK_SPLIT.max"
+                rotulo="Divisão entre as cores e as camadas"
+                (muda)="splitDock(dk.doca, $event)"
+                (solta)="saveLook()"
+                (padrao)="resetSplit(dk.doca)"
+              />
+            }
+            <div class="parte" [attr.data-parte]="p">
+              <ng-container [ngTemplateOutlet]="p === 'cores' ? parteCores : parteCamadas" />
+            </div>
+          }
+        </div>
+      }
+    </aside>
+
+    <!-- levando uma parte pela pega: os três lugares onde ela pode ficar, o de debaixo do ponteiro aceso -->
+    @if (moving(); as m) {
+      <div class="alvos-doca" aria-hidden="true">
+        @for (d of DOCAS; track d) {
+          <div class="alvo-doca" [attr.data-doca]="d" [class.on]="m.alvo === d">
+            <span class="alvo-nome">{{ partName(m.parte) }} {{ dockName(d) }}</span>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- as cores: a prévia, a paleta, o mapa da cor da frente e o aviso da imagem trazida -->
+    <ng-template #parteCores>
       @if (previewOn()) {
         <div class="previa" aria-hidden="true">
           @if (onCanvas()) {
@@ -363,6 +418,9 @@
 
       <div class="cores-topo parte-cores">
         <h3 class="painel-nome sr-only">Cores</h3>
+        <button type="button" class="pega" aria-haspopup="menu" [attr.aria-label]="'Lugar das cores: ' + dockName(look().lugar.cores) + '. Arraste ou escolha'" title="Arraste para levar as cores a outro lado, ou clique para escolher" (pointerdown)="gripDown($event, 'cores')" (pointermove)="gripMove($event)" (pointerup)="gripUp($event)" (pointercancel)="gripUp($event)" (click)="gripClick($event, 'cores')">
+          <lucide-icon [img]="I.arrastar" [size]="16" aria-hidden="true" />
+        </button>
         <span class="paleta-linha">
           <button type="button" class="paleta-campo" aria-haspopup="dialog" title="Trocar a paleta" [attr.aria-label]="'Paleta ' + paletteLabel() + ', ' + count() + (count() === 1 ? ' cor' : ' cores') + '. Trocar'" (click)="paletteOpen.set(true)">
             <span class="paleta-nome">{{ paletteLabel() }}</span>
@@ -506,50 +564,75 @@
           <button type="button" class="link-voltar voltar-paleta" (click)="resetInk()">Voltar à da paleta</button>
         }
       </div>
+      @if (importing() || importError()) {
+        <p class="painel-aviso" [class.ruim]="!!importError()">{{ importing() ? 'Trazendo a imagem…' : importError() }}</p>
+      }
+    </ng-template>
+
+    <ng-template #parteCamadas>
       <!-- as camadas: de cima para baixo, como a pilha se vê; só nas obras da galeria -->
-      @if (layered()) {
-        <section class="camadas parte-camadas" [attr.aria-labelledby]="ids + '-camadas'">
-          <div class="cores-topo">
-            <h3 class="painel-nome" [id]="ids + '-camadas'">Camadas <span class="painel-n">{{ layerRows().length }}</span></h3>
-            <span class="paleta-linha">
-              <button type="button" class="tecla" [title]="dotsTotal() >= LAYERS_MAX ? 'Cabem ' + LAYERS_MAX + ' camadas' : 'Camada nova (Shift N)'" aria-label="Camada nova" [disabled]="dotsTotal() >= LAYERS_MAX" (click)="addLayer()">
-                <lucide-icon [img]="I.novaCamada" [size]="18" aria-hidden="true" />
+      <section class="camadas parte-camadas" [class.camadas-recolhidas]="!look().camadasAbertas" [attr.aria-labelledby]="ids + '-camadas'">
+        <div class="cores-topo">
+          <button type="button" class="grupo-seta camadas-seta" [attr.aria-expanded]="look().camadasAbertas" [attr.aria-label]="look().camadasAbertas ? 'Recolher as camadas' : 'Abrir as camadas'" [title]="(look().camadasAbertas ? 'Recolher' : 'Abrir') + ' as camadas (Shift L)'" (click)="toggleLayersOpen()">
+            <lucide-icon [img]="I.abrir" [size]="16" aria-hidden="true" />
+          </button>
+          <button type="button" class="pega" aria-haspopup="menu" [attr.aria-label]="'Lugar das camadas: ' + dockName(look().lugar.camadas) + '. Arraste ou escolha'" title="Arraste para levar as camadas a outro lado, ou clique para escolher" (pointerdown)="gripDown($event, 'camadas')" (pointermove)="gripMove($event)" (pointerup)="gripUp($event)" (pointercancel)="gripUp($event)" (click)="gripClick($event, 'camadas')">
+            <lucide-icon [img]="I.arrastar" [size]="16" aria-hidden="true" />
+          </button>
+          <h3 class="painel-nome" [id]="ids + '-camadas'">Camadas <span class="painel-n">{{ layerRows().length }}</span></h3>
+          <span class="paleta-linha">
+            <button type="button" class="tecla" [title]="dotsTotal() >= LAYERS_MAX ? 'Cabem ' + LAYERS_MAX + ' camadas' : 'Camada nova (Shift N)'" aria-label="Camada nova" [disabled]="dotsTotal() >= LAYERS_MAX" (click)="addLayer()">
+              <lucide-icon [img]="I.novaCamada" [size]="18" aria-hidden="true" />
+            </button>
+            <button type="button" class="tecla" [title]="refsTotal() >= REFS_MAX ? 'Cabem ' + REFS_MAX + ' referências' : 'Imagem de referência: fica no papel para copiar, não entra no desenho'" aria-label="Imagem de referência" [disabled]="refsTotal() >= REFS_MAX" (click)="chooseRef()">
+              <lucide-icon [img]="I.imagem" [size]="18" aria-hidden="true" />
+            </button>
+            <button type="button" class="tecla" title="Mais sobre a camada escolhida" aria-label="Mais sobre a camada escolhida" aria-haspopup="menu" (click)="openLayerMenu($event, chosenId())">
+              <lucide-icon [img]="I.maisOpcoes" [size]="18" aria-hidden="true" />
+            </button>
+            <button type="button" class="tecla cores-fechar" title="Fechar as camadas" aria-label="Fechar as camadas" (click)="colorsOpen.set(false)">
+              <lucide-icon [img]="I.fechar" [size]="18" aria-hidden="true" />
+            </button>
+          </span>
+        </div>
+        <ul class="camadas-lista" role="list">
+          @for (r of layerRows(); track r.layer.id) {
+            @let l = r.layer;
+            @let on = l.id === chosenId();
+            <li
+              class="camada-linha"
+              [class.on]="on"
+              [class.escondida]="l.hidden"
+              [class.ref]="l.kind === 'ref'"
+              [class.guardada]="!!r.kept"
+              [style.--nivel]="r.level || null"
+              [class.arrastada]="layerDrag() === l.id"
+              [attr.data-camada]="l.id"
+              [attr.draggable]="naming() === l.id || r.kept ? null : 'true'"
+              (dragstart)="layerDragStart($event, l.id)"
+              (dragover)="layerDragOver($event)"
+              (drop)="layerDrop($event, l.id)"
+              (dragend)="layerDrag.set(null)"
+              (contextmenu)="openLayerMenu($event, l.id)"
+            >
+              <button type="button" class="camada-olho" [attr.aria-pressed]="!l.hidden" [title]="l.hidden ? 'Mostrar (a escondida não entra na pixel art)' : 'Esconder (não entra na pixel art)'" [attr.aria-label]="(l.hidden ? 'Mostrar ' : 'Esconder ') + l.name" (click)="toggleLayer(l.id)">
+                <lucide-icon [img]="l.hidden ? I.esconder : I.ver" [size]="16" aria-hidden="true" />
               </button>
-              <button type="button" class="tecla" [title]="refsTotal() >= REFS_MAX ? 'Cabem ' + REFS_MAX + ' referências' : 'Imagem de referência: fica no papel para copiar, não entra no desenho'" aria-label="Imagem de referência" [disabled]="refsTotal() >= REFS_MAX" (click)="chooseRef()">
-                <lucide-icon [img]="I.imagem" [size]="18" aria-hidden="true" />
-              </button>
-              <button type="button" class="tecla" title="Mais sobre a camada escolhida" aria-label="Mais sobre a camada escolhida" aria-haspopup="menu" (click)="openLayerMenu($event, chosenId())">
-                <lucide-icon [img]="I.maisOpcoes" [size]="18" aria-hidden="true" />
-              </button>
-              <button type="button" class="tecla cores-fechar" title="Fechar as camadas" aria-label="Fechar as camadas" (click)="colorsOpen.set(false)">
-                <lucide-icon [img]="I.fechar" [size]="18" aria-hidden="true" />
-              </button>
-            </span>
-          </div>
-          <ul class="camadas-lista" role="list">
-            @for (r of layerRows(); track r.layer.id) {
-              @let l = r.layer;
-              @let on = l.id === chosenId();
-              <li
-                class="camada-linha"
-                [class.on]="on"
-                [class.escondida]="l.hidden"
-                [class.ref]="l.kind === 'ref'"
-                [class.guardada]="!!r.kept"
-                [style.--nivel]="r.level || null"
-                [class.arrastada]="layerDrag() === l.id"
-                [attr.data-camada]="l.id"
-                [attr.draggable]="naming() === l.id || r.kept ? null : 'true'"
-                (dragstart)="layerDragStart($event, l.id)"
-                (dragover)="layerDragOver($event)"
-                (drop)="layerDrop($event, l.id)"
-                (dragend)="layerDrag.set(null)"
-                (contextmenu)="openLayerMenu($event, l.id)"
-              >
-                <button type="button" class="camada-olho" [attr.aria-pressed]="!l.hidden" [title]="l.hidden ? 'Mostrar (a escondida não entra na pixel art)' : 'Esconder (não entra na pixel art)'" [attr.aria-label]="(l.hidden ? 'Mostrar ' : 'Esconder ') + l.name" (click)="toggleLayer(l.id)">
-                  <lucide-icon [img]="l.hidden ? I.esconder : I.ver" [size]="16" aria-hidden="true" />
-                </button>
-                @if (naming() === l.id) {
+              @if (naming() === l.id) {
+                <span class="camada-miniatura" aria-hidden="true">
+                  @if (r.art; as a) {
+                    <app-pixel-thumb [art]="a" />
+                  } @else if (r.paint; as pt) {
+                    <app-layers-canvas [paint]="pt" [w]="iw" [h]="ih" [lut]="lut()" />
+                  } @else if (r.kept; as k) {
+                    <lucide-icon [img]="k === 'grupo' ? I.pasta : k === 'ladrilhos' ? I.grade : I.imagem" [size]="18" />
+                  } @else if (refSrc(l); as src) {
+                    <img alt="" [muralSrc]="src" />
+                  }
+                </span>
+                <input class="camada-nome-campo" type="text" autocomplete="off" spellcheck="false" maxlength="40" [value]="l.name" [attr.aria-label]="'Nome da ' + l.name" (keydown)="renameKey($event, l.id)" (blur)="finishRename(l.id, $any($event.target).value)" />
+              } @else {
+                <button type="button" class="camada-escolher" [attr.aria-current]="on ? 'true' : null" [attr.aria-label]="l.name + (l.kind === 'ref' ? ', referência' : r.kept ? ', guardada, só de olhar' : '') + (l.hidden ? ', escondida' : '') + (on ? ', escolhida' : '')" [title]="on ? 'Dois cliques ou F2: renomear' : r.kept ? 'Guardada como veio: o ateliê ainda não a edita' : l.kind === 'ref' ? 'Mover e mudar o tamanho da referência' : 'Pintar nesta camada'" (click)="selectLayer(l.id)" (dblclick)="startRename(l.id)" (keydown)="layerKey($event, l.id)">
                   <span class="camada-miniatura" aria-hidden="true">
                     @if (r.art; as a) {
                       <app-pixel-thumb [art]="a" />
@@ -561,32 +644,14 @@
                       <img alt="" [muralSrc]="src" />
                     }
                   </span>
-                  <input class="camada-nome-campo" type="text" autocomplete="off" spellcheck="false" maxlength="40" [value]="l.name" [attr.aria-label]="'Nome da ' + l.name" (keydown)="renameKey($event, l.id)" (blur)="finishRename(l.id, $any($event.target).value)" />
-                } @else {
-                  <button type="button" class="camada-escolher" [attr.aria-current]="on ? 'true' : null" [attr.aria-label]="l.name + (l.kind === 'ref' ? ', referência' : r.kept ? ', guardada, só de olhar' : '') + (l.hidden ? ', escondida' : '') + (on ? ', escolhida' : '')" [title]="on ? 'Dois cliques ou F2: renomear' : r.kept ? 'Guardada como veio: o ateliê ainda não a edita' : l.kind === 'ref' ? 'Mover e mudar o tamanho da referência' : 'Pintar nesta camada'" (click)="selectLayer(l.id)" (dblclick)="startRename(l.id)" (keydown)="layerKey($event, l.id)">
-                    <span class="camada-miniatura" aria-hidden="true">
-                      @if (r.art; as a) {
-                        <app-pixel-thumb [art]="a" />
-                      } @else if (r.paint; as pt) {
-                        <app-layers-canvas [paint]="pt" [w]="iw" [h]="ih" [lut]="lut()" />
-                      } @else if (r.kept; as k) {
-                        <lucide-icon [img]="k === 'grupo' ? I.pasta : k === 'ladrilhos' ? I.grade : I.imagem" [size]="18" />
-                      } @else if (refSrc(l); as src) {
-                        <img alt="" [muralSrc]="src" />
-                      }
-                    </span>
-                    <span class="camada-nome">{{ l.name }}</span>
-                  </button>
-                }
-              </li>
-            }
-          </ul>
-        </section>
-      }
-      @if (importing() || importError()) {
-        <p class="painel-aviso" [class.ruim]="!!importError()">{{ importing() ? 'Trazendo a imagem…' : importError() }}</p>
-      }
-    </aside>
+                  <span class="camada-nome">{{ l.name }}</span>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    </ng-template>
 
     <!-- embaixo: onde está o mouse, a cor debaixo dele, a tela, o zoom e o que os modificadores fazem -->
     <footer class="estado">
@@ -654,6 +719,7 @@
   <app-context-menu #menuBarra [caption]="barCaption()" [sections]="barSections()" (closed)="barClosed()" (sideways)="barSide($event)" />
   <app-context-menu #menuCores caption="Cores" [sections]="panelColorItems()" />
   <app-context-menu #menuCamada [caption]="menuLayerName()" [sections]="layerItems()" />
+  <app-context-menu #menuLugar [caption]="placing() === 'cores' ? 'Lugar das cores' : 'Lugar das camadas'" [sections]="placeSections()" />
   <app-context-menu #menuGrupo [caption]="menuGroupName()" [sections]="groupItems()" />
   @if (paletteOpen()) {
     <app-palette-sheet [rows]="flat()" [w]="iw" [h]="ih" [palette]="palette()" [colors]="colors()" (picked)="applyPalette($event)" (closed)="paletteOpen.set(false)" />

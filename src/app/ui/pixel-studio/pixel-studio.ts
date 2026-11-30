@@ -66,8 +66,18 @@ import { srcValues } from '../../core/pixel-gallery';
 import { localPixelId } from '../../core/images';
 import { Toasts } from '../toast';
 import { LayersCanvas } from './layers-canvas';
-import { SWATCH_SIZES, StudioView, readStudioView, saveStudioView } from '../../core/pixel-studio-view';
+import { DOCAS, DOCK_LABEL, DOCK_SPLIT, Doca, Parte, STUDIO_VIEW_DEFAULT, SWATCH_SIZES, StudioView, dockAtPoint, dockLimits, readStudioView, saveStudioView } from '../../core/pixel-studio-view';
+import { Divisoria } from './divisoria';
 import { DraftOrigin, PixelDraft, PixelDrafts, draftKey, draftWhen, newDraftId } from '../../core/pixel-drafts';
+
+/** Rola só a caixa (nunca a folha do celular nem o ateliê) até o item ficar à vista. */
+function inView(box: HTMLElement | null | undefined, el: HTMLElement | null | undefined): void {
+  if (!box || !el || box.scrollHeight <= box.clientHeight) return;
+  const b = box.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  if (r.top < b.top) box.scrollTop -= b.top - r.top + 4;
+  else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 4;
+}
 
 /** As ferramentas do ateliê (as que pintam e a mão). */
 export type StudioTool = 'selecao' | 'varinha' | 'mover' | 'lapis' | 'borracha' | 'balde' | 'conta-gotas' | 'linha' | 'retangulo' | 'elipse' | 'mao';
@@ -175,10 +185,10 @@ let uid = 0;
  */
 @Component({
   selector: 'app-pixel-studio',
-  imports: [ColorMap, ContextMenu, IconModule, LayersCanvas, MuralSrc, NgTemplateOutlet, PaletteSheet, PixelThumb],
+  imports: [ColorMap, ContextMenu, Divisoria, IconModule, LayersCanvas, MuralSrc, NgTemplateOutlet, PaletteSheet, PixelThumb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pixel-studio.html',
-  styleUrls: ['./pixel-studio.scss', './camadas.scss', './grupos.scss', './escuro.scss'],
+  styleUrls: ['./pixel-studio.scss', './camadas.scss', './grupos.scss', './docas.scss', './escuro.scss'],
   host: { '(window:blur)': 'onBlur()' },
 })
 export class PixelStudio {
@@ -230,6 +240,7 @@ export class PixelStudio {
   private readonly barMenu = viewChild.required<ContextMenu>('menuBarra');
   private readonly colorsMenu = viewChild.required<ContextMenu>('menuCores');
   private readonly layerMenu = viewChild.required<ContextMenu>('menuCamada');
+  private readonly placeMenu = viewChild.required<ContextMenu>('menuLugar');
   private readonly groupMenu = viewChild.required<ContextMenu>('menuGrupo');
 
   protected readonly ids = 'at-' + ++uid;
@@ -472,6 +483,193 @@ export class PixelStudio {
     this.look.update((v) => ({ ...v, ...patch }));
     saveStudioView(this.look());
   }
+  /** Guarda a vista como está (ao soltar uma divisória: enquanto puxa, ela muda sem gravar). */
+  protected saveLook(): void {
+    saveStudioView(this.look());
+  }
+
+  // ===== as docas: onde moram as cores e as camadas (PLANO-ATELIE-LAYOUT.md) =====
+
+  protected readonly DOCK_SPLIT = DOCK_SPLIT;
+  /** As docas com alguma parte, cada uma com as dela (as cores antes das camadas). */
+  protected readonly docks = computed(() => {
+    const v = this.look();
+    const parts: Parte[] = this.layered() ? ['cores', 'camadas'] : ['cores'];
+    return DOCAS.map((doca) => ({ doca, partes: parts.filter((p) => v.lugar[p] === doca) })).filter((d) => d.partes.length);
+  });
+  /** A parte sendo levada pela pega, e para onde vai se soltar agora. */
+  protected readonly moving = signal<{ parte: Parte; alvo: Doca | null } | null>(null);
+  /** A parte do menu Lugar aberto. */
+  protected readonly placing = signal<Parte>('cores');
+  private grip: { parte: Parte; x: number; y: number; id: number; el: HTMLElement } | null = null;
+  /** O clique que vem depois de soltar um arrasto não abre o menu. */
+  private gripDragged = false;
+  protected readonly DOCAS = DOCAS;
+
+  protected partName(p: Parte): string {
+    return p === 'cores' ? 'As cores' : 'As camadas';
+  }
+
+  protected dockName(d: Doca): string {
+    return DOCK_LABEL[d];
+  }
+
+  /** O menor tamanho de uma doca: embaixo, as cores pedem altura para o mapa. */
+  protected dockMin(d: Doca): number {
+    return d === 'embaixo' && this.look().lugar.cores === 'embaixo' ? 200 : dockLimits(d).min;
+  }
+
+  /** O maior: o de sempre, e a de baixo nunca passa de 60% da janela. */
+  protected dockMax(d: Doca): number {
+    const max = dockLimits(d).max;
+    return d === 'embaixo' ? Math.max(this.dockMin(d), Math.min(max, Math.round(window.innerHeight * 0.6))) : max;
+  }
+
+  /** O tamanho de agora de uma doca, dentro dos limites. */
+  protected dockPx(d: Doca): number {
+    return Math.min(this.dockMax(d), Math.max(this.dockMin(d), this.look().tam[d]));
+  }
+
+  /** A doca de baixo só com as camadas recolhidas: só o cabeçalho, sem a borda de puxar. */
+  protected dockShut(d: { doca: Doca; partes: Parte[] }): boolean {
+    return d.partes.every((p) => p === 'camadas') && !this.look().camadasAbertas;
+  }
+
+  protected sizeDock(d: Doca, v: number): void {
+    this.look.update((x) => ({ ...x, tam: { ...x.tam, [d]: Math.round(v) } }));
+  }
+
+  protected splitDock(d: Doca, v: number): void {
+    this.look.update((x) => ({ ...x, divisao: { ...x.divisao, [d]: v } }));
+  }
+
+  protected resetDock(d: Doca): void {
+    this.setLook({ tam: { ...this.look().tam, [d]: STUDIO_VIEW_DEFAULT.tam[d] } });
+    this.said.set('O tamanho de antes');
+  }
+
+  protected resetSplit(d: Doca): void {
+    this.setLook({ divisao: { ...this.look().divisao, [d]: STUDIO_VIEW_DEFAULT.divisao[d] } });
+    this.said.set('A divisão de antes');
+  }
+
+  /** Leva uma parte para uma doca. */
+  protected placePart(p: Parte, d: Doca): void {
+    const v = this.look();
+    if (v.lugar[p] === d) return;
+    this.setLook({ lugar: { ...v.lugar, [p]: d } });
+    this.said.set(`${this.partName(p)} ${DOCK_LABEL[d]}`);
+    // a lista das camadas mudou de forma: a escolhida continua à vista
+    afterNextRender(() => this.keepLayerInView(), { injector: this.injector });
+  }
+
+  /** Recolhe ou abre a lista das camadas (Shift+L). */
+  protected toggleLayersOpen(): void {
+    const open = !this.look().camadasAbertas;
+    const list = this.dialog().nativeElement.querySelector('.camadas-lista');
+    const inside = !!list && list.contains(document.activeElement);
+    this.setLook({ camadasAbertas: open });
+    this.said.set(open ? 'Camadas abertas' : 'Camadas recolhidas');
+    // o foco que estava na lista que some vai para a seta, que fica à vista
+    if (inside) afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLElement>('.camadas-seta')?.focus(), { injector: this.injector });
+  }
+
+  /** A pega: segurar e arrastar leva a parte para outra doca; um clique (ou Enter) abre o menu do lugar. */
+  protected gripDown(e: PointerEvent, parte: Parte): void {
+    if (e.button !== 0 || e.pointerType === 'touch') return;
+    const el = e.currentTarget as HTMLElement;
+    this.grip = { parte, x: e.clientX, y: e.clientY, id: e.pointerId, el };
+    this.gripDragged = false;
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      // sem a captura, a tecla deixa de ouvir o ponteiro quando ele sai dela: a janela ouve até soltar
+      const move = (ev: PointerEvent) => this.gripMove(ev);
+      const up = (ev: PointerEvent) => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        this.gripUp(ev);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    }
+  }
+
+  protected gripMove(e: PointerEvent): void {
+    const g = this.grip;
+    if (!g || e.pointerId !== g.id) return;
+    if (!this.moving() && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return;
+    this.moving.set({ parte: g.parte, alvo: this.dockUnder(e.clientX, e.clientY) });
+  }
+
+  protected gripUp(e: PointerEvent): void {
+    const g = this.grip;
+    if (!g || e.pointerId !== g.id) return;
+    const m = this.moving();
+    this.endGrip();
+    if (!m) return;
+    this.gripDragged = true;
+    if (m.alvo) this.placePart(m.parte, m.alvo);
+  }
+
+  protected gripClick(e: MouseEvent, parte: Parte): void {
+    if (this.gripDragged) {
+      this.gripDragged = false;
+      return;
+    }
+    const btn = e.currentTarget as HTMLElement;
+    const r = btn.getBoundingClientRect();
+    this.placing.set(parte);
+    this.placeMenu().show({ key: 'lugar', x: r.left, y: r.bottom + 4, back: btn, by: e.detail === 0 ? 'teclado' : 'mouse' });
+  }
+
+  private endGrip(): void {
+    const g = this.grip;
+    this.grip = null;
+    this.moving.set(null);
+    if (!g) return;
+    try {
+      if (g.el.hasPointerCapture(g.id)) g.el.releasePointerCapture(g.id);
+    } catch {
+      /* já solto */
+    }
+  }
+
+  /** A doca debaixo do ponteiro, na área entre as fitas de cima e a barra de estado. */
+  private dockUnder(x: number, y: number): Doca | null {
+    const root = this.dialog().nativeElement;
+    const corpo = root.querySelector('.corpo')?.getBoundingClientRect();
+    const top = root.querySelector('.topo')?.getBoundingClientRect().bottom ?? corpo?.top ?? 0;
+    const bottom = root.querySelector('.estado')?.getBoundingClientRect().top ?? corpo?.bottom ?? 0;
+    if (!corpo || bottom <= top) return null;
+    return dockAtPoint((x - corpo.left) / corpo.width, (y - top) / (bottom - top));
+  }
+
+  /** O menu do lugar (a pega e o Exibir): a parte vai para a esquerda, a direita ou embaixo. */
+  private placeItems(p: Parte): MenuItem[] {
+    const icon = { esquerda: ICON.docaEsquerda, direita: ICON.docaDireita, embaixo: ICON.docaEmbaixo };
+    return DOCAS.map((d) => ({
+      id: `lugar-${p}-${d}`,
+      label: `${this.partName(p)} ${DOCK_LABEL[d]}`,
+      icon: icon[d],
+      on: this.look().lugar[p] === d,
+      run: () => this.placePart(p, d),
+    }));
+  }
+
+  protected readonly placeSections = computed<MenuSections>(() => {
+    const p = this.placing();
+    return [
+      this.placeItems(p),
+      ...(p === 'camadas' ? [[this.layersOpenItem()]] : []),
+    ];
+  });
+
+  private layersOpenItem(): MenuItem {
+    return { id: 'camadas-abertas', label: 'Lista das camadas', hint: 'Recolhida, fica só o cabeçalho', icon: ICON.camadas, on: this.look().camadasAbertas, keys: 'Shift+L', run: () => this.toggleLayersOpen() };
+  }
   /** A prévia do tamanho de verdade no alto do painel (Exibir › Prévia). */
   protected readonly previewOn = signal(true);
   protected readonly paletteLabel = computed(() => PALETTES.find((p) => p.value === this.palette())?.label ?? '');
@@ -611,6 +809,7 @@ export class PixelStudio {
       title: 'Camadas',
       items: [
         ['Shift+N', 'Camada nova, acima da escolhida'],
+        ['Shift+L', 'Recolher e abrir a lista das camadas'],
         ['Ctrl+E', 'Juntar com a de baixo'],
         ['F2 · dois cliques', 'Renomear'],
         ['Arrastar a fileira · Alt+↑ e Alt+↓', 'Mudar de lugar na pilha'],
@@ -625,6 +824,7 @@ export class PixelStudio {
         ['Ctrl+0', 'Caber na tela'],
         ["Ctrl+' · Ctrl+Shift+'", 'Grade de 8 · fios de cada ponto'],
         ['F10', 'A barra de menus (as setas andam entre eles)'],
+        ['Arrastar a pega ⠿', 'Leva as cores ou as camadas para a esquerda, a direita ou embaixo'],
         ['Ctrl+Z · Ctrl+Y', 'Desfazer · refazer'],
         ['?', 'Estes atalhos'],
       ],
@@ -687,6 +887,13 @@ export class PixelStudio {
       this.look().cores;
       this.folded();
       afterNextRender(() => this.showInk(), { injector: this.injector });
+    });
+    // a camada escolhida (a nova, a do teclado ou do menu) rola para a vista dentro da lista
+    effect(() => {
+      this.chosenId();
+      this.layerRows().length;
+      this.look().camadasAbertas;
+      afterNextRender(() => this.keepLayerInView(), { injector: this.injector });
     });
     // a folha da imagem aberta quando o ateliê some: o endereço da prévia não fica segurando a imagem
     destroy.onDestroy(() => {
@@ -1559,6 +1766,13 @@ export class PixelStudio {
     if (this.shapeKeys(e)) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
+    // o Esc no meio do arrasto da pega: a parte fica onde estava (antes de soltar a seleção ou as marcadas)
+    if (e.key === 'Escape' && this.moving()) {
+      e.preventDefault();
+      this.endGrip();
+      this.said.set('Ficou onde estava');
+      return;
+    }
     if (k === 'f10' && !mod && !e.shiftKey && !e.altKey) {
       e.preventDefault();
       this.focusBar();
@@ -1651,6 +1865,11 @@ export class PixelStudio {
     if (k === 'l' && !e.shiftKey) {
       e.preventDefault();
       this.pickTool('linha');
+      return;
+    }
+    if (k === 'l' && e.shiftKey && !mod && !e.altKey && this.layered()) {
+      e.preventDefault();
+      this.toggleLayersOpen();
       return;
     }
     if (e.shiftKey && (k === 'h' || k === 'v')) {
@@ -2206,6 +2425,8 @@ export class PixelStudio {
             { id: 'previa', label: 'Prévia no painel', hint: 'O desenho do tamanho de verdade, no alto do painel', icon: ICON.ver, on: this.previewOn(), run: () => this.togglePreview() },
           ],
           this.swatchItems(),
+          this.placeItems('cores'),
+          ...(this.layered() ? [[...this.placeItems('camadas'), this.layersOpenItem()]] : []),
         ],
       },
       {
@@ -2702,6 +2923,11 @@ export class PixelStudio {
   /** O Esc do ateliê (o `cancel` do `<dialog>`): nunca fecha sozinho; sai pelo caminho de sempre, que pergunta se mudou. */
   protected onCancel(e: Event): void {
     e.preventDefault();
+    if (this.moving()) {
+      this.endGrip();
+      this.said.set('Ficou onde estava');
+      return;
+    }
     void this.close();
   }
 
@@ -2727,12 +2953,13 @@ export class PixelStudio {
   /** A paleta rola sozinha até a pastilha da frente (só ela: a folha do celular e o ateliê ficam parados). */
   private showInk(): void {
     const box = this.dialog().nativeElement.querySelector<HTMLElement>('.cores-paleta');
-    const on = box?.querySelector<HTMLElement>('.pastilha.on');
-    if (!box || !on || box.scrollHeight <= box.clientHeight) return;
-    const b = box.getBoundingClientRect();
-    const r = on.getBoundingClientRect();
-    if (r.top < b.top) box.scrollTop -= b.top - r.top + 4;
-    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 4;
+    inView(box, box?.querySelector<HTMLElement>('.pastilha.on'));
+  }
+
+  /** A camada escolhida à vista na lista (só a lista rola). */
+  private keepLayerInView(): void {
+    const box = this.dialog().nativeElement.querySelector<HTMLElement>('.camadas-lista');
+    inView(box, box?.querySelector<HTMLElement>('.camada-linha.on'));
   }
 
   /** X: a cor da frente troca com a do fundo. */

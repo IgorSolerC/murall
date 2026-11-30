@@ -27,28 +27,35 @@ Condições do dono:
 
 ## 2. Onde parou
 
-**Rodada 1 (as cores coladas): feita e publicada no BUILD 1152.** A próxima é a **rodada 2** (as camadas embaixo).
+**Rodadas 1 (as cores coladas, BUILD 1152) e 2 (as docas, BUILD 1153): feitas e publicadas.** A próxima é a
+**rodada 3** (prévias ou só títulos nas camadas).
 
-O que a rodada 1 deixou, para quem segue:
+**A rodada 2 cresceu a pedido do dono (30/nov):** além das camadas embaixo, ele quis mudar a largura das cores, a
+altura das camadas e poder **arrastar cada parte para a esquerda, a direita ou embaixo**, "como o Photoshop, os
+editores de vídeo e as IDEs". Ficou assim:
 
-- `src/app/core/pixel-studio-view.ts`: a vista guardada (`StudioView`, `sanitizeStudioView`, `readStudioView`,
-  `saveStudioView`, chave `meu-mural:atelie:vista:v1`, testada em `browser-reset.spec.ts`). As rodadas seguintes
-  acrescentam campos aqui (`faixa`, `faixaAberta`, `camadas`, `coluna`, `previa`, `reguas`), cada um conferido em
-  `sanitizeStudioView`.
-- `PixelStudio.look` / `setLook`: o sinal da vista e o jeito de mudá-la (grava na hora).
-- `showInk()`: rola só a `.cores-paleta` até a pastilha da frente; roda quando muda a frente, o tamanho das pastilhas
-  ou um grupo abre/fecha. A rodada 2 pode seguir o mesmo jeito para a camada escolhida na lista.
-- `swatchItems` (o tamanho das pastilhas) entra no "…" das cores (`panelColorItems`) e no Exibir.
-- A barra "N cores marcadas" fica presa no alto da paleta enquanto ela rola (`.cores-paleta > .marcadas`, sticky e
-  com fundo opaco; a regra de base de `.marcadas`, mais abaixo em `grupos.scss`, ganhava da primeira tentativa).
-- Uma pastilha que é frente e fundo: o tracejado do fundo fica por dentro do anel da frente (`.on.fundo::before`).
-- Testes: `pixel-studio.vista.spec.ts`, `core/pixel-studio-view.spec.ts`. Foto do estado marcado e da frente = fundo:
-  `.angular/ase-layout/marcadas.mjs` (grava `shots/r1-marcadas.png` e `shots/r1-paleta.png`).
-
-Revisão (`/code-review medium`): três achados, os três corrigidos (a barra das marcadas que rolava para fora, as duas
-marcas na mesma pastilha, a frente que sumia ao trocar o tamanho). Ficaram sem mudança, por parecerem certos nas fotos:
-o recuo de `.grupo-seta`, o maço do arrasto (`.maco-cores` tem o tamanho próprio de 38px) e os três tamanhos também no
-Exibir.
+- **Três docas** em volta da mesa (`docas.scss`): a grade do `.corpo` é
+  `'esquerda ferramentas mesa direita' / 'esquerda ferramentas embaixo direita'`; doca vazia não ocupa nada. No
+  computador `.painel` é `display: contents` e cada `.doca` é um pedaço da grade; no celular `.doca` e `.parte` são
+  `display: contents` e a folha que sobe continua igual.
+- **As partes** são dois `ng-template` (`#parteCores`, `#parteCamadas`) que cada doca monta com `ngTemplateOutlet`:
+  mudar de doca recria só aquela parte, nunca duplica o molde. Na mesma doca, as cores vêm antes das camadas.
+- **A vista guardada** (`core/pixel-studio-view.ts`): `lugar` (de cada parte), `tam` (largura dos lados, 200 a 520;
+  altura de baixo, 64 a 900, e no máximo 60% da janela; 200 de mínimo com as cores embaixo), `divisao` (a parte das
+  cores com as duas na mesma doca, 0.2 a 0.8; padrão 0.7 dos lados e 0.6 embaixo) e `camadasAbertas`.
+  `dockAtPoint` decide a doca do ponto solto (faixas de 22% dos lados, metade de baixo do meio).
+- **A divisória** (`pixel-studio/divisoria.ts`, `app-divisoria`): separador do teclado (setas, Shift x4, Home/End),
+  dois cliques voltam ao padrão, `muda` a cada passo e `solta` para guardar; com `proporcao`, a medida é a fração da
+  caixa. Ela é a borda de cada doca e o meio entre duas partes. A rodada 4 usa a mesma.
+- **A pega** (⠿ no cabeçalho de cada parte): arrastar mostra os três alvos (`.alvos-doca`) e solta; um clique ou Enter
+  abre o menu do lugar (`#menuLugar`); o Exibir tem os mesmos lugares. Esc no arrasto deixa onde estava. Com o dedo,
+  só o menu.
+- **Camadas:** a seta do cabeçalho e o Shift+L recolhem a lista (só no computador); embaixo, a escolhida leva o tom de
+  marca-texto na fileira inteira; a escolhida rola para a vista dentro da lista (`keepLayerInView`).
+- Testes: `pixel-studio.vista.spec.ts` ("as docas"), `core/pixel-studio-view.spec.ts`. Fotos:
+  `.angular/ase-layout/docas.mjs` (`R=nome ONLY=padrao,esq,dupla,baixo,juntas,fechada`).
+- Ficou de saber: em 1366 × 657, com as duas partes no mesmo lado, a parte das cores não cabe inteira e rola (a
+  divisória dá mais espaço a ela). A rodada 4, com teclas e prévia menores, deve resolver.
 
 ## 3. A crítica inicial (Impeccable, 24/40)
 
@@ -119,7 +126,7 @@ variáveis de `escuro.scss` continuam em `.painel` (a herança atravessa o `cont
 Uma por vez. Cada uma fecha com: testes novos, `/code-review mid` corrigido, build de produção, fotos, Novidades, BUILD + 1,
 commit e push. Depois de cada push o site fica no ar, então cada rodada precisa estar bonita sozinha.
 
-### Rodada 1: as cores coladas (escrita; ver seção 2)
+### Rodada 1: as cores coladas (feita)
 
 Decidido: pastilhas quadradas de 20px (Pequenas 15, Médias 20, Grandes 30; no dedo 28, 34 e 46), sem canto e com 1px de
 fio escuro entre elas, quantas couberem por fileira (`auto-fill`, tamanho fixo: com `1fr` o fio sairia desigual). A da
@@ -127,7 +134,7 @@ frente e a do fundo marcadas **por dentro**. Cabeçalho de grupo de 24px (40px n
 computador; no celular rola a folha inteira (rolagem dentro de rolagem no dedo é ruim). `showInk` mexe só no `scrollTop`
 da paleta: **não** trocar por `scrollIntoView`, que no celular rolaria o `<dialog>` com a folha fora da tela.
 
-### Rodada 2: as camadas embaixo
+### Rodada 2: as camadas embaixo (feita, e virou as docas: ver seção 2)
 
 - A grade da seção 5 só no que toca às camadas: nesta rodada, as cores e as ferramentas podem ficar dos lados de hoje
   (a troca de lados é a rodada 4), mas o `.painel` já vira `display: contents`.
@@ -165,8 +172,8 @@ da paleta: **não** trocar por `scrollIntoView`, que no celular rolaria o `<dial
 
 ### Rodada 4: o lugar e o tamanho dos botões
 
-- **Cores à esquerda, ferramentas à direita.** A coluna das cores com a divisória da rodada 2 na largura
-  (`StudioView.coluna`, 160 a 420px, padrão 244).
+- **As ferramentas à direita** (ou continuam à esquerda: decidir olhando, agora que as cores e as camadas vão para onde
+  a pessoa quiser). A largura das cores já é a das docas (rodada 2): não criar `StudioView.coluna`.
 - **A frente e o fundo** saem do pé das ferramentas e viram duas barras largas embaixo do mapa, pintadas com a própria
   cor e com o nome dela por cima (letra clara ou escura conforme a luz da cor; não achei um ajudante pronto para isso,
   procurar de novo antes de criar), e a tecla de trocar ao lado. Um molde só: tirar `.ff` de dentro de

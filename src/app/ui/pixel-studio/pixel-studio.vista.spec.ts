@@ -115,4 +115,183 @@ describe('pixel art: a vista do ateliê', () => {
       expect(getComputedStyle(back, '::before').borderTopStyle).toBe('dashed');
     });
   });
+
+  describe('as docas: as cores e as camadas onde a pessoa deixar (rodada 2)', () => {
+    const layered = { layered: true };
+    const art = { width: '4', height: '4', palette: 'completa' };
+    const docaOf = (parte: string) => host.querySelector(`.parte[data-parte="${parte}"]`)?.closest('.doca')?.getAttribute('data-doca');
+    const key = (k: string, extra: KeyboardEventInit = {}, on: Element = host.querySelector('svg.folha')!) => {
+      on.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...extra }));
+      fixture.detectChanges();
+    };
+    const exibir = () => (studio()['barMenus']() as { id: string; sections: Item[][] }[]).find((m) => m.id === 'exibir')!.sections.flat();
+
+    it('no começo, as cores à direita e as camadas embaixo; sem camadas (o widget), só as cores', async () => {
+      await make(art, layered);
+      expect(docaOf('cores')).toBe('direita');
+      expect(docaOf('camadas')).toBe('embaixo');
+      expect(host.querySelectorAll('.doca').length).toBe(2);
+      close();
+      await make(art);
+      expect(docaOf('cores')).toBe('direita');
+      expect(host.querySelector('.parte[data-parte="camadas"]')).toBeNull();
+      expect(exibir().some((i) => i.id.startsWith('lugar-camadas-'))).toBeFalse();
+    });
+
+    it('o Exibir leva cada parte para a esquerda, a direita ou embaixo; fica assim na próxima abertura, e o desenho não muda', async () => {
+      await make(art, layered);
+      const was = JSON.stringify(values);
+      exibir().find((i) => i.id === 'lugar-cores-esquerda')!.run();
+      fixture.detectChanges();
+      expect(docaOf('cores')).toBe('esquerda');
+      expect(exibir().find((i) => i.id === 'lugar-cores-esquerda')!.on).toBeTrue();
+      exibir().find((i) => i.id === 'lugar-camadas-esquerda')!.run();
+      fixture.detectChanges();
+      // as duas na mesma doca: a divisória entre elas
+      expect(host.querySelectorAll('.doca').length).toBe(1);
+      expect(host.querySelector('.doca.dupla > .doca-meio')).toBeTruthy();
+      expect(readStudioView().lugar).toEqual({ cores: 'esquerda', camadas: 'esquerda' });
+      close();
+      await make(art, layered);
+      expect(docaOf('camadas')).toBe('esquerda');
+      expect(JSON.stringify(values)).toBe(was);
+      // a pastilha, o mapa e a lista seguem de pé depois da mudança
+      expect(host.querySelectorAll('.cores-paleta .pastilha').length).toBeGreaterThan(60);
+      expect(host.querySelector('app-color-map')).toBeTruthy();
+      expect(host.querySelectorAll('.camada-linha').length).toBe(1);
+    });
+
+    it('a pega: um clique abre o menu do lugar; arrastar e soltar leva a parte, e o clique depois do arrasto não abre nada', async () => {
+      await make(art, layered);
+      const pega = host.querySelector('.parte[data-parte="camadas"] .pega') as HTMLButtonElement;
+      expect(pega.getAttribute('aria-label')).toBe('Lugar das camadas: embaixo. Arraste ou escolha');
+      pega.click();
+      fixture.detectChanges();
+      const options = [...host.querySelectorAll('.menu-contexto button')].map((b) => b.textContent?.trim() ?? '');
+      expect(options.some((t) => t.includes('As camadas à direita'))).toBeTrue();
+      (host.querySelectorAll('.menu-contexto button') as NodeListOf<HTMLButtonElement>).forEach((b) => b.textContent?.includes('As camadas à direita') && b.click());
+      fixture.detectChanges();
+      expect(docaOf('camadas')).toBe('direita');
+
+      // arrastar: a doca debaixo do ponteiro decide (a conta da área é de dockAtPoint, testada à parte)
+      (studio() as unknown as { dockUnder: () => string }).dockUnder = () => 'esquerda';
+      const cores = host.querySelector('.parte[data-parte="cores"] .pega') as HTMLButtonElement;
+      const ev = (type: string, x: number) => cores.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: 300, pointerId: 7, button: 0, pointerType: 'mouse' }));
+      ev('pointerdown', 500);
+      ev('pointermove', 502);
+      fixture.detectChanges();
+      expect(host.querySelector('.alvos-doca')).withContext('um tremido não é arrasto').toBeNull();
+      ev('pointermove', 60);
+      fixture.detectChanges();
+      expect(host.querySelector('.alvo-doca[data-doca="esquerda"].on')).toBeTruthy();
+      ev('pointerup', 60);
+      cores.click();
+      fixture.detectChanges();
+      expect(host.querySelector('.alvos-doca')).toBeNull();
+      expect(docaOf('cores')).toBe('esquerda');
+      expect(host.querySelector('.menu-contexto:popover-open')).toBeNull();
+    });
+
+    it('o Esc durante o arrasto deixa a parte onde estava (e não fecha o ateliê)', async () => {
+      await make(art, layered);
+      (studio() as unknown as { dockUnder: () => string }).dockUnder = () => 'esquerda';
+      const pega = host.querySelector('.parte[data-parte="cores"] .pega') as HTMLButtonElement;
+      const ev = (type: string, x: number) => pega.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: 300, pointerId: 3, button: 0, pointerType: 'mouse' }));
+      ev('pointerdown', 500);
+      ev('pointermove', 60);
+      fixture.detectChanges();
+      host.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
+      fixture.detectChanges();
+      ev('pointerup', 60);
+      fixture.detectChanges();
+      expect(host.querySelector('dialog')!.open).toBeTrue();
+      expect(docaOf('cores')).toBe('direita');
+      expect(host.querySelector('.alvos-doca')).toBeNull();
+    });
+
+    it('o Esc no teclado também solta o arrasto antes de tudo, e as cores marcadas continuam marcadas', async () => {
+      await make(art, layered);
+      (studio() as unknown as { marked: { set: (v: Set<number>) => void } }).marked.set(new Set([2, 3]));
+      fixture.detectChanges();
+      (studio() as unknown as { dockUnder: () => string }).dockUnder = () => 'esquerda';
+      const pega = host.querySelector('.parte[data-parte="cores"] .pega') as HTMLButtonElement;
+      const ev = (type: string, x: number) => pega.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: 300, pointerId: 4, button: 0, pointerType: 'mouse' }));
+      ev('pointerdown', 500);
+      ev('pointermove', 60);
+      fixture.detectChanges();
+      key('Escape', {}, pega);
+      ev('pointerup', 60);
+      fixture.detectChanges();
+      expect(host.querySelector('.alvos-doca')).toBeNull();
+      expect(docaOf('cores')).toBe('direita');
+      expect(host.querySelectorAll('.pastilha.marcada').length).toBe(2);
+    });
+
+    it('a borda da doca se puxa pelo teclado (separador, Shift: quatro vezes), guarda ao soltar e dois cliques voltam ao padrão', async () => {
+      await make(art, layered);
+      const borda = host.querySelector('.doca[data-doca="embaixo"] > .doca-borda') as HTMLElement;
+      expect(borda.getAttribute('role')).toBe('separator');
+      expect(borda.getAttribute('aria-orientation')).toBe('horizontal');
+      expect(borda.getAttribute('aria-valuenow')).toBe('160');
+      // embaixo, a seta para cima aumenta (a borda sobe)
+      key('ArrowUp', {}, borda);
+      expect(readStudioView().tam.embaixo).toBe(168);
+      key('ArrowDown', { shiftKey: true }, borda);
+      expect(readStudioView().tam.embaixo).toBe(136);
+      key('Home', {}, borda);
+      expect(borda.getAttribute('aria-valuenow')).toBe('64');
+      borda.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      fixture.detectChanges();
+      expect(readStudioView().tam.embaixo).toBe(160);
+      // à direita, a seta para a esquerda alarga
+      const lado = host.querySelector('.doca[data-doca="direita"] > .doca-borda') as HTMLElement;
+      expect(lado.getAttribute('aria-orientation')).toBe('vertical');
+      key('ArrowLeft', {}, lado);
+      expect(readStudioView().tam.direita).toBe(296);
+    });
+
+    it('a divisória entre as duas partes na mesma doca muda a divisão, de 20% a 80%', async () => {
+      localStorage.setItem(STUDIO_VIEW_KEY, JSON.stringify({ lugar: { cores: 'direita', camadas: 'direita' } }));
+      await make(art, layered);
+      const meio = host.querySelector('.doca-meio') as HTMLElement;
+      expect(meio.getAttribute('aria-valuenow')).toBe('70');
+      key('ArrowDown', {}, meio);
+      expect(readStudioView().divisao.direita).toBeCloseTo(0.75, 5);
+      key('End', {}, meio);
+      expect(meio.getAttribute('aria-valuenow')).toBe('80');
+    });
+
+    it('Shift+L recolhe e abre a lista das camadas; o foco que estava nela vai para a seta, à vista', async () => {
+      await make(art, layered);
+      // (a janela do Karma é estreita, com o CSS do celular: aqui a lista e a seta ficam à vista como no computador)
+      const show = document.createElement('style');
+      show.textContent = '.parte-camadas { display: flex !important } .camadas-seta { display: inline-grid !important }';
+      host.appendChild(show);
+      const seta = host.querySelector('.camadas-seta') as HTMLButtonElement;
+      expect(seta.getAttribute('aria-expanded')).toBe('true');
+      (host.querySelector('.camada-escolher') as HTMLButtonElement).focus();
+      key('L', { shiftKey: true });
+      await fixture.whenStable();
+      expect(readStudioView().camadasAbertas).toBeFalse();
+      expect(host.querySelector('.camadas.camadas-recolhidas')).toBeTruthy();
+      expect(document.activeElement).toBe(seta);
+      expect(seta.getAttribute('aria-expanded')).toBe('false');
+      // recolhida sozinha embaixo: sem a borda de puxar
+      expect(host.querySelector('.doca[data-doca="embaixo"].recolhida > .doca-borda')).toBeNull();
+      seta.click();
+      fixture.detectChanges();
+      expect(readStudioView().camadasAbertas).toBeTrue();
+      // o L sozinho continua a Linha
+      key('l');
+      expect(host.querySelector('.ferr-atual-nome')?.textContent).toContain('Linha');
+      expect(readStudioView().camadasAbertas).toBeTrue();
+    });
+
+    it('a folha dos atalhos diz o Shift+L e a pega', async () => {
+      await make(art, layered);
+      const keys = (fixture.componentInstance as unknown as { KEYS: { items: string[][] }[] }).KEYS.flatMap((g) => g.items.map((i) => i[0]));
+      expect(keys).toContain('Shift+L');
+      expect(keys.some((k) => k.includes('pega'))).toBeTrue();
+    });
+  });
 });

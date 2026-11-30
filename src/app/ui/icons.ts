@@ -179,6 +179,9 @@ import {
   PanelTop,
   Palette,
   PaintBucket,
+  PanelBottom,
+  PanelLeft,
+  PanelRight,
   Pipette,
   FlipHorizontal2,
   FlipVertical2,
@@ -422,6 +425,10 @@ export const ICON = {
   compartilhar: Share2,
   sair: LogOut,
   arrastar: GripVertical,
+  // onde mora uma parte do ateliê (PLANO-ATELIE-LAYOUT.md)
+  docaEsquerda: PanelLeft,
+  docaDireita: PanelRight,
+  docaEmbaixo: PanelBottom,
   aumentar: Maximize2,
   diminuir: Minimize2,
   /** Ler em tela cheia (a ficha aberta só com o nome e o texto) e sair dela: os cantos da tela. */

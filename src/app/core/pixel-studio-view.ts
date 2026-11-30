@@ -1,20 +1,49 @@
 import { readJson, writeJson } from './storage';
 
 /**
- * Como a pessoa deixou o ateliê da pixel art arrumado (PLANO-ATELIE-LAYOUT.md): o tamanho das pastilhas. É só da vista,
- * deste aparelho (`meu-mural:atelie:vista:v1`, sai na limpeza do logout): nada disto entra no desenho nem sincroniza.
+ * Como a pessoa deixou o ateliê da pixel art arrumado (PLANO-ATELIE-LAYOUT.md): o tamanho das pastilhas, onde moram as
+ * cores e as camadas (à esquerda, à direita ou embaixo, como os painéis dos editores de imagem e das IDEs) e o tamanho
+ * de cada doca. É só da vista, deste aparelho (`meu-mural:atelie:vista:v1`, sai na limpeza do logout): nada disto entra
+ * no desenho nem sincroniza.
  */
 
 /** O tamanho das pastilhas da paleta. */
 export type SwatchSize = 'pequenas' | 'medias' | 'grandes';
 
+/** Os três lugares em volta da mesa onde uma parte pode morar. */
+export type Doca = 'esquerda' | 'direita' | 'embaixo';
+
+/** As partes que mudam de lugar. */
+export type Parte = 'cores' | 'camadas';
+
 export interface StudioView {
   cores: SwatchSize;
+  /** Onde mora cada parte. */
+  lugar: Record<Parte, Doca>;
+  /** O tamanho de cada doca: a largura das dos lados, a altura da de baixo (em pixels da tela). */
+  tam: Record<Doca, number>;
+  /** Com as duas partes na mesma doca, quanto dela é das cores (a primeira); o resto é das camadas. */
+  divisao: Record<Doca, number>;
+  /** A lista das camadas aberta (recolhida, fica só o cabeçalho). */
+  camadasAbertas: boolean;
 }
 
 export const STUDIO_VIEW_KEY = 'meu-mural:atelie:vista:v1';
 
-export const STUDIO_VIEW_DEFAULT: StudioView = { cores: 'medias' };
+export const DOCAS: readonly Doca[] = ['esquerda', 'direita', 'embaixo'];
+
+/** Os limites de cada medida (a tela ainda corta a de baixo pela altura da janela). */
+export const DOCK_SIDE = { min: 200, max: 520 } as const;
+export const DOCK_BOTTOM = { min: 64, max: 900 } as const;
+export const DOCK_SPLIT = { min: 0.2, max: 0.8 } as const;
+
+export const STUDIO_VIEW_DEFAULT: StudioView = {
+  cores: 'medias',
+  lugar: { cores: 'direita', camadas: 'embaixo' },
+  tam: { esquerda: 288, direita: 288, embaixo: 160 },
+  divisao: { esquerda: 0.7, direita: 0.7, embaixo: 0.6 },
+  camadasAbertas: true,
+};
 
 export const SWATCH_SIZES: readonly { value: SwatchSize; label: string }[] = [
   { value: 'pequenas', label: 'Cores pequenas' },
@@ -22,13 +51,50 @@ export const SWATCH_SIZES: readonly { value: SwatchSize; label: string }[] = [
   { value: 'grandes', label: 'Cores grandes' },
 ];
 
+/** Como cada lugar se diz ("As cores à esquerda"). */
+export const DOCK_LABEL: Record<Doca, string> = { esquerda: 'à esquerda', direita: 'à direita', embaixo: 'embaixo' };
+
+export const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
+
+/** Os limites da medida de uma doca. */
+export function dockLimits(d: Doca): { min: number; max: number } {
+  return d === 'embaixo' ? DOCK_BOTTOM : DOCK_SIDE;
+}
+
+const isDoca = (v: unknown): v is Doca => DOCAS.includes(v as Doca);
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const num = (v: unknown, d: number, min: number, max: number, round = true): number =>
+  typeof v === 'number' && Number.isFinite(v) ? clamp(round ? Math.round(v) : v, min, max) : d;
+
 /** O que está guardado, conferido campo a campo (o que não serve volta ao padrão). */
 export function sanitizeStudioView(raw: unknown): StudioView {
-  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const r = obj(raw);
   const d = STUDIO_VIEW_DEFAULT;
+  const lugar = obj(r['lugar']);
+  const tam = obj(r['tam']);
+  const divisao = obj(r['divisao']);
+  const each = <T>(f: (k: Doca) => T): Record<Doca, T> => ({ esquerda: f('esquerda'), direita: f('direita'), embaixo: f('embaixo') });
   return {
     cores: SWATCH_SIZES.some((s) => s.value === r['cores']) ? (r['cores'] as SwatchSize) : d.cores,
+    lugar: {
+      cores: isDoca(lugar['cores']) ? lugar['cores'] : d.lugar.cores,
+      camadas: isDoca(lugar['camadas']) ? lugar['camadas'] : d.lugar.camadas,
+    },
+    tam: each((k) => num(tam[k], d.tam[k], dockLimits(k).min, dockLimits(k).max)),
+    divisao: each((k) => num(divisao[k], d.divisao[k], DOCK_SPLIT.min, DOCK_SPLIT.max, false)),
+    camadasAbertas: typeof r['camadasAbertas'] === 'boolean' ? r['camadasAbertas'] : d.camadasAbertas,
   };
+}
+
+/**
+ * Para onde vai a parte solta neste ponto da área da mesa (`fx` e `fy` de 0 a 1, da beirada de cima e da esquerda):
+ * as faixas dos lados levam para os lados, a metade de baixo do meio leva para baixo, e o resto não muda nada.
+ */
+export function dockAtPoint(fx: number, fy: number): Doca | null {
+  if (!(fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1)) return null;
+  if (fx < 0.22) return 'esquerda';
+  if (fx > 0.78) return 'direita';
+  return fy > 0.5 ? 'embaixo' : null;
 }
 
 export function readStudioView(): StudioView {

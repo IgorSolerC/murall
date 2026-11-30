@@ -24,6 +24,7 @@ const FORA_DO_PADRAO = [
   ['src/app/ui/cover-picker.ts', '.foto', 'a capa escolhida no seletor de capas clareia'],
   ['src/app/ui/rich-text.ts', '.cartao-seta', 'a seta do card recolhível, dentro do texto'],
   ['src/app/ui/flashcard-preview.scss', 'lucide-icon', 'o desenho do próprio botão clareia'],
+  ['src/app/ui/pixel-studio/divisoria.ts', '.divisoria-fio', 'o fio da divisória que se puxa no ateliê, aceso sob o mouse: não é card nem botão'],
 ];
 
 function files(dir) {
