@@ -54,6 +54,7 @@ import { REF_REACH, DotsLayer, PIXEL_REFS_MAX, PixelRef, RefLayer, fitRef, mapRe
 import { Confirm } from '../confirm';
 import { ContextMenu, MenuBy, MenuItem, MenuSections } from '../context-menu';
 import { downloadBlob, fileName, pngName, rasterToPng } from '../../core/pixel-png';
+import { ClipShot, canReadClipboard, clipShot, clipboardImage, copyPixels, isClipShot } from '../../core/pixel-clipboard';
 import { PaletteSheet } from './palette-sheet';
 import { ICON, IconModule } from '../icons';
 import { PixelThumb } from '../pixel-thumb';
@@ -958,7 +959,7 @@ export class PixelStudio {
       items: [
         ['Ctrl+A · Ctrl+D', 'Selecionar tudo · tirar a seleção'],
         ['Ctrl+Shift+D · Ctrl+Shift+I', 'Trazer de volta · inverter'],
-        ['Ctrl+C · Ctrl+X · Ctrl+V', 'Copiar, recortar, colar'],
+        ['Ctrl+C · Ctrl+X · Ctrl+V', 'Copiar (fora do ateliê, cola como imagem), recortar, colar o último copiado'],
         ['Delete', 'Apagar o que está escolhido'],
         ['Setas (Shift: 8)', 'Mover o pedaço · Enter assenta'],
         ['Puxar uma alça (Shift)', 'Esticar a seleção (na proporção)'],
@@ -1014,6 +1015,15 @@ export class PixelStudio {
   private lastSel: Mask | null = null;
   /** O que o Ctrl+C e o Ctrl+X guardaram (o pedaço, onde ele estava). */
   private clip: Float | null = null;
+  /** O pedaço guardado como foi para a área de transferência do computador (para saber se ela ainda é dele). */
+  private shot: ClipShot | null = null;
+  /**
+   * O pedaço ainda não chegou à área de transferência (a gravação está andando, ou o navegador não deixou): o que há nela
+   * é de antes dele, e colar é colar o pedaço. Sem a gravação, só até sair da janela: de fora pode vir outra coisa.
+   */
+  private clipAhead = false;
+  /** A gravação de agora na área de transferência; null: nenhuma. */
+  private writing: Promise<boolean> | null = null;
   /** O pedaço como foi solto (ou depois do último virar e girar): esticar parte sempre dele, para não estragar o desenho. */
   private scaleSrc: Float | null = null;
   protected readonly hasClip = signal(false);
@@ -2467,8 +2477,46 @@ export class PixelStudio {
       this.clip = lift(this.rows(), maskAny(s) ? s : this.fullMask(), true)?.float ?? null;
     }
     this.hasClip.set(!!this.clip);
+    this.shareClip();
     if (cut) this.clearSel();
     this.said.set(cut ? 'Recortado' : 'Copiado');
+  }
+
+  /** O pedaço guardado vai também para a área de transferência do computador, como imagem. */
+  private shareClip(): void {
+    const c = this.clip;
+    if (!c) return;
+    const art = { w: c.mask.w, h: c.mask.h, rows: c.rows, palette: this.palette(), colors: this.colors() };
+    this.shot = clipShot(art);
+    this.clipAhead = true;
+    // uma gravação por vez: a de um pedaço grande não termina depois da de um pequeno copiado logo em seguida
+    const write = this.writing ? this.writing.then(() => copyPixels(art)) : copyPixels(art);
+    this.writing = write;
+    void write.then((ok) => {
+      if (this.writing === write) this.writing = null;
+      // (outro pedaço copiado no meio: a vez é da gravação dele)
+      if (this.clip !== c) return;
+      if (ok) this.clipAhead = false;
+      else addEventListener('blur', () => this.clip === c && (this.clipAhead = false), { once: true });
+    });
+  }
+
+  /** Cola o último que foi copiado: o pedaço, se a imagem é a dele (ou de antes dele); senão, a imagem. */
+  private async pasteLast(image: Blob | null): Promise<void> {
+    if (this.importing() || this.importAsk()) return;
+    const piece = !image || (!!this.clip && !!this.shot && (this.clipAhead || (await isClipShot(image, this.shot))));
+    // (o ateliê pode ter fechado enquanto a imagem era lida)
+    if (!this.dialog().nativeElement.open) return;
+    if (piece) this.pasteClip();
+    else await this.askImport(image);
+  }
+
+  /** O Colar do menu: sem o evento do Ctrl+V, pergunta ao navegador o que há na área de transferência. */
+  protected async pasteFromMenu(): Promise<void> {
+    const image = this.clipAhead ? null : await clipboardImage();
+    if (!this.dialog().nativeElement.open) return;
+    if (!image && !this.clip) this.said.set('Não há imagem nem pedaço copiado para colar');
+    else await this.pasteLast(image);
   }
 
   /** Ctrl+V: o pedaço guardado solto no lugar de onde veio (dentro da tela), pronto para mover. */
@@ -2532,7 +2580,7 @@ export class PixelStudio {
           [
             { id: 'recortar', label: 'Recortar', icon: ICON.tesoura, keys: 'Ctrl+X', disabled: !sel, run: () => this.copySel(true) },
             { id: 'copiar', label: 'Copiar', icon: ICON.copiar, keys: 'Ctrl+C', disabled: !sel, run: () => this.copySel(false) },
-            { id: 'colar', label: 'Colar', icon: ICON.colar, keys: 'Ctrl+V', disabled: !this.hasClip(), run: () => this.pasteClip() },
+            { id: 'colar', label: 'Colar', icon: ICON.colar, keys: 'Ctrl+V', disabled: !this.hasClip() && !canReadClipboard(), run: () => void this.pasteFromMenu() },
             { id: 'apagar-sel', label: 'Apagar a seleção', icon: ICON.borracha, keys: 'Delete', disabled: !sel, run: () => this.clearSel() },
           ],
           [{ id: 'limpar', label: this.dotsTotal() > 1 ? 'Limpar a camada' : 'Limpar a folha', icon: ICON.apagar, danger: true, run: () => this.clear() }],
@@ -3995,19 +4043,16 @@ export class PixelStudio {
    */
   protected onPaste(e: ClipboardEvent): void {
     if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return;
-    this.takeImage(e);
+    const file = imageFileOf(e.clipboardData);
+    if (!file && !this.clip) return;
+    e.preventDefault();
+    void this.pasteLast(file);
   }
 
-  /** Colar (Ctrl+V) ou soltar uma imagem na mesa: a folha pergunta como ela vem. */
-  protected takeImage(e: ClipboardEvent | DragEvent): void {
-    const file = imageFileOf(e instanceof ClipboardEvent ? e.clipboardData : e.dataTransfer);
-    if (!file) {
-      if (e instanceof ClipboardEvent && this.clip) {
-        e.preventDefault();
-        this.pasteClip();
-      }
-      return;
-    }
+  /** Soltar uma imagem na mesa: a folha pergunta como ela vem. */
+  protected takeImage(e: DragEvent): void {
+    const file = imageFileOf(e.dataTransfer);
+    if (!file) return;
     e.preventDefault();
     void this.askImport(file);
   }

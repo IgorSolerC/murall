@@ -460,6 +460,157 @@ describe('pixel art: o ateliê', () => {
     expect(values['pixels']).toBe('11');
   });
 
+  describe('o que foi copiado por último é o que se cola', () => {
+    /** O que o ateliê pôs na área de transferência (o PNG), ou a recusa do navegador. */
+    let written: Blob[];
+    const clipboard = (ok: boolean | Promise<void> = true) => {
+      written = [];
+      spyOn(navigator.clipboard, 'write').and.callFake(async (items: ClipboardItem[]) => {
+        if (ok === false) throw new DOMException('não', 'NotAllowedError');
+        if (ok !== true) await ok;
+        written.push(await items[0].getType('image/png'));
+      });
+    };
+    const wait = async (ms = 60) => {
+      await new Promise((r) => setTimeout(r, ms));
+      fixture.detectChanges();
+    };
+    const pasteFile = async (blob: Blob | null) => {
+      const dt = new DataTransfer();
+      if (blob) dt.items.add(new File([blob], 'image.png', { type: 'image/png' }));
+      mesa().dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+      await wait(250);
+    };
+    const asking = () => !!(fixture.componentInstance as unknown as { importAsk(): unknown }).importAsk();
+    const floating = () => !!(fixture.componentInstance as unknown as { float(): unknown }).float();
+    const copyAll = async () => {
+      key('a', { ctrlKey: true });
+      key('c', { ctrlKey: true });
+      await wait();
+      key('d', { ctrlKey: true });
+    };
+    const other = async () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 512;
+      c.getContext('2d')!.fillRect(0, 0, 512, 512);
+      return new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/png'));
+    };
+
+    it('copiar põe a seleção na área de transferência como PNG grande, com o transparente transparente', async () => {
+      clipboard();
+      await make({ width: '4', height: '2', pixels: '1' });
+      await copyAll();
+      expect(written.length).toBe(1);
+      const bmp = await createImageBitmap(written[0]);
+      expect([bmp.width, bmp.height]).toEqual([512, 256]);
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d')!;
+      ctx.drawImage(bmp, 0, 0);
+      expect(ctx.getImageData(64, 64, 1, 1).data[3]).toBe(255);
+      expect(ctx.getImageData(300, 64, 1, 1).data[3]).toBe(0);
+    });
+
+    it('a imagem que está lá é a do pedaço (nada foi copiado depois): cola o pedaço, e não a folha de trazer', async () => {
+      clipboard();
+      await make({ width: '4', height: '1', pixels: '1' });
+      await copyAll();
+      await pasteFile(written[0]);
+      expect(asking()).toBeFalse();
+      expect(floating()).toBeTrue();
+      key('ArrowRight');
+      key('Enter');
+      expect(values['pixels']).toBe('11');
+    });
+
+    it('recortar também vale, e o pedaço cola como pedaço', async () => {
+      clipboard();
+      await make({ width: '4', height: '1', pixels: '1' });
+      key('a', { ctrlKey: true });
+      key('x', { ctrlKey: true });
+      await wait();
+      expect(written.length).toBe(1);
+      await pasteFile(written[0]);
+      expect(asking()).toBeFalse();
+      expect(floating()).toBeTrue();
+    });
+
+    it('uma imagem copiada depois do pedaço (mesmo do mesmo tamanho) é a que se cola', async () => {
+      clipboard();
+      await make({ width: '4', height: '4', pixels: '1' });
+      await copyAll();
+      await pasteFile(await other());
+      expect(asking()).toBeTrue();
+      expect(floating()).toBeFalse();
+    });
+
+    it('com a gravação ainda andando, a imagem que está lá é de antes: cola o pedaço', async () => {
+      let done!: () => void;
+      clipboard(new Promise<void>((r) => (done = r)));
+      await make({ width: '4', height: '1', pixels: '1' });
+      await copyAll();
+      await pasteFile(await other());
+      expect(asking()).toBeFalse();
+      expect(floating()).toBeTrue();
+      done();
+      await wait();
+    });
+
+    it('duas cópias seguidas: a gravação da segunda espera a da primeira, e o último copiado é o que fica', async () => {
+      const order: string[] = [];
+      const ends: (() => void)[] = [];
+      spyOn(navigator.clipboard, 'write').and.callFake(() => {
+        const n = `${order.length}`;
+        order.push(n);
+        return new Promise<void>((r) => ends.push(r));
+      });
+      await make({ width: '4', height: '1', pixels: '1' });
+      key('a', { ctrlKey: true });
+      key('c', { ctrlKey: true });
+      key('c', { ctrlKey: true });
+      await wait();
+      expect(order).toEqual(['0']);
+      ends[0]();
+      await wait();
+      expect(order).toEqual(['0', '1']);
+      ends[1]();
+      await wait();
+    });
+
+    it('o navegador que não deixa gravar: cola o pedaço; depois de sair da janela, vale a imagem que chegar', async () => {
+      clipboard(false);
+      await make({ width: '4', height: '1', pixels: '1' });
+      await copyAll();
+      await pasteFile(await other());
+      expect(floating()).toBeTrue();
+      key('d', { ctrlKey: true });
+      dispatchEvent(new Event('blur'));
+      await pasteFile(await other());
+      expect(asking()).toBeTrue();
+    });
+
+    it('o Colar do menu segue a mesma regra, perguntando ao navegador', async () => {
+      clipboard();
+      let there: Blob | null = null;
+      spyOn(navigator.clipboard, 'read').and.callFake(async () => (there ? [{ types: ['image/png'], getType: async () => there! } as unknown as ClipboardItem] : []));
+      await make({ width: '4', height: '1', pixels: '1' });
+      const studio = fixture.componentInstance as unknown as { pasteFromMenu(): Promise<void> };
+      // sem nada: não faz nada
+      await studio.pasteFromMenu();
+      expect(asking() || floating()).toBeFalse();
+      await copyAll();
+      there = written[0];
+      await studio.pasteFromMenu();
+      expect(asking()).toBeFalse();
+      expect(floating()).toBeTrue();
+      key('d', { ctrlKey: true });
+      there = await other();
+      await studio.pasteFromMenu();
+      expect(asking()).toBeTrue();
+    });
+  });
+
   it('o Esc tira a seleção antes de fechar o ateliê', async () => {
     await make({ width: '2', height: '1' });
     key('a', { ctrlKey: true });

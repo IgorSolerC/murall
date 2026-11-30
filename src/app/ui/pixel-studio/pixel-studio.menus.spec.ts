@@ -68,7 +68,8 @@ describe('pixel art: a barra de menus do ateliê', () => {
     expect(top('editar').getAttribute('aria-expanded')).toBe('true');
     expect(caption()).toBe('Editar');
     expect(option('Desfazer').disabled).toBeTrue();
-    expect(option('Colar').disabled).toBeTrue();
+    // (o Colar também cola uma imagem copiada fora do ateliê: só se apaga no navegador que não deixa perguntar por ela)
+    expect(option('Colar').disabled).toBe(typeof navigator.clipboard?.read !== 'function');
     key('Escape', {}, host.querySelector('.menu-contexto')!);
     key('Enter');
     expect(values['pixels']).toBe('1');

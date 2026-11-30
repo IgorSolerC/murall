@@ -27,12 +27,16 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-11-30-atelie-cor-limpa',
+    id: '2026-11-30-copiar-do-atelie',
     version: '1.59.1',
     kind: 'ajustes',
     date: '2026-11-30',
-    title: 'Atualizar a pixel art nas anotações, e o ateliê no escuro',
+    title: 'Atualizar a pixel art nas anotações, o ateliê no escuro e as pastas por cor',
     melhorias: [
+      'As anotações e os canvas aceitam uma data que ainda vem (“Lista de compras do aniversário”). Nas análises, a data continua até hoje.',
+      'As pastas de um grupo podem ficar por cor: as da mesma cor juntas, cada cor de A a Z. É por grupo, em Configurações do mural › Grupos › Ordem das pastas, e quem visita vê igual.',
+      'No canvas, o Ctrl+V com uma imagem copiada põe a imagem na hora, debaixo do ponteiro, também sem estar no Editar e com o foco em qualquer lugar da tela.',
+      'No ateliê, copiar ou recortar uma seleção também a deixa copiada como imagem, para colar em qualquer programa; no ateliê, ela continua colando como pedaço solto.',
       'Ao salvar uma obra da galeria que está nas suas anotações ou canvas, o aviso oferece “Atualizar nelas”: só o desenho troca, e o jeito, a legenda e o tamanho ficam. Nada muda sem o toque no botão, e dá para desfazer. Nas compartilhadas, entram as que você pode editar.',
       'No ateliê, as casas do xadrez do fundo ficaram bem maiores e mais escuras, sempre com um número inteiro de pontos, para não se confundirem com o desenho.',
       'As barras e os painéis do ateliê ficaram escuros, da família da mesa, para o desenho ser o mais claro da tela.',
@@ -50,6 +54,8 @@ export const NEWS: NewsEntry[] = [
       'No menu Exibir do ateliê, a grade de 8 em 8 ficou com o ícone mais espaçado, e os fios de cada ponto, com o mais fechado.',
     ],
     correcoes: [
+      'No ateliê, o Ctrl+V logo depois de copiar uma seleção cola a seleção, e não mais uma imagem copiada antes em outro programa. Vale o que foi copiado por último, também no Colar do menu.',
+      'Quem só lê o canvas de outra pessoa não entra mais no Editar pela tecla E.',
       'No canvas, a pixel art que mora num arquivo também aparece com o zoom de longe e na ficha dele no mural (sumia).',
       'O convite de trazer as pixel arts das anotações não conta mais as que já estão na galeria, e no celular a frase dele não sai do cartão.',
     ],
