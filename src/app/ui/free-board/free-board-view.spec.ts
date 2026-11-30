@@ -838,6 +838,112 @@ describe('Quadro livre: a tela (o motor de ver)', () => {
       expect(toggles).toEqual([false]);
     });
 
+    describe('colar uma imagem copiada', () => {
+      let stored: Blob[];
+      const owner = (extra: object = {}) => ({
+        pickNote: async () => null,
+        findNote: () => null,
+        storeImages: async (files: readonly Blob[]) => (stored.push(...files), files.map(() => ({ id: 'A'.repeat(22), w: 400, h: 200 }))),
+        editWidget: async () => null,
+        openNote: () => undefined,
+        linkNotes: () => [],
+        ...extra,
+      });
+      const paste = async (target: EventTarget, text?: string) => {
+        const dt = new DataTransfer();
+        if (text === undefined) dt.items.add(new File([new Uint8Array([1])], 'image.png', { type: 'image/png' }));
+        else dt.setData('text/plain', text);
+        const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt });
+        target.dispatchEvent(e);
+        await settle();
+        return e;
+      };
+      const start = async (editing: boolean, extra: object = {}) => {
+        stored = [];
+        if (editing) await edit(board([]));
+        else {
+          await open(board([]));
+          changes = [];
+          toggles = [];
+          fixture.componentInstance.changed.subscribe((c) => changes.push(c.board));
+          fixture.componentInstance.editToggle.subscribe((on) => toggles.push(on));
+        }
+        fixture.componentRef.setInput('owner', owner(extra));
+        await settle();
+      };
+      const added = () => changes.at(-1)?.n.find((n) => n.t === 'w');
+
+      it('no editar, entra na hora como widget de imagem, debaixo do ponteiro, com o foco em qualquer lugar da tela', async () => {
+        await start(true);
+        ptr('pointermove', 260, 130);
+        // (o foco no corpo da página: é onde ele fica depois de tocar no Editar, que sai da tela)
+        const e = await paste(document.body);
+        expect(e.defaultPrevented).toBeTrue();
+        expect(stored.length).toBe(1);
+        expect(added()).toEqual(jasmine.objectContaining({ t: 'w', src: `{{imagem: murall://imagem/${'A'.repeat(22)}}}`, x: 260, y: 130 }));
+        expect(toggles).toEqual([]);
+        key('z', { ctrlKey: true });
+        await settle();
+        expect(changes.at(-1)!.n).toEqual([]);
+      });
+
+      it('vendo, a imagem entra do mesmo jeito e já no editar; o texto colado não faz nada', async () => {
+        await start(false);
+        expect((await paste(document.body, 'oi')).defaultPrevented).toBeFalse();
+        expect(changes).toEqual([]);
+        await paste(visor());
+        expect(added()).toBeTruthy();
+        expect(toggles).toEqual([true]);
+      });
+
+      it('quem só lê o quadro de outra pessoa não cola nem entra no editar pelo E; a visita também não', async () => {
+        await start(false, { canEdit: () => false });
+        expect((await paste(visor())).defaultPrevented).toBeFalse();
+        key('e');
+        expect(toggles).toEqual([]);
+        fixture.componentRef.setInput('owner', null);
+        await settle();
+        await paste(visor());
+        expect(stored).toEqual([]);
+        expect(changes).toEqual([]);
+      });
+
+      it('num campo, ou com uma folha aberta por cima, o colar não é do quadro', async () => {
+        await start(true);
+        const field = document.createElement('input');
+        const sheet = document.createElement('dialog');
+        document.body.append(field, sheet);
+        expect((await paste(field)).defaultPrevented).toBeFalse();
+        sheet.showModal();
+        expect((await paste(document.body)).defaultPrevented).toBeFalse();
+        sheet.close();
+        field.remove();
+        sheet.remove();
+        expect(stored).toEqual([]);
+      });
+
+      it('sair do quadro enquanto a imagem é guardada não muda nada nem dá erro', async () => {
+        let done!: () => void;
+        const held = new Promise<void>((r) => (done = r));
+        await start(false, { storeImages: async () => (await held, [{ id: 'A'.repeat(22), w: 400, h: 200 }]) });
+        await paste(visor());
+        fixture.destroy();
+        done();
+        await sleep(0);
+        expect(changes).toEqual([]);
+        expect(toggles).toEqual([]);
+      });
+
+      it('o quadro que saiu da tela não ouve mais', async () => {
+        await start(true);
+        fixture.destroy();
+        const dt = new DataTransfer();
+        dt.items.add(new File([new Uint8Array([1])], 'image.png', { type: 'image/png' }));
+        document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+        expect(stored).toEqual([]);
+      });
+    });
+
     it('fora do editar, o E pede para editar e o botão direito abre o menu de ver', async () => {
       await open(MANSION);
       toggles = [];

@@ -171,6 +171,7 @@ export class BoardScreen {
     openCard: (card) => this.desk.openReview(card.id),
   };
   readonly owner: FreeBoardOwner = {
+    canEdit: () => this.role() !== 'leitor',
     pickNote: (group) =>
       new Promise((resolve) => {
         this.picked?.(null);

@@ -6,6 +6,8 @@ import { Review } from '../../core/review';
  * nota. A página do dono dá isto à peça (`owner`); a visita não dá, e a peça nem mostra o editar.
  */
 export interface FreeBoardOwner {
+  /** Pode pôr e mexer nas peças (quem só lê o quadro de outra pessoa, não); sem dizer, pode. */
+  canEdit?(): boolean;
   /** O seletor de fichas com o grupo do quadro na frente; devolve a anotação escolhida, ou null. */
   pickNote(group: string): Promise<{ id: string; title: string } | null>;
   /** A anotação de um título ([[Título]] colado), ou null. */

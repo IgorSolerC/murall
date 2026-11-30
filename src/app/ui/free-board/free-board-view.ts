@@ -144,7 +144,7 @@ interface EdgeLabel {
       </div>
       @if (empty()) {
         @if (editing()) {
-          <p class="vazio">Arraste imagens para cá, ou escolha uma ferramenta embaixo.</p>
+          <p class="vazio">Arraste ou cole imagens aqui, ou escolha uma ferramenta embaixo.</p>
         } @else {
           <!-- (a tecla E é do teclado: no toque, o caminho é o botão Editar) -->
           <p class="vazio">Este quadro está vazio.@if (owner()) {<span class="dica-tecla"> Editar (E) põe a primeira peça.</span><span class="dica-toque"> Toque em Editar para pôr a primeira peça.</span>}</p>
@@ -396,6 +396,7 @@ export class FreeBoardView implements RigHost {
     ['Ctrl+A', 'Selecionar tudo'],
     ['Delete', 'Apagar'],
     ['Ctrl+C, X, V, D', 'Copiar, recortar, colar, duplicar'],
+    ['Ctrl+V com uma imagem copiada', 'Pôr a imagem no quadro (vendo, já entra no editar)'],
     ['Ctrl+Z, Ctrl+Shift+Z', 'Desfazer, refazer'],
     ['Ctrl+G, Ctrl+Shift+G', 'Juntar, separar'],
     ['] e [', 'Trazer para frente, mandar para trás'],

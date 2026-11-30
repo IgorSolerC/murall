@@ -65,8 +65,10 @@ const now = () => new Date().toISOString();
  */
 export class BoardEditing {
   private space = false;
-  /** O último ponto do ponteiro no mundo (onde o colar põe as peças). */
-  private lastPoint: Point | null = null;
+  /** A tela do quadro saiu. */
+  private gone = false;
+  /** Onde o ponteiro passou por último, na tela: o colar põe as peças debaixo dele, também depois de a câmera andar. */
+  private lastAt: { clientX: number; clientY: number } | null = null;
   /** O recorte desta aba (o navegador pode não guardar o tipo próprio na área de transferência). */
   private clip: Clip | null = null;
   private hold: { timer: ReturnType<typeof setTimeout>; x: number; y: number } | null = null;
@@ -87,6 +89,10 @@ export class BoardEditing {
     };
     const keyUp = (e: KeyboardEvent) => e.key === ' ' && (this.space = false);
     window.addEventListener('keyup', keyUp);
+    // o colar vale com o foco em qualquer parte da tela do quadro: o Editar que acabou de ser tocado saiu da tela, e o
+    // foco foi para o corpo da página
+    const paste = (e: ClipboardEvent) => void this.paste(e);
+    document.addEventListener('paste', paste);
     const offs = [
       on('pointerdown', (e) => this.down(e)),
       on('pointermove', (e) => this.move(e)),
@@ -100,13 +106,14 @@ export class BoardEditing {
       on('click', (e) => this.tap(e)),
       on('copy', (e) => this.copy(e, false)),
       on('cut', (e) => this.copy(e, true)),
-      on('paste', (e) => void this.paste(e)),
       on('dragover', (e) => this.dragOver(e)),
       on('drop', (e) => void this.drop(e)),
     ];
     return () => {
+      this.gone = true;
       offs.forEach((off) => off());
       window.removeEventListener('keyup', keyUp);
+      document.removeEventListener('paste', paste);
       this.cancelHold();
     };
   }
@@ -148,7 +155,7 @@ export class BoardEditing {
   // ===== o ponteiro =====
 
   private down(e: PointerEvent): void {
-    this.lastPoint = this.world(e);
+    this.lastAt = { clientX: e.clientX, clientY: e.clientY };
     this.downAt = { x: e.clientX, y: e.clientY };
     if (e.pointerType === 'touch') this.startHold(e);
     if (!this.h.editing() || e.button !== 0 || this.own(e.target) || this.shouldPan(e)) return;
@@ -179,10 +186,10 @@ export class BoardEditing {
 
   private move(e: PointerEvent): void {
     if (this.editPointer !== null && e.pointerId !== this.editPointer) return;
-    this.lastPoint = this.world(e);
+    this.lastAt = { clientX: e.clientX, clientY: e.clientY };
     if (this.hold && Math.hypot(e.clientX - this.hold.x, e.clientY - this.hold.y) > 10) this.cancelHold();
     if (!this.h.editing()) return;
-    this.ed.move(this.lastPoint, { alt: e.altKey, shift: e.shiftKey });
+    this.ed.move(this.world(e), { alt: e.altKey, shift: e.shiftKey });
   }
 
   private up(e: PointerEvent): void {
@@ -350,6 +357,8 @@ export class BoardEditing {
     if (!owner || (!images.length && !arts.length)) return [];
     const drawn = arts.length ? ((await owner.storePixels?.(arts)) ?? []) : [];
     const stored = images.length ? await owner.storeImages(images) : [];
+    // a tela do quadro saiu enquanto a imagem era guardada
+    if (this.gone) return [];
     return this.addLines([
       // o .aseprite e o .pxmurall entram como o widget da pixel art
       ...drawn.map((src) => ({ line: `{{pixel: ${src}}}` })),
@@ -526,18 +535,44 @@ export class BoardEditing {
     if (cut && this.h.editing()) this.ed.removeSelected();
   }
 
+  /** Quem está aqui põe peças neste quadro (a visita não; nem quem só lê o quadro de outra pessoa). */
+  private canEdit(): boolean {
+    const owner = this.h.owner();
+    return !!owner && (owner.canEdit?.() ?? true);
+  }
+
+  /** O colar é do quadro: não o de um campo, nem o de uma folha ou de um menu aberto por cima dele. */
+  private ownPaste(e: ClipboardEvent): boolean {
+    if (e.defaultPrevented) return false;
+    const t = e.target instanceof Element ? e.target : null;
+    if (t?.closest('.escrever, input, textarea, select, dialog, app-context-menu, app-free-board-text-sheet') || (t instanceof HTMLElement && t.isContentEditable)) return false;
+    // (o foco que se perdeu com uma folha aberta cai no corpo da página)
+    return !document.querySelector('dialog[open]');
+  }
+
+  /** Onde entra o que se cola: debaixo do ponteiro, se ele está no quadro; senão, no meio da tela. */
+  private pastePoint(): Point {
+    const p = this.lastAt;
+    const r = this.h.visor().getBoundingClientRect();
+    const inside = p && p.clientX >= r.left && p.clientX <= r.right && p.clientY >= r.top && p.clientY <= r.bottom;
+    return inside ? this.world(p) : this.h.middle();
+  }
+
   private async paste(e: ClipboardEvent): Promise<void> {
-    if (!this.h.editing() || (e.target instanceof Element && e.target.closest('.escrever, input, textarea'))) return;
     const data = e.clipboardData;
-    if (!data) return;
-    e.preventDefault();
-    const at = this.lastPoint ?? this.h.middle();
+    if (!data || !this.ownPaste(e)) return;
     const own = data.getData(CLIP_TYPE);
     const clip = own ? readClip(own) : null;
+    const files = clip ? [] : [...data.files].filter((f) => f.type.startsWith('image/') || isPixelName(f.name));
+    const editing = this.h.editing();
+    // vendo, só a imagem entra (e já no editar, escolhida, para mover e desfazer); o resto espera o Editar
+    if (!editing && (!files.length || !this.canEdit())) return;
+    e.preventDefault();
+    const at = this.pastePoint();
     if (clip) return this.pasteClipAt(clip, at);
-    const files = [...data.files].filter((f) => f.type.startsWith('image/') || isPixelName(f.name));
     if (files.length) {
-      await this.addImages(files, at);
+      const added = await this.addImages(files, at);
+      if (added.length && !this.h.editing()) this.h.toggleEdit(true);
       return;
     }
     const text = data.getData('text/plain');
@@ -650,7 +685,7 @@ export class BoardEditing {
         { id: 'lista', label: 'Ver em lista', icon: ICON.lista, keys: 'L', dialog: true, run: () => this.h.showList() },
       ]);
     }
-    if (this.h.owner()) sections.push([{ id: 'editar', label: 'Editar o quadro', icon: ICON.editar, keys: 'E', run: () => this.h.toggleEdit(true) }]);
+    if (this.canEdit()) sections.push([{ id: 'editar', label: 'Editar o quadro', icon: ICON.editar, keys: 'E', run: () => this.h.toggleEdit(true) }]);
     this.h.menu(hit ? `ver:${hit.i}` : 'ver:fundo', hit ? this.captionOf(hit) : 'O quadro', sections, x, y, by);
     void p;
   }
@@ -829,7 +864,7 @@ export class BoardEditing {
           return true;
         }
       }
-      if ((e.key === 'e' || e.key === 'E') && !e.ctrlKey && !e.metaKey && !e.altKey && this.h.owner()) {
+      if ((e.key === 'e' || e.key === 'E') && !e.ctrlKey && !e.metaKey && !e.altKey && this.canEdit()) {
         this.h.toggleEdit(true);
         return true;
       }
