@@ -6,7 +6,6 @@ import { todayISO } from '../core/dates';
 import { reducedMotion } from '../core/motion';
 import { readText, writeText } from '../core/storage';
 import {
-  Need,
   activeMonths,
   dailyBalance,
   daysLeft,
@@ -20,15 +19,10 @@ import {
   repeatsIn,
   rowsIn,
   shiftMonth,
-  spentByCategory,
-  spentByNeed,
-  spentByPerson,
   totals,
-  usualByCategory,
 } from '../core/spending';
 import {
   Span,
-  addWays,
   categoryLines,
   isSpan,
   periodLabel,
@@ -36,8 +30,8 @@ import {
   periodSpends,
   periodTotals,
   previousPeriod,
-  spendWays,
 } from '../core/spending-period';
+import { breakdown } from '../core/spending-breakdown';
 import { FilterContext, FilterKey, SpendingFilter, filterChips, filterCount, filterGroups, filterRows, isFiltered, onlyIn, toggleFilter, withGroup } from '../core/spending-filter';
 import { SpendingStore } from '../core/spending-store';
 import { FilterChip, FilterTags } from '../ui/filter-sheet';
@@ -47,13 +41,10 @@ import { SpendingColumns } from '../ui/spending-columns';
 import { SpendingGrid } from '../ui/spending-grid';
 import { SpendingPeriodSummary } from '../ui/spending-period-summary';
 import { SpendingTop } from '../ui/spending-top';
-import { SpendingWays, WayPick } from '../ui/spending-ways';
-import { SpendingEnvelopes } from '../ui/spending-envelopes';
+import { BreakdownPick, SpendingBreakdown } from '../ui/spending-breakdown';
 import { FacetFilters } from '../ui/facet-filters';
 import { SpendingHelpSheet } from '../ui/spending-help-sheet';
 import { SpendingMonths } from '../ui/spending-months';
-import { SpendingNeeds } from '../ui/spending-needs';
-import { SpendingPeople } from '../ui/spending-people';
 import { SpendingPeopleSheet } from '../ui/spending-people-sheet';
 import { SpendingPlans } from '../ui/spending-plans';
 import { SpendingQuick } from '../ui/spending-quick';
@@ -75,20 +66,21 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
  * Os Gastos (`/extras/gastos?mes=AAAA-MM`): o dinheiro de um mês, numa mesa.
  *
  * Embaixo da pasta, a linha de anotar (o gasto escrito como se fala); depois, a fita do mês (uma linha
- * baixa por lançamento, para ver o mês inteiro) e as peças: o saldo (e quanto ainda dá por dia), como
- * saiu, os envelopes de cada categoria (com o limite, se tiver), o Precisava?, o Por pessoa, o mês a mês
- * e os carnês abertos. No celular, uma coluna: o saldo, a fita, e o resto embaixo.
+ * baixa por lançamento, para ver o mês inteiro) e as peças: o saldo, Para onde foi (por categoria, se
+ * precisava, pagamento e pessoa), o mês a mês e os carnês abertos. No celular, uma coluna: o saldo, a fita, e
+ * o resto embaixo.
  *
  * Em cima, a pasta de manilha do Murall (a mesma do Calendário): Este mês, as setas e o nome do mês, e o
  * Filtrar, que abre embaixo a cartela de filtros da fita; os ligados ficam colados na pasta, cada um com o
- * seu X. Na ponta, o ? abre a folha Como anotar (os jeitos de escrever na linha). Os envelopes, o Precisava? e o Por pessoa escolhem o grupo deles nesses mesmos filtros.
+ * seu X. Na ponta, o ? abre a folha Como anotar (os jeitos de escrever na linha). O Para onde foi
+ * escolhe nesses mesmos filtros.
  *
  * O mês mora no endereço (Voltar volta ao mês de antes); sem ele, o de hoje. ← e → trocam de mês.
  *
  * Em cima da pasta, as divisórias das vistas: **Mês**, ou **3, 6 ou 12 meses** até o mês aberto
  * (`?vista=6`). A de vários meses troca a fita pelos meses lado a lado: as colunas do mês a mês, a tabela
  * das categorias mês a mês, os maiores gastos do período, o saldo do período (contra os mesmos meses antes
- * dele), como saiu, o Precisava?, o Por pessoa e os carnês. Tocar num mês (ou num gasto) abre aquele mês.
+ * dele), Para onde foi e os carnês. Tocar num mês (ou num gasto) abre aquele mês.
  *
  * As peças ficam numa colagem (ui/collage.ts), como as fichas inteiras do mural de anotações: colunas da
  * mesma largura, quantas couberem, e cada peça cai no primeiro lugar livre, embaixo da coluna que acabou
@@ -101,18 +93,15 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
     Collage,
     FilterTags,
     IconModule,
+    SpendingBreakdown,
     SpendingCategoriesSheet,
     SpendingColumns,
-    SpendingEnvelopes,
     SpendingGrid,
     SpendingPeriodSummary,
     SpendingTop,
-    SpendingWays,
     FacetFilters,
     SpendingHelpSheet,
     SpendingMonths,
-    SpendingNeeds,
-    SpendingPeople,
     SpendingPeopleSheet,
     SpendingPlans,
     SpendingQuick,
@@ -167,13 +156,8 @@ export class SpendingPage {
   /** A cartela de filtros está aberta (e se abriu pelo teclado: o foco vai para ela). */
   protected readonly filtering = signal(false);
   protected readonly filtersByKeyboard = signal(false);
-  /** O envelope escolhido (a Categoria com só ele): o mês a mês mostra a parte dele. */
+  /** A categoria escolhida (a Categoria com só ela): o mês a mês mostra a parte dela. */
   protected readonly focus = computed(() => onlyIn(this.filter(), 'category'));
-  /** A resposta ao "Precisava?" escolhida (`null`: os sem resposta). */
-  protected readonly needFocus = computed<Need | null | undefined>(() => {
-    const n = onlyIn(this.filter(), 'need');
-    return n === null ? undefined : n === 'sem' ? null : (n as Need);
-  });
   /** A pessoa escolhida: a fita mostra a parte dela em cada gasto. */
   protected readonly personFocus = computed(() => onlyIn(this.filter(), 'person'));
   protected readonly noFixed = signal(readText(NO_FIXED_KEY) === '1');
@@ -191,33 +175,17 @@ export class SpendingPage {
   protected readonly refunds = computed(() => refundsByExpense(this.entries()));
 
   /**
-   * As contas dos envelopes e do mês a mês, sem os fixos de saída (aluguel, contas…) quando a pessoa pede
-   * na vista de um mês. As entradas fixas (o salário) ficam: o botão é dos gastos. A vista de vários meses
-   * não tem o botão, e conta tudo.
+   * O Para onde foi e o mês a mês, sem os fixos de saída (aluguel, contas…) quando a pessoa pede na vista de
+   * um mês. As entradas fixas (o salário) ficam: o botão é dos gastos. A vista de vários meses não tem o
+   * botão, e conta tudo.
    */
   private readonly counted = computed(() => (this.noFixed() ? this.entries().filter((e) => !(e.monthly && e.flow === 'saida')) : this.entries()));
-  /** As linhas do mês aberto nessas contas (uma passada só para os envelopes, o Precisava? e o Por pessoa). */
-  private readonly countedRows = computed(() => rowsIn(this.counted(), this.open()));
-  protected readonly sums = computed(() => spentByCategory(this.countedRows(), this.counted()));
-  protected readonly needSums = computed(() => spentByNeed(this.countedRows(), this.counted()));
-  /** Quantos gastos do mês em cada resposta ao "Precisava?" (a segunda régua da peça). */
-  protected readonly needCounts = computed(() => {
-    const out = new Map<Need | null, number>();
-    for (const r of this.countedRows()) if (r.entry.flow === 'saida') out.set(r.entry.need ?? null, (out.get(r.entry.need ?? null) ?? 0) + 1);
-    return out;
-  });
-  protected readonly showNeeds = computed(() => [...this.needSums().values()].some((v) => v > 0));
-  protected readonly personSums = computed(() => spentByPerson(this.countedRows(), this.counted()));
-  /** Por pessoa só diz algo quando algum gasto do mês foi com mais alguém (ou sem você). */
-  protected readonly showPeople = computed(() => this.rows().some((r) => r.entry.flow === 'saida' && !!r.entry.people));
-  protected readonly usual = computed(() => usualByCategory(this.counted(), this.open()));
+  private readonly book = computed(() => ({ categories: this.store.categories(), people: this.store.people() }));
+  /** Para onde foi: o que saiu no mês, por categoria, se precisava, pagamento e pessoa. */
+  protected readonly dimensions = computed(() => breakdown([rowsIn(this.counted(), this.open())], this.counted(), this.book()));
   protected readonly strips = computed(() => monthStrips(this.counted(), this.open(), 6));
   protected readonly showMonths = computed(() => this.strips().filter((s) => s.spent || s.income).length > 1);
 
-  /** Como saiu no mês (à vista, Pix, parcelado; uma vez, parcelas, todo mês). */
-  protected readonly ways = computed(() => spendWays(this.rows(), this.entries()));
-  protected readonly payFocus = computed(() => onlyIn(this.filter(), 'pay'));
-  protected readonly kindFocus = computed(() => onlyIn(this.filter(), 'kind'));
   /** O mês de antes, e quanto saiu nele (null sem lançamento lá). */
   protected readonly previousMonth = computed(() => shiftMonth(this.open(), -1));
   protected readonly previousSpent = computed(() => {
@@ -241,7 +209,6 @@ export class SpendingPage {
     const n = this.span();
     return n ? previousPeriod(this.entries(), this.open(), n) : null;
   });
-  protected readonly periodWays = computed(() => addWays(this.period().map((m) => spendWays(m.rows, this.entries()))));
   /** A categoria escolhida na tabela: as colunas mostram a parte dela, e os maiores gastos ficam só nela. */
   protected readonly periodFocus = signal<string | null>(null);
   protected readonly categoryLines = computed(() => categoryLines(this.period()));
@@ -250,23 +217,11 @@ export class SpendingPage {
     const all = periodSpends(this.period(), this.entries());
     return f ? all.filter((s) => s.entry.category === f) : all;
   });
-  protected readonly periodNeedSums = computed(() => {
-    const out = new Map<Need | null, number>();
-    for (const m of this.period()) for (const [k, v] of spentByNeed(m.rows, this.entries())) out.set(k, (out.get(k) ?? 0) + v);
-    return out;
+  /** O mesmo, dos meses somados (a categoria já está na tabela). */
+  protected readonly periodDimensions = computed(() => {
+    const months = this.period().map((m) => m.rows);
+    return breakdown(months, this.entries(), this.book()).filter((d) => d.id !== 'category');
   });
-  protected readonly periodNeedCounts = computed(() => {
-    const out = new Map<Need | null, number>();
-    for (const m of this.period()) for (const r of m.rows) if (r.entry.flow === 'saida') out.set(r.entry.need ?? null, (out.get(r.entry.need ?? null) ?? 0) + 1);
-    return out;
-  });
-  protected readonly periodShowNeeds = computed(() => [...this.periodNeedSums().values()].some((v) => v > 0));
-  protected readonly periodPersonSums = computed(() => {
-    const out = new Map<string, number>();
-    for (const m of this.period()) for (const [k, v] of spentByPerson(m.rows, this.entries())) out.set(k, (out.get(k) ?? 0) + v);
-    return out;
-  });
-  protected readonly periodShowPeople = computed(() => this.period().some((m) => m.rows.some((r) => r.entry.flow === 'saida' && !!r.entry.people)));
 
   protected readonly plans = computed(() => openPlans(this.entries(), this.open()));
   protected readonly ahead = computed(() => installmentsAhead(this.entries(), this.open()).total);
@@ -309,32 +264,20 @@ export class SpendingPage {
     if (this.filtered()) this.showTape();
   }
 
-  /** Uma peça escolhe só uma opção do grupo dela (ou tira a escolha). No celular a fita fica longe: ela vem até a vista. */
-  private choose(key: FilterKey, value: string | null): void {
-    this.filter.update((f) => withGroup(f, key, value ? [value] : []));
-    if (value) this.showTape();
+  /** Uma peça escolhe os grupos dela nos filtros (ou tira a escolha). No celular a fita fica longe: ela vem até a vista. */
+  protected pick(p: BreakdownPick): void {
+    this.filter.update((f) => p.keys.reduce((out, key) => withGroup(out, key, p.filter[key] ?? []), f));
+    if (Object.keys(p.filter).length) this.showTape();
   }
 
-  /** Escolher um envelope (ou tirar a escolha). "Sem categoria" escolhe todas as categorias que sumiram do livro. */
-  protected pick(id: string | readonly string[] | null): void {
-    const ids = id === null ? [] : typeof id === 'string' ? [id] : [...id];
-    this.filter.update((f) => withGroup(f, 'category', ids));
-    if (ids.length) this.showTape();
+  /** Só uma categoria (ou uma pessoa) na fita, pelo menu de uma linha. */
+  protected only(key: 'category' | 'person', value: string): void {
+    this.pick({ keys: [key], filter: { [key]: [value] } });
   }
 
-  /** Escolher uma resposta ao "Precisava?" (`null`: os sem resposta; `undefined`: tirar a escolha). */
-  protected pickNeed(n: Need | null | undefined): void {
-    this.choose('need', n === undefined ? null : (n ?? 'sem'));
-  }
-
-  /** Escolher um pagamento ou um jeito no "Como saiu" (ou tirar a escolha). */
-  protected pickWay(p: WayPick): void {
-    this.choose(p.group, p.value);
-  }
-
-  /** Escolher uma pessoa (ou tirar a escolha). */
-  protected pickPerson(id: string | null): void {
-    this.choose('person', id);
+  /** Ajustar as categorias ou as pessoas. */
+  protected manage(what: 'category' | 'person'): void {
+    (what === 'category' ? this.managing : this.managingPeople).set(true);
   }
 
   private showTape(): void {

@@ -454,7 +454,7 @@ export function spentByPerson(rows: readonly Row[], entries: readonly Entry[]): 
 }
 
 /** Quanto saiu no mês em cada pedaço (`keyOf`), já sem o que voltou: o reembolso desconta do pedaço do gasto. */
-function spentBy<K>(rows: readonly Row[], entries: readonly Entry[], keyOf: (e: Entry) => K): Map<K, number> {
+export function spentBy<K>(rows: readonly Row[], entries: readonly Entry[], keyOf: (e: Entry) => K): Map<K, number> {
   const byId = new Map(entries.map((e) => [e.id, e]));
   const sums = new Map<K, number>();
   for (const r of rows) {
@@ -474,40 +474,6 @@ export function incomeByCategory(rows: readonly Row[]): CategorySum[] {
   const sums = new Map<string, number>();
   for (const r of rows) if (r.entry.flow === 'entrada') sums.set(r.entry.category, (sums.get(r.entry.category) ?? 0) + r.amount);
   return [...sums].map(([id, amount]) => ({ id, amount })).sort((a, b) => b.amount - a.amount || (a.id < b.id ? -1 : 1));
-}
-
-/**
- * A média de cada categoria nos meses antes deste que têm algum lançamento (até `span` deles), para dizer
- * se este mês foi acima ou abaixo do costume. Sem mês nenhum antes: vazio.
- */
-export function usualByCategory(
-  entries: readonly Entry[],
-  month: string,
-  span = 3,
-): { months: number; avg: Map<string, number>; seen: Map<string, number> } {
-  const before = activeMonths(entries)
-    .filter((m) => m < month)
-    .slice(-span);
-  const avg = new Map<string, number>();
-  const seen = new Map<string, number>();
-  for (const m of before) {
-    for (const s of spentByCategory(rowsIn(entries, m), entries)) {
-      avg.set(s.id, (avg.get(s.id) ?? 0) + s.amount / before.length);
-      if (s.amount > 0) seen.set(s.id, (seen.get(s.id) ?? 0) + 1);
-    }
-  }
-  return { months: before.length, avg, seen };
-}
-
-/**
- * A diferença de uma categoria para o costume (0,38 = 38% acima), só quando ela diz alguma coisa: a
- * categoria teve gasto em pelo menos 2 dos meses de antes, e a diferença passa de 15% e de R$ 50. Uma
- * compra de uma vez só (a pós) não vira "83× o costume".
- */
-export function usualDelta(amount: number, avg: number | undefined, seen: number | undefined): number | undefined {
-  if (!avg || (seen ?? 0) < 2) return undefined;
-  const d = amount / avg - 1;
-  return Math.abs(d) >= 0.15 && Math.abs(amount - avg) >= 5000 ? d : undefined;
 }
 
 /** Um mês na comparação mês a mês. */

@@ -1,11 +1,10 @@
 import { Type, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Entry, rowsIn } from '../core/spending';
-import { categoryLines, periodMonths, periodSpends, spendWays } from '../core/spending-period';
+import { Entry } from '../core/spending';
+import { categoryLines, periodMonths, periodSpends } from '../core/spending-period';
 import { SpendingColumns } from './spending-columns';
 import { SpendingGrid } from './spending-grid';
 import { SpendingTop } from './spending-top';
-import { SpendingWays, WayPick } from './spending-ways';
 
 let seq = 0;
 function entry(over: Partial<Entry>): Entry {
@@ -36,37 +35,6 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
   beforeEach(() => {
     localStorage.removeItem('meu-mural:gastos:v1');
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
-  });
-
-  it('Como saiu: os três pagamentos e os três jeitos, com a parte e quantos gastos', () => {
-    const f = render(SpendingWays, { ways: spendWays(rowsIn(entries, '2026-10'), entries) });
-    const root = f.nativeElement as HTMLElement;
-    const lines = [...root.querySelectorAll('.linha')].map((l) => l.textContent!.replace(/\s+/g, ' ').trim());
-    expect(lines.length).toBe(6);
-    expect(lines[0]).toContain('À vista');
-    expect(lines[2]).toContain('Parcelado');
-    expect(lines[5]).toContain('Todo mês');
-    // aluguel 1.500 + parcela 100 de 1.640: 98% já estava marcado
-    expect(root.querySelector('.conta')!.textContent).toContain('98% do que saiu já estava marcado');
-  });
-
-  it('Como saiu escolhe na fita: o parcelado é o jeito Parcelas; de novo, tira a escolha', () => {
-    const f = render(SpendingWays, { ways: spendWays(rowsIn(entries, '2026-10'), entries) });
-    const picks: WayPick[] = [];
-    f.componentInstance.pick.subscribe((p) => picks.push(p));
-    const buttons = [...(f.nativeElement as HTMLElement).querySelectorAll('button.linha')] as HTMLButtonElement[];
-    buttons[2].click();
-    expect(picks.at(-1)).toEqual({ group: 'kind', value: 'parcela' });
-    f.componentRef.setInput('kind', 'parcela');
-    f.detectChanges();
-    expect(buttons[2].getAttribute('aria-pressed')).toBe('true');
-    buttons[2].click();
-    expect(picks.at(-1)).toEqual({ group: 'kind', value: null });
-  });
-
-  it('na vista de vários meses, Como saiu só mostra', () => {
-    const f = render(SpendingWays, { ways: spendWays(rowsIn(entries, '2026-10'), entries), static: true });
-    expect((f.nativeElement as HTMLElement).querySelector('button')).toBeNull();
   });
 
   it('as colunas: uma por mês, a do mês aberto marcada, e tocar abre o mês', () => {

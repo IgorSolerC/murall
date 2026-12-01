@@ -7,8 +7,8 @@ import { NEEDS, NEED_LABEL, Row, SpendingCategory, SpendingPerson, monthOfDay, p
  * mostraria com os outros grupos como estão, e a que não mostraria nenhum fica apagada.
  *
  * "Só as parcelas" é ligar Parcela; "sem as parcelas", ligar Uma vez e Todo mês (o parcelado é o Tipo, não o
- * Pagamento). Os envelopes, o Precisava?
- * e o Por pessoa escolhem o grupo deles aqui também (um envelope escolhido é a Categoria com só ele).
+ * Pagamento). O Para onde foi escolhe os grupos dele aqui também (uma categoria escolhida é a Categoria com
+ * só ela).
  */
 
 export type FilterKey = 'flow' | 'kind' | 'pay' | 'need' | 'category' | 'person' | 'other';
@@ -46,7 +46,7 @@ const DESC: Record<FilterKey, string> = {
   kind: 'Parcela mostra só as parcelas; Uma vez e Todo mês, o mês sem elas.',
   pay: 'Como a saída foi paga.',
   need: 'A resposta de cada gasto.',
-  category: 'Os envelopes do mês.',
+  category: 'As categorias do mês.',
   person: 'Os gastos em que a pessoa estava.',
   other: 'Os reembolsos e o que é de um dia de outro mês.',
 };
@@ -137,7 +137,7 @@ export function withGroup(f: SpendingFilter, key: FilterKey, values: string[]): 
   return out;
 }
 
-/** A única opção ligada no grupo, se for uma só (o envelope escolhido, a pessoa escolhida). */
+/** A única opção ligada no grupo, se for uma só (a categoria escolhida, a pessoa escolhida). */
 export function onlyIn(f: SpendingFilter, key: FilterKey): string | null {
   const on = f[key];
   return on?.length === 1 ? on[0] : null;

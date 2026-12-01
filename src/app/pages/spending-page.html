@@ -99,7 +99,7 @@
         <li><b>cinema 38 #luxo</b> se precisava: #luxo, #conforto ou #indispensável</li>
         <li><b>jantar 600 &#64;bruna &#64;biel</b> com quem foi: cada um conta a sua parte</li>
       </ul>
-      <p class="comeco-pe">Os envelopes, o saldo e o mês a mês aparecem com os primeiros lançamentos. As categorias se ajustam depois, e o que você lançar uma vez vira sugestão.</p>
+      <p class="comeco-pe">O saldo, para onde foi e o mês a mês aparecem com os primeiros lançamentos. As categorias se ajustam depois, e o que você lançar uma vez vira sugestão.</p>
     </aside>
   } @else if (span()) {
     <!-- vários meses: as peças numa colagem (ui/collage.ts), como as fichas inteiras das anotações: as
@@ -109,16 +109,10 @@
       <app-spending-columns class="colunas larga" [months]="period()" [month]="open()" [focus]="periodFocus()" (go)="openMonth($event)" />
       <app-spending-period-summary class="resumo" [totals]="periodTotals()" [previous]="previousPeriod()" [label]="periodName()" [months]="period().length" />
       <app-spending-grid class="tabela larga" [months]="period()" [lines]="categoryLines()" [month]="open()" [focus]="periodFocus()" (pick)="periodFocus.set($event)" />
-      @if (periodWays().total) {
-        <app-spending-ways class="jeitos" [ways]="periodWays()" [static]="true" />
-      }
-      @if (periodShowNeeds()) {
-        <app-spending-needs class="precisava" [sums]="periodNeedSums()" [counts]="periodNeedCounts()" [static]="true" />
+      @if (periodDimensions().length) {
+        <app-spending-breakdown [dimensions]="periodDimensions()" [static]="true" (manage)="manage($event)" />
       }
       <app-spending-top class="maiores larga" [spends]="topSpends()" [focus]="periodFocus()" (go)="openMonth($event)" />
-      @if (periodShowPeople()) {
-        <app-spending-people class="pessoas" [sums]="periodPersonSums()" [static]="true" (manage)="managingPeople.set(true)" />
-      }
       @if (plans().length) {
         <app-spending-plans class="carnes" [plans]="plans()" [ahead]="ahead()" [month]="open()" />
       }
@@ -140,8 +134,8 @@
         [category]="focus()"
         [attr.data-colagem-segura]="filtered() || null"
         (clearFilter)="clearFilters()"
-        (onlyCategory)="pick($event)"
-        (onlyPerson)="pickPerson($event)"
+        (onlyCategory)="only('category', $event)"
+        (onlyPerson)="only('person', $event)"
       />
       <app-spending-summary
         class="resumo"
@@ -153,33 +147,7 @@
         [repeats]="repeats()"
         [previous]="previousSpent()"
       />
-      @if (ways().total) {
-        <app-spending-ways class="jeitos" [ways]="ways()" [pay]="payFocus()" [kind]="kindFocus()" (pick)="pickWay($event)" />
-      }
-      @if (showNeeds()) {
-        <app-spending-needs class="precisava" [sums]="needSums()" [counts]="needCounts()" [selected]="needFocus()" [noFixed]="noFixed()" (pick)="pickNeed($event)" />
-      }
-      @if (showPeople()) {
-        <app-spending-people
-          class="pessoas"
-          [sums]="personSums()"
-          [selected]="personFocus()"
-          [noFixed]="noFixed()"
-          (pick)="pickPerson($event)"
-          (manage)="managingPeople.set(true)"
-        />
-      }
-      <app-spending-envelopes
-        class="envelopes"
-        [sums]="sums()"
-        [usual]="usual().avg"
-        [seen]="usual().seen"
-        [selected]="filter().category ?? []"
-        [noFixed]="noFixed()"
-        (pick)="pick($event)"
-        (toggleFixed)="noFixed.set(!noFixed())"
-        (manage)="managing.set(true)"
-      />
+      <app-spending-breakdown [dimensions]="dimensions()" [filter]="filter()" [noFixed]="noFixed()" (pick)="pick($event)" (toggleFixed)="noFixed.set(!noFixed())" (manage)="manage($event)" />
       @if (showMonths()) {
         <app-spending-months class="meses" [strips]="strips()" [month]="open()" [focus]="focus()" (go)="go($event)" />
       }

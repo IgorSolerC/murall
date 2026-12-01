@@ -1,0 +1,95 @@
+# Gastos enxuto: menos gráficos, sem frases
+
+Pedido do dono (30/nov/2026, cartão "Remover textos que poluem os gráficos do painel de gastos"): tirar as frases que
+explicam o que o gráfico já mostra, repensar a tela ("muito poluída de gráficos e vira uma bagunça"), simplificar
+(os envelopes não precisam mostrar cada um com o seu valor) e unir o que fala do mesmo assunto.
+
+Impeccable `distill` no começo, crítica no fim; uma rodada por vez, cada uma com /code-review medium; /code-review high
+no fim.
+
+## A crítica de hoje (modo Operate)
+
+A tela responde a três perguntas: **quanto sobra**, **para onde foi** e **o que ainda vem**. Hoje são oito peças.
+
+1. **Quatro peças dividem o mesmo total.** Como saiu, Precisava?, Por pessoa e Envelopes partem o mesmo "Saiu", cada uma
+   com a sua anatomia (régua em cima, régua ao lado, barrinha, envelope). É a maior fonte de bagunça.
+2. **O mesmo número duas vezes.** Parcelado (Pagamento) = Parcelas (Jeito), linha a linha. O ponto mais baixo do saldo
+   repete o saldo quando é o último dia. A régua da Quantidade repete a coluna "N gastos".
+3. **Duas peças sobre o saldo.** Saldo do mês e Mês a mês; e o mês a mês existe em dois desenhos (faixas no mês, colunas
+   nos vários meses).
+4. **Frases que leem o gráfico em voz alta**: oito delas (ver a tabela).
+5. **Envelopes** ocupam um terço da coluna para dizer "categoria e valor", que uma linha diz.
+
+## A tela nova
+
+**Mês, 8 peças → 4:** a fita · **Saldo** (com o mês a mês) · **Para onde foi** · **Parcelas**.
+**Vários meses, 8 → 5:** **Saldo** (largo, com as colunas) · Categorias mês a mês · Maiores gastos · **Para onde foi** ·
+**Parcelas**.
+
+| Hoje | Vira |
+| --- | --- |
+| Saldo: "Dá R$ X por dia até o fim do mês (N dias)." | terceiro número: POR DIA R$ X |
+| Saldo: "Saiu R$ X a menos que em outubro (−45%)…" | sai; as colunas embaixo mostram |
+| Saldo: "Repetiu: Mercado 2× (R$ 113)." | sai (a fita mostra) |
+| Saldo: legenda "saldo dia a dia" e a nota do ponto mais baixo quando é o último dia | saem |
+| Mês a mês (faixas) | as colunas dos vários meses, pequenas, dentro do Saldo |
+| Resumo do período: três frases (média, mês maior e menor, contra o período de antes) | MÉDIA R$ X; o resto as colunas mostram |
+| Como saiu: "84% do que saiu já estava marcado…" | sai |
+| Como saiu: Pagamento + Jeito (6 linhas) | uma divisão de 4, sem repetir: À vista, Pix, Parcelado, Todo mês |
+| Precisava?: "R$ X foram luxo ou conforto…", a régua da Quantidade, "N gastos", a nota de como marcar | saem (a ajuda do ? ensina a marcar) |
+| Por pessoa: "Cada gasto conta em partes iguais…" | sai |
+| Envelopes: a faixa, os envelopes, "+38% do costume", o carimbo | linhas com o selo; o limite vira um fio embaixo da linha, vermelho quando passa |
+| Carnês: "Ainda vêm R$ X em parcelas depois deste mês." | TOTAL R$ X ao lado do R$ X/mês |
+| Carnês: "FALTAM R$ 210 · ATÉ DEZ" | colunas alinhadas: 3/4 · R$ 210 · dez |
+
+### Para onde foi (a peça nova)
+
+Uma linha por divisão, com o nome e a régua dela, todas à vista (Categoria, Precisava?, Pagamento, Pessoas). A escolhida
+fica com o nome a marca-texto, como o "Por dia / Maiores" da fita, e abre embaixo as linhas dela: selo, nome, valor e
+parte. Nada some da tela: as quatro proporções ficam sempre à mostra, e só o detalhe é um de cada vez.
+
+- Tocar numa linha filtra a fita, como antes (os mesmos filtros). Passar o mouse nela acende o pedaço dela na régua.
+- Categoria e Pessoas: quem tem menos de 5% (dois ou mais) se junta em "Menores N", que abre (a regra do "Outros N"
+  do Por pessoa, que o dono já aprovou; com outro nome porque há uma categoria Outros). Nunca some a escolhida nem a que passou do limite.
+- "Sem os fixos" vale para a peça inteira. "Ajustar" aparece em Categoria e em Pessoas.
+- A divisão escolhida fica guardada neste aparelho (`meu-mural:gastos-divisao:v1`, sai no logout).
+- Pagamento filtra os dois grupos de uma vez (À vista = pagamento à vista e Tipo uma vez), porque as quatro fatias não se
+  sobrepõem e somam 100%. "Tudo no Pix", fixos inclusive, continua no Filtrar.
+- Cor segue a coisa, nunca a posição: a cartolina da categoria, as tintas do Precisava?, os tons do Como saiu; pessoas,
+  kraft.
+
+## O que se reaproveita
+
+| Peça | Como entra |
+| --- | --- |
+| `ui/spending-columns.ts` | as mesmas colunas no Saldo do mês (`compact`); sai `spending-months` |
+| `_spending-kit.scss` (`peca`, `linha-escolha`, `selo`, `valor`, `papel-grafico`, `dica`, `eixo-nome`) | tudo |
+| `tinta-pequena` com `aria-pressed` (a ordem da fita) | escolher a divisão |
+| "Outros N" do Por pessoa | Categoria e Pessoas |
+| `core/spending-filter.ts` | o clique de toda linha (um filtro parcial por linha) |
+| `spentByCategory/Need/Person`, `spendWays` | as contas, sem mudar |
+
+Saem: `spending-ways`, `spending-needs`, `spending-people`, `spending-envelopes`, `spending-months`,
+`spending-period-summary`, e de `core`: `monthStrips`, `repeatsIn`, `usualByCategory`, `usualDelta`, `previousPeriod`,
+`addWays` (ninguém mais usa; a API tem as contas dela).
+
+## Condições do dono
+
+| Condição | Como cumpre |
+| --- | --- |
+| Reaproveitar | a tabela de cima; seis peças viram uma e meia |
+| Compartilhados | os Gastos são um mural privado, de uma pessoa só; a visita não os mostra. Nenhum dado muda de forma: nem SYNC_SCHEMA, nem backup, nem API |
+| Todos os lugares | mês (hoje, passado, futuro, vazio), 3, 6 e 12 meses; 1500, 900 e 390 px |
+| Navegador | a chave nova começa com `meu-mural:`, pelos ajudantes, com teste em `browser-reset.spec.ts` |
+| Impeccable | distill aqui, crítica no fim, DESIGN.md |
+
+## Rodadas
+
+1. **Para onde foi**: `core/spending-breakdown.ts` (puro) + `ui/spending-breakdown.ts`; sai das duas vistas o que ele
+   substitui. A palavra "envelope" sai dos textos da tela (vira categoria).
+2. **Saldo com o mês a mês**: `spending-summary` serve as duas vistas e recebe as colunas dentro.
+3. **Parcelas** e os textos que sobraram.
+4. Crítica do Impeccable, /code-review high, DESIGN.md.
+
+Cada rodada: testes novos, suíte, build de produção, fotos a 2x (computador e celular), /code-review medium, BUILD,
+Novidades, commit e push.

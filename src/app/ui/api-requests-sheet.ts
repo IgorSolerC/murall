@@ -372,7 +372,7 @@ export class ApiRequestsSheet {
     return ICON[OP_ICONS[op] ?? 'editar'];
   }
 
-  /** "A nota", "O lançamento", "O envelope", "A pessoa", "A coluna", "O lembrete": o que sumiu. */
+  /** "A nota", "O lançamento", "A categoria", "A pessoa", "A coluna", "O lembrete": o que sumiu. */
   protected goneWords(op: string): string {
     if (op === 'coluna.editar' || op === 'coluna.apagar') return 'A coluna (ou o quadro)';
     if (op === 'coluna.criar') return 'O quadro';
@@ -382,7 +382,7 @@ export class ApiRequestsSheet {
     if (op.startsWith('ficha.')) return 'A ficha';
     if (op.startsWith('baralho.')) return 'O baralho';
     if (op.startsWith('carta.')) return 'O flashcard (ou a anotação)';
-    return op.startsWith('gasto.') ? 'O lançamento' : op.startsWith('envelope.') ? 'O envelope' : op.startsWith('pessoa.') ? 'A pessoa' : 'A nota';
+    return op.startsWith('gasto.') ? 'O lançamento' : op.startsWith('envelope.') ? 'A categoria' : op.startsWith('pessoa.') ? 'A pessoa' : 'A nota';
   }
 
   protected titleOf(r: SiteRequest): string {

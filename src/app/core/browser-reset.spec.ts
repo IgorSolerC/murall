@@ -152,6 +152,12 @@ describe('limpar o navegador (sair da conta)', () => {
     expect(localStorage.getItem('meu-mural:wishlist:v1')).toBeNull();
   });
 
+  it('a divisão aberta do Para onde foi (Gastos) sai na limpeza', async () => {
+    localStorage.setItem('meu-mural:gastos-divisao:v1', 'need');
+    await wipeBrowser();
+    expect(localStorage.getItem('meu-mural:gastos-divisao:v1')).toBeNull();
+  });
+
   it('o tema do código (os ajustes do mural) sai na limpeza', async () => {
     signedInBrowser();
     localStorage.setItem('mural-de-jogos:config:v1', JSON.stringify({ notesConfig: { codeTheme: 'dracula' }, notesConfigAt: '2026-11-06T12:00:00.000Z' }));

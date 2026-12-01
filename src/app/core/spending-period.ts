@@ -1,19 +1,19 @@
 import {
   CategorySum,
   Entry,
-  PAY_METHODS,
-  PayMethod,
   Row,
   rowsIn,
   shiftMonth,
+  spentBy,
   spentByCategory,
   totals,
 } from './spending';
 
 /**
  * As contas dos Gastos que olham além de um mês só: a vista de vários meses (os últimos 3, 6 ou 12 até o
- * mês aberto) e como o dinheiro saiu (à vista, Pix ou parcelado; uma vez, parcela ou todo mês). Tudo puro, em centavos, com as mesmas regras do mês: um
- * reembolso ligado a um gasto desconta do que saiu (nunca abaixo de zero), no pedaço do gasto.
+ * mês aberto) e como o dinheiro saiu (à vista, Pix, parcelado ou todo mês). Tudo puro, em centavos, com as
+ * mesmas regras do mês: um reembolso ligado a um gasto desconta do que saiu (nunca abaixo de zero), no pedaço
+ * do gasto.
  */
 
 /** Quantos meses a vista ampla mostra. */
@@ -26,8 +26,6 @@ export function isSpan(v: unknown): v is Span {
 
 /** O jeito de uma saída: uma vez só, uma parcela ou todo mês. */
 export type Kind = 'uma' | 'parcela' | 'fixo';
-export const KINDS: readonly Kind[] = ['uma', 'parcela', 'fixo'];
-export const KIND_LABEL: Record<Kind, string> = { uma: 'Uma vez', parcela: 'Parcelas', fixo: 'Todo mês' };
 
 export function kindOf(e: Pick<Entry, 'monthly' | 'installments'>): Kind {
   return e.monthly ? 'fixo' : e.installments && e.installments > 1 ? 'parcela' : 'uma';
@@ -56,8 +54,8 @@ export function periodMonths(entries: readonly Entry[], end: string, n: number):
     const month = shiftMonth(end, -i);
     const rows = rowsIn(entries, month);
     const t = totals(rows, entries);
-    const ways = spendWays(rows, entries);
-    out.push({ month, rows, ...t, planned: ways.kind.parcela.amount + ways.kind.fixo.amount, byCategory: spentByCategory(rows, entries) });
+    const how = spentByHow(rows, entries);
+    out.push({ month, rows, ...t, planned: (how.get('parcela') ?? 0) + (how.get('fixo') ?? 0), byCategory: spentByCategory(rows, entries) });
   }
   return out;
 }
@@ -93,62 +91,19 @@ export function periodTotals(months: readonly PeriodMonth[]): PeriodTotals {
   };
 }
 
-/** Quanto e quantos gastos num pedaço. */
-export interface Slice {
-  amount: number;
-  count: number;
+/** Como uma saída saiu: de uma vez (à vista ou no Pix), numa parcela ou todo mês. Cada saída é de um só. */
+export type How = 'avista' | 'pix' | 'parcela' | 'fixo';
+export const HOW: readonly How[] = ['avista', 'pix', 'parcela', 'fixo'];
+export const HOW_LABEL: Record<How, string> = { avista: 'À vista', pix: 'Pix', parcela: 'Parcelado', fixo: 'Todo mês' };
+
+function howOf(e: Entry): How {
+  const kind = kindOf(e);
+  return kind === 'uma' ? (e.pay === 'pix' ? 'pix' : 'avista') : kind;
 }
 
-/** Como o dinheiro saiu: por pagamento e por jeito. */
-export interface SpendWays {
-  /** O que saiu, já sem o que voltou. */
-  total: number;
-  pay: Record<PayMethod, Slice>;
-  kind: Record<Kind, Slice>;
-}
-
-/**
- * Como o que saiu foi pago (à vista, Pix, parcelado) e de que jeito (uma vez, parcela, todo mês). O
- * reembolso ligado desconta do pedaço do gasto que ele paga de volta, no mês em que o dinheiro voltou.
- */
-export function spendWays(rows: readonly Row[], entries: readonly Entry[]): SpendWays {
-  const pay = Object.fromEntries(PAY_METHODS.map((p) => [p, { amount: 0, count: 0 }])) as Record<PayMethod, Slice>;
-  const kind = Object.fromEntries(KINDS.map((k) => [k, { amount: 0, count: 0 }])) as Record<Kind, Slice>;
-  const byId = new Map(entries.map((e) => [e.id, e]));
-  const payOf = (e: Entry): PayMethod => (e.installments && e.installments > 1 && !e.monthly ? 'parcelado' : e.pay === 'pix' ? 'pix' : 'avista');
-  for (const r of rows) {
-    if (r.entry.flow !== 'saida') continue;
-    for (const s of [pay[payOf(r.entry)], kind[kindOf(r.entry)]]) {
-      s.amount += r.amount;
-      s.count++;
-    }
-  }
-  for (const r of rows) {
-    const of = r.entry.flow === 'entrada' && r.entry.refundOf ? byId.get(r.entry.refundOf) : undefined;
-    if (!of || of.flow !== 'saida') continue;
-    for (const s of [pay[payOf(of)], kind[kindOf(of)]]) s.amount = Math.max(0, s.amount - r.amount);
-  }
-  const total = PAY_METHODS.reduce((n, p) => n + pay[p].amount, 0);
-  return { total, pay, kind };
-}
-
-/** Os jeitos de vários meses somados. */
-export function addWays(list: readonly SpendWays[]): SpendWays {
-  const pay = Object.fromEntries(PAY_METHODS.map((p) => [p, { amount: 0, count: 0 }])) as Record<PayMethod, Slice>;
-  const kind = Object.fromEntries(KINDS.map((k) => [k, { amount: 0, count: 0 }])) as Record<Kind, Slice>;
-  let total = 0;
-  for (const w of list) {
-    total += w.total;
-    for (const p of PAY_METHODS) {
-      pay[p].amount += w.pay[p].amount;
-      pay[p].count += w.pay[p].count;
-    }
-    for (const k of KINDS) {
-      kind[k].amount += w.kind[k].amount;
-      kind[k].count += w.kind[k].count;
-    }
-  }
-  return { total, pay, kind };
+/** Como o que saiu foi pago (à vista, Pix, parcelado ou todo mês), já sem o que voltou. */
+export function spentByHow(rows: readonly Row[], entries: readonly Entry[]): Map<How, number> {
+  return spentBy(rows, entries, howOf);
 }
 
 /** Uma categoria mês a mês, na tabela da vista ampla. */

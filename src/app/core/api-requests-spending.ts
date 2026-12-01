@@ -285,7 +285,7 @@ const FIELD_WORDS: Record<string, string> = {
   titulo: 'o título',
   centavos: 'o valor',
   tipo: 'o tipo',
-  envelope: 'o envelope',
+  envelope: 'a categoria',
   pagamento: 'o pagamento',
   parcelas: 'as parcelas',
   precisava: 'o Precisava?',
@@ -320,9 +320,9 @@ export function spendingWords(op: string, dados: unknown, title: string, past = 
     case 'gasto.apagar':
       return `${v('Apagar', 'apagou')} o lançamento ${t}`;
     case 'envelope.criar':
-      return `${v('Criar', 'criou')} o envelope ${t}`;
+      return `${v('Criar', 'criou')} a categoria ${t}`;
     case 'envelope.editar':
-      return `${v('Mudar', 'mudou')} o envelope ${t}${d['nome'] ? ` (para “${d['nome']}”)` : ''}${d['limite_centavos'] !== undefined ? (d['limite_centavos'] === null ? ', sem limite' : `, limite de ${reais(d['limite_centavos'])}`) : ''}`;
+      return `${v('Mudar', 'mudou')} a categoria ${t}${d['nome'] ? ` (para “${d['nome']}”)` : ''}${d['limite_centavos'] !== undefined ? (d['limite_centavos'] === null ? ', sem limite' : `, limite de ${reais(d['limite_centavos'])}`) : ''}`;
     case 'pessoa.criar':
       return `${v('Pôr', 'pôs')} ${t} nas pessoas dos Gastos`;
     case 'pessoa.editar':
@@ -338,7 +338,7 @@ export function spendingTitle(store: SpendingStore, t: { op: string; alvo: strin
   const r = (t.resultado ?? {}) as { lancamento?: LancamentoV1 | null; envelope?: EnvelopeV1; pessoa?: PessoaV1 };
   if (t.op === 'gasto.lancar') return (d['titulo'] as string | undefined) ?? r.lancamento?.titulo ?? (d['frase'] as string | undefined) ?? 'um gasto';
   if (t.op === 'envelope.criar' || t.op === 'pessoa.criar') return (d['nome'] as string | undefined) ?? 'um nome';
-  if (t.op.startsWith('envelope.')) return store.category(t.alvo)?.name ?? r.envelope?.nome ?? (t.antes as { name?: string } | null)?.name ?? 'um envelope';
+  if (t.op.startsWith('envelope.')) return store.category(t.alvo)?.name ?? r.envelope?.nome ?? (t.antes as { name?: string } | null)?.name ?? 'uma categoria';
   if (t.op.startsWith('pessoa.')) return (t.antes as { name?: string } | null)?.name ?? store.person(t.alvo)?.name ?? 'alguém';
   return store.get(t.alvo)?.title ?? r.lancamento?.titulo ?? (t.antes as Entry | null)?.title ?? 'um lançamento que não existe mais';
 }

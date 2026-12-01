@@ -212,9 +212,9 @@ describe('os pedidos dos Gastos aplicados pelo site', () => {
     expect(spendingWords('gasto.lancar', { titulo: 'Padaria', centavos: 1850 }, 'Padaria')).toBe('Lançar “Padaria”, R$ 18,50');
     expect(spendingWords('gasto.lancar', { titulo: 'Violão', centavos: 13990, parcelas: 10 }, 'Violão', true)).toBe('lançou “Violão”, R$ 139,90 em 10x');
     expect(spendingWords('gasto.lancar', { frase: 'uber 23,90 ontem' }, 'uber')).toBe('Lançar “uber 23,90 ontem”');
-    expect(spendingWords('gasto.editar', { centavos: 25000, envelope: 'comida', versao: AT }, 'Mercado')).toBe('Mudar o valor e o envelope de “Mercado” (agora R$ 250,00)');
+    expect(spendingWords('gasto.editar', { centavos: 25000, envelope: 'comida', versao: AT }, 'Mercado')).toBe('Mudar o valor e a categoria de “Mercado” (agora R$ 250,00)');
     expect(spendingWords('gasto.apagar', { versao: AT }, 'Mercado')).toBe('Apagar o lançamento “Mercado”');
-    expect(spendingWords('envelope.editar', { limite_centavos: null }, 'Mercado')).toBe('Mudar o envelope “Mercado”, sem limite');
+    expect(spendingWords('envelope.editar', { limite_centavos: null }, 'Mercado')).toBe('Mudar a categoria “Mercado”, sem limite');
     expect(spendingWords('pessoa.editar', { nome: 'Igor' }, 'Eu')).toBe('Mudar o nome de “Eu” para “Igor”');
     expect(spendingWords('nota.criar', {}, 'x')).toBeNull();
     expect(spendingTitle(store, { op: 'gasto.editar', alvo: 'merc', dados: {} })).toBe('Mercado');

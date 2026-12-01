@@ -32,8 +32,6 @@ import {
   suggestions,
   titleKey,
   totals,
-  usualByCategory,
-  usualDelta,
 } from './spending';
 
 let seq = 0;
@@ -130,21 +128,8 @@ describe('Gastos: o mês', () => {
     expect(totals(rowsIn(list, '2026-10')).income).toBe(57218);
   });
 
-  it('o costume: a média dos meses de antes que têm lançamento', () => {
-    const list = [
-      entry({ amount: 1000, category: 'comida', date: '2026-07-02' }),
-      entry({ amount: 3000, category: 'comida', date: '2026-09-02' }),
-      entry({ amount: 9000, category: 'comida', date: '2026-10-02' }),
-    ];
-    const usual = usualByCategory(list, '2026-10');
-    expect(usual.months).toBe(2);
-    expect(usual.avg.get('comida')).toBe(2000);
-    expect(usual.seen.get('comida')).toBe(2);
-    // a diferença só vale com costume de verdade e quando passa de 15% e de R$ 50
-    expect(usualDelta(9000, 2000, 2)).toBe(3.5);
-    expect(usualDelta(9000, 2000, 1)).toBeUndefined();
-    expect(usualDelta(2100, 2000, 3)).toBeUndefined();
-    expect(usualDelta(20000, 30000, 3)).toBeCloseTo(-1 / 3);
+  it('os meses com lançamento, do mais antigo ao mais novo', () => {
+    const list = [entry({ date: '2026-10-02' }), entry({ date: '2026-07-02' }), entry({ date: '2026-09-02' })];
     expect(activeMonths(list)).toEqual(['2026-07', '2026-09', '2026-10']);
   });
 
@@ -380,7 +365,7 @@ describe('Gastos: o mês da fatura', () => {
 });
 
 describe('Gastos: revisão (28/out)', () => {
-  it('o que saiu nos totais é a soma dos envelopes, mesmo com o reembolso de um gasto de outro mês', () => {
+  it('o que saiu nos totais é a soma das categorias, mesmo com o reembolso de um gasto de outro mês', () => {
     const comida = entry({ title: 'Jantar', amount: 20000, category: 'comida', date: '2026-10-05' });
     const list = [
       comida,
@@ -389,8 +374,8 @@ describe('Gastos: revisão (28/out)', () => {
     ];
     const rows = rowsIn(list, '2026-11');
     const t = totals(rows, list);
-    const envelopes = spentByCategory(rows, list).reduce((s, c) => s + c.amount, 0);
-    expect(t.spent).toBe(envelopes);
+    const byCategory = spentByCategory(rows, list).reduce((s, c) => s + c.amount, 0);
+    expect(t.spent).toBe(byCategory);
     expect([t.income, t.spent, t.balance]).toEqual([5000, 30000, -25000]);
     expect(monthStrips(list, '2026-11', 1)[0].spent).toBe(t.spent);
     // só o reembolso no mês: nunca uma saída negativa

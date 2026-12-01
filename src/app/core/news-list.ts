@@ -27,11 +27,11 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-importar-na-fila',
+    id: '2026-12-01-gastos-para-onde-foi',
     version: '1.60.1',
     kind: 'ajustes',
     date: '2026-12-01',
-    title: 'Soltar .txt e .md no mural de anotações e as mudanças grandes mais rápidas',
+    title: 'Soltar .txt e .md no mural de anotações, as mudanças grandes mais rápidas e os Gastos mais limpos',
     melhorias: [
       'Arraste arquivos .txt e .md do computador para o mural de anotações: cada um vira uma anotação, com o nome do arquivo de título. Vale soltar na parede, numa pasta, no caminho dela ou na aba de um grupo (parar em cima abre), com o Desfazer de todos.',
       'Sem arrastar, e no celular: “Trazer textos do computador…” no botão direito (ou no dedo segurado) do mural e das pastas.',
@@ -41,6 +41,7 @@ export const NEWS: NewsEntry[] = [
       'Mudanças grandes sobem em lotes: levar 150 anotações para um grupo compartilhado, mudar as tags de 150 ou receber 100 pedidos de uma AI leva um instante, em vez de ir uma a uma.',
       'Abrir o Murall num aparelho novo com centenas de imagens ficou leve: as da tela descem primeiro (rolar ou trocar de aba passa na frente), cada uma aparece sem mexer nas outras, e as que você cola ou traz sobem várias ao mesmo tempo, com o andamento no bilhete.',
       'Soltar ou colar várias imagens no canvas ou no texto de uma anotação usa a fila da galeria: elas entram aos poucos, com o andamento, o Parar, o Desfazer e o “Ver quais” do que não abriu. No texto, antes só a primeira entrava. Restaurar um backup grande também mostra que está indo.',
+      'Nos Gastos, o Como saiu, o Precisava?, o Por pessoa e os envelopes viraram uma peça só, o Para onde foi: as quatro divisões à vista, e tocar numa abre os valores dela. O limite da categoria é um fio embaixo da linha, vermelho quando passa.',
     ],
     correcoes: [
       'A aba do mural de anotações não troca mais sozinha quando outro grupo cresce com o que chega.',

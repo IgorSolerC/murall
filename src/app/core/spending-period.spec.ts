@@ -1,6 +1,6 @@
 import { Entry, rowsIn } from './spending';
 import {
-  addWays,
+  HOW,
   categoryLines,
   isSpan,
   kindOf,
@@ -9,7 +9,7 @@ import {
   periodSpends,
   periodTotals,
   previousPeriod,
-  spendWays,
+  spentByHow,
 } from './spending-period';
 
 let seq = 0;
@@ -61,22 +61,18 @@ describe('Gastos: vários meses', () => {
     expect(t.least).toBeNull();
   });
 
-  it('como saiu: por pagamento e por jeito, com o reembolso descontando do pedaço do gasto', () => {
+  it('como saiu: cada saída num pedaço só, com o reembolso descontando do pedaço do gasto', () => {
     const jantar = entry({ title: 'Jantar', amount: 60000, pay: 'pix', date: '2026-10-19' });
     const entries = [
       jantar,
       entry({ title: 'Uber', amount: 2000, pay: 'avista', date: '2026-10-20' }),
       entry({ title: 'Violão', amount: 10000, pay: 'parcelado', installments: 10, date: '2026-10-03' }),
+      // o fixo no Pix é Todo mês, não Pix
       entry({ title: 'Internet', amount: 12000, pay: 'pix', monthly: true, date: '2026-09-15' }),
       entry({ title: 'Pix da Bruna', amount: 20000, flow: 'entrada', category: 'reembolso', pay: undefined, refundOf: jantar.id, date: '2026-10-20' }),
     ];
-    const w = spendWays(rowsIn(entries, '2026-10'), entries);
-    expect(w.pay).toEqual({ avista: { amount: 2000, count: 1 }, pix: { amount: 52000, count: 2 }, parcelado: { amount: 10000, count: 1 } });
-    expect(w.kind).toEqual({ uma: { amount: 42000, count: 2 }, parcela: { amount: 10000, count: 1 }, fixo: { amount: 12000, count: 1 } });
-    expect(w.total).toBe(64000);
-    const both = addWays([w, w]);
-    expect(both.total).toBe(128000);
-    expect(both.pay.pix).toEqual({ amount: 104000, count: 4 });
+    const how = spentByHow(rowsIn(entries, '2026-10'), entries);
+    expect(HOW.map((h) => how.get(h))).toEqual([2000, 40000, 10000, 12000]);
   });
 
   it('as categorias mês a mês: a de mais gasto primeiro, com a média dos meses com lançamento', () => {

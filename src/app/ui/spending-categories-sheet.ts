@@ -8,7 +8,7 @@ import { Confirm } from './confirm';
 import { Pin } from './pin';
 
 /**
- * Ajustar os envelopes: as categorias de saída e de entrada, cada uma com a cartolina dela, o nome e,
+ * Ajustar as categorias: as de saída e de entrada, cada uma com a cartolina dela, o nome e,
  * nas saídas, o limite do mês (vazio, sem limite). Tudo vale na hora, como nos Ajustes. Apagar uma
  * categoria passa os lançamentos dela para "Outros"; os "Outros" de cada lado ficam sempre.
  */
@@ -22,8 +22,8 @@ import { Pin } from './pin';
         <app-pin class="pin" color="#f4f4f0" />
         <header class="head">
           <div class="titulos">
-            <h2 id="ge-titulo">Envelopes</h2>
-            <p class="sub">As categorias e o limite de cada mês · vale na hora</p>
+            <h2 id="ge-titulo">Categorias</h2>
+            <p class="sub">A cor, o nome e o limite de cada mês · vale na hora</p>
           </div>
           <button type="button" class="icon-btn fecha" aria-label="Fechar" (click)="close()">
             <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
@@ -35,7 +35,7 @@ import { Pin } from './pin';
             <section class="grupo" [attr.aria-labelledby]="'ge-' + g.flow">
               <h3 class="grupo-titulo" [id]="'ge-' + g.flow">{{ g.title }}</h3>
               @if (g.flow === 'saida') {
-                <p class="dica">O limite é quanto você quer gastar no envelope por mês: passou, ele estoura.</p>
+                <p class="dica">O limite é quanto você quer gastar por mês: passou, o valor fica vermelho.</p>
               }
               <ul class="lista">
                 @for (c of g.list; track c.id) {
