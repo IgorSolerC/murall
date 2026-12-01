@@ -57,6 +57,39 @@ export function requestRoutes(app: Hono, deps: Deps): void {
     return c.json({ pedido: requestForSite(row, now) });
   });
 
+  // Pegar muitos de uma vez (a AI que escreveu 100 notas não vira 100 idas e voltas): devolve os que este aparelho
+  // pegou, na ordem em que vieram. O que outro aparelho já tem (ou não está mais pendente) fica de fora.
+  app.post('/v1/eu/pedidos/pegar', async (c) => {
+    const s = await sessionOf(deps, c);
+    const body = await readJson(c);
+    const device = typeof body['aparelho'] === 'string' && /^[\w-]{4,64}$/.test(body['aparelho']) ? body['aparelho'] : null;
+    if (!device) throw new HttpError(400, 'sem-aparelho', 'Faltou dizer qual aparelho pega o pedido.');
+    const ids = (Array.isArray(body['ids']) ? body['ids'] : []).filter((x): x is string => typeof x === 'string' && REQUEST_ID_RE.test(x));
+    if (!ids.length || ids.length > 100) throw new HttpError(400, 'pedido-invalido', 'Mande de 1 a 100 pedidos em ids.');
+    const now = deps.now();
+    const at = now.toISOString();
+    const until = new Date(now.getTime() + LEASE_MS).toISOString();
+    const list = JSON.stringify(ids);
+    await write(
+      deps,
+      [
+        {
+          sql:
+            'UPDATE api_pedidos SET pego_por = ?, pego_ate = ? WHERE id IN (SELECT value FROM json_each(?)) AND usuario_id = ? AND estado = ? AND expira_em > ? ' +
+            'AND (pego_ate IS NULL OR pego_ate < ? OR pego_por = ?)',
+          params: [device, until, list, s.userId, 'pendente', at, at, device],
+        },
+      ],
+      2 * ids.length,
+    );
+    const rows = await deps.db.all<{ id: string }>(
+      "SELECT id FROM api_pedidos WHERE id IN (SELECT value FROM json_each(?)) AND usuario_id = ? AND estado = 'pendente' AND pego_por = ? AND pego_ate >= ?",
+      [list, s.userId, device, until],
+    );
+    const got = new Set(rows.map((r) => r.id));
+    return c.json({ pegos: ids.filter((id) => got.has(id)) });
+  });
+
   // Depois de sincronizar o que aplicou: o resultado de cada pedido (até 50 por vez)
   app.post('/v1/eu/pedidos/concluir', async (c) => {
     const s = await sessionOf(deps, c);

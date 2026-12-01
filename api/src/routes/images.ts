@@ -29,7 +29,7 @@ import { groupLimit } from '../ext/routes';
  */
 
 /** Quantas imagens um IP pede por minuto: quem abre um mural cheio num aparelho novo baixa de uma vez. */
-export const IMAGE_GETS_PER_MINUTE = 300;
+export const IMAGE_GETS_PER_MINUTE = 900;
 /** Um freio por instância (fora do `createApp`, que no Worker roda a cada pedido). */
 const sharedBrake = catalogBrake(IMAGE_GETS_PER_MINUTE);
 

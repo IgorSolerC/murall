@@ -351,6 +351,24 @@ export function pedidosSuite(label: string, getDb: () => Db) {
       expect((await t.json('POST', `/v1/eu/pedidos/${pedido.id}/desfazer`, undefined, me.token)).status).toBe(409);
     });
 
+    it('pegar muitos de uma vez: os que este aparelho conseguiu, na ordem; o de outro aparelho fica de fora (PLANO-GRANDES-VOLUMES.md)', async () => {
+      const t = await setup();
+      const { secret, me } = await t.ready();
+      const ids: string[] = [];
+      for (const titulo of ['Uma', 'Duas', 'Três']) ids.push((await t.body(t.ai(secret, 'POST', '/ext/v1/notas', { titulo }))).pedido.id);
+      const waiting = (await t.body(t.ai(secret, 'POST', '/ext/v1/notas/trab-1/fixar'))).pedido.id;
+      const take = (aparelho: string, list: unknown) => t.json('POST', '/v1/eu/pedidos/pegar', { aparelho, ids: list }, me.token);
+      expect((await t.json('POST', `/v1/eu/pedidos/${ids[1]}/pegar`, { aparelho: 'aparelho-B' }, me.token)).status).toBe(200);
+      expect((await t.body(take('aparelho-A', [...ids, waiting]))).pegos).toEqual([ids[0], ids[2]]);
+      // o mesmo aparelho pega de novo; o outro, só depois do prazo
+      expect((await t.body(take('aparelho-A', [ids[0]]))).pegos).toEqual([ids[0]]);
+      expect((await t.body(take('aparelho-B', ids))).pegos).toEqual([ids[1]]);
+      t.advance(2 * 60 * 1000 + 1);
+      expect((await t.body(take('aparelho-B', ids))).pegos).toEqual(ids);
+      expect((await take('aparelho-A', [])).status).toBe(400);
+      expect((await take('x', ids)).status).toBe(400);
+    });
+
     it('aprovar passa a pendente; recusar fecha; a AI vê em que pé está', async () => {
       const t = await setup();
       const { secret, me } = await t.ready();

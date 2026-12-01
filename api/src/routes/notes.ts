@@ -18,6 +18,7 @@ import {
   structureOf,
   titleOf,
 } from '../domain/shared-note';
+import { REF_RE } from '../domain/review';
 import { Who, markStatements } from '../domain/shared-public';
 import { HttpError } from '../errors';
 import { Deps, Statement } from '../ports';
@@ -38,6 +39,8 @@ import { MAX_GROUP_NOTES, asRole, groupId, widest } from '../domain/shared-group
  * - `PUT`/`DELETE /v1/notas/:id/membros/:codigo`: o dono e os gestores põem, trocam o papel e tiram
  *   pessoas; qualquer um sai sozinho (`/membros/eu`).
  * - `DELETE /v1/notas/:id`: só o dono apaga, para todos.
+ * - Em lote (PLANO-GRANDES-VOLUMES.md): `POST /v1/notas/apagar` apaga (ou sai de) muitas de uma vez, e
+ *   `POST /v1/notas/lote` cria e grava muitas. As regras são as de uma só, e cada anotação tem a resposta dela.
  *
  * Quem entra recebe o aviso "compartilhou uma nota com você" no correio (atividade 'compartilhou'),
  * que some quando a pessoa sai.
@@ -47,6 +50,15 @@ import { MAX_GROUP_NOTES, asRole, groupId, widest } from '../domain/shared-group
 export const MAX_SHARES_PER_DAY = 100;
 /** Quantas anotações o pedido de detalhes devolve de uma vez. */
 export const MAX_DETAILS = 25;
+/** Quantas anotações um pedido de apagar (ou de sair) leva. */
+export const MAX_BULK_REMOVE = 500;
+/** Quantas anotações um lote de criar e gravar leva. */
+export const MAX_BULK_ITEMS = 40;
+/**
+ * O maior lote de criar e gravar, em letras: ele vai ao banco como um parâmetro só, que o D1 aceita até 2 MB (uma
+ * letra japonesa são 3 bytes, e as aspas do conteúdo ganham uma barra). A anotação maior que isto vai sozinha.
+ */
+export const MAX_BULK_CHARS = 500_000;
 /** O intervalo mínimo entre duas gravações da mesma pessoa na mesma anotação. */
 export const MIN_EDIT_MS = 1_000;
 
@@ -65,6 +77,18 @@ interface NoteRow {
   atualizado_em: string;
   atualizado_por: string;
 }
+
+/** A anotação com o papel de quem pede: o dela, o do grupo dela e o que vale. */
+interface Seen<N = NoteRow> {
+  n: N;
+  access: Access | null;
+  /** O papel pela própria anotação (quem foi posto nela), e o do grupo dela. */
+  own: Access | null;
+  inGroup: Access | null;
+}
+
+/** O que basta de uma anotação para decidir quem a apaga (sem o conteúdo, que pode ser grande). */
+type LightRow = Pick<NoteRow, 'id' | 'dono_id' | 'grupo_id' | 'criado_por'>;
 
 interface Person {
   id: string;
@@ -101,6 +125,38 @@ export function noteRoutes(app: Hono, deps: Deps): void {
     if (!n.grupo_id) return own;
     return widest(own, await groupRole(n.grupo_id, userId));
   }
+
+  /**
+   * As anotações pedidas com o papel de `userId` em cada uma, numa consulta só (a lista vai como um JSON: um
+   * parâmetro para qualquer quantidade). As que não existem não vêm. As mesmas regras de `accessOf`.
+   */
+  async function seen<N extends LightRow = NoteRow>(ids: readonly string[], userId: string, columns = 'n.*'): Promise<Map<string, Seen<N>>> {
+    const rows = await deps.db.all<N & { papel_nota: string | null; grupo_dono: string | null; papel_grupo: string | null }>(
+      `SELECT ${columns}, m.papel AS papel_nota, g.dono_id AS grupo_dono, gm.papel AS papel_grupo FROM notas n ` +
+        'LEFT JOIN nota_membros m ON m.nota_id = n.id AND m.usuario_id = ? ' +
+        'LEFT JOIN grupos g ON g.id = n.grupo_id ' +
+        'LEFT JOIN grupo_membros gm ON gm.grupo_id = n.grupo_id AND gm.usuario_id = ? ' +
+        'WHERE n.id IN (SELECT value FROM json_each(?))',
+      [userId, userId, JSON.stringify(ids)],
+    );
+    const out = new Map<string, Seen<N>>();
+    for (const { papel_nota, grupo_dono, papel_grupo, ...rest } of rows) {
+      const n = rest as unknown as N;
+      const own = isRole(papel_nota) ? papel_nota : null;
+      const inGroup: Access | null = !n.grupo_id || grupo_dono === null ? null : grupo_dono === userId ? 'dono' : asRole(papel_grupo);
+      out.set(n.id, { n, own, inGroup, access: n.dono_id === userId ? 'dono' : n.grupo_id ? widest(own, inGroup) : own });
+    }
+    return out;
+  }
+
+  /** Quem pede apaga a anotação para todos? O dono; numa de grupo, também os gestores, e o editor a que ele escreveu (resposta P3). */
+  const mayDelete = ({ n, access, inGroup }: Seen<LightRow>, userId: string): boolean =>
+    access === 'dono' || canManage(inGroup) || (canWrite(inGroup) && n.criado_por === userId);
+
+  const cannotDelete = (n: LightRow): HttpError =>
+    n.grupo_id
+      ? new HttpError(403, 'so-quem-escreveu', 'Num grupo, o editor apaga só as anotações que escreveu. As outras, o dono e os gestores.')
+      : new HttpError(403, 'so-dono', 'Só o dono apaga a anotação para todos. Você pode sair dela.');
 
   /** O papel de `userId` num grupo compartilhado (null: não está nele, ou o grupo não existe). */
   async function groupRole(grupoId: string, userId: string): Promise<Access | null> {
@@ -215,44 +271,50 @@ export function noteRoutes(app: Hono, deps: Deps): void {
 
   /** A anotação inteira, como o site recebe: o conteúdo, as pessoas, quem gravou por último e (para quem escreve) o conflito. */
   async function detail(n: NoteRow, access: Access) {
-    const members = await deps.db.all<Person & { papel: string; criado_em: string }>(
-      'SELECT u.id, u.codigo, u.nome, u.foto, m.papel, m.criado_em FROM nota_membros m JOIN usuarios u ON u.id = m.usuario_id ' +
-        'WHERE m.nota_id = ? ORDER BY m.criado_em, u.codigo',
-      [n.id],
+    return (await details([{ n, access }]))[0]!;
+  }
+
+  /** Várias anotações inteiras (ver `detail`), na ordem pedida, com as pessoas de todas em duas consultas. */
+  async function details(list: readonly { n: NoteRow; access: Access }[]) {
+    if (!list.length) return [];
+    const members = await deps.db.all<Person & { nota_id: string; papel: string; criado_em: string }>(
+      'SELECT m.nota_id, u.id, u.codigo, u.nome, u.foto, m.papel, m.criado_em FROM nota_membros m JOIN usuarios u ON u.id = m.usuario_id ' +
+        'WHERE m.nota_id IN (SELECT value FROM json_each(?)) ORDER BY m.criado_em, u.codigo',
+      [JSON.stringify(list.map((x) => x.n.id))],
     );
-    const conflict = canWrite(access) ? parseConflict(n.conflito) : null;
-    const ids = [...new Set([n.dono_id, n.atualizado_por, ...(n.criado_por ? [n.criado_por] : []), ...(conflict ? [conflict.autorA, conflict.autorB] : [])])];
-    const people = await deps.db.all<Person>(`SELECT id, codigo, nome, foto FROM usuarios WHERE id IN (${ids.map(() => '?').join(', ')})`, ids);
-    const byId = new Map(people.map((p) => [p.id, p]));
-    const who = (id: string) => {
-      const p = byId.get(id);
-      return p ? personOut(p) : null;
-    };
-    const owner = who(n.dono_id);
-    let dados: unknown = null;
-    try {
-      dados = JSON.parse(n.dados);
-    } catch {
-      dados = null;
-    }
-    return {
-      id: n.id,
-      dono: owner,
-      papel: access,
-      rev: n.rev,
-      versao: n.versao,
-      dados,
-      membros: members.filter((m) => isRole(m.papel)).map((m) => ({ ...personOut(m), papel: m.papel, desde: m.criado_em })),
-      criadoEm: n.criado_em,
-      atualizadoEm: n.atualizado_em,
-      atualizadoPor: who(n.atualizado_por),
-      // a de um grupo compartilhado: o grupo e quem a escreveu (o dono dela é o dono do grupo); quem a escreveu
-      // fica também na que saiu do grupo (é como o site do dono sabe que ela veio de um e volta a ser só dele)
-      ...(n.grupo_id ? { grupo: n.grupo_id } : {}),
-      // (na solta, só para o dono: quem está nela por ele não esteve no grupo, e não vê quem a escreveu lá)
-      ...(n.grupo_id || (n.criado_por && access === 'dono') ? { criadoPor: n.criado_por ? who(n.criado_por) : null } : {}),
-      ...(conflict ? { conflito: { a: conflict.a, b: conflict.b, autorA: who(conflict.autorA), autorB: who(conflict.autorB), em: conflict.em } } : {}),
-    };
+    const membersOf = new Map<string, typeof members>();
+    for (const m of members) membersOf.set(m.nota_id, [...(membersOf.get(m.nota_id) ?? []), m]);
+    const read = list.map(({ n, access }) => ({ n, access, conflict: canWrite(access) ? parseConflict(n.conflito) : null }));
+    const ids = [...new Set(read.flatMap(({ n, conflict }) => [n.dono_id, n.atualizado_por, ...(n.criado_por ? [n.criado_por] : []), ...(conflict ? [conflict.autorA, conflict.autorB] : [])]))];
+    const people = await deps.db.all<Person>('SELECT id, codigo, nome, foto FROM usuarios WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(ids)]);
+    const byId = new Map(people.map((p) => [p.id, personOut(p)]));
+    const who = (id: string) => byId.get(id) ?? null;
+    return read.map(({ n, access, conflict }) => {
+      let dados: unknown = null;
+      try {
+        dados = JSON.parse(n.dados);
+      } catch {
+        dados = null;
+      }
+      return {
+        id: n.id,
+        dono: who(n.dono_id),
+        papel: access,
+        rev: n.rev,
+        versao: n.versao,
+        dados,
+        membros: (membersOf.get(n.id) ?? []).filter((m) => isRole(m.papel)).map((m) => ({ ...personOut(m), papel: m.papel, desde: m.criado_em })),
+        criadoEm: n.criado_em,
+        atualizadoEm: n.atualizado_em,
+        atualizadoPor: who(n.atualizado_por),
+        // a de um grupo compartilhado: o grupo e quem a escreveu (o dono dela é o dono do grupo); quem a escreveu
+        // fica também na que saiu do grupo (é como o site do dono sabe que ela veio de um e volta a ser só dele)
+        ...(n.grupo_id ? { grupo: n.grupo_id } : {}),
+        // (na solta, só para o dono: quem está nela por ele não esteve no grupo, e não vê quem a escreveu lá)
+        ...(n.grupo_id || (n.criado_por && access === 'dono') ? { criadoPor: n.criado_por ? who(n.criado_por) : null } : {}),
+        ...(conflict ? { conflito: { a: conflict.a, b: conflict.b, autorA: who(conflict.autorA), autorB: who(conflict.autorB), em: conflict.em } } : {}),
+      };
+    });
   }
 
   /** Quantas anotações compartilhadas a pessoa já tem (dela e com ela). */
@@ -295,18 +357,19 @@ export function noteRoutes(app: Hono, deps: Deps): void {
   app.get('/v1/eu/notas', async (c) => {
     const s = await session(c);
     const limit = MAX_NOTES_PER_USER * 2 + MAX_GROUP_NOTES * 4;
-    const rows = await deps.db.all<{ id: string; versao: number; papel: string }>(
-      "SELECT id, versao, 'dono' AS papel FROM notas WHERE dono_id = ? " +
-        'UNION ALL SELECT n.id, n.versao, m.papel FROM nota_membros m JOIN notas n ON n.id = m.nota_id WHERE m.usuario_id = ? ' +
-        'UNION ALL SELECT n.id, n.versao, g.papel FROM grupo_membros g JOIN notas n ON n.grupo_id = g.grupo_id WHERE g.usuario_id = ? ' +
+    const rows = await deps.db.all<{ id: string; versao: number; papel: string; grupo_id: string | null }>(
+      "SELECT id, versao, 'dono' AS papel, grupo_id FROM notas WHERE dono_id = ? " +
+        'UNION ALL SELECT n.id, n.versao, m.papel, n.grupo_id FROM nota_membros m JOIN notas n ON n.id = m.nota_id WHERE m.usuario_id = ? ' +
+        'UNION ALL SELECT n.id, n.versao, g.papel, n.grupo_id FROM grupo_membros g JOIN notas n ON n.grupo_id = g.grupo_id WHERE g.usuario_id = ? ' +
         'LIMIT ?',
       [s.userId, s.userId, s.userId, limit],
     );
-    const byId = new Map<string, { id: string; versao: number; papel: Access }>();
+    const byId = new Map<string, { id: string; versao: number; papel: Access; grupo?: string }>();
     for (const r of rows) {
       const papel = r.papel === 'dono' ? 'dono' : asRole(r.papel);
       if (!papel) continue;
-      byId.set(r.id, { id: r.id, versao: r.versao, papel: widest(byId.get(r.id)?.papel ?? null, papel)! });
+      // (o grupo, para o site baixar primeiro as do grupo que está aberto)
+      byId.set(r.id, { id: r.id, versao: r.versao, papel: widest(byId.get(r.id)?.papel ?? null, papel)!, ...(r.grupo_id ? { grupo: r.grupo_id } : {}) });
     }
     // (no teto, a lista não está inteira: as que ficaram de fora não saíram, e o site não as tira)
     return c.json({ notas: [...byId.values()], ...(rows.length >= limit ? { cortada: true } : {}) });
@@ -316,18 +379,13 @@ export function noteRoutes(app: Hono, deps: Deps): void {
   app.get('/v1/eu/notas/detalhes', async (c) => {
     const s = await session(c);
     const ids = [...new Set((c.req.query('ids') ?? '').split(',').filter(Boolean))].slice(0, MAX_DETAILS);
-    const out = [];
-    for (const raw of ids) {
-      let id: string;
-      try {
-        id = noteId(raw);
-      } catch {
-        continue;
-      }
-      const n = await note(id);
-      const access = n ? await accessOf(n, s.userId) : null;
-      if (n && access) out.push(await detail(n, access));
-    }
+    const found = await seen(ids.filter((id) => REF_RE.test(id)), s.userId);
+    const out = await details(
+      ids.flatMap((id) => {
+        const x = found.get(id);
+        return x?.access ? [{ n: x.n, access: x.access }] : [];
+      }),
+    );
     return c.json({ notas: out });
   });
 
@@ -625,12 +683,7 @@ export function noteRoutes(app: Hono, deps: Deps): void {
     const id = noteId(c.req.param('id'));
     const { n, access } = await mine(id, s.userId);
     const inGroup = n.grupo_id ? await groupRole(n.grupo_id, s.userId) : null;
-    const mayDelete = access === 'dono' || canManage(inGroup) || (canWrite(inGroup) && n.criado_por === s.userId);
-    if (!mayDelete) {
-      throw n.grupo_id
-        ? new HttpError(403, 'so-quem-escreveu', 'Num grupo, o editor apaga só as anotações que escreveu. As outras, o dono e os gestores.')
-        : new HttpError(403, 'so-dono', 'Só o dono apaga a anotação para todos. Você pode sair dela.');
-    }
+    if (!mayDelete({ n, access, own: null, inGroup }, s.userId)) throw cannotDelete(n);
     const members = await deps.db.first<{ n: number }>('SELECT COUNT(*) AS n FROM nota_membros WHERE nota_id = ?', [id]);
     await write(
       deps,
@@ -647,6 +700,244 @@ export function noteRoutes(app: Hono, deps: Deps): void {
       6 + 9 * (members?.n ?? 0),
     );
     return c.json({ ok: true });
+  });
+
+  // Apagar muitas de uma vez (`apagar`: para todos, pelas regras de apagar uma) e sair de muitas (`sair`, as soltas de
+  // outras pessoas), tudo numa transação só. Cada uma tem a resposta dela: a que já não existe para quem pede conta
+  // como feita (o pedido de antes chegou e a resposta se perdeu); a que ela não pode, volta em `recusadas` e fica.
+  app.post('/v1/notas/apagar', async (c) => {
+    const s = await session(c);
+    const body = await readJson(c, 80 * MAX_BULK_REMOVE + 4_096);
+    const list = (raw: unknown): string[] => [...new Set((Array.isArray(raw) ? raw : []).map((x) => noteId(x)))];
+    const toDelete = list(body['apagar']);
+    const toLeave = list(body['sair']).filter((id) => !toDelete.includes(id));
+    const all = [...toDelete, ...toLeave];
+    if (all.length > MAX_BULK_REMOVE) throw new HttpError(400, 'notas-demais', `Mande até ${MAX_BULK_REMOVE} anotações por vez.`);
+    const found = await seen<LightRow>(all, s.userId, 'n.id, n.dono_id, n.grupo_id, n.criado_por');
+    const done: string[] = [];
+    const refused: { id: string; erro: string; mensagem: string }[] = [];
+    const refuse = (id: string, e: HttpError) => refused.push({ id, erro: e.code, mensagem: e.message });
+    const del: string[] = [];
+    const leave: string[] = [];
+    for (const id of toDelete) {
+      const x = found.get(id);
+      if (!x?.access) done.push(id);
+      else if (mayDelete(x, s.userId)) del.push(id);
+      else refuse(id, cannotDelete(x.n));
+    }
+    for (const id of toLeave) {
+      const x = found.get(id);
+      if (!x?.access) done.push(id);
+      else if (x.n.dono_id === s.userId) refuse(id, new HttpError(400, 'e-o-dono', 'Você é o dono: para tirar a anotação de todos, apague-a.'));
+      else if (x.own) leave.push(id);
+      else refuse(id, new HttpError(403, 'pelo-grupo', 'Você está nesta anotação pelo grupo: para sair dela, saia do grupo.'));
+    }
+    if (del.length || leave.length) {
+      const now = deps.now();
+      const ids = JSON.stringify(del);
+      const left = JSON.stringify(leave);
+      const of = 'SELECT value FROM json_each(?)';
+      const members = (await deps.db.first<{ n: number }>(`SELECT COUNT(*) AS n FROM nota_membros WHERE nota_id IN (${of})`, [ids]))?.n ?? 0;
+      // (os canvas: o quadro de quem estava neles, por eles ou pelo grupo, pede a lista de novo)
+      const cv = JSON.stringify(del.filter((id) => id.startsWith('cv-')));
+      const cvGroups = `SELECT grupo_id FROM notas WHERE id IN (${of}) AND grupo_id IS NOT NULL`;
+      const boards: Statement[] =
+        cv === '[]'
+          ? []
+          : [
+              {
+                sql:
+                  'UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE id IN (' +
+                  `SELECT dono_id FROM notas WHERE id IN (${of}) UNION SELECT usuario_id FROM nota_membros WHERE nota_id IN (${of}) ` +
+                  `UNION SELECT dono_id FROM grupos WHERE id IN (${cvGroups}) UNION SELECT usuario_id FROM grupo_membros WHERE grupo_id IN (${cvGroups}))`,
+                params: [cv, cv, cv, cv],
+              },
+            ];
+      const who: Who = { sql: `SELECT dono_id FROM notas WHERE id IN (${of}) UNION SELECT usuario_id FROM nota_membros WHERE nota_id IN (${of})`, params: [ids, ids] };
+      await write(
+        deps,
+        [
+          ...(del.length
+            ? [
+                // antes de as pessoas saírem: elas saem do mural público de cada uma (e do da dona)
+                ...markStatements(who, now, del),
+                ...boards,
+                { sql: `DELETE FROM nota_membros WHERE nota_id IN (${of})`, params: [ids] },
+                { sql: `DELETE FROM atividades WHERE tipo = 'compartilhou' AND ref IN (${of})`, params: [ids] },
+                { sql: `DELETE FROM nota_imagens WHERE nota_id IN (${of})`, params: [ids] },
+                { sql: `DELETE FROM notas WHERE id IN (${of})`, params: [ids] },
+              ]
+            : []),
+          ...(leave.length
+            ? [
+                { sql: `DELETE FROM nota_membros WHERE usuario_id = ? AND nota_id IN (${of})`, params: [s.userId, left] },
+                { sql: `DELETE FROM atividades WHERE tipo = 'compartilhou' AND alvo_id = ? AND ref IN (${of})`, params: [s.userId, left] },
+                { sql: `UPDATE notas SET versao = versao + 1 WHERE id IN (${of})`, params: [left] },
+                ...markStatements({ sql: 'SELECT ?', params: [s.userId] }, now, leave),
+                ...(leave.some((id) => id.startsWith('cv-')) ? [{ sql: 'UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE id = ?', params: [s.userId] }] : []),
+              ]
+            : []),
+        ],
+        // (as fichas à mostra de cada pessoa mudam uma vez só, e não uma por anotação)
+        6 * del.length + 5 * members + 7 * leave.length + 4,
+      );
+      done.push(...del, ...leave);
+    }
+    return c.json({ feitas: done, recusadas: refused });
+  });
+
+  // Criar (num grupo compartilhado, com `grupo`) e gravar (com `base`) muitas de uma vez: um pedido, uma transação, e a
+  // resposta de cada uma na ordem em que vieram: `nota` (entrou), `conflito` com a `nota` de agora (outra pessoa
+  // gravou antes: o site junta e tenta de novo), `erro` (não pode), ou `sozinha`: o que pede mais que o simples (um
+  // conflito escolhido, mudar quem vê, um canvas, a mesma anotação gravada há um instante) vai pelo caminho de uma só.
+  app.post('/v1/notas/lote', async (c) => {
+    const s = await session(c);
+    const body = await readJson(c, MAX_BULK_CHARS);
+    const raw = Array.isArray(body['itens']) ? (body['itens'] as Record<string, unknown>[]) : [];
+    if (!raw.length || raw.length > MAX_BULK_ITEMS) throw new HttpError(400, 'notas-demais', `Mande de 1 a ${MAX_BULK_ITEMS} anotações por vez.`);
+    const now = deps.now();
+    const at = now.toISOString();
+    const out = new Map<string, { id: string; nota?: unknown; conflito?: true; sozinha?: true; erro?: string; mensagem?: string; status?: number }>();
+    const items = new Map(raw.map((it) => [noteId(it?.['id']), it]));
+    const ids = [...items.keys()];
+    const found = await seen(ids, s.userId);
+    /** As que são respondidas inteiras, como ficaram. */
+    const answer = new Set<string>();
+    const fail = (id: string, e: HttpError) => out.set(id, { id, erro: e.code, mensagem: e.message, status: e.status });
+    const creates: { id: string; dono: string; grupo: string; dados: string }[] = [];
+    const edits: { id: string; base: number; dados: string; conflito: string | null }[] = [];
+    // (cada grupo é consultado uma vez, também o que recusa)
+    const groups = new Map<string, Promise<{ dono_id: string; access: Access; room: number }>>();
+    const groupOf = (id: string) => {
+      const known = groups.get(id);
+      if (known) return known;
+      const g = groupFor(id, s.userId).then(async (x) => ({ ...x, room: MAX_GROUP_NOTES - (await groupCount(id)) }));
+      groups.set(id, g);
+      return g;
+    };
+    // o id de uma ficha à mostra no mural de outra pessoa não se usa (ver `idFree`), numa consulta só
+    const fresh = ids.filter((id) => !found.has(id) && items.get(id)!['grupo'] !== undefined);
+    const taken = new Set(
+      (fresh.length
+        ? await deps.db.all<{ id: string }>(
+            'SELECT j.value AS id FROM json_each(?) j WHERE EXISTS (SELECT 1 FROM usuarios WHERE id <> ? AND fichas_publicas IS NOT NULL AND instr(fichas_publicas, json_quote(j.value)) > 0)',
+            [JSON.stringify(fresh), s.userId],
+          )
+        : []
+      ).map((r) => r.id),
+    );
+    for (const [id, it] of items) {
+      const x = found.get(id);
+      try {
+        if (it['grupo'] !== undefined && it['grupo'] !== null) {
+          const grupo = groupId(it['grupo']);
+          if (x) {
+            // já compartilhada (o pedido de antes chegou e a resposta se perdeu): devolve como está
+            if (x.n.dono_id !== s.userId && !(x.n.grupo_id === grupo && x.access)) throw idInUse();
+            answer.add(id);
+          } else if (id.startsWith('cv-')) out.set(id, { id, sozinha: true });
+          else {
+            const g = await groupOf(grupo);
+            if (!canWrite(g.access)) throw new HttpError(403, 'so-leitura', 'Você pode ler este grupo, mas não escrever nele.');
+            if (taken.has(id)) throw idInUse();
+            if (g.room <= 0) throw groupFull();
+            creates.push({ id, dono: g.dono_id, grupo, dados: noteData(it['dados'], id, true) });
+            g.room--;
+          }
+          continue;
+        }
+        const base = it['base'];
+        if (typeof base !== 'number' || !Number.isSafeInteger(base) || base < 1) throw new HttpError(400, 'sem-rev', 'Faltou dizer em qual versão da anotação a edição se baseia.');
+        if (!x?.access) throw notFound();
+        if (!canWrite(x.access)) throw new HttpError(403, 'so-leitura', 'Você pode ler esta anotação, mas não editar.');
+        if (base !== x.n.rev) {
+          out.set(id, { id, conflito: true });
+          answer.add(id);
+          continue;
+        }
+        const dados = noteData(it['dados'], id, !!x.n.grupo_id);
+        const alone =
+          it['conflito'] !== undefined ||
+          it['resolver'] !== undefined ||
+          structureOf(dados) !== structureOf(x.n.dados) ||
+          (x.n.atualizado_por === s.userId && now.getTime() - Date.parse(x.n.atualizado_em) < MIN_EDIT_MS);
+        if (alone) out.set(id, { id, sozinha: true });
+        else edits.push({ id, base, dados, conflito: x.n.conflito });
+      } catch (error) {
+        if (!(error instanceof HttpError)) throw error;
+        fail(id, error);
+      }
+    }
+    const writing = [...creates.map((x) => ({ id: x.id, text: x.dados })), ...edits.map((x) => ({ id: x.id, text: x.dados + (x.conflito ?? '') }))];
+    if (writing.length) {
+      const pairs = writing.flatMap(({ id, text }) => imageIdsIn(text, 200).map((img) => [id, img]));
+      const images = JSON.stringify(pairs);
+      // (só das que entraram nesta gravação: a que perdeu a vez fica com as imagens dela)
+      const ours = 'n.atualizado_em = ? AND n.atualizado_por = ?';
+      const statements: Statement[] = [];
+      if (creates.length) {
+        statements.push({
+          sql:
+            'INSERT INTO notas (id, dono_id, grupo_id, criado_por, rev, versao, dados, criado_em, atualizado_em, atualizado_por) ' +
+            "SELECT json_extract(j.value, '$.id'), json_extract(j.value, '$.dono'), json_extract(j.value, '$.grupo'), ?, 1, 1, json_extract(j.value, '$.dados'), ?, ?, ? " +
+            'FROM json_each(?) j WHERE 1 ON CONFLICT (id) DO NOTHING',
+          params: [s.userId, at, at, s.userId, JSON.stringify(creates)],
+        });
+      }
+      if (edits.length) {
+        statements.push(
+          {
+            sql:
+              'UPDATE notas SET rev = rev + 1, versao = versao + 1, dados = x.dados, atualizado_em = ?, atualizado_por = ? ' +
+              "FROM (SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.base') AS base, json_extract(value, '$.dados') AS dados FROM json_each(?)) AS x " +
+              'WHERE notas.id = x.id AND notas.rev = x.base',
+            params: [at, s.userId, JSON.stringify(edits.map(({ id, base, dados }) => ({ id, base, dados })))],
+          },
+          // as imagens que saíram do texto de cada uma
+          {
+            sql:
+              `DELETE FROM nota_imagens WHERE nota_id IN (SELECT n.id FROM json_each(?) j JOIN notas n ON n.id = j.value WHERE ${ours}) ` +
+              "AND NOT EXISTS (SELECT 1 FROM json_each(?) p WHERE json_extract(p.value, '$[0]') = nota_imagens.nota_id AND json_extract(p.value, '$[1]') = nota_imagens.imagem_id)",
+            params: [JSON.stringify(edits.map((x) => x.id)), at, s.userId, images],
+          },
+        );
+      }
+      if (pairs.length) {
+        statements.push({
+          sql:
+            "INSERT OR IGNORE INTO nota_imagens (nota_id, imagem_id) SELECT json_extract(p.value, '$[0]'), json_extract(p.value, '$[1]') FROM json_each(?) p " +
+            `WHERE EXISTS (SELECT 1 FROM notas n WHERE n.id = json_extract(p.value, '$[0]') AND ${ours})`,
+          params: [images, at, s.userId],
+        });
+      }
+      await write(deps, statements, 2 * writing.length + 2 * pairs.length + 2);
+      for (const x of writing) answer.add(x.id);
+    }
+    const after = writing.length ? await seen([...answer], s.userId) : found;
+    const full = new Map(
+      (
+        await details(
+          [...answer].flatMap((id) => {
+            const x = after.get(id);
+            return x?.access ? [{ n: x.n, access: x.access }] : [];
+          }),
+        )
+      ).map((d) => [d.id, d]),
+    );
+    const made = new Map(creates.map((x) => [x.id, x]));
+    const edited = new Map(edits.map((x) => [x.id, x]));
+    for (const id of answer) {
+      const row = after.get(id);
+      const nota = full.get(id);
+      const born = made.get(id);
+      const e = edited.get(id);
+      if (!row || !nota) fail(id, notFound());
+      // dois pedidos com o mesmo id ao mesmo tempo, e a que entrou não é esta
+      else if (born && row.n.grupo_id !== born.grupo) fail(id, idInUse());
+      else if (out.get(id)?.conflito || (e && !(row.n.rev === e.base + 1 && row.n.atualizado_por === s.userId && row.n.atualizado_em === at))) out.set(id, { id, conflito: true, nota });
+      else out.set(id, { id, nota });
+    }
+    return c.json({ itens: ids.map((id) => out.get(id)) });
   });
 }
 

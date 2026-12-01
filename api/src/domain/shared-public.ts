@@ -29,26 +29,28 @@ export interface Who {
 }
 
 /**
- * Marca para conferir o mural público de quem está em `who` e, com `noteId`, tira a anotação das
- * fichas à mostra dessas pessoas (as reações e os comentários dela param de aparecer para os outros
+ * Marca para conferir o mural público de quem está em `who` e, com `notes` (o id da anotação, ou os de um lote),
+ * tira cada uma das fichas à mostra dessas pessoas (as reações e os comentários dela param de aparecer para os outros
  * na hora, sem esperar a entrega). `guard`: só vale se esse SQL achar algo (a mudança entrou mesmo).
  */
-export function markStatements(who: Who, now: Date, noteId?: string, guard?: Who): Statement[] {
+export function markStatements(who: Who, now: Date, notes?: string | readonly string[], guard?: Who): Statement[] {
   const until = new Date(now.getTime() + CHECK_WINDOW_MS).toISOString();
   const cond = guard ? ` AND EXISTS (${guard.sql})` : '';
   const condParams = guard ? guard.params : [];
+  const ids = notes === undefined ? [] : typeof notes === 'string' ? [notes] : notes;
   return [
     {
       sql: `UPDATE usuarios SET publico_conferir = 1, publico_conferir_ate = ? WHERE id IN (${who.sql})${cond}`,
       params: [until, ...who.params, ...condParams],
     },
-    ...(noteId
+    ...(ids.length
       ? [
           {
             sql:
-              'UPDATE usuarios SET fichas_publicas = (SELECT json_group_array(value) FROM json_each(usuarios.fichas_publicas) WHERE value <> ?) ' +
-              `WHERE id IN (${who.sql}) AND fichas_publicas IS NOT NULL AND instr(fichas_publicas, ?) > 0${cond}`,
-            params: [noteId, ...who.params, JSON.stringify(noteId), ...condParams],
+              'UPDATE usuarios SET fichas_publicas = (SELECT json_group_array(value) FROM json_each(usuarios.fichas_publicas) WHERE value NOT IN (SELECT value FROM json_each(?))) ' +
+              `WHERE id IN (${who.sql}) AND fichas_publicas IS NOT NULL ` +
+              `AND EXISTS (SELECT 1 FROM json_each(?) j WHERE instr(usuarios.fichas_publicas, json_quote(j.value)) > 0)${cond}`,
+            params: [JSON.stringify(ids), ...who.params, JSON.stringify(ids), ...condParams],
           },
         ]
       : []),

@@ -4,7 +4,7 @@ import { createApp } from '../src/app';
 import { readConfig } from '../src/config';
 import { googleVerifier } from '../src/domain/google';
 import { MAX_MEMBERS, MAX_NOTES_PER_USER, MAX_NOTE_CHARS, structureOf } from '../src/domain/shared-note';
-import { MAX_SHARES_PER_DAY, MIN_EDIT_MS } from '../src/routes/notes';
+import { MAX_BULK_CHARS, MAX_BULK_ITEMS, MAX_BULK_REMOVE, MAX_SHARES_PER_DAY, MIN_EDIT_MS } from '../src/routes/notes';
 import { Config, Db, Deps, SqlValue } from '../src/ports';
 import { utcDay } from '../src/domain/quota';
 import { CHECK_WINDOW_MS } from '../src/domain/shared-public';
@@ -816,10 +816,153 @@ export function notasSuite(label: string, getDb: () => Db) {
         expect(out.map((n: any) => n.id)).toEqual(['nota-1']);
       });
 
+      it('os detalhes de 25 anotações custam poucas consultas ao banco, e não umas por anotação', async () => {
+        let queries = 0;
+        const count = (db: Db): Db => ({
+          first: (sql, params) => (queries++, db.first(sql, params)),
+          all: (sql, params) => (queries++, db.all(sql, params)),
+          batch: (list) => (queries++, db.batch(list)),
+        });
+        const { share, details, ana, bia } = await three(count);
+        const ids = Array.from({ length: 25 }, (_, i) => `muita-${i}`);
+        for (const id of ids) await share(ana.token, id, id === 'muita-3' ? [{ codigo: bia.codigo, papel: 'editor' }] : []);
+        queries = 0;
+        const out = await details(ana.token, ids);
+        expect(out.map((n: any) => n.id)).toEqual(ids);
+        expect(out[3].membros.map((m: any) => [m.nome, m.papel])).toEqual([['Bia', 'editor']]);
+        expect(out[4].membros).toEqual([]);
+        expect(queries).toBeLessThan(8);
+        // e só as em que a pessoa está, com o papel dela
+        expect((await details(bia.token, ids)).map((n: any) => [n.id, n.papel])).toEqual([['muita-3', 'editor']]);
+      });
+
       it('sem sessão, nada', async () => {
         const { res, json } = await three();
         expect((await res(json('GET', '/v1/eu/notas'))).status).toBe(401);
         expect((await res(json('POST', '/v1/notas', { id: 'nota-1', dados: nota('nota-1') }))).status).toBe(401);
+        expect((await res(json('POST', '/v1/notas/apagar', { apagar: ['nota-1'] }))).status).toBe(401);
+        expect((await res(json('POST', '/v1/notas/lote', { itens: [{ id: 'nota-1', base: 1, dados: nota('nota-1') }] }))).status).toBe(401);
+      });
+    });
+
+    describe('em lote (PLANO-GRANDES-VOLUMES.md)', () => {
+      it('apagar e sair de muitas num pedido só: some para todos, e cada uma tem a resposta dela', async () => {
+        const { db, share, index, feed, res, json, ana, bia, cris } = await three();
+        for (const id of ['minha-1', 'minha-2', 'minha-3']) await share(ana.token, id, [{ codigo: bia.codigo, papel: 'editor' }, { codigo: cris.codigo, papel: 'leitor' }]);
+        for (const id of ['dela-1', 'dela-2']) await share(bia.token, id, [{ codigo: ana.codigo, papel: 'gestor' }, { codigo: cris.codigo, papel: 'leitor' }]);
+        const before = (await index(cris.token)).find((n) => n.id === 'dela-1')!.versao;
+        const r = await res(
+          json('POST', '/v1/notas/apagar', { apagar: ['minha-1', 'minha-2', 'nunca-existiu', 'dela-2'], sair: ['dela-1', 'minha-3', 'sumiu-1'] }, ana.token),
+        );
+        expect(r.status).toBe(200);
+        // a que já não existe conta como feita (o pedido de antes chegou, e a resposta se perdeu)
+        expect([...r.body.feitas].sort()).toEqual(['dela-1', 'minha-1', 'minha-2', 'nunca-existiu', 'sumiu-1']);
+        expect(r.body.recusadas.map((x: any) => [x.id, x.erro]).sort()).toEqual([
+          ['dela-2', 'so-dono'],
+          ['minha-3', 'e-o-dono'],
+        ]);
+        expect((await index(ana.token)).map((n) => n.id).sort()).toEqual(['dela-2', 'minha-3']);
+        expect((await index(cris.token)).map((n) => n.id).sort()).toEqual(['dela-1', 'dela-2', 'minha-3']);
+        // quem ficou numa de que a pessoa saiu vê a lista nova
+        expect((await index(cris.token)).find((n) => n.id === 'dela-1')!.versao).toBe(before + 1);
+        expect((await feed(bia.token)).itens.map((i: any) => i.ref)).not.toContain('minha-1');
+        expect(await db.all("SELECT * FROM nota_membros WHERE nota_id IN ('minha-1', 'minha-2')")).toEqual([]);
+        expect(await db.all("SELECT ref FROM atividades WHERE tipo = 'compartilhou' AND ref IN ('minha-1', 'minha-2')")).toEqual([]);
+        // pedir de novo não muda nada
+        expect((await res(json('POST', '/v1/notas/apagar', { apagar: ['minha-1'], sair: ['dela-1'] }, ana.token))).body).toEqual({ feitas: ['minha-1', 'dela-1'], recusadas: [] });
+      });
+
+      it('apagar em lote tira cada uma das fichas à mostra de quem estava nela, e marca o mural público para conferir', async () => {
+        const { db, share, res, json, ana, bia } = await three();
+        for (const id of ['nota-1', 'nota-2', 'nota-3']) await share(ana.token, id, [{ codigo: bia.codigo, papel: 'leitor' }]);
+        await db.batch([{ sql: 'UPDATE usuarios SET fichas_publicas = ?, publico_conferir = 0', params: [JSON.stringify(['nota-1', 'nota-2', 'nota-3', 'nota-10'])] }]);
+        await res(json('POST', '/v1/notas/apagar', { apagar: ['nota-1', 'nota-3'] }, ana.token));
+        for (const who of [ana, bia]) {
+          const u = await db.first<{ fichas_publicas: string; publico_conferir: number }>('SELECT fichas_publicas, publico_conferir FROM usuarios WHERE id = ?', [who.id]);
+          expect(JSON.parse(u!.fichas_publicas)).toEqual(['nota-2', 'nota-10']);
+          expect(u!.publico_conferir).toBe(1);
+        }
+      });
+
+      it(`apagar leva até ${MAX_BULK_REMOVE} por pedido, recusa o que não é id, e a lista vazia não faz nada`, async () => {
+        const { db, res, json, share, index, ana } = await three();
+        const many = Array.from({ length: MAX_BULK_REMOVE + 1 }, (_, i) => `muit-${i}`);
+        expect((await res(json('POST', '/v1/notas/apagar', { apagar: many }, ana.token))).status).toBe(400);
+        expect((await res(json('POST', '/v1/notas/apagar', { apagar: ['x; DROP'] }, ana.token))).status).toBe(400);
+        expect((await res(json('POST', '/v1/notas/apagar', {}, ana.token))).body).toEqual({ feitas: [], recusadas: [] });
+        await share(ana.token, 'nota-1');
+        await db.batch([{ sql: "INSERT INTO notas (id, dono_id, rev, versao, dados, criado_em, atualizado_em, atualizado_por) SELECT 'muit-' || value, ?, 1, 1, '{}', ?, ?, ? FROM json_each(?)", params: [ana.id, NOW.toISOString(), NOW.toISOString(), ana.id, JSON.stringify(many.slice(0, 300).map((_, i) => i))] }]);
+        const r = await res(json('POST', '/v1/notas/apagar', { apagar: many.slice(0, MAX_BULK_REMOVE) }, ana.token));
+        expect(r.body.feitas.length).toBe(MAX_BULK_REMOVE);
+        expect((await index(ana.token)).map((n) => n.id)).toEqual(['nota-1']);
+      });
+
+      it('gravar várias num pedido só: cada uma a partir da vez dela, com a resposta de cada uma', async () => {
+        const { share, details, res, json, put, advance, ana, bia, cris } = await three();
+        for (const id of ['nota-1', 'nota-2', 'nota-3', 'nota-4']) await share(ana.token, id, [{ codigo: bia.codigo, papel: 'editor' }, { codigo: cris.codigo, papel: 'leitor' }]);
+        advance(MIN_EDIT_MS + 1);
+        await put(bia.token, 'nota-2', { base: 1, dados: nota('nota-2', { text: 'da Bia' }) });
+        const itens = [
+          { id: 'nota-1', base: 1, dados: nota('nota-1', { text: 'um' }) },
+          { id: 'nota-2', base: 1, dados: nota('nota-2', { text: 'dois' }) },
+          { id: 'nota-3', base: 1, dados: nota('nota-3', { text: 'três', private: true }) },
+          { id: 'nota-4', base: 1, dados: { id: 'outro' } },
+          { id: 'nao-tem', base: 1, dados: nota('nao-tem') },
+        ];
+        const r = await res(json('POST', '/v1/notas/lote', { itens }, ana.token));
+        expect(r.status).toBe(200);
+        expect(r.body.itens.map((x: any) => [x.id, x.conflito ? 'conflito' : x.sozinha ? 'sozinha' : (x.erro ?? x.nota.dados.text)])).toEqual([
+          ['nota-1', 'um'],
+          ['nota-2', 'conflito'],
+          // mudar quem vê (ou escolher num conflito) vai pelo caminho de uma
+          ['nota-3', 'sozinha'],
+          ['nota-4', 'nota-invalida'],
+          ['nao-tem', 'nota-nao-encontrada'],
+        ]);
+        expect(r.body.itens[0].nota).toMatchObject({ rev: 2, versao: 2, papel: 'dono', atualizadoPor: { nome: 'Ana' } });
+        expect(r.body.itens[1].nota.dados.text).toBe('da Bia');
+        const now = await details(bia.token, ['nota-1', 'nota-2', 'nota-3']);
+        expect(now.map((n: any) => [n.rev, n.dados.text])).toEqual([[2, 'um'], [2, 'da Bia'], [1, 'arroz\nfeijão']]);
+        // quem só lê não grava; quem não está, nem sabe que existe
+        const reader = await res(json('POST', '/v1/notas/lote', { itens: [{ id: 'nota-1', base: 2, dados: nota('nota-1') }] }, cris.token));
+        expect(reader.body.itens).toMatchObject([{ id: 'nota-1', erro: 'so-leitura', status: 403 }]);
+        // duas gravações seguidas da mesma pessoa: a segunda vai sozinha (e lá espera)
+        const soon = await res(json('POST', '/v1/notas/lote', { itens: [{ id: 'nota-1', base: 2, dados: nota('nota-1', { text: 'já' }) }] }, ana.token));
+        expect(soon.body.itens).toEqual([{ id: 'nota-1', sozinha: true }]);
+      });
+
+      it('no lote, o conteúdo chega como foi (aspas, barras, emoji), sem o que é de cada pessoa, e o conflito guardado fica', async () => {
+        const { db, share, res, json, advance, ana, bia } = await three();
+        await share(ana.token, 'nota-1', [{ codigo: bia.codigo, papel: 'editor' }]);
+        await db.batch([{ sql: 'UPDATE notas SET conflito = ?', params: [JSON.stringify({ a: nota('nota-1'), b: nota('nota-1', { text: 'b' }), autorA: ana.id, autorB: bia.id, em: NOW.toISOString() })] }]);
+        advance(MIN_EDIT_MS + 1);
+        const text = 'aspas " e \\ barra\nlinha 😀 日本 \u2028 fim';
+        const r = await res(json('POST', '/v1/notas/lote', { itens: [{ id: 'nota-1', base: 1, dados: nota('nota-1', { text, tags: ['minha'], category: 'Casa' }) }] }, ana.token));
+        expect(r.body.itens[0].nota.dados.text).toBe(text);
+        expect(r.body.itens[0].nota.dados.tags).toBeUndefined();
+        expect(r.body.itens[0].nota.conflito).toBeTruthy();
+      });
+
+      it('no lote, as imagens de cada anotação entram e saem com o texto dela', async () => {
+        const { db, share, res, json, advance, ana } = await three();
+        const img = (c: string) => `murall://imagem/${c.repeat(22)}`;
+        await share(ana.token, 'nota-1', [], nota('nota-1', { text: img('a') }));
+        await share(ana.token, 'nota-2', [], nota('nota-2', { text: img('b') }));
+        advance(MIN_EDIT_MS + 1);
+        await res(
+          json('POST', '/v1/notas/lote', { itens: [{ id: 'nota-1', base: 1, dados: nota('nota-1', { text: `${img('c')} ${img('d')}` }) }, { id: 'nota-2', base: 9, dados: nota('nota-2', { text: img('e') }) }] }, ana.token),
+        );
+        const rows = await db.all<{ nota_id: string; imagem_id: string }>('SELECT nota_id, imagem_id FROM nota_imagens ORDER BY nota_id, imagem_id');
+        // (a que perdeu a vez fica com as dela)
+        expect(rows.map((x) => `${x.nota_id}:${x.imagem_id[0]}`)).toEqual(['nota-1:c', 'nota-1:d', 'nota-2:b']);
+      });
+
+      it(`o lote leva de 1 a ${MAX_BULK_ITEMS}`, async () => {
+        const { res, json, ana } = await three();
+        expect((await res(json('POST', '/v1/notas/lote', { itens: [] }, ana.token))).status).toBe(400);
+        const itens = Array.from({ length: MAX_BULK_ITEMS + 1 }, (_, i) => ({ id: `n-${i}`, base: 1, dados: nota(`n-${i}`) }));
+        expect((await res(json('POST', '/v1/notas/lote', { itens }, ana.token))).status).toBe(400);
+        expect((await res(json('POST', '/v1/notas/lote', { itens: [{ id: 'nota-1', base: 1, dados: nota('nota-1', { text: 'x'.repeat(MAX_BULK_CHARS) }) }] }, ana.token))).status).toBe(413);
       });
     });
   });

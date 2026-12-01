@@ -100,7 +100,7 @@ export function gruposSuite(label: string, getDb: () => Db) {
       advance(MIN_EDIT_MS + 500);
       return r;
     };
-    const notes = async (token: string) => ((await res(json('GET', '/v1/eu/notas', undefined, token))).body.notas as { id: string; papel: string }[]).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const notes = async (token: string) => ((await res(json('GET', '/v1/eu/notas', undefined, token))).body.notas as { id: string; papel: string; grupo?: string }[]).sort((a, b) => (a.id < b.id ? -1 : 1));
     const groups = async (token: string) => (await res(json('GET', '/v1/eu/grupos', undefined, token))).body.grupos as { id: string; papel: string }[];
     /** Um quadro livre (o servidor não abre: só confere o gzip), com o grupo e o público nos cabeçalhos. */
     const board = (id: string) => JSON.stringify({ v: 1, id, nome: 'Planta', grupo: 'Trabalho', em: NOW.toISOString(), n: [], e: [] });
@@ -131,6 +131,52 @@ export function gruposSuite(label: string, getDb: () => Db) {
       expect(await t.groups(t.cris.token)).toEqual([{ id: GRUPO, versao: 1, papel: 'editor' }]);
       const d = (await t.res(t.json('GET', `/v1/eu/grupos/detalhes?ids=${GRUPO}`, undefined, t.davi.token))).body.grupos;
       expect(d[0]).toMatchObject({ papel: 'leitor', dono: { nome: 'Ana' } });
+    });
+
+    it('em lote, num grupo: criar, gravar e apagar muitas pelas regras de uma só (PLANO-GRANDES-VOLUMES.md)', async () => {
+      const t = await setup();
+      await t.shareGroup();
+      const lote = (token: string, itens: unknown[]) => t.res(t.json('POST', '/v1/notas/lote', { itens }, token));
+      const made = await lote(t.cris.token, ['casa-1', 'casa-2', 'casa-3'].map((id) => ({ id, grupo: GRUPO, dados: nota(id, { folder: 'fPasta0001', tags: ['x'], category: 'Trabalho' }) })));
+      expect(made.body.itens.map((x: any) => [x.id, x.nota.grupo, x.nota.papel, x.nota.dono.nome, x.nota.criadoPor.nome])).toEqual(
+        ['casa-1', 'casa-2', 'casa-3'].map((id) => [id, GRUPO, 'editor', 'Ana', 'Cris']),
+      );
+      // a pasta e as tags são do grupo; o nome do grupo, de cada um
+      expect(made.body.itens[0].nota.dados).toMatchObject({ folder: 'fPasta0001', tags: ['x'] });
+      expect(made.body.itens[0].nota.dados.category).toBeUndefined();
+      expect((await t.notes(t.davi.token)).map((n: any) => [n.id, n.papel, n.grupo])).toEqual(['casa-1', 'casa-2', 'casa-3'].map((id) => [id, 'leitor', GRUPO]));
+      // de novo (a resposta se perdeu): devolve como está; o leitor e quem não está no grupo não criam
+      expect((await lote(t.cris.token, [{ id: 'casa-1', grupo: GRUPO, dados: nota('casa-1', { text: 'outro' }) }])).body.itens[0].nota.dados.text).toBe('fazer');
+      expect((await lote(t.davi.token, [{ id: 'davi-1', grupo: GRUPO, dados: nota('davi-1') }])).body.itens[0].erro).toBe('so-leitura');
+      const eva = await t.login('eva', 'Eva');
+      expect((await lote(eva.token, [{ id: 'eva-1', grupo: GRUPO, dados: nota('eva-1') }])).body.itens[0].erro).toBe('grupo-nao-encontrado');
+      expect((await lote(eva.token, [{ id: 'casa-1', grupo: GRUPO, dados: nota('casa-1') }])).body.itens[0].erro).toBe('nota-id-em-uso');
+      expect((await lote(t.bia.token, [{ id: 'cv-quadro0001', grupo: GRUPO, dados: nota('cv-quadro0001') }])).body.itens[0].sozinha).toBe(true);
+      // gravar: a de agora de cada uma
+      t.advance(MIN_EDIT_MS + 1);
+      const saved = await lote(t.bia.token, [1, 2].map((i) => ({ id: `casa-${i}`, base: 1, dados: nota(`casa-${i}`, { tags: ['nova'] }) })));
+      expect(saved.body.itens.map((x: any) => [x.nota.rev, x.nota.dados.tags])).toEqual([[2, ['nova']], [2, ['nova']]]);
+      // apagar: o editor só as que escreveu, o leitor nenhuma, o gestor qualquer uma
+      await t.newNote(t.bia.token, 'bia-1');
+      const apagar = (token: string, ids: string[]) => t.res(t.json('POST', '/v1/notas/apagar', { apagar: ids }, token));
+      expect((await apagar(t.davi.token, ['casa-1'])).body).toMatchObject({ feitas: [], recusadas: [{ id: 'casa-1', erro: 'so-quem-escreveu' }] });
+      expect((await apagar(t.cris.token, ['casa-1', 'bia-1'])).body).toMatchObject({ feitas: ['casa-1'], recusadas: [{ id: 'bia-1', erro: 'so-quem-escreveu' }] });
+      expect((await t.res(t.json('POST', '/v1/notas/apagar', { sair: ['casa-2'] }, t.cris.token))).body.recusadas[0].erro).toBe('pelo-grupo');
+      expect((await apagar(t.bia.token, ['casa-2', 'casa-3'])).body.feitas).toEqual(['casa-2', 'casa-3']);
+      expect((await t.notes(t.ana.token)).map((n: any) => n.id)).toEqual(['bia-1']);
+    });
+
+    it('em lote, o grupo cheio recusa só as que não couberam', async () => {
+      const t = await setup();
+      await t.shareGroup();
+      await t.db.batch([
+        {
+          sql: "INSERT INTO notas (id, dono_id, grupo_id, criado_por, rev, versao, dados, criado_em, atualizado_em, atualizado_por) SELECT 'n-' || value, ?, ?, ?, 1, 1, '{}', ?, ?, ? FROM json_each(?)",
+          params: [t.ana.id, GRUPO, t.ana.id, NOW.toISOString(), NOW.toISOString(), t.ana.id, JSON.stringify(Array.from({ length: 1_999 }, (_, i) => i))],
+        },
+      ]);
+      const r = await t.res(t.json('POST', '/v1/notas/lote', { itens: ['a-01', 'b-02'].map((id) => ({ id, grupo: GRUPO, dados: nota(id) })) }, t.ana.token));
+      expect(r.body.itens.map((x: any) => x.erro ?? x.nota.id)).toEqual(['a-01', 'grupo-cheio']);
     });
 
     it('os Flashcards do grupo: o editor cria, muda e apaga baralhos; quem vê um baralho, só o dono e os gestores (PLANO-FLASHCARDS-GRUPO.md, D3)', async () => {
@@ -183,8 +229,8 @@ export function gruposSuite(label: string, getDb: () => Db) {
       expect(r.status).toBe(201);
       expect(r.body.nota).toMatchObject({ papel: 'editor', grupo: GRUPO, dono: { nome: 'Ana' }, criadoPor: { nome: 'Cris' } });
       expect((await t.newNote(t.davi.token, 'n-davi1')).body.erro).toBe('so-leitura');
-      expect(await t.notes(t.ana.token)).toEqual([{ id: 'n-cris1', versao: 1, papel: 'dono' }]);
-      expect(await t.notes(t.davi.token)).toEqual([{ id: 'n-cris1', versao: 1, papel: 'leitor' }]);
+      expect(await t.notes(t.ana.token)).toEqual([{ id: 'n-cris1', versao: 1, papel: 'dono', grupo: GRUPO }]);
+      expect(await t.notes(t.davi.token)).toEqual([{ id: 'n-cris1', versao: 1, papel: 'leitor', grupo: GRUPO }]);
       expect((await t.putNote(t.davi.token, 'n-cris1', { base: 1, dados: nota('n-cris1', { text: 'outro' }) })).body.erro).toBe('so-leitura');
       expect((await t.putNote(t.bia.token, 'n-cris1', { base: 1, dados: nota('n-cris1', { text: 'outro' }) })).status).toBe(200);
       // a pasta e as tags são do grupo: ficam guardadas (numa compartilhada solta, são de cada um e saem)
