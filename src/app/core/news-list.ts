@@ -27,17 +27,19 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-apagar-na-hora',
+    id: '2026-12-01-aba-aberta-primeiro',
     version: '1.60.1',
     kind: 'ajustes',
     date: '2026-12-01',
-    title: 'Soltar .txt e .md no mural de anotações e apagar muitas na hora',
+    title: 'Soltar .txt e .md no mural de anotações e as mudanças grandes mais rápidas',
     melhorias: [
       'Arraste arquivos .txt e .md do computador para o mural de anotações: cada um vira uma anotação, com o nome do arquivo de título. Vale soltar na parede, numa pasta, no caminho dela ou na aba de um grupo (parar em cima abre), com o Desfazer de todos.',
       'Sem arrastar, e no celular: “Trazer textos do computador…” no botão direito (ou no dedo segurado) do mural e das pastas.',
       'As tags do cabeçalho dos arquivos do Obsidian viram as tags da anotação, e o texto que passa do tamanho de uma anotação vira várias, em ordem.',
       'Apagar muitas anotações compartilhadas ficou na hora: somem todas juntas, a nuvem recebe um pedido só, e sem rede ele vai quando ela voltar. O que a nuvem não deixar apagar volta ao mural, com o porquê.',
+      'A sincronização começa pelo que está na tela: as anotações do grupo aberto (no mural, no Kanban ou nos Flashcards) e o canvas aberto chegam primeiro, e o resto vem depois, quieto. Quando é muita coisa, o bilhete de andamento diz quanto falta, e o grupo que está chegando não se diz vazio.',
     ],
+    correcoes: ['A aba do mural de anotações não troca mais sozinha quando outro grupo cresce com o que chega.'],
   },
   {
     id: '2026-11-30-widgets-do-dicionario',

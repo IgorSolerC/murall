@@ -33,6 +33,7 @@ import { StudyStore } from './study-store';
 import { KanbanDeps } from './kanban-deps';
 import { GroupFolders } from './group-folders';
 import { ApiReach } from './api-reach';
+import { OpenPlace } from './open-place';
 import { applyNoteRequest } from './api-requests';
 import type { NotaV1 } from '../../../contrato/api-v1/notas';
 
@@ -204,7 +205,7 @@ class FakeNotes {
     }
     if (path === '/v1/eu/notas' && method === 'GET') {
       if (this.brokenList) return new Response('<html>Entre na rede</html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
-      const out = [...this.notes.values()].filter((n) => this.access(n, me)).map((n) => ({ id: n.id, versao: n.versao, papel: this.access(n, me) }));
+      const out = [...this.notes.values()].filter((n) => this.access(n, me)).map((n) => ({ id: n.id, versao: n.versao, papel: this.access(n, me), ...(n.grupo ? { grupo: n.grupo } : {}) }));
       // a lista no teto da nuvem: vem só um pedaço, dizendo que foi cortada
       if (this.clipList !== null) return json({ notas: out.slice(0, this.clipList), cortada: true });
       return json({ notas: out });
@@ -411,6 +412,7 @@ interface Person {
   settings: Settings;
   bulk(): NoteBulk;
   reach: ApiReach;
+  place: OpenPlace;
   data: MemoryData;
   edit(id: string, change: Partial<Review>): void;
   text(id: string): string | undefined;
@@ -468,6 +470,7 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
         SharedGroupsStore,
         GroupFolders,
         ApiReach,
+        OpenPlace,
         ProfileStore,
         Mural,
         WallView,
@@ -503,6 +506,7 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       settings: injector.get(Settings),
       bulk: () => injector.get(NoteBulk),
       reach: injector.get(ApiReach),
+      place: injector.get(OpenPlace),
       data,
       edit: (id, change) => {
         later();
@@ -1343,6 +1347,116 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       expect(bia.shared.role('nota-1')).toBe('leitor');
       expect(bia.text('nota-1')).toBe('arroz\nfeijão');
       expect(bia.store.versions().some((v) => v.ficha.text === 'escrevi offline')).toBeTrue();
+    });
+  });
+
+  describe('a aba aberta primeiro (PLANO-GRANDES-VOLUMES.md)', () => {
+    /** Um aparelho da Ana, e na nuvem: 60 de Estudos e, no fim da lista, 3 de Casa. */
+    function many() {
+      cloud.group('gCasa000001', 'ana');
+      cloud.group('gEstudos0001', 'ana');
+      const put = (id: string, grupo: string) =>
+        cloud.notes.set(id, { id, dono: USERS['ana'].id, rev: 1, versao: 1, dados: { ...note(id, `texto de ${id}`) } as unknown as Record<string, unknown>, conflito: null, por: USERS['ana'].id, em: new Date().toISOString(), membros: new Map(), grupo });
+      for (let i = 0; i < 60; i++) put(`estudo-${i}`, 'gEstudos0001');
+      for (let i = 0; i < 3; i++) put(`casa-${i}`, 'gCasa000001');
+      const ana = person('ana');
+      // (os grupos e a aba do mural dizem os deles no primeiro tick, e passariam por cima)
+      TestBed.tick();
+      ana.shared.groupNames.set(new Map([['gCasa000001', 'Casa'], ['gEstudos0001', 'Estudos']]));
+      const pages: string[][] = [];
+      /** Cada página pedida passa por aqui (o teste troca de aba no meio, ou a derruba). */
+      const on: { page?: (n: number) => Response | void } = {};
+      const real = cloud.handle.bind(cloud);
+      spyOn(cloud, 'handle').and.callFake(async (url: string, init?: RequestInit) => {
+        if (url.includes('/detalhes')) {
+          pages.push(new URL(url).searchParams.get('ids')!.split(','));
+          const other = on.page?.(pages.length);
+          if (other) return other;
+        }
+        return real(url, init);
+      });
+      return { ana, pages, on, place: ana.place };
+    }
+
+    it('as do grupo aberto vêm na primeira página, mesmo no fim da lista da nuvem', async () => {
+      const { ana, pages, place } = many();
+      place.wall.set('casa');
+      await ana.shared.sync();
+      TestBed.tick();
+      expect(pages[0].slice(0, 3)).toEqual(['casa-0', 'casa-1', 'casa-2']);
+      expect(pages.flat().length).toBe(63);
+      expect(ana.store.reviews().length).toBe(63);
+    });
+
+    it('trocar de aba no meio passa a nova na frente', async () => {
+      const { ana, pages, on, place } = many();
+      place.wall.set('estudos');
+      const put = (i: number) =>
+        cloud.notes.set(`mais-${i}`, { ...cloud.notes.get('estudo-0')!, id: `mais-${i}`, dados: { ...note(`mais-${i}`, 'mais') } as unknown as Record<string, unknown>, membros: new Map() });
+      for (let i = 0; i < 60; i++) put(i);
+      on.page = (n) => void (n === 1 && place.wall.set('casa'));
+      await ana.shared.sync();
+      TestBed.tick();
+      expect(pages[0][0]).toBe('estudo-0');
+      // três páginas já tinham saído quando a pessoa trocou; a seguinte começa pelas de Casa
+      expect(pages.findIndex((p) => p.includes('casa-0'))).toBeLessThanOrEqual(3);
+      expect(ana.store.reviews().length).toBe(123);
+    });
+
+    it('a que está aberta na leitura vem antes de todas', async () => {
+      const { ana, pages, place } = many();
+      await ana.shared.sync();
+      TestBed.tick();
+      pages.length = 0;
+      for (const id of ['estudo-7', 'casa-0', 'estudo-50']) cloud.notes.get(id)!.versao++;
+      place.wall.set('casa');
+      ana.shared.watch('estudo-50', true);
+      await ana.shared.sync();
+      TestBed.tick();
+      expect(pages[0]).toEqual(['estudo-50', 'casa-0', 'estudo-7']);
+      ana.shared.watch('estudo-50', false);
+    });
+
+    it('enquanto chegam, diz quantas faltam do que está aberto e quantas de cada grupo; no fim, nada', async () => {
+      const { ana, place } = many();
+      place.wall.set('casa');
+      const seen: string[] = [];
+      const integrate = ana.shared as unknown as { integrateDetail(raw: unknown, p: boolean): void };
+      const real = integrate.integrateDetail.bind(integrate);
+      spyOn(integrate, 'integrateDetail').and.callFake((raw, p) => {
+        const i = ana.shared.incoming()!;
+        seen.push(`${i.here.done}/${i.here.total} ${i.done}/${i.total} casa ${ana.shared.arriving().get('casa') ?? 0}`);
+        real(raw, p);
+      });
+      await ana.shared.sync();
+      TestBed.tick();
+      expect(seen[0]).toBe('0/3 0/63 casa 3');
+      expect(seen.at(-1)).toContain('3/3');
+      expect(seen.at(-1)).toContain('casa 0');
+      expect(ana.shared.incoming()).toBeNull();
+      expect(ana.shared.arriving().size).toBe(0);
+    });
+
+    it('cada página que chega avisa e grava uma vez só', async () => {
+      const { ana } = many();
+      const write = spyOn(ana.data, 'setItem').and.callThrough();
+      await ana.shared.sync();
+      TestBed.tick();
+      expect(write.calls.count()).toBeLessThanOrEqual(6);
+    });
+
+    it('uma página que falha não perde as outras, e a próxima conferida traz o resto', async () => {
+      const { ana, on } = many();
+      on.page = (n) => (n === 1 ? json({ erro: 'erro', mensagem: 'caiu' }, 500) : undefined);
+      await ana.shared.sync();
+      TestBed.tick();
+      const got = ana.store.reviews().length;
+      expect(got).toBeGreaterThan(0);
+      expect(got).toBeLessThan(63);
+      expect(ana.shared.incoming()).toBeNull();
+      await ana.shared.sync();
+      TestBed.tick();
+      expect(ana.store.reviews().length).toBe(63);
     });
   });
 

@@ -4,6 +4,8 @@ import { CloudAccount, CloudError } from './cloud-account';
 import { FreeBoard, boardSources, sanitizeFreeBoard } from './free-board';
 import { BoardRecord, FreeBoardStore } from './free-board-store';
 import { localImageIds } from './images';
+import { OpenPlace } from './open-place';
+import { inPool } from './pool';
 import { readJson, readText, writeJson, writeText } from './storage';
 import { SharedGroupsStore } from './shared-groups-store';
 import { SharedRole, canWrite } from './shared-notes';
@@ -16,6 +18,8 @@ const RETRY_MS = 60_000;
 const SLOW_RETRY_MS = 3_000;
 /** Quanto espera antes de mandar o juntado depois de um 409 (o outro aparelho acabou de gravar o mesmo quadro). */
 export const AFTER_CONFLICT_MS = 2_200;
+/** Quantos quadros descem ao mesmo tempo. */
+const BOARDS_AT_ONCE = 4;
 /** Quantas vezes junta e tenta de novo depois de um 409. */
 const MAX_TRIES = 3;
 /** O último `Quadros-Versao` que este aparelho conferiu (sai na limpeza do Sair: começa com `meu-mural:`). */
@@ -61,6 +65,7 @@ export class FreeBoardSync {
   /** A espera depois de um 409 (os testes a encurtam). */
   afterConflictMs = AFTER_CONFLICT_MS;
   private readonly groups = inject(SharedGroupsStore);
+  private readonly place = inject(OpenPlace);
   /** Os quadros de outras pessoas em que você está (o papel e o dono), da última lista (PLANO-COMPARTILHAR.md, rodada 6). */
   readonly shared = signal<ReadonlyMap<string, SharedBoardInfo>>(readShared());
   /** O grupo compartilhado que a nuvem tem para cada quadro seu, da última lista. */
@@ -185,6 +190,8 @@ export class FreeBoardSync {
     this.shared.set(shared);
     writeJson(SHARED_BOARDS_KEY, Object.fromEntries(shared));
     this.withPeople.set(new Set([...remote.values()].filter((q) => !q.papel && !q.apagado && (q.pessoas ?? 0) > 0).map((q) => q.id)));
+    /** Os que descem: os mexidos noutro aparelho e os que ainda não estão aqui. */
+    const todo: { id: string; rev: number; rec: BoardRecord | null }[] = [];
     for (const rec of await this.store.all()) {
       const r = remote.get(rec.id);
       if (!r) {
@@ -203,14 +210,17 @@ export class FreeBoardSync {
         else await this.store.dropRecord(rec.id);
         continue;
       }
-      if (r.rev > rec.rev) await this.fetchInto(rec.id, r.rev, rec);
+      if (r.rev > rec.rev) todo.push({ id: rec.id, rev: r.rev, rec });
     }
     // os que existem na nuvem e não aqui (o primeiro login deste aparelho, um quadro novo de outro)
     const here = new Set((await this.store.all()).map((r) => r.id));
-    const missing = [...remote.values()].filter((r) => !r.apagado && !here.has(r.id));
-    for (let k = 0; k < missing.length; k += 4) {
-      await Promise.all(missing.slice(k, k + 4).map((r) => this.fetchInto(r.id, r.rev, null)));
-    }
+    for (const r of remote.values()) if (!r.apagado && !here.has(r.id)) todo.push({ id: r.id, rev: r.rev, rec: null });
+    // o quadro aberto primeiro (também se a pessoa abrir outro no meio); poucos ao mesmo tempo
+    const next = () => {
+      const open = todo.findIndex((t) => t.id === this.place.board());
+      return (open > 0 ? todo.splice(open, 1)[0] : todo.shift()) ?? null;
+    };
+    await inPool(BOARDS_AT_ONCE, next, (t) => this.fetchInto(t.id, t.rev, t.rec));
     if (versao !== null) writeText(BOARDS_VERSION_KEY, versao);
     if (this.pullWanted === wanted) this.pullWanted = null;
     await this.regroup();

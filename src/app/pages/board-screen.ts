@@ -1,3 +1,4 @@
+import { OpenPlace } from '../core/open-place';
 import { PixelFiles } from '../core/pixel-files';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Desk } from '../core/desk';
@@ -136,6 +137,7 @@ export class BoardScreen {
   });
   protected readonly shownName = computed(() => this.name() ?? this.board()?.nome ?? '');
   /** O seu papel no quadro (o de outra pessoa pode ser só de ler: sem o Editar). */
+  private readonly place = inject(OpenPlace);
   protected readonly role = computed(() => this.boardSync.roleOf(this.boardId()));
   /**
    * O quadro na tela: o guardado ou, no editar, o último que a tela mandou (enquanto a gravação anda, o guardado de
@@ -241,6 +243,9 @@ export class BoardScreen {
       let alive = true;
       onCleanup(() => (alive = false));
       untracked(() => this.camera.set(undefined));
+      // a sincronização começa por ele
+      this.place.board.set(id);
+      onCleanup(() => this.place.board.update((b) => (b === id ? null : b)));
       void this.store.camera(id).then((c) => alive && this.camera.set(c));
     });
     // com o quadro aberto, a página de trás não rola (nem mostra a barra de rolagem)

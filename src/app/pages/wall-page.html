@@ -1,6 +1,17 @@
 <h1 class="sr-only">Mural</h1>
 
-@if (!mural.wallCount()) {
+@if (!mural.wallCount() && cloud.firstDownload()) {
+  <section class="empty" aria-labelledby="chegando-titulo">
+    <div class="empty-card cartolina">
+      <app-pin class="pin" />
+      <h2 id="chegando-titulo">Trazendo o seu mural</h2>
+      <p>É a primeira vez neste aparelho: o que está na sua conta aparece aqui num instante.</p>
+    </div>
+    @for (g of ghosts; track g) {
+      <div class="ghost" aria-hidden="true"><span class="hole"></span></div>
+    }
+  </section>
+} @else if (!mural.wallCount()) {
   <section class="empty" aria-labelledby="vazio-titulo">
     <div class="empty-card cartolina">
       <app-pin class="pin" />

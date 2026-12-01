@@ -1,3 +1,5 @@
+import { OpenPlace } from '../core/open-place';
+import { lookKey } from '../core/category-looks';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { NoteFolders } from '../core/note-folders';
 import { pathLabel } from '../core/folders';
@@ -175,6 +177,7 @@ export class KanbanPage {
   private readonly store = inject(ReviewStore);
   private readonly settings = inject(SettingsStore);
   private readonly wallView = inject(WallView);
+  private readonly place = inject(OpenPlace);
   private readonly desk = inject(Desk);
   private readonly toasts = inject(Toasts);
   private readonly removal = inject(RemoveAsking);
@@ -801,6 +804,8 @@ export class KanbanPage {
       // o grupo do quadro aberto fica aberto no mural também (e o do mural abre aqui, ver WallView)
       const c = this.category();
       if (c) untracked(() => this.wallView.openGroup(c.label));
+      // (o grupo vazio no mural não abre lá: a sincronização começa pelo que esta página mostra)
+      untracked(() => this.place.page.set(c ? lookKey(c.label) : null));
     });
     // trocou de quadro: o filtro e o que estava aberto eram do outro
     // (pelo id: mexer numa ficha troca o objeto do quadro, e o filtro não pode sair a cada movida)
@@ -848,6 +853,7 @@ export class KanbanPage {
       this.fitColumns();
     });
     destroy.onDestroy(() => fitWatch.disconnect());
+    destroy.onDestroy(() => this.place.page.set(null));
     effect((onCleanup) => {
       const watched = [this.abas()?.nativeElement, this.pasta()?.nativeElement].filter((el) => !!el);
       for (const el of watched) fitWatch.observe(el);

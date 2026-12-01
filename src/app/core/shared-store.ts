@@ -32,7 +32,9 @@ import {
   withPersonal,
 } from './shared-notes';
 import { joinWithOtherTab } from './tab-join';
-import { chunks } from './pool';
+import { lookKey } from './category-looks';
+import { OpenPlace } from './open-place';
+import { chunks, inPool } from './pool';
 import { oneTabAtATime } from './tab-lock';
 
 /**
@@ -66,6 +68,10 @@ const PUSH_DELAY = 1_500;
 const POLL_EVERY = MINUTE;
 /** Com uma compartilhada aberta na leitura ou no editor: mais seguido, para ver os outros escrevendo. */
 const POLL_OPEN = 15 * SECOND;
+/** Abrir um grupo compartilhado confere de novo se a última conferida tem mais que isto. */
+const FRESH_ENOUGH = 10 * SECOND;
+/** Quantas páginas de anotações descem ao mesmo tempo. */
+const PAGES_AT_ONCE = 3;
 /** Quantas anotações pedir de uma vez à nuvem (a API devolve até 25). */
 const DETAILS_PAGE = 25;
 
@@ -294,6 +300,15 @@ export class SharedStore implements SharedSink {
   private readonly goneAt = new Map<string, number>();
   /** A nuvem recusou tirar algumas, e elas voltaram: quantas e por quê (para o bilhete do app). */
   readonly returned = signal<{ n: number; why: string; at: number } | null>(null);
+  private readonly place = inject(OpenPlace);
+  /**
+   * As anotações que faltam chegar nesta conferida: quantas ao todo e quantas do que está aberto, e quantas de cada
+   * já chegaram (null: nada chegando). Quem mostra decide se vale a pena dizer (ui/sync-progress.ts).
+   */
+  readonly incoming = signal<{ done: number; total: number; here: { done: number; total: number } } | null>(null);
+  /** Quantas anotações novas faltam chegar de cada grupo (a chave dele), para o grupo vazio não dizer que não tem nada. */
+  readonly arriving = signal<ReadonlyMap<string, number>>(new Map());
+  private lastPull = 0;
   /** Dentro de `batch`: as mudanças esperam o fim para avisar, gravar e ir para o mural. */
   private batching: { entries: Map<string, SharedEntry> | null; unsaved: boolean; settle: boolean } | null = null;
   /** Os conflitos que já abriram o aviso neste aparelho (não avisa duas vezes do mesmo). */
@@ -321,6 +336,14 @@ export class SharedStore implements SharedSink {
     effect(() => {
       if (this.active()) untracked(() => this.schedule(0));
       else clearTimeout(this.timer);
+    });
+    // abriu um grupo compartilhado: o que mudou nele vem já, sem esperar a conferida de minuto em minuto
+    effect(() => {
+      const group = this.place.group();
+      untracked(() => {
+        if (group === null || !this.active() || Date.now() - this.lastPull < FRESH_ENOUGH) return;
+        if ([...this.groupNames().values()].some((name) => lookKey(name) === group)) this.schedule(0);
+      });
     });
     if (typeof window !== 'undefined') {
       const onVisible = () => document.visibilityState === 'visible' && this.active() && this.schedule(0);
@@ -936,9 +959,13 @@ export class SharedStore implements SharedSink {
     // todas daqui levaria junto o lugar delas, e elas voltariam no grupo de antes
     if (!Array.isArray(res?.notas)) throw new CloudError('A nuvem respondeu de um jeito estranho. Tente de novo.', 'resposta-invalida', 0);
     const index = new Map<string, number>();
+    /** O grupo compartilhado de cada uma (a nuvem diz, para as que ainda não estão aqui). */
+    const groupOf = new Map<string, string>();
     for (const item of res.notas) {
       const r = item as Record<string, unknown> | null;
-      if (typeof r?.['id'] === 'string' && Number.isSafeInteger(r['versao'])) index.set(r['id'], r['versao'] as number);
+      if (typeof r?.['id'] !== 'string' || !Number.isSafeInteger(r['versao'])) continue;
+      index.set(r['id'], r['versao'] as number);
+      if (typeof r['grupo'] === 'string') groupOf.set(r['id'], r['grupo']);
     }
     // as que estão saindo daqui (a nuvem ainda não confirmou, ou confirmou depois de esta lista sair de lá) não voltam
     // (nem a que voltou a ser comum depois, nesta aba ou noutra: adotá-la de novo engoliria a comum, e ela sumiria)
@@ -951,21 +978,92 @@ export class SharedStore implements SharedSink {
     // as que saíram: a pessoa saiu (ou foi tirada), ou o dono apagou (a lista cortada no teto da nuvem não diz
     // isso: as que ficaram de fora continuam, com o que já se tinha)
     if (res.cortada !== true) for (const e of [...this.entries().values()]) if (!index.has(e.id)) this.drop(e.id, true);
-    const stale = [...index].filter(([id, v]) => this.entries().get(id)?.versao !== v).map(([id]) => id);
+    const todo = new Map([...index].filter(([id, v]) => this.entries().get(id)?.versao !== v).map(([id]) => [id, groupOf.get(id) ?? null] as const));
     const before = new Set(this.entries().keys());
-    for (let i = 0; i < stale.length; i += DETAILS_PAGE) {
-      const ids = stale.slice(i, i + DETAILS_PAGE);
-      const page = await this.account.request<{ notas?: unknown[] }>(`/v1/eu/notas/detalhes?ids=${ids.map(encodeURIComponent).join(',')}`);
-      this.batch(() => {
-        for (const raw of Array.isArray(page?.notas) ? page.notas : []) if (!gone((raw as { id?: string } | null)?.id ?? '')) this.integrateDetail(raw, true);
-      });
-    }
+    await this.pullDetails(todo, gone);
+    this.lastPull = Date.now();
     this.listedAt.set(Date.now());
     // chegou uma anotação de outra pessoa: o aviso "compartilhou com você" já está no correio, sem esperar a conferida dele
     const arrived = [...this.entries().values()].some((e) => !before.has(e.id) && e.papel !== 'dono');
     if (arrived && this.auto) {
       const { Follow } = await import('./follow');
       void this.injector.get(Follow).check();
+    }
+  }
+
+  /** A chave do grupo em que a anotação aparece aqui (`grupo`: o compartilhado dela, o que a nuvem disse). */
+  private groupKey(id: string, grupo: string | null): string {
+    const e = this.entries().get(id);
+    const shared = e?.grupo ?? grupo;
+    const name = shared ? this.groupNames().get(shared) : (e?.pessoal ?? this.places().get(id)?.p)?.category;
+    let key = this.keyOf.get(name ?? '');
+    if (key === undefined) this.keyOf.set(name ?? '', (key = lookKey(name ?? '')));
+    return key;
+  }
+  /** A chave de cada nome de grupo já visto (uma descida grande pergunta milhares de vezes). */
+  private readonly keyOf = new Map<string, string>();
+
+  /** A vez dela: o que se lê agora, o que está no grupo aberto (ou é o canvas aberto), e o resto. */
+  private rank(id: string, grupo: string | null): 0 | 1 | 2 {
+    if (this.watching().has(id)) return 0;
+    const board = this.place.board();
+    if (board !== null && id === `cv-${board}`) return 0;
+    const group = this.place.group();
+    return group !== null && this.groupKey(id, grupo) === group ? 1 : 2;
+  }
+
+  /**
+   * Baixa as anotações de `todo` (id → o grupo compartilhado), em páginas, algumas ao mesmo tempo, começando pelo que a
+   * pessoa tem aberto. A ordem é refeita a cada página: trocar de aba no meio passa a aba nova na frente. Cada página
+   * entra no mural de uma vez.
+   */
+  private async pullDetails(todo: Map<string, string | null>, gone: (id: string) => boolean): Promise<void> {
+    if (!todo.size) return;
+    const total = todo.size;
+    const fresh = new Map([...todo].filter(([id]) => !this.entries().has(id)));
+    let done = 0;
+    const left = new Set(todo.keys());
+    const tell = () => {
+      const here = [...todo].filter(([id, g]) => this.rank(id, g) < 2).map(([id]) => id);
+      const hereAll = here.length;
+      this.incoming.set({ done, total, here: { total: hereAll, done: here.filter((id) => !left.has(id)).length } });
+      const groups = new Map<string, number>();
+      for (const [id, g] of fresh) {
+        if (!left.has(id)) continue;
+        const key = this.groupKey(id, g);
+        groups.set(key, (groups.get(key) ?? 0) + 1);
+      }
+      this.arriving.set(groups);
+    };
+    const waiting = new Map(todo);
+    const account = this.loadedFor;
+    const next = (): string[] | null => {
+      // (a conta mudou no meio: o resto da lista é da outra)
+      if (!waiting.size || this.loadedFor !== account) return null;
+      const ids = [...waiting]
+        .map(([id, g], i) => ({ id, rank: this.rank(id, g), i }))
+        .sort((a, b) => a.rank - b.rank || a.i - b.i)
+        .slice(0, DETAILS_PAGE)
+        .map((x) => x.id);
+      for (const id of ids) waiting.delete(id);
+      return ids;
+    };
+    tell();
+    try {
+      await inPool(PAGES_AT_ONCE, next, async (ids) => {
+        const page = await this.account.request<{ notas?: unknown[] }>(`/v1/eu/notas/detalhes?ids=${ids.map(encodeURIComponent).join(',')}`);
+        // (a conta mudou enquanto a página vinha: ela é da outra)
+        if (this.loadedFor !== account) return;
+        this.batch(() => {
+          for (const raw of Array.isArray(page?.notas) ? page.notas : []) if (!gone((raw as { id?: string } | null)?.id ?? '')) this.integrateDetail(raw, true);
+        });
+        done += ids.length;
+        for (const id of ids) left.delete(id);
+        tell();
+      });
+    } finally {
+      this.incoming.set(null);
+      this.arriving.set(new Map());
     }
   }
 

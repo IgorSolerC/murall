@@ -1,3 +1,5 @@
+import { OpenPlace } from '../core/open-place';
+import { lookKey } from '../core/category-looks';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -153,6 +155,7 @@ export class StudyPage {
   private readonly kanban = inject(KanbanStore);
   private readonly settings = inject(Settings);
   private readonly wallView = inject(WallView);
+  private readonly place = inject(OpenPlace);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly removal = inject(RemoveAsking);
 
@@ -564,10 +567,12 @@ export class StudyPage {
     effect(() => {
       const label = this.wallLabel();
       if (label) untracked(() => this.wallView.openGroup(label));
+      untracked(() => this.place.page.set(label ? lookKey(label) : null));
     });
     this.study.tick();
     const timer = setInterval(() => this.study.tick(), 60_000);
     inject(DestroyRef).onDestroy(() => {
+      this.place.page.set(null);
       clearInterval(timer);
       this.gone = true;
     });

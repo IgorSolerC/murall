@@ -1,5 +1,6 @@
 import { type CategoryLooks, lookKey } from './category-looks';
 import { NoteFolders } from './note-folders';
+import { OpenPlace } from './open-place';
 import { FolderTree, NoteFolder, folderNameOf, foldersByColor } from './folders';
 import { Injectable, Signal, WritableSignal, computed, effect, forwardRef, inject, signal, untracked } from '@angular/core';
 import { KANBAN_LAST_KEY, boardIdFor } from './kanban';
@@ -518,6 +519,10 @@ export abstract class WallState {
     }
     return isMusic(kind) ? noteTabsOf(this.wall(), undefined, 'Sem artista') : null;
   });
+  /** A aba que estava aberta no mural de anotações sem ninguém a escolher (ver `activeTab`). */
+  protected readonly keptTab = signal<string | null>(null);
+  /** Quantas anotações da aba aberta ainda estão chegando da nuvem (na visita, nenhuma). */
+  readonly arriving: Signal<number> = signal(0);
   /**
    * A aba que vale de fato: a escolhida, se ela ainda existe; senão, "Tudo". Sem a aba Tudo (e sem a
    * busca ter pedido por ela), o primeiro grupo em pé: o mural abre sempre num grupo.
@@ -531,6 +536,10 @@ export abstract class WallState {
     if (k !== ALL_TAB && hasTab(tabs, k)) return k;
     if (this.showAllTab() || this.allAsked()) return ALL_TAB;
     const hidden = this.notes() ? this.hiddenTabs() : NO_TABS;
+    // a que já estava aberta fica: anotações chegando (a sincronização, a AI) mudam o tamanho dos grupos, e a aba não
+    // troca debaixo da pessoa (PLANO-GRANDES-VOLUMES.md)
+    const kept = this.keptTab();
+    if (this.notes() && kept && kept !== ALL_TAB && hasTab(tabs, kept) && !hidden.has(kept) && !this.emptyTabs().has(kept)) return kept;
     // o primeiro grupo em pé: nem escondido, nem vazio (com "Esconder os grupos vazios")
     return firstStanding(tabs.tabs, (t) => t.key, hidden, this.emptyTabs())!.key;
   });
@@ -1279,10 +1288,22 @@ export class WallView extends WallState {
   override readonly boardOnly = inject(KanbanStore).boardOnly;
   override readonly studyOnly = inject(KanbanStore).studyOnly;
   override readonly deckOff = inject(KanbanStore).deckOff;
+  private readonly place = inject(OpenPlace);
+  override readonly arriving = computed(() => {
+    const group = this.place.group();
+    return this.notes() && group !== null ? (this.shared.arriving().get(group) ?? 0) : 0;
+  });
   override readonly groupShows = computed(() => groupShows(this.settings.notesConfig()));
 
   constructor() {
     super({ key: KEY, whole: true });
+    // a aba aberta: fica onde está (ver `activeTab`), e a sincronização começa por ela (core/open-place.ts)
+    effect(() => {
+      if (!this.notes()) return this.place.wall.set(null);
+      const tab = this.activeTab();
+      this.place.wall.set(tab.startsWith('c:') ? tab.slice(2) : tab === NO_CATEGORY_TAB ? '' : null);
+      this.keptTab.set(tab);
+    });
     // o grupo aberto no mural é o do Kanban também: abrir o Kanban cai no quadro dele (e o quadro
     // aberto no Kanban abre o grupo no mural, ver `openGroup`)
     effect(() => {

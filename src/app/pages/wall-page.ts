@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, i
 import { Router, RouterLink } from '@angular/router';
 import { ICON, IconModule } from '../ui/icons';
 import { canvasPath, reviewPath } from '../core/areas';
+import { CloudSync } from '../core/cloud-sync';
 import { CanvasLink } from '../core/canvas-link';
 import { FreeBoardProblem } from '../core/free-board-store';
 import { newNoteAudience } from '../core/mural-config';
@@ -48,6 +49,7 @@ export class WallPage {
   private readonly router = inject(Router);
   private readonly canvases = inject(CanvasLink);
   private readonly toasts = inject(Toasts);
+  protected readonly cloud = inject(CloudSync);
   protected readonly bulk = inject(NoteBulk);
   protected readonly board = viewChild(WallBoard);
   private readonly byId = computed(() => new Map(this.mural.reviews().map((r) => [r.id, r])));

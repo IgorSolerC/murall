@@ -859,6 +859,8 @@ export class CloudSync {
   /** Diferença entre o relógio da nuvem e o deste aparelho (ms; positivo: o aparelho está atrasado). */
   readonly clockSkew = signal(0);
   readonly clockWrong = computed(() => Math.abs(this.clockSkew()) > 5 * MINUTE);
+  /** O mural da conta está descendo pela primeira vez neste aparelho (o bilhete de andamento e o mural vazio dizem). */
+  readonly firstDownload = signal(false);
   readonly active = computed(() => this.account.signedIn() && this.cloud.config() !== null);
 
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -1218,7 +1220,8 @@ export class CloudSync {
       this.reset.request('entrou', ['sessao']);
       return null;
     }
-    const remote = await this.fetchRemote();
+    this.firstDownload.set(true);
+    const remote = await this.fetchRemote().finally(() => this.firstDownload.set(false));
     if (remote.kind === 'doc' && this.tooNew(remote.data)) throw this.outdated();
     const localHas = this.localHasContent();
     const remoteHas = remote.kind === 'doc' && this.hasContent(remote.data);

@@ -1,3 +1,4 @@
+import { SyncProgress } from './ui/sync-progress';
 import { NoteBulk } from './core/note-bulk';
 import { CloudSync } from './core/cloud-sync';
 import { CanvasLink } from './core/canvas-link';
@@ -105,6 +106,8 @@ export class App {
   private readonly router = inject(Router);
   private readonly side = inject(SideBySide);
   private readonly bulk = inject(NoteBulk);
+  /** O andamento da sincronização no bilhete (ui/sync-progress.ts): sobe com o app. */
+  private readonly syncProgress = inject(SyncProgress);
   protected readonly backup = inject(Backup);
   /** A sincronização com a nuvem: só age com a nuvem ligada e a pessoa logada (ver core/cloud-sync.ts). */
   private readonly cloudSync = inject(CloudSync);

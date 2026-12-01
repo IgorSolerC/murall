@@ -130,6 +130,12 @@ export class WallBoard {
    * A aba aberta é a de um grupo (e não o Tudo, as Fixadas ou as Compartilhadas): o grupo já está dito
    * na aba, então a orelha das fichas e a da lista dizem o assunto de cada anotação.
    */
+  /** O vazio de um grupo (ou de uma pasta) cujas anotações ainda estão chegando da nuvem não diz que não há nada. */
+  protected readonly arrivingTitle = computed(() => {
+    const n = this.view.arriving();
+    return n === 1 ? '1 anotação chegando' : `${n} anotações chegando`;
+  });
+  protected readonly arrivingText = 'Elas estão vindo da nuvem e aparecem aqui num instante.';
   protected readonly groupTab = computed(() => this.notes() && isGroupTab(this.view.activeTab()));
 
   /** De quem é o mural: null, o seu. */
