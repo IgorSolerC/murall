@@ -1,3 +1,4 @@
+import type { StoredPicture } from '../image-intake';
 import { Review } from '../../core/review';
 
 /**
@@ -18,6 +19,11 @@ export interface FreeBoardOwner {
    */
   /** Guarda os .aseprite e .pxmurall (o que não abre fica de fora, com o aviso) e devolve o endereço de cada um. */
   storePixels?(files: readonly File[]): Promise<string[]>;
+  /**
+   * Muitas de uma vez (PLANO-GRANDES-VOLUMES.md): a fila de sempre, com o andamento, o Parar e o Desfazer; cada lote
+   * guardado vai para `land`, que devolve quantas couberam. Sem ele, valem as de cima, todas de uma vez.
+   */
+  bringImages?(files: readonly Blob[], land: (pictures: readonly StoredPicture[]) => number, undo: () => void): Promise<void>;
   storeImages(files: readonly Blob[]): Promise<{ id: string; w: number; h: number; alpha?: boolean }[]>;
   /**
    * A folha do widget das anotações, com a linha de agora (ou só o nome, `{{contador}}`, para um novo). Devolve a

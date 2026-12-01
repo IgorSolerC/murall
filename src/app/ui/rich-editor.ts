@@ -1,3 +1,5 @@
+import { ImageIntake, type StoredPicture } from './image-intake';
+import type { PixelLook } from '../core/pixel-art';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, input, model, signal, untracked, viewChild } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
@@ -19,7 +21,7 @@ import { WIDGET_ICONS } from './widget-icons';
 import { MarkupGuide } from './markup-guide';
 import { WIDGETS, WidgetDef, WidgetValues, hostOf, parseWidgetLine, widgetDef, widgetGroups, widgetLines } from '../core/widgets';
 import { watchVisualViewport } from './visual-viewport';
-import { ImageProblem, imageFileOf, localImageIds, localImageUrl, localPixelUrl } from '../core/images';
+import { ImageProblem, imagesIn, localImageIds, localImageUrl, localPixelUrl } from '../core/images';
 import { PixelFiles } from '../core/pixel-files';
 import { AseProblem } from '../core/aseprite/ase-file';
 import { writePixelRef } from '../core/pixel-art';
@@ -4121,6 +4123,21 @@ export class RichEditor {
 
   /** A imagem colada ou solta no Visual: encolhida e guardada, ela entra no marcador do lugar dela. */
   protected async putVisualImage(big: boolean, order: ImagemVisual): Promise<void> {
+    if (order.resto?.length) {
+      // várias: uma embaixo da outra, e a marca anda até a última
+      const here = this.stillHere();
+      await this.intake.bring([order.arquivo, ...order.resto], {
+        where: 'no texto',
+        land: (pictures) => {
+          if (!here()) return 0;
+          const visual = this.visualOf(big);
+          for (const p of pictures) visual?.poeImagem(order.marca, p.kind === 'pixel' ? p.src : localImageUrl(p.id), true);
+          return visual ? pictures.length : 0;
+        },
+      });
+      this.visualOf(big)?.tiraMarca(order.marca);
+      return;
+    }
     this.savingImage.set(true);
     try {
       const art = order.arquivo.type.startsWith('image/') ? null : await this.pixelFiles.take(order.arquivo);
@@ -5005,10 +5022,11 @@ export class RichEditor {
     const murall = markdownColado(e.clipboardData);
     const raw = murall ?? plain;
     const pasted = raw.trim();
-    const file = pasted ? null : imageFileOf(e.clipboardData);
+    const [file, ...rest] = pasted ? [] : imagesIn(e.clipboardData);
     if (file) {
       e.preventDefault();
-      void this.putImage(area, file);
+      if (rest.length) this.putImages(area, [file, ...rest]);
+      else void this.putImage(area, file);
       return;
     }
     if (murall !== null && murall !== plain) {
@@ -5079,14 +5097,52 @@ export class RichEditor {
 
   /** Soltou uma imagem na folha: vira o widget de imagem, como colada. */
   protected onDrop(e: DragEvent, area: HTMLTextAreaElement): void {
-    const file = imageFileOf(e.dataTransfer);
+    const [file, ...rest] = imagesIn(e.dataTransfer);
     if (!file) {
       // outro arquivo: não abre por cima do Murall (o texto arrastado continua do jeito do navegador)
       if (e.dataTransfer?.files.length) e.preventDefault();
       return;
     }
     e.preventDefault();
-    void this.putImage(area, file);
+    if (rest.length) this.putImages(area, [file, ...rest]);
+    else void this.putImage(area, file);
+  }
+
+  /** Várias imagens do computador entram pela fila, com o andamento (ui/image-intake.ts). */
+  private readonly intake = new ImageIntake();
+
+  /**
+   * O texto em que as imagens vão entrar ainda está aberto? O editor é o mesmo de uma anotação para a outra: as que
+   * ainda vinham quando ele fechou não podem cair na próxima que abrir.
+   */
+  private stillHere(): () => boolean {
+    const id = this.selfId();
+    return () => {
+      const el = this.host.nativeElement;
+      const dialog = el.closest('dialog');
+      const here = el.isConnected && this.selfId() === id && (!dialog || dialog.open);
+      if (!here) this.intake.stop();
+      return here;
+    };
+  }
+
+  /** A linha do widget de uma imagem guardada. */
+  private pictureLine(p: StoredPicture): string {
+    return (p.kind === 'pixel' ? widgetLines('pixel', writePixelRef(p.src, (p.look as PixelLook | null) ?? 'pixel')) : widgetLines('imagem', [localImageUrl(p.id)])).join('\n');
+  }
+
+  /** Várias coladas ou soltas no Markdown: cada lote entra onde está o cursor, uma linha para cada. */
+  private putImages(area: HTMLTextAreaElement, files: readonly File[]): void {
+    const here = this.stillHere();
+    void this.intake.bring(files, {
+      where: 'no texto',
+      land: (pictures) => {
+        // (a folha saiu enquanto elas eram guardadas)
+        if (!area.isConnected || !here()) return 0;
+        this.writeWidget(area, { start: area.selectionStart, end: area.selectionEnd, swap: false }, pictures.map((p) => this.pictureLine(p)).join('\n'));
+        return pictures.length;
+      },
+    });
   }
 
   private readonly images = inject(ImageStore);

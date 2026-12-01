@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-imagens-em-massa',
+    id: '2026-12-01-importar-na-fila',
     version: '1.60.1',
     kind: 'ajustes',
     date: '2026-12-01',
@@ -40,6 +40,7 @@ export const NEWS: NewsEntry[] = [
       'A sincronização começa pelo que está na tela: as anotações do grupo aberto (no mural, no Kanban ou nos Flashcards) e o canvas aberto chegam primeiro, e o resto vem depois, quieto. Quando é muita coisa, o bilhete de andamento diz quanto falta, e o grupo que está chegando não se diz vazio.',
       'Mudanças grandes sobem em lotes: levar 150 anotações para um grupo compartilhado, mudar as tags de 150 ou receber 100 pedidos de uma AI leva um instante, em vez de ir uma a uma.',
       'Abrir o Murall num aparelho novo com centenas de imagens ficou leve: as da tela descem primeiro (rolar ou trocar de aba passa na frente), cada uma aparece sem mexer nas outras, e as que você cola ou traz sobem várias ao mesmo tempo, com o andamento no bilhete.',
+      'Soltar ou colar várias imagens no canvas ou no texto de uma anotação usa a fila da galeria: elas entram aos poucos, com o andamento, o Parar, o Desfazer e o “Ver quais” do que não abriu. No texto, antes só a primeira entrava. Restaurar um backup grande também mostra que está indo.',
     ],
     correcoes: [
       'A aba do mural de anotações não troca mais sozinha quando outro grupo cresce com o que chega.',

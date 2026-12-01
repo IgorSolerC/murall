@@ -6,6 +6,8 @@ import type { LeftWhy } from '../ui/left-sheet';
 export interface LeftOutAsk {
   left: readonly LeftFile[];
   reasons: readonly LeftWhy[];
+  /** O desenho do que se trazia (sem dizer, o das anotações). */
+  icon?: 'imagem';
 }
 
 /**

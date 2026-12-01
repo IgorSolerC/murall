@@ -5,7 +5,7 @@ import { Command, EditorState, NodeSelection, Plugin, PluginKey, Selection, Text
 import { Decoration, DecorationSet, EditorView, NodeView } from 'prosemirror-view';
 import { NoteLinks } from '../../core/note-links';
 import { bodyIndent, indentOf } from '../../core/rich-text';
-import { imageFileOf } from '../../core/images';
+import { imagesIn } from '../../core/images';
 import { WIDGET_SIZES, WidgetSize, widgetCycles, widgetDef, widgetSized, widgetSpoken, withChoice, withInlineText } from '../../core/widgets';
 import { ICON } from '../icons';
 import { NoteWidget } from '../note-widget';
@@ -623,8 +623,8 @@ function marcador(): HTMLElement {
  * marcador), e o que se escreve com a peça selecionada.
  */
 export interface AcoesPeca {
-  /** Uma imagem (sem texto junto) foi colada ou solta: o lugar dela. */
-  imagem(arquivo: Blob, lugar: Lugar): void;
+  /** Uma imagem (sem texto junto) foi colada ou solta: o lugar dela; `resto`, as que vieram junto. */
+  imagem(arquivo: Blob, lugar: Lugar, resto?: readonly Blob[]): void;
 }
 
 /**
@@ -667,18 +667,18 @@ export function pecas(acoes: AcoesPeca): Plugin {
       handlePaste(view, e) {
         // a imagem sem texto junto (as células de uma planilha também trazem a foto delas: aí vale o texto)
         if (e.clipboardData?.getData('text/plain').trim()) return false;
-        const arquivo = imageFileOf(e.clipboardData);
+        const [arquivo, ...resto] = imagesIn(e.clipboardData);
         if (!arquivo) return false;
-        acoes.imagem(arquivo, lugarDoCursor(view.state));
+        acoes.imagem(arquivo, lugarDoCursor(view.state), resto);
         return true;
       },
       handleDrop(view, e, slice, moved) {
         const ev = e as DragEvent;
-        const arquivo = imageFileOf(ev.dataTransfer);
+        const [arquivo, ...resto] = imagesIn(ev.dataTransfer);
         if (arquivo && !view.dragging) {
           const lugar = lugarDoPonto(view, ev.clientX, ev.clientY);
           if (!lugar) return false;
-          acoes.imagem(arquivo, lugar);
+          acoes.imagem(arquivo, lugar, resto);
           return true;
         }
         return soltaPeca(view, ev, slice, moved);

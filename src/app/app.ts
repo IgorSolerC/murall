@@ -97,6 +97,7 @@ export class App {
   private readonly vt = inject(ViewTransitions);
   private readonly toasts = inject(Toasts);
   protected readonly leftOut = inject(LeftOut);
+  protected readonly ImageIcon = ICON.imagem;
   protected readonly NotesIcon = ICON.anotacoes;
   /** Os pedidos da API das AIs (PLANO-API.md, 9.7): o bilhete do que entrou e do que espera você. */
   private readonly apiRequests = inject(ApiRequests);

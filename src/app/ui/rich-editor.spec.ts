@@ -151,6 +151,41 @@ describe('a régua de formatação do texto', () => {
       expect(drop.defaultPrevented).toBeTrue();
     });
 
+    it('soltar várias: todas entram, na ordem, uma linha para cada, pela fila (PLANO-GRANDES-VOLUMES.md)', async () => {
+      write('antes|\nfim');
+      const data = new DataTransfer();
+      for (let i = 0; i < 8; i++) data.items.add(new File([await samplePng(100 + i, 50)], `f${i}.png`, { type: 'image/png' }));
+      area.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+      await until(() => (value().match(/\{\{imagem/g) ?? []).length === 8);
+      const lines = value().split('\n');
+      expect([lines[0], lines.at(-1)]).toEqual(['antes', 'fim']);
+      const widths: number[] = [];
+      for (const l of lines.filter((x) => imageLine.test(x))) widths.push((await TestBed.inject(ImageStore).get(/imagem\/([\w-]{22})/.exec(l)![1]))!.largura);
+      expect(widths).toEqual([100, 101, 102, 103, 104, 105, 106, 107]);
+    });
+
+    it('fechar o editor e abrir outra anotação no meio: as que faltavam não entram na outra', async () => {
+      write('|');
+      const real = TestBed.inject(ImageStore).add.bind(TestBed.inject(ImageStore));
+      let n = 0;
+      let release!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      spyOn(TestBed.inject(ImageStore), 'add').and.callFake(async (f: Blob) => {
+        if (++n === 8) await gate;
+        return real(f);
+      });
+      const data = new DataTransfer();
+      for (let i = 0; i < 12; i++) data.items.add(new File([await samplePng(60 + i, 30)], `g${i}.png`, { type: 'image/png' }));
+      area.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+      await until(() => n === 8);
+      expect((value().match(/imagem:/g) ?? []).length).toBe(6);
+      fixture.componentRef.setInput('selfId', 'outra-nota');
+      write('a outra|');
+      release();
+      await until(() => /ficaram de fora/.test(TestBed.inject(Toasts).current()?.text ?? ''));
+      expect(value()).toBe('a outra');
+    });
+
     /** Cola o texto como o navegador: o evento e, sem ninguém impedir, o texto no cursor. */
     function pasteText(text: string): ClipboardEvent {
       const data = new DataTransfer();

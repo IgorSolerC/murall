@@ -357,6 +357,7 @@ export class BoardEditing {
     const arts = files.filter((f): f is File => f instanceof File && isPixelName(f.name));
     const images = files.filter((f) => f.type.startsWith('image/') && !arts.includes(f as File));
     if (!owner || (!images.length && !arts.length)) return [];
+    if (owner.bringImages) return this.bringImages(files, at);
     const drawn = arts.length ? ((await owner.storePixels?.(arts)) ?? []) : [];
     const stored = images.length ? await owner.storeImages(images) : [];
     // a tela do quadro saiu enquanto a imagem era guardada
@@ -368,6 +369,40 @@ export class BoardEditing {
       ...stored.map((s) => ({ line: `{{imagem: murall://imagem/${s.id}${s.alpha ? ' | recorte' : ''}}}`, image: { w: s.w, h: s.h } })),
     ], at,
     );
+  }
+
+  /** Pela fila: cada lote entra na grade assim que fica pronto, e no fim todas ficam selecionadas. */
+  private async bringImages(files: readonly Blob[], at: Point): Promise<FbNode[]> {
+    const added: FbNode[] = [];
+    const board = this.h.board().id;
+    await this.h.owner()!.bringImages!(
+      files,
+      (pictures) => {
+        // a tela do quadro saiu (ou já é a de outro) enquanto a imagem era guardada
+        if (this.gone || this.h.board().id !== board) return 0;
+        const nodes = this.addLines(
+          pictures.map((p) =>
+            p.kind === 'pixel'
+              ? // o .aseprite e o .pxmurall entram como o widget da pixel art
+                { line: `{{pixel: ${p.src}}}` }
+              : // a sem fundo (um PNG recortado) entra no Recorte: a Foto poria o papel branco em volta dela
+                { line: `{{imagem: murall://imagem/${p.id}${p.alpha ? ' | recorte' : ''}}}`, image: { w: p.w, h: p.h } },
+          ),
+          at,
+        );
+        added.push(...nodes);
+        // coladas vendo: já no editar, para mover e desfazer
+        if (nodes.length && !this.h.editing()) this.h.toggleEdit(true);
+        return nodes.length;
+      },
+      () => {
+        const ids = new Set(added.map((n) => n.i));
+        if (!this.gone && this.h.board().id === board) this.ed.change((b) => removePieces(b, ids, now()));
+      },
+    );
+    if (this.gone || this.h.board().id !== board) return [];
+    if (added.length > 1) this.ed.select(added.map((n) => n.i));
+    return added;
   }
 
   /** Põe widgets novos em grade a partir do ponto, num passo só, e os seleciona. */

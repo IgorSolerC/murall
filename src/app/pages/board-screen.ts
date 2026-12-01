@@ -1,3 +1,4 @@
+import { ImageIntake } from '../ui/image-intake';
 import { OpenPlace } from '../core/open-place';
 import { PixelFiles } from '../core/pixel-files';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
@@ -123,6 +124,8 @@ export class BoardScreen {
   private readonly reviews = inject(ReviewStore);
   private readonly images = inject(ImageStore);
   private readonly pixelFiles = inject(PixelFiles);
+  /** As imagens do computador entram pela fila (ui/image-intake.ts). */
+  private readonly intake = new ImageIntake();
   private readonly desk = inject(Desk);
   private readonly noteAsk = inject(FreeBoardNoteAsk);
   protected readonly toasts = inject(Toasts);
@@ -186,6 +189,7 @@ export class BoardScreen {
       const n = this.notes().find((r) => r.game.name.trim().toLocaleLowerCase('pt-BR') === key);
       return n ? { id: n.id, title: n.game.name } : null;
     },
+    bringImages: (files, land, undo) => this.intake.bring(files, { land, undo, where: `no ${this.kind().toLowerCase()}` }),
     storePixels: async (files) => {
       const out: string[] = [];
       for (const f of files) {

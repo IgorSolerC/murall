@@ -1,3 +1,4 @@
+import { breathe } from '../core/import-queue';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { PeoplePrivacy, ProfilePeople } from '../core/profile-people';
 import { Comments, CommentsFrom } from '../core/comments';
@@ -856,6 +857,7 @@ export class SettingsPage {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    const work = this.toasts.work();
     try {
       // lê antes de perguntar: um arquivo que não serve não pede confirmação nenhuma
       this.importing.set(true);
@@ -911,6 +913,9 @@ export class SettingsPage {
       ) {
         return;
       }
+      // um backup grande demora: o bilhete de andamento diz que está indo (a página o desenha antes de começar)
+      work.set({ title: 'Restaurando o backup', line: 'As fichas, as imagens e os quadros', done: 0, total: 0 });
+      await breathe();
       const res = this.store.importJson(text, replace ? 'replace' : 'merge');
       // as imagens coladas que vieram no arquivo (as que já estão aqui ficam como estão)
       const images = await this.images.fromBackup(JSON.parse(text)).catch(() => 0);
@@ -931,6 +936,8 @@ export class SettingsPage {
       if (total) this.toasts.show(`${plural(total, 'resenha voltou', 'resenhas voltaram')} para os murais`);
     } catch (err) {
       this.importMsg.set({ text: (err as Error).message, error: true });
+    } finally {
+      work.end();
     }
   }
 

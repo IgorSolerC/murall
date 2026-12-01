@@ -994,6 +994,29 @@ describe('Quadro livre: a tela (o motor de ver)', () => {
         expect(stored).toEqual([]);
       });
 
+      it('muitas de uma vez: cada lote entra assim que fica pronto, sem uma peça por cima da outra, e o Desfazer tira todas', async () => {
+        let undo!: () => void;
+        const pic = (c: string) => ({ kind: 'imagem' as const, id: c.repeat(22), w: 400, h: 200, alpha: false });
+        await start(true, {
+          bringImages: async (files: readonly Blob[], land: (p: unknown[]) => number, un: () => void) => {
+            stored.push(...files);
+            undo = un;
+            expect(land([pic('A'), pic('B')])).toBe(2);
+            await settle();
+            expect(land([{ kind: 'pixel', src: 'murall://pixel/' + 'C'.repeat(22), frames: 1, look: null }])).toBe(1);
+          },
+        });
+        ptr('pointermove', 260, 130);
+        await paste(document.body);
+        const nodes = changes.at(-1)!.n.filter((n) => n.t === 'w');
+        expect(nodes.map((n) => (n as { src: string }).src)).toEqual([`{{imagem: murall://imagem/${'A'.repeat(22)}}}`, `{{imagem: murall://imagem/${'B'.repeat(22)}}}`, `{{pixel: murall://pixel/${'C'.repeat(22)}}}`]);
+        for (const [i, a] of nodes.entries())
+          for (const b of nodes.slice(i + 1)) expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBeTrue();
+        undo();
+        await settle();
+        expect(changes.at(-1)!.n.filter((n) => n.t === 'w')).toEqual([]);
+      });
+
       it('sair do quadro enquanto a imagem é guardada não muda nada nem dá erro', async () => {
         let done!: () => void;
         const held = new Promise<void>((r) => (done = r));

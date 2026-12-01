@@ -790,6 +790,21 @@ describe('o editor com o Visual', () => {
       for (let i = 0; i < 50 && value() === 'um'; i++) await wait(10);
       expect(value()).toBe('um\n{{imagem: murall://imagem/' + ID + '}}');
     });
+
+    it('várias coladas juntas entram na ordem, uma embaixo da outra, e a marca some no fim (PLANO-GRANDES-VOLUMES.md)', async () => {
+      await make('um\ndois');
+      let n = 0;
+      const id = (i: number) => String.fromCharCode(65 + i).repeat(22);
+      spyOn(TestBed.inject(ImageStore), 'add').and.callFake(async () => ({ id: id(n++), largura: 10, altura: 10 }) as StoredImage);
+      const dados = new DataTransfer();
+      for (let i = 0; i < 8; i++) dados.items.add(new File([new Uint8Array([i])], `f${i}.png`, { type: 'image/png' }));
+      select(3);
+      pm().dom.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dados, bubbles: true, cancelable: true }));
+      for (let i = 0; i < 100 && (value().match(/imagem:/g) ?? []).length < 8; i++) await wait(10);
+      await wait(20);
+      expect(value()).toBe(['um', ...Array.from({ length: 8 }, (_, i) => `{{imagem: murall://imagem/${id(i)}}}`), 'dois'].join('\n'));
+      expect(pm().dom.querySelector('.vis-guardando')).toBeNull();
+    });
   });
 
   describe('em volta (a rodada 8)', () => {

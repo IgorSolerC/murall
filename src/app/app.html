@@ -121,7 +121,7 @@
 <!-- o "Ver quais" do aviso de uma leva de textos trazidos para o mural (ver core/left-out.ts) -->
 @if (leftOut.opened(); as l) {
   @defer (on immediate) {
-    <app-left-sheet [left]="l.left" [reasons]="l.reasons" [icon]="NotesIcon" (closed)="leftOut.opened.set(null)" />
+    <app-left-sheet [left]="l.left" [reasons]="l.reasons" [icon]="l.icon === 'imagem' ? ImageIcon : NotesIcon" (closed)="leftOut.opened.set(null)" />
   }
 }
 <!-- o relógio do Pomodoro ligado, num canto de toda página (ver ui/pomodoro-corner.ts): chega num pedaço à

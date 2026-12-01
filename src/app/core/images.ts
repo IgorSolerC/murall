@@ -186,6 +186,13 @@ export function imageFileOf(data: DataTransfer | null | undefined): File | null 
   return null;
 }
 
+/** Todas as imagens (e pixel arts) que vieram juntas, coladas ou soltas. */
+export function imagesIn(data: DataTransfer | null | undefined): File[] {
+  const all = Array.from(data?.files ?? []).filter((f) => f.type.startsWith('image/') || isPixelName(f.name));
+  const one = all.length ? null : imageFileOf(data);
+  return one ? [one] : all;
+}
+
 /** "52 KB", "1,2 MB": o tamanho para a pessoa. */
 export function sizeLabel(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;

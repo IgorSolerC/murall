@@ -177,7 +177,7 @@ export interface VisualApi {
   /** A folha fechou sem mudar nada: o foco volta, com o widget selecionado (ou o cursor no lugar). */
   voltaAPeca(): void;
   /** A imagem guardada (`marca`, a do pedido `imagem`) entra no lugar dela, como o widget de imagem. */
-  poeImagem(marca: number, url: string): void;
+  poeImagem(marca: number, url: string, mais?: boolean): void;
   /** A imagem do pedido `marca` não entrou: o marcador sai. */
   tiraMarca(marca: number): void;
   /** O endereço de uma imagem trocado em todo widget que o tem (a de outra pessoa virou cópia sua). */
@@ -202,6 +202,8 @@ export interface MalaVisual {
 export interface ImagemVisual {
   arquivo: Blob;
   marca: number;
+  /** As que vieram junto, na ordem (entram uma embaixo da outra). */
+  resto?: readonly Blob[];
 }
 
 /** O estado da régua sem o Visual (nada ligado). */

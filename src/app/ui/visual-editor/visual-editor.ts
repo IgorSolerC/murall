@@ -800,24 +800,26 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
   }
 
   /** Uma imagem colada ou solta: o marcador entra no lugar dela, e o editor a guarda (ver `poeImagem`). */
-  private recebeImagem(arquivo: Blob, lugar: Lugar): void {
+  private recebeImagem(arquivo: Blob, lugar: Lugar, resto: readonly Blob[] = []): void {
     const v = this.view;
     if (!v) return;
     const marca = ++this.marcas;
     v.dispatch(marcaEnvio(v.state.tr, marca, lugar));
-    this.imagem.emit({ arquivo, marca });
+    this.imagem.emit({ arquivo, marca, ...(resto.length ? { resto } : {}) });
   }
 
-  poeImagem(marca: number, url: string): void {
+  /** Põe a imagem no lugar da marca. `mais`: outras vêm depois dela, e a marca fica esperando embaixo. */
+  poeImagem(marca: number, url: string, mais = false): void {
     const v = this.view;
     if (!v) return;
     const m = envio(v.state, marca);
-    const tr = tiraEnvio(v.state.tr, marca);
+    const tr = mais ? v.state.tr : tiraEnvio(v.state.tr, marca);
     // o trecho onde ela ia foi apagado (ou o marcador sumiu): ela entra onde o cursor estiver
     const lugar = m && !m.perdida ? m : lugarDoCursor(v.state);
     const at = poeNoLugar(v.state, tr, Math.min(lugar.pos, tr.doc.content.size), { nome: localPixelId(url) ? 'pixel' : 'imagem', args: [url], tamanho: 'medio' });
     // escreveu enquanto ela era guardada: o cursor fica com quem escreve; senão, ele vai para depois dela
     if (!m?.mexeu) tr.setSelection(depoisDaPeca(tr, at));
+    if (mais) marcaEnvio(tr, marca, { pos: at + (tr.doc.nodeAt(at)?.nodeSize ?? 0), lado: -1 });
     v.dispatch(tr.scrollIntoView());
   }
 
@@ -852,7 +854,7 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
       protegeTabela(),
       // o cursor sempre numa célula: o clique na margem do papel, o do navegador que cai solto na tabela
       cursorNaCelula(),
-      pecas({ imagem: (arquivo, lugar) => this.recebeImagem(arquivo, lugar) }),
+      pecas({ imagem: (arquivo, lugar, resto) => this.recebeImagem(arquivo, lugar, resto) }),
       atalhos(),
       keymap({ 'Mod-k': () => (this.pedeLinkAqui('url'), true) }),
       teclas(),
