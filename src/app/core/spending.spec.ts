@@ -33,6 +33,7 @@ import {
   INVESTMENT,
   REDEMPTION,
   isFixedCategory,
+  withoutSavings,
 } from './spending';
 
 let seq = 0;
@@ -441,5 +442,35 @@ describe('Gastos: revisão (28/out)', () => {
     expect(p.upcoming).toEqual({ first: '2026-12' });
     expect([p.current, p.left]).toEqual([1, 2 * 14308]);
     expect(openPlans(list, '2026-12')[0].upcoming).toBeUndefined();
+  });
+});
+
+describe('Gastos: investir e resgatar à parte (withoutSavings)', () => {
+  const ifood = entry({ title: 'Ifood', amount: 4000, category: 'comida', date: '2026-10-02' });
+  const tesouro = entry({ title: 'Tesouro', amount: 90000, category: INVESTMENT, date: '2026-10-03' });
+  const resgate = entry({ title: 'Resgate', amount: 30000, flow: 'entrada', category: REDEMPTION, date: '2026-10-04', pay: undefined });
+  const salario = entry({ title: 'Salário', amount: 500000, flow: 'entrada', category: 'renda', date: '2026-10-05', pay: undefined });
+  // a taxa do investimento que voltou: um reembolso ligado a ele sai junto
+  const volta = entry({ title: 'Taxa de volta', amount: 1000, flow: 'entrada', category: 'reembolso', date: '2026-10-06', pay: undefined, refundOf: tesouro.id });
+  const list = [ifood, tesouro, resgate, salario, volta];
+
+  it('tira os dois e o reembolso ligado a eles; os totais ficam só com o que é gasto e ganho', () => {
+    const apart = withoutSavings(list);
+    expect(apart.map((e) => e.title)).toEqual(['Ifood', 'Salário']);
+    const t = totals(rowsIn(apart, '2026-10'), apart);
+    expect([t.spent, t.income, t.balance, t.redeemed]).toEqual([4000, 500000, 496000, 0]);
+    // 100% reais: o investido (sem o que voltou) no que saiu e o resgate no que entrou
+    const real = totals(rowsIn(list, '2026-10'), list);
+    expect([real.spent, real.income, real.redeemed]).toEqual([4000 + 89000, 500000 + 30000, 30000]);
+  });
+
+  it('a categoria que o filtro escolheu fica: quem filtrou por Investimento quer ver o investido', () => {
+    expect(withoutSavings(list, [INVESTMENT]).map((e) => e.title)).toEqual(['Ifood', 'Tesouro', 'Salário', 'Taxa de volta']);
+    expect(withoutSavings(list, [INVESTMENT, REDEMPTION])).toBe(list);
+  });
+
+  it('sem investir nem resgatar, o livro é o mesmo (nada é copiado)', () => {
+    const plain = [ifood, salario];
+    expect(withoutSavings(plain)).toBe(plain);
   });
 });

@@ -129,6 +129,56 @@ describe('Gastos: a data de início (as configurações do livro)', () => {
     for (const settings of [{ start: '2026-02-14' }, 'x', []]) expect('settings' in sanitizeSpending({ settings })).toBeFalse();
   });
 
+  it('investimentos nos totais: à parte sem nada guardado; 100% reais vai para a conta e volta igual', () => {
+    expect(store.real()).toBeFalse();
+    store.setReal(false);
+    expect('settings' in store.state()).toBeFalse();
+    store.setReal(true);
+    expect(store.real()).toBeTrue();
+    expect(spendingToSync(store.state())).not.toBeNull();
+    expect(sanitizeSpending(JSON.parse(JSON.stringify(store.state()))).settings!.real).toBeTrue();
+    const first = store.state().settings!;
+    store.setReal(false);
+    expect('real' in store.state().settings!).toBeFalse();
+    expect(store.state().settings!.at > first.at).toBeTrue();
+    // só true vale: o resto fica de fora
+    for (const real of [false, 'sim', 1]) expect('real' in sanitizeSpending({ settings: { real, at: '2026-11-01T10:00:00.000Z' } }).settings!).toBeFalse();
+  });
+
+  it('entre aparelhos, a opção vale pela hora dela: mudar a data de início no outro não a perde', () => {
+    const base = sanitizeSpending(null);
+    // o celular escolheu 100% reais às 10h; o computador, sem saber, mudou a data às 10h05
+    const phone = { ...base, settings: { real: true as const, realAt: '2026-11-01T10:00:00.000Z', at: '2026-11-01T10:00:00.000Z' } };
+    const laptop = { ...base, settings: { start: '2026-02-14', at: '2026-11-01T10:05:00.000Z' } };
+    const expected = { start: '2026-02-14', real: true as const, realAt: '2026-11-01T10:00:00.000Z', at: '2026-11-01T10:05:00.000Z' };
+    expect(mergeSpending(phone, laptop).settings).toEqual(expected);
+    expect(mergeSpending(laptop, phone).settings).toEqual(expected);
+    // voltar a à parte depois também chega: a mais nova das duas opções ganha
+    const back = { ...base, settings: { start: '2026-02-14', realAt: '2026-11-01T10:10:00.000Z', at: '2026-11-01T10:10:00.000Z' } };
+    expect(mergeSpending(back, mergeSpending(phone, laptop)).settings).toEqual(back.settings);
+    expect(mergeSpending(mergeSpending(phone, laptop), back).settings).toEqual(back.settings);
+  });
+
+  it('trocar a data de início não perde a opção, nem a opção a data', () => {
+    store.setReal(true);
+    store.setStart('2026-02-14');
+    expect(store.real()).toBeTrue();
+    store.setReal(false);
+    store.setReal(true);
+    expect(store.startDay()).toBe('2026-02-14');
+    store.setStart(null);
+    expect(store.real()).toBeTrue();
+  });
+
+  it('o livro que soma: sem investir e resgatar à parte, com eles nos 100% reais', () => {
+    store.save({ ...store.blank(), title: 'Tesouro', amount: 50000, category: 'investimento' });
+    store.save({ ...store.blank(), title: 'Ifood', amount: 100 });
+    expect(store.counting(store.entries()).map((e) => e.title)).toEqual(['Ifood']);
+    expect(store.counting(store.entries(), ['investimento']).length).toBe(2);
+    store.setReal(true);
+    expect(store.counting(store.entries()).length).toBe(2);
+  });
+
   it('mexer no livro não a perde', () => {
     store.setStart('2026-02-14');
     store.save({ ...store.blank(), title: 'Ifood', amount: 100 });

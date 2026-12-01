@@ -151,6 +151,16 @@ export interface SpendingState {
 export interface SpendingSettings {
   /** O dia em que a pessoa começou a anotar: os meses antes do mês dele não aparecem. */
   start?: string;
+  /**
+   * Os totais 100% reais: o investido conta no que saiu e o resgate no que entrou. Sem nada, os dois ficam à parte
+   * (`withoutSavings`): guardar não é gastar, e tirar do guardado não é ganhar.
+   */
+  real?: true;
+  /**
+   * Quando `real` mudou por último: a opção se junta sozinha (mudar a data de início num aparelho e a opção no outro
+   * não perde nenhuma das duas).
+   */
+  realAt?: string;
   /** Quando mudaram por último (a junção entre aparelhos). */
   at: string;
 }
@@ -193,6 +203,19 @@ export const REDEMPTION = 'resgate';
  */
 export function isFixedCategory(id: string): boolean {
   return id === 'outros' || id === 'outras-entradas' || id === INVESTMENT || id === REDEMPTION;
+}
+
+/**
+ * O livro sem investir e resgatar, para os totais que ficam com eles à parte (a engrenagem): os lançamentos de
+ * Investimento e de Resgate saem, e um reembolso ligado a um deles sai junto. As categorias em `keep` (as que o
+ * filtro escolheu) ficam: quem filtrou por Investimento quer ver o investido.
+ */
+export function withoutSavings(entries: readonly Entry[], keep: readonly string[] = []): readonly Entry[] {
+  const apart = [INVESTMENT, REDEMPTION].filter((id) => !keep.includes(id));
+  if (!apart.length) return entries;
+  const out = new Set(entries.filter((e) => apart.includes(e.category)).map((e) => e.id));
+  if (!out.size) return entries;
+  return entries.filter((e) => !out.has(e.id) && !(e.refundOf && out.has(e.refundOf)));
 }
 
 /** Você, como nasce em todo livro (o nome pode mudar; apagar, não). */
@@ -763,7 +786,7 @@ function newer<T extends { at: string }>(a: T | undefined, b: T): boolean {
 function sanitizeSettings(raw: unknown): SpendingSettings | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
-  return isStamp(r['at']) ? { ...(isDay(r['start']) ? { start: r['start'] } : {}), at: r['at'] } : null;
+  return isStamp(r['at']) ? { ...(isDay(r['start']) ? { start: r['start'] } : {}), ...(r['real'] === true ? { real: true as const } : {}), ...(isStamp(r['realAt']) ? { realAt: r['realAt'] } : {}), at: r['at'] } : null;
 }
 
 export function sanitizeSpending(raw: unknown): SpendingState {
@@ -816,8 +839,18 @@ export function mergeSpending(here: SpendingState, there: SpendingState): Spendi
     categories: newest([...here.categories, ...there.categories]),
     people: newest([...here.people, ...there.people]),
     removed,
-    settings: here.settings && there.settings ? (newer(here.settings, there.settings) ? there.settings : here.settings) : (here.settings ?? there.settings),
+    settings: mergeSettings(here.settings, there.settings),
   });
+}
+
+/** As configurações dos dois lados: vale a mudada por último, e a opção dos totais pela hora dela (`realAt`). */
+function mergeSettings(here?: SpendingSettings, there?: SpendingSettings): SpendingSettings | undefined {
+  if (!here || !there) return here ?? there;
+  const won = newer(here, there) ? there : here;
+  const lost = won === here ? there : here;
+  if (!lost.realAt || (won.realAt && won.realAt >= lost.realAt)) return won;
+  const { real: _, realAt: __, ...rest } = won;
+  return { ...rest, ...(lost.real ? { real: true as const } : {}), realAt: lost.realAt };
 }
 
 /** Cada id uma vez, na versão que ganha (`newer`), na ordem em que apareceu primeiro. */

@@ -329,5 +329,12 @@ describe('a página de Extras', () => {
     const canhoto = livro().querySelector('.canhoto')!;
     expect(canhoto.querySelector('b')?.textContent).toBe(mes.slice(0, 3));
     expect(canhoto.textContent).toBe(`${mes.slice(0, 3)}faltamR$ 45`);
+    // investir fica à parte, como na página dos Gastos; com os totais 100% reais, entra
+    gastos.save({ ...gastos.blank(), title: 'Tesouro', amount: 10000, category: 'investimento' });
+    await t.fixture.whenStable();
+    expect(t.label('/extras/gastos')).toBe(`Gastos: faltam R$ 45 em ${mes}`);
+    gastos.setReal(true);
+    await t.fixture.whenStable();
+    expect(t.label('/extras/gastos')).toBe(`Gastos: faltam R$ 145 em ${mes}`);
   });
 });

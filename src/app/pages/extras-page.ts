@@ -180,7 +180,8 @@ export class ExtrasPage {
   /** O livro-caixa: o saldo do mês de hoje no canhoto; sem lançamento no mês, sem canhoto. */
   protected readonly livro = computed(() => {
     const month = monthOfDay(this.calendar.today());
-    const entries = this.spending.entries();
+    // o saldo que a página dos Gastos mostra: sem investir e resgatar, se ficam à parte
+    const entries = this.spending.counting(this.spending.entries());
     const rows = rowsIn(entries, month);
     const nome = MONTHS_LONG[Number(month.slice(5, 7)) - 1];
     if (!rows.length) return { canhoto: null, estado: `nada anotado em ${nome}` };

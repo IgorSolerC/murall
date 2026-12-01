@@ -8,6 +8,19 @@
 
 @include config.folha;
 
+/* investimentos nos totais: o seletor das configurações do mural */
+.segmentos {
+  @include kit.segmentos;
+}
+
+.segmento {
+  @include kit.segmento;
+}
+
+.seg-nome {
+  @include kit.seg-nome;
+}
+
 /* a data de início: o campo de papel e, com data, o Tirar ao lado */
 .inicio {
   display: flex;

@@ -14,6 +14,7 @@ import {
   monthOfDay,
   rowsIn,
   sanitizeSpending,
+  withoutSavings,
   shiftMonth,
   Flow,
   CATEGORY_NAME_MAX,
@@ -60,7 +61,24 @@ export class SpendingStore {
   setStart(day: string | null): void {
     const st = this.state();
     if (day === this.startDay()) return;
-    this.set({ ...st, settings: { ...(day ? { start: day } : {}), at: stampAfter(st.settings?.at) } });
+    const { start: _, ...rest } = st.settings ?? { at: '' };
+    this.set({ ...st, settings: { ...rest, ...(day ? { start: day } : {}), at: stampAfter(st.settings?.at) } });
+  }
+
+  /** Os totais 100% reais (o investido no que saiu, o resgate no que entrou), ou os dois à parte (o padrão). */
+  readonly real = computed(() => this.state().settings?.real === true);
+
+  setReal(on: boolean): void {
+    const st = this.state();
+    if (on === this.real()) return;
+    const { real: _, ...rest } = st.settings ?? { at: '' };
+    const at = stampAfter(st.settings?.at);
+    this.set({ ...st, settings: { ...rest, ...(on ? { real: true as const } : {}), realAt: at, at } });
+  }
+
+  /** O livro que soma nos totais: sem investir e resgatar, a não ser que sejam 100% reais (ver `withoutSavings`). */
+  counting(entries: readonly Entry[], keep: readonly string[] = []): readonly Entry[] {
+    return this.real() ? entries : withoutSavings(entries, keep);
   }
 
   /** Quando o livro mudou aqui (para a sincronização enviar). */

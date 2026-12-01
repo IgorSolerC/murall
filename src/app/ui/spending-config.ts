@@ -11,7 +11,7 @@ import { SpendingPeopleList } from './spending-people-list';
 
 /** As partes da folha, uma por vez. Para crescer, uma entrada aqui e o bloco dela no template. */
 const SECTIONS = [
-  { id: 'geral', label: 'Geral', hint: 'A data de início', icon: ICON.ajustar },
+  { id: 'geral', label: 'Geral', hint: 'Início e investimentos', icon: ICON.ajustar },
   { id: 'categorias', label: 'Categorias', hint: 'Cor, ícone, nome e limite', icon: ICON.etiquetas },
   { id: 'pessoas', label: 'Pessoas', hint: 'Com quem você gasta', icon: ICON.pessoas },
 ] as const;
@@ -80,6 +80,21 @@ export type SpendingConfigSection = (typeof SECTIONS)[number]['id'];
                       }
                     </div>
                   </fieldset>
+                  <!-- investir e resgatar: à parte (o padrão) ou nos totais, como o dinheiro que passou pela conta -->
+                  <fieldset class="linha">
+                    <legend class="linha-titulo">Investimentos nos totais</legend>
+                    <p class="linha-desc" aria-live="polite">{{ realText() }}</p>
+                    <div class="segmentos dois">
+                      <label class="segmento">
+                        <input type="radio" name="gcfg-real" [checked]="!store.real()" (change)="store.setReal(false)" />
+                        <span class="seg-nome">À parte</span>
+                      </label>
+                      <label class="segmento">
+                        <input type="radio" name="gcfg-real" [checked]="store.real()" (change)="store.setReal(true)" />
+                        <span class="seg-nome">100% reais</span>
+                      </label>
+                    </div>
+                  </fieldset>
                 </div>
               }
               @case ('categorias') {
@@ -121,6 +136,12 @@ export class SpendingConfig {
       ? `Os meses antes de ${monthLabel(monthOfDay(day))} não aparecem. Nada é apagado.`
       : 'O dia em que você começou a anotar. Os meses antes dele deixam de aparecer, sem apagar nada.';
   });
+
+  protected readonly realText = computed(() =>
+    this.store.real()
+      ? 'Investir conta no que saiu e resgatar no que entrou: o saldo é o dinheiro que passou pela conta.'
+      : 'Investir não conta como gasto, nem resgatar como entrada. Os dois aparecem à parte no mês a mês.',
+  );
 
   constructor() {
     afterNextRender(() => this.dialog().nativeElement.showModal());

@@ -29,6 +29,14 @@ const norm = (t: string | null) => (t ?? '').replace(/\s+/g, ' ').trim();
 const legend = (el: HTMLElement) =>
   [...el.querySelectorAll('.legenda .grupo')].map((g) => `${norm(g.querySelector('.grupo-nome')!.textContent)}: ${[...g.querySelectorAll('.itens > span')].map((i) => norm(i.textContent)).join(' · ')}`);
 
+/** A ficha da dica: "outubro de 2026: Entrou R$ 5.000,00 · Saiu R$ 200,00 · Saldo +R$ 4.800,00". */
+const tip = (el: HTMLElement) => {
+  const d = el.querySelector('.dica')!;
+  const cells = [...d.querySelectorAll('.dica-conta > span:not(.fio)')].map((c) => norm(c.textContent));
+  const pairs = cells.flatMap((c, i) => (i % 2 ? [] : [`${c} ${cells[i + 1]}`]));
+  return `${norm(d.querySelector('.dica-mes')!.textContent)}: ${pairs.join(' · ')}`;
+};
+
 function render<T>(type: Type<T>, inputs: Record<string, unknown>): ComponentFixture<T> {
   const fixture = TestBed.createComponent(type);
   for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
@@ -48,32 +56,33 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     const cols = [...(f.nativeElement as HTMLElement).querySelectorAll('.coluna')] as HTMLButtonElement[];
     expect(cols.length).toBe(3);
     expect(cols[2].classList).toContain('aberta');
-    expect(norm(cols[0].getAttribute('aria-label'))).toContain('agosto de 2026: gastou R$ 1.500,00');
+    expect(norm(cols[0].getAttribute('aria-label'))).toContain('agosto de 2026: entrou R$ 5.000,00, saiu R$ 1.500,00, saldo R$ 3.500,00');
     const gone: string[] = [];
     f.componentInstance.go.subscribe((m) => gone.push(m));
     cols[1].click();
     expect(gone).toEqual(['2026-09']);
   });
 
-  it('as colunas pequenas (vista de um mês): sem a média e sem o saldo embaixo', () => {
+  it('as colunas pequenas (vista de um mês): sem a média; o saldo de cada mês embaixo nas duas', () => {
     const months = periodMonths(entries, '2026-10', 3);
     const big = render(SpendingColumns, { months, month: '2026-10', average: 168000 }).nativeElement as HTMLElement;
     expect(legend(big)).toEqual(['Saídas: fixos e parcelas · uma vez · média', 'Entradas: entrou']);
     expect(big.querySelectorAll('.media').length).toBe(1);
-    expect(big.querySelectorAll('.pe small').length).toBe(3);
+    expect([...big.querySelectorAll('.pe .valor')].map((v) => norm(v.textContent))).toEqual(['+3.500', '+3.100', '+3.360']);
     const small = render(SpendingColumns, { months, month: '2026-10', compact: true }).nativeElement as HTMLElement;
     expect(legend(small)).toEqual(['Saídas: fixos e parcelas · uma vez', 'Entradas: entrou']);
-    expect(small.querySelectorAll('.media, .pe small').length).toBe(0);
+    expect(small.querySelectorAll('.media').length).toBe(0);
+    expect(small.querySelectorAll('.pe .valor').length).toBe(3);
   });
 
   it('com o filtro, as colunas são só o que passou; sem entradas, sem a faixa; só com entradas, são o que entrou', () => {
     const spent = render(SpendingColumns, { months: periodMonths(entries.filter((e) => e.category === 'mercado'), '2026-10', 3), month: '2026-10', compact: true }).nativeElement as HTMLElement;
-    expect([...spent.querySelectorAll('.pe .valor')].map((v) => norm(v.textContent))).toEqual(['—', '300', '—']);
+    expect([...spent.querySelectorAll('.pe .valor')].map((v) => norm(v.textContent))).toEqual(['—', '−300', '—']);
     expect(spent.querySelectorAll('.papel .faixa').length).toBe(0);
     expect(spent.querySelectorAll('.barra').length).toBe(1);
     expect(legend(spent)).toEqual(['Saídas: uma vez']);
     const came = render(SpendingColumns, { months: periodMonths(entries.filter((e) => e.flow === 'entrada'), '2026-10', 3), month: '2026-10', compact: true }).nativeElement as HTMLElement;
-    expect([...came.querySelectorAll('.valor')].map((v) => norm(v.textContent))).toEqual(['5.000', '5.000', '5.000']);
+    expect([...came.querySelectorAll('.valor')].map((v) => norm(v.textContent))).toEqual(['+5.000', '+5.000', '+5.000']);
     expect(legend(came)).toEqual(['Entradas: entrou']);
     expect(came.querySelectorAll('.barra.entrada').length).toBe(3);
   });
@@ -112,18 +121,18 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     expect([pct('.faixa-resgate', 'bottom'), pct('.faixa-resgate')]).toEqual([71, 24]);
     expect([pct('.chegou:not(.risco-resgate)', 'bottom'), pct('.risco-resgate', 'bottom')]).toEqual([71, 94]);
     expect(norm(el.querySelector('.coluna')!.getAttribute('aria-label'))).toBe(
-      'outubro de 2026: gastou R$ 1.500,00, investiu R$ 500,00, entrou R$ 2.000,00, resgate R$ 500,00, saldo R$ 0,00. Abrir o mês',
+      'outubro de 2026: entrou R$ 1.500,00, saiu R$ 1.500,00, saldo R$ 0,00; investiu R$ 500,00; resgate R$ 500,00. Abrir o mês',
     );
     el.querySelector('.coluna')!.dispatchEvent(new PointerEvent('pointerenter'));
     f.detectChanges();
-    expect(norm(el.querySelector('.dica')!.textContent)).toBe('out* com o investido, saiu R$ 2.000,00 · entrou R$ 2.000,00 · resgate R$ 500,00 · investido R$ 500,00 · saldo R$ 0,00');
+    expect(tip(el)).toBe('outubro de 2026: Entrou R$ 1.500,00 · Saiu R$ 1.500,00 · Saldo R$ 0,00 · Investido R$ 500,00 · Resgate R$ 500,00');
     // as duas listras sobem para a direita: verde no investido (sai, mas é bom), vermelha no resgate (entra, mas é ruim)
     const look = (s: string) => getComputedStyle(el.querySelector(s)!).backgroundImage;
     expect(look('.parte-investida')).toContain('repeating-linear-gradient(-45deg, rgb(124, 197, 150)');
     expect(look('.faixa-resgate')).toContain('repeating-linear-gradient(-45deg, rgba(200, 90, 82, 0.45)');
   });
 
-  it('embaixo da coluna, o que foi gasto sem o investido, e o investido à parte embaixo dele', () => {
+  it('embaixo da coluna, um número só: o saldo do mês, com o sinal e a cor; o mouse ou o toque mostram a conta', () => {
     const list = [
       entry({ title: 'Aluguel', amount: 100000, category: 'aluguel', date: '2026-09-10' }),
       entry({ title: 'Ifood', amount: 20000, category: 'comida', date: '2026-10-02' }),
@@ -133,20 +142,20 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     ];
     const f = render(SpendingColumns, { months: periodMonths(list, '2026-11', 3), month: '2026-11' });
     const el = f.nativeElement as HTMLElement;
-    const texts = (s: string) => [...el.querySelectorAll('.pe .mes')].map((m) => norm(m.querySelector(s)?.textContent ?? null));
-    // outubro gastou 200 e investiu 9.000; novembro só investiu: o gasto é zero, e não um traço. O * marca o que
-    // deixou o investido de fora
-    expect(texts('.valor')).toEqual(['1.000', '200*', '0*']);
-    expect(texts('.investido-valor')).toEqual(['', '9.000', '500']);
-    expect(el.querySelectorAll('.investido-valor .amostra.investido').length).toBe(2);
-    // a linha vazia guarda o lugar: os saldos ficam na mesma altura
-    const tops = [...el.querySelectorAll('.pe small')].map((x) => Math.round(x.getBoundingClientRect().top));
-    expect(new Set(tops).size).toBe(1);
-    // o mouse nos números mostra a dica da coluna, com o total de verdade
+    const values = [...el.querySelectorAll<HTMLElement>('.pe .mes .valor')];
+    // à parte (o padrão): investir não é gastar, e um mês de muito investimento não parece de muito gasto
+    expect(values.map((v) => norm(v.textContent))).toEqual(['+4.000', '+4.800', '+5.000']);
+    expect(values.every((v) => v.classList.contains('positivo'))).toBeTrue();
+    expect(el.querySelectorAll('.pe .mes > *').length).toBe(6);
+    // os números numa linha só
+    expect(new Set(values.map((x) => Math.round(x.getBoundingClientRect().top))).size).toBe(1);
+    // o mouse no número mostra a dica da coluna: a conta do mês, e o investido à parte depois do saldo
     const mes = el.querySelectorAll('.pe .mes')[1];
     mes.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
     f.detectChanges();
-    expect(norm(el.querySelector('.dica')!.textContent)).toBe('out* com o investido, saiu R$ 9.200,00 · entrou R$ 5.000,00 · investido R$ 9.000,00 · saldo −R$ 4.200,00');
+    expect(tip(el)).toBe('outubro de 2026: Entrou R$ 5.000,00 · Saiu R$ 200,00 · Saldo +R$ 4.800,00 · Investido R$ 9.000,00');
+    expect(el.querySelector('.dica .fio:not(.conta)')).not.toBeNull();
+    expect(el.querySelector('.dica .num.saldo')!.classList).toContain('positivo');
     expect(el.querySelectorAll('.coluna')[1].classList).toContain('apontada');
     mes.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
     f.detectChanges();
@@ -175,9 +184,29 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     expect(el.querySelector('.dica')).toBeNull();
     // a coluna continua do tamanho do que saiu, com o investido no pé
     expect(el.querySelectorAll('.parte-investida').length).toBe(2);
-    // sem investido, nem a linha
-    const plain = render(SpendingColumns, { months: periodMonths(list.slice(0, 2), '2026-11', 3), month: '2026-11' }).nativeElement as HTMLElement;
-    expect(plain.querySelectorAll('.investido-valor').length).toBe(0);
+  });
+
+  it('com os totais 100% reais, o saldo embaixo é o de verdade, e a dica põe o resgate e o investido dentro do que entrou e saiu', () => {
+    const list = [
+      entry({ title: 'Ifood', amount: 20000, category: 'comida', date: '2026-10-02' }),
+      entry({ title: 'Tesouro', amount: 900000, category: INVESTMENT, date: '2026-10-11' }),
+      entry({ title: 'Resgate', amount: 100000, flow: 'entrada', category: REDEMPTION, date: '2026-10-12', pay: undefined }),
+      entry({ title: 'Salário', amount: 500000, flow: 'entrada', category: 'renda', date: '2026-09-05', monthly: true, pay: undefined }),
+    ];
+    const months = periodMonths(list, '2026-10', 2);
+    const real = render(SpendingColumns, { months, month: '2026-10', apart: false });
+    const el = real.nativeElement as HTMLElement;
+    // 6.000 entraram (com o resgate) e 9.200 saíram (com o investido)
+    expect([...el.querySelectorAll('.pe .mes .valor')].map((v) => norm(v.textContent))).toEqual(['+5.000', '−3.200']);
+    expect(el.querySelectorAll('.pe .mes .valor')[1].classList).toContain('negativo');
+    el.querySelectorAll('.pe .mes')[1].dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+    real.detectChanges();
+    expect(tip(el)).toBe('outubro de 2026: Entrou R$ 6.000,00 · resgate R$ 1.000,00 · Saiu R$ 9.200,00 · investido R$ 9.000,00 · Saldo −R$ 3.200,00');
+    expect(el.querySelectorAll('.dica .dentro').length).toBe(4);
+    expect(el.querySelector('.dica .fio:not(.conta)')).toBeNull();
+    // à parte: o saldo sem os dois (5.000 − 200)
+    const apart = render(SpendingColumns, { months, month: '2026-10' }).nativeElement as HTMLElement;
+    expect([...apart.querySelectorAll('.pe .mes .valor')].map((v) => norm(v.textContent))).toEqual(['+5.000', '+4.800']);
   });
 
   it('só o risco mais alto fica na frente da coluna, tracejado; com resgate, o verde passa por trás, cheio', () => {

@@ -47,6 +47,20 @@ describe('Gastos: as configurações (a engrenagem)', () => {
     expect(input()).not.toBeNull();
   });
 
+  it('investimentos nos totais: à parte é o padrão; escolher 100% reais grava e vale na hora', async () => {
+    await open();
+    const radios = [...el().querySelectorAll<HTMLInputElement>('input[name="gcfg-real"]')];
+    expect(radios.map((r) => norm(r.closest('label')!.textContent))).toEqual(['À parte', '100% reais']);
+    expect(radios.map((r) => r.checked)).toEqual([true, false]);
+    radios[1].click();
+    fixture.detectChanges();
+    expect(store.real()).toBeTrue();
+    expect(norm(radios[1].closest('fieldset')!.querySelector('.linha-desc')!.textContent)).toContain('o dinheiro que passou pela conta');
+    radios[0].click();
+    fixture.detectChanges();
+    expect(store.real()).toBeFalse();
+  });
+
   it('o ícone da categoria: o recomendado já vem marcado na cartela; escolhe outro, e volta ao recomendado', async () => {
     await open('categorias');
     const icon = () => [...el().querySelectorAll<HTMLButtonElement>('app-spending-categories .icone')].find((b) => b.getAttribute('aria-label')!.startsWith('Ícone de Comida'))!;

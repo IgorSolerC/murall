@@ -6,17 +6,19 @@ import { PeriodMonth } from '../core/spending-period';
 interface Column {
   month: string;
   short: string;
+  /** "setembro de 2026": o título da dica. */
+  long: string;
   label: string;
+  /** O que saiu, o que entrou e o saldo, como a engrenagem pede: sem investir e resgatar (à parte) ou com eles. */
   spent: number;
   income: number;
+  /** O número embaixo da coluna: o saldo do mês. */
   balance: number;
   /** Do que saiu, o investido; do que entrou, o resgate. */
   invested: number;
   redeemed: number;
   /** O que saiu (ou, só com entradas na tela, o que entrou): a altura da coluna. */
   value: number;
-  /** O número embaixo dela: o que foi gasto, sem o investido (ou, só com entradas, o que entrou). */
-  shown: number;
   /** A coluna inteira. */
   height: number;
   /** Os pedaços da coluna (em % dela), de baixo para cima: o investido, depois os fixos e as parcelas. */
@@ -54,11 +56,12 @@ const ROOM = 1.3;
  * trás dela, cheio. A coluna que passa do risco verde gastou mais do que recebeu; abaixo do vermelho, foi o resgate
  * que cobriu.
  *
- * Os números ficam numa linha embaixo, alinhados, com o mês em cima: nada escrito por cima das colunas. O número é
- * o que foi gasto, sem o investido, que vem à parte embaixo dele (as duas somam a coluna): um mês de muito
- * investimento não parece de muito gasto. A legenda tem duas linhas, Saídas e Entradas. Na vista
- * de vários meses, também um fio da média e o saldo de cada mês; na de um mês, a peça é pequena (`compact`).
- * Passar o mouse (ou o foco) mostra o resto; tocar abre o mês.
+ * Embaixo de cada coluna, um número só, alinhado, com o mês em cima: o saldo do mês (entrou menos saiu), em verde
+ * ou vermelho e com o sinal. Com investir e resgatar à parte (o padrão da engrenagem), ele fica sem os dois; com os
+ * totais 100% reais, com eles. A legenda tem duas linhas, Saídas e Entradas. Na vista de vários meses, também um
+ * fio da média; na de um mês, a peça é pequena (`compact`). Passar o mouse (ou o foco, ou tocar no número) mostra a
+ * conta do mês numa ficha: entrou, saiu e o saldo, com o investido e o resgate dentro (100% reais) ou embaixo, à
+ * parte. Tocar na coluna abre o mês.
  */
 @Component({
   selector: 'app-spending-columns',
@@ -151,42 +154,41 @@ const ROOM = 1.3;
         </button>
       }
       @if (over(); as c) {
+        <!-- a conta do mês numa ficha de tinta: os nomes de um lado, os valores alinhados do outro. Com os totais
+             100% reais, o resgate e o investido estão dentro do que entrou e do que saiu (recuados embaixo deles);
+             à parte, vêm depois do saldo, separados por um fio -->
         <span class="dica" [attr.data-ancora]="c.anchor" [style.left.%]="((c.anchor === 'inicio' ? hovered()! : c.anchor === 'fim' ? hovered()! + 1 : hovered()! + 0.5) / columns().length) * 100">
-          <!-- o que saiu está escrito embaixo de cada coluna; o que tem * deixou o investido de fora, e o total vem aqui -->
-          <b>{{ c.short }}</b>
-          @if (c.invested && !incomes()) {
-            <span class="total">* com o investido, saiu {{ brl(c.spent) }} ·</span>
-          }
-          entrou {{ brl(c.income) }}
-          @if (c.redeemed) {
-            · resgate {{ brl(c.redeemed) }}
-          }
-          @if (c.invested) {
-            · investido {{ brl(c.invested) }}
-          }
-          · saldo {{ brl(c.balance) }}
+          <span class="dica-mes">{{ c.long }}</span>
+          <span class="dica-conta">
+            <span>Entrou</span><span class="num entrou">{{ brl(c.income) }}</span>
+            @if (!apart() && c.redeemed) {
+              <span class="dentro"><span class="amostra resgate"></span>resgate</span><span class="num dentro">{{ brl(c.redeemed) }}</span>
+            }
+            <span>Saiu</span><span class="num">{{ brl(c.spent) }}</span>
+            @if (!apart() && c.invested) {
+              <span class="dentro"><span class="amostra investido"></span>investido</span><span class="num dentro">{{ brl(c.invested) }}</span>
+            }
+            <span class="fio conta" aria-hidden="true"></span>
+            <span class="saldo">Saldo</span><span class="num saldo" [class.positivo]="c.balance > 0" [class.negativo]="c.balance < 0">{{ signed(c.balance, brl) }}</span>
+            @if (apart() && (c.invested || c.redeemed)) {
+              <span class="fio" aria-hidden="true"></span>
+              @if (c.invested) {
+                <span><span class="amostra investido"></span>Investido</span><span class="num">{{ brl(c.invested) }}</span>
+              }
+              @if (c.redeemed) {
+                <span><span class="amostra resgate"></span>Resgate</span><span class="num">{{ brl(c.redeemed) }}</span>
+              }
+            }
+          </span>
         </span>
       }
     </div>
     <div class="pe" [style.--n]="columns().length" [class.muitos]="columns().length > 6" aria-hidden="true">
       @for (c of columns(); track c.month; let i = $index) {
-        <!-- passar o mouse (ou tocar) nos números mostra a dica da coluna: o * leva ao total com o investido -->
+        <!-- o saldo do mês; passar o mouse (ou tocar) nele mostra a conta -->
         <span class="mes" [class.aberta]="c.month === month()" (pointerenter)="peek(i, $event)" (pointerleave)="unpeek($event)" (click)="tap(i)">
           <span class="mes-nome">{{ c.short }}</span>
-          <span class="valor">{{ c.value ? whole(c.shown) : '—' }}@if (c.invested && !incomes()) {<span class="asterisco">*</span>}</span>
-          <!-- o investido à parte, embaixo do gasto: um mês de muito investimento não parece de muito gasto. A linha
-               fica em todos os meses, para os saldos continuarem alinhados -->
-          @if (hasInvested() && !incomes()) {
-            <span class="investido-valor">
-              @if (c.invested) {
-                <span class="amostra investido"></span>{{ whole(c.invested) }}
-              }
-            </span>
-          }
-          <!-- só com saídas (ou só com entradas), o saldo repetiria a coluna -->
-          @if (!compact() && hasIncome() && !incomes()) {
-            <small [class.negativo]="c.balance < 0" [class.positivo]="c.balance > 0">{{ c.empty ? '—' : (c.balance > 0 ? '+' : '') + brlShort(c.balance) }}</small>
-          }
+          <span class="valor" [class.positivo]="!c.empty && c.balance > 0" [class.negativo]="!c.empty && c.balance < 0">{{ c.empty ? '—' : signed(c.balance, whole) }}</span>
         </span>
       }
     </div>
@@ -201,8 +203,6 @@ const ROOM = 1.3;
       --marcado: #d8968f;
       /* o risco do que entrou: um verde mais fundo que o da tinta, para aparecer sobre o rosa queimado */
       --risco-entrou: #0a5a32;
-      /* o número do investido quando não cabe a amostra: o verde das listras, escuro para ler (5:1 no papel) */
-      --investido-numero: #2c7a48;
       /* o investido (sai, mas é bom) em listras verdes grossas e calmas; o resgate (entra, mas é ruim) nas mesmas
          listras, em vermelho: o desenho os separa do resto mesmo sem ver a cor */
       --listras-investido: #{gk.hachura(#7cc596, #a6dab8, 5px, 11px, -45deg)};
@@ -411,14 +411,18 @@ const ROOM = 1.3;
       border-top: 1.5px dashed rgb(21 21 21 / 0.45);
       pointer-events: none;
     }
-    /* a dica fica em cima do papel (por cima da legenda): os números e as colunas continuam à vista */
+    /* a dica: uma ficha de tinta em cima do papel (por cima da legenda), com a conta do mês em duas colunas: os
+       nomes à esquerda, os valores alinhados à direita. As colunas e os números continuam à vista embaixo dela */
     .dica {
       @include gk.dica;
       z-index: 4;
-      bottom: calc(100% + 4px);
-      width: max-content;
-      max-width: 100%;
-      white-space: normal;
+      bottom: calc(100% + 6px);
+      display: grid;
+      gap: 6px;
+      min-width: 176px;
+      padding: 8px 11px 9px;
+      font-size: 0.86rem;
+      box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.45);
       translate: -50% 0;
 
       &[data-ancora='inicio'] {
@@ -426,6 +430,63 @@ const ROOM = 1.3;
       }
       &[data-ancora='fim'] {
         translate: -100% 0;
+      }
+    }
+    .dica-mes {
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--hi);
+    }
+    .dica-conta {
+      display: grid;
+      grid-template-columns: auto auto;
+      align-items: center;
+      gap: 3px 18px;
+
+      > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .num {
+        justify-content: end;
+      }
+      /* com os totais 100% reais: o resgate e o investido estão dentro do que entrou e do que saiu */
+      .dentro {
+        padding-left: 12px;
+        font-size: 0.78rem;
+        color: rgb(247 244 236 / 0.72);
+      }
+      .num.dentro {
+        padding-left: 0;
+      }
+      .entrou {
+        color: #9fdcb3;
+      }
+      /* o saldo: o total, embaixo do fio de conta */
+      .saldo {
+        font-weight: 800;
+      }
+      .num.saldo.positivo {
+        color: #9fdcb3;
+      }
+      .num.saldo.negativo {
+        color: #ffa49c;
+      }
+      /* à parte: o investido e o resgate depois do saldo, separados por um fio tracejado */
+      .fio {
+        grid-column: 1 / -1;
+        height: 0;
+        margin: 2px 0;
+        border-top: 1px dashed rgb(247 244 236 / 0.35);
+
+        &.conta {
+          border-top-style: solid;
+        }
+      }
+      .amostra {
+        flex: none;
       }
     }
 
@@ -450,18 +511,12 @@ const ROOM = 1.3;
         letter-spacing: 0;
         color: var(--ink);
       }
-      /* o número com *: o cursor de ajuda diz que passar o mouse mostra mais */
-      &:has(.asterisco) {
-        cursor: help;
+      /* o saldo do mês: com o sinal, em verde quando sobrou e em vermelho quando faltou */
+      .positivo {
+        color: var(--tinta-entrada);
       }
-      /* o * do gasto que deixou o investido de fora: pendurado à direita, sem tirar o número do centro */
-      .asterisco {
-        position: absolute;
-        left: 100%;
-        top: -0.1em;
-        padding-left: 1px;
-        font-size: 0.85em;
-        color: var(--ink-2);
+      .negativo {
+        color: var(--red-deep);
       }
       /* o mês aberto: o nome em tinta cheia, sublinhado (sem mancha no papel) */
       &.aberta {
@@ -475,43 +530,9 @@ const ROOM = 1.3;
           font-weight: 800;
         }
       }
-      /* o investido: menor que o gasto, com a amostra das listras verdes da legenda */
-      .investido-valor {
-        @include gk.valor;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        min-height: 1lh;
-        font-size: 0.78rem;
-        line-height: 1.1;
-        letter-spacing: 0;
-        color: var(--ink-2);
-
-        .amostra {
-          width: 8px;
-          height: 8px;
-        }
-      }
-      small {
-        @include gk.valor;
-        font-size: 0.74rem;
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--ink-2);
-      }
-      .positivo {
-        color: var(--tinta-entrada);
-      }
-      .negativo {
-        color: var(--red-deep);
-      }
     }
-    /* doze meses no celular: o saldo só na dica */
+    /* doze meses no celular: cada mês tem uns 27px, e os números apertam para não encostar no vizinho */
     @container colunas (max-width: 520px) {
-      .pe.muitos small {
-        display: none;
-      }
-      /* cada mês tem uns 27px: os números apertam para não encostar no vizinho, e o * entra na conta (pendurado, o da ponta sairia do papel) */
       .pe.muitos .mes .valor {
         font-size: 0.72rem;
         letter-spacing: -0.02em;
@@ -520,21 +541,6 @@ const ROOM = 1.3;
       .pe.muitos .mes:last-child {
         grid-template-columns: minmax(0, 1fr);
         justify-items: unsafe end;
-      }
-      .pe.muitos .asterisco {
-        position: static;
-        padding-left: 0;
-        font-size: 0.8em;
-      }
-      /* sem lugar para a amostra: o verde do investido diz o que é (o saldo, também verde, já saiu) */
-      .pe.muitos .investido-valor {
-        font-size: 0.64rem;
-        letter-spacing: -0.02em;
-        color: var(--investido-numero);
-
-        .amostra {
-          display: none;
-        }
       }
     }
   `,
@@ -547,10 +553,15 @@ export class SpendingColumns {
   readonly average = input<number | null>(null);
   /** Pequena, na vista de um mês: sem a média e sem o saldo de cada mês. */
   readonly compact = input(false);
+  /**
+   * Investir e resgatar à parte (a engrenagem dos Gastos): o número embaixo da coluna e o saldo dela ficam sem os
+   * dois, e o * diz que o investido ficou de fora. Com os totais 100% reais (false), são o que saiu e o saldo de
+   * verdade. As colunas desenham os dois à parte de um jeito ou de outro.
+   */
+  readonly apart = input(true);
   readonly go = output<string>();
 
   protected readonly brl = brl;
-  protected readonly brlShort = brlShort;
   protected readonly hovered = signal<number | null>(null);
 
   /** Só há entradas na tela (o filtro tirou o que saiu): as colunas são o que entrou. */
@@ -579,27 +590,35 @@ export class SpendingColumns {
     return brlShort(cents).replace(/R\$\s/, '');
   }
 
+  /** O saldo com o sinal na frente: "+4.800", "−R$ 3.200,00"; zero sem sinal. */
+  protected signed(cents: number, format: (c: number) => string): string {
+    return (cents > 0 ? '+' : cents < 0 ? '−' : '') + format(Math.abs(cents));
+  }
+
   protected readonly columns = computed<Column[]>(() => {
     const ms = this.months();
     const year = Number(this.month().slice(0, 4));
     const incomes = this.incomes();
     const valueOf = (m: PeriodMonth) => (incomes ? m.income : m.spent);
+    const apart = this.apart();
     return ms.map((m, i) => {
+      const spent = apart ? m.spent - m.invested : m.spent;
+      const income = apart ? m.income - m.redeemed : m.income;
+      const balance = income - spent;
       return {
         month: m.month,
         // doze meses: o mês sem o ano (o nome do período já diz os anos)
         short: ms.length > 6 ? monthShort(m.month) : monthShort(m.month, year),
         label:
-          `${monthLabel(m.month)}: gastou ${brl(m.spent - m.invested)}` +
-          (m.invested ? `, investiu ${brl(m.invested)}` : '') +
-          `, entrou ${brl(m.income)}` +
-          (m.redeemed ? `, resgate ${brl(m.redeemed)}` : '') +
-          `, saldo ${brl(m.balance)}. Abrir o mês`,
-        spent: m.spent,
+          `${monthLabel(m.month)}: entrou ${brl(income)}, saiu ${brl(spent)}, saldo ${brl(balance)}` +
+          (m.invested ? `; investiu ${brl(m.invested)}` : '') +
+          (m.redeemed ? `; resgate ${brl(m.redeemed)}` : '') +
+          '. Abrir o mês',
         value: valueOf(m),
-        shown: incomes ? m.income : m.spent - m.invested,
-        income: m.income,
-        balance: m.balance,
+        long: monthLabel(m.month),
+        spent,
+        income,
+        balance,
         invested: m.invested,
         redeemed: m.redeemed,
         height: this.at(valueOf(m)),

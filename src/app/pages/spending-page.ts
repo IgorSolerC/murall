@@ -167,13 +167,27 @@ export class SpendingPage {
   protected readonly helping = signal(false);
 
   private readonly entries = computed(() => this.store.entries());
+  /**
+   * O livro que soma: sem investir e resgatar quando eles ficam à parte (a engrenagem), a não ser que o filtro
+   * escolha a categoria deles. Dele saem os totais e os gráficos; a fita e o mês a mês (que desenha o investido e o
+   * resgate à parte) leem o livro inteiro.
+   */
+  private readonly counting = computed(() => {
+    // as categorias que o filtro escolheu, por nome ou por um lançamento delas, ficam
+    const f = this.filter();
+    const picked = new Set(f.entry ?? []);
+    const keep = [...(f.category ?? []), ...this.entries().filter((e) => picked.has(e.id)).map((e) => e.category)];
+    return this.store.counting(this.entries(), keep);
+  });
   /** O livro como os filtros o deixam: dele saem todos os gráficos e os totais. */
-  private readonly shown = computed(() => filterEntries(this.entries(), this.filter(), this.filterContext()));
+  private readonly shown = computed(() => filterEntries(this.counting(), this.filter(), this.filterContext()));
+  /** O mesmo, com investir e resgatar sempre: o mês a mês. */
+  private readonly shownAll = computed(() => filterEntries(this.entries(), this.filter(), this.filterContext()));
   /** O mesmo, para o gráfico que escolhe um lançamento (as Parcelas, os Maiores gastos): ele ignora o próprio grupo. */
-  private readonly byEntry = computed(() => filterEntries(this.entries(), this.filter(), this.filterContext(), 'entry'));
+  private readonly byEntry = computed(() => filterEntries(this.counting(), this.filter(), this.filterContext(), 'entry'));
   /** As linhas do mês, sem os filtros (a fita as filtra, para dizer "8 de 36"). */
   protected readonly rows = computed(() => rowsIn(this.entries(), this.open()));
-  protected readonly wholeTotals = computed(() => totals(this.rows(), this.entries()));
+  protected readonly wholeTotals = computed(() => totals(rowsIn(this.counting(), this.open()), this.counting()));
   private readonly shownRows = computed(() => rowsIn(this.shown(), this.open()));
   protected readonly totals = computed(() => totals(this.shownRows(), this.shown()));
   protected readonly days = computed(() => dailyBalance(this.shownRows(), this.open(), this.isThisMonth() ? this.today() : undefined));
@@ -184,7 +198,7 @@ export class SpendingPage {
    * O Para onde foi sem os fixos de saída (aluguel, contas…) quando a pessoa pede na vista de um mês. A vista
    * de vários meses não tem o botão, e conta tudo.
    */
-  private readonly counted = computed(() => (this.noFixed() ? this.entries().filter((e) => !(e.monthly && e.flow === 'saida')) : this.entries()));
+  private readonly counted = computed(() => (this.noFixed() ? this.counting().filter((e) => !(e.monthly && e.flow === 'saida')) : this.counting()));
   private readonly book = computed(() => ({ categories: this.store.categories(), people: this.store.people() }));
   /** Para onde foi: o que saiu no mês, por categoria, se precisava, pagamento e pessoa. */
   protected readonly dimensions = computed(() => this.breakdownOf(this.counted(), [this.open()]));
@@ -204,7 +218,7 @@ export class SpendingPage {
   });
 
   /** O mês a mês da vista de um mês: os últimos seis. */
-  protected readonly lastMonths = computed(() => this.monthsTo(6, this.shown()));
+  protected readonly lastMonths = computed(() => this.monthsTo(6, this.shownAll()));
   protected readonly showMonths = computed(() => this.monthsTo(6, this.entries()).filter((m) => m.spent || m.income).length > 1);
 
   /** Os `n` meses até o aberto, a partir do primeiro com lançamento ou da data de início (os de antes não diriam nada). */
@@ -219,14 +233,15 @@ export class SpendingPage {
 
   // ── Vários meses ──
   /** Os meses da vista, sem os filtros. */
-  private readonly wholePeriod = computed(() => this.monthsTo(this.span() ?? 0, this.entries()));
+  private readonly wholePeriod = computed(() => this.monthsTo(this.span() ?? 0, this.counting()));
   protected readonly wholePeriodTotals = computed(() => periodTotals(this.wholePeriod()));
   /** Quantos meses têm lançamento: as médias são por eles, mesmo com os filtros ligados. */
   protected readonly activeCount = computed(() => this.wholePeriodTotals().active);
-  /** Os meses da vista, com os filtros. */
-  protected readonly period = computed(() => this.monthsTo(this.span() ?? 0, this.shown()));
+  /** Os meses da vista, com os filtros: o mês a mês, com investir e resgatar sempre (ele os desenha à parte). */
+  protected readonly period = computed(() => this.monthsTo(this.span() ?? 0, this.shownAll()));
   protected readonly periodName = computed(() => periodLabel(this.open(), Math.max(1, this.period().length)));
-  protected readonly periodTotals = computed(() => periodTotals(this.period()));
+  /** Os totais do período, do livro que soma. */
+  protected readonly periodTotals = computed(() => periodTotals(this.monthsTo(this.span() ?? 0, this.shown())));
   /** O terceiro número do saldo: quanto saiu em média, por mês com lançamento. */
   protected readonly average = computed(() => {
     const n = this.activeCount();
@@ -237,16 +252,16 @@ export class SpendingPage {
     return v === null ? null : { name: 'Média', value: `${brlShort(v)}/mês` };
   });
   /** Os meses da tabela das categorias, que ignora as categorias escolhidas nela. */
-  protected readonly gridMonths = computed(() => this.monthsTo(this.span() ?? 0, filterEntries(this.entries(), this.filter(), this.filterContext(), 'category')));
+  protected readonly gridMonths = computed(() => this.monthsTo(this.span() ?? 0, filterEntries(this.counting(), this.filter(), this.filterContext(), 'category')));
   protected readonly categoryLines = computed(() => categoryLines(this.gridMonths(), this.activeCount()));
   protected readonly topSpends = computed(() => periodSpends(this.monthsTo(this.span() ?? 0, this.byEntry()), this.byEntry()));
   /** O mesmo, dos meses somados (a categoria já está na tabela). */
   protected readonly periodDimensions = computed(() => {
     const months = this.wholePeriod().map((m) => m.month);
-    return this.breakdownOf(this.entries(), months).filter((d) => d.id !== 'category');
+    return this.breakdownOf(this.counting(), months).filter((d) => d.id !== 'category');
   });
 
-  protected readonly showPlans = computed(() => openPlans(this.entries(), this.open()).length > 0);
+  protected readonly showPlans = computed(() => openPlans(this.counting(), this.open()).length > 0);
   protected readonly plans = computed(() => openPlans(this.byEntry(), this.open()));
   protected readonly ahead = computed(() => installmentsAhead(this.byEntry(), this.open()).total);
 
