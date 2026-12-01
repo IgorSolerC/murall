@@ -30,6 +30,7 @@ import { spendingReadRoutes } from './ext/spending-read';
 import { spendingWriteRoutes } from './ext/spending-write';
 import { boardRoutes } from './routes/boards';
 import { boardsExtRoutes } from './ext/boards-ext';
+import { dictionaryRoutes } from './ext/dictionary';
 import { muralRoutes } from './routes/mural';
 import { noteRoutes } from './routes/notes';
 import { groupRoutes } from './routes/groups';
@@ -161,6 +162,7 @@ export function createApp(deps: Deps): Hono {
   mirrorRoutes(app, deps);
   requestRoutes(app, deps);
   extRoutes(app, deps);
+  dictionaryRoutes(app, deps);
   spendingReadRoutes(app, deps);
   kanbanReadRoutes(app, deps);
   calendarReadRoutes(app, deps);

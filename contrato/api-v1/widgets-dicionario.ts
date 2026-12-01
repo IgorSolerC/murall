@@ -370,6 +370,8 @@ export function leTreino(args: readonly string[]): TreinoNoTexto {
   return t;
 }
 
+/** As palavras que o site lê como o tamanho do widget (core/widgets.ts), onde quer que estejam. */
+const TAMANHO = /^(mini|minim[oa]|minuscul[oa]|pequen[oa]|medi[oa]|grande)$/;
 const tudo = (l: readonly string[], todas: readonly string[]) => todas.every((x) => l.includes(x));
 
 /**
@@ -382,7 +384,7 @@ export function escreveTreino(t: TreinoNoTexto): string[] | null {
   const out: string[] = [];
   const titulo = t.titulo.replace(/\s+/g, ' ').trim().slice(0, TITULO_DO_TREINO_MAX);
   // o título que se leria como outra coisa ("Ema", "Dicas: verbos") vai com o nome dele
-  if (titulo) out.push(jeitoDoTreino(titulo) || comNome(titulo, NOMES_DO_TREINO) ? `título: ${titulo}` : titulo);
+  if (titulo) out.push(jeitoDoTreino(titulo) || comNome(titulo, NOMES_DO_TREINO) || TAMANHO.test(dobra(titulo)) ? `título: ${titulo}` : titulo);
   const formas = FORMAS_DE_TREINAR.filter((f) => t.treinar.includes(f));
   out.push(`treinar: ${(formas.length ? formas : ['escrever']).join(', ')}`);
   if (palavras) out.push(`palavras: ${palavras}`);

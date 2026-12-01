@@ -2271,7 +2271,7 @@
       "post": {
         "operationId": "acrescentar_no_quadro",
         "summary": "Acrescentar no canvas",
-        "description": "Põe peças novas num canvas: bilhetes (texto curto) e anotações (pelo id), cada uma ao lado de uma peça que já está lá (perto) ou à direita de tudo; setas entre peças (as de lá pelo id, as novas por novaN); e uma moldura com título em volta de peças. Não move nem apaga nada. Permissão: notas:criar.",
+        "description": "Põe peças novas num canvas: bilhetes (texto curto), anotações (pelo id) e widgets do Dicionário Japonês, cada uma ao lado de uma peça que já está lá (perto) ou à direita de tudo; setas entre peças (as de lá pelo id, as novas por novaN); e uma moldura com título em volta de peças. Não move nem apaga nada. Permissão: notas:criar.",
         "parameters": [
           {
             "name": "id",
@@ -2318,6 +2318,11 @@
                           "type": "string",
                           "pattern": "^[\\w-]{1,64}$",
                           "description": "Ou uma anotação: o id dela (vira o widget Nota)."
+                        },
+                        "widget": {
+                          "type": "string",
+                          "maxLength": 8000,
+                          "description": "Ou um widget do Dicionário Japonês: a linha que montar_widget_do_dicionario devolve."
                         },
                         "perto": {
                           "type": "string",
@@ -2476,6 +2481,342 @@
         "responses": {
           "202": {
             "description": "O pedido guardado e a nota como vai ficar (ela entra quando o Murall estiver aberto)."
+          },
+          "default": {
+            "description": "Erro: {\"erro\": \"codigo\", \"mensagem\": \"...\"}"
+          }
+        }
+      }
+    },
+    "/ext/v1/dicionario/palavras": {
+      "get": {
+        "operationId": "buscar_no_dicionario",
+        "summary": "Buscar no Dicionário Japonês",
+        "description": "Procura palavras no Dicionário Japonês do Murall, por texto (português, japonês, leitura ou romaji) e por filtros, e devolve cada uma com o id, a leitura, o sentido, o JLPT, se se treina e a linha pronta do widget dela. Com a permissão de ver os estudos, diz também quais a pessoa já aprendeu (e quando) e as favoritas, e filtra por isso: aprendidas, para-aprender, favoritas, aprendidas_desde um dia. Use antes de escrever uma anotação de estudo de japonês: só as palavras daqui funcionam nos widgets.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "O que procurar: \"vir\", \"来る\", \"くる\", \"kuru\".",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "jlpt",
+            "in": "query",
+            "required": false,
+            "description": "O nível (N5 é o começo; \"-\" é sem nível).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "N5",
+                "N4",
+                "N3",
+                "N2",
+                "N1",
+                "-"
+              ]
+            }
+          },
+          {
+            "name": "classe",
+            "in": "query",
+            "required": false,
+            "description": "A classe: verbo, substantivo, adjetivo-i, adjetivo-na, advérbio, partícula, expressão…",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          {
+            "name": "tema",
+            "in": "query",
+            "required": false,
+            "description": "O tema, como vem nas palavras (tempo, comida, ações…).",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          {
+            "name": "escrita",
+            "in": "query",
+            "required": false,
+            "description": "Só as que têm kanji, hiragana ou katakana.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "kanji",
+                "hiragana",
+                "katakana"
+              ]
+            }
+          },
+          {
+            "name": "marcadas",
+            "in": "query",
+            "required": false,
+            "description": "Pelas marcas da pessoa (pede estudos:ler).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "aprendidas",
+                "para-aprender",
+                "favoritas"
+              ]
+            }
+          },
+          {
+            "name": "aprendidas_desde",
+            "in": "query",
+            "required": false,
+            "description": "Só as aprendidas a partir deste dia (pede estudos:ler).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "so_treinaveis",
+            "in": "query",
+            "required": false,
+            "description": "Só as que entram num treino (sem os pedaços de gramática com 〜).",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "ordem",
+            "in": "query",
+            "required": false,
+            "description": "estudo (a ordem sugerida, o padrão; com q, as que mais combinam), recentes (as aprendidas há menos tempo) ou aleatoria (um sorteio).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "estudo",
+                "recentes",
+                "aleatoria"
+              ]
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "description": "Quantas (padrão 50).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "depois",
+            "in": "query",
+            "required": false,
+            "description": "Para a próxima página: o depois que veio na anterior.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "O que foi pedido, em JSON."
+          },
+          "default": {
+            "description": "Erro: {\"erro\": \"codigo\", \"mensagem\": \"...\"}"
+          }
+        }
+      }
+    },
+    "/ext/v1/dicionario/widget": {
+      "post": {
+        "operationId": "montar_widget_do_dicionario",
+        "summary": "Montar um widget do Dicionário",
+        "description": "Monta a linha de um widget do Dicionário Japonês, pronta para pôr no texto de uma nota, de uma ficha ou num canvas: a Palavra (a definição de uma ou mais palavras) ou o Treino (um treino já montado, que a pessoa faz por cima da anotação). Confere cada palavra no dicionário e diz quais ficaram de fora (nao_achadas, nao_se_treinam). Não escreve nada: copie a linha que voltar, sem mudar, numa linha só dela, no texto de criar_nota, acrescentar_na_nota ou editar_nota (ou em widget de acrescentar_no_quadro).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tipo": {
+                    "type": "string",
+                    "enum": [
+                      "palavra",
+                      "treino"
+                    ],
+                    "description": "palavra ou treino."
+                  },
+                  "palavras": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "description": "As palavras: o japonês, a leitura, o romaji ou o id (\"JP0242\"; nos homógrafos, como と, mande o id). Até 60 na palavra e 500 no treino. No treino com palavras, ele é exatamente elas, para quem quer que faça."
+                  },
+                  "jeito": {
+                    "type": "string",
+                    "enum": [
+                      "verbete",
+                      "resumo",
+                      "lista",
+                      "tracos",
+                      "folha",
+                      "ema",
+                      "faixa"
+                    ],
+                    "description": "A aparência. Na palavra: verbete (o cartão inteiro, o padrão), resumo (a faixa e o sentido), lista (uma linha por palavra: o vocabulário do dia) ou tracos (a ordem dos traços). No treino: folha (o padrão), ema (a plaquinha de madeira) ou faixa (uma linha)."
+                  },
+                  "cobrir": {
+                    "type": "string",
+                    "enum": [
+                      "nada",
+                      "traducao",
+                      "japones"
+                    ],
+                    "description": "Palavra: tampa a tradução ou o japonês, que a pessoa mostra com um toque."
+                  },
+                  "sem": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "leitura",
+                        "romaji",
+                        "marcas",
+                        "gramatica",
+                        "conjugacoes",
+                        "frases",
+                        "descricao",
+                        "origem",
+                        "ligadas",
+                        "numeros"
+                      ]
+                    },
+                    "description": "Palavra: as partes do verbete que não aparecem."
+                  },
+                  "titulo": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "description": "Treino: o título (\"Escrita do dia\")."
+                  },
+                  "treinar": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "escrever",
+                        "pt-jp",
+                        "jp-pt"
+                      ]
+                    },
+                    "description": "Treino: como se treina (com mais de um, cada palavra sorteia o dela). escrever: à mão, com o pincel (o padrão); pt-jp: lê em português e digita em japonês; jp-pt: lê ou ouve em japonês e digita em português."
+                  },
+                  "de": {
+                    "type": "string",
+                    "enum": [
+                      "aprendidas",
+                      "favoritas",
+                      "todas"
+                    ],
+                    "description": "Treino sem palavras escolhidas: de onde elas vêm, no dia e de quem treinar (as aprendidas ou as favoritas da pessoa, ou todas)."
+                  },
+                  "com": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "kanji",
+                        "hiragana",
+                        "katakana"
+                      ]
+                    },
+                    "description": "Treino com de: o que a palavra precisa ter."
+                  },
+                  "sem_escrita": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "kanji",
+                        "hiragana",
+                        "katakana"
+                      ]
+                    },
+                    "description": "Treino com de: o que a palavra não pode ter."
+                  },
+                  "dicas": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "som",
+                        "romaji",
+                        "traducao"
+                      ]
+                    },
+                    "description": "Treino com escrever: as dicas (cada palavra sorteia uma). Sem dizer, as três."
+                  },
+                  "mostrar": {
+                    "type": "array",
+                    "maxItems": 2,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "escrito",
+                        "falado"
+                      ]
+                    },
+                    "description": "Treino com jp-pt: como o japonês aparece. Sem dizer, os dois."
+                  },
+                  "quantas": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 500,
+                    "description": "Treino: quantas palavras de cada vez (0, o padrão: todas)."
+                  },
+                  "ordem": {
+                    "type": "string",
+                    "enum": [
+                      "sorteio",
+                      "lista"
+                    ],
+                    "description": "Treino com palavras: sorteio (o padrão) ou lista (na ordem em que vieram)."
+                  },
+                  "lista": {
+                    "type": "string",
+                    "enum": [
+                      "fechada",
+                      "aberta",
+                      "sem"
+                    ],
+                    "description": "Treino na folha: a lista das palavras fechada (abre com um toque, o padrão), aberta, ou sem (para não dar cola)."
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "tipo"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "O que foi pedido, em JSON."
           },
           "default": {
             "description": "Erro: {\"erro\": \"codigo\", \"mensagem\": \"...\"}"

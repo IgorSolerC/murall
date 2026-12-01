@@ -178,6 +178,24 @@ export function estudosSuite(label: string, getDb: () => Db) {
       }
     });
 
+    it('as marcas do Dicionário: só a chave que vê os estudos as lê; procurar e montar, qualquer uma', async () => {
+      const t = await setup();
+      const { me, secret, rev } = await t.ready();
+      const other = (await t.newKey(me.token, ['gastos:ler'])).segredo;
+      const get = (s: string, q: string) => t.ext(s, `/ext/v1/dicionario/palavras?${q}`);
+      expect((await get(secret, 'marcadas=aprendidas')).status).toBe(409);
+      expect((await t.mirror(me.token, { rev, poe: [t.row('marcas-dicionario', 'marcas-dicionario', { lista: false, marcas: [{ id: 'JP0242', aprendida: true, dia: '2026-11-20' }] })] })).status).toBe(200);
+      expect((await t.mirror(me.token, { rev, poe: [t.row('marcas-dicionario', 'outra', { lista: false, marcas: [] })] })).status).toBe(400);
+      expect((await t.body(get(secret, 'marcadas=aprendidas'))).palavras.map((p: { id: string }) => p.id)).toEqual(['JP0242']);
+      expect((await get(other, 'marcadas=aprendidas')).status).toBe(403);
+      expect((await t.body(get(other, 'q=kuru'))).palavras[0]).not.toHaveProperty('aprendida');
+      expect((await get(secret, 'escrita=romaji')).status).toBe(400);
+      expect((await t.call('/ext/v1/dicionario/palavras')).status).toBe(401);
+      const made = await t.body(t.send(other, 'POST', '/ext/v1/dicionario/widget', { tipo: 'treino', palavras: ['kuru'] }));
+      expect(made.linha).toBe('{{treino: treinar: escrever | palavras: 来る#JP0242}}');
+      expect((await t.send(other, 'POST', '/ext/v1/dicionario/widget', { tipo: 'treino' })).status).toBe(422);
+    });
+
     it('só a forma da v1 entra: um campo a mais some, e o que não serve é recusado', async () => {
       const t = await setup();
       const me = await t.login('ana');

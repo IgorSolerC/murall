@@ -39,6 +39,7 @@ export const NEWS: NewsEntry[] = [
       'No widget, ouvir, marcar como aprendida ou favorita, a lousa, as conjugações e as palavras ligadas funcionam como no dicionário, por cima da anotação. As marcas são de quem lê.',
       'Outro widget, o Treino: um treino do dicionário já montado, com tudo o que se escolhe lá (os jeitos, as palavras, a escrita, as dicas, quantas) e mais a ordem, o título e qualquer quantia. Treinar abre a mesa por cima da anotação, e quem lê faz o treino sem poder mudá-lo. Três jeitos: a Folha, a Ema (a plaquinha de madeira dos templos) e a Faixa.',
       'Terminado o treino, o carimbo 済 fica no widget com quantas você acertou e quando. Ele é de cada pessoa, neste aparelho: numa anotação compartilhada, cada um vê o seu.',
+      'Uma AI ligada ao Murall também faz os dois: procura no dicionário (com o que você já aprendeu e as favoritas, se a chave dela vê os estudos), monta a linha do widget com cada palavra conferida e a põe numa anotação, numa análise ou num canvas. Dá para pedir, por exemplo, uma anotação de estudo por dia só com certas palavras.',
       'Escolher as palavras, no widget e no Treino do dicionário, ganhou os filtros do dicionário ao lado da lista: aprendidas, JLPT, uso, classe, tema e o resto, junto com a busca.',
     ],
   },

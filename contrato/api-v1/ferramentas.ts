@@ -6,6 +6,7 @@
  */
 
 import { ESTADOS } from './operacoes';
+import { COBRIR, DE_ONDE, DICAS, ESCRITAS, FORMAS_DE_TREINAR, JEITOS_DA_PALAVRA, JEITOS_DO_TREINO, LISTAS, MOSTRAR, ORDENS, PALAVRAS_DO_TREINO_MAX, PALAVRAS_MAX, PARTES, QUANTAS_MAX, TITULO_DO_TREINO_MAX } from './widgets-dicionario';
 
 /** O subconjunto de JSON Schema que o contrato usa (seção 13.1). */
 export interface Esquema {
@@ -449,6 +450,77 @@ const setasArg: Esquema = {
   items: obj({ de: refDePeca, para: refDePeca, rotulo: { type: 'string', maxLength: 120, description: 'Opcional: o rótulo, na fita-crepe no meio da seta.' } }, ['de', 'para']),
 };
 
+// ===== O Dicionário Japonês (PLANO-WIDGETS-DICIONARIO.md) =====
+
+const varios = (valores: readonly string[], o: string): Esquema => ({ type: 'array', maxItems: valores.length, items: { type: 'string', enum: valores }, description: o });
+
+export const FERRAMENTAS_DO_DICIONARIO: readonly Ferramenta[] = [
+  {
+    nome: 'buscar_no_dicionario',
+    titulo: 'Buscar no Dicionário Japonês',
+    descricao:
+      'Procura palavras no Dicionário Japonês do Murall, por texto (português, japonês, leitura ou romaji) e por filtros, e devolve cada uma com o id, a leitura, o sentido, o JLPT, se se treina e a linha pronta do widget dela. Com a permissão de ver os estudos, diz também quais a pessoa já aprendeu (e quando) e as favoritas, e filtra por isso: aprendidas, para-aprender, favoritas, aprendidas_desde um dia. Use antes de escrever uma anotação de estudo de japonês: só as palavras daqui funcionam nos widgets.',
+    escopo: null,
+    somenteLeitura: true,
+    destrutiva: false,
+    entrada: obj({
+      q: { type: 'string', maxLength: 100, description: 'O que procurar: "vir", "来る", "くる", "kuru".' },
+      jlpt: { type: 'string', enum: ['N5', 'N4', 'N3', 'N2', 'N1', '-'], description: 'O nível (N5 é o começo; "-" é sem nível).' },
+      classe: { type: 'string', maxLength: 40, description: 'A classe: verbo, substantivo, adjetivo-i, adjetivo-na, advérbio, partícula, expressão…' },
+      tema: { type: 'string', maxLength: 40, description: 'O tema, como vem nas palavras (tempo, comida, ações…).' },
+      escrita: { type: 'string', enum: ESCRITAS, description: 'Só as que têm kanji, hiragana ou katakana.' },
+      marcadas: { type: 'string', enum: ['aprendidas', 'para-aprender', 'favoritas'], description: 'Pelas marcas da pessoa (pede estudos:ler).' },
+      aprendidas_desde: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Só as aprendidas a partir deste dia (pede estudos:ler).' },
+      so_treinaveis: { type: 'boolean', description: 'Só as que entram num treino (sem os pedaços de gramática com 〜).' },
+      ordem: { type: 'string', enum: ['estudo', 'recentes', 'aleatoria'], description: 'estudo (a ordem sugerida, o padrão; com q, as que mais combinam), recentes (as aprendidas há menos tempo) ou aleatoria (um sorteio).' },
+      limite: { type: 'integer', minimum: 1, maximum: 200, description: 'Quantas (padrão 50).' },
+      depois: { type: 'string', description: 'Para a próxima página: o depois que veio na anterior.' },
+    }),
+    metodo: 'GET',
+    caminho: '/ext/v1/dicionario/palavras',
+  },
+  {
+    nome: 'montar_widget_do_dicionario',
+    titulo: 'Montar um widget do Dicionário',
+    descricao:
+      'Monta a linha de um widget do Dicionário Japonês, pronta para pôr no texto de uma nota, de uma ficha ou num canvas: a Palavra (a definição de uma ou mais palavras) ou o Treino (um treino já montado, que a pessoa faz por cima da anotação). Confere cada palavra no dicionário e diz quais ficaram de fora (nao_achadas, nao_se_treinam). Não escreve nada: copie a linha que voltar, sem mudar, numa linha só dela, no texto de criar_nota, acrescentar_na_nota ou editar_nota (ou em widget de acrescentar_no_quadro).',
+    escopo: null,
+    somenteLeitura: true,
+    destrutiva: false,
+    entrada: obj(
+      {
+        tipo: { type: 'string', enum: ['palavra', 'treino'], description: 'palavra ou treino.' },
+        palavras: {
+          type: 'array',
+          maxItems: PALAVRAS_DO_TREINO_MAX,
+          items: { type: 'string', maxLength: 120 },
+          description: `As palavras: o japonês, a leitura, o romaji ou o id ("JP0242"; nos homógrafos, como と, mande o id). Até ${PALAVRAS_MAX} na palavra e ${PALAVRAS_DO_TREINO_MAX} no treino. No treino com palavras, ele é exatamente elas, para quem quer que faça.`,
+        },
+        jeito: {
+          type: 'string',
+          enum: [...JEITOS_DA_PALAVRA, ...JEITOS_DO_TREINO],
+          description: 'A aparência. Na palavra: verbete (o cartão inteiro, o padrão), resumo (a faixa e o sentido), lista (uma linha por palavra: o vocabulário do dia) ou tracos (a ordem dos traços). No treino: folha (o padrão), ema (a plaquinha de madeira) ou faixa (uma linha).',
+        },
+        cobrir: { type: 'string', enum: COBRIR, description: 'Palavra: tampa a tradução ou o japonês, que a pessoa mostra com um toque.' },
+        sem: varios(PARTES, 'Palavra: as partes do verbete que não aparecem.'),
+        titulo: { type: 'string', maxLength: TITULO_DO_TREINO_MAX, description: 'Treino: o título ("Escrita do dia").' },
+        treinar: varios(FORMAS_DE_TREINAR, 'Treino: como se treina (com mais de um, cada palavra sorteia o dela). escrever: à mão, com o pincel (o padrão); pt-jp: lê em português e digita em japonês; jp-pt: lê ou ouve em japonês e digita em português.'),
+        de: { type: 'string', enum: DE_ONDE, description: 'Treino sem palavras escolhidas: de onde elas vêm, no dia e de quem treinar (as aprendidas ou as favoritas da pessoa, ou todas).' },
+        com: varios(ESCRITAS, 'Treino com de: o que a palavra precisa ter.'),
+        sem_escrita: varios(ESCRITAS, 'Treino com de: o que a palavra não pode ter.'),
+        dicas: varios(DICAS, 'Treino com escrever: as dicas (cada palavra sorteia uma). Sem dizer, as três.'),
+        mostrar: varios(MOSTRAR, 'Treino com jp-pt: como o japonês aparece. Sem dizer, os dois.'),
+        quantas: { type: 'integer', minimum: 0, maximum: QUANTAS_MAX, description: 'Treino: quantas palavras de cada vez (0, o padrão: todas).' },
+        ordem: { type: 'string', enum: ORDENS, description: 'Treino com palavras: sorteio (o padrão) ou lista (na ordem em que vieram).' },
+        lista: { type: 'string', enum: LISTAS, description: 'Treino na folha: a lista das palavras fechada (abre com um toque, o padrão), aberta, ou sem (para não dar cola).' },
+      },
+      ['tipo'],
+    ),
+    metodo: 'POST',
+    caminho: '/ext/v1/dicionario/widget',
+  },
+];
+
 export const FERRAMENTAS_DO_QUADRO_LIVRE: readonly Ferramenta[] = [
   {
     nome: 'ver_quadros',
@@ -497,7 +569,7 @@ export const FERRAMENTAS_DO_QUADRO_LIVRE: readonly Ferramenta[] = [
     nome: 'acrescentar_no_quadro',
     titulo: 'Acrescentar no canvas',
     descricao:
-      'Põe peças novas num canvas: bilhetes (texto curto) e anotações (pelo id), cada uma ao lado de uma peça que já está lá (perto) ou à direita de tudo; setas entre peças (as de lá pelo id, as novas por novaN); e uma moldura com título em volta de peças. Não move nem apaga nada.',
+      'Põe peças novas num canvas: bilhetes (texto curto), anotações (pelo id) e widgets do Dicionário Japonês, cada uma ao lado de uma peça que já está lá (perto) ou à direita de tudo; setas entre peças (as de lá pelo id, as novas por novaN); e uma moldura com título em volta de peças. Não move nem apaga nada.',
     escopo: 'notas:criar',
     somenteLeitura: false,
     destrutiva: false,
@@ -511,6 +583,7 @@ export const FERRAMENTAS_DO_QUADRO_LIVRE: readonly Ferramenta[] = [
           items: obj({
             bilhete: { type: 'string', maxLength: 4000, description: 'Um bilhete: o texto (com a formatação das anotações).' },
             nota: { type: 'string', pattern: '^[\\w-]{1,64}$', description: 'Ou uma anotação: o id dela (vira o widget Nota).' },
+            widget: { type: 'string', maxLength: 8000, description: 'Ou um widget do Dicionário Japonês: a linha que montar_widget_do_dicionario devolve.' },
             perto: refDePeca,
           }),
         },
@@ -1314,6 +1387,7 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
   ...FERRAMENTAS_DO_KANBAN,
   ...FERRAMENTAS_DOS_ESTUDOS,
   ...FERRAMENTAS_DO_QUADRO_LIVRE,
+  ...FERRAMENTAS_DO_DICIONARIO,
   ...FERRAMENTAS_DO_CALENDARIO,
   ...FERRAMENTAS_DOS_GASTOS,
   ...FERRAMENTAS_DOS_MURAIS,

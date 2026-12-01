@@ -7,6 +7,7 @@
  */
 
 import { textoLimpo } from './escopos';
+import { escrevePalavra, escreveTreino, lePalavra, leTreino } from './widgets-dicionario';
 
 /** Um quadro como a API mostra (do espelho). */
 export interface QuadroLivreV1 {
@@ -82,10 +83,14 @@ export interface CriarQuadroV1 {
   grupo: string;
 }
 
-/** Uma peça nova: um bilhete (texto) ou uma anotação (o id dela). `perto`: o id de uma peça do quadro (entra ao lado dela). */
+/**
+ * Uma peça nova: um bilhete (texto), uma anotação (o id dela) ou um widget do Dicionário Japonês (a linha dele). `perto`:
+ * o id de uma peça do quadro (entra ao lado dela).
+ */
 export interface PecaNovaV1 {
   bilhete?: string;
   nota?: string;
+  widget?: string;
   perto?: string;
 }
 
@@ -111,6 +116,18 @@ const erro = (campo: string, e: string): Conferido<never> => ({ ok: false, campo
 /** Uma referência a peça: o id de uma peça do quadro, ou `novaN`. */
 const refOk = (v: unknown): v is string => typeof v === 'string' && (ID_PECA.test(v) || /^nova\d{1,2}$/.test(v));
 
+export const WIDGET_NO_QUADRO_MAX = 8_000;
+
+/** A linha de um widget do Dicionário Japonês (`{{palavra: …}}` ou `{{treino: …}}`), com palavra; null, não é uma. */
+export function widgetDoDicionario(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length > WIDGET_NO_QUADRO_MAX) return null;
+  const linha = raw.trim();
+  const m = /^\{\{\s*(palavra|treino)\s*:([^\n{}]*)\}\}$/.exec(linha);
+  if (!m) return null;
+  const args = m[2]!.split(/(?<!\\)\|/).map((a) => a.replace(/\\\|/g, '|').trim());
+  return (m[1] === 'palavra' ? escrevePalavra(lePalavra(args)) : escreveTreino(leTreino(args))) ? linha : null;
+}
+
 export function conferirOpQuadro(op: OpQuadro, raw: unknown): Conferido<DadosDoQuadro> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return erro('corpo', 'O corpo precisa ser um objeto.');
   const r = raw as Record<string, unknown>;
@@ -130,9 +147,11 @@ export function conferirOpQuadro(op: OpQuadro, raw: unknown): Conferido<DadosDoQ
       const x = p as Record<string, unknown>;
       const bilhete = typeof x['bilhete'] === 'string' ? x['bilhete'].replace(/\r\n?/g, '\n').slice(0, BILHETE_MAX) : undefined;
       const nota = typeof x['nota'] === 'string' && ID_NOTA.test(x['nota']) ? x['nota'] : undefined;
-      if (!!bilhete?.trim() === !!nota) return erro(`pecas[${k}]`, 'Cada peça tem um bilhete (texto) ou uma nota (o id dela), um só.');
+      const widget = x['widget'] === undefined || x['widget'] === null ? undefined : widgetDoDicionario(x['widget']);
+      if (widget === null) return erro(`pecas[${k}].widget`, 'A linha de um widget do Dicionário Japonês (a que montar_widget_do_dicionario devolve).');
+      if ([bilhete?.trim(), nota, widget].filter(Boolean).length !== 1) return erro(`pecas[${k}]`, 'Cada peça tem um bilhete (texto), uma nota (o id dela) ou um widget (a linha dele), um só.');
       if (x['perto'] !== undefined && !refOk(x['perto'])) return erro(`pecas[${k}].perto`, 'O id de uma peça do quadro.');
-      pecas.push({ ...(bilhete ? { bilhete } : {}), ...(nota ? { nota } : {}), ...(typeof x['perto'] === 'string' ? { perto: x['perto'] } : {}) });
+      pecas.push({ ...(bilhete ? { bilhete } : {}), ...(nota ? { nota } : {}), ...(widget ? { widget } : {}), ...(typeof x['perto'] === 'string' ? { perto: x['perto'] } : {}) });
     }
     out.pecas = pecas;
   }

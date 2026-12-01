@@ -491,7 +491,7 @@ export function calendarioSuite(label: string, getDb: () => Db) {
     it('cada permissão do Calendário mostra as ferramentas dela; o contexto vale para qualquer uma, a busca só para quem lê', async () => {
       const t = await setup();
       const { me } = await t.ready();
-      const names = async (scopes: string[]) => (await rpc(t, (await t.newKey(me.token, scopes)).segredo, 'tools/list')).result.tools.map((x: { name: string }) => x.name);
+      const names = async (scopes: string[]) => (await rpc(t, (await t.newKey(me.token, scopes)).segredo, 'tools/list')).result.tools.map((x: { name: string }) => x.name).filter((n: string) => !n.endsWith('_dicionario'));
       expect(await names(['calendario:ler'])).toEqual(['guia_do_murall', 'ver_contexto', 'buscar', 'ver_agenda', 'listar_lembretes', 'ler_lembrete', 'ver_pedidos']);
       expect(await names(['calendario:escrever'])).toEqual(['guia_do_murall', 'ver_contexto', 'criar_lembrete', 'editar_lembrete', 'ver_pedidos']);
       expect(await names(['calendario:apagar'])).toEqual(['guia_do_murall', 'ver_contexto', 'apagar_lembrete', 'ver_pedidos']);

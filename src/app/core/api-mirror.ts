@@ -14,6 +14,9 @@ import { dobra } from '../../../contrato/api-v1/escopos';
 import type { ContextoGastosV1, LancamentoV1, MesV1 } from '../../../contrato/api-v1/gastos';
 import type { QuadroV1 } from '../../../contrato/api-v1/kanban';
 import { CONTEXTO_NOTAS, ESPELHO_POR_ENVIO, notaParaOEspelho, type ContextoNotasV1, type GrupoV1, type IndiceDasPastas, type NotaNoEspelhoV1, type PastaNoIndiceV1, type NotaV1, type PastaDesfeitaV1, type PastaV1, type TipoDoEspelho } from '../../../contrato/api-v1/notas';
+import { MARCAS_DO_DICIONARIO, type MarcasDoDicionarioV1 } from '../../../contrato/api-v1/dicionario-marcas';
+import { DictionaryMarks } from './dictionary/marks-store';
+import { markSays } from './dictionary/marks';
 import { calendarMirror } from './api-mirror-calendar';
 import { muralsMirror } from './api-mirror-murals';
 import { kanbanMirror } from './api-mirror-kanban';
@@ -54,7 +57,7 @@ export interface MirrorItem {
   tipo: TipoDoEspelho;
   id: string;
   hash: string;
-  dados: NotaNoEspelhoV1 | ContextoNotasV1 | LancamentoV1 | MesV1 | ContextoGastosV1 | QuadroV1 | LembreteV1 | AgendaDoMesV1 | DesejoNoEspelhoV1 | ContextoDesejosV1 | PraDepoisV1 | FichaV1 | ContextoFichasV1 | CartaV1 | BaralhoV1 | ContextoEstudosV1 | QuadroLivreV1;
+  dados: NotaNoEspelhoV1 | ContextoNotasV1 | LancamentoV1 | MesV1 | ContextoGastosV1 | QuadroV1 | LembreteV1 | AgendaDoMesV1 | DesejoNoEspelhoV1 | ContextoDesejosV1 | PraDepoisV1 | FichaV1 | ContextoFichasV1 | CartaV1 | BaralhoV1 | ContextoEstudosV1 | QuadroLivreV1 | MarcasDoDicionarioV1;
 }
 
 /** As áreas que este site sabe espelhar, e os tipos que se tiram quando somem daqui. */
@@ -229,6 +232,25 @@ interface RemoteMirror {
   hashes: Partial<Record<TipoDoEspelho, Record<string, string>>>;
 }
 
+/**
+ * As marcas do Dicionário Japonês em v1: só as marcas (as palavras a API já tem, e o site não carrega o dicionário para
+ * isto) e se a lista do site vale para a conta. Em ordem de id: a impressão não muda à toa.
+ */
+export function marcasV1(marks: Pick<DictionaryMarks, 'state' | 'csvApplies'>): MarcasDoDicionarioV1 {
+  return {
+    lista: marks.csvApplies(),
+    marcas: marks
+      .state()
+      .marks.filter(markSays)
+      .map((m) => ({
+        id: m.id,
+        ...(m.learned !== undefined ? { aprendida: m.learned } : {}),
+        ...(m.learnedOn ? { dia: m.learnedOn } : {}),
+        ...(m.favorite ? { favorita: true as const } : {}),
+      })),
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiMirror {
   private readonly account = inject(CloudAccount);
@@ -239,6 +261,7 @@ export class ApiMirror {
   private readonly spending = inject(SpendingStore);
   private readonly calendar = inject(CalendarStore);
   private readonly study = inject(StudyStore);
+  private readonly dictionary = inject(DictionaryMarks);
   private readonly freeBoards = inject(FreeBoardStore);
   private readonly reach = inject(ApiReach);
   /**
@@ -347,7 +370,11 @@ export class ApiMirror {
       const murals = { wishes: this.store.wishes(), drafts: this.store.drafts(), reviews: this.store.reviews(), boardOnly: this.kanban.boardOnly(), tree: this.folders.tree() };
       for (const i of muralsMirror(murals, areas)) out.push({ ...i, hash: await hashOf(i.dados) });
     }
-    if (areas.includes('estudos')) out.push(...(await this.studyItems()));
+    if (areas.includes('estudos')) {
+      out.push(...(await this.studyItems()));
+      const dados = marcasV1(this.dictionary);
+      out.push({ tipo: 'marcas-dicionario', id: MARCAS_DO_DICIONARIO, hash: await hashOf(dados), dados });
+    }
     return out;
   }
 

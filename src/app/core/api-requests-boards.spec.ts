@@ -1,5 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { conferirOpQuadro, widgetDoDicionario } from '../../../contrato/api-v1/quadros-livres';
 import { addToBoard, applyBoardRequest, boardWords, undoBoard } from './api-requests-boards';
 import { quadroLivreV1 } from './api-mirror';
 import { deleteDatabase } from './erase-save';
@@ -122,5 +123,18 @@ describe('Quadro livre: os pedidos da API das AIs', () => {
       expect(add.estado).toBe('falhou');
       expect(store.get('pedidoQuadroLivre00012')!.n.length).toBe(0);
     });
+  });
+});
+
+describe('Quadro livre na API: os widgets do Dicionário', () => {
+  it('só a linha de um widget do Dicionário com palavra; ele entra como uma peça', () => {
+    expect(widgetDoDicionario(' {{palavra: 来る#JP0242 | lista}} ')).toBe('{{palavra: 来る#JP0242 | lista}}');
+    for (const x of ['{{contador: 25/12}}', '{{palavra: lista}}', '{{treino: só título}}', '{{palavra: a}}\n{{palavra: b}}', 'texto', 5]) expect(widgetDoDicionario(x)).withContext(String(x)).toBeNull();
+    expect(conferirOpQuadro('quadro-livre.acrescentar', { pecas: [{ widget: '{{palavra: 来る}}', bilhete: 'x' }] }).ok).toBeFalse();
+    const r = conferirOpQuadro('quadro-livre.acrescentar', { pecas: [{ widget: '{{palavra: 来る}}' }, { widget: '{{treino: T | palavras: 来る}}' }] });
+    if (!r.ok) throw new Error(r.erro);
+    const out = addToBoard(board([]), r.dados as Parameters<typeof addToBoard>[1], ctx, AT);
+    if ('erro' in out) throw new Error(out.erro);
+    expect(boardOutline(out.board).items.map((i) => `${i.kind}: ${i.label}`)).toEqual(['Palavra: 来る', 'Treino: T']);
   });
 });

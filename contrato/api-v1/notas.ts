@@ -122,9 +122,10 @@ export function resumo(texto: string, max = RESUMO_MAX): string {
  * (`quadro`, um por grupo; ver contrato/api-v1/kanban.ts) e os do Calendário (`lembrete`, `agenda` de
  * cada mês; ver contrato/api-v1/calendario.ts) e os dos murais de resenhas (`desejo`, `pra-depois`, `ficha`,
  * `contexto-fichas`, `contexto-desejos`; ver contrato/api-v1/murais.ts) e os dos Estudos (`carta`, `baralho`, `contexto-estudos`; ver
- * contrato/api-v1/estudos.ts) e o do Quadro livre (`quadro-livre`, o quadro em texto; ver contrato/api-v1/quadros-livres.ts).
+ * contrato/api-v1/estudos.ts) e o do Quadro livre (`quadro-livre`, o quadro em texto; ver contrato/api-v1/quadros-livres.ts) e as
+ * marcas do Dicionário Japonês (`marcas-dicionario`, uma linha só; ver contrato/api-v1/dicionario.ts).
  */
-export const TIPOS_DO_ESPELHO = ['nota', 'contexto', 'lancamento', 'visao', 'contexto-gastos', 'quadro', 'lembrete', 'agenda', 'desejo', 'pra-depois', 'ficha', 'contexto-fichas', 'contexto-desejos', 'carta', 'baralho', 'contexto-estudos', 'quadro-livre'] as const;
+export const TIPOS_DO_ESPELHO = ['nota', 'contexto', 'lancamento', 'visao', 'contexto-gastos', 'quadro', 'lembrete', 'agenda', 'desejo', 'pra-depois', 'ficha', 'contexto-fichas', 'contexto-desejos', 'carta', 'baralho', 'contexto-estudos', 'quadro-livre', 'marcas-dicionario'] as const;
 export type TipoDoEspelho = (typeof TIPOS_DO_ESPELHO)[number];
 
 /** O id da linha de contexto das Anotações. */

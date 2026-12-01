@@ -1,3 +1,4 @@
+import { MARCAS_DO_DICIONARIO, conferirMarcas } from '../../../contrato/api-v1/dicionario-marcas';
 import { conferirQuadroLivre } from '../../../contrato/api-v1/quadros-livres';
 import {
   CADAS,
@@ -127,7 +128,7 @@ export const TYPES_OF: Record<string, readonly TipoDoEspelho[]> = {
   desejos: ['desejo', 'contexto-desejos'],
   'pra-depois': ['pra-depois'],
   fichas: ['ficha', 'contexto-fichas'],
-  estudos: ['carta', 'baralho', 'contexto-estudos'],
+  estudos: ['carta', 'baralho', 'contexto-estudos', 'marcas-dicionario'],
 };
 
 export interface MirrorRow {
@@ -945,6 +946,11 @@ export function readMirrorBody(body: Record<string, unknown>, areas: readonly st
     if (item['tipo'] === 'contexto-estudos') {
       if (item['id'] !== CONTEXTO_ESTUDOS) throw bad('O contexto dos Estudos tem o id "estudos".');
       return { tipo: 'contexto-estudos', id: CONTEXTO_ESTUDOS, versao: null, hash: item['hash'], grupo: null, data: null, busca: null, dados: JSON.stringify(checkContextoEstudos(dados)) };
+    }
+    if (item['tipo'] === 'marcas-dicionario') {
+      const marcas = item['id'] === MARCAS_DO_DICIONARIO ? conferirMarcas(dados) : null;
+      if (!marcas) throw bad('As marcas do Dicionário não têm a forma da v1.');
+      return { tipo: 'marcas-dicionario', id: MARCAS_DO_DICIONARIO, versao: null, hash: item['hash'], grupo: null, data: null, busca: null, dados: JSON.stringify(marcas) };
     }
     if (item['tipo'] === 'contexto-desejos') {
       if (item['id'] !== CONTEXTO_DESEJOS) throw bad('O contexto das Wishlists tem o id "desejos".');

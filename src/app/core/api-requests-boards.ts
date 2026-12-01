@@ -13,7 +13,7 @@ import { FreeBoardProblem, FreeBoardStore } from './free-board-store';
 
 /**
  * Os pedidos da API das AIs para o Quadro livre (PLANO-QUADRO-LIVRE.md, 7.8), aplicados quando o Murall abre:
- * criar um quadro (vazio, num grupo) e acrescentar peças (bilhetes e anotações, cada uma ao lado de uma peça ou à
+ * criar um quadro (vazio, num grupo) e acrescentar peças (bilhetes, anotações e widgets do Dicionário, cada uma ao lado de uma peça ou à
  * direita de tudo), setas e uma moldura. Nada move nem apaga o que já está no quadro.
  */
 
@@ -120,6 +120,9 @@ export function addToBoard(board: FreeBoard, d: AcrescentarNoQuadroV1, ctx: Boar
       if (title === undefined) return { erro: `A anotação ${p.nota} não está no seu Murall (pecas[${k}].nota).` };
       const clean = title.replace(/[|{}]/g, ' ').replace(/\s+/g, ' ').trim();
       node = { i, t: 'w', ...place(HOLE * 12, HOLE * 7, near), src: `{{nota: #${p.nota}${clean ? ` | ${clean}` : ''}}}` };
+    } else if (p.widget) {
+      // (o tamanho de nascer dos dois, como em ui/free-board/edit-ops.ts; a peça acerta a altura pelo que mostra)
+      node = { i, t: 'w', ...place(HOLE * 14, HOLE * (/^\{\{\s*treino/.test(p.widget) ? 6 : 10), near), src: p.widget };
     } else {
       const lines = (p.bilhete ?? '').split('\n').length;
       node = { i, t: 'x', ...place(HOLE * 8, snap(Math.max(HOLE * 4, Math.min(HOLE * 20, HOLE * (2 + lines)))), near), txt: p.bilhete ?? '', ic: '' };

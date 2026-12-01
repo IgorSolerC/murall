@@ -55,7 +55,7 @@ export const ESCOPOS: readonly Escopo[] = [
   { id: 'kanban:colunas', area: 'kanban', nome: 'Arrumar colunas', verbo: 'arrumar colunas', muda: true, inclui: 'Criar, renomear, reordenar, pular e apagar colunas.' },
   {
     id: 'estudos:ler', area: 'estudos', nome: 'Ver os Flashcards', verbo: 'ver',
-    inclui: 'Os baralhos, as cartas (a frente e o verso, que é o texto da anotação), o progresso de cada uma e o que tem para estudar hoje.',
+    inclui: 'Os baralhos, as cartas (a frente e o verso, que é o texto da anotação), o progresso de cada uma, o que tem para estudar hoje e as palavras aprendidas e favoritas do Dicionário Japonês.',
   },
   { id: 'estudos:estudar', area: 'estudos', nome: 'Estudar', verbo: 'estudar', inclui: 'Responder as cartas (Errei ou Acertei), como na sessão de estudo. Entra direto, sem esperar você.' },
   {
