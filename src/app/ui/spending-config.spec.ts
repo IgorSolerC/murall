@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SpendingStore } from '../core/spending-store';
 import { SpendingConfig } from './spending-config';
+import { Toasts } from './toast';
 
 const norm = (t: string | null | undefined) => (t ?? '').replace(/\s+/g, ' ').trim();
 
@@ -38,7 +39,7 @@ describe('Gastos: as configurações (a engrenagem)', () => {
     expect(el().querySelector('h3')!.textContent).toBe('Categorias');
     expect(el().querySelector('app-spending-categories')).not.toBeNull();
     const tabs = [...el().querySelectorAll<HTMLElement>('.parte')];
-    expect(tabs.map((t) => norm(t.querySelector('.parte-nome')!.textContent))).toEqual(['Geral', 'Categorias', 'Pessoas']);
+    expect(tabs.map((t) => norm(t.querySelector('.parte-nome')!.textContent))).toEqual(['Geral', 'Categorias', 'Pessoas', 'Guardado']);
     tabs[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     fixture.detectChanges();
     expect(el().querySelector('app-spending-people-list')).not.toBeNull();
@@ -107,6 +108,41 @@ describe('Gastos: as configurações (a engrenagem)', () => {
     await fixture.whenStable();
     const labels = [...el().querySelectorAll('app-spending-categories .icone')].map((b) => b.getAttribute('aria-label'));
     expect(labels).toContain('Ícone de Veterinário: Cachorro');
+  });
+
+  it('Guardado: acertar grava, apagar tira com o Desfazer, e o que falta é dito', async () => {
+    await open('guardado');
+    const form = el().querySelector<HTMLFormElement>('app-spending-acertos form')!;
+    const value = form.querySelector<HTMLInputElement>('input[type="text"]')!;
+    const day = form.querySelector<HTMLInputElement>('input[type="date"]')!;
+    expect(value.hasAttribute('autofocus')).toBeTrue();
+    const send = (v: string, d: string) => {
+      value.value = v;
+      day.value = d;
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+      fixture.detectChanges();
+    };
+    const lines = () => [...el().querySelectorAll('.acerto-linha')].map((l) => norm([...l.querySelectorAll('span')].map((s) => s.textContent).join(' ')));
+    send('', '2026-02-10');
+    expect(norm(el().querySelector('.erro')!.textContent)).toContain('Falta o valor');
+    send('10', '2999-01-01');
+    expect(norm(el().querySelector('.erro')!.textContent)).toContain('já passou');
+    expect(store.acertos()).toEqual([]);
+    send('52.300', '2026-02-10');
+    expect(el().querySelector('.erro')).toBeNull();
+    expect(value.value).toBe('');
+    send('52300,50', '2026-03-10');
+    // zero vale: quem tirou tudo
+    send('0', '2026-01-10');
+    expect(lines()).toEqual(['10/03/2026 R$ 52.300,50', '10/02/2026 R$ 52.300,00', '10/01/2026 R$ 0,00']);
+    el().querySelector<HTMLButtonElement>('.acerto-linha .apagar')!.click();
+    fixture.detectChanges();
+    expect(lines().length).toBe(2);
+    const toast = TestBed.inject(Toasts).current()!;
+    expect(toast.text).toBe('O acerto de 10/03/2026 foi apagado');
+    toast.action!.run();
+    fixture.detectChanges();
+    expect(lines()[0]).toBe('10/03/2026 R$ 52.300,50');
   });
 
   it('a data de início vale na hora, diz o que esconde, e o Tirar volta atrás', async () => {

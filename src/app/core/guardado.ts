@@ -1,4 +1,4 @@
-import { Entry, INVESTMENT, REDEMPTION, Row, TAXA_MAX, firstMonth, monthOfDay, rowsIn, shiftMonth } from './spending';
+import { Entry, INVESTMENT, REDEMPTION, Row, TAXA_MAX, firstMonth, monthOfDay, parseMoney, rowsIn, shiftMonth } from './spending';
 
 /**
  * O Guardado (PLANO-GUARDADO.md): por alto, quanto dinheiro a pessoa tem investido. "Uma vaga sensação, e não uma
@@ -50,6 +50,11 @@ export function parseRate(raw: string): number | null {
 /** A taxa escrita, sem zeros à toa: 105 → "1,05", 100 → "1", 1268 → "12,68". */
 export function rateText(taxa: number): string {
   return String(taxa / 100).replace('.', ',');
+}
+
+/** Um valor digitado que pode ser zero (quem tirou tudo, quem não vai pôr mais nada), em centavos. */
+export function parseSaved(raw: string): number | null {
+  return /^(r\$)?\s*0+([.,]0*)?$/i.test(raw.trim()) ? 0 : parseMoney(raw);
 }
 
 /** Um mês do Guardado. */

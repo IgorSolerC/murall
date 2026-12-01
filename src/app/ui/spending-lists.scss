@@ -2,7 +2,7 @@
 @use 'paper-kit' as kit;
 @use 'spending-kit' as gk;
 
-/* as listas das configurações dos gastos (as categorias e as pessoas) */
+/* as listas das configurações dos gastos (as categorias, as pessoas e os acertos do Guardado) */
 :host {
   display: grid;
   gap: 26px;
@@ -171,6 +171,55 @@
 
 .botao-papel {
   @include kit.botao-papel;
+}
+
+/* o acerto: quanto tem, o dia e o botão; no celular, quebra */
+.acerto {
+  flex-wrap: wrap;
+
+  .campo {
+    flex: 1 1 150px;
+  }
+  .errado {
+    @include kit.campo-erro;
+  }
+}
+
+.erro {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--red-deep);
+}
+
+/* os acertos feitos: o dia, o valor e o apagar, alinhados */
+.acertos {
+  gap: 0;
+}
+
+.acerto-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+
+  + .acerto-linha {
+    border-top: 1px solid rgb(21 21 21 / 0.13);
+  }
+  .apagar {
+    display: grid;
+    place-items: center;
+    margin: 0;
+
+    lucide-icon {
+      display: flex;
+    }
+  }
+  .valor {
+    @include gk.valor;
+    font-size: 1.06rem;
+  }
 }
 
 @media (max-width: 520px) {

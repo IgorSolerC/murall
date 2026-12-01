@@ -4,8 +4,9 @@ import { isDay, monthLabel, monthOfDay } from '../core/spending';
 import { SpendingStore } from '../core/spending-store';
 import { BackdropClose } from './backdrop-close';
 import { focusAfterRender, tabStep } from './focus';
-import { ICON, IconModule } from './icons';
+import { ICON, ICON_CHOICE, IconModule } from './icons';
 import { Pin } from './pin';
+import { SpendingAcertos } from './spending-acertos';
 import { SpendingCategories } from './spending-categories';
 import { SpendingPeopleList } from './spending-people-list';
 
@@ -14,6 +15,7 @@ const SECTIONS = [
   { id: 'geral', label: 'Geral', hint: 'Início e investimentos', icon: ICON.ajustar },
   { id: 'categorias', label: 'Categorias', hint: 'Cor, ícone, nome e limite', icon: ICON.etiquetas },
   { id: 'pessoas', label: 'Pessoas', hint: 'Com quem você gasta', icon: ICON.pessoas },
+  { id: 'guardado', label: 'Guardado', hint: 'O valor de verdade, quando quiser', icon: ICON_CHOICE.moedas },
 ] as const;
 /** O primeiro dia que vale: o ano digitado algarismo a algarismo passa por 0002, 0020 e 0202. */
 const FIRST_DAY = '1970-01-01';
@@ -22,11 +24,12 @@ export type SpendingConfigSection = (typeof SECTIONS)[number]['id'];
 /**
  * As configurações dos Gastos (a engrenagem da pasta), na folha das do mural de anotações: o índice na faixa
  * de manilha e uma parte por vez. Geral tem a data de início: os meses antes do mês dela não aparecem em lugar
- * nenhum da página, e nada é apagado. Categorias e Pessoas são o que o "Ajustar" das peças abre. Vale na hora.
+ * nenhum da página, e nada é apagado. Categorias e Pessoas são o que o "Ajustar" das peças abre, e
+ * Guardado (os acertos), o que o "Acertar" abre. Vale na hora.
  */
 @Component({
   selector: 'app-spending-config',
-  imports: [BackdropClose, IconModule, Pin, SpendingCategories, SpendingPeopleList],
+  imports: [BackdropClose, IconModule, Pin, SpendingAcertos, SpendingCategories, SpendingPeopleList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #dialog class="sheet config" aria-labelledby="gcfg-titulo" (close)="closed.emit()" (backdropClose)="close()">
@@ -104,6 +107,10 @@ export type SpendingConfigSection = (typeof SECTIONS)[number]['id'];
               @case ('pessoas') {
                 <h3>Pessoas</h3>
                 <app-spending-people-list />
+              }
+              @case ('guardado') {
+                <h3>Guardado</h3>
+                <app-spending-acertos />
               }
             }
           </div>

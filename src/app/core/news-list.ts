@@ -28,6 +28,18 @@ import type { NewsEntry } from './news';
 export const NEWS: NewsEntry[] = [
   {
     id: '2026-12-01-guardado',
+    version: '1.61.0',
+    kind: 'funcionalidade',
+    date: '2026-12-01',
+    title: 'Guardado: por alto, quanto dinheiro você tem investido',
+    items: [
+      'Uma peça nova nos Gastos soma o que foi investido e tira o que foi resgatado, mês a mês, com o rendimento ao mês que você puser.',
+      'Ela também prevê: escolha uma quantia por mês e até onde olhar, de 6 meses a 10 anos, e veja quanto haveria, quanto foi posto e quanto rendeu.',
+      'O valor de verdade se acerta quando quiser, no Acertar da peça ou na engrenagem, em Guardado: serve para o que rendeu diferente e para o que já estava investido antes.',
+    ],
+  },
+  {
+    id: '2026-12-01-investimentos-nos-totais',
     version: '1.60.1',
     kind: 'ajustes',
     date: '2026-12-01',
@@ -53,7 +65,6 @@ export const NEWS: NewsEntry[] = [
       'Duas categorias novas nos Gastos, Investimento (uma saída) e Resgate (uma entrada). No mês a mês, o investido fica no pé da coluna, em listras verdes, e o resgate continua a faixa do que entrou nas mesmas listras, em vermelho: dá para ver quanto do que saiu foi guardado e quanto do que entrou veio do guardado.',
       'No mês a mês dos Gastos, a legenda separa as Saídas das Entradas, e embaixo de cada coluna fica um número só: o saldo do mês, com o sinal, em verde ou vermelho. Passar o mouse ou tocar nele mostra a conta do mês numa ficha: o que entrou, o que saiu, o saldo, e o investido e o resgate.',
       'Nos Gastos, investir não conta mais como gasto, nem resgatar como entrada: o saldo, a média, o Para onde foi e o canhoto dos Extras ficam com o que foi gasto e ganho de verdade. Quem prefere tudo 100% real escolhe na engrenagem, em Investimentos nos totais.',
-      'Nos Gastos, uma peça nova diz por alto quanto você tem guardado: o que foi investido menos o que foi resgatado, mês a mês, com o rendimento ao mês que você puser e a previsão dos próximos meses ou anos com uma quantia por mês.',
       'A cartela de ícones ganhou 33 desenhos, como assinatura, cerveja, pizza, roupa, tesoura, combustível, moto, limpeza, médico e doação.',
       'Uma palavra nova no Dicionário Japonês: デパート (loja de departamento), com as frases de exemplo, a origem e as palavras relacionadas.',
     ],

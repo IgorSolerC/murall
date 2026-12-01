@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { forecast, monthlyInvestment, parseRate, rate, rateText, savedMonths, yearly } from '../core/guardado';
-import { brl, brlShort, moneyInput, monthLabel, monthShort, monthsBetween, parseMoney } from '../core/spending';
+import { forecast, monthlyInvestment, parseRate, parseSaved, rate, rateText, savedMonths, yearly } from '../core/guardado';
+import { brl, brlShort, moneyInput, monthLabel, monthShort, monthsBetween } from '../core/spending';
 import { SpendingStore } from '../core/spending-store';
 import { readText, writeText } from '../core/storage';
+import { ICON, IconModule } from './icons';
 import { CurvePoint, SpendingCurve } from './spending-curve';
 
 /** Até onde a previsão vai, em meses; a escolha fica neste aparelho. */
@@ -27,10 +28,14 @@ const DEFAULT_HORIZON = HORIZONS[3];
  */
 @Component({
   selector: 'app-spending-saved',
-  imports: [SpendingCurve],
+  imports: [IconModule, SpendingCurve],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let h = head();
+    <button type="button" class="tinta-pequena acertar" title="Dizer quanto tem de verdade" (click)="adjust.emit()">
+      <lucide-icon [img]="EditIcon" [size]="14" aria-hidden="true" />
+      Acertar
+    </button>
     <div class="conta">
       <h2 class="saldo">
         <span class="saldo-nome">{{ h.name }}</span>
@@ -162,6 +167,17 @@ const DEFAULT_HORIZON = HORIZONS[3];
     .tinta-pequena {
       @include gk.tinta-pequena;
     }
+    /* no canto, ao lado do nome da peça (na largura, o Rende fica embaixo dele) */
+    .acertar {
+      position: absolute;
+      top: 5px;
+      right: 8px;
+      z-index: 1;
+
+      @media (pointer: coarse) {
+        top: 0;
+      }
+    }
     .fim {
       margin-top: 6px;
       padding-top: 9px;
@@ -200,6 +216,10 @@ export class SpendingSaved {
   readonly today = input.required<string>();
   /** Tocar num mês que já aconteceu abre o mês. */
   readonly go = output<string>();
+  /** Acertar: a engrenagem, na parte Guardado. */
+  readonly adjust = output<void>();
+
+  protected readonly EditIcon = ICON.editar;
 
   protected readonly brlShort = brlShort;
   protected readonly horizons = HORIZONS;
@@ -285,8 +305,7 @@ export class SpendingSaved {
   /** Vazio volta ao que o livro investe todo mês; zero é não pôr nada. */
   protected setMonthly(el: HTMLInputElement): void {
     const raw = el.value.trim();
-    const zero = /^(r\$)?\s*0+([.,]0*)?$/i.test(raw);
-    const aporte = zero ? 0 : parseMoney(raw);
+    const aporte = parseSaved(raw);
     if (!raw) this.store.setGuardado({ aporte: null });
     else if (aporte !== null) this.store.setGuardado({ aporte });
     el.value = this.monthlyValue();

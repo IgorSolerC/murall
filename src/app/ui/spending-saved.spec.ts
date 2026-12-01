@@ -154,6 +154,20 @@ describe('Gastos: a peça Guardado', () => {
     expect(el().querySelector('.dica')).toBeNull();
   });
 
+  it('Acertar pede a engrenagem, e um acerto muda o número na hora', () => {
+    render();
+    let asked = 0;
+    f.componentInstance.adjust.subscribe(() => asked++);
+    el().querySelector<HTMLButtonElement>('.acertar')!.click();
+    expect(asked).toBe(1);
+    const a = store.addAcerto('2026-12-31', 5230000);
+    f.detectChanges();
+    expect(text('.numero')).toBe('≈ R$ 52.300');
+    store.removeAcerto(a.id);
+    f.detectChanges();
+    expect(text('.numero')).toBe('≈ R$ 2.500');
+  });
+
   it('com o primeiro investimento ainda por vir, a curva sai do zero de hoje', () => {
     store.remove('tesouro');
     store.remove('resgate');

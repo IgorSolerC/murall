@@ -55,7 +55,7 @@ export const HELP: readonly { title: string; items: readonly HelpLine[] }[] = [
       { line: 'cinema 38 [#luxo]', note: 'Se precisava: #luxo, #conforto ou #indispensável (#supérfluo e #essencial também).' },
       {
         line: 'tesouro 500 [#investimento]',
-        note: 'Dinheiro guardado: sai como um gasto, mas no mês a mês fica à parte, em azul. O que volta dele é #resgate, uma entrada, em vermelho.',
+        note: 'Dinheiro guardado: soma ao Guardado e fica à parte no mês a mês, em listras verdes. O que volta dele é #resgate, em vermelho. O valor de verdade se acerta na engrenagem.',
       },
     ],
   },

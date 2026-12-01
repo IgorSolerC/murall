@@ -123,7 +123,7 @@
         <app-spending-columns [months]="period()" [month]="open()" [average]="average()" [apart]="!store.real()" (go)="openMonth($event)" />
       </app-spending-summary>
       @if (showSaved()) {
-        <app-spending-saved class="guardado" [month]="open()" [today]="nowMonth()" (go)="openMonth($event)" />
+        <app-spending-saved class="guardado" [month]="open()" [today]="nowMonth()" (adjust)="config.set('guardado')" (go)="openMonth($event)" />
       }
       <app-spending-grid class="tabela larga" [months]="gridMonths()" [lines]="categoryLines()" [month]="open()" [active]="activeCount()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
       @if (periodDimensions().length) {
@@ -160,7 +160,7 @@
         }
       </app-spending-summary>
       @if (showSaved()) {
-        <app-spending-saved [month]="open()" [today]="nowMonth()" (go)="go($event)" />
+        <app-spending-saved [month]="open()" [today]="nowMonth()" (adjust)="config.set('guardado')" (go)="go($event)" />
       }
       <app-spending-breakdown [dimensions]="dimensions()" [filter]="filter()" [noFixed]="noFixed()" (pick)="pick($event)" (clear)="clearFilters()" (toggleFixed)="noFixed.set(!noFixed())" (manage)="manage($event)" />
       @if (showPlans()) {
