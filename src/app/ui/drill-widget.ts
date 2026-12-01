@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { leTreino } from '../../../contrato/api-v1/widgets-dicionario';
 import { DAY_MS, daysAgoLabel, localDay, parseDay } from '../core/dates';
 import { WAY_INFO } from '../core/dictionary/drill';
-import { DrillResults, drillKey } from '../core/dictionary/drill-results';
+import { DrillResult, DrillResults, drillKey } from '../core/dictionary/drill-results';
 import { detailsSaid, drillIdentity, poolOf, setupOf, waysSaid, wordsSaid } from '../core/dictionary/drill-widget';
 import { DictionaryMarks, markLookup } from '../core/dictionary/marks-store';
 import { dictionaryWords } from '../core/dictionary/words';
@@ -188,7 +188,17 @@ export class DrillWidget {
     const pool = this.pool();
     if (!pool.length) return;
     const key = this.key();
-    void this.desk.drill({ setup: setupOf(this.spec(), this.all), pool, title: this.spec().titulo, done: (right, total) => this.results.put(key, right, total) });
+    let before: DrillResult | null = null;
+    void this.desk.drill({
+      setup: setupOf(this.spec(), this.all),
+      pool,
+      title: this.spec().titulo,
+      done: (right, total) => {
+        before = this.results.of(key);
+        this.results.put(key, right, total);
+      },
+      undone: () => this.results.back(key, before),
+    });
   }
 
   /** O toque no que se toca não sobe (na ficha do mural, abriria a leitura). */

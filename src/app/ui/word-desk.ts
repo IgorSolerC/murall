@@ -12,6 +12,8 @@ export interface DeskDrill {
   pool: readonly Word[];
   title: string;
   done(right: number, total: number): void;
+  /** O Desfazer do fim: o resultado volta ao de antes. */
+  undone(): void;
 }
 
 /**
@@ -87,6 +89,7 @@ export class WordDesk {
       const { WordDrill } = await import('./word-drill');
       const ref = this.mount(WordDrill, { setup: d.setup, pool: d.pool, heading: d.title, backLabel: 'Voltar' });
       ref.instance.completed.subscribe((r) => d.done(r.right, r.total));
+      ref.instance.uncompleted.subscribe(() => d.undone());
       ref.instance.closed.subscribe(() => this.drop(ref));
     });
   }

@@ -203,7 +203,7 @@ function readLook(node: FbNode, found: CardInfo | null, info: PieceInfo): PieceL
     case 'palavra': {
       // sem o dicionário aqui (ele vem num pedaço à parte): o japonês escrito na linha, no papel de cada jeito
       const p = lePalavra(args);
-      const words = p.cobrir === 'japones' ? [] : p.palavras.map((w) => w.texto);
+      const words = p.cobrir === 'japones' ? [] : p.palavras.slice(0, 40).map((w) => w.texto);
       const [first = '', ...rest] = words;
       if (p.jeito === 'lista') return { ...base, paper: RICE, title: first, body: rest.join('  ') };
       if (p.jeito === 'tracos') return { ...base, paper: '#fffdf6', edge: { color: SHU, frac: 0.02 }, title: words.join(' ') };
@@ -212,7 +212,7 @@ function readLook(node: FbNode, found: CardInfo | null, info: PieceInfo): PieceL
     case 'treino': {
       const t = leTreino(args);
       const ema = t.jeito === 'ema';
-      return { ...base, paper: ema ? '#dcb27a' : RICE, title: t.titulo || 'Treino', body: t.palavras.map((w) => w.texto).join('  ') };
+      return { ...base, paper: ema ? '#dcb27a' : RICE, title: t.titulo || 'Treino', body: t.palavras.map((w) => w.texto).join('  ').slice(0, 160) };
     }
     case 'video':
     case 'audio': {

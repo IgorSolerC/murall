@@ -85,7 +85,7 @@ describe('widget Treino', () => {
     it('o que se diz dele', () => {
       expect(wordsSaid(leTreino(['palavras: 来る']), 1)).toBe('1 palavra');
       expect(wordsSaid(leTreino(['palavras: 来る', 'quantas: 10']), 65)).toBe('10 de 65 palavras');
-      expect(wordsSaid(leTreino(['de: aprendidas']), 30)).toBe('30 palavras, entre as suas aprendidas');
+      expect(wordsSaid(leTreino(['de: aprendidas']), 30)).toBe('30 palavras, das suas aprendidas');
     });
   });
 
@@ -166,6 +166,15 @@ describe('widget Treino', () => {
     expect(el.querySelector('.feito b')!.textContent).toBe('1 de 2');
     expect(el.querySelector('.feito')!.textContent).toContain('hoje');
     expect(train().textContent).toContain('Treinar de novo');
+    // o Desfazer do fim: o carimbo volta ao de antes (nenhum), e responder de novo bate outra vez
+    box.querySelector<HTMLButtonElement>('.desfazer')!.click();
+    await wait(30);
+    await settle();
+    expect(el.querySelector('.feito')).toBeNull();
+    expect(Object.keys(JSON.parse(localStorage.getItem(DRILL_RESULTS_KEY)!))).toEqual([]);
+    await answer(box, false);
+    await settle();
+    expect(el.querySelector('.feito b')!.textContent).toBe('1 de 2');
     // só as que errou: o resultado do treino continua o dele
     [...box.querySelectorAll('button')].find((b) => b.textContent!.includes('as que errei'))!.click();
     await wait(30);
@@ -221,6 +230,16 @@ describe('widget Treino', () => {
         await settle(setup);
         expect(outra.value).toBe(v);
       }
+      // zero são todas: o recorte fica marcado
+      const todas = [...el.querySelectorAll<HTMLInputElement>('input[name="dt-quantas"]')].at(-1)!;
+      outra.value = '0';
+      outra.dispatchEvent(new Event('input'));
+      await settle(setup);
+      expect(todas.checked).toBeTrue();
+      outra.value = '12';
+      outra.dispatchEvent(new Event('input'));
+      await settle(setup);
+      expect(todas.checked).toBeFalse();
       el.querySelectorAll<HTMLInputElement>('input[name="dt-ordem"]')[1].click();
       await settle(setup);
       ok().click();

@@ -190,6 +190,8 @@ export function estudosSuite(label: string, getDb: () => Db) {
       expect((await get(other, 'marcadas=aprendidas')).status).toBe(403);
       expect((await t.body(get(other, 'q=kuru'))).palavras[0]).not.toHaveProperty('aprendida');
       expect((await get(secret, 'escrita=romaji')).status).toBe(400);
+      const wrong = await get(other, 'classe=adjetivo');
+      expect([wrong.status, (await t.body(Promise.resolve(wrong))).mensagem]).toEqual([400, expect.stringContaining('adjetivo-na')]);
       expect((await t.call('/ext/v1/dicionario/palavras')).status).toBe(401);
       const made = await t.body(t.send(other, 'POST', '/ext/v1/dicionario/widget', { tipo: 'treino', palavras: ['kuru'] }));
       expect(made.linha).toBe('{{treino: treinar: escrever | palavras: 来る#JP0242}}');

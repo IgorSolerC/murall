@@ -74,7 +74,7 @@ describe('Treino do dicionário', () => {
       await open(['pt-jp', 'jp-pt']);
       expect(radio('dt-fonte', 0).disabled).toBeTrue();
       expect(radio('dt-fonte', 2).checked).toBeTrue();
-      expect(el.querySelector('.nota')?.textContent).toContain('覚');
+      expect(el.querySelector('.nota')?.textContent).toContain('済');
       // o jeito guardado (Escrever) não existe na mesa ainda: o primeiro que existe
       expect(el.querySelectorAll<HTMLInputElement>('.jeito input')[0].checked).toBeTrue();
       expect(comecar().disabled).toBeFalse();

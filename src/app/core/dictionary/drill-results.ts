@@ -70,4 +70,13 @@ export class DrillResults {
     this.state.update((s) => mergeResults(mergeResults(s, sanitizeResults(readJson(DRILL_RESULTS_KEY))), { [key]: { right, total, day: localDay(now), at: now.getTime() } }));
     writeJson(DRILL_RESULTS_KEY, this.state());
   }
+
+  /** O resultado de um treino volta ao de antes (o Desfazer do fim). */
+  back(key: string, before: DrillResult | null): void {
+    this.state.update((s) => {
+      const { [key]: _, ...rest } = mergeResults(s, sanitizeResults(readJson(DRILL_RESULTS_KEY)));
+      return before ? { ...rest, [key]: before } : rest;
+    });
+    writeJson(DRILL_RESULTS_KEY, this.state());
+  }
 }

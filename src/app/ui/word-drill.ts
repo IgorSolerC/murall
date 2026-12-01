@@ -54,6 +54,8 @@ export class WordDrill {
   readonly closed = output<void>();
   /** O treino acabou inteiro (não o parado no meio, nem o "as que errei"): a conta, a cada vez. */
   readonly completed = output<{ right: number; total: number }>();
+  /** O Desfazer do fim: o treino que acabou inteiro voltou para a mesa, e a conta dele não vale mais. */
+  readonly uncompleted = output<void>();
 
   protected readonly CloseIcon = ICON.fechar;
   protected readonly WrongIcon = ICON.fechar;
@@ -289,6 +291,7 @@ export class WordDrill {
     const list = this.answers();
     const last = list.at(-1);
     if (!last) return;
+    if (this.finished() && !this.retrying && list.length >= this.items().length) this.uncompleted.emit();
     this.answers.set(list.slice(0, -1));
     this.finished.set(false);
     this.arrive(last.typed ?? '', last.drawing ?? []);

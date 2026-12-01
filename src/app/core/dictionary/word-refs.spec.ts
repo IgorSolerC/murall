@@ -61,7 +61,7 @@ describe('o dicionário da API das AIs', () => {
   });
 
   it('acha cada palavra como o site acha', () => {
-    for (const t of ['来る', 'くる', 'kuru', '行く#JP9999', 'テレビ', 'terebi', '〜人', '人', 'xyzzy', ...words.slice(0, 300).flatMap((w) => [w.text, w.reading, w.romaji])]) {
+    for (const t of ['来る', 'くる', 'kuru', '行く#JP9999', 'テレビ', 'terebi', '〜人', '人', 'xyzzy', 'JP0242', 'JP9999', ...words.slice(0, 300).flatMap((w) => [w.text, w.reading, w.romaji])]) {
       const [ref] = lePalavras(t);
       expect(ref ? (acharPalavra(ref)?.id ?? null) : null).withContext(t).toBe(ref ? (wordOfRef(words, ref)?.id ?? null) : null);
     }

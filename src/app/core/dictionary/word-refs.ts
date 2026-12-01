@@ -48,7 +48,9 @@ export function wordOfRef(words: readonly Word[], ref: PalavraEscrita): Word | n
   if (byId) return byId;
   const t = ref.texto.normalize('NFC').trim();
   if (!t) return null;
-  return ix.byText.get(t) ?? ix.byText.get(bare(t)) ?? ix.byReading.get(bare(toHiragana(t))) ?? (/^[a-zāâīîūûēêōô'?\s-]+$/i.test(t) ? ix.byRomaji.get(looseRomaji(t)) : undefined) ?? null;
+  // só o id, escrito sem o "#"
+  const solo = /^JP\d{4}$/.test(t) ? ix.byId.get(t) : undefined;
+  return solo ?? ix.byText.get(t) ?? ix.byText.get(bare(t)) ?? ix.byReading.get(bare(toHiragana(t))) ?? (/^[a-zāâīîūûēêōô'?\s-]+$/i.test(t) ? ix.byRomaji.get(looseRomaji(t)) : undefined) ?? null;
 }
 
 /** As palavras achadas (sem repetir, na ordem escrita) e as que não estão no dicionário. */

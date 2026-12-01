@@ -159,6 +159,16 @@ function nota(l: Linha, q: { ja: string; rom: string; pt: string }): number {
   return 0;
 }
 
+/** Os valores que cada filtro tem no dicionário, para dizer à AI quando ela pede um que não existe. */
+export const VALORES: Readonly<Record<'jlpt' | 'classe' | 'tema', readonly string[]>> = {
+  jlpt: [...new Set(LINHAS.map((l) => l.v.jlpt))].sort(),
+  classe: [...new Set(LINHAS.map((l) => l.v.classe).filter(Boolean))].sort(),
+  tema: [...new Set(LINHAS.map((l) => l.v.tema).filter(Boolean))].sort(),
+};
+
+/** O filtro pedido existe no dicionário (sem acento nem caixa)? */
+export const existe = (campo: keyof typeof VALORES, pedido: string) => VALORES[campo].some((v) => dobra(v) === dobra(pedido.trim()));
+
 const linhaDoWidget = (v: PalavraV1) => `{{palavra: ${v.palavra}#${v.id}}}`;
 
 export function buscarNoDicionario(b: BuscaNoDicionario, marcas: MarcasDoDicionarioV1 | null, sorte: () => number = Math.random): { total: number; palavras: PalavraAchadaV1[]; depois: number | null } {
@@ -176,7 +186,7 @@ export function buscarNoDicionario(b: BuscaNoDicionario, marcas: MarcasDoDiciona
     if (b.marcadas === 'favoritas' && !m?.favorita) continue;
     if (b.aprendidas_desde && !(m?.em && m.em >= b.aprendidas_desde)) continue;
     const n = q ? nota(l, q) : 1;
-    if (n) achadas.push({ l, n, em: m?.em ?? '' });
+    if (n) achadas.push({ l, n, em: m?.em ?? (m?.aprendida ? '0' : '') });
   }
   if (b.ordem === 'aleatoria') {
     // Fisher–Yates
@@ -215,8 +225,8 @@ export interface WidgetMontadoV1 {
 
 const daLista = <T extends string>(v: unknown, todas: readonly T[]): T[] | null => (Array.isArray(v) && v.every((x) => todas.includes(x as T)) ? todas.filter((x) => v.includes(x)) : null);
 
-/** O texto como cabe num parâmetro da marca: sem quebra, com o "|" escapado e sem "}}" (como o site escreve). */
-const parametro = (t: string) => t.replace(/\s+/g, ' ').replace(/\}\}/g, '} }').replace(/\|/g, '\\|').trim();
+/** O texto como cabe num parâmetro da marca: sem quebra, com o "|" escapado e sem chaves (o canvas as recusa na linha). */
+const parametro = (t: string) => t.replace(/[\s{}]+/g, ' ').replace(/\|/g, '\\|').trim();
 const marca = (nome: string, args: readonly string[]) => `{{${nome}: ${args.map(parametro).join(' | ')}}}`;
 
 /** Monta a linha de um widget do dicionário a partir das opções; diz o campo do que não serve. */
@@ -262,6 +272,7 @@ export function montarWidget(raw: unknown): Conferido<WidgetMontadoV1> {
   }
 
   const t = treinoPadrao();
+  if (r['titulo'] !== undefined && r['titulo'] !== null && typeof r['titulo'] !== 'string') return erro('titulo', 'O título é um texto.');
   if (typeof r['titulo'] === 'string') t.titulo = r['titulo'].replace(/\s+/g, ' ').trim().slice(0, TITULO_DO_TREINO_MAX);
   const listas = [
     ['treinar', FORMAS_DE_TREINAR],

@@ -4,7 +4,9 @@ import {
   MARCADAS,
   ORDENS_DA_BUSCA,
   TOTAL_DE_PALAVRAS,
+  VALORES,
   buscarNoDicionario,
+  existe,
   montarWidget,
   pedeMarcas,
   type BuscaNoDicionario,
@@ -48,6 +50,9 @@ export function dictionaryRoutes(app: Hono, deps: Deps): void {
       limite: intQuery(c.req.query('limite'), 50, 1, BUSCA_MAX),
       depois: intQuery(c.req.query('depois'), 0, 0, OFFSET_MAX),
     };
+    for (const campo of ['jlpt', 'classe', 'tema'] as const) {
+      if (busca[campo]?.trim() && !existe(campo, busca[campo])) throw new HttpError(400, 'consulta-invalida', `O ${campo} é um destes: ${VALORES[campo].join(', ')}.`);
+    }
     const needs = pedeMarcas(busca);
     if (needs) requireScope(me, 'estudos:ler');
     const row = me.key.scopes.includes('estudos:ler')

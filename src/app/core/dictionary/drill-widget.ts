@@ -60,7 +60,7 @@ export function poolOf(t: TreinoNoTexto, words: readonly Word[], marks: MarkLook
   return { pool: t.de ? drillPool(words, setupOf(t, words), marks) : [], lost: [], untrainable: [] };
 }
 
-const SOURCE_SAID = { aprendidas: 'as suas aprendidas', favoritas: 'as suas favoritas', todas: 'o dicionário inteiro' } as const;
+const SOURCE_SAID = { aprendidas: 'das suas aprendidas', favoritas: 'das suas favoritas', todas: 'do dicionário inteiro' } as const;
 const HINT_SAID = { som: 'som', romaji: 'romaji', traducao: 'tradução' } as const;
 const SHOW_SAID = { escrito: 'escrito', falado: 'falado' } as const;
 
@@ -72,10 +72,10 @@ export function waysSaid(t: TreinoNoTexto): string {
   return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`;
 }
 
-/** Quantas palavras, e de onde: "65 palavras", "20 de 65 palavras", "20 de 130 entre as suas aprendidas". */
+/** Quantas palavras, e de onde: "65 palavras", "20 de 65 palavras", "20 de 130 palavras, das suas aprendidas". */
 export function wordsSaid(t: TreinoNoTexto, n: number): string {
   const drawn = t.quantas && t.quantas < n ? `${t.quantas} de ${plural(n, 'palavra', 'palavras')}` : plural(n, 'palavra', 'palavras');
-  return t.palavras.length || !t.de ? drawn : `${drawn}, entre ${SOURCE_SAID[t.de]}`;
+  return t.palavras.length || !t.de ? drawn : `${drawn}, ${SOURCE_SAID[t.de]}`;
 }
 
 /** O que mais o treino diz: as dicas, como mostra o japonês e a ordem, só o que não é o de sempre. */

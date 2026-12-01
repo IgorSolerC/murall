@@ -208,7 +208,7 @@ export class WordDrillSetup implements OnInit {
   /** Quantas o De onde tem, ou o motivo de não ter nenhuma. */
   protected sourceEmpty(src: DrillSource): string | null {
     if (this.sourceRaw()[src] || this.making()) return null;
-    if (src === 'aprendidas') return 'Marque palavras com 覚 nos verbetes';
+    if (src === 'aprendidas') return 'Marque palavras com 済 nos verbetes';
     if (src === 'favoritas') return 'Marque palavras com a estrela nos verbetes';
     return null;
   }
@@ -276,8 +276,9 @@ export class WordDrillSetup implements OnInit {
   private readonly otherTyped = signal<string | null>(null);
   protected readonly otherSize = computed(() => {
     const typed = this.otherTyped();
-    if (typed !== null) return typed;
     const n = this.setup().size;
+    // sem quantia de verdade (vazia, zero), são todas: o recorte é que fica marcado
+    if (typed !== null) return n ? typed : '';
     return (DRILL_SIZES as readonly number[]).includes(n) ? '' : String(n);
   });
 

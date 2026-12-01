@@ -101,6 +101,25 @@ export function mcpSuite(label: string, getDb: () => Db) {
       expect(names).not.toContain('lancar_gastos');
     });
 
+    it('o Dicionário de ponta a ponta: a busca, a linha montada e a nota criada com ela', async () => {
+      const t = await setup(['notas:ler', 'notas:criar']);
+      const found = await t.tool('buscar_no_dicionario', { q: 'kuru', so_treinaveis: true, limite: 1 });
+      expect(found.isError).toBeUndefined();
+      expect(found.structuredContent.palavras[0].palavra).toBe('来る');
+      const bad = await t.tool('buscar_no_dicionario', { classe: 'adjetivo' });
+      expect(bad.isError).toBe(true);
+      expect(bad.content[0].text).toContain('adjetivo-na');
+      // as marcas pedem a permissão de ver os estudos
+      expect((await t.tool('buscar_no_dicionario', { marcadas: 'aprendidas' })).isError).toBe(true);
+      const made = await t.tool('montar_widget_do_dicionario', { tipo: 'treino', titulo: 'Dia {1} | verbos', palavras: [found.structuredContent.palavras[0].id, 'xyzzy'], treinar: ['pt-jp'], jeito: 'ema' });
+      expect(made.structuredContent.nao_achadas).toEqual(['xyzzy']);
+      const linha = made.structuredContent.linha as string;
+      expect(linha).toBe('{{treino: Dia 1 \\| verbos | treinar: pt-jp | palavras: 来る#JP0242 | ema}}');
+      const note = await t.tool('criar_nota', { titulo: 'Estudo do dia', texto: `## Treino\n\n${linha}`, grupo: 'Trabalho' });
+      expect(note.isError).toBeUndefined();
+      expect(note.structuredContent.nota.texto).toContain(linha);
+    });
+
     it('ler: o texto da nota volta marcado como conteúdo do usuário', async () => {
       const t = await setup();
       const r = await t.tool('ler_nota', { id: 'trab-1' });

@@ -88,9 +88,11 @@ jeitos, Editar), visita, compartilhada, lado a lado, PDF, celular, "Copiar como 
 
 ## 8. Onde está
 
-- Rodada 1 (Palavra, BUILD 1170), 2 (Treino, 1171) e 3 (AI, 1172) feitas. As 1 e 2 passaram pelo `/code-review medium`.
-- **Falta**: o `/code-review medium` da rodada 3; a crítica do Impeccable; o `/code-review high` do conjunto; a suíte
-  inteira do site; olhar o PDF (`node scripts/pdf-amostra.mjs`), a visita e o lado a lado; DESIGN.md; experimentar as
-  ferramentas pelo MCP de verdade.
+- Tudo feito: rodadas 1 (Palavra, BUILD 1170), 2 (Treino, 1171), 3 (AI, 1172) e 4 (fechamento, 1173).
+- O fechamento corrigiu: o carimbo que ficava depois do Desfazer do fim, o título com chaves que o canvas recusava, o filtro
+  desconhecido que voltava zero palavras calado, o id sem `#` escrito à mão, e textos. Conferidos: PDF, visita, lado a lado,
+  Kanban, flashcard e análise, no computador e no celular; o `/mcp` de ponta a ponta (`api/test/mcp.suite.ts`).
+- **Sugestões da crítica, para o dono decidir**: cobrir de novo depois de mostrar; "Mostrar tudo" na Lista coberta; um
+  caminho para o dicionário no treino de quem ainda não tem aprendidas.
 - Palavra nova no CSV: rodar `node scripts/dicionario-api.mjs` (o teste de word-refs.spec.ts falha sem isso).
-- Fotos: `.angular/pptr/wdic.mjs`, `wdic-ed.mjs`, `wdic-fluxo.mjs` (`<porta> <rótulo>`, servem a dist).
+- Fotos: `.angular/pptr/wdic.mjs`, `wdic-ed.mjs`, `wdic-fluxo.mjs`, `wdic-lugares.mjs` (`<porta> <rótulo>`, servem a dist).
