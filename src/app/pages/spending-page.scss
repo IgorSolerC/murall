@@ -130,6 +130,10 @@
    nenhuma ficar sozinha ao lado de um buraco */
 @container painel (min-width: 704px) and (max-width: 1067px) {
   .periodo-painel {
+    /* o Guardado vai largo, embaixo do Saldo (com três colunas, ele fica ao lado) */
+    .guardado {
+      grid-column: span 2;
+    }
     .tabela,
     .maiores {
       order: 1;

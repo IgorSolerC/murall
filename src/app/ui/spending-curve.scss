@@ -11,7 +11,7 @@
 .plot {
   @include gk.papel-grafico;
   position: relative;
-  height: 80px;
+  height: var(--curva-altura, 80px);
   cursor: crosshair;
   touch-action: pan-y;
 
@@ -41,6 +41,34 @@
 .area-baixo {
   fill: rgb(184 29 28 / 0.12);
 }
+/* a previsão: a mesma linha, tracejada */
+.prevista {
+  stroke-dasharray: 5 4;
+}
+/* o que aconteceu, com previsão adiante: as listras verdes do investido, recortadas pela linha */
+.area-investida {
+  position: absolute;
+  inset: 0;
+  background: gk.$listras-investido;
+  pointer-events: none;
+}
+:host(.com-previsao) .plot svg {
+  position: relative;
+}
+.plot.abre {
+  cursor: pointer;
+}
+/* um acerto: o miolo do papel com a borda de tinta, em cima da linha */
+.marca {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  translate: -50% -50%;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fbfcf6;
+  pointer-events: none;
+}
 .mira {
   stroke: rgb(21 21 21 / 0.4);
   stroke-width: 1;
@@ -57,6 +85,10 @@
   /* na linha dos nomes do eixo (e sem o nome perto do fim do mês, onde o último dia já está escrito) */
   &.sem-nome::after {
     content: none;
+  }
+  /* na beira esquerda, o nome começa nela */
+  &.na-beira::after {
+    translate: 0 0;
   }
   &::after {
     content: 'hoje';
@@ -112,6 +144,20 @@
   &.direita {
     translate: -100% -100%;
   }
+}
+/* a dica que é uma conta (o Guardado) */
+.dica.com-conta {
+  @include gk.dica-ficha;
+
+  &.esquerda {
+    translate: 0 -100%;
+  }
+}
+.dica-nome {
+  @include gk.dica-ficha-nome;
+}
+.dica-conta {
+  @include gk.dica-ficha-conta;
 }
 .eixo {
   display: flex;

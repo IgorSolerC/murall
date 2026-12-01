@@ -55,23 +55,14 @@ import { CurveNote, CurvePoint, SpendingCurve } from './spending-curve';
     }
 
     .saldo {
-      display: grid;
-      justify-items: start;
-      gap: 2px;
-      margin: 0;
+      @include gk.saldo;
     }
     .saldo-nome {
       @include gk.peca-titulo;
     }
-    /* o número impresso, grande; negativo em vermelho com o duplo sublinhado do fim de conta */
+    /* negativo em vermelho com o duplo sublinhado do fim de conta */
     .numero {
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-style: italic;
-      font-size: 2.3rem;
-      letter-spacing: -0.02em;
-      line-height: 1.05;
-      font-variant-numeric: tabular-nums;
+      @include gk.numero;
 
       &.negativo {
         color: var(--red-deep);
@@ -91,27 +82,7 @@ import { CurveNote, CurvePoint, SpendingCurve } from './spending-curve';
       }
     }
     .contas {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 2px 16px;
-      margin: 8px 0 0;
-      font-family: var(--f-label);
-      font-weight: 700;
-      font-size: 0.86rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--ink-2);
-
-      b {
-        @include gk.valor;
-        margin-left: 3px;
-        font-size: 1.02rem;
-        letter-spacing: 0;
-        color: var(--ink);
-      }
-      .entrou {
-        color: var(--tinta-entrada);
-      }
+      @include gk.contas;
     }
 
     .total {

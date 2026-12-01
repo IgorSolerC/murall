@@ -35,6 +35,23 @@ export function yearly(taxa = 0): number {
   return Math.round((Math.pow(1 + rate(taxa), 12) - 1) * 10_000);
 }
 
+/**
+ * A taxa digitada: "1", "1,05", "0.8%" → centésimos de ponto. Vazio é sem taxa (0); o que não dá para ler, ou passa
+ * de 100%, null.
+ */
+export function parseRate(raw: string): number | null {
+  const s = raw.replace(/[%\s]/g, '').replace(',', '.');
+  if (!s) return 0;
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  const taxa = Math.round(parseFloat(s) * 100);
+  return taxa <= TAXA_MAX ? taxa : null;
+}
+
+/** A taxa escrita, sem zeros à toa: 105 → "1,05", 100 → "1", 1268 → "12,68". */
+export function rateText(taxa: number): string {
+  return String(taxa / 100).replace('.', ',');
+}
+
 /** Um mês do Guardado. */
 export interface SavedMonth {
   month: string;

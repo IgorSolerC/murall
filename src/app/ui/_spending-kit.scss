@@ -111,6 +111,9 @@
   @return repeating-linear-gradient($angulo, $tinta 0 $traco, transparent $traco $passo), $fundo;
 }
 
+/* As listras verdes do investido (sai, mas é bom): o pé das colunas do mês a mês e a área do Guardado */
+$listras-investido: hachura(#7cc596, #a6dab8, 5px, 11px, -45deg);
+
 /* A dica de tinta que aparece em cima do que o mouse (ou o foco) aponta */
 @mixin dica {
   position: absolute;
@@ -177,5 +180,85 @@
     &:is(button) {
       min-height: 44px;
     }
+  }
+}
+
+/* ===== O alto de uma peça de número só (o Saldo, o Guardado) ===== */
+
+/* o nome em cima, o número embaixo */
+@mixin saldo {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  margin: 0;
+}
+
+/* o número impresso, grande */
+@mixin numero {
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 2.3rem;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+/* as contas ao lado (ou embaixo) do número: nome e valor, nome e valor */
+@mixin contas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 8px 0 0;
+  font-family: var(--f-label);
+  font-weight: 700;
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+
+  b {
+    @include valor;
+    margin-left: 3px;
+    font-size: 1.02rem;
+    letter-spacing: 0;
+    color: var(--ink);
+  }
+  .entrou {
+    color: var(--tinta-entrada);
+  }
+}
+
+/* A dica que é uma conta (o mês a mês, o Guardado): o nome em cima e, embaixo, os nomes de um lado e os valores
+   alinhados do outro (`.num`) */
+@mixin dica-ficha {
+  display: grid;
+  gap: 6px;
+  min-width: 176px;
+  padding: 8px 11px 9px;
+  font-size: 0.86rem;
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.45);
+}
+
+@mixin dica-ficha-nome {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hi);
+}
+
+@mixin dica-ficha-conta {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 3px 18px;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .num {
+    justify-content: end;
   }
 }

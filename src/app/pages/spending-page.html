@@ -122,6 +122,9 @@
       <app-spending-summary class="resumo larga" name="Saldo do período" [totals]="periodTotals()" [whole]="wholePeriodTotals()" [extra]="averageText()" [month]="open()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()">
         <app-spending-columns [months]="period()" [month]="open()" [average]="average()" [apart]="!store.real()" (go)="openMonth($event)" />
       </app-spending-summary>
+      @if (showSaved()) {
+        <app-spending-saved class="guardado" [month]="open()" [today]="nowMonth()" (go)="openMonth($event)" />
+      }
       <app-spending-grid class="tabela larga" [months]="gridMonths()" [lines]="categoryLines()" [month]="open()" [active]="activeCount()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
       @if (periodDimensions().length) {
         <app-spending-breakdown [dimensions]="periodDimensions()" [filter]="filter()" [fixable]="false" (pick)="pick($event)" (clear)="clearFilters()" (manage)="manage($event)" />
@@ -156,6 +159,9 @@
           <app-spending-columns [months]="lastMonths()" [month]="open()" [compact]="true" [apart]="!store.real()" (go)="go($event)" />
         }
       </app-spending-summary>
+      @if (showSaved()) {
+        <app-spending-saved [month]="open()" [today]="nowMonth()" (go)="go($event)" />
+      }
       <app-spending-breakdown [dimensions]="dimensions()" [filter]="filter()" [noFixed]="noFixed()" (pick)="pick($event)" (clear)="clearFilters()" (toggleFixed)="noFixed.set(!noFixed())" (manage)="manage($event)" />
       @if (showPlans()) {
         <app-spending-plans class="carnes" [plans]="plans()" [ahead]="ahead()" [month]="open()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />

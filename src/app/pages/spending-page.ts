@@ -33,6 +33,7 @@ import {
 } from '../core/spending-period';
 import { DimensionId, breakdown } from '../core/spending-breakdown';
 import { FilterContext, FilterKey, PartPick, SpendingFilter, filterChips, filterCount, filterEntries, filterGroups, filterRows, isFiltered, onlyIn, pickPart, toggleFilter, withGroup } from '../core/spending-filter';
+import { firstSavedMonth } from '../core/guardado';
 import { SpendingStore } from '../core/spending-store';
 import { FilterChip, FilterTags } from '../ui/filter-sheet';
 import { Collage } from '../ui/collage';
@@ -45,6 +46,7 @@ import { FacetFilters } from '../ui/facet-filters';
 import { SpendingHelpSheet } from '../ui/spending-help-sheet';
 import { SpendingPlans } from '../ui/spending-plans';
 import { SpendingQuick } from '../ui/spending-quick';
+import { SpendingSaved } from '../ui/spending-saved';
 import { SpendingSummary } from '../ui/spending-summary';
 import { SpendingTape } from '../ui/spending-tape';
 
@@ -64,7 +66,7 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
  *
  * Embaixo da pasta, a linha de anotar (o gasto escrito como se fala); depois, a fita do mês (uma linha
  * baixa por lançamento, para ver o mês inteiro) e as peças: o saldo (com o mês a mês), Para onde foi (por categoria, se
- * precisava, pagamento e pessoa) e as parcelas. No celular, uma coluna: o saldo, a fita, e o resto embaixo.
+ * precisava, pagamento e pessoa), o Guardado (quando há investimento) e as parcelas. No celular, uma coluna: o saldo, a fita, e o resto embaixo.
  *
  * Em cima, a pasta de manilha do Murall (a mesma do Calendário): Este mês, as setas e o nome do mês, e o
  * Filtrar, que abre embaixo a cartela de filtros da fita; os ligados ficam colados na pasta, cada um com o
@@ -98,6 +100,7 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
     SpendingHelpSheet,
     SpendingPlans,
     SpendingQuick,
+    SpendingSaved,
     SpendingSummary,
     SpendingTape,
   ],
@@ -265,6 +268,10 @@ export class SpendingPage {
   protected readonly plans = computed(() => openPlans(this.byEntry(), this.open()));
   protected readonly ahead = computed(() => installmentsAhead(this.byEntry(), this.open()).total);
 
+  /** O Guardado aparece com qualquer investimento, resgate ou acerto. Os filtros não mudam nada nele. */
+  protected readonly showSaved = computed(() => firstSavedMonth(this.entries(), this.store.acertos()) !== null);
+  protected readonly nowMonth = this.thisMonth;
+
   private readonly filterContext = computed<FilterContext>(() => ({
     categories: this.store.categories(),
     people: this.store.people(),
@@ -341,7 +348,7 @@ export class SpendingPage {
   }
 
   /** Ainda não há nenhum lançamento: a mesa mostra só o que serve para começar. */
-  protected readonly blank = computed(() => this.entries().length === 0);
+  protected readonly blank = computed(() => this.entries().length === 0 && !this.store.acertos().length);
 
   constructor() {
     // a barra da página conta os lançamentos do mês aberto

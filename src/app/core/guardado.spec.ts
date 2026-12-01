@@ -1,4 +1,4 @@
-import { Acerto, firstSavedMonth, forecast, monthlyInvestment, savedMonths, yearly } from './guardado';
+import { Acerto, firstSavedMonth, forecast, monthlyInvestment, parseRate, rateText, savedMonths, yearly } from './guardado';
 import { Entry, INVESTMENT, REDEMPTION } from './spending';
 
 let seq = 0;
@@ -95,5 +95,14 @@ describe('Guardado: as contas', () => {
     expect(yearly(0)).toBe(0);
     const list = [entry({ amount: 60000, date: '2026-06-10', monthly: true }), entry({ amount: 90000, date: '2026-11-12' }), entry({ amount: 1, category: 'comida', monthly: true })];
     expect(monthlyInvestment(list, '2026-11')).toBe(60000);
+  });
+});
+
+describe('Guardado: a taxa digitada', () => {
+  it('lê vírgula, ponto e o %; vazio é sem taxa; o que não dá para ler não vale', () => {
+    const read = [['1', 100], ['1,05', 105], ['0.8 %', 80], [',5', 50], ['1,', 100], ['', 0], ['0', 0], ['100', 10000]] as const;
+    for (const [raw, taxa] of read) expect(parseRate(raw)).withContext(raw).toBe(taxa);
+    for (const raw of ['abc', '-1', '1,2,3', '101', '.']) expect(parseRate(raw)).withContext(raw).toBeNull();
+    expect([100, 105, 80, 1268].map(rateText)).toEqual(['1', '1,05', '0,8', '12,68']);
   });
 });

@@ -205,7 +205,7 @@ const ROOM = 1.3;
       --risco-entrou: #0a5a32;
       /* o investido (sai, mas é bom) em listras verdes grossas e calmas; o resgate (entra, mas é ruim) nas mesmas
          listras, em vermelho: o desenho os separa do resto mesmo sem ver a cor */
-      --listras-investido: #{gk.hachura(#7cc596, #a6dab8, 5px, 11px, -45deg)};
+      --listras-investido: #{gk.$listras-investido};
       --listras-resgate: #{gk.hachura(rgb(200 90 82 / 0.45), rgb(200 90 82 / 0.08), 3px, 8px, -45deg)};
       /* só com entradas, o resgate é o alto da coluna verde: as listras num papel que cobre a coluna */
       --parte-resgate: #{gk.hachura(rgb(200 90 82 / 0.45), #f6e1dd, 3px, 8px, -45deg)};
@@ -417,12 +417,7 @@ const ROOM = 1.3;
       @include gk.dica;
       z-index: 4;
       bottom: calc(100% + 6px);
-      display: grid;
-      gap: 6px;
-      min-width: 176px;
-      padding: 8px 11px 9px;
-      font-size: 0.86rem;
-      box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.45);
+      @include gk.dica-ficha;
       translate: -50% 0;
 
       &[data-ancora='inicio'] {
@@ -433,25 +428,11 @@ const ROOM = 1.3;
       }
     }
     .dica-mes {
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--hi);
+      @include gk.dica-ficha-nome;
     }
     .dica-conta {
-      display: grid;
-      grid-template-columns: auto auto;
-      align-items: center;
-      gap: 3px 18px;
+      @include gk.dica-ficha-conta;
 
-      > span {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-      }
-      .num {
-        justify-content: end;
-      }
       /* com os totais 100% reais: o resgate e o investido estão dentro do que entrou e do que saiu */
       .dentro {
         padding-left: 12px;

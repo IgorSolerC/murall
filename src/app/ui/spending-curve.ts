@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 
 /** Um ponto da curva: o valor, e o que a dica diz dele (o nome, em negrito, e o texto que vem depois). */
 export interface CurvePoint {
   value: number;
   label: string;
-  tip: string;
+  tip?: string;
+  /** Em vez do texto, uma conta: os nomes de um lado e os valores do outro. */
+  rows?: readonly { name: string; value: string }[];
 }
 
 /** Uma nota escrita no papel, presa num ponto (o mais baixo do saldo). */
@@ -20,14 +22,23 @@ const H = 80;
 /**
  * Uma curva dos Gastos no papel quadriculado: uma linha de caneta, ponto a ponto, vermelha onde passa do zero para
  * baixo, com a mira e a dica de tinta onde o mouse está. Sem dois pontos (ou toda em zero), ela não aparece.
+ * A usam o saldo dia a dia e o Guardado.
+ *
+ * Com `ahead`, dali em diante é previsão: a linha vira tracejada, e o que veio antes ganha a área nas listras do
+ * investido. Com `pickable`, tocar num ponto o escolhe (`pick`); no dedo, o primeiro toque mostra a dica e o
+ * segundo escolhe.
  */
 @Component({
   selector: 'app-spending-curve',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.com-previsao]': 'ahead() !== null', '(document:pointerdown)': 'away($event)' },
   template: `
     @if (chart(); as c) {
       <figure class="grafico" [attr.aria-label]="label()">
-        <div class="plot" (pointermove)="hover($event)" (pointerleave)="hovered.set(null)">
+        <div class="plot" [class.abre]="opens()" (pointermove)="hover($event)" (pointerdown)="press($event)" (pointerleave)="leave($event)" (click)="choose()">
+          @if (c.shape) {
+            <span class="area-investida" [style.clip-path]="c.shape" aria-hidden="true"></span>
+          }
           <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <clipPath [attr.id]="ids.up"><rect x="0" y="0" [attr.width]="W" [attr.height]="c.zero" /></clipPath>
@@ -39,12 +50,18 @@ const H = 80;
             @if (c.below) {
               <polyline class="linha baixo" [attr.points]="c.line" [attr.clip-path]="'url(#' + ids.down + ')'" />
             }
+            @if (c.next) {
+              <polyline class="linha prevista" [attr.points]="c.next" />
+            }
             @if (over(); as h) {
               <line class="mira" [attr.x1]="c.xs[h.i]" [attr.x2]="c.xs[h.i]" y1="0" [attr.y2]="H" />
             }
           </svg>
+          @for (m of c.marks; track m.i) {
+            <span class="marca" [style.left.%]="m.x" [style.top.%]="m.y" aria-hidden="true"></span>
+          }
           @if (todayAt(); as at) {
-            <span class="hoje" [class.sem-nome]="at.x > 86" [style.left.%]="at.x" aria-hidden="true"></span>
+            <span class="hoje" [class.sem-nome]="at.x > 86" [class.na-beira]="at.x < 4 && ahead() !== null" [style.left.%]="at.x" aria-hidden="true"></span>
           }
           <!-- o que fica escrito no papel (no celular não há o passar do mouse) -->
           @for (n of c.notes; track n.i) {
@@ -53,8 +70,18 @@ const H = 80;
             </span>
           }
           @if (over(); as h) {
-            <span class="dica" [style.left.%]="(c.xs[h.i] / W) * 100" [class.direita]="c.xs[h.i] > 200">
-              <b>{{ points()[h.i].label }}</b> {{ points()[h.i].tip }}
+            @let p = points()[h.i];
+            <span class="dica" [class.com-conta]="p.rows" [style.left.%]="(c.xs[h.i] / W) * 100" [class.direita]="c.xs[h.i] > 200" [class.esquerda]="p.rows && c.xs[h.i] < 100">
+              @if (p.rows) {
+                <span class="dica-nome">{{ p.label }}</span>
+                <span class="dica-conta">
+                  @for (r of p.rows; track r.name) {
+                    <span>{{ r.name }}</span><span class="num">{{ r.value }}</span>
+                  }
+                </span>
+              } @else {
+                <b>{{ p.label }}</b> {{ p.tip }}
+              }
             </span>
           }
         </div>
@@ -74,6 +101,13 @@ export class SpendingCurve {
   /** O ponto de hoje: um traço de lápis de cima a baixo, com o nome embaixo (null: nenhum). */
   readonly today = input<number | null>(null);
   readonly notes = input<CurveNote[]>([]);
+  /** O último ponto que aconteceu: dele em diante, a linha é a previsão (null: nada previsto). */
+  readonly ahead = input<number | null>(null);
+  /** Os pontos marcados na linha (os acertos). */
+  readonly marks = input<number[]>([]);
+  /** Até que ponto dá para tocar (null: nenhum). */
+  readonly pickable = input<number | null>(null);
+  readonly pick = output<number>();
   /** O nome do gráfico para o leitor de tela, com o que ele mostra. */
   readonly label = input.required<string>();
   /** Os nomes das duas pontas do eixo. */
@@ -108,24 +142,78 @@ export class SpendingCurve {
     const span = max - min || 1;
     const y = (v: number) => 6 + ((max - v) / span) * 68;
     const xs = points.map((_, i) => (i / this.last()) * W);
-    const line = values.map((v, i) => `${xs[i].toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const path = (from: number, to: number) => values.slice(from, to).map((v, k) => `${xs[from + k].toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    // a cheia vai até o último que aconteceu, e a prevista sai dele: as duas se encontram
+    const ahead = this.ahead();
+    const solid = ahead === null ? points.length : ahead + 1;
+    const line = path(0, solid);
     const zero = y(0);
     const at = (i: number) => ({ x: (xs[i] / W) * 100, y: (y(values[i]) / H) * 100 });
+    // a área é um recorte do papel: as listras não se esticam com o desenho
+    const floor = `${(zero / H) * 100}%`;
+    const shape =
+      ahead === null || ahead < 1
+        ? null
+        : `polygon(0% ${floor}, ${values
+            .slice(0, solid)
+            .map((_, i) => `${at(i).x}% ${at(i).y}%`)
+            .join(', ')}, ${at(ahead).x}% ${floor})`;
     return {
       xs,
       line,
+      next: solid < points.length ? path(solid - 1, points.length) : null,
+      shape,
+      marks: this.marks()
+        .filter((i) => i < points.length)
+        .map((i) => ({ i, ...at(i) })),
       zero,
       below: min < 0,
-      area: `M0,${zero} L${line.replace(/ /g, ' L')} L${xs[xs.length - 1].toFixed(1)},${zero} Z`,
+      area: `M0,${zero} L${line.replace(/ /g, ' L')} L${xs[solid - 1].toFixed(1)},${zero} Z`,
       notes: this.notes()
         .filter((n) => n.i < points.length)
         .map((n) => ({ ...n, ...at(n.i) })),
     };
   });
 
-  protected hover(e: PointerEvent): void {
+  private indexAt(e: PointerEvent): number {
     const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const i = Math.round(((e.clientX - box.left) / box.width) * this.last());
-    this.hovered.set(Math.max(0, Math.min(this.points().length - 1, i)));
+    return Math.max(0, Math.min(this.points().length - 1, i));
+  }
+
+  protected hover(e: PointerEvent): void {
+    this.hovered.set(this.indexAt(e));
+  }
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** O toque que só mostra a dica (o segundo, no mesmo ponto, escolhe). */
+  private peeking = false;
+
+  /** O ponto debaixo do mouse se abre ao tocar. */
+  protected readonly opens = computed(() => {
+    const to = this.pickable();
+    const h = this.over();
+    return to !== null && h !== null && h.i <= to;
+  });
+
+  protected press(e: PointerEvent): void {
+    if (this.pickable() === null) return;
+    const i = this.indexAt(e);
+    this.peeking = e.pointerType !== 'mouse' && this.hovered() !== i;
+    this.hovered.set(i);
+  }
+
+  /** O dedo que sai do papel deixa a dica (para ler e tocar de novo); o mouse a leva. */
+  protected leave(e: PointerEvent): void {
+    if (this.pickable() === null || e.pointerType === 'mouse') this.hovered.set(null);
+  }
+
+  protected choose(): void {
+    const h = this.over();
+    if (h && this.opens() && !this.peeking) this.pick.emit(h.i);
+  }
+
+  protected away(e: PointerEvent): void {
+    if (this.pickable() !== null && e.pointerType !== 'mouse' && !this.host.contains(e.target as Node)) this.hovered.set(null);
   }
 }
