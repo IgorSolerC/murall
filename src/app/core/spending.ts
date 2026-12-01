@@ -75,9 +75,9 @@ export interface SpendingCategory {
   id: string;
   name: string;
   flow: Flow;
-  /** A cartolina da categoria: o envelope, a etiqueta na fita e a faixa nos gráficos. */
+  /** A cartolina da categoria: o selo na fita e o pedaço nas réguas. */
   color: Stock;
-  /** O limite do mês (centavos), só nas saídas: o envelope estoura quando passa. */
+  /** O limite do mês (centavos), só nas saídas: passou, o valor fica vermelho. */
   budget?: number;
   /** Quando mudou por último (a junção entre aparelhos). */
   at: string;
@@ -351,7 +351,7 @@ export interface MonthTotals {
 
 /**
  * Os totais do mês. Um reembolso ligado a um gasto (de qualquer mês) não é dinheiro novo: ele desconta do
- * que saiu na categoria do gasto, como nos envelopes e no mês a mês (o que saiu é sempre a soma deles), e
+ * que saiu na categoria do gasto, como no Para onde foi e no mês a mês (o que saiu é sempre a soma deles), e
  * nunca abaixo de zero: o que passa do que saiu naquela categoria no mês conta como entrada. O saldo é o
  * mesmo de um jeito ou de outro. Sem `entries`, todo reembolso conta como entrada.
  */

@@ -42,6 +42,16 @@ describe('Gastos: a peça do saldo', () => {
     expect(norm(render({ days: days(0, -5000, -100) }).querySelector('.baixo-nota')!.textContent)).toBe('−R$ 50 dia 2');
   });
 
+  it('a dica vale também no primeiro dia', () => {
+    const f = TestBed.createComponent(SpendingSummary);
+    for (const [k, v] of Object.entries({ name: 'Saldo', totals: { income: 0, spent: 0, balance: 0 }, month: '2026-11', days: days(700, 500, 100) })) f.componentRef.setInput(k, v);
+    f.detectChanges();
+    const plot = (f.nativeElement as HTMLElement).querySelector<HTMLElement>('.plot')!;
+    plot.dispatchEvent(new PointerEvent('pointermove', { clientX: plot.getBoundingClientRect().left }));
+    f.detectChanges();
+    expect(norm((f.nativeElement as HTMLElement).querySelector('.dica')!.textContent)).toBe('01 nov R$ 7,00');
+  });
+
   it('sem os dias (vários meses), sem a linha; e o que vem dentro aparece', () => {
     expect(render().querySelector('.grafico')).toBeNull();
     const f = TestBed.createComponent(Host);

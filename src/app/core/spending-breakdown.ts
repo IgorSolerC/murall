@@ -13,7 +13,7 @@ export type DimensionId = 'category' | 'need' | 'pay' | 'person';
 export const DIMENSIONS: readonly DimensionId[] = ['category', 'need', 'pay', 'person'];
 const NAMES: Record<DimensionId, string> = { category: 'Categoria', need: 'Precisava?', pay: 'Pagamento', person: 'Pessoas' };
 /** Os grupos dos filtros que cada divisão escolhe. */
-const KEYS: Record<DimensionId, readonly FilterKey[]> = { category: ['category'], need: ['need'], pay: ['pay', 'kind'], person: ['person'] };
+const KEYS: Record<DimensionId, readonly FilterKey[]> = { category: ['category'], need: ['need'], pay: ['flow', 'pay', 'kind'], person: ['person'] };
 
 /** Um pedaço de uma divisão. */
 export interface BreakdownPart {
@@ -83,7 +83,8 @@ export function breakdown(
 
   const ways = sum(months, (rows) => spentByHow(rows, entries));
   for (const how of HOW) {
-    parts.pay.push({ id: how, name: HOW_LABEL[how], amount: ways.get(how) ?? 0, filter: how === 'parcela' || how === 'fixo' ? { kind: [how] } : { pay: [how], kind: ['uma'] } });
+    // uma entrada também pode ser de todo mês (o salário): só as saídas
+    parts.pay.push({ id: how, name: HOW_LABEL[how], amount: ways.get(how) ?? 0, filter: how === 'parcela' || how === 'fixo' ? { flow: ['saida'], kind: [how] } : { pay: [how], kind: ['uma'] } });
   }
 
   // só você em tudo: nada a separar

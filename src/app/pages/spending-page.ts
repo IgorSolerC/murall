@@ -64,7 +64,7 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
  *
  * Embaixo da pasta, a linha de anotar (o gasto escrito como se fala); depois, a fita do mês (uma linha
  * baixa por lançamento, para ver o mês inteiro) e as peças: o saldo (com o mês a mês), Para onde foi (por categoria, se
- * precisava, pagamento e pessoa) e os carnês abertos. No celular, uma coluna: o saldo, a fita, e o resto embaixo.
+ * precisava, pagamento e pessoa) e as parcelas. No celular, uma coluna: o saldo, a fita, e o resto embaixo.
  *
  * Em cima, a pasta de manilha do Murall (a mesma do Calendário): Este mês, as setas e o nome do mês, e o
  * Filtrar, que abre embaixo a cartela de filtros da fita; os ligados ficam colados na pasta, cada um com o
@@ -75,7 +75,7 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
  *
  * Em cima da pasta, as divisórias das vistas: **Mês**, ou **3, 6 ou 12 meses** até o mês aberto
  * (`?vista=6`). A de vários meses troca a fita pelos meses lado a lado: as colunas do mês a mês, a tabela
- * das categorias mês a mês, os maiores gastos do período, Para onde foi e os carnês. Tocar num mês (ou num gasto) abre aquele mês.
+ * das categorias mês a mês, os maiores gastos do período, Para onde foi e as parcelas. Tocar num mês (ou num gasto) abre aquele mês.
  *
  * As peças ficam numa colagem (ui/collage.ts), como as fichas inteiras do mural de anotações: colunas da
  * mesma largura, quantas couberem, e cada peça cai no primeiro lugar livre, embaixo da coluna que acabou

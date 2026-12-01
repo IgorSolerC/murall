@@ -41,7 +41,7 @@ import { DayBalance, brl, brlShort } from '../core/spending';
             <polyline class="linha" [attr.points]="c.line" [attr.clip-path]="'url(#' + ids.up + ')'" />
             <polyline class="linha baixo" [attr.points]="c.line" [attr.clip-path]="'url(#' + ids.down + ')'" />
             @if (over(); as h) {
-              <line class="mira" [attr.x1]="c.xs[h]" [attr.x2]="c.xs[h]" y1="0" y2="80" />
+              <line class="mira" [attr.x1]="c.xs[h.i]" [attr.x2]="c.xs[h.i]" y1="0" y2="80" />
             }
           </svg>
           <!-- onde a linha para (no mês de hoje): o dia de hoje -->
@@ -55,8 +55,8 @@ import { DayBalance, brl, brlShort } from '../core/spending';
             </span>
           }
           @if (over(); as h) {
-            <span class="dica" [style.left.%]="(c.xs[h] / 300) * 100" [class.direita]="c.xs[h] > 200">
-              <b>{{ c.points[h].day.slice(8) }} {{ monthShort() }}</b> {{ brl(c.points[h].balance) }}
+            <span class="dica" [style.left.%]="(c.xs[h.i] / 300) * 100" [class.direita]="c.xs[h.i] > 200">
+              <b>{{ c.points[h.i].day.slice(8) }} {{ monthShort() }}</b> {{ brl(c.points[h.i].balance) }}
             </span>
           }
         </div>
@@ -269,8 +269,8 @@ export class SpendingSummary {
 
   /** O dia debaixo do mouse, se ele existe no mês aberto (trocar de mês pode deixar menos dias). */
   protected readonly over = computed(() => {
-    const h = this.hovered();
-    return h !== null && h < this.days().length ? h : null;
+    const i = this.hovered();
+    return i !== null && i < this.days().length ? { i } : null;
   });
 
   protected readonly chart = computed(() => {

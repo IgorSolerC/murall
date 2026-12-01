@@ -23,7 +23,7 @@ describe('Gastos: Para onde foi', () => {
     entry({ title: 'Violão', amount: 20000, category: 'luxo', installments: 10, pay: 'parcelado', need: 'luxo' }),
     entry({ title: 'Jantar', amount: 15000, category: 'comida', pay: 'pix', need: 'conforto', people: ['eu', 'bruna'] }),
     entry({ title: 'Café', amount: 5000, category: 'comida' }),
-    entry({ title: 'Salário', amount: 900000, flow: 'entrada', category: 'renda', pay: undefined }),
+    entry({ title: 'Salário', amount: 900000, flow: 'entrada', category: 'renda', pay: undefined, monthly: true }),
   ];
 
   it('as quatro divisões partem o mesmo total, cada uma sem repetir nada', () => {

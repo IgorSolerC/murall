@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-gastos-saldo',
+    id: '2026-12-01-gastos-parcelas',
     version: '1.60.1',
     kind: 'ajustes',
     date: '2026-12-01',
@@ -43,6 +43,7 @@ export const NEWS: NewsEntry[] = [
       'Soltar ou colar várias imagens no canvas ou no texto de uma anotação usa a fila da galeria: elas entram aos poucos, com o andamento, o Parar, o Desfazer e o “Ver quais” do que não abriu. No texto, antes só a primeira entrava. Restaurar um backup grande também mostra que está indo.',
       'Nos Gastos, o Como saiu, o Precisava?, o Por pessoa e os envelopes viraram uma peça só, o Para onde foi: as quatro divisões à vista, e tocar numa abre os valores dela. O limite da categoria é um fio embaixo da linha, vermelho quando passa.',
       'Nos Gastos, o mês a mês entrou na peça do saldo, com as mesmas colunas em todas as vistas, e as frases saíram: ficam os números, com quanto dá por dia ou a média por mês ao lado do que entrou e saiu.',
+      'Nos Gastos, as Parcelas mostram o total que ainda vem ao lado do valor por mês, e cada compra numa linha de colunas alinhadas: a parcela, quanto falta e o último mês.',
     ],
     correcoes: [
       'A aba do mural de anotações não troca mais sozinha quando outro grupo cresce com o que chega.',

@@ -146,7 +146,7 @@ export class SpendingTape {
   /** Quanto já voltou de cada gasto. */
   readonly refunds = input<Map<string, number>>(new Map());
   readonly clearFilter = output<void>();
-  /** A categoria em que a fita está filtrada sozinha (o envelope escolhido), se está. */
+  /** A categoria em que a fita está filtrada sozinha (a escolhida no Para onde foi), se está. */
   readonly category = input<string | null>(null);
   /** "Só <categoria>" no menu de uma linha: a fita fica só com ela. */
   readonly onlyCategory = output<string>();
