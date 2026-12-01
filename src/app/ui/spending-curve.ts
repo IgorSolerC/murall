@@ -24,20 +24,23 @@ const H = 80;
  * baixo, com a mira e a dica de tinta onde o mouse está. Sem dois pontos (ou toda em zero), ela não aparece.
  * A usam o saldo dia a dia e o Guardado.
  *
- * Com `ahead`, dali em diante é previsão: a linha vira tracejada, e o que veio antes ganha a área nas listras do
- * investido. Com `pickable`, tocar num ponto o escolhe (`pick`); no dedo, o primeiro toque mostra a dica e o
+ * Com `filled`, a área embaixo da linha vai nas listras do investido; `scale` escreve os valores no papel, e `axis`, os
+ * nomes embaixo (no lugar dos das pontas). Com `pickable`, tocar num ponto o escolhe (`pick`); no dedo, o primeiro toque mostra a dica e o
  * segundo escolhe.
  */
 @Component({
   selector: 'app-spending-curve',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.com-previsao]': 'ahead() !== null', '(document:pointerdown)': 'away($event)' },
+  host: { '[class.com-area]': 'filled()', '(document:pointerdown)': 'away($event)' },
   template: `
     @if (chart(); as c) {
       <figure class="grafico" [attr.aria-label]="label()">
         <div class="plot" [class.abre]="opens()" (pointermove)="hover($event)" (pointerdown)="press($event)" (pointerleave)="leave($event)" (click)="choose()">
           @if (c.shape) {
             <span class="area-investida" [style.clip-path]="c.shape" aria-hidden="true"></span>
+          }
+          @for (s of c.scale; track s.label) {
+            <span class="escala" [style.top.%]="s.y" aria-hidden="true"><span>{{ s.label }}</span></span>
           }
           <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="none" aria-hidden="true">
             <defs>
@@ -50,9 +53,6 @@ const H = 80;
             @if (c.below) {
               <polyline class="linha baixo" [attr.points]="c.line" [attr.clip-path]="'url(#' + ids.down + ')'" />
             }
-            @if (c.next) {
-              <polyline class="linha prevista" [attr.points]="c.next" />
-            }
             @if (over(); as h) {
               <line class="mira" [attr.x1]="c.xs[h.i]" [attr.x2]="c.xs[h.i]" y1="0" [attr.y2]="H" />
             }
@@ -61,7 +61,7 @@ const H = 80;
             <span class="marca" [style.left.%]="m.x" [style.top.%]="m.y" aria-hidden="true"></span>
           }
           @if (todayAt(); as at) {
-            <span class="hoje" [class.sem-nome]="at.x > (ahead() === null ? 86 : 78)" [class.na-beira]="at.x < 4 && ahead() !== null" [style.left.%]="at.x" aria-hidden="true"></span>
+            <span class="hoje" [class.sem-nome]="at.x > 86" [style.left.%]="at.x" aria-hidden="true"></span>
           }
           <!-- o que fica escrito no papel (no celular não há o passar do mouse) -->
           @for (n of c.notes; track n.i) {
@@ -85,9 +85,13 @@ const H = 80;
             </span>
           }
         </div>
-        <figcaption class="eixo" aria-hidden="true">
-          <span>{{ ends()[0] }}</span>
-          <span>{{ ends()[1] }}</span>
+        <figcaption class="eixo" [class.com-nomes]="c.axis.length" aria-hidden="true">
+          @for (a of c.axis; track a.i) {
+            <span [class.ponta]="a.x > 96" [class.beira]="a.x < 4" [style.left.%]="a.x">{{ a.label }}</span>
+          } @empty {
+            <span>{{ ends()[0] }}</span>
+            <span>{{ ends()[1] }}</span>
+          }
         </figcaption>
       </figure>
     }
@@ -101,8 +105,12 @@ export class SpendingCurve {
   /** O ponto de hoje: um traço de lápis de cima a baixo, com o nome embaixo (null: nenhum). */
   readonly today = input<number | null>(null);
   readonly notes = input<CurveNote[]>([]);
-  /** O último ponto que aconteceu: dele em diante, a linha é a previsão (null: nada previsto). */
-  readonly ahead = input<number | null>(null);
+  /** A área embaixo da linha, nas listras do investido. */
+  readonly filled = input(false);
+  /** Valores escritos no papel, cada um com o fio dele. */
+  readonly scale = input<readonly { value: number; label: string }[]>([]);
+  /** Os nomes embaixo de alguns pontos (nenhum: os das pontas). */
+  readonly axis = input<readonly { i: number; label: string }[]>([]);
   /** Os pontos marcados na linha (os acertos). */
   readonly marks = input<number[]>([]);
   /** Até que ponto dá para tocar (null: nenhum). */
@@ -140,35 +148,31 @@ export class SpendingCurve {
     const max = Math.max(0, ...values);
     const min = Math.min(0, ...values);
     const span = max - min || 1;
-    const y = (v: number) => 6 + ((max - v) / span) * 68;
+    // com a área, o zero é o pé do papel (como nas colunas); sem ela, a linha fica um pouco acima dele
+    const room = this.filled() ? 74 : 68;
+    const y = (v: number) => 6 + ((max - v) / span) * room;
     const xs = points.map((_, i) => (i / this.last()) * W);
-    const path = (from: number, to: number) => values.slice(from, to).map((v, k) => `${xs[from + k].toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-    // a cheia vai até o último que aconteceu, e a prevista sai dele: as duas se encontram
-    const ahead = this.ahead();
-    const solid = ahead === null ? points.length : ahead + 1;
-    const line = path(0, solid);
+    const line = values.map((v, i) => `${xs[i].toFixed(1)},${y(v).toFixed(1)}`).join(' ');
     const zero = y(0);
     const at = (i: number) => ({ x: (xs[i] / W) * 100, y: (y(values[i]) / H) * 100 });
     // a área é um recorte do papel: as listras não se esticam com o desenho
     const floor = `${(zero / H) * 100}%`;
-    const shape =
-      ahead === null || ahead < 1
-        ? null
-        : `polygon(0% ${floor}, ${values
-            .slice(0, solid)
-            .map((_, i) => `${at(i).x}% ${at(i).y}%`)
-            .join(', ')}, ${at(ahead).x}% ${floor})`;
+    const last = points.length - 1;
+    const shape = this.filled() ? `polygon(0% ${floor}, ${values.map((_, i) => `${at(i).x}% ${at(i).y}%`).join(', ')}, ${at(last).x}% ${floor})` : null;
     return {
       xs,
       line,
-      next: solid < points.length ? path(solid - 1, points.length) : null,
       shape,
       marks: this.marks()
         .filter((i) => i < points.length)
         .map((i) => ({ i, ...at(i) })),
       zero,
       below: min < 0,
-      area: `M0,${zero} L${line.replace(/ /g, ' L')} L${xs[solid - 1].toFixed(1)},${zero} Z`,
+      area: `M0,${zero} L${line.replace(/ /g, ' L')} L${xs[last].toFixed(1)},${zero} Z`,
+      scale: this.scale().map((s) => ({ ...s, y: (y(s.value) / H) * 100 })),
+      axis: this.axis()
+        .filter((a) => a.i < points.length)
+        .map((a) => ({ ...a, x: at(a.i).x })),
       notes: this.notes()
         .filter((n) => n.i < points.length)
         .map((n) => ({ ...n, ...at(n.i) })),

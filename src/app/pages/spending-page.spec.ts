@@ -100,6 +100,30 @@ describe('Gastos: a página e a Visão geral', () => {
     expect(title()).toBe(label(shiftMonth(now, -5)));
   });
 
+  it('o Guardado: uma tirinha no mês, que leva à peça inteira na Visão geral; sem investimento, nenhum dos dois', async () => {
+    await open('/gastos');
+    expect(el().querySelector('app-spending-saved-line')).toBeNull();
+    TestBed.inject(SpendingStore).addAcerto(`${now}-01`, 735100);
+    await open('/gastos?vista=geral');
+    expect(el().querySelector('app-spending-saved')).not.toBeNull();
+    expect(el().querySelector('app-spending-saved-line')).toBeNull();
+    await act(() => tab('Mês').click());
+    expect(el().querySelector('app-spending-saved')).toBeNull();
+    await act(() => el().querySelector<HTMLButtonElement>('app-spending-saved-line .tira')!.click());
+    expect(el().querySelector('app-spending-saved')).not.toBeNull();
+    await act(() => el().querySelector<HTMLButtonElement>('app-spending-saved .ajustar')!.click());
+    expect(el().querySelector('app-spending-config app-spending-acertos')).not.toBeNull();
+  });
+
+  it('um livro só com acertos começa no primeiro deles', async () => {
+    const store = TestBed.inject(SpendingStore);
+    for (const e of store.entries()) store.remove(e.id);
+    store.addAcerto(`${shiftMonth(now, -3)}-01`, 735100);
+    await open('/gastos?vista=geral');
+    expect(title()).toBe(label(shiftMonth(now, -3)));
+    expect(el().querySelector('app-spending-saved app-spending-curve figure')).not.toBeNull();
+  });
+
   it('tocar numa coluna abre o mês; com mais de doze, o mês a mês fica denso', async () => {
     await open(`/gastos?vista=geral&de=${shiftMonth(now, -14)}&ate=${now}`);
     expect(el().querySelector('app-spending-columns .pe')!.classList).toContain('denso');

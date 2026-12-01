@@ -1,4 +1,4 @@
-import { Acerto, Taxa, firstSavedMonth, forecast, monthlyInvestment, parseRate, rateAt, rateText, savedMonths, yearly, yearlyText } from './guardado';
+import { Acerto, Taxa, firstSavedMonth, forecast, monthlyInvestment, parseRate, rateAt, rateText, savedMonths, savedTotals, scaleTicks, yearly, yearlyText } from './guardado';
 import { Entry, INVESTMENT, REDEMPTION, rateId } from './spending';
 
 let seq = 0;
@@ -121,6 +121,7 @@ describe('Guardado: a taxa com história', () => {
     const months = savedMonths(list, [acerto('2026-09-15', 4000000)], base(100), '2026-12');
     months.forEach((m, i) => expect((months[i - 1]?.value ?? 0) + m.invested - m.redeemed + m.yielded + m.adjusted).withContext(m.month).toBe(m.value));
     expect(months.map((m) => m.yielded)).toEqual([0, 0, 40000, 41100, 42511]);
+    expect(savedTotals(months)).toEqual({ invested: 500000, redeemed: 30000, yielded: 123611, adjusted: 3800000 });
     // o acerto do dia 15 já tinha o aporte do dia 10 dentro
     expect(months.map((m) => m.adjusted)).toEqual([0, 3800000, 0, 0, 0]);
   });
@@ -133,6 +134,17 @@ describe('Guardado: os limites', () => {
     expect(savedMonths([], [acerto('1990-01-01', 100)], base(10000), '2026-12').at(-1)!.value).toBe(1e14);
     const list = [entry({ amount: 5, date: '0026-01-05' }), entry({ amount: 1000, date: '2026-10-05' })];
     expect(savedMonths(list, [], [], '2026-12').at(-1)!.value).toBe(1000);
+  });
+});
+
+describe('Guardado: a escala do gráfico', () => {
+  it('um a três valores redondos até o maior', () => {
+    const ticks = (reais: number) => scaleTicks(reais * 100).map((v) => v / 100);
+    expect(ticks(7351)).toEqual([2000, 4000, 6000]);
+    expect(ticks(47212)).toEqual([20000, 40000]);
+    expect(ticks(1000)).toEqual([500, 1000]);
+    expect(ticks(0.5)).toEqual([]);
+    for (const v of [1, 1.99, 9.99, 35, 4000, 99999, 1e12]) expect(ticks(v).length).withContext(String(v)).toBeGreaterThan(0);
   });
 });
 

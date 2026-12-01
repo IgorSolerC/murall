@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ICON, IconModule } from '../ui/icons';
@@ -53,6 +53,7 @@ import { SpendingPlanner } from '../ui/spending-planner';
 import { SpendingPlans } from '../ui/spending-plans';
 import { SpendingQuick } from '../ui/spending-quick';
 import { SpendingSaved } from '../ui/spending-saved';
+import { SpendingSavedLine } from '../ui/spending-saved-line';
 import { SpendingSummary } from '../ui/spending-summary';
 import { SpendingTape } from '../ui/spending-tape';
 
@@ -76,7 +77,7 @@ const VIEWS = [
  *
  * Embaixo da pasta, a linha de anotar (o gasto escrito como se fala); depois, a fita do mês (uma linha
  * baixa por lançamento, para ver o mês inteiro) e as peças: o saldo (com o mês a mês), Para onde foi (por categoria, se
- * precisava, pagamento e pessoa), o Guardado (quando há investimento) e as parcelas. No celular, uma coluna: o saldo, a fita, e o resto embaixo.
+ * precisava, pagamento e pessoa), a tirinha do Guardado (quando há investimento) e as parcelas. No celular, uma coluna: o saldo, a fita, e o resto embaixo.
  *
  * Em cima, a pasta de manilha do Murall (a mesma do Calendário): Este mês, as setas e o nome do mês, e o
  * Filtrar, que abre embaixo a cartela de filtros da fita; os ligados ficam colados na pasta, cada um com o
@@ -89,13 +90,13 @@ const VIEWS = [
  * Em cima da pasta, as divisórias das vistas: **Mês** e **Visão geral** (`?vista=geral`), que mostra um intervalo de
  * meses, escolhido no planner que o nome do período abre (ui/spending-planner.ts): um pronto, que rola com o tempo e
  * fica lembrado, ou um qualquer, que mora no endereço (`&de=2026-03&ate=2026-08`). Ela troca a fita pelos meses lado a
- * lado: as colunas do mês a mês, a tabela das categorias mês a mês, os maiores gastos do período, Para onde foi e as
- * parcelas. Tocar num mês abre aquele mês. Os endereços de antes (`?vista=3`, 6 e 12) continuam valendo.
+ * lado: as colunas do mês a mês, a tabela das categorias mês a mês, os maiores gastos do período, Para onde foi, as
+ * parcelas e o Guardado inteiro (ui/spending-saved.ts). Tocar num mês abre aquele mês. Os endereços de antes (`?vista=3`, 6 e 12) continuam valendo.
  *
  * As peças ficam numa colagem (ui/collage.ts), como as fichas inteiras do mural de anotações: colunas da
  * mesma largura, quantas couberem, e cada peça cai no primeiro lugar livre, embaixo da coluna que acabou
  * antes. No mês, a fita ocupa duas colunas quando cabem três, e as peças caem ao lado dela e, quando ela
- * acaba, embaixo; nos vários meses, as colunas, a tabela e os maiores gastos são as largas.
+ * acaba, embaixo; nos vários meses, as colunas, o Guardado, a tabela e os maiores gastos são as largas.
  */
 @Component({
   selector: 'app-spending-page',
@@ -114,6 +115,7 @@ const VIEWS = [
     SpendingPlans,
     SpendingQuick,
     SpendingSaved,
+    SpendingSavedLine,
     SpendingSummary,
     SpendingTape,
   ],
@@ -125,6 +127,7 @@ const VIEWS = [
 export class SpendingPage {
   protected readonly store = inject(SpendingStore);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly PrevIcon = ICON.anterior;
@@ -178,7 +181,8 @@ export class SpendingPage {
   });
   /** O primeiro mês que aparece: o do primeiro lançamento, ou o da data de início. */
   protected readonly firstMonth = computed(() => {
-    const book = activeMonths(this.entries())[0] ?? this.thisMonth();
+    // sem lançamento nenhum, o livro começa no primeiro acerto do Guardado
+    const book = activeMonths(this.entries())[0] ?? firstSavedMonth([], this.store.acertos()) ?? this.thisMonth();
     const start = this.startMonth();
     // um ano digitado errado (0026) não enche o planner de séculos
     return clipRange({ from: book, to: book > this.thisMonth() ? book : this.thisMonth() }, start && start > book ? start : book).from;
@@ -315,6 +319,12 @@ export class SpendingPage {
   /** O Guardado aparece com qualquer investimento, resgate ou acerto. Os filtros não mudam nada nele. */
   protected readonly showSaved = computed(() => firstSavedMonth(this.entries(), this.store.acertos()) !== null);
   protected readonly nowMonth = this.thisMonth;
+
+  /** A tirinha do mês leva à peça inteira, que vem até a vista. */
+  protected async showSavedPiece(): Promise<void> {
+    await this.router.navigate([], { queryParams: { vista: 'geral' }, queryParamsHandling: 'merge' });
+    afterNextRender(() => this.host.nativeElement.querySelector('app-spending-saved')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }), { injector: this.injector });
+  }
 
   private readonly filterContext = computed<FilterContext>(() => ({
     categories: this.store.categories(),

@@ -16,6 +16,7 @@ import {
   mergeSpending,
   monthsBetween,
   openPlans,
+  moneyShort,
   parseMoney,
   refundKey,
   refundsByExpense,
@@ -494,5 +495,13 @@ describe('Gastos: investir e resgatar à parte (withoutSavings)', () => {
   it('sem investir nem resgatar, o livro é o mesmo (nada é copiado)', () => {
     const plain = [ifood, salario];
     expect(withoutSavings(plain)).toBe(plain);
+  });
+});
+
+describe('Gastos: um valor por alto', () => {
+  it('mil, mi e bi, com uma casa só até dez', () => {
+    const t = (reais: number) => moneyShort(reais * 100);
+    expect([850, 999, 1000, 7351, 9960, 20963, 246000, 999700, 1250000, 12e6, 1e12].map(t)).toEqual(['850', '999', '1 mil', '7,4 mil', '10 mil', '21 mil', '246 mil', '1 mi', '1,3 mi', '12 mi', '1.000 bi']);
+    expect(t(-7351)).toBe('−7,4 mil');
   });
 });

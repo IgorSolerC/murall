@@ -60,6 +60,16 @@ describe('Gastos: a curva', () => {
     expect(el().querySelector('.dica')).toBeNull();
   });
 
+  it('com a área, as listras até o pé; a escala e os nomes embaixo dos pontos, sem os das pontas', () => {
+    render({ points: pts(0, 50, 100), filled: true, scale: [{ value: 50, label: '50' }], axis: [{ i: 0, label: 'out' }, { i: 1, label: 'nov' }, { i: 2, label: 'dez' }] });
+    expect(el().querySelector<HTMLElement>('.area-investida')!.style.clipPath).toContain('100% 100%');
+    expect(norm(el().querySelector('.escala')!.textContent)).toBe('50');
+    expect([...el().querySelectorAll('.eixo span')].map((s) => `${s.textContent} ${s.className}`.trim())).toEqual(['out beira', 'nov', 'dez ponta']);
+    render({ points: pts(0, 50) });
+    expect(el().querySelector('.area-investida')).toBeNull();
+    expect(el().querySelector('.escala')).toBeNull();
+  });
+
   it('a nota fica escrita no ponto dela', () => {
     render({ points: pts(0, -50, 0), notes: [{ i: 1, text: 'o mais baixo' }] });
     const note = el().querySelector<HTMLElement>('.baixo-nota')!;

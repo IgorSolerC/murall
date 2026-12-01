@@ -6,7 +6,7 @@
 }
 
 .grafico {
-  margin: 12px 0 0;
+  margin: var(--curva-margem, 12px) 0 0;
 }
 .plot {
   @include gk.papel-grafico;
@@ -41,18 +41,36 @@
 .area-baixo {
   fill: rgb(184 29 28 / 0.12);
 }
-/* a previsão: a mesma linha, tracejada */
-.prevista {
-  stroke-dasharray: 5 4;
+/* um valor da escala: um fio de lápis de ponta a ponta, com ele escrito em cima, na beira */
+.escala {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  border-bottom: 1px dashed rgb(21 21 21 / 0.2);
+  translate: 0 -100%;
+  @include gk.eixo-nome;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: none;
+  pointer-events: none;
+
+  /* o valor num pedaço do papel: a linha que passa por ele não o risca */
+  span {
+    margin-left: 3px;
+    padding: 0 3px;
+    border-radius: 2px;
+    background: rgb(251 252 246 / 0.88);
+  }
 }
-/* o que aconteceu, com previsão adiante: as listras verdes do investido, recortadas pela linha */
+/* a área: as listras verdes do investido, recortadas pela linha */
 .area-investida {
   position: absolute;
   inset: 0;
   background: gk.$listras-investido;
   pointer-events: none;
 }
-:host(.com-previsao) .plot svg {
+:host(.com-area) .plot svg {
   position: relative;
 }
 .plot.abre {
@@ -85,10 +103,6 @@
   /* na linha dos nomes do eixo (e sem o nome perto do fim do mês, onde o último dia já está escrito) */
   &.sem-nome::after {
     content: none;
-  }
-  /* na beira esquerda, o nome começa nela */
-  &.na-beira::after {
-    translate: 0 0;
   }
   &::after {
     content: 'hoje';
@@ -164,4 +178,24 @@
   justify-content: space-between;
   margin-top: 4px;
   @include gk.eixo-nome;
+
+  /* os nomes embaixo dos pontos deles: o da ponta termina nela, e o da beira começa nela */
+  &.com-nomes {
+    position: relative;
+    height: 1.2em;
+    margin-top: 6px;
+    font-size: 0.78rem;
+
+    span {
+      position: absolute;
+      translate: -50% 0;
+      white-space: nowrap;
+    }
+    .ponta {
+      translate: -100% 0;
+    }
+    .beira {
+      translate: 0 0;
+    }
+  }
 }

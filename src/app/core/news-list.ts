@@ -27,13 +27,14 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-visao-geral',
+    id: '2026-12-01-guardado-repensado',
     version: '1.61.1',
     kind: 'ajustes',
     date: '2026-12-01',
-    title: 'A Visão geral dos Gastos, o rendimento do Guardado e o reembolso de fixos',
+    title: 'A Visão geral dos Gastos, o Guardado repensado e o reembolso de fixos',
     melhorias: [
       'Nos Gastos, as abas de 3, 6 e 12 meses viraram uma só, a Visão geral. Toque no nome do período para abrir o planner e escolher qualquer intervalo: arraste de um mês a outro, toque no primeiro e no último, ou use os prontos (3, 6 e 12 meses, este ano, tudo).',
+      'O Guardado foi repensado: na Visão geral, o que houve nos meses escolhidos de um lado e, do outro, quanto haveria em 6 meses, 1, 2, 5 e 10 anos, tudo à vista, com o que você pôs e o que rendeu. Quanto pôr por mês se escreve ali mesmo. No mês, fica só uma tirinha com quanto há e quanto rende.',
       'Nos Gastos, o rendimento ao mês do Guardado fica salvo na engrenagem e soma sozinho a cada virada de mês. Trocar a taxa vale do mês seguinte em diante, e o que já rendeu fica.',
       'Nos Gastos, um reembolso pode ser a volta de um fixo ou de uma parcela: cada mês é uma opção na lista, e o “Voltou” aparece só no mês que voltou. O gasto já escolhido continua na lista, por mais antigo que seja.',
     ],

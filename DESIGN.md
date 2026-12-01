@@ -2612,6 +2612,8 @@ The owner: "tudo chama atenção e nada chama atenção", and the crooked, round
 
 ## Guardado (savings, 2026-12-01)
 
+*The piece, its curve and the tabs were rebuilt the same day: see "Visão geral" at the end of this file, which wins where they differ.*
+
 PLANO-GUARDADO.md. "Uma vaga sensação de quanto dinheiro eu tenho guardado, e não uma conta exata": the piece answers two questions, how much is there and how much there will be. Everything in it is an estimate, and the "≈" says so, never a sentence.
 
 - **The curve is one component** (`ui/spending-curve`), taken out of the Saldo, whose daily line stayed pixel-identical. `ahead` splits it: solid with the invested green stripes (`gk.$listras-investido`, clipped by the line so they never stretch) up to today, the same line dashed after it, with no area. Adjustments are 9px dots, paper inside an ink ring. "hoje" replaces the first month's name when it is near the left edge. 80px in the Saldo, 120px here, 170px from 640px of piece.
@@ -2620,3 +2622,15 @@ PLANO-GUARDADO.md. "Uma vaga sensação de quanto dinheiro eu tenho guardado, e 
 - **Filters do not change it**, and it never carries "Relativo ao filtrado" (the one exception among the Gastos pieces): it is the balance of the whole book.
 - **Acertar** (pencil, top right) opens the gear on its **Guardado** part, with the amount focused: amount, day, Acertar, and the adjustments made, newest first, each with delete and undo (no edit).
 - **Refunds of fixed expenses and installments.** One option per month in "É a volta de um gasto?"; "Voltou" shows only in the month it paid back.
+
+## Visão geral dos Gastos (2026-12-01)
+
+PLANO-VISAO-GERAL.md. The 3, 6 and 12 month tabs became one, and the Guardado moved there whole.
+
+- **Two dividers: Mês and Visão geral.** In the overview the period name on the folder is the control: brush lettering with a dotted pencil underline and a chevron. It opens the **planner** (`ui/spending-planner`), a taped cartela in the place of the filters' (one at a time). One row per year, twelve months each (six per line on the phone), all years visible; the range is one continuous stroke of highlighter. Drag, or tap first and last; arrows walk the months. Presets on top are `tinta-pequena` and roll with time; a hand-picked range lives in the URL. No apply button.
+- **Dense month by month** past twelve months: one letter per month, the year hung under January, no numbers (they stay in the tooltip); past 36, only the years.
+- **The Guardado piece answers three questions in order.** How much (the number, the saved rate, what it adds on the 1st); how I got here (the curve of the filtered months, stripes to the foot of the paper, values written on it, months below, then Investiu · Resgate · Rendeu · Acertos); where I will get to (`ui/spending-forecast`: one column per horizon, all visible, put in stripes and earned in solid green on top, value written above). The two papers share one baseline from 640px of piece.
+- **One button and one blank.** Ajustar opens the gear (the rate and the real value are settings, never edited on the chart). "Pondo R$ [1.000] por mês" is the only input: a highlighted word inside the sentence, not a box. Never bring back horizon buttons or rate fields.
+- **The rate is saved, has history and adds itself.** Every 1st the balance yields by that month's rate; a new rate counts from the next turn and never rewrites what was earned. The gear lists the rates of each period, with undo.
+- **In the month view, one line only** (`ui/spending-saved-line`): Guardado, and what it yields per month. Nothing else.
+- **Three columns in the overview:** Saldo, Guardado and the table are the wide ones; the biggest expenses go to the other column, to balance it.

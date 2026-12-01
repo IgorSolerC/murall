@@ -169,10 +169,6 @@
    nenhuma ficar sozinha ao lado de um buraco */
 @container painel (min-width: 704px) and (max-width: 1067px) {
   .periodo-painel {
-    /* o Guardado vai largo, embaixo do Saldo (com três colunas, ele fica ao lado) */
-    .guardado {
-      grid-column: span 2;
-    }
     .tabela,
     .maiores {
       order: 1;
@@ -180,8 +176,12 @@
   }
 }
 
-/* três colunas ou mais: a fita também é larga, e as peças correm ao lado dela */
+/* três colunas ou mais: a fita também é larga, e as peças correm ao lado dela. Na Visão geral, as largas são o Saldo, o
+   Guardado e a tabela; os maiores gastos vão para a outra coluna, que ficaria pela metade */
 @container painel (min-width: 1068px) {
+  .maiores {
+    grid-column: auto;
+  }
   .fita {
     grid-column: span 2;
   }

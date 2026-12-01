@@ -4,9 +4,10 @@ import { By } from '@angular/platform-browser';
 import { Entry, INVESTMENT, REDEMPTION } from '../core/spending';
 import { SPENDING_KEY, SpendingStore } from '../core/spending-store';
 import { SpendingCurve } from './spending-curve';
+import { SpendingForecast } from './spending-forecast';
 import { SpendingSaved } from './spending-saved';
+import { SpendingSavedLine } from './spending-saved-line';
 
-const KEY = 'meu-mural:gastos-horizonte:v1';
 const norm = (t: string | null | undefined) => (t ?? '').replace(/\s+/g, ' ').trim();
 const at = '2026-10-01T10:00:00.000Z';
 const entry = (id: string, over: Partial<Entry>): Entry => ({ id, title: id, amount: 100000, flow: 'saida', category: INVESTMENT, date: '2026-10-05', createdAt: at, at, ...over });
@@ -18,7 +19,11 @@ describe('Gastos: a peça Guardado', () => {
   const text = (sel: string) => norm(el().querySelector(sel)?.textContent);
   const curve = () => f.debugElement.query(By.directive(SpendingCurve)).componentInstance as SpendingCurve;
   const rows = (i: number) => curve().points()[i].rows!.map((r) => norm(`${r.name} ${r.value}`));
-  const pressed = () => [...el().querySelectorAll('[aria-pressed="true"]')].map((b) => norm(b.textContent));
+  const bars = () =>
+    (f.debugElement.query(By.directive(SpendingForecast)).componentInstance as SpendingForecast)
+      .bars()
+      .map((b) => norm(`${b.label} ${Math.round(b.value / 100)}`));
+  const totals = () => [...el().querySelectorAll('.contas.pe:not(.legenda) > span')].map((t) => norm(t.textContent));
   const type = (sel: string, v: string) => {
     const i = el().querySelector<HTMLInputElement>(sel)!;
     i.value = v;
@@ -26,16 +31,15 @@ describe('Gastos: a peça Guardado', () => {
     f.detectChanges();
     return i.value;
   };
-  function render(month = '2026-12'): void {
+  function render(from = '2026-07', to = '2026-12'): void {
     f = TestBed.createComponent(SpendingSaved);
-    f.componentRef.setInput('month', month);
+    f.componentRef.setInput('range', { from, to });
     f.componentRef.setInput('today', '2026-12');
     f.detectChanges();
   }
 
   beforeEach(() => {
     localStorage.removeItem(SPENDING_KEY);
-    localStorage.removeItem(KEY);
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     store = TestBed.inject(SpendingStore);
     store.save(entry('tesouro', { monthly: true }));
@@ -44,94 +48,83 @@ describe('Gastos: a peça Guardado', () => {
   afterEach(() => {
     f.destroy();
     localStorage.removeItem(SPENDING_KEY);
-    localStorage.removeItem(KEY);
   });
 
-  it('o número de hoje com o ≈; sem taxa, nada rende e a previsão não fala de rendimento', () => {
+  it('o número de hoje; sem taxa, o convite para pô-la, e a previsão não fala de rendimento', () => {
     render();
-    expect(text('.saldo-nome')).toBe('Guardado');
     expect(text('.numero')).toBe('≈ R$ 2.500');
-    expect(el().querySelector('.conta .contas')).toBeNull();
-    // o aporte começa no que o livro já investe todo mês: 2.500 + 60 × 1.000
-    expect(el().querySelector<HTMLInputElement>('.aporte input')!.value).toBe('1000,00');
-    expect(text('.fim')).toBe('Em 5 anos ≈ R$ 62.500');
+    let asked = 0;
+    f.componentInstance.adjust.subscribe(() => asked++);
+    el().querySelector<HTMLButtonElement>('.tinta-link')!.click();
+    el().querySelector<HTMLButtonElement>('.ajustar')!.click();
+    expect(asked).toBe(2);
+    // a lacuna começa no que o livro já investe todo mês
+    expect(el().querySelector<HTMLInputElement>('.lacuna input')!.value).toBe('1.000');
+    expect(bars()).toEqual(['Hoje 2500', '6 meses 8500', '1 ano 14500', '2 anos 26500', '5 anos 62500', '10 anos 122500']);
+    expect(norm(el().querySelector('.legenda')!.textContent)).toBe('posto');
+    // um botão só, além do convite: nada de horizontes nem de campos de taxa
+    expect(el().querySelectorAll('button').length).toBe(2);
+    expect(el().querySelectorAll('input').length).toBe(1);
   });
 
-  it('a taxa vale na hora, no passado e na previsão, e diz quanto é ao ano; o que não dá para ler não vale', () => {
+  it('com a taxa salva: quanto rende, quanto entra na virada, o que rendeu nos meses e na previsão', () => {
+    store.setRate(100);
     render();
-    expect(type('.taxa input', '1%')).toBe('1');
-    expect(store.taxas().map((t) => t.taxa)).toEqual([100]);
     // out 1.000; nov 1.010 + 1.000 − 500; dez 1.525,10 + 1.000
     expect(text('.numero')).toBe('≈ R$ 2.525');
-    expect(text('.conta .contas')).toBe('Rende ≈ R$ 25/mês');
-    expect(text('.ano')).toBe('≈ 12,7% ao ano');
-    expect(text('.fim')).toContain('Aportado R$ 62.525');
-    expect(type('.taxa input', 'muito')).toBe('1');
-    expect(type('.taxa input', '')).toBe('');
-    expect(store.taxas().map((t) => t.taxa)).toEqual([0]);
+    expect(text('.alto')).toBe('Rende 1% ao mêsEm 1º de jan + R$ 25');
+    expect(totals()).toEqual(['Investiu R$ 3.000', 'Resgate R$ 500', 'Rendeu ≈ R$ 25']);
+    expect(norm(el().querySelector('.legenda')!.textContent)).toBe('postorendeu');
+    expect(rows(1)).toEqual(['Guardado ≈ R$ 1.510', 'Investiu R$ 1.000,00', 'Resgate R$ 500,00', 'Rendeu ≈ R$ 10']);
   });
 
-  it('o aporte: o digitado, zero, e vazio volta ao do livro', () => {
+  it('a lacuna: o digitado, com centavos, zero, o que não dá para ler, e vazio volta ao do livro', () => {
     render();
-    expect(type('.aporte input', 'R$ 2.000')).toBe('2000,00');
-    expect(text('.fim')).toBe('Em 5 anos ≈ R$ 122.500');
-    expect(type('.aporte input', '0')).toBe('0');
+    expect(type('.lacuna input', 'R$ 2.000')).toBe('2.000');
+    expect(bars()[4]).toBe('5 anos 122500');
+    expect(type('.lacuna input', '10,50')).toBe('10,50');
+    expect(type('.lacuna input', '0')).toBe('0');
     expect(store.guardado()!.aporte).toBe(0);
-    expect(text('.fim')).toBe('Em 5 anos ≈ R$ 2.500');
-    expect(type('.aporte input', 'abc')).toBe('0');
-    expect(store.guardado()!.aporte).toBe(0);
-    expect(type('.aporte input', '')).toBe('1000,00');
+    expect(bars()[5]).toBe('10 anos 2500');
+    expect(type('.lacuna input', 'abc')).toBe('0');
+    expect(type('.lacuna input', '')).toBe('1.000');
   });
 
-  it('o horizonte muda a previsão e fica neste aparelho', () => {
-    render();
-    expect(pressed()).toEqual(['5 anos']);
-    el().querySelector<HTMLButtonElement>('.horizontes button')!.click();
-    f.detectChanges();
-    expect(pressed()).toEqual(['6 meses']);
-    expect(text('.fim')).toBe('Em 6 meses ≈ R$ 8.500');
-    expect(curve().points().length).toBe(3 + 6);
-    expect(localStorage.getItem(KEY)).toBe('6');
-    f.destroy();
-    render();
-    expect(pressed()).toEqual(['6 meses']);
-  });
-
-  it('um mês que ainda vem mostra o previsto para ele; um que passou, o de hoje', () => {
-    render('2027-02');
-    expect(text('.saldo-nome')).toBe('Guardado previsto · fev/27');
-    expect(text('.numero')).toBe('≈ R$ 4.500');
-    f.destroy();
-    render('2026-10');
-    expect(text('.saldo-nome')).toBe('Guardado');
-    expect(text('.numero')).toBe('≈ R$ 2.500');
-  });
-
-  it('a curva: até hoje e a previsão, os acertos marcados, a data de início, e a dica é a conta do mês', () => {
+  it('a curva é a dos meses do filtro, saindo de como o de antes fechou; os acertos marcados e a escala', () => {
     store.addAcerto('2026-11-25', 400000);
     render();
-    expect(curve().ahead()).toBe(2);
+    expect(text('.nome')).toBe('Out a dez de 2026');
+    expect(curve().points().map((p) => p.value)).toEqual([100000, 400000, 500000]);
     expect(curve().marks()).toEqual([1]);
-    expect(
-      curve()
-        .points()
-        .slice(0, 3)
-        .map((p) => p.value),
-    ).toEqual([100000, 400000, 500000]);
-    expect(rows(1)).toEqual(['Guardado ≈ R$ 4.000', 'Investiu R$ 1.000,00', 'Resgate R$ 500,00', 'Acerto, dia 25 R$ 4.000,00']);
-    expect(rows(3)).toEqual(['Previsto ≈ R$ 6.000', 'Aportado R$ 6.000', 'Rendeu R$ 0']);
-    store.setStart('2026-11-01');
-    f.detectChanges();
-    expect(curve().points()[0].value).toBe(400000);
-    expect(curve().marks()).toEqual([0]);
+    expect(curve().scale().map((s) => s.label)).toEqual(['2 mil', '4 mil']);
+    expect(curve().axis().map((a) => a.label)).toEqual(['out', 'nov', 'dez']);
+    expect(totals()).toEqual(['Investiu R$ 3.000', 'Resgate R$ 500', 'Acertos + R$ 2.500']);
+    f.destroy();
+    render('2026-11', '2026-11');
+    expect(text('.nome')).toBe('Novembro de 2026');
+    expect(curve().points().map((p) => p.value)).toEqual([100000, 400000]);
+    expect(curve().marks()).toEqual([1]);
+    f.destroy();
+    // o primeiro mês de todos, sozinho, sai do zero
+    render('2026-10', '2026-10');
+    expect(curve().points().map((p) => p.value)).toEqual([0, 100000]);
   });
 
-  it('tocar num mês que passou o abre; na previsão, nada; no dedo, o primeiro toque só mostra a dica', () => {
+  it('meses sem nada guardado (antes de tudo, ou que ainda vêm): só a previsão', () => {
+    render('2026-01', '2026-03');
+    expect(el().querySelector('app-spending-curve')).toBeNull();
+    f.destroy();
+    render('2027-01', '2027-03');
+    expect(el().querySelector('app-spending-curve')).toBeNull();
+    expect(bars()[0]).toBe('Hoje 2500');
+  });
+
+  it('tocar num mês o abre (menos no zero de antes de tudo); no dedo, o primeiro toque só mostra a dica', () => {
     render();
     const gone: string[] = [];
     f.componentInstance.go.subscribe((m) => gone.push(m));
-    const plot = el().querySelector<HTMLElement>('.plot')!;
     const press = (x: number, pointerType: string) => {
+      const plot = el().querySelector<HTMLElement>('.plot')!;
       const box = plot.getBoundingClientRect();
       const clientX = box.left + box.width * x;
       plot.dispatchEvent(new PointerEvent('pointerdown', { clientX, pointerType, bubbles: true }));
@@ -140,40 +133,60 @@ describe('Gastos: a peça Guardado', () => {
       f.detectChanges();
     };
     press(0, 'mouse');
-    expect(gone).toEqual(['2026-10']);
     press(1, 'mouse');
-    expect(gone.length).toBe(1);
-    press(0, 'touch');
-    expect(gone.length).toBe(1);
-    expect(text('.dica-nome')).toBe('outubro de 2026');
-    press(0, 'touch');
-    expect(gone).toEqual(['2026-10', '2026-10']);
-    // tocar fora fecha a dica
+    expect(gone).toEqual(['2026-10', '2026-12']);
+    press(0.5, 'touch');
+    expect(gone.length).toBe(2);
+    expect(text('.dica-nome')).toBe('novembro de 2026');
+    press(0.5, 'touch');
+    expect(gone.length).toBe(3);
     document.body.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
     f.detectChanges();
     expect(el().querySelector('.dica')).toBeNull();
+    f.destroy();
+    render('2026-10', '2026-10');
+    f.componentInstance.go.subscribe((m) => gone.push(m));
+    press(0, 'mouse');
+    expect(gone.length).toBe(3);
   });
 
-  it('Acertar pede a engrenagem, e um acerto muda o número na hora', () => {
+  it('a coluna da previsão mostra a conta: no mouse ao passar, no dedo ao tocar', () => {
+    store.setRate(100);
     render();
-    let asked = 0;
-    f.componentInstance.adjust.subscribe(() => asked++);
-    el().querySelector<HTMLButtonElement>('.acertar')!.click();
-    expect(asked).toBe(1);
-    const a = store.addAcerto('2026-12-31', 5230000);
+    const col = el().querySelectorAll<HTMLElement>('app-spending-forecast .coluna');
+    col[2].dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
     f.detectChanges();
-    expect(text('.numero')).toBe('≈ R$ 52.300');
-    store.removeAcerto(a.id);
+    expect(text('app-spending-forecast .dica-nome')).toBe('dezembro de 2027');
+    expect(text('app-spending-forecast .dica-conta')).toMatch(/^Previsto≈ R\$ 15\.\d{3}Posto ?R\$ 14\.525Rendeu ?R\$ /);
+    col[2].parentElement!.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
     f.detectChanges();
-    expect(text('.numero')).toBe('≈ R$ 2.500');
+    expect(el().querySelector('app-spending-forecast .dica')).toBeNull();
+    const tap = () => {
+      col[5].dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+      col[5].click();
+      f.detectChanges();
+    };
+    tap();
+    expect(text('app-spending-forecast .dica-nome')).toBe('dezembro de 2036');
+    tap();
+    expect(el().querySelector('app-spending-forecast .dica')).toBeNull();
+    expect(norm(col[0].querySelector('.sr-only')!.textContent)).toBe('Hoje: cerca de R$ 2.525');
   });
 
-  it('com o primeiro investimento ainda por vir, a curva sai do zero de hoje', () => {
-    store.remove('tesouro');
-    store.remove('resgate');
-    store.save(entry('futuro', { date: '2027-03-01' }));
+  it('a tirinha do mês: quanto há e quanto rende, e nada mais; tocar pede a peça inteira', () => {
     render();
-    expect(text('.numero')).toBe('≈ R$ 0');
-    expect(curve().ahead()).toBe(0);
+    const line = TestBed.createComponent(SpendingSavedLine);
+    line.componentRef.setInput('today', '2026-12');
+    line.detectChanges();
+    const t = () => [...line.nativeElement.querySelectorAll('.tira > span')].map((s: Element) => norm(s.textContent));
+    expect(t()).toEqual(['Guardado ≈ R$ 2.500']);
+    store.setRate(100);
+    line.detectChanges();
+    expect(t()).toEqual(['Guardado ≈ R$ 2.525', 'Rende ≈ R$ 25/mês']);
+    let more = 0;
+    line.componentInstance.more.subscribe(() => more++);
+    line.nativeElement.querySelector('button').click();
+    expect(more).toBe(1);
+    line.destroy();
   });
 });

@@ -171,6 +171,20 @@ export function savedMonths(entries: readonly Entry[], acertos: readonly Acerto[
   return out;
 }
 
+/** O que aconteceu em alguns meses, somado: o do começo + investiu − resgatou + rendeu ± os acertos = o do fim. */
+export function savedTotals(months: readonly SavedMonth[]): Pick<SavedMonth, 'invested' | 'redeemed' | 'yielded' | 'adjusted'> {
+  const sum = (key: 'invested' | 'redeemed' | 'yielded' | 'adjusted') => months.reduce((s, m) => s + m[key], 0);
+  return { invested: sum('invested'), redeemed: sum('redeemed'), yielded: sum('yielded'), adjusted: sum('adjusted') };
+}
+
+/** Dois ou três valores redondos até o maior (em centavos), para a escala de um gráfico; nenhum para menos de R$ 1. */
+export function scaleTicks(max: number): number[] {
+  if (max < 100) return [];
+  const pow = Math.pow(10, Math.floor(Math.log10(max)));
+  const step = [0.2, 0.5, 1, 2, 5].map((s) => s * pow).find((s) => max / s < 4)!;
+  return Array.from({ length: Math.floor(max / step) }, (_, i) => Math.round((i + 1) * step));
+}
+
 /** Um mês da previsão: quanto haveria, quanto disso foi posto (o de hoje mais os aportes) e quanto rendeu. */
 export interface ForecastMonth {
   month: string;

@@ -273,6 +273,19 @@ export function brlShort(cents: number): string {
   return (cents < 0 ? '−' : '') + 'R$ ' + wholeFmt.format(Math.round(Math.abs(cents) / 100));
 }
 
+/** Um valor por alto, sem o "R$": "850", "7,3 mil", "246 mil", "1,2 mi" (a escala de um gráfico, as colunas da previsão). */
+export function moneyShort(cents: number): string {
+  const v = Math.round(Math.abs(cents) / 100);
+  const unit = [
+    { at: 1e9, name: 'bi' },
+    { at: 1e6, name: 'mi' },
+    { at: 1e3, name: 'mil' },
+    // 999.950 já se escreve 1 mi
+  ].find((u) => v >= u.at * (u.at > 1e3 ? 0.9995 : 1));
+  const n = unit ? v / unit.at : v;
+  return (cents < 0 ? '−' : '') + n.toLocaleString('pt-BR', { maximumFractionDigits: unit && n < 10 ? 1 : 0 }) + (unit ? ` ${unit.name}` : '');
+}
+
 /**
  * O valor digitado, em centavos: "1.234,56", "1234,5", "1234.56", "R$ 44", "44,". Vírgula é sempre a dos
  * centavos; um ponto só é dos centavos quando é o único e tem uma ou duas casas depois dele ("12.5"). Nada
