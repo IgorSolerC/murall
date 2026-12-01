@@ -2,35 +2,11 @@
 @use 'paper-kit' as kit;
 @use 'spending-kit' as gk;
 
+/* as listas das configurações dos gastos (as categorias e as pessoas) */
 :host {
-  display: contents;
-}
-
-dialog.envelopes {
-  width: 100%;
-  max-width: min(620px, calc(100vw - 24px));
-}
-
-.ficha {
-  position: relative;
-}
-
-.head {
-  align-items: center;
-  margin-bottom: 4px;
-}
-
-.titulos {
-  @include sheet.titulos;
-}
-
-.sub {
-  @include sheet.sub;
-}
-
-.body {
+  display: grid;
   gap: 26px;
-  padding-top: 18px;
+  margin-top: 20px;
 }
 
 .grupo {
@@ -128,7 +104,7 @@ dialog.envelopes {
   grid-template-columns: auto minmax(0, 1fr) 44px;
 }
 
-/* as pessoas (a folha delas usa esta): o nome e o apagar; você, no lugar do apagar, "você" escrito */
+/* as pessoas: o nome e o apagar; você, no lugar do apagar, "você" escrito */
 .pessoa-linha {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;

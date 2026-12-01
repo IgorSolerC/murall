@@ -46,9 +46,9 @@ const SHOWN = 5;
         <li class="vazio">Nada com esses filtros.</li>
       }
     </ul>
-    @if (plans().length > shownMax) {
+    @if (all() ? plans().length > shownMax : plans().length > shown().length) {
       <button type="button" class="mais" [attr.aria-expanded]="all()" (click)="all.set(!all())">
-        {{ all() ? 'Mostrar menos' : 'e mais ' + (plans().length - shownMax) }}
+        {{ all() ? 'Mostrar menos' : 'e mais ' + (plans().length - shown().length) }}
       </button>
     }
   `,

@@ -47,6 +47,21 @@ export class SpendingStore {
     const [me, ...rest] = [...this.state().people].sort((a, b) => (a.id === ME ? -1 : b.id === ME ? 1 : a.name.localeCompare(b.name, 'pt-BR')));
     return me ? [me, ...rest] : rest;
   });
+  /** O dia de início do livro (as configurações), e o mês a partir do qual a página mostra (nunca depois do de hoje). */
+  readonly startDay = computed(() => this.state().settings?.start ?? null);
+  startMonth(today = todayISO()): string | null {
+    const day = this.startDay();
+    if (!day) return null;
+    const now = monthOfDay(today);
+    return monthOfDay(day) < now ? monthOfDay(day) : now;
+  }
+
+  setStart(day: string | null): void {
+    const st = this.state();
+    if (day === this.startDay()) return;
+    this.set({ ...st, settings: { ...(day ? { start: day } : {}), at: stampAfter(st.settings?.at) } });
+  }
+
   /** Quando o livro mudou aqui (para a sincronização enviar). */
   readonly changedAt = signal(0);
 

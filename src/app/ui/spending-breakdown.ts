@@ -64,10 +64,10 @@ interface Line {
     <div class="divisoes" role="group" aria-label="Dividir por">
       @for (d of dimensions(); track d.id) {
         <div class="divisao" [class.aberta]="d.id === open().id">
-          <button type="button" class="divisao-nome" [attr.aria-pressed]="d.id === open().id" (click)="choose(d.id)">
+          <button type="button" class="divisao-nome" [attr.aria-pressed]="d.id === open().id" [attr.title]="!partial() && changed(d) ? 'Relativo ao filtrado' : null" (click)="choose(d.id)">
             {{ d.name }}
             <!-- o lugar do funil é sempre dele: as réguas não se mexem quando ele aparece -->
-            <lucide-icon class="funil" [class.ligado]="!partial() && changed(d)" [img]="FilterIcon" [size]="12" [title]="!partial() && changed(d) ? 'Relativo ao filtrado' : ''" aria-hidden="true" />
+            <lucide-icon class="funil" [class.ligado]="!partial() && changed(d)" [img]="FilterIcon" [size]="12" aria-hidden="true" />
             @if (!partial() && changed(d)) {
               <span class="sr-only">, relativo ao filtrado</span>
             }

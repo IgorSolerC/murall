@@ -141,6 +141,15 @@ export interface SpendingState {
   people: SpendingPerson[];
   /** Os lançamentos, as categorias e as pessoas apagados (id → quando). */
   removed: Record<string, string>;
+  /** As configurações do livro (nenhuma mudada: não existe). */
+  settings?: SpendingSettings;
+}
+
+export interface SpendingSettings {
+  /** O dia em que a pessoa começou a anotar: os meses antes do mês dele não aparecem. */
+  start?: string;
+  /** Quando mudaram por último (a junção entre aparelhos). */
+  at: string;
 }
 
 /** As categorias de sempre nascem com esta data: qualquer mudança da pessoa é mais nova. */
@@ -712,6 +721,12 @@ function newer<T extends { at: string }>(a: T | undefined, b: T): boolean {
  * faltam voltam (a não ser que tenham sido apagadas), e você (`ME`) está sempre. Uma pessoa apagada sai dos
  * gastos dela (o gasto que fica sem ninguém volta a ser só seu).
  */
+function sanitizeSettings(raw: unknown): SpendingSettings | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  return isStamp(r['at']) ? { ...(isDay(r['start']) ? { start: r['start'] } : {}), at: r['at'] } : null;
+}
+
 export function sanitizeSpending(raw: unknown): SpendingState {
   if (!raw || typeof raw !== 'object') return { ...EMPTY_SPENDING, categories: [...DEFAULT_CATEGORIES], people: [DEFAULT_PERSON] };
   const r = raw as Record<string, unknown>;
@@ -745,7 +760,8 @@ export function sanitizeSpending(raw: unknown): SpendingState {
     else delete next.people;
     entries.set(id, next);
   }
-  return { entries: [...entries.values()].sort(byCreation), categories: [...categories.values()], people: [...people.values()], removed };
+  const settings = sanitizeSettings(r['settings']);
+  return { entries: [...entries.values()].sort(byCreation), categories: [...categories.values()], people: [...people.values()], removed, ...(settings ? { settings } : {}) };
 }
 
 /**
@@ -761,6 +777,7 @@ export function mergeSpending(here: SpendingState, there: SpendingState): Spendi
     categories: newest([...here.categories, ...there.categories]),
     people: newest([...here.people, ...there.people]),
     removed,
+    settings: here.settings && there.settings ? (newer(here.settings, there.settings) ? there.settings : here.settings) : (here.settings ?? there.settings),
   });
 }
 
@@ -775,7 +792,7 @@ function newest<T extends { id: string; at: string }>(list: readonly T[]): T[] {
 export function spendingToSync(state: SpendingState): SpendingState | null {
   const untouched =
     state.categories.length === DEFAULT_CATEGORIES.length && state.categories.every((c) => c.at === BORN) && state.people.every((p) => p.at === BORN);
-  return state.entries.length || Object.keys(state.removed).length || !untouched ? state : null;
+  return state.entries.length || Object.keys(state.removed).length || state.settings || !untouched ? state : null;
 }
 
 /** A cor de uma categoria nova: a cartolina menos usada pelas outras da mesma direção. */

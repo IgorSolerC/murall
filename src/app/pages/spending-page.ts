@@ -36,14 +36,13 @@ import { FilterContext, FilterKey, PartPick, SpendingFilter, filterChips, filter
 import { SpendingStore } from '../core/spending-store';
 import { FilterChip, FilterTags } from '../ui/filter-sheet';
 import { Collage } from '../ui/collage';
-import { SpendingCategoriesSheet } from '../ui/spending-categories-sheet';
+import { SpendingConfig, SpendingConfigSection } from '../ui/spending-config';
 import { SpendingColumns } from '../ui/spending-columns';
 import { SpendingGrid } from '../ui/spending-grid';
 import { SpendingTop } from '../ui/spending-top';
 import { SpendingBreakdown } from '../ui/spending-breakdown';
 import { FacetFilters } from '../ui/facet-filters';
 import { SpendingHelpSheet } from '../ui/spending-help-sheet';
-import { SpendingPeopleSheet } from '../ui/spending-people-sheet';
 import { SpendingPlans } from '../ui/spending-plans';
 import { SpendingQuick } from '../ui/spending-quick';
 import { SpendingSummary } from '../ui/spending-summary';
@@ -91,13 +90,12 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
     FilterTags,
     IconModule,
     SpendingBreakdown,
-    SpendingCategoriesSheet,
     SpendingColumns,
+    SpendingConfig,
     SpendingGrid,
     SpendingTop,
     FacetFilters,
     SpendingHelpSheet,
-    SpendingPeopleSheet,
     SpendingPlans,
     SpendingQuick,
     SpendingSummary,
@@ -119,6 +117,7 @@ export class SpendingPage {
   protected readonly MonthIcon = ICON.calendario;
   protected readonly ColumnsIcon = ICON.barras;
   protected readonly HelpIcon = ICON.ajuda;
+  protected readonly ConfigIcon = ICON.configurar;
   protected readonly views = VIEWS;
 
   private readonly filterButton = viewChild<ElementRef<HTMLButtonElement>>('filtrar');
@@ -136,8 +135,14 @@ export class SpendingPage {
   });
   protected readonly open = computed(() => {
     const m = this.month();
-    return isMonth(m) ? m : this.thisMonth();
+    const month = isMonth(m) ? m : this.thisMonth();
+    const start = this.startMonth();
+    return start && month < start ? start : month;
   });
+  /** O primeiro mês que aparece (a data de início das configurações). */
+  private readonly startMonth = computed(() => this.store.startMonth(this.today()));
+  /** O mês aberto é o primeiro: não há antes. */
+  protected readonly atStart = computed(() => this.open() === this.startMonth());
 
   protected readonly title = computed(() => {
     const label = this.span() ? this.periodName() : monthLabel(this.open());
@@ -155,8 +160,9 @@ export class SpendingPage {
   protected readonly focus = computed(() => onlyIn(this.filter(), 'category'));
   protected readonly noFixed = signal(readText(NO_FIXED_KEY) === '1');
 
-  protected readonly managing = signal(false);
-  protected readonly managingPeople = signal(false);
+  /** A folha das configurações, e a parte em que ela abre (null: fechada). */
+  protected readonly config = signal<SpendingConfigSection | null>(null);
+  private readonly gear = viewChild<ElementRef<HTMLButtonElement>>('engrenagem');
   /** A folha Como anotar (o ? do topo, ou a tecla ?). */
   protected readonly helping = signal(false);
 
@@ -201,9 +207,11 @@ export class SpendingPage {
   protected readonly lastMonths = computed(() => this.monthsTo(6, this.shown()));
   protected readonly showMonths = computed(() => this.monthsTo(6, this.entries()).filter((m) => m.spent || m.income).length > 1);
 
-  /** Os `n` meses até o aberto, a partir do primeiro com lançamento (os de antes do livro não diriam nada). */
+  /** Os `n` meses até o aberto, a partir do primeiro com lançamento ou da data de início (os de antes não diriam nada). */
   private monthsTo(n: number, entries: readonly Entry[]): PeriodMonth[] {
-    const first = activeMonths(this.entries())[0];
+    const book = activeMonths(this.entries())[0];
+    const start = this.startMonth();
+    const first = book && start && start > book ? start : book;
     const months = periodMonths(entries, this.open(), n);
     const from = months.findIndex((m) => !first || m.month >= first);
     return from > 0 ? months.slice(from) : months;
@@ -302,7 +310,13 @@ export class SpendingPage {
 
   /** Ajustar as categorias ou as pessoas. */
   protected manage(what: 'category' | 'person'): void {
-    (what === 'category' ? this.managing : this.managingPeople).set(true);
+    this.config.set(what === 'category' ? 'categorias' : 'pessoas');
+  }
+
+  /** Fechou: o foco volta para quem abriu (o navegador cuida) ou, se ele saiu da tela, para a engrenagem. */
+  protected closeConfig(): void {
+    this.config.set(null);
+    if (!document.activeElement || document.activeElement === document.body) this.gear()?.nativeElement.focus({ preventScroll: true });
   }
 
   private showTape(): void {
@@ -351,6 +365,7 @@ export class SpendingPage {
   }
 
   protected step(n: number): void {
+    if (n < 0 && this.atStart()) return;
     this.go(shiftMonth(this.open(), n));
   }
 

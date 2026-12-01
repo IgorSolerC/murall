@@ -529,6 +529,12 @@ export class SpendingEditor {
   }
 
   /** Salvar o aberto, ou lançar o novo (a linha de anotar chama no Enter). */
+  /** O lançamento inteiro fica antes da data de início (as configurações): o aviso diz por que ele não aparece. */
+  private hidden(e: Entry): string {
+    const start = this.store.startMonth();
+    return start && !e.monthly && shiftMonth(firstMonth(e), (e.installments ?? 1) - 1) < start ? ', antes da data de início' : '';
+  }
+
   save(): void {
     this.tried.set(true);
     const a = this.amount();
@@ -547,7 +553,7 @@ export class SpendingEditor {
       const e: Entry = { ...next, amount: a, id: newId(), createdAt: now, at: now };
       this.store.save(e);
       const elsewhere = !rowIn(e, this.month());
-      this.toasts.show(`“${e.title}” lançado${elsewhere ? ` em ${monthLabel(firstMonth(e)).split(' de ')[0]}` : ''}`, {
+      this.toasts.show(`“${e.title}” lançado${elsewhere ? ` em ${monthLabel(firstMonth(e)).split(' de ')[0]}${this.hidden(e)}` : ''}`, {
         label: 'Desfazer',
         run: () => this.store.remove(e.id),
       });
@@ -565,7 +571,7 @@ export class SpendingEditor {
     this.store.save(next);
     // saiu do mês aberto (outro dia, outro mês da fatura): diz para onde foi
     if (!rowIn(next, this.month())) {
-      this.toasts.show(`“${next.title}” agora conta em ${monthLabel(firstMonth(next)).split(' de ')[0]}`, { label: 'Desfazer', run: () => this.store.restore(was) });
+      this.toasts.show(`“${next.title}” agora conta em ${monthLabel(firstMonth(next)).split(' de ')[0]}${this.hidden(next)}`, { label: 'Desfazer', run: () => this.store.restore(was) });
     }
     this.done.emit();
   }

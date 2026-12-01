@@ -1,0 +1,33 @@
+@use 'sheet';
+@use 'paper-kit' as kit;
+@use 'config-folha' as config;
+
+:host {
+  display: contents;
+}
+
+@include config.folha;
+
+/* a data de início: o campo de papel e, com data, o Tirar ao lado */
+.inicio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.campo {
+  @include kit.campo;
+  min-height: 44px;
+  width: 200px;
+
+  input {
+    height: 42px;
+  }
+}
+
+.inicio .link {
+  min-height: 44px;
+}
+
+@include config.folha-estreita;

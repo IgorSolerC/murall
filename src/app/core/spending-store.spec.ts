@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { CATEGORY_NAME_MAX, ME, PERSON_NAME_MAX, mergeSpending } from './spending';
+import { CATEGORY_NAME_MAX, ME, PERSON_NAME_MAX, mergeSpending, sanitizeSpending, spendingToSync } from './spending';
 import { SPENDING_KEY, SpendingStore } from './spending-store';
 
 /** O livro dos Gastos neste navegador (core/spending-store.ts): apagar, e criar categoria e pessoa pelo nome. */
@@ -67,5 +67,65 @@ describe('SpendingStore', () => {
     expect(store.person(p.id)?.name).toBe(p.name);
     expect(store.addPerson(long).id).toBe(p.id);
     expect(store.addPerson('  ').id).toBe(ME);
+  });
+});
+
+describe('Gastos: a data de início (as configurações do livro)', () => {
+  const KEY = 'meu-mural:gastos:v1';
+  let store: SpendingStore;
+
+  beforeEach(() => {
+    localStorage.removeItem(KEY);
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    store = TestBed.inject(SpendingStore);
+  });
+  afterEach(() => localStorage.removeItem(KEY));
+
+  it('o livro sem ela é igual ao de antes (a impressão da nuvem não muda)', () => {
+    expect('settings' in store.state()).toBeFalse();
+    expect(spendingToSync(store.state())).toBeNull();
+    store.setStart(null);
+    expect('settings' in store.state()).toBeFalse();
+  });
+
+  it('guardada e tirada, sempre mais nova que antes; sozinha já vai para a conta (é conteúdo de quem a pôs)', () => {
+    store.setStart('2026-02-14');
+    const first = store.state().settings!;
+    expect(first.start).toBe('2026-02-14');
+    expect(spendingToSync(store.state())).not.toBeNull();
+    expect(sanitizeSpending(JSON.parse(JSON.stringify(store.state()))).settings).toEqual(first);
+    store.setStart(null);
+    expect(store.state().settings!.start).toBeUndefined();
+    expect(store.state().settings!.at > first.at).toBeTrue();
+  });
+
+  it('o mês a partir do qual a página mostra nunca passa do de hoje', () => {
+    expect(store.startMonth('2026-12-01')).toBeNull();
+    store.setStart('2026-02-14');
+    expect(store.startMonth('2026-12-01')).toBe('2026-02');
+    expect(store.startMonth('2026-01-20')).toBe('2026-01');
+  });
+
+  it('entre aparelhos vale a mudada por último, dos dois lados igual; quem não tem recebe', () => {
+    const base = sanitizeSpending(null);
+    const a = { ...base, settings: { start: '2026-02-14', at: '2026-11-01T10:00:00.000Z' } };
+    const b = { ...base, settings: { at: '2026-11-02T10:00:00.000Z' } };
+    expect(mergeSpending(a, b).settings).toEqual(b.settings);
+    expect(mergeSpending(b, a).settings).toEqual(b.settings);
+    expect(mergeSpending(base, a).settings).toEqual(a.settings);
+    expect(mergeSpending(a, base).settings).toEqual(a.settings);
+    expect('settings' in mergeSpending(base, base)).toBeFalse();
+  });
+
+  it('o que não é uma data fica de fora', () => {
+    for (const start of ['2026-02-31', '2026-02', 5, null]) expect(sanitizeSpending({ settings: { start, at: '2026-11-01T10:00:00.000Z' } }).settings).toEqual({ at: '2026-11-01T10:00:00.000Z' });
+    for (const settings of [{ start: '2026-02-14' }, 'x', []]) expect('settings' in sanitizeSpending({ settings })).toBeFalse();
+  });
+
+  it('mexer no livro não a perde', () => {
+    store.setStart('2026-02-14');
+    store.save({ ...store.blank(), title: 'Ifood', amount: 100 });
+    store.addPerson('Bruna');
+    expect(store.startDay()).toBe('2026-02-14');
   });
 });

@@ -38,6 +38,7 @@ describe('Gastos: as parcelas', () => {
     const picks: PartPick[] = [];
     const el = render(many, { entry: ['p7'] }, picks);
     expect([...el.querySelectorAll('.carne')].map((c) => c.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'false', 'false', 'true']);
+    expect(norm(el.querySelector('.mais')!.textContent)).toBe('e mais 2');
     rowOf(el, 'Compra 7').click();
     rowOf(el, 'Compra 0').dispatchEvent(new MouseEvent('click', { shiftKey: true }));
     expect(picks).toEqual([

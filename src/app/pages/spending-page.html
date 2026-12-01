@@ -20,7 +20,7 @@
         <div class="pasta-linha">
           <div class="navegar" role="group" aria-label="Mês">
             <button type="button" class="tinta hoje" [attr.aria-current]="isThisMonth() ? 'date' : null" aria-keyshortcuts="h" (click)="goToday()">Este mês</button>
-            <button type="button" class="tinta so-icone" aria-label="Mês anterior" title="Mês anterior (←)" (click)="step(-1)">
+            <button type="button" class="tinta so-icone" aria-label="Mês anterior" [title]="atStart() ? 'É o primeiro mês (a data de início)' : 'Mês anterior (←)'" [disabled]="atStart()" (click)="step(-1)">
               <lucide-icon [img]="PrevIcon" [size]="20" aria-hidden="true" />
             </button>
             <button type="button" class="tinta so-icone" aria-label="Próximo mês" title="Próximo mês (→)" (click)="step(1)">
@@ -47,6 +47,21 @@
                   <lucide-icon [img]="HelpIcon" [size]="20" aria-hidden="true" />
                 </button>
               </div>
+              <!-- a engrenagem, como a do mural de anotações: um grupo só dela, no fim da pasta -->
+              <div class="pasta-grupo">
+                <button
+                  #engrenagem
+                  type="button"
+                  class="tinta so-icone"
+                  aria-haspopup="dialog"
+                  [attr.aria-expanded]="!!config()"
+                  aria-label="Configurações dos gastos"
+                  title="Configurações dos gastos"
+                  (click)="config.set('geral')"
+                >
+                  <lucide-icon [img]="ConfigIcon" [size]="18" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           }
         </div>
@@ -57,7 +72,7 @@
               <app-filter-tags class="atalhos" [tags]="chips()" (remove)="removeChip($event)" />
             </div>
             <div class="pasta-estado">
-              <p class="achados" aria-live="polite">Mostrando {{ passing() }} de {{ viewedCount() }}</p>
+              <p class="achados" [class.na-fita]="!span()" aria-live="polite">Mostrando {{ passing() }} de {{ viewedCount() }}</p>
               <button type="button" class="tinta-link" (click)="clearFilters()">Limpar</button>
             </div>
           </div>
@@ -149,11 +164,8 @@
   }
 </div>
 
-@if (managing()) {
-  <app-spending-categories-sheet (closed)="managing.set(false)" />
-}
-@if (managingPeople()) {
-  <app-spending-people-sheet (closed)="managingPeople.set(false)" />
+@if (config(); as start) {
+  <app-spending-config [start]="start" (closed)="closeConfig()" />
 }
 @if (helping()) {
   <app-spending-help-sheet (closed)="helping.set(false)" />

@@ -197,8 +197,8 @@
 }
 
 @container gastos (min-width: 900px) {
-  /* a fita, logo embaixo, já diz "8 de 12": a pasta fica só com os adesivos e o Limpar */
-  .achados {
+  /* no mês, a fita, logo embaixo, já diz "8 de 12": a pasta fica só com os adesivos e o Limpar */
+  .achados.na-fita {
     display: none;
   }
 

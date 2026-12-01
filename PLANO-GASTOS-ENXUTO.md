@@ -114,3 +114,17 @@ Shift ou Ctrl, somar a parte clicada ao filtro em vez de substituir.
 - **Saldo filtrado:** só com saídas, o número é SAIU (preto, sem o duplo risco vermelho) e "12% de R$ 4.635,73".
 - **Pagamento** vira um grupo só, com as quatro fatias (À vista, Pix, Parcelado, Todo mês), na peça e na cartela.
 - Os filtros (e a cartela) valem também em 3, 6 e 12 meses.
+
+## Terceiro pedido (01/dez/2026): a engrenagem
+
+"Uma engrenagem de configuração, para configurações do tracker de gasto no geral. A primeira é a DATA DE INÍCIO… deixar
+de mostrar os meses anteriores a este. Use como base as configs do mural de anotações."
+
+- A engrenagem da pasta, no fim, como a do mural; a folha é a mesma (`_config-folha.scss`, tirada de `mural-config.scss`
+  e usada pelas duas), com o índice: **Geral**, **Categorias** e **Pessoas** (as duas folhas que existiam viraram partes;
+  o "Ajustar" das peças abre na dele).
+- **Data de início:** um dia; os meses antes do mês dele não aparecem (as setas param, o endereço e os vários meses
+  também). Nada é apagado; parcelas e fixos de antes seguem contando nos meses que aparecem. Um lançamento novo que caia
+  antes avisa.
+- Guardada no livro (`settings`, com a hora), junta pela mais nova e vai na conta com os Gastos; um livro sem ela tem a
+  mesma impressão de antes (não precisa de SYNC_SCHEMA novo: a build trava o site velho, ver a 66).
