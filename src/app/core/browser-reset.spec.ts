@@ -441,15 +441,17 @@ describe('limpar o navegador (sair da conta)', () => {
     expect(after.colleagues()).toEqual([]);
   });
 
-  it('as preferências dos Gastos (sem os fixos, até onde o Guardado prevê, e os gráficos de uma versão de antes) saem junto', async () => {
+  it('as preferências dos Gastos (sem os fixos, os meses da Visão geral, e o que as versões de antes guardavam) saem junto', async () => {
     signedInBrowser();
     localStorage.setItem('meu-mural:gastos-sem-fixos:v1', '1');
+    localStorage.setItem('meu-mural:gastos-periodo:v1', '12');
     localStorage.setItem('meu-mural:gastos-horizonte:v1', '24');
     localStorage.setItem('meu-mural:gastos-graficos:v1', '1');
     localStorage.removeItem(SESSION_KEY);
     localStorage.setItem(RESET_KEY, JSON.stringify({ keep: [], motivo: 'saiu' }));
     expect(await resetOnBoot()).toBeTrue();
     expect(localStorage.getItem('meu-mural:gastos-sem-fixos:v1')).toBeNull();
+    expect(localStorage.getItem('meu-mural:gastos-periodo:v1')).toBeNull();
     expect(localStorage.getItem('meu-mural:gastos-horizonte:v1')).toBeNull();
     expect(localStorage.getItem('meu-mural:gastos-graficos:v1')).toBeNull();
   });

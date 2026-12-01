@@ -2,12 +2,16 @@ import { Entry, INVESTMENT, REDEMPTION, rowsIn } from './spending';
 import {
   HOW,
   categoryLines,
-  isSpan,
+  clipRange,
+  isPreset,
   kindOf,
   periodLabel,
   periodMonths,
   periodSpends,
   periodTotals,
+  presetRange,
+  rangeLength,
+  readRange,
   spentByHow,
 } from './spending-period';
 
@@ -19,10 +23,22 @@ function entry(over: Partial<Entry>): Entry {
 }
 
 describe('Gastos: vários meses', () => {
-  it('a vista ampla é de 3, 6 ou 12 meses', () => {
-    expect([3, 6, 12].every(isSpan)).toBeTrue();
-    expect(isSpan(1)).toBeFalse();
-    expect(isSpan('6')).toBeFalse();
+  it('os intervalos prontos acabam no mês de hoje; o do endereço vale em qualquer ordem, se os dois são meses', () => {
+    const r = (id: Parameters<typeof presetRange>[0], first = '2025-08') => Object.values(presetRange(id, '2026-12', first)).join(' ');
+    expect(['3', '6', '12', 'ano', 'tudo'].every(isPreset)).toBeTrue();
+    expect(['1', 'geral', null, 6].some(isPreset)).toBeFalse();
+    expect([r('3'), r('6'), r('12'), r('ano'), r('tudo')]).toEqual(['2026-10 2026-12', '2026-07 2026-12', '2026-01 2026-12', '2026-01 2026-12', '2025-08 2026-12']);
+    // só com lançamentos que ainda vêm, Tudo é o mês de hoje
+    expect(r('tudo', '2027-03')).toBe('2026-12 2026-12');
+    expect(readRange('2026-05', '2026-03')).toEqual({ from: '2026-03', to: '2026-05' });
+    expect([readRange('2026-05', null), readRange('2026-13', '2026-05'), readRange('x', 'y')]).toEqual([null, null, null]);
+  });
+
+  it('o intervalo não mostra os meses de antes do primeiro, nem passa de vinte anos', () => {
+    expect(clipRange({ from: '2026-01', to: '2026-12' }, '2026-08')).toEqual({ from: '2026-08', to: '2026-12' });
+    expect(clipRange({ from: '2020-01', to: '2020-12' }, '2026-08')).toEqual({ from: '2026-08', to: '2026-08' });
+    expect(rangeLength(clipRange({ from: '0026-01', to: '2026-12' }, '0026-01'))).toBe(240);
+    expect(rangeLength({ from: '2026-08', to: '2026-08' })).toBe(1);
   });
 
   it('o jeito de uma saída: uma vez, parcela ou todo mês', () => {
@@ -114,8 +130,9 @@ describe('Gastos: vários meses', () => {
     ]);
   });
 
-  it('o nome do período: no mesmo ano, ou passando de um ano para outro', () => {
-    expect(periodLabel('2026-10', 6)).toBe('mai a out de 2026');
-    expect(periodLabel('2026-10', 12)).toBe('nov/25 a out/26');
+  it('o nome do período: no mesmo ano, passando de um ano para outro, ou um mês só', () => {
+    expect(periodLabel({ from: '2026-05', to: '2026-10' })).toBe('mai a out de 2026');
+    expect(periodLabel({ from: '2025-11', to: '2026-10' })).toBe('nov/25 a out/26');
+    expect(periodLabel({ from: '2026-10', to: '2026-10' })).toBe('outubro de 2026');
   });
 });

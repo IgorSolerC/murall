@@ -3,6 +3,9 @@ import {
   Entry,
   INVESTMENT,
   Row,
+  isMonth,
+  monthLabel,
+  monthsBetween,
   rowsIn,
   shiftMonth,
   spentBy,
@@ -11,18 +14,59 @@ import {
 } from './spending';
 
 /**
- * As contas dos Gastos que olham além de um mês só: a vista de vários meses (os últimos 3, 6 ou 12 até o
- * mês aberto) e como o dinheiro saiu (à vista, Pix, parcelado ou todo mês). Tudo puro, em centavos, com as
+ * As contas dos Gastos que olham além de um mês só: a Visão geral (um intervalo de meses, escolhido no planner) e como o dinheiro saiu (à vista, Pix, parcelado ou todo mês). Tudo puro, em centavos, com as
  * mesmas regras do mês: um reembolso ligado a um gasto desconta do que saiu (nunca abaixo de zero), no pedaço
  * do gasto.
  */
 
-/** Quantos meses a vista ampla mostra. */
-export type Span = 3 | 6 | 12;
-export const SPANS: readonly Span[] = [3, 6, 12];
+/** Um intervalo de meses, as duas pontas dentro. */
+export interface MonthRange {
+  from: string;
+  to: string;
+}
 
-export function isSpan(v: unknown): v is Span {
-  return v === 3 || v === 6 || v === 12;
+/** Os intervalos prontos da Visão geral: todos acabam no mês de hoje, e rolam com ele. */
+export const PRESETS = [
+  { id: '3', label: '3 meses' },
+  { id: '6', label: '6 meses' },
+  { id: '12', label: '12 meses' },
+  { id: 'ano', label: 'Este ano' },
+  { id: 'tudo', label: 'Tudo' },
+] as const;
+export type Preset = (typeof PRESETS)[number]['id'];
+
+export function isPreset(v: unknown): v is Preset {
+  return PRESETS.some((p) => p.id === v);
+}
+
+/** Até quantos meses de uma vez (o endereço aceita qualquer um: 20 anos não travam a página). */
+const RANGE_MAX = 240;
+
+export function rangeLength(r: MonthRange): number {
+  return monthsBetween(r.from, r.to) + 1;
+}
+
+/** O intervalo entre dois meses, na ordem que vierem. */
+export function orderedRange(a: string, b: string): MonthRange {
+  return a <= b ? { from: a, to: b } : { from: b, to: a };
+}
+
+/** O intervalo do endereço (`de` e `ate`); sem os dois, ou com um que não é mês, null. */
+export function readRange(de: string | null, ate: string | null): MonthRange | null {
+  return isMonth(de) && isMonth(ate) ? orderedRange(de, ate) : null;
+}
+
+/** Os meses de um pronto: `first` é o primeiro mês do livro. */
+export function presetRange(id: Preset, now: string, first: string): MonthRange {
+  if (id === 'tudo') return { from: first < now ? first : now, to: now };
+  return { from: id === 'ano' ? `${now.slice(0, 4)}-01` : shiftMonth(now, 1 - Number(id)), to: now };
+}
+
+/** O intervalo sem os meses de antes do primeiro do livro (não diriam nada), e sem passar do limite. */
+export function clipRange(r: MonthRange, first: string): MonthRange {
+  const to = r.to < first ? first : r.to;
+  const floor = shiftMonth(to, 1 - RANGE_MAX);
+  return { from: [r.from, first, floor].reduce((a, b) => (a > b ? a : b)), to };
 }
 
 /** O jeito de uma saída: uma vez só, uma parcela ou todo mês. */
@@ -173,9 +217,9 @@ export function periodSpends(months: readonly PeriodMonth[], entries: readonly E
   return [...sums.values()].sort((a, b) => b.total - a.total || (a.entry.createdAt < b.entry.createdAt ? 1 : -1));
 }
 
-/** "mai a out de 2026", ou "nov/25 a out/26" quando o período passa de um ano para outro. */
-export function periodLabel(end: string, n: number): string {
-  const start = shiftMonth(end, -(n - 1));
+/** "mai a out de 2026", "nov/25 a out/26" quando passa de um ano para outro, ou o mês, quando é um só. */
+export function periodLabel({ from: start, to: end }: MonthRange): string {
+  if (start === end) return monthLabel(end);
   const short = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const [y1, m1] = start.split('-').map(Number);
   const [y2, m2] = end.split('-').map(Number);

@@ -44,6 +44,45 @@
   text-wrap: balance;
 }
 
+/* na Visão geral, o nome do período é o botão que abre o planner: sublinhado a lápis, com a seta */
+.periodo-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  margin: 0 -8px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  span {
+    text-decoration: underline dotted 2px rgb(21 21 21 / 0.45);
+    text-underline-offset: 5px;
+  }
+  &:hover {
+    background: rgb(21 21 21 / 0.07);
+  }
+  &:focus-visible {
+    outline: 2.5px solid var(--ink);
+    outline-offset: 1px;
+  }
+  .periodo-seta {
+    display: inline-flex;
+    transition: rotate var(--t-ui) var(--ease-ui);
+  }
+  &[aria-expanded='true'] .periodo-seta {
+    rotate: 180deg;
+  }
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
 /* Este mês marcado a marca-texto enquanto o mês aberto é o de hoje (como o Hoje do Calendário) */
 .pasta .hoje[aria-current]::before {
   opacity: 1;

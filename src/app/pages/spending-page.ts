@@ -22,14 +22,19 @@ import {
   totals,
 } from '../core/spending';
 import {
+  MonthRange,
   PeriodMonth,
-  Span,
+  Preset,
   categoryLines,
-  isSpan,
+  clipRange,
+  isPreset,
   periodLabel,
   periodMonths,
   periodSpends,
   periodTotals,
+  presetRange,
+  rangeLength,
+  readRange,
 } from '../core/spending-period';
 import { DimensionId, breakdown } from '../core/spending-breakdown';
 import { FilterContext, FilterKey, PartPick, SpendingFilter, filterChips, filterCount, filterEntries, filterGroups, filterRows, isFiltered, onlyIn, pickPart, toggleFilter, withGroup } from '../core/spending-filter';
@@ -44,6 +49,7 @@ import { SpendingTop } from '../ui/spending-top';
 import { SpendingBreakdown } from '../ui/spending-breakdown';
 import { FacetFilters } from '../ui/facet-filters';
 import { SpendingHelpSheet } from '../ui/spending-help-sheet';
+import { SpendingPlanner } from '../ui/spending-planner';
 import { SpendingPlans } from '../ui/spending-plans';
 import { SpendingQuick } from '../ui/spending-quick';
 import { SpendingSaved } from '../ui/spending-saved';
@@ -53,13 +59,17 @@ import { SpendingTape } from '../ui/spending-tape';
 /** "Sem os fixos" fica lembrado neste aparelho. */
 const NO_FIXED_KEY = 'meu-mural:gastos-sem-fixos:v1';
 
-/** As vistas: um mês, ou os últimos 3, 6 ou 12 até ele. */
-const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
-  { span: null, label: 'Mês', key: 'm' },
-  { span: 3, label: '3 meses', key: '3' },
-  { span: 6, label: '6 meses', key: '6' },
-  { span: 12, label: '12 meses', key: '1' },
-];
+/** O intervalo pronto da Visão geral fica lembrado neste aparelho. */
+const PRESET_KEY = 'meu-mural:gastos-periodo:v1';
+const DEFAULT_PRESET: Preset = '6';
+/** As teclas que abrem a Visão geral num pronto. */
+const PRESET_KEYS: Readonly<Record<string, Preset>> = { '3': '3', '6': '6', '1': '12' };
+
+/** As vistas: um mês, ou vários de uma vez. */
+const VIEWS = [
+  { overview: false, label: 'Mês', key: 'm' },
+  { overview: true, label: 'Visão geral', key: 'v' },
+] as const;
 
 /**
  * Os Gastos (`/extras/gastos?mes=AAAA-MM`): o dinheiro de um mês, numa mesa.
@@ -76,9 +86,11 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
  *
  * O mês mora no endereço (Voltar volta ao mês de antes); sem ele, o de hoje. ← e → trocam de mês.
  *
- * Em cima da pasta, as divisórias das vistas: **Mês**, ou **3, 6 ou 12 meses** até o mês aberto
- * (`?vista=6`). A de vários meses troca a fita pelos meses lado a lado: as colunas do mês a mês, a tabela
- * das categorias mês a mês, os maiores gastos do período, Para onde foi e as parcelas. Tocar num mês (ou num gasto) abre aquele mês.
+ * Em cima da pasta, as divisórias das vistas: **Mês** e **Visão geral** (`?vista=geral`), que mostra um intervalo de
+ * meses, escolhido no planner que o nome do período abre (ui/spending-planner.ts): um pronto, que rola com o tempo e
+ * fica lembrado, ou um qualquer, que mora no endereço (`&de=2026-03&ate=2026-08`). Ela troca a fita pelos meses lado a
+ * lado: as colunas do mês a mês, a tabela das categorias mês a mês, os maiores gastos do período, Para onde foi e as
+ * parcelas. Tocar num mês abre aquele mês. Os endereços de antes (`?vista=3`, 6 e 12) continuam valendo.
  *
  * As peças ficam numa colagem (ui/collage.ts), como as fichas inteiras do mural de anotações: colunas da
  * mesma largura, quantas couberem, e cada peça cai no primeiro lugar livre, embaixo da coluna que acabou
@@ -98,6 +110,7 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
     SpendingTop,
     FacetFilters,
     SpendingHelpSheet,
+    SpendingPlanner,
     SpendingPlans,
     SpendingQuick,
     SpendingSaved,
@@ -119,6 +132,7 @@ export class SpendingPage {
   protected readonly FilterIcon = ICON.filtrar;
   protected readonly MonthIcon = ICON.calendario;
   protected readonly ColumnsIcon = ICON.barras;
+  protected readonly OpenIcon = ICON.abrir;
   protected readonly HelpIcon = ICON.ajuda;
   protected readonly ConfigIcon = ICON.configurar;
   protected readonly views = VIEWS;
@@ -131,11 +145,9 @@ export class SpendingPage {
   /** O mês do endereço, ou o de hoje. */
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { initialValue: null });
   protected readonly month = computed(() => this.query()?.get('mes') ?? null);
-  /** Quantos meses a vista mostra (null: um mês só). */
-  protected readonly span = computed<Span | null>(() => {
-    const v = Number(this.query()?.get('vista'));
-    return isSpan(v) ? v : null;
-  });
+  private readonly view = computed(() => this.query()?.get('vista') ?? null);
+  /** A vista de vários meses (`geral`, ou as de antes: 3, 6 e 12). */
+  protected readonly overview = computed(() => this.view() === 'geral' || isPreset(this.view()));
   protected readonly open = computed(() => {
     const m = this.month();
     const month = isMonth(m) ? m : this.thisMonth();
@@ -148,11 +160,42 @@ export class SpendingPage {
   protected readonly atStart = computed(() => this.open() === this.startMonth());
 
   protected readonly title = computed(() => {
-    const label = this.span() ? this.periodName() : monthLabel(this.open());
+    const label = this.overview() ? periodLabel(this.range()) : monthLabel(this.open());
     return label[0].toLocaleUpperCase('pt-BR') + label.slice(1);
   });
   protected readonly isThisMonth = computed(() => this.open() === this.thisMonth());
   protected readonly future = computed(() => this.open() > this.thisMonth());
+
+  // ── O intervalo da Visão geral ──
+  /** O pronto lembrado. */
+  private readonly kept = signal<Preset>(isPreset(readText(PRESET_KEY)) ? (readText(PRESET_KEY) as Preset) : DEFAULT_PRESET);
+  private readonly chosen = computed(() => readRange(this.query()?.get('de') ?? null, this.query()?.get('ate') ?? null));
+  /** O pronto que está valendo (null: o intervalo do endereço, ou o de antes, que acaba no mês dele). */
+  protected readonly preset = computed<Preset | null>(() => {
+    const v = this.view();
+    if (this.chosen()) return null;
+    return isPreset(v) ? (this.isThisMonth() ? v : null) : this.kept();
+  });
+  /** O primeiro mês que aparece: o do primeiro lançamento, ou o da data de início. */
+  protected readonly firstMonth = computed(() => {
+    const book = activeMonths(this.entries())[0] ?? this.thisMonth();
+    const start = this.startMonth();
+    // um ano digitado errado (0026) não enche o planner de séculos
+    return clipRange({ from: book, to: book > this.thisMonth() ? book : this.thisMonth() }, start && start > book ? start : book).from;
+  });
+  protected readonly range = computed<MonthRange>(() => {
+    const v = this.view();
+    const now = this.thisMonth();
+    const r = this.chosen() ?? presetRange(isPreset(v) ? v : this.kept(), isPreset(v) ? this.open() : now, this.firstMonth());
+    return clipRange(r, this.firstMonth());
+  });
+  /** O planner está aberto, embaixo da pasta. */
+  protected readonly planning = signal(false);
+  /** As parcelas e o "previsto" olham daqui: o mês aberto ou o fim do intervalo. */
+  protected readonly end = computed(() => (this.overview() ? this.range().to : this.open()));
+  protected readonly endsNow = computed(() => this.end() === this.thisMonth());
+  protected readonly foreseen = computed(() => this.end() > this.thisMonth());
+  protected readonly atFirst = computed(() => (this.overview() ? this.range().from <= this.firstMonth() : this.atStart()));
 
   /** Os filtros da fita (ver core/spending-filter.ts); ficam ao trocar de mês. */
   protected readonly filter = signal<SpendingFilter>({});
@@ -221,30 +264,31 @@ export class SpendingPage {
   });
 
   /** O mês a mês da vista de um mês: os últimos seis. */
-  protected readonly lastMonths = computed(() => this.monthsTo(6, this.shownAll()));
-  protected readonly showMonths = computed(() => this.monthsTo(6, this.entries()).filter((m) => m.spent || m.income).length > 1);
+  protected readonly lastMonths = computed(() => this.lastSix(this.shownAll()));
+  protected readonly showMonths = computed(() => this.lastSix(this.entries()).filter((m) => m.spent || m.income).length > 1);
 
-  /** Os `n` meses até o aberto, a partir do primeiro com lançamento ou da data de início (os de antes não diriam nada). */
-  private monthsTo(n: number, entries: readonly Entry[]): PeriodMonth[] {
-    const book = activeMonths(this.entries())[0];
-    const start = this.startMonth();
-    const first = book && start && start > book ? start : book;
-    const months = periodMonths(entries, this.open(), n);
-    const from = months.findIndex((m) => !first || m.month >= first);
+  /** Os seis meses até o aberto, a partir do primeiro (os de antes não diriam nada). */
+  private lastSix(entries: readonly Entry[]): PeriodMonth[] {
+    const months = periodMonths(entries, this.open(), 6);
+    const from = months.findIndex((m) => m.month >= this.firstMonth());
     return from > 0 ? months.slice(from) : months;
+  }
+
+  /** Os meses do intervalo. */
+  private inRange(entries: readonly Entry[]): PeriodMonth[] {
+    return periodMonths(entries, this.range().to, rangeLength(this.range()));
   }
 
   // ── Vários meses ──
   /** Os meses da vista, sem os filtros. */
-  private readonly wholePeriod = computed(() => this.monthsTo(this.span() ?? 0, this.counting()));
+  private readonly wholePeriod = computed(() => this.inRange(this.counting()));
   protected readonly wholePeriodTotals = computed(() => periodTotals(this.wholePeriod()));
   /** Quantos meses têm lançamento: as médias são por eles, mesmo com os filtros ligados. */
   protected readonly activeCount = computed(() => this.wholePeriodTotals().active);
   /** Os meses da vista, com os filtros: o mês a mês, com investir e resgatar sempre (ele os desenha à parte). */
-  protected readonly period = computed(() => this.monthsTo(this.span() ?? 0, this.shownAll()));
-  protected readonly periodName = computed(() => periodLabel(this.open(), Math.max(1, this.period().length)));
+  protected readonly period = computed(() => this.inRange(this.shownAll()));
   /** Os totais do período, do livro que soma. */
-  protected readonly periodTotals = computed(() => periodTotals(this.monthsTo(this.span() ?? 0, this.shown())));
+  protected readonly periodTotals = computed(() => periodTotals(this.inRange(this.shown())));
   /** O terceiro número do saldo: quanto saiu em média, por mês com lançamento. */
   protected readonly average = computed(() => {
     const n = this.activeCount();
@@ -255,18 +299,18 @@ export class SpendingPage {
     return v === null ? null : { name: 'Média', value: `${brlShort(v)}/mês` };
   });
   /** Os meses da tabela das categorias, que ignora as categorias escolhidas nela. */
-  protected readonly gridMonths = computed(() => this.monthsTo(this.span() ?? 0, filterEntries(this.counting(), this.filter(), this.filterContext(), 'category')));
+  protected readonly gridMonths = computed(() => this.inRange(filterEntries(this.counting(), this.filter(), this.filterContext(), 'category')));
   protected readonly categoryLines = computed(() => categoryLines(this.gridMonths(), this.activeCount()));
-  protected readonly topSpends = computed(() => periodSpends(this.monthsTo(this.span() ?? 0, this.byEntry()), this.byEntry()));
+  protected readonly topSpends = computed(() => periodSpends(this.inRange(this.byEntry()), this.byEntry()));
   /** O mesmo, dos meses somados (a categoria já está na tabela). */
   protected readonly periodDimensions = computed(() => {
     const months = this.wholePeriod().map((m) => m.month);
     return this.breakdownOf(this.counting(), months).filter((d) => d.id !== 'category');
   });
 
-  protected readonly showPlans = computed(() => openPlans(this.counting(), this.open()).length > 0);
-  protected readonly plans = computed(() => openPlans(this.byEntry(), this.open()));
-  protected readonly ahead = computed(() => installmentsAhead(this.byEntry(), this.open()).total);
+  protected readonly showPlans = computed(() => openPlans(this.counting(), this.end()).length > 0);
+  protected readonly plans = computed(() => openPlans(this.byEntry(), this.end()));
+  protected readonly ahead = computed(() => installmentsAhead(this.byEntry(), this.end()).total);
 
   /** O Guardado aparece com qualquer investimento, resgate ou acerto. Os filtros não mudam nada nele. */
   protected readonly showSaved = computed(() => firstSavedMonth(this.entries(), this.store.acertos()) !== null);
@@ -283,7 +327,7 @@ export class SpendingPage {
   protected readonly filterCount = computed(() => filterCount(this.filter()));
   /** Os lançamentos da vista (cada um uma vez), para a cartela contar, e quantos passam nos filtros. */
   private readonly viewed = computed(() => {
-    const rows = this.span() ? this.wholePeriod().flatMap((m) => m.rows) : this.rows();
+    const rows = this.overview() ? this.wholePeriod().flatMap((m) => m.rows) : this.rows();
     return [...new Map(rows.map((r) => [r.entry.id, r])).values()];
   });
   protected readonly viewedCount = computed(() => this.viewed().length);
@@ -308,6 +352,7 @@ export class SpendingPage {
   protected toggleFilters(byKeyboard: boolean): void {
     this.filtersByKeyboard.set(byKeyboard);
     this.filtering.set(!this.filtering());
+    this.planning.set(false);
   }
 
   protected closeFilters(): void {
@@ -374,21 +419,50 @@ export class SpendingPage {
 
   /** Abrir um mês na vista de um mês (de uma coluna ou de um gasto da vista de vários meses). */
   protected openMonth(month: string): void {
+    this.planning.set(false);
     void this.router.navigate([], { queryParams: { mes: month === this.thisMonth() ? null : month, vista: null }, queryParamsHandling: 'merge' });
   }
 
-  /** Trocar a vista: um mês, ou os últimos 3, 6 ou 12 até o aberto. */
-  protected setSpan(n: Span | null): void {
-    void this.router.navigate([], { queryParams: { vista: n }, queryParamsHandling: 'merge' });
+  /** Trocar a vista; o intervalo da Visão geral fica no endereço, para voltar a ela como estava. */
+  protected setOverview(on: boolean): void {
+    if (on === this.overview()) return;
+    this.planning.set(false);
+    void this.router.navigate([], { queryParams: { vista: on ? 'geral' : null }, queryParamsHandling: 'merge' });
   }
 
+  protected setPreset(id: Preset): void {
+    this.kept.set(id);
+    writeText(PRESET_KEY, id);
+    void this.router.navigate([], { queryParams: { vista: 'geral', de: null, ate: null }, queryParamsHandling: 'merge' });
+  }
+
+  protected setRange(r: MonthRange): void {
+    void this.router.navigate([], { queryParams: { vista: 'geral', de: r.from, ate: r.to }, queryParamsHandling: 'merge' });
+  }
+
+  /** O nome do período abre e fecha o planner, no lugar da cartela dos filtros. */
+  protected togglePlanner(): void {
+    this.planning.set(!this.planning());
+    this.filtering.set(false);
+  }
+
+  private readonly periodButton = viewChild<ElementRef<HTMLButtonElement>>('periodo');
+
+  protected closePlanner(): void {
+    this.planning.set(false);
+    this.periodButton()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  /** Este mês; na Visão geral, o mesmo tanto de meses, até hoje. */
   protected goToday(): void {
-    this.go(this.thisMonth());
+    if (!this.overview()) this.go(this.thisMonth());
+    else if (!this.endsNow()) this.setRange({ from: shiftMonth(this.thisMonth(), 1 - rangeLength(this.range())), to: this.thisMonth() });
   }
 
   protected step(n: number): void {
-    if (n < 0 && this.atStart()) return;
-    this.go(shiftMonth(this.open(), n));
+    if (n < 0 && this.atFirst()) return;
+    if (!this.overview()) this.go(shiftMonth(this.open(), n));
+    else this.setRange({ from: shiftMonth(this.range().from, n), to: shiftMonth(this.range().to, n) });
   }
 
   protected onKey(e: KeyboardEvent): void {
@@ -400,7 +474,8 @@ export class SpendingPage {
     else if (e.key === 'h' || e.key === 'H') this.goToday();
     else if ((e.key === 'f' || e.key === 'F') && !this.blank()) this.toggleFilters(true);
     else if (e.key === '?' && !this.blank()) this.helping.set(true);
-    else if (VIEWS.some((v) => v.key === e.key) && !this.blank()) this.setSpan(VIEWS.find((v) => v.key === e.key)!.span);
+    else if (PRESET_KEYS[e.key] && !this.blank()) this.setPreset(PRESET_KEYS[e.key]);
+    else if (VIEWS.some((v) => v.key === e.key.toLowerCase()) && !this.blank()) this.setOverview(VIEWS.find((v) => v.key === e.key.toLowerCase())!.overview);
     else return;
     e.preventDefault();
   }

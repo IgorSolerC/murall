@@ -9,8 +9,8 @@
       @if (!blank()) {
         <div class="divisorias vistas" role="group" aria-label="Quantos meses ver">
           @for (v of views; track v.label) {
-            <button type="button" class="divisoria" [attr.aria-pressed]="span() === v.span" [attr.aria-keyshortcuts]="v.key" (click)="setSpan(v.span)">
-              <lucide-icon class="divisoria-icone" [img]="v.span ? ColumnsIcon : MonthIcon" [size]="16" aria-hidden="true" />
+            <button type="button" class="divisoria" [attr.aria-pressed]="overview() === v.overview" [attr.aria-keyshortcuts]="v.key" (click)="setOverview(v.overview)">
+              <lucide-icon class="divisoria-icone" [img]="v.overview ? ColumnsIcon : MonthIcon" [size]="16" aria-hidden="true" />
               <span class="divisoria-nome">{{ v.label }}</span>
             </button>
           }
@@ -19,17 +19,26 @@
       <div class="pasta" [class.solta]="blank()">
         <div class="pasta-linha">
           <div class="navegar" role="group" aria-label="Mês">
-            <button type="button" class="tinta hoje" [attr.aria-current]="isThisMonth() ? 'date' : null" aria-keyshortcuts="h" (click)="goToday()">Este mês</button>
-            <button type="button" class="tinta so-icone" aria-label="Mês anterior" [title]="atStart() ? 'É o primeiro mês (a data de início)' : 'Mês anterior (←)'" [disabled]="atStart()" (click)="step(-1)">
+            <button type="button" class="tinta hoje" [attr.aria-current]="endsNow() ? 'date' : null" aria-keyshortcuts="h" (click)="goToday()">{{ overview() ? 'Até hoje' : 'Este mês' }}</button>
+            <button type="button" class="tinta so-icone" aria-label="Mês anterior" [title]="atFirst() ? (overview() ? 'É o primeiro mês' : 'É o primeiro mês (a data de início)') : 'Mês anterior (←)'" [disabled]="atFirst()" (click)="step(-1)">
               <lucide-icon [img]="PrevIcon" [size]="20" aria-hidden="true" />
             </button>
             <button type="button" class="tinta so-icone" aria-label="Próximo mês" title="Próximo mês (→)" (click)="step(1)">
               <lucide-icon [img]="NextIcon" [size]="20" aria-hidden="true" />
             </button>
           </div>
-          <h2 class="periodo-nome" aria-live="polite">{{ title() }}</h2>
-          @if (future()) {
-            <span class="previsto">{{ span() ? 'Os meses que vêm são previstos' : 'Previsto: fixos e parcelas' }}</span>
+          <h2 class="periodo-nome" aria-live="polite">
+            @if (overview() && !blank()) {
+              <button #periodo type="button" class="periodo-botao" title="Escolher os meses" [attr.aria-expanded]="planning()" aria-controls="gastos-meses" (click)="togglePlanner()">
+                <span>{{ title() }}</span>
+                <lucide-icon class="periodo-seta" [img]="OpenIcon" [size]="20" aria-hidden="true" />
+              </button>
+            } @else {
+              {{ title() }}
+            }
+          </h2>
+          @if (foreseen()) {
+            <span class="previsto">{{ overview() ? 'Os meses que vêm são previstos' : 'Previsto: fixos e parcelas' }}</span>
           }
           @if (!blank()) {
             <div class="pasta-controles">
@@ -72,7 +81,7 @@
               <app-filter-tags class="atalhos" [tags]="chips()" (remove)="removeChip($event)" />
             </div>
             <div class="pasta-estado">
-              <p class="achados" [class.na-fita]="!span()" aria-live="polite">Mostrando {{ passing() }} de {{ viewedCount() }}</p>
+              <p class="achados" [class.na-fita]="!overview()" aria-live="polite">Mostrando {{ passing() }} de {{ viewedCount() }}</p>
               <button type="button" class="tinta-link" (click)="clearFilters()">Limpar</button>
             </div>
           </div>
@@ -95,6 +104,19 @@
         (done)="closeFilters()"
       />
     }
+    @if (planning() && overview() && !blank()) {
+      <app-spending-planner
+        id="gastos-meses"
+        class="cartela"
+        [range]="range()"
+        [preset]="preset()"
+        [first]="firstMonth()"
+        [now]="nowMonth()"
+        (choosePreset)="setPreset($event)"
+        (chooseRange)="setRange($event)"
+        (done)="closePlanner()"
+      />
+    }
   </div>
 
   <app-spending-quick class="anotar" />
@@ -114,24 +136,24 @@
       </ul>
       <p class="comeco-pe">O saldo, para onde foi e o mês a mês aparecem com os primeiros lançamentos. As categorias se ajustam depois, e o que você lançar uma vez vira sugestão.</p>
     </aside>
-  } @else if (span()) {
+  } @else if (overview()) {
     <!-- vários meses: as peças numa colagem (ui/collage.ts), como as fichas inteiras das anotações: as
          colunas e a tabela largas, o resto da largura de uma coluna, cada uma caindo embaixo da que
          acabou antes -->
     <div class="painel periodo-painel" appColagem>
-      <app-spending-summary class="resumo larga" name="Saldo do período" [totals]="periodTotals()" [whole]="wholePeriodTotals()" [extra]="averageText()" [month]="open()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()">
-        <app-spending-columns [months]="period()" [month]="open()" [average]="average()" [apart]="!store.real()" (go)="openMonth($event)" />
+      <app-spending-summary class="resumo larga" name="Saldo do período" [totals]="periodTotals()" [whole]="wholePeriodTotals()" [extra]="averageText()" [month]="end()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()">
+        <app-spending-columns [months]="period()" [month]="nowMonth()" [average]="average()" [apart]="!store.real()" (go)="openMonth($event)" />
       </app-spending-summary>
       @if (showSaved()) {
         <app-spending-saved class="guardado" [month]="open()" [today]="nowMonth()" (adjust)="config.set('guardado')" (go)="openMonth($event)" />
       }
-      <app-spending-grid class="tabela larga" [months]="gridMonths()" [lines]="categoryLines()" [month]="open()" [active]="activeCount()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
+      <app-spending-grid class="tabela larga" [months]="gridMonths()" [lines]="categoryLines()" [month]="nowMonth()" [active]="activeCount()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
       @if (periodDimensions().length) {
         <app-spending-breakdown [dimensions]="periodDimensions()" [filter]="filter()" [fixable]="false" (pick)="pick($event)" (clear)="clearFilters()" (manage)="manage($event)" />
       }
       <app-spending-top class="maiores larga" [spends]="topSpends()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
       @if (showPlans()) {
-        <app-spending-plans class="carnes" [plans]="plans()" [ahead]="ahead()" [month]="open()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
+        <app-spending-plans class="carnes" [plans]="plans()" [ahead]="ahead()" [month]="end()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
       }
     </div>
   } @else {
@@ -164,7 +186,7 @@
       }
       <app-spending-breakdown [dimensions]="dimensions()" [filter]="filter()" [noFixed]="noFixed()" (pick)="pick($event)" (clear)="clearFilters()" (toggleFixed)="noFixed.set(!noFixed())" (manage)="manage($event)" />
       @if (showPlans()) {
-        <app-spending-plans class="carnes" [plans]="plans()" [ahead]="ahead()" [month]="open()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
+        <app-spending-plans class="carnes" [plans]="plans()" [ahead]="ahead()" [month]="end()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
       }
     </div>
   }

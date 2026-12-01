@@ -183,12 +183,18 @@ const ROOM = 1.3;
         </span>
       }
     </div>
-    <div class="pe" [style.--n]="columns().length" [class.muitos]="columns().length > 6" aria-hidden="true">
+    <div class="pe" [style.--n]="columns().length" [class.muitos]="columns().length > 6" [class.denso]="dense()" [class.denso-demais]="columns().length > 36" aria-hidden="true">
       @for (c of columns(); track c.month; let i = $index) {
         <!-- o saldo do mês; passar o mouse (ou tocar) nele mostra a conta -->
         <span class="mes" [class.aberta]="c.month === month()" (pointerenter)="peek(i, $event)" (pointerleave)="unpeek($event)" (click)="tap(i)">
-          <span class="mes-nome">{{ c.short }}</span>
-          <span class="valor" [class.positivo]="!c.empty && c.balance > 0" [class.negativo]="!c.empty && c.balance < 0">{{ c.empty ? '—' : signed(c.balance, whole) }}</span>
+          <span class="mes-nome">{{ dense() ? c.short[0] : c.short }}</span>
+          @if (dense()) {
+            @if (yearShown(i, c.month)) {
+              <span class="mes-ano">{{ c.month.slice(0, 4) }}</span>
+            }
+          } @else {
+            <span class="valor" [class.positivo]="!c.empty && c.balance > 0" [class.negativo]="!c.empty && c.balance < 0">{{ c.empty ? '—' : signed(c.balance, whole) }}</span>
+          }
         </span>
       }
     </div>
@@ -512,6 +518,32 @@ const ROOM = 1.3;
         }
       }
     }
+    /* mais de doze meses: a inicial de cada um, o ano embaixo de janeiro, e os números ficam na dica */
+    .pe.denso .mes {
+      position: relative;
+      min-height: 34px;
+      align-content: start;
+      font-size: 0.72rem;
+      letter-spacing: 0;
+    }
+    .mes-ano {
+      position: absolute;
+      top: 17px;
+      left: 0;
+      padding-left: 3px;
+      border-left: 1.5px solid rgb(21 21 21 / 0.35);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+    .pe.denso-demais .mes-nome {
+      visibility: hidden;
+    }
+    @container colunas (max-width: 520px) {
+      .pe.denso .mes-nome {
+        font-size: 0.56rem;
+      }
+    }
     /* doze meses no celular: cada mês tem uns 27px, e os números apertam para não encostar no vizinho */
     @container colunas (max-width: 520px) {
       .pe.muitos .mes .valor {
@@ -528,7 +560,7 @@ const ROOM = 1.3;
 })
 export class SpendingColumns {
   readonly months = input.required<PeriodMonth[]>();
-  /** O mês aberto (o último do período). */
+  /** O mês aberto (na Visão geral, o de hoje). */
   readonly month = input.required<string>();
   /** O que saiu em média por mês (o fio). */
   readonly average = input<number | null>(null);
@@ -561,6 +593,18 @@ export class SpendingColumns {
     const spent = Math.max(0, ...this.months().map((m) => m.spent));
     return spent ? Math.max(spent, Math.min(income, spent * ROOM)) : income;
   });
+
+  /** Mais de doze meses não têm lugar para os números embaixo: eles ficam na dica. */
+  protected readonly dense = computed(() => this.months().length > 12);
+
+  /** O ano fica embaixo do primeiro mês e de cada janeiro, sem encostar no vizinho (com muitos anos, um sim, outros não). */
+  protected yearShown(i: number, month: string): boolean {
+    const n = this.months().length;
+    const step = Math.ceil(n / 72);
+    const until = 13 - Number(month.slice(5)); // quantas colunas até janeiro
+    if (i === 0) return month.endsWith('-01') || until > n / 9;
+    return month.endsWith('-01') && Number(month.slice(0, 4)) % step === 0;
+  }
 
   private at(cents: number): number {
     return (cents / this.max()) * TOP;
