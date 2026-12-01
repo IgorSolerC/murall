@@ -93,3 +93,24 @@ Saem: `spending-ways`, `spending-needs`, `spending-people`, `spending-envelopes`
 
 Cada rodada: testes novos, suíte, build de produção, fotos a 2x (computador e celular), /code-review medium, BUILD,
 Novidades, commit e push.
+
+## Segundo pedido (01/dez/2026): o filtro muda tudo
+
+"Quero que os gráficos e totais mudem quando realizar algum filtro", com um indicativo de "relativo ao filtrado" em
+cada gráfico incompleto; "todas as linhas de todos os gráficos clicáveis" como filtro (mostra apenas isso); e, com
+Shift ou Ctrl, somar a parte clicada ao filtro em vez de substituir.
+
+- **Um filtro só, no lançamento** (`filterEntries`): todas as contas de sempre (totais, dia a dia, mês a mês, categorias,
+  parcelas) recebem a lista filtrada. Nenhuma conta nova por gráfico. O reembolso acompanha o gasto dele, e com pessoas
+  no filtro cada valor é a parte delas (na fita também, mesmo com duas ou mais).
+- **Cada gráfico ignora só o próprio grupo** (como a contagem da cartela de filtros já faz): clicou em Comida, a Categoria
+  continua inteira com a Comida acesa, para dar para trocar ou somar outra; o resto da tela vira Comida.
+- **Clique** = só isso (de novo, tira). **Ctrl, ⌘ ou Shift + clique** = soma ou tira: dentro do mesmo gráfico vale
+  qualquer uma; entre gráficos, todas juntas.
+- **Clicáveis:** as linhas e os pedaços das réguas do Para onde foi, as Parcelas, as linhas da tabela de categorias, os
+  Maiores gastos e o Entrou/Saiu do Saldo. A coluna de um mês continua abrindo o mês.
+- **"Relativo ao filtrado ×":** a etiqueta amarela colada na borda de cima da peça (não empurra nada), o amarelo do
+  "Filtrada ×" da fita; o X limpa.
+- **Saldo filtrado:** só com saídas, o número é SAIU (preto, sem o duplo risco vermelho) e "12% de R$ 4.635,73".
+- **Pagamento** vira um grupo só, com as quatro fatias (À vista, Pix, Parcelado, Todo mês), na peça e na cartela.
+- Os filtros (e a cartela) valem também em 3, 6 e 12 meses.

@@ -34,7 +34,6 @@
           @if (!blank()) {
             <div class="pasta-controles">
               <div class="pasta-grupo">
-                @if (!span()) {
                   <button #filtrar type="button" class="tinta" aria-keyshortcuts="f" title="Filtrar (F)" [attr.aria-expanded]="filtering()" aria-controls="gastos-filtros" (click)="toggleFilters($event.detail === 0)">
                     <lucide-icon [img]="FilterIcon" [size]="18" aria-hidden="true" />
                     <span>Filtrar</span>
@@ -43,7 +42,6 @@
                       <span class="sr-only">({{ filterCount() }} ligados)</span>
                     }
                   </button>
-                }
                 <!-- o ?: como escrever na linha de anotar (ui/spending-help-sheet.ts) -->
                 <button type="button" class="tinta so-icone" aria-label="Como anotar" aria-keyshortcuts="?" title="Como anotar (?)" aria-haspopup="dialog" (click)="helping.set(true)">
                   <lucide-icon [img]="HelpIcon" [size]="20" aria-hidden="true" />
@@ -52,29 +50,29 @@
             </div>
           }
         </div>
-        @if (filtered() && !span()) {
+        @if (filtered()) {
           <!-- depois do picote: os filtros ligados, cada um com o seu X, e quantos sobraram -->
           <div class="pasta-linha pasta-baixo">
             <div class="pasta-filtros">
               <app-filter-tags class="atalhos" [tags]="chips()" (remove)="removeChip($event)" />
             </div>
             <div class="pasta-estado">
-              <p class="achados" aria-live="polite">Mostrando {{ tapeRows().length }} de {{ rows().length }}</p>
+              <p class="achados" aria-live="polite">Mostrando {{ passing() }} de {{ viewedCount() }}</p>
               <button type="button" class="tinta-link" (click)="clearFilters()">Limpar</button>
             </div>
           </div>
         }
       </div>
     </div>
-    @if (filtering() && !blank() && !span()) {
+    @if (filtering() && !blank()) {
       <app-facet-filters
         id="gastos-filtros"
         class="cartela"
-        label="Filtros da fita"
+        label="Filtros dos Gastos"
         [units]="['lançamento', 'lançamentos']"
         [groups]="filterGroups()"
-        [shown]="tapeRows().length"
-        [total]="rows().length"
+        [shown]="passing()"
+        [total]="viewedCount()"
         [active]="filtered()"
         [focusFirst]="filtersByKeyboard()"
         (toggle)="toggleFilter($event.key, $event.value)"
@@ -106,16 +104,16 @@
          colunas e a tabela largas, o resto da largura de uma coluna, cada uma caindo embaixo da que
          acabou antes -->
     <div class="painel periodo-painel" appColagem>
-      <app-spending-summary class="resumo larga" name="Saldo do período" [totals]="periodTotals()" [extra]="average()" [month]="open()">
-        <app-spending-columns [months]="period()" [month]="open()" [focus]="periodFocus()" (go)="openMonth($event)" />
+      <app-spending-summary class="resumo larga" name="Saldo do período" [totals]="periodTotals()" [whole]="wholePeriodTotals()" [extra]="averageText()" [month]="open()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()">
+        <app-spending-columns [months]="period()" [month]="open()" [average]="average()" (go)="openMonth($event)" />
       </app-spending-summary>
-      <app-spending-grid class="tabela larga" [months]="period()" [lines]="categoryLines()" [month]="open()" [focus]="periodFocus()" (pick)="periodFocus.set($event)" />
+      <app-spending-grid class="tabela larga" [months]="gridMonths()" [lines]="categoryLines()" [month]="open()" [active]="activeCount()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
       @if (periodDimensions().length) {
-        <app-spending-breakdown [dimensions]="periodDimensions()" [static]="true" (manage)="manage($event)" />
+        <app-spending-breakdown [dimensions]="periodDimensions()" [filter]="filter()" [fixable]="false" (pick)="pick($event)" (clear)="clearFilters()" (manage)="manage($event)" />
       }
-      <app-spending-top class="maiores larga" [spends]="topSpends()" [focus]="periodFocus()" (go)="openMonth($event)" />
-      @if (plans().length) {
-        <app-spending-plans class="carnes" [plans]="plans()" [ahead]="ahead()" [month]="open()" />
+      <app-spending-top class="maiores larga" [spends]="topSpends()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
+      @if (showPlans()) {
+        <app-spending-plans class="carnes" [plans]="plans()" [ahead]="ahead()" [month]="open()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
       }
     </div>
   } @else {
@@ -130,7 +128,7 @@
         [future]="future()"
         [filtered]="filtered()"
         [total]="rows().length"
-        [person]="personFocus()"
+        [persons]="filter().person ?? []"
         [refunds]="refunds()"
         [category]="focus()"
         [attr.data-colagem-segura]="filtered() || null"
@@ -138,14 +136,14 @@
         (onlyCategory)="only('category', $event)"
         (onlyPerson)="only('person', $event)"
       />
-      <app-spending-summary class="resumo" [name]="future() ? 'Saldo previsto' : 'Saldo do mês'" [totals]="totals()" [extra]="perDay()" [days]="days()" [month]="open()">
+      <app-spending-summary class="resumo" [name]="future() ? 'Saldo previsto' : 'Saldo do mês'" [totals]="totals()" [whole]="wholeTotals()" [extra]="perDay()" [days]="days()" [month]="open()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()">
         @if (showMonths()) {
-          <app-spending-columns [months]="lastMonths()" [month]="open()" [focus]="focus()" [compact]="true" (go)="go($event)" />
+          <app-spending-columns [months]="lastMonths()" [month]="open()" [compact]="true" (go)="go($event)" />
         }
       </app-spending-summary>
-      <app-spending-breakdown [dimensions]="dimensions()" [filter]="filter()" [noFixed]="noFixed()" (pick)="pick($event)" (toggleFixed)="noFixed.set(!noFixed())" (manage)="manage($event)" />
-      @if (plans().length) {
-        <app-spending-plans class="carnes" [plans]="plans()" [ahead]="ahead()" [month]="open()" />
+      <app-spending-breakdown [dimensions]="dimensions()" [filter]="filter()" [noFixed]="noFixed()" (pick)="pick($event)" (clear)="clearFilters()" (toggleFixed)="noFixed.set(!noFixed())" (manage)="manage($event)" />
+      @if (showPlans()) {
+        <app-spending-plans class="carnes" [plans]="plans()" [ahead]="ahead()" [month]="open()" [filter]="filter()" (pick)="pick($event)" (clear)="clearFilters()" />
       }
     </div>
   }

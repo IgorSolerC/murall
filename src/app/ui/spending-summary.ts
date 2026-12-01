@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { MONTHS_SHORT } from '../core/dates';
-import { DayBalance, brl, brlShort } from '../core/spending';
+import { DayBalance, Flow, brl, brlShort } from '../core/spending';
+import { PartPick, SpendingFilter, adds, isFiltered, isOn } from '../core/spending-filter';
+import { FilteredMark } from './filtered-mark';
 
 /**
  * O saldo, do mês ou de vários meses: o número (negativo em vermelho e sublinhado duas vezes, como no fim de
@@ -11,17 +13,25 @@ import { DayBalance, brl, brlShort } from '../core/spending';
  */
 @Component({
   selector: 'app-spending-summary',
+  imports: [FilteredMark],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = totals();
+    @if (filtered()) {
+      <app-filtered-mark (clear)="clear.emit()" />
+    }
     <div class="conta">
       <h2 class="saldo">
-        <span class="saldo-nome">{{ name() }}</span>
-        <span class="numero" [class.negativo]="t.balance < 0">{{ brl(t.balance) }}</span>
+        <span class="saldo-nome">{{ only() === 'saida' ? 'Saiu' : only() === 'entrada' ? 'Entrou' : name() }}</span>
+        <span class="numero" [class.negativo]="!only() && t.balance < 0" [class.entrou]="only() === 'entrada'">{{ brl(only() === 'saida' ? t.spent : only() === 'entrada' ? t.income : t.balance) }}</span>
       </h2>
       <p class="contas">
-        <span>Entrou <b class="entrou">{{ brl(t.income) }}</b></span>
-        <span>Saiu <b>{{ brl(t.spent) }}</b></span>
+        @if (!only()) {
+          <button type="button" class="total" [title]="hint" [attr.aria-pressed]="on('entrada')" (click)="pickFlow('entrada', $event)">Entrou <b class="entrou">{{ brl(t.income) }}</b></button>
+          <button type="button" class="total" [title]="hint" [attr.aria-pressed]="on('saida')" (click)="pickFlow('saida', $event)">Saiu <b>{{ brl(t.spent) }}</b></button>
+        } @else {
+          <span><b class="parte">{{ partOf() }}</b> de <b>{{ brl(only() === 'saida' ? whole().spent : whole().income) }}</b></span>
+        }
         @if (extra(); as x) {
           <span>{{ x.name }} <b>{{ x.value }}</b></span>
         }
@@ -38,8 +48,10 @@ import { DayBalance, brl, brlShort } from '../core/spending';
             </defs>
             <line class="zero" x1="0" x2="300" [attr.y1]="c.zero" [attr.y2]="c.zero" />
             <path class="area-baixo" [attr.d]="c.area" [attr.clip-path]="'url(#' + ids.down + ')'" />
-            <polyline class="linha" [attr.points]="c.line" [attr.clip-path]="'url(#' + ids.up + ')'" />
-            <polyline class="linha baixo" [attr.points]="c.line" [attr.clip-path]="'url(#' + ids.down + ')'" />
+            <polyline class="linha" [attr.points]="c.line" [attr.clip-path]="c.below ? 'url(#' + ids.up + ')' : null" />
+            @if (c.below) {
+              <polyline class="linha baixo" [attr.points]="c.line" [attr.clip-path]="'url(#' + ids.down + ')'" />
+            }
             @if (over(); as h) {
               <line class="mira" [attr.x1]="c.xs[h.i]" [attr.x2]="c.xs[h.i]" y1="0" y2="80" />
             }
@@ -139,6 +151,40 @@ import { DayBalance, brl, brlShort } from '../core/spending';
     }
 
     /* o gráfico no papel quadriculado */
+    .total {
+      margin: -2px -4px;
+      padding: 2px 4px;
+      border: 0;
+      border-radius: 2px;
+      background: none;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      user-select: none;
+      cursor: pointer;
+
+      &:hover {
+        background: rgb(21 21 21 / 0.05);
+      }
+      &:focus-visible {
+        outline: 2.5px solid var(--ink);
+        outline-offset: -1px;
+      }
+      &[aria-pressed='true'] {
+        background: rgb(255 218 66 / 0.38);
+      }
+      @media (pointer: coarse) {
+        min-height: 36px;
+      }
+    }
+    .contas .parte {
+      margin-left: 0;
+    }
+    .numero.entrou {
+      color: var(--tinta-entrada);
+    }
+
     .grafico {
       margin: 12px 0 0;
     }
@@ -257,6 +303,34 @@ export class SpendingSummary {
   /** O saldo dia a dia, na vista de um mês. */
   readonly days = input<DayBalance[]>([]);
   readonly month = input.required<string>();
+  readonly filter = input<SpendingFilter>({});
+  /** Os totais sem os filtros ("12% de R$ 4.635,73"). */
+  readonly whole = input<{ income: number; spent: number }>({ income: 0, spent: 0 });
+  readonly pick = output<PartPick>();
+  readonly clear = output<void>();
+
+  protected readonly hint = 'Ver só isto · com Ctrl ou Shift, somar ao filtro';
+  protected readonly filtered = computed(() => isFiltered(this.filter()));
+  /** Filtrado, só sobrou o que saiu (ou o que entrou): o número é ele, e não um saldo que seria só a conta dele. */
+  protected readonly only = computed<Flow | null>(() => {
+    const { income, spent } = this.totals();
+    return !this.filtered() || !income === !spent ? null : spent ? 'saida' : 'entrada';
+  });
+  /** A parte do que saiu (ou entrou) sem os filtros. */
+  protected readonly partOf = computed(() => {
+    const t = this.totals();
+    const w = this.whole();
+    const p = this.only() === 'saida' ? (t.spent / (w.spent || 1)) * 100 : (t.income / (w.income || 1)) * 100;
+    return p > 0 && p < 1 ? '<1%' : `${Math.round(p)}%`;
+  });
+
+  protected on(flow: Flow): boolean {
+    return isOn(this.filter(), 'flow', [flow]);
+  }
+
+  protected pickFlow(flow: Flow, e: MouseEvent): void {
+    this.pick.emit({ key: 'flow', values: [flow], add: adds(e) });
+  }
 
   protected readonly brl = brl;
   protected readonly brlShort = brlShort;
@@ -274,7 +348,8 @@ export class SpendingSummary {
   });
 
   protected readonly chart = computed(() => {
-    const points = this.days();
+    // só com saídas, a linha sobe: quanto já saiu até cada dia
+    const points = this.only() === 'saida' ? this.days().map((d) => ({ ...d, balance: -d.balance })) : this.days();
     if (points.length < 2 || points.every((p) => p.balance === 0)) return null;
     const values = points.map((p) => p.balance);
     const max = Math.max(0, ...values);
@@ -292,7 +367,7 @@ export class SpendingSummary {
     const end = points[points.length - 1];
     const stops = points.length < last;
     const label =
-      `Saldo dia a dia${stops ? ` até hoje, dia ${points.length}` : ''}: termina em ${brl(end.balance)}` +
+      `${this.only() === 'saida' ? 'O que saiu' : this.only() === 'entrada' ? 'O que entrou' : 'Saldo'} dia a dia${stops ? ` até hoje, dia ${points.length}` : ''}: termina em ${brl(end.balance)}` +
       (lowest.balance < 0 ? `, o mais baixo foi ${brl(lowest.balance)} no dia ${Number(lowest.day.slice(8))}` : '') +
       '.';
     return {
@@ -300,6 +375,7 @@ export class SpendingSummary {
       xs,
       line,
       zero,
+      below: min < 0,
       area,
       label,
       lastDay: last,

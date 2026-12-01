@@ -25,8 +25,8 @@ interface Line {
   back: number;
   /** Com quem foi, quando não é só você: os outros nomes ("Bruna, Biel"; "só Bruna" sem você) e quantos são. */
   people?: { names: string; n: number };
-  /** Com uma pessoa escolhida: a parte dela neste gasto ("1/3"). */
-  share?: { amount: number; of: number };
+  /** Com pessoas nos filtros: a parte delas neste gasto ("1/3"). */
+  share?: { amount: number; n: number; of: number };
 }
 
 /**
@@ -100,7 +100,7 @@ interface Line {
                   </span>
                 }
                 @if (l.share; as s) {
-                  <span class="parte">1/{{ s.of }} de {{ brl(l.row.amount) }}</span>
+                  <span class="parte">{{ s.n }}/{{ s.of }} de {{ brl(l.row.amount) }}</span>
                 }
                 @if (e.pay === 'pix') {
                   <span class="pix">Pix</span>
@@ -141,8 +141,8 @@ export class SpendingTape {
   readonly filtered = input(false);
   /** Quantos lançamentos o mês tem, sem os filtros. */
   readonly total = input(0);
-  /** Com uma só pessoa nos filtros: o valor de cada gasto é a parte dela. */
-  readonly person = input<string | null>(null);
+  /** Com pessoas nos filtros: o valor de cada gasto é a parte delas. */
+  readonly persons = input<readonly string[]>([]);
   /** Quanto já voltou de cada gasto. */
   readonly refunds = input<Map<string, number>>(new Map());
   readonly clearFilter = output<void>();
@@ -169,14 +169,14 @@ export class SpendingTape {
   });
 
   protected readonly personName = computed(() => {
-    const p = this.person();
-    return p ? (this.store.person(p)?.name ?? 'Alguém') : null;
+    const names = this.persons().map((p) => this.store.person(p)?.name ?? 'Alguém');
+    return names.join(' e ') || null;
   });
 
   protected readonly lines = computed<Line[]>(() => {
     const rows = [...this.rows()];
-    const person = this.person();
-    const sharedOf = (r: Row) => (person ? shareOf(r.entry, r.amount, person) : r.amount);
+    const persons = this.persons();
+    const sharedOf = (r: Row) => (persons.length ? shareOf(r.entry, r.amount, persons) : r.amount);
     if (this.order() === 'valor') rows.sort((a, b) => sharedOf(b) - sharedOf(a));
     let last = '';
     return rows.map((row) => {
@@ -194,7 +194,7 @@ export class SpendingTape {
         category: c?.name ?? 'Sem categoria',
         back: this.refunds().get(row.entry.id) ?? 0,
         people: this.peopleMark(row),
-        share: person && peopleOf(row.entry).length > 1 ? { amount: sharedOf(row), of: peopleOf(row.entry).length } : undefined,
+        share: this.shareIn(row, persons),
       };
     });
   });
@@ -202,6 +202,13 @@ export class SpendingTape {
   protected readonly emptyText = computed(() =>
     this.filtered() ? 'Nada com esses filtros no mês.' : this.future() ? 'Nada previsto para este mês ainda.' : 'Nada lançado neste mês ainda. Anote o primeiro aí em cima.',
   );
+
+  /** A parte das pessoas escolhidas neste gasto (nada quando é o gasto inteiro). */
+  private shareIn(row: Row, persons: readonly string[]): Line['share'] {
+    const people = peopleOf(row.entry);
+    const n = people.filter((p) => persons.includes(p)).length;
+    return persons.length && n < people.length ? { amount: shareOf(row.entry, row.amount, persons), n, of: people.length } : undefined;
+  }
 
   /** A marca de com quem foi: os outros nomes (sem você, que é o normal); "só Bruna" quando você não estava. */
   private peopleMark(row: Row): Line['people'] {
@@ -277,18 +284,18 @@ export class SpendingTape {
     const only = this.category() === e.category;
     const open: MenuItem[] = this.open() === e.id ? [] : [{ id: 'editar', label: 'Editar', icon: ICON.editar, hint: 'A folhinha dele, para mudar', run: () => this.open.set(e.id) }];
     const people = peopleOf(e);
-    const person = this.person();
+    const persons = this.persons();
     // a fita já está só nesta categoria, ou só numa pessoa deste gasto: o mês inteiro de novo
     const filter: MenuItem[] =
-      only || (person && people.includes(person)) ? [{ id: 'filtro', label: 'Ver o mês inteiro', icon: ICON.calendario, hint: 'Tirar os filtros da fita', run: () => this.clearFilter.emit() }] : [];
+      only || people.some((p) => persons.includes(p)) ? [{ id: 'filtro', label: 'Ver o mês inteiro', icon: ICON.calendario, hint: 'Tirar os filtros da fita', run: () => this.clearFilter.emit() }] : [];
     // com outro filtro ligado, o "Só" se junta a ele (como escolher na cartela dos filtros)
     const along = this.filtered() ? ', junto do filtro de agora' : '';
-    if (!only) filter.push({ id: 'categoria', label: `Só ${cat?.name ?? 'Sem categoria'}`, icon: ICON.filtrar, hint: `A fita e o mês a mês só com esta categoria${along}`, run: () => this.onlyCategory.emit(e.category) });
+    if (!only) filter.push({ id: 'categoria', label: `Só ${cat?.name ?? 'Sem categoria'}`, icon: ICON.filtrar, hint: `A fita e os gráficos só com esta categoria${along}`, run: () => this.onlyCategory.emit(e.category) });
     // cada pessoa com quem o gasto foi (você, não: é a fita de sempre), como no Por pessoa, numa leva só delas
     const who: MenuItem[] = [];
     for (const id of e.flow === 'saida' ? people : []) {
       const name = this.store.person(id)?.name;
-      if (id === ME || id === person || !name) continue;
+      if (id === ME || persons.includes(id) || !name) continue;
       who.push({ id: `pessoa-${id}`, label: `Só ${name}`, icon: ICON.pessoa, hint: `A parte de ${name} em cada gasto${along}`, run: () => this.onlyPerson.emit(id) });
     }
     return [

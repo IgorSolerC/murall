@@ -109,13 +109,13 @@ describe('menu do botão direito na fita dos Gastos', () => {
     expect(labels()).toEqual(['Editar', 'Só Comida', 'Só Bia', 'Apagar o lançamento']);
     option('Só Bia').click();
     expect(who).toBe(bia.id);
-    fixture.componentRef.setInput('person', bia.id);
+    fixture.componentRef.setInput('persons', [bia.id]);
     await rightClick(line('pizza'));
     expect(labels()).toEqual(['Editar', 'Ver o mês inteiro', 'Só Comida', 'Apagar o lançamento']);
     option('Ver o mês inteiro').click();
     expect(cleared).toBeTrue();
     // o gasto só seu não tem pessoa para escolher
-    fixture.componentRef.setInput('person', null);
+    fixture.componentRef.setInput('persons', []);
     await rightClick(line('uber'));
     expect(labels()).toEqual(['Editar', 'Só Transporte', 'Apagar o lançamento']);
   });

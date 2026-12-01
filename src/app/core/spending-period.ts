@@ -89,7 +89,7 @@ export type How = 'avista' | 'pix' | 'parcela' | 'fixo';
 export const HOW: readonly How[] = ['avista', 'pix', 'parcela', 'fixo'];
 export const HOW_LABEL: Record<How, string> = { avista: 'À vista', pix: 'Pix', parcela: 'Parcelado', fixo: 'Todo mês' };
 
-function howOf(e: Entry): How {
+export function howOf(e: Pick<Entry, 'monthly' | 'installments' | 'pay'>): How {
   const kind = kindOf(e);
   return kind === 'uma' ? (e.pay === 'pix' ? 'pix' : 'avista') : kind;
 }
@@ -109,15 +109,17 @@ export interface CategoryLine {
   avg: number;
 }
 
-/** As categorias de saída do período, a de mais gasto primeiro, com o valor de cada mês. */
-export function categoryLines(months: readonly PeriodMonth[]): CategoryLine[] {
+/**
+ * As categorias de saída do período, a de mais gasto primeiro, com o valor de cada mês. A média é pelos meses
+ * com lançamento (`active`: com os filtros ligados, os meses do livro, e não só os que sobraram).
+ */
+export function categoryLines(months: readonly PeriodMonth[], active = months.filter((m) => m.rows.length).length): CategoryLine[] {
   const ids = new Set(months.flatMap((m) => m.byCategory.filter((c) => c.amount > 0).map((c) => c.id)));
-  const active = Math.max(1, months.filter((m) => m.rows.length).length);
   return [...ids]
     .map((id) => {
       const cells = months.map((m) => m.byCategory.find((c) => c.id === id)?.amount ?? 0);
       const total = cells.reduce((s, v) => s + v, 0);
-      return { id, cells, total, avg: Math.round(total / active) };
+      return { id, cells, total, avg: Math.round(total / Math.max(1, active)) };
     })
     .sort((a, b) => b.total - a.total || (a.id < b.id ? -1 : 1));
 }

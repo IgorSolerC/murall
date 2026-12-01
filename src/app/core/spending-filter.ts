@@ -1,5 +1,6 @@
 import { FacetGroup, FacetOption } from './facets';
-import { NEEDS, NEED_LABEL, Row, SpendingCategory, SpendingPerson, monthOfDay, peopleOf } from './spending';
+import { Entry, NEEDS, NEED_LABEL, Row, SpendingCategory, SpendingPerson, peopleOf, shareOf } from './spending';
+import { HOW, HOW_LABEL, howOf, kindOf } from './spending-period';
 
 /**
  * Os filtros da fita dos Gastos, como os do mural: cada grupo tem as suas opções; dentro de um grupo vale
@@ -7,11 +8,11 @@ import { NEEDS, NEED_LABEL, Row, SpendingCategory, SpendingPerson, monthOfDay, p
  * mostraria com os outros grupos como estão, e a que não mostraria nenhum fica apagada.
  *
  * "Só as parcelas" é ligar Parcela; "sem as parcelas", ligar Uma vez e Todo mês (o parcelado é o Tipo, não o
- * Pagamento). O Para onde foi escolhe os grupos dele aqui também (uma categoria escolhida é a Categoria com
- * só ela).
+ * Pagamento, ou então uma fatia do Pagamento, que também diz quem é parcelado e quem é de todo mês). Os
+ * gráficos escolhem aqui também (`pickPart`), e todos eles e os totais seguem o que está ligado (`filterEntries`).
  */
 
-export type FilterKey = 'flow' | 'kind' | 'pay' | 'need' | 'category' | 'person' | 'other';
+export type FilterKey = 'flow' | 'kind' | 'pay' | 'need' | 'category' | 'person' | 'entry' | 'other';
 
 /** As opções ligadas de cada grupo; um grupo sem nada (ou vazio) não filtra. */
 export type SpendingFilter = Partial<Record<FilterKey, string[]>>;
@@ -27,8 +28,8 @@ export interface FilterContext {
   categories: readonly SpendingCategory[];
   people: readonly SpendingPerson[];
   refunds: ReadonlyMap<string, number>;
-  /** O mês aberto ('AAAA-MM'): o que é de um dia de outro mês conta como "De outro mês". */
-  month: string;
+  /** O livro inteiro: o nome de um lançamento escolhido. */
+  entries: readonly Entry[];
 }
 
 const TITLES: Record<FilterKey, string> = {
@@ -38,6 +39,7 @@ const TITLES: Record<FilterKey, string> = {
   need: 'Precisava?',
   category: 'Categoria',
   person: 'Com quem',
+  entry: 'Lançamento',
   other: 'Marcas',
 };
 /** O que cada linha faz, embaixo do nome dela (como nas Configurações e nos filtros das Anotações). */
@@ -47,10 +49,11 @@ const DESC: Record<FilterKey, string> = {
   pay: 'Como a saída foi paga.',
   need: 'A resposta de cada gasto.',
   category: 'As categorias do mês.',
-  person: 'Os gastos em que a pessoa estava.',
+  person: 'A parte da pessoa nos gastos em que ela estava.',
+  entry: 'Só ele.',
   other: 'Os reembolsos e o que é de um dia de outro mês.',
 };
-const ORDER: readonly FilterKey[] = ['flow', 'kind', 'pay', 'need', 'category', 'person', 'other'];
+const ORDER: readonly FilterKey[] = ['flow', 'kind', 'pay', 'need', 'category', 'person', 'entry', 'other'];
 const FIXED: Record<'flow' | 'kind' | 'pay' | 'need' | 'other', readonly { value: string; label: string }[]> = {
   flow: [
     { value: 'saida', label: 'Saídas' },
@@ -61,10 +64,7 @@ const FIXED: Record<'flow' | 'kind' | 'pay' | 'need' | 'other', readonly { value
     { value: 'parcela', label: 'Parcela' },
     { value: 'fixo', label: 'Todo mês' },
   ],
-  pay: [
-    { value: 'avista', label: 'À vista' },
-    { value: 'pix', label: 'Pix' },
-  ],
+  pay: HOW.map((h) => ({ value: h, label: HOW_LABEL[h] })),
   need: [...NEEDS.map((n) => ({ value: n, label: NEED_LABEL[n] })), { value: 'sem', label: 'Sem resposta' }],
   other: [
     { value: 'reembolso', label: 'Volta de um gasto' },
@@ -73,48 +73,103 @@ const FIXED: Record<'flow' | 'kind' | 'pay' | 'need' | 'other', readonly { value
   ],
 };
 
-/** Os valores de uma linha num grupo (uma linha pode ter vários: as pessoas, as marcas). Nenhum: fica de fora se o grupo filtra. */
-function valuesOf(r: Row, key: FilterKey, ctx: FilterContext): string[] {
-  const e = r.entry;
+/** Os valores de um lançamento num grupo (pode ter vários: as pessoas, as marcas). Nenhum: fica de fora se o grupo filtra. */
+function valuesOf(e: Entry, key: FilterKey, ctx: FilterContext): string[] {
   switch (key) {
     case 'flow':
       return [e.flow];
     case 'kind':
-      return [r.fixed ? 'fixo' : r.part ? 'parcela' : 'uma'];
+      return [kindOf(e)];
     case 'pay':
-      return e.flow === 'saida' ? [e.pay ?? 'avista'] : [];
+      return e.flow === 'saida' ? [howOf(e)] : [];
     case 'need':
       return e.flow === 'saida' ? [e.need ?? 'sem'] : [];
     case 'category':
       return [e.category];
     case 'person':
       return e.flow === 'saida' ? peopleOf(e) : [];
+    case 'entry':
+      return [e.id];
     case 'other': {
       const out: string[] = [];
       if (e.flow === 'entrada' && e.refundOf) out.push('reembolso');
       if (ctx.refunds.get(e.id)) out.push('voltou');
-      if (monthOfDay(r.day) !== ctx.month) out.push('outro-mes');
+      if (e.shift && !e.monthly) out.push('outro-mes');
       return out;
     }
   }
 }
 
-function passes(r: Row, f: SpendingFilter, ctx: FilterContext, skip?: FilterKey): boolean {
+function passes(e: Entry, f: SpendingFilter, ctx: FilterContext, skip?: FilterKey): boolean {
   for (const key of ORDER) {
     const on = f[key];
     if (key === skip || !on?.length) continue;
-    if (!valuesOf(r, key, ctx).some((v) => on.includes(v))) return false;
+    if (!valuesOf(e, key, ctx).some((v) => on.includes(v))) return false;
   }
   return true;
 }
 
-/** As linhas que passam em todos os filtros. */
-export function filterRows(rows: readonly Row[], f: SpendingFilter, ctx: FilterContext): Row[] {
-  return isFiltered(f) ? rows.filter((r) => passes(r, f, ctx)) : [...rows];
+/**
+ * O livro como os filtros o deixam, para as contas dos gráficos e dos totais (as mesmas de sempre, só com menos
+ * lançamentos). O reembolso ligado acompanha o gasto dele, senão o gasto voltaria ao valor cheio. Com pessoas no
+ * filtro, cada valor é a parte delas. `skip`: o grupo do próprio gráfico, que ele ignora (o gráfico continua
+ * inteiro, com o escolhido aceso, para dar para trocar ou somar outro). Sem nada ligado, a mesma lista.
+ */
+export function filterEntries(entries: readonly Entry[], f: SpendingFilter, ctx: FilterContext, skip?: FilterKey): readonly Entry[] {
+  if (!isFiltered(f, skip)) return entries;
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const who = skip !== 'person' && f.person?.length ? f.person : null;
+  const out: Entry[] = [];
+  for (const e of entries) {
+    const of = e.flow === 'entrada' && e.refundOf ? byId.get(e.refundOf) : undefined;
+    const expense = of?.flow === 'saida' ? of : e;
+    if (!passes(expense, f, ctx, skip) && !passes(e, f, ctx, skip)) continue;
+    if (!who || expense.flow !== 'saida') out.push(e);
+    else {
+      const part = (amount: number) => shareOf(expense, amount, who);
+      out.push({ ...e, amount: part(e.amount), ...(e.values ? { values: Object.fromEntries(Object.entries(e.values).map(([m, v]) => [m, part(v)])) } : {}) });
+    }
+  }
+  return out;
 }
 
-export function isFiltered(f: SpendingFilter): boolean {
-  return ORDER.some((k) => !!f[k]?.length);
+/** As linhas que passam em todos os filtros. */
+export function filterRows(rows: readonly Row[], f: SpendingFilter, ctx: FilterContext): Row[] {
+  return isFiltered(f) ? rows.filter((r) => passes(r.entry, f, ctx)) : [...rows];
+}
+
+/** Há algum filtro ligado (fora o do grupo `skip`). */
+export function isFiltered(f: SpendingFilter, skip?: FilterKey): boolean {
+  return ORDER.some((k) => k !== skip && !!f[k]?.length);
+}
+
+/** O que se escolhe num gráfico: um valor (ou vários, num pedaço só) de um grupo; `add`: somar ao que já está ligado. */
+export interface PartPick {
+  key: FilterKey;
+  values: readonly string[];
+  add: boolean;
+}
+
+/** O clique com Ctrl, ⌘ ou Shift soma ao filtro; sem, substitui. */
+export function adds(e: MouseEvent | KeyboardEvent): boolean {
+  return e.ctrlKey || e.metaKey || e.shiftKey;
+}
+
+/** O pedaço está ligado nos filtros. */
+export function isOn(f: SpendingFilter, key: FilterKey, values: readonly string[]): boolean {
+  const on = f[key] ?? [];
+  return values.length > 0 && values.every((v) => on.includes(v));
+}
+
+/**
+ * Escolher num gráfico. O clique mostra só aquilo (e, se já era só aquilo, tira); somando, o pedaço entra nos
+ * filtros (ou sai deles): no mesmo grupo vale qualquer um, entre os grupos, todos juntos.
+ */
+export function pickPart(f: SpendingFilter, p: PartPick): SpendingFilter {
+  const on = f[p.key] ?? [];
+  const has = isOn(f, p.key, p.values);
+  if (p.add) return withGroup(f, p.key, has ? on.filter((v) => !p.values.includes(v)) : [...on, ...p.values.filter((v) => !on.includes(v))]);
+  return has && on.length === p.values.length && !isFiltered(f, p.key) ? {} : { [p.key]: [...p.values] };
 }
 
 /** Quantas opções estão ligadas, em todos os grupos (o número ao lado do Filtrar). */
@@ -145,30 +200,32 @@ export function onlyIn(f: SpendingFilter, key: FilterKey): string | null {
 
 /**
  * Os grupos da cartela, com as opções e quantos lançamentos cada uma mostraria. Categoria e Com quem só
- * com o que aparece no mês (ou está ligado); Precisava? e Pagamento só com alguma saída; Marcas e Com quem
+ * com o que aparece na vista (ou está ligado); Precisava? e Pagamento só com alguma saída; Marcas e Com quem
  * só quando têm o que separar.
  */
-export function filterGroups(rows: readonly Row[], f: SpendingFilter, ctx: FilterContext): FilterGroup[] {
+export function filterGroups(entries: readonly Entry[], f: SpendingFilter, ctx: FilterContext): FilterGroup[] {
   const groups: FilterGroup[] = [];
   for (const key of ORDER) {
-    const pool = rows.filter((r) => passes(r, f, ctx, key));
-    const count = (value: string) => pool.filter((r) => valuesOf(r, key, ctx).includes(value)).length;
+    // um lançamento se escolhe nos gráficos (e se tira no adesivo dele), não na cartela
+    if (key === 'entry') continue;
+    const pool = entries.filter((e) => passes(e, f, ctx, key));
+    const count = (value: string) => pool.filter((e) => valuesOf(e, key, ctx).includes(value)).length;
     const on = f[key] ?? [];
     let options: { value: string; label: string; color?: string }[];
     if (key === 'category') {
-      const seen = new Set(rows.map((r) => r.entry.category));
+      const seen = new Set(entries.map((e) => e.category));
       options = ctx.categories.filter((c) => seen.has(c.id) || on.includes(c.id)).map((c) => ({ value: c.id, label: c.name, color: c.color }));
       // a categoria que sumiu do livro
-      if (rows.some((r) => !ctx.categories.some((c) => c.id === r.entry.category))) options.push(...[...seen].filter((id) => !ctx.categories.some((c) => c.id === id)).map((id) => ({ value: id, label: 'Sem categoria' })));
+      if (entries.some((e) => !ctx.categories.some((c) => c.id === e.category))) options.push(...[...seen].filter((id) => !ctx.categories.some((c) => c.id === id)).map((id) => ({ value: id, label: 'Sem categoria' })));
     } else if (key === 'person') {
-      const seen = new Set(rows.flatMap((r) => valuesOf(r, 'person', ctx)));
+      const seen = new Set(entries.flatMap((e) => valuesOf(e, 'person', ctx)));
       options = ctx.people.filter((p) => seen.has(p.id) || on.includes(p.id)).map((p) => ({ value: p.id, label: p.name }));
       // só você nos gastos do mês: nada a separar
       if (options.length < 2 && !on.length) continue;
     } else options = [...FIXED[key]];
     const built = options.map((o) => ({ ...o, n: count(o.value), on: on.includes(o.value) }));
     if (key === 'other' && built.every((o) => !o.n && !o.on)) continue;
-    if ((key === 'pay' || key === 'need') && !rows.some((r) => r.entry.flow === 'saida') && !on.length) continue;
+    if ((key === 'pay' || key === 'need') && !entries.some((e) => e.flow === 'saida') && !on.length) continue;
     groups.push({ key, title: TITLES[key], desc: DESC[key], options: built });
   }
   return groups;
@@ -182,6 +239,7 @@ export function filterChips(f: SpendingFilter, ctx: FilterContext): { key: Filte
       let label: string;
       if (key === 'category') label = ctx.categories.find((c) => c.id === value)?.name ?? 'Sem categoria';
       else if (key === 'person') label = `Com ${ctx.people.find((p) => p.id === value)?.name ?? 'alguém'}`;
+      else if (key === 'entry') label = ctx.entries.find((e) => e.id === value)?.title ?? 'Lançamento';
       else label = FIXED[key].find((o) => o.value === value)?.label ?? value;
       out.push({ key, value, label });
     }

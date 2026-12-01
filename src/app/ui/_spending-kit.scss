@@ -146,6 +146,8 @@
   color: var(--ink);
   font: inherit;
   text-align: left;
+  /* o Shift + clique soma ao filtro: não marca o texto */
+  user-select: none;
 
   &:is(button) {
     cursor: pointer;

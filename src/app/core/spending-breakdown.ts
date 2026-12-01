@@ -1,6 +1,6 @@
 import { Stock } from './review';
-import { Entry, ME, NEEDS, NEED_LABEL, Row, SpendingCategory, SpendingPerson, spentByCategory, spentByNeed, spentByPerson } from './spending';
-import { FilterKey, SpendingFilter } from './spending-filter';
+import { Entry, ME, NEEDS, NEED_LABEL, Row, SpendingCategory, SpendingPerson, rowsIn, spentByCategory, spentByNeed, spentByPerson } from './spending';
+import { SpendingFilter, isOn } from './spending-filter';
 import { HOW, HOW_LABEL, spentByHow } from './spending-period';
 
 /**
@@ -9,12 +9,10 @@ import { HOW, HOW_LABEL, spentByHow } from './spending-period';
  * mostra só ele. Puro, em centavos, com as contas de `core/spending.ts` (o reembolso já descontado).
  */
 
+/** Cada divisão é um grupo dos filtros. */
 export type DimensionId = 'category' | 'need' | 'pay' | 'person';
 export const DIMENSIONS: readonly DimensionId[] = ['category', 'need', 'pay', 'person'];
 const NAMES: Record<DimensionId, string> = { category: 'Categoria', need: 'Precisava?', pay: 'Pagamento', person: 'Pessoas' };
-/** Os grupos dos filtros que cada divisão escolhe. */
-const KEYS: Record<DimensionId, readonly FilterKey[]> = { category: ['category'], need: ['need'], pay: ['flow', 'pay', 'kind'], person: ['person'] };
-
 /** Um pedaço de uma divisão. */
 export interface BreakdownPart {
   id: string;
@@ -22,8 +20,8 @@ export interface BreakdownPart {
   amount: number;
   /** A parte do que saiu (0 a 1). */
   share: number;
-  /** O que fica nos filtros da fita com só este pedaço. */
-  filter: SpendingFilter;
+  /** O que ele liga no grupo da divisão (os filtros; `Sem categoria` liga todas as que sumiram). */
+  values: readonly string[];
   /** A cartolina, nas categorias (as outras divisões têm a tinta delas). */
   color?: Stock;
   /** O limite do mês, nas categorias que têm. */
@@ -33,86 +31,67 @@ export interface BreakdownPart {
 export interface Dimension {
   id: DimensionId;
   name: string;
-  keys: readonly FilterKey[];
   parts: BreakdownPart[];
 }
 
-/** Os pedaços de todos os meses somados, um por chave. */
-function sum<K>(months: readonly (readonly Row[])[], of: (rows: readonly Row[]) => Iterable<[K, number]>): Map<K, number> {
-  const out = new Map<K, number>();
-  for (const rows of months) for (const [k, v] of of(rows)) out.set(k, (out.get(k) ?? 0) + v);
-  return out;
+type Book = { categories: readonly SpendingCategory[]; people: readonly SpendingPerson[] };
+type Draft = Omit<BreakdownPart, 'share'>;
+
+/** Os pedaços de uma divisão nos meses dados, do livro dado. */
+function draftOf(id: DimensionId, entries: readonly Entry[], months: readonly string[], book: Book): Draft[] {
+  const sum = <K>(of: (rows: readonly Row[]) => Iterable<[K, number]>): Map<K, number> => {
+    const out = new Map<K, number>();
+    for (const m of months) for (const [k, v] of of(rowsIn(entries, m))) out.set(k, (out.get(k) ?? 0) + v);
+    return out;
+  };
+  switch (id) {
+    case 'category': {
+      const sums = sum((rows) => spentByCategory(rows, entries).map((s): [string, number] => [s.id, s.amount]));
+      const out: Draft[] = [];
+      for (const c of book.categories) {
+        if (c.flow !== 'saida') continue;
+        out.push({ id: c.id, name: c.name, amount: sums.get(c.id) ?? 0, values: [c.id], color: c.color, ...(c.budget ? { budget: c.budget } : {}) });
+        sums.delete(c.id);
+      }
+      // gastos de categorias que foram apagadas: um pedaço só, "Sem categoria"
+      const orphans = [...sums].filter(([, amount]) => amount > 0);
+      out.push({ id: '', name: 'Sem categoria', amount: orphans.reduce((t, [, v]) => t + v, 0), values: orphans.map(([c]) => c).sort(), color: 'branco' });
+      return out.sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'pt-BR'));
+    }
+    case 'need': {
+      const sums = sum((rows) => spentByNeed(rows, entries));
+      return [...NEEDS, null].map((n) => ({ id: n ?? 'sem', name: n ? NEED_LABEL[n] : 'Sem resposta', amount: sums.get(n) ?? 0, values: [n ?? 'sem'] }));
+    }
+    case 'pay': {
+      const sums = sum((rows) => spentByHow(rows, entries));
+      return HOW.map((how) => ({ id: how, name: HOW_LABEL[how], amount: sums.get(how) ?? 0, values: [how] }));
+    }
+    case 'person':
+      return [...sum((rows) => spentByPerson(rows, entries))]
+        .map(([p, amount]) => ({ id: p, name: book.people.find((x) => x.id === p)?.name ?? (p === ME ? 'Eu' : 'Alguém'), amount, values: [p] }))
+        .sort((a, b) => b.amount - a.amount || (a.id === ME ? -1 : b.id === ME ? 1 : a.name.localeCompare(b.name, 'pt-BR')));
+  }
 }
 
 /**
- * As divisões do que saiu nos meses dados (um, ou vários somados). A Categoria aparece sempre (é nela que se
- * ajustam as categorias); o resto, só com o que separar: Pessoas, quando algum gasto foi com mais alguém.
+ * As divisões do que saiu nos meses dados (um, ou vários somados). `of(id)` é o livro que cada uma conta: o
+ * filtrado pelos grupos das outras (ver `filterEntries`). Quem decide se a divisão aparece é o livro sem filtro
+ * (`of()`): a Categoria sempre (é nela que se ajustam as categorias), o resto só com o que separar. Um pedaço sem
+ * nada some, a não ser a categoria com limite, quando nenhum filtro a esconde.
  */
-export function breakdown(
-  months: readonly (readonly Row[])[],
-  entries: readonly Entry[],
-  book: { categories: readonly SpendingCategory[]; people: readonly SpendingPerson[] },
-): Dimension[] {
-  const parts: Record<DimensionId, Omit<BreakdownPart, 'share'>[]> = { category: [], need: [], pay: [], person: [] };
-
-  const categories = sum(months, (rows) => spentByCategory(rows, entries).map((s): [string, number] => [s.id, s.amount]));
-  for (const c of book.categories) {
-    if (c.flow !== 'saida') continue;
-    const amount = categories.get(c.id) ?? 0;
-    categories.delete(c.id);
-    if (amount || c.budget) parts.category.push({ id: c.id, name: c.name, amount, filter: { category: [c.id] }, color: c.color, ...(c.budget ? { budget: c.budget } : {}) });
+export function breakdown(of: (id?: DimensionId) => readonly Entry[], months: readonly string[], book: Book): Dimension[] {
+  const out: Dimension[] = [];
+  for (const id of DIMENSIONS) {
+    const entries = of(id);
+    const whole = of();
+    // só você em tudo (no livro sem filtro): nada a separar
+    if (id === 'person' && !months.some((m) => rowsIn(whole, m).some((r) => r.entry.flow === 'saida' && !!r.entry.people))) continue;
+    const drafts = draftOf(id, entries, months, book);
+    const total = drafts.reduce((t, p) => t + p.amount, 0);
+    const parts = drafts.filter((p) => p.amount > 0 || (p.budget && entries === whole)).map((p) => ({ ...p, share: p.amount / (total || 1) }));
+    if (id === 'category' || parts.length || (entries !== whole && draftOf(id, whole, months, book).some((p) => p.amount > 0))) out.push({ id, name: NAMES[id], parts });
   }
-  // gastos de categorias que foram apagadas: um pedaço só, "Sem categoria"
-  const orphans = [...categories].filter(([, amount]) => amount > 0);
-  if (orphans.length) {
-    parts.category.push({
-      id: '',
-      name: 'Sem categoria',
-      amount: orphans.reduce((t, [, v]) => t + v, 0),
-      filter: { category: orphans.map(([id]) => id).sort() },
-      color: 'branco',
-    });
-  }
-  parts.category.sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'pt-BR'));
-
-  const needs = sum(months, (rows) => spentByNeed(rows, entries));
-  for (const need of [...NEEDS, null]) {
-    const id = need ?? 'sem';
-    parts.need.push({ id, name: need ? NEED_LABEL[need] : 'Sem resposta', amount: needs.get(need) ?? 0, filter: { need: [id] } });
-  }
-
-  const ways = sum(months, (rows) => spentByHow(rows, entries));
-  for (const how of HOW) {
-    // uma entrada também pode ser de todo mês (o salário): só as saídas
-    parts.pay.push({ id: how, name: HOW_LABEL[how], amount: ways.get(how) ?? 0, filter: how === 'parcela' || how === 'fixo' ? { flow: ['saida'], kind: [how] } : { pay: [how], kind: ['uma'] } });
-  }
-
-  // só você em tudo: nada a separar
-  if (months.some((rows) => rows.some((r) => r.entry.flow === 'saida' && !!r.entry.people))) {
-    for (const [id, amount] of sum(months, (rows) => spentByPerson(rows, entries))) {
-      parts.person.push({ id, name: book.people.find((p) => p.id === id)?.name ?? (id === ME ? 'Eu' : 'Alguém'), amount, filter: { person: [id] } });
-    }
-    parts.person.sort((a, b) => b.amount - a.amount || (a.id === ME ? -1 : b.id === ME ? 1 : a.name.localeCompare(b.name, 'pt-BR')));
-  }
-
-  return DIMENSIONS.map((id) => {
-    const total = parts[id].reduce((t, p) => t + p.amount, 0) || 1;
-    return {
-      id,
-      name: NAMES[id],
-      keys: KEYS[id],
-      parts: parts[id].filter((p) => p.amount > 0 || p.budget).map((p) => ({ ...p, share: p.amount / total })),
-    };
-  }).filter((d) => d.id === 'category' || d.parts.length);
-}
-
-/** O pedaço é a escolha dos filtros: os grupos da divisão dele têm exatamente o que ele pede. */
-export function isPicked(d: Dimension, p: BreakdownPart, filter: SpendingFilter): boolean {
-  return d.keys.every((key) => {
-    const on = filter[key] ?? [];
-    const want = p.filter[key] ?? [];
-    return on.length === want.length && want.every((v) => on.includes(v));
-  });
+  return out;
 }
 
 /** Passou do limite do mês. */
@@ -131,7 +110,7 @@ const KEPT = 5;
  */
 export function smallParts(d: Dimension, filter: SpendingFilter): BreakdownPart[] {
   if (d.id !== 'category' && d.id !== 'person') return [];
-  let small = d.parts.filter((p) => p.share < SMALL && !isPicked(d, p, filter) && !isOver(p));
+  let small = d.parts.filter((p) => p.share < SMALL && !isOn(filter, d.id, p.values) && !isOver(p));
   if (small.length === d.parts.length) small = small.slice(KEPT);
   return small.length >= 2 ? small : [];
 }

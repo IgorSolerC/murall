@@ -6,6 +6,7 @@ import { todayISO } from '../core/dates';
 import { reducedMotion } from '../core/motion';
 import { readText, writeText } from '../core/storage';
 import {
+  Entry,
   activeMonths,
   brlShort,
   dailyBalance,
@@ -30,8 +31,8 @@ import {
   periodSpends,
   periodTotals,
 } from '../core/spending-period';
-import { breakdown } from '../core/spending-breakdown';
-import { FilterContext, FilterKey, SpendingFilter, filterChips, filterCount, filterGroups, filterRows, isFiltered, onlyIn, toggleFilter, withGroup } from '../core/spending-filter';
+import { DimensionId, breakdown } from '../core/spending-breakdown';
+import { FilterContext, FilterKey, PartPick, SpendingFilter, filterChips, filterCount, filterEntries, filterGroups, filterRows, isFiltered, onlyIn, pickPart, toggleFilter, withGroup } from '../core/spending-filter';
 import { SpendingStore } from '../core/spending-store';
 import { FilterChip, FilterTags } from '../ui/filter-sheet';
 import { Collage } from '../ui/collage';
@@ -39,7 +40,7 @@ import { SpendingCategoriesSheet } from '../ui/spending-categories-sheet';
 import { SpendingColumns } from '../ui/spending-columns';
 import { SpendingGrid } from '../ui/spending-grid';
 import { SpendingTop } from '../ui/spending-top';
-import { BreakdownPick, SpendingBreakdown } from '../ui/spending-breakdown';
+import { SpendingBreakdown } from '../ui/spending-breakdown';
 import { FacetFilters } from '../ui/facet-filters';
 import { SpendingHelpSheet } from '../ui/spending-help-sheet';
 import { SpendingPeopleSheet } from '../ui/spending-people-sheet';
@@ -68,8 +69,9 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
  *
  * Em cima, a pasta de manilha do Murall (a mesma do Calendário): Este mês, as setas e o nome do mês, e o
  * Filtrar, que abre embaixo a cartela de filtros da fita; os ligados ficam colados na pasta, cada um com o
- * seu X. Na ponta, o ? abre a folha Como anotar (os jeitos de escrever na linha). O Para onde foi
- * escolhe nesses mesmos filtros.
+ * seu X. Na ponta, o ? abre a folha Como anotar (os jeitos de escrever na linha). Os gráficos
+ * escolhem nesses mesmos filtros (o clique mostra só aquilo; com Ctrl ou Shift, soma), e todos eles e os totais
+ * seguem o que está ligado, com a etiqueta "Relativo ao filtrado" nos que mostram só uma parte.
  *
  * O mês mora no endereço (Voltar volta ao mês de antes); sem ele, o de hoje. ← e → trocam de mês.
  *
@@ -149,10 +151,8 @@ export class SpendingPage {
   /** A cartela de filtros está aberta (e se abriu pelo teclado: o foco vai para ela). */
   protected readonly filtering = signal(false);
   protected readonly filtersByKeyboard = signal(false);
-  /** A categoria escolhida (a Categoria com só ela): o mês a mês mostra a parte dela. */
+  /** A categoria em que a fita está sozinha (o menu de uma linha dela oferece o mês inteiro de novo). */
   protected readonly focus = computed(() => onlyIn(this.filter(), 'category'));
-  /** A pessoa escolhida: a fita mostra a parte dela em cada gasto. */
-  protected readonly personFocus = computed(() => onlyIn(this.filter(), 'person'));
   protected readonly noFixed = signal(readText(NO_FIXED_KEY) === '1');
 
   protected readonly managing = signal(false);
@@ -161,9 +161,16 @@ export class SpendingPage {
   protected readonly helping = signal(false);
 
   private readonly entries = computed(() => this.store.entries());
+  /** O livro como os filtros o deixam: dele saem todos os gráficos e os totais. */
+  private readonly shown = computed(() => filterEntries(this.entries(), this.filter(), this.filterContext()));
+  /** O mesmo, para o gráfico que escolhe um lançamento (as Parcelas, os Maiores gastos): ele ignora o próprio grupo. */
+  private readonly byEntry = computed(() => filterEntries(this.entries(), this.filter(), this.filterContext(), 'entry'));
+  /** As linhas do mês, sem os filtros (a fita as filtra, para dizer "8 de 36"). */
   protected readonly rows = computed(() => rowsIn(this.entries(), this.open()));
-  protected readonly totals = computed(() => totals(this.rows(), this.entries()));
-  protected readonly days = computed(() => dailyBalance(this.rows(), this.open(), this.isThisMonth() ? this.today() : undefined));
+  protected readonly wholeTotals = computed(() => totals(this.rows(), this.entries()));
+  private readonly shownRows = computed(() => rowsIn(this.shown(), this.open()));
+  protected readonly totals = computed(() => totals(this.shownRows(), this.shown()));
+  protected readonly days = computed(() => dailyBalance(this.shownRows(), this.open(), this.isThisMonth() ? this.today() : undefined));
   protected readonly left = computed(() => daysLeft(this.open(), this.today()));
   protected readonly refunds = computed(() => refundsByExpense(this.entries()));
 
@@ -174,63 +181,84 @@ export class SpendingPage {
   private readonly counted = computed(() => (this.noFixed() ? this.entries().filter((e) => !(e.monthly && e.flow === 'saida')) : this.entries()));
   private readonly book = computed(() => ({ categories: this.store.categories(), people: this.store.people() }));
   /** Para onde foi: o que saiu no mês, por categoria, se precisava, pagamento e pessoa. */
-  protected readonly dimensions = computed(() => breakdown([rowsIn(this.counted(), this.open())], this.counted(), this.book()));
+  protected readonly dimensions = computed(() => this.breakdownOf(this.counted(), [this.open()]));
+
+  /** As divisões dos meses dados, cada uma com o livro filtrado pelos grupos das outras. */
+  private breakdownOf(entries: readonly Entry[], months: readonly string[]) {
+    const filter = this.filter();
+    const ctx = this.filterContext();
+    return breakdown((id?: DimensionId) => (id ? filterEntries(entries, filter, ctx, id) : entries), months, this.book());
+  }
+
   /** O terceiro número do saldo: no mês de hoje, com saldo, quanto ainda dá por dia até o fim do mês. */
   protected readonly perDay = computed(() => {
     const days = this.left();
     const { balance } = this.totals();
-    return days && balance > 0 ? { name: 'Dá', value: `${brlShort(Math.floor(balance / days))}/dia` } : null;
+    return days && balance > 0 && !this.filtered() ? { name: 'Dá', value: `${brlShort(Math.floor(balance / days))}/dia` } : null;
   });
 
   /** O mês a mês da vista de um mês: os últimos seis. */
-  protected readonly lastMonths = computed(() => this.monthsTo(6));
-  protected readonly showMonths = computed(() => this.lastMonths().filter((m) => m.spent || m.income).length > 1);
+  protected readonly lastMonths = computed(() => this.monthsTo(6, this.shown()));
+  protected readonly showMonths = computed(() => this.monthsTo(6, this.entries()).filter((m) => m.spent || m.income).length > 1);
 
   /** Os `n` meses até o aberto, a partir do primeiro com lançamento (os de antes do livro não diriam nada). */
-  private monthsTo(n: number): PeriodMonth[] {
+  private monthsTo(n: number, entries: readonly Entry[]): PeriodMonth[] {
     const first = activeMonths(this.entries())[0];
-    const months = periodMonths(this.entries(), this.open(), n);
+    const months = periodMonths(entries, this.open(), n);
     const from = months.findIndex((m) => !first || m.month >= first);
     return from > 0 ? months.slice(from) : months;
   }
 
   // ── Vários meses ──
-  /** Os meses da vista. */
-  protected readonly period = computed(() => this.monthsTo(this.span() ?? 0));
+  /** Os meses da vista, sem os filtros. */
+  private readonly wholePeriod = computed(() => this.monthsTo(this.span() ?? 0, this.entries()));
+  protected readonly wholePeriodTotals = computed(() => periodTotals(this.wholePeriod()));
+  /** Quantos meses têm lançamento: as médias são por eles, mesmo com os filtros ligados. */
+  protected readonly activeCount = computed(() => this.wholePeriodTotals().active);
+  /** Os meses da vista, com os filtros. */
+  protected readonly period = computed(() => this.monthsTo(this.span() ?? 0, this.shown()));
   protected readonly periodName = computed(() => periodLabel(this.open(), Math.max(1, this.period().length)));
   protected readonly periodTotals = computed(() => periodTotals(this.period()));
   /** O terceiro número do saldo: quanto saiu em média, por mês com lançamento. */
   protected readonly average = computed(() => {
-    const t = this.periodTotals();
-    return t.active > 1 ? { name: 'Média', value: `${brlShort(t.avgSpent)}/mês` } : null;
+    const n = this.activeCount();
+    return n > 1 && this.periodTotals().spent ? Math.round(this.periodTotals().spent / n) : null;
   });
-  /** A categoria escolhida na tabela: as colunas mostram a parte dela, e os maiores gastos ficam só nela. */
-  protected readonly periodFocus = signal<string | null>(null);
-  protected readonly categoryLines = computed(() => categoryLines(this.period()));
-  protected readonly topSpends = computed(() => {
-    const f = this.periodFocus();
-    const all = periodSpends(this.period(), this.entries());
-    return f ? all.filter((s) => s.entry.category === f) : all;
+  protected readonly averageText = computed(() => {
+    const v = this.average();
+    return v === null ? null : { name: 'Média', value: `${brlShort(v)}/mês` };
   });
+  /** Os meses da tabela das categorias, que ignora as categorias escolhidas nela. */
+  protected readonly gridMonths = computed(() => this.monthsTo(this.span() ?? 0, filterEntries(this.entries(), this.filter(), this.filterContext(), 'category')));
+  protected readonly categoryLines = computed(() => categoryLines(this.gridMonths(), this.activeCount()));
+  protected readonly topSpends = computed(() => periodSpends(this.monthsTo(this.span() ?? 0, this.byEntry()), this.byEntry()));
   /** O mesmo, dos meses somados (a categoria já está na tabela). */
   protected readonly periodDimensions = computed(() => {
-    const months = this.period().map((m) => m.rows);
-    return breakdown(months, this.entries(), this.book()).filter((d) => d.id !== 'category');
+    const months = this.wholePeriod().map((m) => m.month);
+    return this.breakdownOf(this.entries(), months).filter((d) => d.id !== 'category');
   });
 
-  protected readonly plans = computed(() => openPlans(this.entries(), this.open()));
-  protected readonly ahead = computed(() => installmentsAhead(this.entries(), this.open()).total);
+  protected readonly showPlans = computed(() => openPlans(this.entries(), this.open()).length > 0);
+  protected readonly plans = computed(() => openPlans(this.byEntry(), this.open()));
+  protected readonly ahead = computed(() => installmentsAhead(this.byEntry(), this.open()).total);
 
   private readonly filterContext = computed<FilterContext>(() => ({
     categories: this.store.categories(),
     people: this.store.people(),
     refunds: this.refunds(),
-    month: this.open(),
+    entries: this.entries(),
   }));
   protected readonly tapeRows = computed(() => filterRows(this.rows(), this.filter(), this.filterContext()));
   protected readonly filtered = computed(() => isFiltered(this.filter()));
   protected readonly filterCount = computed(() => filterCount(this.filter()));
-  protected readonly filterGroups = computed(() => filterGroups(this.rows(), this.filter(), this.filterContext()));
+  /** Os lançamentos da vista (cada um uma vez), para a cartela contar, e quantos passam nos filtros. */
+  private readonly viewed = computed(() => {
+    const rows = this.span() ? this.wholePeriod().flatMap((m) => m.rows) : this.rows();
+    return [...new Map(rows.map((r) => [r.entry.id, r])).values()];
+  });
+  protected readonly viewedCount = computed(() => this.viewed().length);
+  protected readonly passing = computed(() => filterRows(this.viewed(), this.filter(), this.filterContext()).length);
+  protected readonly filterGroups = computed(() => filterGroups(this.viewed().map((r) => r.entry), this.filter(), this.filterContext()));
   protected readonly chips = computed<FilterChip[]>(() => filterChips(this.filter(), this.filterContext()));
 
   protected toggleFilter(key: FilterKey, value: string): void {
@@ -258,15 +286,18 @@ export class SpendingPage {
     if (this.filtered()) this.showTape();
   }
 
-  /** Uma peça escolhe os grupos dela nos filtros (ou tira a escolha). No celular a fita fica longe: ela vem até a vista. */
-  protected pick(p: BreakdownPick): void {
-    this.filter.update((f) => p.keys.reduce((out, key) => withGroup(out, key, p.filter[key] ?? []), f));
-    if (Object.keys(p.filter).length) this.showTape();
+  /**
+   * Escolher num gráfico: só aquilo ou, com Ctrl ou Shift, somado ao que está ligado. A página não rola até a fita:
+   * quem está nos gráficos vê todos mudarem, e nada sai debaixo do dedo.
+   */
+  protected pick(p: PartPick): void {
+    this.filter.update((f) => pickPart(f, p));
   }
 
-  /** Só uma categoria (ou uma pessoa) na fita, pelo menu de uma linha. */
+  /** Só uma categoria (ou uma pessoa) na fita, pelo menu de uma linha, junto dos filtros de agora. */
   protected only(key: 'category' | 'person', value: string): void {
-    this.pick({ keys: [key], filter: { [key]: [value] } });
+    this.filter.update((f) => withGroup(f, key, [value]));
+    this.showTape();
   }
 
   /** Ajustar as categorias ou as pessoas. */
@@ -290,6 +321,12 @@ export class SpendingPage {
       untracked(() => this.store.month.set(m));
     });
     effect(() => writeText(NO_FIXED_KEY, this.noFixed() ? '1' : '0'));
+    // o lançamento escolhido que foi apagado (aqui ou em outro aparelho) sai dos filtros
+    effect(() => {
+      const on = this.filter().entry;
+      const here = new Set(this.entries().map((e) => e.id));
+      if (on?.some((id) => !here.has(id))) untracked(() => this.filter.update((f) => withGroup(f, 'entry', on.filter((id) => here.has(id)))));
+    });
     // o dia vira enquanto a página está aberta
     const tick = setInterval(() => this.today.set(todayISO()), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
@@ -306,7 +343,6 @@ export class SpendingPage {
 
   /** Trocar a vista: um mês, ou os últimos 3, 6 ou 12 até o aberto. */
   protected setSpan(n: Span | null): void {
-    if (n) this.filtering.set(false);
     void this.router.navigate([], { queryParams: { vista: n }, queryParamsHandling: 'merge' });
   }
 
@@ -325,7 +361,7 @@ export class SpendingPage {
     if (e.key === 'ArrowLeft') this.step(-1);
     else if (e.key === 'ArrowRight') this.step(1);
     else if (e.key === 'h' || e.key === 'H') this.goToday();
-    else if ((e.key === 'f' || e.key === 'F') && !this.blank() && !this.span()) this.toggleFilters(true);
+    else if ((e.key === 'f' || e.key === 'F') && !this.blank()) this.toggleFilters(true);
     else if (e.key === '?' && !this.blank()) this.helping.set(true);
     else if (VIEWS.some((v) => v.key === e.key) && !this.blank()) this.setSpan(VIEWS.find((v) => v.key === e.key)!.span);
     else return;

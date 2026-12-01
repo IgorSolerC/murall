@@ -1,6 +1,7 @@
 import { Type, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Entry } from '../core/spending';
+import { PartPick } from '../core/spending-filter';
 import { categoryLines, periodMonths, periodSpends } from '../core/spending-period';
 import { SpendingColumns } from './spending-columns';
 import { SpendingGrid } from './spending-grid';
@@ -50,18 +51,26 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     expect(gone).toEqual(['2026-09']);
   });
 
-  it('as colunas pequenas (vista de um mês): sem a média e sem o saldo embaixo; com uma categoria, a parte dela', () => {
+  it('as colunas pequenas (vista de um mês): sem a média e sem o saldo embaixo', () => {
     const months = periodMonths(entries, '2026-10', 3);
-    const big = render(SpendingColumns, { months, month: '2026-10' }).nativeElement as HTMLElement;
+    const big = render(SpendingColumns, { months, month: '2026-10', average: 168000 }).nativeElement as HTMLElement;
     expect(norm(big.querySelector('.legenda')!.textContent)).toBe('fixos e parcelasuma vezentroumédia');
     expect(big.querySelectorAll('.media').length).toBe(1);
     expect(big.querySelectorAll('.pe small').length).toBe(3);
-    const small = render(SpendingColumns, { months, month: '2026-10', compact: true, focus: 'mercado' }).nativeElement as HTMLElement;
-    expect(norm(small.querySelector('.legenda')!.textContent)).toBe('Mercadoo restoentrou');
+    const small = render(SpendingColumns, { months, month: '2026-10', compact: true }).nativeElement as HTMLElement;
+    expect(norm(small.querySelector('.legenda')!.textContent)).toBe('fixos e parcelasuma vezentrou');
     expect(small.querySelectorAll('.media, .pe small').length).toBe(0);
-    expect(small.querySelectorAll('.coluna').length).toBe(3);
-    // o valor em cima é o da categoria (o mercado só teve em setembro)
-    expect([...small.querySelectorAll('.valor')].map((v) => norm(v.textContent))).toEqual(['R$ 300']);
+  });
+
+  it('com o filtro, as colunas são só o que passou; sem entradas, sem o risco; só com entradas, são o que entrou', () => {
+    const spent = render(SpendingColumns, { months: periodMonths(entries.filter((e) => e.category === 'mercado'), '2026-10', 3), month: '2026-10', compact: true }).nativeElement as HTMLElement;
+    expect([...spent.querySelectorAll('.valor')].map((v) => norm(v.textContent))).toEqual(['R$ 300']);
+    expect(spent.querySelectorAll('.risco').length).toBe(0);
+    expect(norm(spent.querySelector('.legenda')!.textContent)).toBe('uma vez');
+    const came = render(SpendingColumns, { months: periodMonths(entries.filter((e) => e.flow === 'entrada'), '2026-10', 3), month: '2026-10', compact: true }).nativeElement as HTMLElement;
+    expect([...came.querySelectorAll('.valor')].map((v) => norm(v.textContent))).toEqual(['R$ 5.000', 'R$ 5.000', 'R$ 5.000']);
+    expect(norm(came.querySelector('.legenda')!.textContent)).toBe('entrou');
+    expect(came.querySelectorAll('.barra.entrada').length).toBe(3);
   });
 
   it('trocar de mês com o mouse numa coluna que deixa de existir: a dica só some', () => {
@@ -77,27 +86,45 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
 
   it('a tabela: uma linha por categoria e o total de cada mês; tocar escolhe a categoria', () => {
     const months = periodMonths(entries, '2026-10', 3);
-    const f = render(SpendingGrid, { months, lines: categoryLines(months), month: '2026-10' });
+    const f = render(SpendingGrid, { months, lines: categoryLines(months), month: '2026-10', active: 3, filter: { category: ['aluguel'] } });
     const root = f.nativeElement as HTMLElement;
     const rows = [...root.querySelectorAll('tbody tr')];
     expect(rows.length).toBe(4);
     expect(rows[0].textContent).toContain('Aluguel');
     expect([...root.querySelectorAll('tfoot td')].slice(0, 3).map((td) => norm(td.textContent))).toEqual(['1.500', '1.900', '1.640']);
-    const picked: (string | null)[] = [];
+    const picked: PartPick[] = [];
     f.componentInstance.pick.subscribe((p) => picked.push(p));
     (rows[1].querySelector('button') as HTMLButtonElement).click();
-    expect(picked).toEqual(['mercado']);
+    expect(picked).toEqual([{ key: 'category', values: ['mercado'], add: false }]);
+    // a linha inteira se toca, uma vez só (o botão do nome não conta de novo)
+    rows[2].querySelector('td')!.dispatchEvent(new MouseEvent('click', { shiftKey: true, bubbles: true }));
+    expect(picked.length).toBe(2);
+    expect(picked[1].add).toBeTrue();
+    expect(rows[0].classList).toContain('escolhida');
+    // a categoria escolhida nela não a torna uma parte; um filtro de outro grupo, sim
+    expect(root.querySelector('app-filtered-mark')).toBeNull();
+    f.componentRef.setInput('filter', { need: ['luxo'] });
+    f.detectChanges();
+    expect(root.querySelector('app-filtered-mark')).not.toBeNull();
   });
 
-  it('os maiores gastos: o fixo somado nos meses, e tocar abre o último mês dele', () => {
+  it('os maiores gastos: o fixo somado nos meses, e tocar filtra por ele', () => {
     const months = periodMonths(entries, '2026-10', 3);
     const f = render(SpendingTop, { spends: periodSpends(months, entries) });
     const lines = [...(f.nativeElement as HTMLElement).querySelectorAll('.linha')] as HTMLButtonElement[];
     expect(lines[0].textContent).toContain('Aluguel');
     expect(norm(lines[0].textContent)).toContain('R$ 4.500,00');
-    const gone: string[] = [];
-    f.componentInstance.go.subscribe((m) => gone.push(m));
+    const picked: PartPick[] = [];
+    f.componentInstance.pick.subscribe((p) => picked.push(p));
     lines[0].click();
-    expect(gone).toEqual(['2026-10']);
+    lines[0].dispatchEvent(new MouseEvent('click', { ctrlKey: true }));
+    expect(picked.map((p) => [p.key, p.values, p.add])).toEqual([
+      ['entry', [entries[0].id], false],
+      ['entry', [entries[0].id], true],
+    ]);
+    f.componentRef.setInput('filter', { entry: [entries[0].id] });
+    f.detectChanges();
+    expect(lines[0].getAttribute('aria-pressed')).toBe('true');
+    expect((f.nativeElement as HTMLElement).querySelector('app-filtered-mark')).toBeNull();
   });
 });

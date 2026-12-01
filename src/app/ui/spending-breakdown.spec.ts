@@ -2,7 +2,8 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { brl } from '../core/spending';
 import { BreakdownPart, Dimension, DimensionId } from '../core/spending-breakdown';
-import { BreakdownPick, SpendingBreakdown } from './spending-breakdown';
+import { PartPick } from '../core/spending-filter';
+import { SpendingBreakdown } from './spending-breakdown';
 
 const KEY = 'meu-mural:gastos-divisao:v1';
 
@@ -11,8 +12,7 @@ function dim(id: DimensionId, name: string, parts: [string, string, number, Part
   return {
     id,
     name,
-    keys: id === 'pay' ? ['pay', 'kind'] : [id],
-    parts: parts.map(([pid, pname, amount, over]) => ({ id: pid, name: pname, amount, share: amount / total, filter: { [id]: [pid] }, ...over })),
+    parts: parts.map(([pid, pname, amount, over]) => ({ id: pid, name: pname, amount, share: amount / total, values: [pid], ...over })),
   };
 }
 
@@ -58,7 +58,7 @@ describe('Gastos: a peça Para onde foi', () => {
   it('todas as réguas à mostra, com os pedaços do tamanho da parte; a primeira divisão aberta', () => {
     const f = render();
     expect(all(f, '.divisao-nome').map((n) => norm(n.textContent))).toEqual(['Categoria', 'Precisava?', 'Pessoas']);
-    expect(all(f, '.divisao').map((d) => d.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    expect(all(f, '.divisao-nome').map((d) => d.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
     expect(all(f, '.regua').map((r) => [...r.children].map((p) => Number((p as HTMLElement).style.flexGrow)))).toEqual([
       [0.6, 0.3, 0.04, 0.03, 0.03],
       [0.25, 0.75],
@@ -68,32 +68,64 @@ describe('Gastos: a peça Para onde foi', () => {
 
   it('cada linha só com o nome, o valor e a parte: nenhuma frase', () => {
     const f = render();
-    press(f, all(f, '.divisao')[1]);
+    press(f, all(f, '.divisao-nome')[1]);
     expect(lines(f)).toEqual([`Luxo ${norm(brl(25000))} 25%`, `Sem resposta ${norm(brl(75000))} 75%`]);
     expect(all(f, 'p').length).toBe(0);
   });
 
   it('a divisão escolhida fica lembrada; num mês sem ela, vale a primeira, e a lembrança fica', () => {
     const f = render();
-    press(f, all(f, '.divisao')[2]);
+    press(f, all(f, '.divisao-nome')[2]);
     expect(localStorage.getItem(KEY)).toBe('person');
     expect(lines(render())[0]).toContain('Eu');
     expect(lines(render({ dimensions: [CATEGORY, NEED] }))[0]).toContain('Item');
     expect(localStorage.getItem(KEY)).toBe('person');
   });
 
-  it('tocar num pedaço escolhe os grupos da divisão; tocar no escolhido tira a escolha', () => {
-    const f = render({ filter: { category: ['comida'], person: ['eu'] } });
-    const picks: BreakdownPick[] = [];
+  it('tocar numa linha escolhe o pedaço no grupo da divisão; com Ctrl, ⌘ ou Shift, soma', () => {
+    const f = render({ filter: { category: ['comida'] } });
+    const picks: PartPick[] = [];
     f.componentInstance.pick.subscribe((p) => picks.push(p));
     const row = (name: string) => all(f, 'button.linha').find((b) => b.getAttribute('aria-label')!.startsWith(name))!;
     expect(row('Comida').getAttribute('aria-pressed')).toBe('true');
     row('Item').click();
-    row('Comida').click();
-    expect(picks).toEqual([
-      { keys: ['category'], filter: { category: ['luxo'] } },
-      { keys: ['category'], filter: {} },
+    for (const key of ['ctrlKey', 'metaKey', 'shiftKey']) row('Item').dispatchEvent(new MouseEvent('click', { [key]: true, bubbles: true }));
+    expect(picks.map((p) => [p.key, p.values, p.add])).toEqual([
+      ['category', ['luxo'], false],
+      ['category', ['luxo'], true],
+      ['category', ['luxo'], true],
+      ['category', ['luxo'], true],
     ]);
+  });
+
+  it('tocar num pedaço da régua abre a divisão dele e o escolhe; no vão da régua, só abre', () => {
+    const f = render();
+    const picks: PartPick[] = [];
+    f.componentInstance.pick.subscribe((p) => picks.push(p));
+    press(f, all(f, '.regua')[2].querySelectorAll<HTMLElement>('.pedaco')[1]);
+    expect(picks).toEqual([{ key: 'person', values: ['bruna'], add: false }]);
+    expect(lines(f)[0]).toContain('Eu');
+    press(f, all(f, '.regua')[1]);
+    expect(picks.length).toBe(1);
+    expect(lines(f)[0]).toContain('Luxo');
+  });
+
+  it('a etiqueta "Relativo ao filtrado" só quando a divisão aberta é uma parte; inteira, o funil marca as que mudaram', () => {
+    const f = render({ filter: { category: ['comida'] } });
+    const funnels = () => all(f, '.divisao').map((d) => !!d.querySelector('.funil.ligado'));
+    // a Categoria ignora o filtro dela: inteira, com a Comida acesa
+    expect(all(f, 'app-filtered-mark').length).toBe(0);
+    expect(funnels()).toEqual([false, true, true]);
+    press(f, all(f, '.divisao-nome')[1]);
+    expect(norm(all(f, 'app-filtered-mark')[0].textContent)).toBe('Relativo ao filtrado');
+    expect(funnels()).toEqual([false, false, false]);
+    let cleared = 0;
+    f.componentInstance.clear.subscribe(() => cleared++);
+    press(f, all(f, 'app-filtered-mark button')[0]);
+    expect(cleared).toBe(1);
+    f.componentRef.setInput('filter', {});
+    f.detectChanges();
+    expect(all(f, 'app-filtered-mark').length).toBe(0);
   });
 
   it('o escolhido (ou o que está debaixo do mouse) fica aceso na régua, e os outros recuam', () => {
@@ -114,6 +146,13 @@ describe('Gastos: a peça Para onde foi', () => {
     expect(back()).toEqual([false]);
     // as outras divisões não recuam
     expect(all(f, '.divisao:not(:first-child) .recuado').length).toBe(0);
+    // dois escolhidos: os dois acesos
+    f.componentRef.setInput('dimensions', [CATEGORY, NEED]);
+    f.componentRef.setInput('filter', { category: ['comida', 'luxo'] });
+    f.detectChanges();
+    all(f, '.linhas')[0].dispatchEvent(new PointerEvent('pointerleave'));
+    f.detectChanges();
+    expect(back()).toEqual([false, false, true, true, true]);
   });
 
   it('o limite: o fio e de quanto ele é; passou, o valor e o fio ficam vermelhos, e o leitor de tela diz', () => {
@@ -145,25 +184,23 @@ describe('Gastos: a peça Para onde foi', () => {
     f.componentInstance.manage.subscribe((w) => asked.push(w));
     const button = () => all(f, '.cabeca button').find((b) => norm(b.textContent) === 'Ajustar');
     button()!.click();
-    press(f, all(f, '.divisao')[1]);
+    press(f, all(f, '.divisao-nome')[1]);
     expect(button()).toBeUndefined();
-    press(f, all(f, '.divisao')[2]);
+    press(f, all(f, '.divisao-nome')[2]);
     button()!.click();
     expect(asked).toEqual(['category', 'person']);
   });
 
-  it('só para ler (vários meses): sem escolher e sem o Sem os fixos; as divisões e os Menores ainda abrem', () => {
-    const f = render({ static: true, filter: { category: ['comida'] } });
-    expect(all(f, 'button.linha:not(.menores)').length).toBe(0);
-    expect(all(f, '.cabeca button').map((b) => norm(b.textContent))).toEqual(['Ajustar']);
-    expect(all(f, '.recuado').length).toBe(0);
-    press(f, all(f, '.menores')[0]);
-    expect(all(f, '.linha').length).toBe(5);
+  it('na vista de vários meses, sem o Sem os fixos', () => {
+    expect(all(render({ fixable: false }), '.cabeca button').map((b) => norm(b.textContent))).toEqual(['Ajustar']);
   });
 
   it('nada saiu ainda: a peça diz, e o Ajustar continua à mão', () => {
     const f = render({ dimensions: [dim('category', 'Categoria', [])] });
     expect(norm(all(f, '.vazio')[0].textContent)).toBe('Nada saiu ainda.');
     expect(all(f, '.cabeca button').length).toBe(2);
+    f.componentRef.setInput('filter', { need: ['luxo'] });
+    f.detectChanges();
+    expect(norm(all(f, '.vazio')[0].textContent)).toBe('Nada com esses filtros.');
   });
 });

@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { brl, brlShort, monthLabel, monthShort } from '../core/spending';
 import { PeriodMonth } from '../core/spending-period';
-import { SpendingStore } from '../core/spending-store';
 
 /** Uma coluna, já medida (alturas em % do papel). */
 interface Column {
@@ -19,7 +18,7 @@ interface Column {
   tick: number | null;
   /** O valor escrito em cima da coluna (só nas que cabem e nas que importam). */
   showValue: boolean;
-  /** O valor: o que saiu ou, na pequena com uma categoria escolhida, a parte dela. */
+  /** O valor da coluna: o que saiu ou, só com entradas na tela, o que entrou. */
   value: number;
   /** Nenhum lançamento no mês. */
   empty: boolean;
@@ -29,8 +28,8 @@ interface Column {
 
 /**
  * O mês a mês, dentro da peça do saldo: uma coluna de papel kraft por mês, do tamanho do que saiu, todas
- * na mesma escala, no papel quadriculado. Embaixo de cada coluna, o mais escuro é o que já estava marcado
- * (fixos e parcelas); com uma categoria escolhida, é a parte dela, na cartolina dela. Um risco de caneta
+ * na mesma escala, no papel quadriculado (com os filtros ligados, o que passou por eles; só com entradas, o que
+ * entrou). Embaixo de cada coluna, o mais escuro é o que já estava marcado (fixos e parcelas). Um risco de caneta
  * vermelha onde chegou o que entrou no mês (a coluna que passa do risco gastou mais do que recebeu). Na
  * vista de vários meses, também um fio da média e, embaixo, o saldo de cada mês; na de um mês, a peça é
  * pequena (`compact`), sem os dois. Passar o mouse (ou o foco) mostra os números; tocar abre o mês.
@@ -42,14 +41,19 @@ interface Column {
   template: `
     <h3 class="sr-only">Mês a mês</h3>
     <p class="legenda" aria-hidden="true">
-      @if (focusName(); as f) {
-        <span><span class="amostra" [style.background]="focusColor()"></span>{{ f }}</span>
-        <span><span class="amostra kraft"></span>o resto</span>
+      @if (incomes()) {
+        <span><span class="amostra entrada"></span>entrou</span>
       } @else {
-        <span><span class="amostra marcado"></span>fixos e parcelas</span>
-        <span><span class="amostra kraft"></span>uma vez</span>
+        @if (hasPlanned()) {
+          <span><span class="amostra marcado"></span>fixos e parcelas</span>
+        }
+        @if (hasOnce()) {
+          <span><span class="amostra kraft"></span>uma vez</span>
+        }
+        @if (hasIncome()) {
+          <span><span class="amostra entrou"></span>entrou</span>
+        }
       }
-      <span><span class="amostra entrou"></span>entrou</span>
       @if (avg()) {
         <span><span class="amostra media-amostra"></span>média</span>
       }
@@ -70,11 +74,11 @@ interface Column {
           (blur)="hovered.set(null)"
           (click)="go.emit(c.month)"
         >
-          <span class="barra" [style.height.%]="c.height" aria-hidden="true">
+          <span class="barra" [class.entrada]="incomes()" [style.height.%]="c.height" aria-hidden="true">
             @if (c.showValue && c.value) {
               <span class="valor">{{ brlShort(c.value) }}</span>
             }
-            <span class="base" [style.height.%]="c.base" [style.background-color]="focusColor()" [class.marcado]="!focus()" [class.vazia]="!c.base"></span>
+            <span class="base" [style.height.%]="c.base" [class.vazia]="!c.base"></span>
           </span>
           @if (c.tick !== null) {
             <span class="risco" [style.bottom.%]="c.tick" aria-hidden="true"></span>
@@ -83,8 +87,8 @@ interface Column {
       }
       @if (over(); as c) {
         <span class="dica" [attr.data-ancora]="c.anchor" [style.left.%]="((c.anchor === 'inicio' ? hovered()! : c.anchor === 'fim' ? hovered()! + 1 : hovered()! + 0.5) / columns().length) * 100">
-          <!-- na pequena, o que saiu já está em cima de cada coluna (a não ser com uma categoria escolhida) -->
-          <b>{{ c.short }}</b> @if (!compact() || focus()) { saiu {{ brl(c.spent) }} · } entrou {{ brl(c.income) }} · saldo {{ brl(c.balance) }}
+          <!-- na pequena, o que saiu já está em cima de cada coluna -->
+          <b>{{ c.short }}</b> @if (!compact()) { saiu {{ brl(c.spent) }} · } entrou {{ brl(c.income) }} · saldo {{ brl(c.balance) }}
         </span>
       }
     </div>
@@ -92,7 +96,8 @@ interface Column {
       @for (c of columns(); track c.month) {
         <span class="mes" [class.aberta]="c.month === month()">
           {{ c.short }}
-          @if (!compact()) {
+          <!-- só com saídas (ou só com entradas), o saldo repetiria a coluna -->
+          @if (!compact() && hasIncome() && !incomes()) {
             <small [class.negativo]="c.balance < 0" [class.positivo]="c.balance > 0">{{ c.empty ? '—' : (c.balance > 0 ? '+' : '') + brlShort(c.balance) }}</small>
           }
         </span>
@@ -131,6 +136,9 @@ interface Column {
 
       &.marcado {
         background: #8a6a2f;
+      }
+      &.entrada {
+        background: var(--tinta-entrada);
       }
       &.entrou,
       &.media-amostra {
@@ -200,14 +208,15 @@ interface Column {
       background-blend-mode: multiply;
       box-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
     }
+    .barra.entrada {
+      background-color: var(--tinta-entrada);
+    }
     .base {
       width: 100%;
+      background-color: #8a6a2f;
       border-top: 2px solid #fbfcf6;
       border-radius: 0;
 
-      &.marcado {
-        background-color: #8a6a2f;
-      }
       &.vazia {
         border-top: 0;
       }
@@ -302,13 +311,11 @@ interface Column {
   `,
 })
 export class SpendingColumns {
-  private readonly store = inject(SpendingStore);
-
   readonly months = input.required<PeriodMonth[]>();
   /** O mês aberto (o último do período). */
   readonly month = input.required<string>();
-  /** A categoria escolhida: a parte dela embaixo de cada coluna. */
-  readonly focus = input<string | null>(null);
+  /** O que saiu em média por mês (o fio). */
+  readonly average = input<number | null>(null);
   /** Pequena, na vista de um mês: sem a média e sem o saldo de cada mês. */
   readonly compact = input(false);
   readonly go = output<string>();
@@ -317,14 +324,11 @@ export class SpendingColumns {
   protected readonly brlShort = brlShort;
   protected readonly hovered = signal<number | null>(null);
 
-  protected readonly focusName = computed(() => {
-    const f = this.focus();
-    return f ? (this.store.category(f)?.name ?? 'Sem categoria') : null;
-  });
-  protected readonly focusColor = computed(() => {
-    const f = this.focus();
-    return f ? `var(--stock-${this.store.category(f)?.color ?? 'cinza'})` : null;
-  });
+  /** Só há entradas na tela (o filtro tirou o que saiu): as colunas são o que entrou. */
+  protected readonly incomes = computed(() => this.hasIncome() && this.months().every((m) => !m.spent));
+  protected readonly hasPlanned = computed(() => this.months().some((m) => m.planned > 0));
+  protected readonly hasOnce = computed(() => this.months().some((m) => m.spent > m.planned));
+  protected readonly hasIncome = computed(() => this.months().some((m) => m.income > 0));
 
   /** Até onde do papel (%) vai a maior coluna: o valor escrito em cima dela cabe na folga. */
   private readonly scale = computed(() => (this.compact() ? 80 : 86));
@@ -334,25 +338,25 @@ export class SpendingColumns {
     const ms = this.months();
     const max = this.max();
     const year = Number(this.month().slice(0, 4));
-    const f = this.focus();
-    const most = ms.reduce((a, m) => (m.spent > a ? m.spent : a), 0);
+    const incomes = this.incomes();
+    const valueOf = (m: PeriodMonth) => (incomes ? m.income : m.spent);
+    const most = ms.reduce((a, m) => Math.max(a, valueOf(m)), 0);
     // poucos meses: todos com o valor; doze: só o maior e o aberto
     const all = ms.length <= 6;
     return ms.map((m, i) => {
-      const part = f ? (m.byCategory.find((c) => c.id === f)?.amount ?? 0) : m.planned;
       return {
         month: m.month,
         // doze meses: o mês sem o ano (o nome do período já diz os anos)
         short: ms.length > 6 ? monthShort(m.month) : monthShort(m.month, year),
-        label: `${monthLabel(m.month)}: saiu ${brl(m.spent)}, entrou ${brl(m.income)}, saldo ${brl(m.balance)}${f ? `; ${this.focusName()} ${brl(part)}` : ''}. Abrir o mês`,
+        label: `${monthLabel(m.month)}: saiu ${brl(m.spent)}, entrou ${brl(m.income)}, saldo ${brl(m.balance)}. Abrir o mês`,
         spent: m.spent,
-        value: f && this.compact() ? part : m.spent,
+        value: valueOf(m),
         income: m.income,
         balance: m.balance,
-        height: (m.spent / max) * this.scale(),
-        base: m.spent ? Math.min(100, (part / m.spent) * 100) : 0,
-        tick: m.income ? (m.income / max) * this.scale() : null,
-        showValue: all || m.spent === most || m.month === this.month(),
+        height: (valueOf(m) / max) * this.scale(),
+        base: m.spent ? Math.min(100, (m.planned / m.spent) * 100) : 0,
+        tick: m.income && !incomes ? (m.income / max) * this.scale() : null,
+        showValue: all || valueOf(m) === most || m.month === this.month(),
         empty: !m.rows.length,
         anchor: i < ms.length / 3 ? 'inicio' : i >= (ms.length * 2) / 3 ? 'fim' : 'meio',
       };
@@ -362,10 +366,9 @@ export class SpendingColumns {
   /** A coluna debaixo do mouse (ou do foco), se ela ainda existe: trocar de mês pode deixar menos colunas. */
   protected readonly over = computed(() => this.columns()[this.hovered() ?? -1] ?? null);
 
-  /** Onde fica no papel a média do que saiu nos meses com lançamento. */
+  /** Onde fica no papel a média do que saiu. */
   protected readonly avg = computed(() => {
-    const active = this.months().filter((m) => m.rows.length);
-    if (this.compact() || active.length < 2) return null;
-    return (active.reduce((s, m) => s + m.spent, 0) / active.length / this.max()) * this.scale();
+    const value = this.average();
+    return value ? (value / this.max()) * this.scale() : null;
   });
 }

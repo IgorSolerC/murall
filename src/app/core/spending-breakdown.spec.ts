@@ -1,6 +1,6 @@
 import { DEFAULT_CATEGORIES, DEFAULT_PERSON, Entry, SpendingCategory, rowsIn } from './spending';
-import { breakdown, isOver, isPicked, smallParts } from './spending-breakdown';
-import { filterRows } from './spending-filter';
+import { DimensionId, breakdown, isOver, smallParts } from './spending-breakdown';
+import { SpendingFilter, filterEntries, filterRows } from './spending-filter';
 
 let seq = 0;
 function entry(over: Partial<Entry>): Entry {
@@ -14,7 +14,8 @@ const people = [DEFAULT_PERSON, { id: 'bruna', name: 'Bruna', at: AT }];
 const categories = [...DEFAULT_CATEGORIES];
 const book = { categories, people };
 const withBudget = (id: string, budget: number): SpendingCategory[] => categories.map((c) => (c.id === id ? { ...c, budget } : c));
-const dims = (entries: Entry[], b: Parameters<typeof breakdown>[2] = book, months = ['2026-10']) => breakdown(months.map((m) => rowsIn(entries, m)), entries, b);
+const dims = (entries: Entry[], b: Parameters<typeof breakdown>[2] = book, months = ['2026-10'], filter: SpendingFilter = {}) =>
+  breakdown((id?: DimensionId) => (id ? filterEntries(entries, filter, { ...b, entries, refunds: new Map() }, id) : entries), months, b);
 const brief = (d: ReturnType<typeof breakdown>[number]) => d.parts.map((p) => [p.name, p.amount, Math.round(p.share * 100)]);
 
 describe('Gastos: Para onde foi', () => {
@@ -56,24 +57,58 @@ describe('Gastos: Para onde foi', () => {
 
   it('o filtro de cada pedaço deixa na fita os gastos que somam o valor dele', () => {
     const rows = rowsIn(book3, '2026-10');
-    const ctx = { categories, people, refunds: new Map<string, number>(), month: '2026-10' };
+    const ctx = { categories, people, refunds: new Map<string, number>(), entries: book3 };
     for (const d of dims(book3)) {
       if (d.id === 'person') continue;
       for (const p of d.parts) {
-        const sum = filterRows(rows, p.filter, ctx).reduce((t, r) => t + r.amount, 0);
+        const sum = filterRows(rows, { [d.id]: [...p.values] }, ctx).reduce((t, r) => t + r.amount, 0);
         expect(sum).withContext(`${d.name}: ${p.name}`).toBe(p.amount);
-        expect(isPicked(d, p, p.filter)).toBeTrue();
-        expect(isPicked(d, p, {})).toBeFalse();
       }
     }
   });
 
-  it('o Pagamento escolhe os dois grupos: o Pix de outro tipo, ou sem tipo, não é a fatia', () => {
-    const pay = dims(book3).find((d) => d.id === 'pay')!;
-    const pix = pay.parts.find((p) => p.id === 'pix')!;
-    expect(isPicked(pay, pix, { pay: ['pix'] })).toBeFalse();
-    expect(isPicked(pay, pix, { pay: ['pix'], kind: ['fixo'] })).toBeFalse();
-    expect(isPicked(pay, pix, { pay: ['pix'], kind: ['uma'], category: ['comida'] })).toBeTrue();
+  it('cada divisão ignora o filtro do próprio grupo, e segue o dos outros', () => {
+    const list = dims(book3, book, ['2026-10'], { category: ['comida'] });
+    expect(brief(list[0]).length).toBe(3);
+    expect(brief(list[1])).toEqual([
+      ['Conforto', 15000, 75],
+      ['Sem resposta', 5000, 25],
+    ]);
+    expect(brief(list[2])).toEqual([
+      ['À vista', 5000, 25],
+      ['Pix', 15000, 75],
+    ]);
+    // com dois grupos ligados, cada um segue o outro
+    const two = dims(book3, book, ['2026-10'], { category: ['comida'], need: ['conforto'] });
+    expect(brief(two[0])).toEqual([['Comida', 15000, 100]]);
+    expect(brief(two[1]).length).toBe(2);
+    expect(brief(two[3])).toEqual([
+      ['Eu', 7500, 50],
+      ['Bruna', 7500, 50],
+    ]);
+  });
+
+  it('com a Bruna escolhida, as outras divisões são a parte dela, e as Pessoas continuam inteiras', () => {
+    const list = dims(book3, book, ['2026-10'], { person: ['bruna'] });
+    expect(brief(list[0])).toEqual([['Comida', 7500, 100]]);
+    expect(brief(list[3])).toEqual([
+      ['Eu', 92500, 93],
+      ['Bruna', 7500, 8],
+    ]);
+  });
+
+  it('filtrado no que foi só com você, as Pessoas dizem isso (Eu, 100%)', () => {
+    expect(brief(dims(book3, book, ['2026-10'], { category: ['aluguel'] })[3])).toEqual([['Eu', 60000, 100]]);
+  });
+
+  it('a divisão que o filtro esvaziou continua no lugar, vazia', () => {
+    const list = dims(book3, book, ['2026-10'], { entry: ['nenhum'] });
+    expect(list.map((d) => [d.id, d.parts.length])).toEqual([
+      ['category', 0],
+      ['need', 0],
+      ['pay', 0],
+      ['person', 0],
+    ]);
   });
 
   it('só você em tudo: sem Pessoas; nada saiu: só a Categoria, vazia', () => {
@@ -84,8 +119,7 @@ describe('Gastos: Para onde foi', () => {
   it('as categorias que sumiram do livro são um pedaço só, que escolhe todas', () => {
     const cat = dims([entry({ category: 'sumiu-b' }), entry({ category: 'sumiu-a', amount: 500 })])[0];
     expect(brief(cat)).toEqual([['Sem categoria', 1500, 100]]);
-    expect(cat.parts[0].filter).toEqual({ category: ['sumiu-a', 'sumiu-b'] });
-    expect(isPicked(cat, cat.parts[0], { category: ['sumiu-b', 'sumiu-a'] })).toBeTrue();
+    expect(cat.parts[0].values).toEqual(['sumiu-a', 'sumiu-b']);
   });
 
   it('a categoria com limite aparece mesmo sem gasto, e a que passou dele avisa', () => {

@@ -423,10 +423,10 @@ export function splitAmount(amount: number, n: number): number[] {
 }
 
 /** A parte de uma pessoa num gasto (0 se ela não estava). */
-export function shareOf(e: Pick<Entry, 'people'>, amount: number, person: string): number {
+export function shareOf(e: Pick<Entry, 'people'>, amount: number, persons: string | readonly string[]): number {
+  const who = typeof persons === 'string' ? [persons] : persons;
   const people = peopleOf(e);
-  const i = people.indexOf(person);
-  return i < 0 ? 0 : splitAmount(amount, people.length)[i];
+  return splitAmount(amount, people.length).reduce((t, v, i) => t + (who.includes(people[i]) ? v : 0), 0);
 }
 
 /**

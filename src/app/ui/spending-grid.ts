@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { brl, brlShort, monthLabel, monthShort } from '../core/spending';
+import { PartPick, SpendingFilter, adds, isFiltered, isOn } from '../core/spending-filter';
 import { CategoryLine, PeriodMonth } from '../core/spending-period';
 import { SpendingStore } from '../core/spending-store';
+import { FilteredMark } from './filtered-mark';
 
 /** Quantas categorias aparecem antes do "+ N categorias". */
 const SHOWN = 8;
@@ -10,13 +12,17 @@ const SHOWN = 8;
  * As categorias mês a mês: uma tabela de livro-caixa, uma linha por categoria de saída (a de mais gasto
  * em cima) e uma coluna por mês, com a média e o total do período na ponta. O fundo de cada casa é
  * kraft, mais forte onde a categoria gastou mais (comparando os meses dela), para ver de relance o mês
- * que fugiu do normal. Embaixo, o total de cada mês. Tocar numa categoria a escolhe: o mês a mês mostra a
- * parte dela e os maiores gastos ficam só nela.
+ * que fugiu do normal. Embaixo, o total de cada mês. Tocar numa linha filtra a tela pela categoria (Ctrl ou
+ * Shift soma ao filtro).
  */
 @Component({
   selector: 'app-spending-grid',
+  imports: [FilteredMark],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (partial()) {
+      <app-filtered-mark (clear)="clear.emit()" />
+    }
     <h2 class="titulo" id="gg-titulo">Categorias mês a mês <span class="moeda">em R$</span></h2>
     <div #rolagem class="rolagem" tabindex="0" aria-labelledby="gg-titulo">
       <table>
@@ -32,9 +38,9 @@ const SHOWN = 8;
         </thead>
         <tbody>
           @for (l of shown(); track l.id) {
-            <tr [class.escolhida]="focus() === l.id">
+            <tr [class.escolhida]="on(l.id)" [title]="hint" (click)="toggle(l.id, $event)">
               <th scope="row" class="cat">
-                <button type="button" class="nome" [attr.aria-pressed]="focus() === l.id" (click)="pick.emit(focus() === l.id ? null : l.id)">
+                <button type="button" class="nome" [attr.aria-pressed]="on(l.id)">
                   <span class="selo" [style.--cor]="l.color" aria-hidden="true"></span>
                   <span class="nome-texto">{{ l.name }}</span>
                 </button>
@@ -181,9 +187,22 @@ const SHOWN = 8;
     thead .resumo {
       color: var(--ink);
     }
-    tr.escolhida .cat,
+    tbody tr {
+      cursor: pointer;
+      user-select: none;
+    }
+    tbody tr:hover td.resumo {
+      background: rgb(21 21 21 / 0.05);
+    }
+    tr.escolhida td.resumo {
+      background: #f5e594;
+    }
+    /* a linha toda acende; o botão do nome não soma outro amarelo */
+    tr.escolhida .cat {
+      background-color: #f5e594;
+    }
     tr.escolhida .nome {
-      background-color: rgb(255 218 66 / 0.55);
+      background: none;
     }
     tfoot {
       th,
@@ -212,8 +231,24 @@ export class SpendingGrid {
   readonly months = input.required<PeriodMonth[]>();
   readonly lines = input.required<CategoryLine[]>();
   readonly month = input.required<string>();
-  readonly focus = input<string | null>(null);
-  readonly pick = output<string | null>();
+  /** Quantos meses têm lançamento, sem os filtros (a média). */
+  readonly active = input.required<number>();
+  readonly filter = input<SpendingFilter>({});
+  readonly pick = output<PartPick>();
+  readonly clear = output<void>();
+
+  protected readonly hint = 'Ver só isto · com Ctrl ou Shift, somar ao filtro';
+  /** Há filtro além das categorias escolhidas aqui: a tabela é só uma parte. */
+  protected readonly partial = computed(() => isFiltered(this.filter(), 'category'));
+
+  protected on(id: string): boolean {
+    return isOn(this.filter(), 'category', [id]);
+  }
+
+  /** A linha inteira se toca (o botão do nome é dela também, para o teclado). */
+  protected toggle(id: string, e: MouseEvent): void {
+    this.pick.emit({ key: 'category', values: [id], add: adds(e) });
+  }
 
   protected readonly brl = brl;
   protected readonly brlShort = brlShort;
@@ -250,13 +285,12 @@ export class SpendingGrid {
   protected readonly shown = computed(() => {
     const rows = this.rows();
     if (this.all() || rows.length <= SHOWN + 1) return rows;
-    return rows.filter((r, i) => i < SHOWN || r.id === this.focus());
+    return rows.filter((r, i) => i < SHOWN || this.on(r.id));
   });
   protected readonly rest = computed(() => (this.rows().length <= SHOWN + 1 ? 0 : this.rows().length - SHOWN));
 
   protected readonly totalSpent = computed(() => this.months().reduce((s, m) => s + m.spent, 0));
   protected readonly avgSpent = computed(() => {
-    const active = this.months().filter((m) => m.rows.length).length;
-    return active ? Math.round(this.totalSpent() / active) : 0;
+    return this.active() ? Math.round(this.totalSpent() / this.active()) : 0;
   });
 }

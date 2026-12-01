@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-gastos-parcelas',
+    id: '2026-12-01-gastos-filtro',
     version: '1.60.1',
     kind: 'ajustes',
     date: '2026-12-01',
@@ -44,6 +44,8 @@ export const NEWS: NewsEntry[] = [
       'Nos Gastos, o Como saiu, o Precisava?, o Por pessoa e os envelopes viraram uma peça só, o Para onde foi: as quatro divisões à vista, e tocar numa abre os valores dela. O limite da categoria é um fio embaixo da linha, vermelho quando passa.',
       'Nos Gastos, o mês a mês entrou na peça do saldo, com as mesmas colunas em todas as vistas, e as frases saíram: ficam os números, com quanto dá por dia ou a média por mês ao lado do que entrou e saiu.',
       'Nos Gastos, as Parcelas mostram o total que ainda vem ao lado do valor por mês, e cada compra numa linha de colunas alinhadas: a parcela, quanto falta e o último mês.',
+      'Nos Gastos, os filtros mudam tudo: o saldo, o mês a mês, o Para onde foi, as Parcelas, a tabela e os maiores gastos, também em 3, 6 e 12 meses. O que mostra só uma parte ganha a etiqueta “Relativo ao filtrado”.',
+      'Nos Gastos, toda linha dos gráficos (e os pedaços das réguas, o Entrou e o Saiu) filtra ao clicar; com Ctrl ou Shift, soma ao filtro em vez de trocar. O Pagamento tem as quatro fatias também na cartela de filtros, e com mais de uma pessoa escolhida os valores são a parte delas.',
     ],
     correcoes: [
       'A aba do mural de anotações não troca mais sozinha quando outro grupo cresce com o que chega.',

@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { FilteredMark } from './filtered-mark';
 import { ICON, IconModule } from './icons';
 import { brl, monthLabel, monthShort } from '../core/spending';
+import { PartPick, SpendingFilter, adds, isFiltered, isOn } from '../core/spending-filter';
 import { PeriodSpend, kindOf } from '../core/spending-period';
 import { SpendingStore } from '../core/spending-store';
 
@@ -10,19 +12,19 @@ const SHOWN = 10;
 /**
  * Os maiores gastos do período: a fita curta da vista de vários meses. Cada lançamento uma vez só, com
  * tudo o que saiu dele nos meses (as parcelas e os meses de um fixo somados), o maior em cima. Os dez
- * maiores; "Ver todos" mostra o resto. Tocar num abre o último mês em que ele aparece.
+ * maiores; "Ver todos" mostra o resto. Tocar num filtra a tela por ele (Ctrl ou Shift soma ao filtro).
  */
 @Component({
   selector: 'app-spending-top',
-  imports: [IconModule],
+  imports: [FilteredMark, IconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (partial()) {
+      <app-filtered-mark (clear)="clear.emit()" />
+    }
     <header class="cabeca">
       <h2 class="titulo" id="gt-titulo">
         Maiores gastos
-        @if (focusName(); as f) {
-          <span class="foco">em {{ f }}</span>
-        }
         <span class="n">{{ spends().length }}</span>
       </h2>
     </header>
@@ -30,7 +32,7 @@ const SHOWN = 10;
       <ol class="linhas" aria-labelledby="gt-titulo">
         @for (l of lines(); track l.s.entry.id; let i = $index) {
           <li>
-            <button type="button" class="linha" [attr.aria-label]="l.label" (click)="go.emit(l.s.last)">
+            <button type="button" class="linha" [attr.aria-label]="l.label" [title]="hint" [attr.aria-pressed]="on(l.s)" (click)="toggle(l.s, $event)">
               <span class="pos" aria-hidden="true">{{ i + 1 }}</span>
               <span class="selo" [style.--cor]="l.color" aria-hidden="true"></span>
               <span class="nome" aria-hidden="true">{{ l.s.entry.title }}</span>
@@ -54,7 +56,7 @@ const SHOWN = 10;
         <button type="button" class="mais" (click)="all.set(!all())">{{ all() ? 'Só os ' + shownCount + ' maiores' : 'Ver todos (' + spends().length + ')' }}</button>
       }
     } @else {
-      <p class="vazio">Nada saiu {{ focusName() ? 'nesta categoria ' : '' }}nesses meses.</p>
+      <p class="vazio">{{ partial() ? 'Nada com esses filtros.' : 'Nada saiu nesses meses.' }}</p>
     }
   `,
   styles: `
@@ -69,9 +71,6 @@ const SHOWN = 10;
     .titulo {
       @include gk.peca-titulo;
       margin-bottom: 6px;
-    }
-    .foco {
-      color: var(--ink);
     }
     .n {
       font-weight: 600;
@@ -180,29 +179,36 @@ export class SpendingTop {
   private readonly store = inject(SpendingStore);
 
   readonly spends = input.required<PeriodSpend[]>();
-  /** A categoria escolhida (a lista já vem só com ela). */
-  readonly focus = input<string | null>(null);
-  readonly go = output<string>();
+  readonly filter = input<SpendingFilter>({});
+  readonly pick = output<PartPick>();
+  readonly clear = output<void>();
+
+  protected readonly hint = 'Ver só isto · com Ctrl ou Shift, somar ao filtro';
+  /** Há filtro além dos gastos escolhidos aqui: a lista é só uma parte. */
+  protected readonly partial = computed(() => isFiltered(this.filter(), 'entry'));
 
   protected readonly RepeatIcon = ICON.repetir;
   protected readonly brl = brl;
   protected readonly shownCount = SHOWN;
   protected readonly all = signal(false);
 
-  protected readonly focusName = computed(() => {
-    const f = this.focus();
-    return f ? (this.store.category(f)?.name ?? 'Sem categoria') : null;
-  });
+  protected on(s: PeriodSpend): boolean {
+    return isOn(this.filter(), 'entry', [s.entry.id]);
+  }
+
+  protected toggle(s: PeriodSpend, e: MouseEvent): void {
+    this.pick.emit({ key: 'entry', values: [s.entry.id], add: adds(e) });
+  }
 
   protected readonly lines = computed(() => {
-    const list = this.all() ? this.spends() : this.spends().slice(0, SHOWN);
+    const list = this.spends().filter((s, i) => this.all() || i < SHOWN || this.on(s));
     return list.map((s) => {
       const c = this.store.category(s.entry.category);
       const kind = kindOf(s.entry);
       const when = monthShort(s.last);
       const name = c?.name ?? 'Sem categoria';
       const extra = kind === 'parcela' ? `${s.months} parcelas de ${s.entry.installments} no período` : kind === 'fixo' ? `todo mês, ${s.months} meses no período` : `em ${monthLabel(s.last)}`;
-      return { s, kind, when, color: `var(--stock-${c?.color ?? 'cinza'})`, category: name, label: `${s.entry.title}, ${brl(s.total)}, ${name}, ${extra}. Abrir ${monthLabel(s.last)}` };
+      return { s, kind, when, color: `var(--stock-${c?.color ?? 'cinza'})`, category: name, label: `${s.entry.title}, ${brl(s.total)}, ${name}, ${extra}` };
     });
   });
 }
