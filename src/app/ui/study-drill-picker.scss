@@ -8,6 +8,22 @@
   gap: 8px 12px;
 }
 
+/* com os filtros ao lado, a busca e o "Marcar todas" são a fileira de cima da folha de filtros */
+app-picker-filters .linha-busca {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.linha-todos {
+  margin: 0;
+  text-align: right;
+}
+
+.conta.demais {
+  font-weight: 600;
+  color: var(--error-ink);
+}
+
 .linha-busca .busca {
   flex-basis: 140px;
   min-width: 0;
@@ -59,7 +75,13 @@
   font-size: 1.15rem;
   line-height: 1.15;
   color: var(--ink);
-  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* a coluna da palavra é da largura dela (um 〜ませんでした passava por cima do sentido), até um terço da linha */
+.item:has(.glifo) {
+  grid-template-columns: fit-content(36%) minmax(0, 1fr) 34px;
 }
 
 /* com a palavra japonesa (o dicionário inteiro são ~1.300 linhas): o navegador só desenha as linhas perto da tela */

@@ -26,6 +26,7 @@ import { Router } from '@angular/router';
 import { Toasts } from './toast';
 import { PixelLook, inkOf } from '../core/pixel-art';
 import { TableLookArt } from './table-look-art';
+import { WordsField } from './words-field';
 import { RichText } from './rich-text';
 import { TableGrid } from './table-grid';
 import { WIDGET_ICONS } from './widget-icons';
@@ -63,7 +64,7 @@ interface FieldRow {
  */
 @Component({
   selector: 'app-widget-sheet',
-  imports: [SaveKey, BackdropClose, CardPicker, CoverSleeve, IconModule, NgTemplateOutlet, NoteWidget, Pin, PixelField, PixelLookArt, PixelPicker, RichText, TableGrid, TableLookArt],
+  imports: [SaveKey, BackdropClose, CardPicker, CoverSleeve, IconModule, NgTemplateOutlet, NoteWidget, Pin, PixelField, PixelLookArt, PixelPicker, RichText, TableGrid, TableLookArt, WordsField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './widget-sheet.html',
   styleUrl: './widget-sheet.scss',
@@ -430,6 +431,16 @@ export class WidgetSheet {
     return true;
   }
 
+  /** Uma caixinha (`checks`) ligada: o campo guarda as desligadas. */
+  protected checkOn(f: WidgetField, value: string): boolean {
+    return !(this.values()[f.key] ?? '').split(',').includes(value);
+  }
+
+  protected toggleCheck(f: WidgetField, value: string): void {
+    const off = (this.values()[f.key] ?? '').split(',').filter(Boolean);
+    this.set(f.key, (off.includes(value) ? off.filter((v) => v !== value) : [...off, value]).join(','));
+  }
+
   /** Vários campos de uma vez (o ateliê da pixel art manda os pontos, a tela, a paleta e as cores). */
   protected patch(p: WidgetValues): void {
     this.values.update((v) => ({ ...v, ...p }));
@@ -502,6 +513,7 @@ export class WidgetSheet {
       this.tried.set(true);
       const f = this.missing();
       if (f?.kind === 'card') this.cardPickerOpen.set(true);
+      else if (f?.kind === 'words') this.dialog().nativeElement.querySelector<HTMLElement>('[data-campo="words"]')?.click();
       else this.dialog().nativeElement.querySelector<HTMLElement>(`[data-campo="${f?.key ?? ''}"]`)?.focus();
       return;
     }

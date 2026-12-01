@@ -1,8 +1,9 @@
-import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
 import { CloudAccount } from '../cloud-account';
 import { localDay, stampAfter } from '../dates';
 import { onOtherTab, writeJson } from '../storage';
 import { fromOtherTab } from '../tab-join';
+import type { MarkLookup } from './dictionary';
 import { CSV_LEARNERS, DictMarksState, MarkedWord, NO_MARKS, WordMark, csvDay, isLearned, learnedDay, markSays, mergeDictMarks, sanitizeDictMarks, withMark } from './marks';
 
 /** As marcas deste navegador (saem na limpeza do logout pelo prefixo). */
@@ -88,4 +89,14 @@ export class DictionaryMarks {
   private put(m: WordMark): void {
     this.state.set(mergeDictMarks({ marks: this.state().marks.filter((x) => x.id !== m.id) }, { marks: [m] }));
   }
+}
+
+/** As marcas da pessoa, como os filtros e o treino as perguntam (o CSV por baixo, a marca por cima). */
+export function markLookup(marks: DictionaryMarks): Signal<MarkLookup> {
+  return computed(() => {
+    // lidos aqui para as contas se refazerem quando as marcas ou a conta mudam
+    const byId = marks.byId();
+    const csv = marks.csvApplies();
+    return { learned: (w) => isLearned(w, byId.get(w.id), csv), favorite: (id) => !!byId.get(id)?.favorite };
+  });
 }

@@ -6,8 +6,9 @@ import { CALLOUT_STRONG_HEX } from './far-palette';
 import { LIGHT_STOCKS } from '../../core/review';
 import { Camera, Point, Rect, center, insideFrame, toWorld } from '../../core/free-board-geometry';
 import { copiarMarcado, marcadoNoHtml } from '../../core/transferencia';
-import { parseWidgetLine, widgetCycles, widgetDef, widgetLines, withChoice } from '../../core/widgets';
+import { WIDGETS, parseWidgetLine, widgetCycles, widgetDef, widgetLines, withChoice } from '../../core/widgets';
 import { ICON } from '../icons';
+import { WIDGET_ICONS } from '../widget-icons';
 import { MenuItem, MenuSections } from '../context-menu';
 import { BoardEditor, EdgeEnd } from './board-editor';
 import { DRAG_SLOP } from './camera-rig';
@@ -331,8 +332,9 @@ export class BoardEditing {
         ['pixel', 'Pixel art', ICON.pixelArt],
         ['imagem', 'Imagem por link', ICON.imagem],
       ];
-      const items = kinds.map(
-        ([name, label, icon]): MenuItem => ({
+      // os do Dicionário, uma seção só deles (como no Inserir das anotações)
+      const words = WIDGETS.filter((w) => w.category).map((w): [string, string, MenuItem['icon']] => [w.name, `${w.category}: ${w.label}`, WIDGET_ICONS[w.name]]);
+      const item = ([name, label, icon]: [string, string, MenuItem['icon']]): MenuItem => ({
           id: `widget-${name}`,
           label,
           icon,
@@ -341,11 +343,10 @@ export class BoardEditing {
             chosen = true;
             void owner.editWidget(`{{${name}}}`).then((line) => resolve(line?.trim() ? this.addLines([{ line }], at) : []));
           },
-        }),
-      );
+        });
       const r = this.h.visor().getBoundingClientRect();
       // o menu avisa que fechou antes de rodar a escolha: a resposta vazia espera a escolha ter chance
-      this.h.menu('widget-novo', 'Qual widget?', [items], r.left + r.width / 2, r.top + r.height - 120, 'teclado', () =>
+      this.h.menu('widget-novo', 'Qual widget?', [kinds.map(item), words.map(item)], r.left + r.width / 2, r.top + r.height - 120, 'teclado', () =>
         queueMicrotask(() => !chosen && resolve([])),
       );
     });

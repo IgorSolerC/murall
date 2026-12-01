@@ -93,6 +93,13 @@ export const PICKER_WHENS: readonly { value: PickerWhen; label: string; chip: st
  * adesivos dos ligados, as contas, a ordem e o nome das coisas. As fichas (`CardFilters`) e as pixel arts da
  * galeria (ui/pixel-picker.ts) dão cada uma o seu; a folha não sabe o que está escolhendo.
  */
+/** Uma parte a mais do índice, com o nome dela e as linhas que se ligam (as do Dicionário: JLPT, Classe, Tema…). */
+export interface PickerSection {
+  key: string;
+  title: string;
+  rows: readonly OptionRow<string>[];
+}
+
 export interface PickerFacets {
   /** As coisas da lista, no singular e no plural ("anotação", "anotações"). */
   readonly noun: Signal<readonly [string, string]>;
@@ -112,6 +119,9 @@ export interface PickerFacets {
   excludeTag(value: string): void;
   readonly chips: Signal<readonly FilterChip[]>;
   removeChip(c: FilterChip): void;
+  /** Partes a mais, depois do "Mostrar só" (dentro de uma vale qualquer uma; entre elas, todas juntas). */
+  readonly sections?: Signal<readonly PickerSection[]>;
+  toggleSection?(key: string, value: string): void;
   readonly active: Signal<boolean>;
   readonly matching: Signal<readonly unknown[]>;
   readonly before: Signal<number>;
@@ -752,6 +762,23 @@ let nextId = 0;
             }
           }
 
+          @for (s of f.sections?.() ?? []; track s.key) {
+            <section class="secao" [attr.aria-labelledby]="id + '-s-' + s.key">
+              <h3 class="secao-titulo" [id]="id + '-s-' + s.key">{{ s.title }}</h3>
+              <ul class="opcoes">
+                @for (o of s.rows; track o.value) {
+                  <li>
+                    <button type="button" class="idx" [class.zero]="!o.n && !o.on" [attr.aria-pressed]="o.on" (click)="f.toggleSection?.(s.key, o.value)">
+                      <span class="idx-ico" aria-hidden="true"></span>
+                      <span class="idx-nome">{{ o.label }}</span>
+                      <span class="idx-n"><span class="sr-only">, </span>{{ o.n }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
           @if (f.whenRows(); as rows) {
             @if (rows.length) {
               <section class="secao" [attr.aria-labelledby]="id + '-quando'">
@@ -844,7 +871,7 @@ export class PickerFilters {
   /** O índice só aparece quando há o que filtrar (alguma linha em alguma parte). */
   protected readonly showIndex = computed(() => {
     const f = this.filters();
-    return f.placeRows().length > 0 || f.stateRows().length > 0 || f.markRows().length > 0 || f.whenRows().length > 0 || f.tagChips().length > 0;
+    return f.placeRows().length > 0 || f.stateRows().length > 0 || f.markRows().length > 0 || f.whenRows().length > 0 || f.tagChips().length > 0 || !!f.sections?.().length;
   });
 
   private readonly noun = computed(() => this.filters().noun());

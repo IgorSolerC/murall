@@ -4,6 +4,7 @@ import { PixelArt, readPixelArt } from '../../core/pixel-art';
 import { Stock, isDarkStock } from '../../core/review';
 import { plainText } from '../../core/rich-text';
 import { TableLook, parseTableText, tableLookOf } from '../../core/tables';
+import { lePalavra } from '../../../../contrato/api-v1/widgets-dicionario';
 import { Frame, When, parseWidgetLine, readAudio, readCardRef, readCountdown, readMedia } from '../../core/widgets';
 import { localImageId, localPixelId } from '../../core/images';
 import type { CardFinder } from '../../core/card-finder';
@@ -121,6 +122,10 @@ export function frameLook(node: FbFrame): FrameLook {
   return { felt: FELT_HEX[c], stitch: STOCK_HEX[c], tapeInk: INK, name: (node.nome ?? '').trim() };
 }
 
+/** O papel de arroz e o vermelho do carimbo, do Dicionário Japonês. */
+const RICE = '#f6f0e1';
+const SHU = '#b42a20';
+
 const plain = (s: string, max: number) => plainText(s).replace(/\s+/g, ' ').trim().slice(0, max);
 
 /**
@@ -194,6 +199,15 @@ function readLook(node: FbNode, found: CardInfo | null, info: PieceInfo): PieceL
         edge: k.edge ? { color: k.edge, frac: 0.04 } : null,
         inner: { kind: 'days', when: c.when },
       };
+    }
+    case 'palavra': {
+      // sem o dicionário aqui (ele vem num pedaço à parte): o japonês escrito na linha, no papel de cada jeito
+      const p = lePalavra(args);
+      const words = p.cobrir === 'japones' ? [] : p.palavras.map((w) => w.texto);
+      const [first = '', ...rest] = words;
+      if (p.jeito === 'lista') return { ...base, paper: RICE, title: first, body: rest.join('  ') };
+      if (p.jeito === 'tracos') return { ...base, paper: '#fffdf6', edge: { color: SHU, frac: 0.02 }, title: words.join(' ') };
+      return { ...base, paper: '#fbf8ef', band: { color: '#4d2233', frac: 0.3 }, ink: INK_LIGHT, title: first, body: rest.join('  ') };
     }
     case 'video':
     case 'audio': {

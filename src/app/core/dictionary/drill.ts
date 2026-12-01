@@ -1,3 +1,4 @@
+import { DE_ONDE, DICAS, ESCRITAS, FORMAS_DE_TREINAR, MOSTRAR, ORDENS, Ordem, PRECISA, QUANTAS_MAX, textoDoTreino, treinavel } from '../../../../contrato/api-v1/widgets-dicionario';
 import { seededRandom } from '../fsrs';
 import { readJson, writeJson } from '../storage';
 import { fold } from '../text';
@@ -11,7 +12,7 @@ import { foldJa, hasKanji, looseRomaji, romajiToKana, toHiragana } from './kana'
  */
 
 /** Os jeitos de treinar: escrever à mão, português → japonês e japonês → português. */
-export const DRILL_WAYS = ['escrever', 'pt-jp', 'jp-pt'] as const;
+export const DRILL_WAYS = FORMAS_DE_TREINAR;
 export type DrillWay = (typeof DRILL_WAYS)[number];
 
 /** O selo, o nome e o que faz cada jeito (na folha de montar, na mesa e no fim). */
@@ -22,23 +23,23 @@ export const WAY_INFO: Record<DrillWay, { seal: string; label: string; desc: str
 };
 
 /** As dicas do Escrever à mão. */
-export const WRITE_HINTS = ['som', 'romaji', 'traducao'] as const;
+export const WRITE_HINTS = DICAS;
 export type WriteHint = (typeof WRITE_HINTS)[number];
 
 /** Como o Japonês → português mostra a palavra. */
-export const JP_SHOWS = ['escrito', 'falado'] as const;
+export const JP_SHOWS = MOSTRAR;
 export type JpShow = (typeof JP_SHOWS)[number];
 
 /** De onde vêm as palavras. */
-export const DRILL_SOURCES = ['aprendidas', 'favoritas', 'todas'] as const;
+export const DRILL_SOURCES = DE_ONDE;
 export type DrillSource = (typeof DRILL_SOURCES)[number];
 
 /** Um filtro de escrita: a palavra precisa ter, tanto faz, ou não pode ter. */
-export const NEEDS = ['precisa', 'tanto', 'sem'] as const;
+export const NEEDS = PRECISA;
 export type Need = (typeof NEEDS)[number];
 
 /** As três escritas que se filtram. */
-export const SCRIPTS = ['kanji', 'hiragana', 'katakana'] as const;
+export const SCRIPTS = ESCRITAS;
 export type Script = (typeof SCRIPTS)[number];
 
 /** Quantas palavras por treino (0: todas). */
@@ -124,7 +125,7 @@ export function writeSetup(setup: DrillSetup): void {
  * aqui.
  */
 export function drillText(w: Word): string {
-  return w.text.replace(/[？?]/g, '').trim();
+  return textoDoTreino(w.text);
 }
 
 /**
@@ -132,8 +133,7 @@ export function drillText(w: Word): string {
  * explicação no texto (`〜そうだ (ouvi dizer)`).
  */
 export function trainable(w: Word): boolean {
-  const t = drillText(w);
-  return !!t && !/[〜～/()（）\s]/.test(t) && !w.reading.includes('/');
+  return treinavel(w.text, w.reading);
 }
 
 /** As escritas que a palavra usa. */

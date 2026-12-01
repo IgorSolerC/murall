@@ -176,17 +176,5 @@
 </dialog>
 
 @if (choosing()) {
-  <app-study-drill-picker
-    heading="Escolher as palavras"
-    [lead]="pickLead()"
-    [cards]="choices()"
-    [initial]="pickerInitial()"
-    [units]="['escolhida', 'escolhidas', 'Nenhuma palavra', 'Palavras']"
-    searchLabel="Procurar palavra"
-    action="Pronto"
-    [sorted]="false"
-    [allowNone]="true"
-    (chosen)="picked($event)"
-    (closed)="pickerClosed()"
-  />
+  <app-word-picker [words]="listWords()" [lead]="pickLead()" [initial]="pickerInitial()" (chosen)="picked($event)" (closed)="pickerClosed()" />
 }

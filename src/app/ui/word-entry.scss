@@ -359,6 +359,62 @@
   }
 }
 
+/* sem as marcas (o widget Palavra), a fita não ocupa o lugar dela à direita */
+:host(.sem-marcas) .faixa {
+  padding-right: 18px;
+}
+
+/* estreito (o widget Palavra na ficha do mural, no celular, em duas colunas): a faixa numa linha só, sem o uso */
+@container palavra (max-width: 900px) {
+  :host([class~='estreito']) .uso {
+    display: none;
+  }
+}
+@container palavra (max-width: 430px) {
+  .uso {
+    display: none;
+  }
+  .faixa {
+    gap: 4px 10px;
+    padding-left: 14px;
+  }
+  .palavra {
+    font-size: 1.7rem;
+  }
+  .miolo {
+    padding-inline: 14px;
+  }
+}
+
+/* o que está coberto (o widget Palavra): o papelzinho de listras por cima, que o toque tira */
+.tampa {
+  flex: 1;
+  min-height: 44px;
+  width: 100%;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 3px;
+  outline: 1.5px dashed color-mix(in srgb, currentColor 45%, transparent);
+  outline-offset: -5px;
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, currentColor 11%, transparent) 0 8px, color-mix(in srgb, currentColor 5%, transparent) 8px 16px);
+  color: inherit;
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color var(--t-ui) var(--ease-ui);
+
+  &:hover {
+    background-color: color-mix(in srgb, currentColor 9%, transparent);
+  }
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+}
+
 /* ===== O papel ===== */
 
 .miolo {

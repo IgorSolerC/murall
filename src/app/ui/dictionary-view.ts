@@ -5,7 +5,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import {
   DictFilter,
-  MarkLookup,
   DictState,
   FacetKey,
   SORTS,
@@ -27,8 +26,7 @@ import {
   toggleFacet,
 } from '../core/dictionary/dictionary';
 import { KANA_ROWS } from '../core/dictionary/kana';
-import { isLearned } from '../core/dictionary/marks';
-import { DictionaryMarks } from '../core/dictionary/marks-store';
+import { DictionaryMarks, markLookup } from '../core/dictionary/marks-store';
 import { dictionaryWords } from '../core/dictionary/words';
 import { plural } from '../core/text';
 import { FacetFilters } from './facet-filters';
@@ -309,12 +307,7 @@ export class DictionaryView {
   protected onRoloScroll: () => void = () => undefined;
 
   /** As marcas do dono, como os filtros as perguntam (o CSV por baixo, a marca por cima). */
-  private readonly lookup = computed<MarkLookup>(() => {
-    // lidos aqui para o filtro refazer as contas quando as marcas ou a conta mudam
-    const byId = this.marks.byId();
-    const csv = this.marks.csvApplies();
-    return { learned: (w) => isLearned(w, byId.get(w.id), csv), favorite: (id) => !!byId.get(id)?.favorite };
-  });
+  private readonly lookup = markLookup(this.marks);
 
   /** O que a busca achou, com quanto cada palavra combina (todas, sem busca). */
   private readonly found = computed(() => {

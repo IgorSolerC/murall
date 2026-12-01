@@ -226,10 +226,16 @@ export class StrokeReplay {
   /** Liga: desenha (uma vez). */
   readonly go = input(false);
   readonly label = input('');
+  /** Parado, o caractere aparece inteiro (o widget Palavra); sem, só o que já se desenhou. */
+  readonly whole = input(false);
   readonly done = output<void>();
   protected readonly player = new StrokePlayer(() => this.strokes(), () => this.host.nativeElement);
 
   constructor() {
+    effect(() => {
+      this.strokes();
+      if (this.whole()) untracked(() => this.player.showAll());
+    });
     effect(() => {
       if (this.go()) untracked(() => void this.start());
     });
@@ -240,6 +246,11 @@ export class StrokeReplay {
   private told = false;
 
   private async start(): Promise<void> {
+    if (this.whole()) {
+      // de novo a cada vez: do começo, e o aviso também
+      this.player.shown.set(0);
+      this.told = false;
+    }
     // com menos movimento: inteiro, na hora
     if (this.player.reduced) this.player.showAll();
     else if (!(await this.player.play())) return;

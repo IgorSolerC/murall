@@ -1,3 +1,18 @@
+import {
+  COBRIR,
+  JEITOS_DA_PALAVRA,
+  PARTES,
+  PARTES_DO_JEITO,
+  PALAVRAS_MAX,
+  Parte,
+  cobrirDe,
+  escrevePalavra,
+  escrevePalavras,
+  jeitoDaPalavra,
+  lePalavra,
+  lePalavras,
+  palavrasDitas,
+} from '../../../contrato/api-v1/widgets-dicionario';
 import { DAY_MS } from './dates';
 import { DEFAULT_PIXEL_LOOK, PALETTES, PIXEL_LOOKS, PIXEL_MAX, clampSide, gridOf, inkCount, paletteWord, parseColors, parseInkGroups, pixelLookWord, pixelSummary, readPixelArt, readPixelRef, writeColors, writeGrid, writePixelRef, writeInkGroups, writePixelArt } from './pixel-art';
 import { DEFAULT_TABLE_LOOK, TABLE_LOOKS, parseTableText, tableIsEmpty, tableLookOf, tableLookWord, writeTable } from './tables';
@@ -30,12 +45,17 @@ import { localImageId, localPixelId } from './images';
 export interface WidgetField {
   key: string;
   label: string;
-  kind: 'text' | 'url' | 'date' | 'time' | 'number' | 'toggle' | 'choice' | 'card' | 'table' | 'pixels';
+  kind: 'text' | 'url' | 'date' | 'time' | 'number' | 'toggle' | 'choice' | 'card' | 'table' | 'pixels' | 'words' | 'checks';
   placeholder?: string;
   /** O campo só aparece (e só é pedido) quando isto diz que sim, pelos valores de agora; sem ele, sempre. */
   shown?(values: WidgetValues): boolean;
   /** O menor e o maior de um `number`. */
   range?: readonly [number, number];
+  /**
+   * As caixinhas de `checks`, pelos valores de agora (todas ligadas quando nada se diz): o valor do campo são as
+   * DESLIGADAS, separadas por vírgula.
+   */
+  checks?(values: WidgetValues): readonly { value: string; label: string }[];
   /** Sem ele, o widget não sai (o editor leva o foco para o primeiro que falta). */
   required?: true;
   /** As escolhas de `choice` (a primeira é a de quando nada foi escolhido). */
@@ -69,6 +89,8 @@ export type WidgetValues = Record<string, string>;
 export interface WidgetDef {
   /** O nome escrito no texto ("contador"). */
   name: string;
+  /** A categoria dele nos menus de inserir (as peças do Dicionário Japonês ficam juntas); sem, a de sempre ("Widgets"). */
+  category?: 'Dicionário';
   /** Outros nomes que também valem ("contagem"), sem acento e em minúsculas. */
   aliases?: readonly string[];
   /** O nome na régua e no título do painel. */
@@ -1255,8 +1277,92 @@ const PIXEL: WidgetDef = {
   },
 };
 
+// ===== A palavra: verbetes do Dicionário Japonês (ver contrato/api-v1/widgets-dicionario.ts) =====
+
+const WORD_LOOKS: readonly { value: (typeof JEITOS_DA_PALAVRA)[number]; label: string }[] = [
+  { value: 'verbete', label: 'Verbete' },
+  { value: 'resumo', label: 'Resumo' },
+  { value: 'lista', label: 'Lista' },
+  { value: 'tracos', label: 'Traços' },
+];
+const WORD_COVERS: readonly { value: (typeof COBRIR)[number]; label: string }[] = [
+  { value: 'nada', label: 'Nada' },
+  { value: 'traducao', label: 'A tradução' },
+  { value: 'japones', label: 'O japonês' },
+];
+const PART_LABEL: Readonly<Record<Parte, string>> = {
+  leitura: 'Leitura',
+  romaji: 'Romaji',
+  marcas: 'Marcas',
+  gramatica: 'Gramática',
+  conjugacoes: 'Conjugações',
+  frases: 'Frases',
+  descricao: 'Descrição',
+  origem: 'Origem',
+  ligadas: 'Ligadas',
+  numeros: 'Números',
+};
+const wordLook = (v: WidgetValues) => jeitoDaPalavra(v['look'] ?? '') ?? 'verbete';
+
+const WORD: WidgetDef = {
+  name: 'palavra',
+  category: 'Dicionário',
+  aliases: ['palavras', 'verbete', 'word'],
+  label: 'Palavra',
+  about: 'A definição de uma ou mais palavras em japonês, inteira ou resumida.',
+  hint: 'Palavras do dicionário',
+  what: 'As palavras',
+  put: 'Pôr a palavra',
+  swap: 'Salvar a palavra',
+  fields: [
+    { key: 'words', label: 'Quais palavras', kind: 'words', required: true, missing: 'Falta escolher a palavra' },
+    { key: 'hide', label: 'Mostra', kind: 'checks', checks: (v) => PARTES_DO_JEITO[wordLook(v)].map((p) => ({ value: p, label: PART_LABEL[p] })) },
+    { key: 'look', label: 'Jeito', kind: 'choice', options: WORD_LOOKS, display: 'tiles' },
+    {
+      key: 'cover',
+      label: 'Cobrir',
+      kind: 'choice',
+      options: WORD_COVERS,
+      display: 'segments',
+      hint: 'O que está coberto aparece com um toque, para lembrar antes de ver.',
+    },
+  ],
+  read(args) {
+    const p = lePalavra(args);
+    return { words: escrevePalavras(p.palavras), look: p.jeito, cover: p.cobrir, hide: p.sem.join(',') };
+  },
+  write(v) {
+    return escrevePalavra({
+      palavras: lePalavras(v['words'] ?? '', PALAVRAS_MAX),
+      jeito: wordLook(v),
+      cobrir: cobrirDe(v['cover'] ?? '') ?? 'nada',
+      sem: PARTES.filter((p) => (v['hide'] ?? '').split(',').includes(p)),
+    });
+  },
+  fixedSize(v) {
+    return wordLook(v) === 'tracos' ? null : 'A palavra tem a altura do que mostra.';
+  },
+  summary(v) {
+    return palavrasDitas(lePalavras(v['words'] ?? '', PALAVRAS_MAX));
+  },
+  plain: (args) => palavrasDitas(lePalavra(args).palavras),
+  copy: (args) => palavrasDitas(lePalavra(args).palavras),
+};
+
 /** Todos os widgets, na ordem da régua. */
-export const WIDGETS: readonly WidgetDef[] = [COUNTDOWN, IMAGE, VIDEO, AUDIO, CARD, TABLE, PIXEL];
+export const WIDGETS: readonly WidgetDef[] = [COUNTDOWN, IMAGE, VIDEO, AUDIO, CARD, TABLE, PIXEL, WORD];
+
+/** Os widgets como os menus de inserir mostram: os de sempre e, depois, cada categoria com o nome dela. */
+export function widgetGroups(): { name: string; widgets: WidgetDef[] }[] {
+  const out: { name: string; widgets: WidgetDef[] }[] = [];
+  for (const w of WIDGETS) {
+    const name = w.category ?? 'Widgets';
+    const group = out.find((g) => g.name === name);
+    if (group) group.widgets.push(w);
+    else out.push({ name, widgets: [w] });
+  }
+  return out;
+}
 
 /** O widget por um dos nomes dele (com ou sem acento, maiúsculas). */
 export function widgetDef(name: string): WidgetDef | null {

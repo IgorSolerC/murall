@@ -27,6 +27,20 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-11-30-widgets-do-dicionario',
+    version: '1.60.0',
+    kind: 'funcionalidade',
+    date: '2026-11-30',
+    title: 'Os widgets do Dicionário Japonês nas anotações, nas análises e nos canvas',
+    notice: 'Novo: as palavras do Dicionário Japonês viram widgets nas anotações, nas análises e nos canvas.',
+    until: '2026-12-14',
+    items: [
+      'Um widget novo, a Palavra, na categoria Dicionário do Inserir: a definição de uma ou mais palavras em japonês colada no texto. Quatro jeitos: o Verbete inteiro, o Resumo, a Lista (uma linha por palavra) e os Traços, que se desenham na ordem. Dá para escolher o que aparece e cobrir a tradução ou o japonês, que um toque mostra.',
+      'No widget, ouvir, marcar como aprendida ou favorita, a lousa, as conjugações e as palavras ligadas funcionam como no dicionário, por cima da anotação. As marcas são de quem lê.',
+      'Escolher as palavras, no widget e no Treino do dicionário, ganhou os filtros do dicionário ao lado da lista: aprendidas, JLPT, uso, classe, tema e o resto, junto com a busca.',
+    ],
+  },
+  {
     id: '2026-11-30-copiar-do-canvas',
     version: '1.59.1',
     kind: 'ajustes',

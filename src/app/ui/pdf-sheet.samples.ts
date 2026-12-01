@@ -78,6 +78,8 @@ export const PDF_WIDGET_SAMPLES: Record<string, readonly string[]> = {
     // as cores com letras (até 61), na Endesga 32
     '{{pixel: 10x8 | 0000pp/000phhp/00phiihp/0phiiiihp/0phijiiihp/0phikiiihp/00phiiihp/000pppp | endesga32 | Gota | pequeno}}',
   ],
+  // os verbetes do dicionário: inteiro, resumido (coberto, como numa folha de exercício), em lista e nos traços
+  palavra: ['{{palavra: 来る#JP0242}}', '{{palavra: 来る, 大きい | resumo | cobrir: tradução}}', '{{palavra: 来る, 行く, 食べる | lista}}', '{{palavra: 誕生日 | traços | pequeno}}'],
   // a tabela branca é a do bloco `table`; aqui, os outros jeitos (a marca em cima da tabela)
   tabela: ['listrada', 'quadriculada', 'caneta', 'recibo'].map(
     (jeito) => `{{tabela: ${jeito}}}\n| Trem | Sai | Preço |\n| --- | :---: | ---: |\n| Sintra | 9h10 | 2,30 € |\n| Cascais | 10h05 | 2,30 € |`,

@@ -6,6 +6,7 @@ import { AudioTrack } from './audio-track';
 import { Countdown } from './countdown';
 import { GluedMedia } from './glued-media';
 import { PixelArt } from './pixel-art';
+import { WordWidget } from './word-widget';
 
 /**
  * Um widget do texto (ver core/widgets.ts), desenhado pelo componente dele. Cada widget novo ganha
@@ -24,7 +25,7 @@ import { PixelArt } from './pixel-art';
  */
 @Component({
   selector: 'app-note-widget',
-  imports: [AudioTrack, Countdown, GluedMedia, NgComponentOutlet, PixelArt],
+  imports: [AudioTrack, Countdown, GluedMedia, NgComponentOutlet, PixelArt, WordWidget],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.tam-mini]': "size() === 'mini'",
@@ -70,6 +71,14 @@ import { PixelArt } from './pixel-art';
       @case ('pixel') {
         @defer (on immediate) {
           <app-pixel-art [args]="args()" [editavel]="editavel()" />
+        } @placeholder {
+          <div class="esperando" data-sem-medida></div>
+        }
+      }
+      <!-- os do Dicionário Japonês: vêm com as palavras dele, num pedaço à parte do site -->
+      @case ('palavra') {
+        @defer (on immediate) {
+          <app-word-widget [args]="args()" />
         } @placeholder {
           <div class="esperando" data-sem-medida></div>
         }

@@ -26,6 +26,12 @@ const PECAS = [
     o: 'o Dicionário Japonês (a pasta com a busca e os filtros, os verbetes; a página e o lado da leitura, também na visita)',
   },
   {
+    peca: 'src/app/ui/word-widget.ts',
+    usa: 'app-word-widget',
+    marcas: [/class="caderno-pe"/, /class="item-ja"/],
+    o: 'o widget Palavra das anotações (PLANO-WIDGETS-DICIONARIO.md), que mora no texto e aparece igual em toda parte',
+  },
+  {
     peca: 'src/app/ui/study-card-wall.html',
     usa: 'app-study-card-wall',
     marcas: [/<ul\b[^>]*class="cartas[\s"]/, /class="carta-btn"/],

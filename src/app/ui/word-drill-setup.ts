@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { MarkLookup, Word } from '../core/dictionary/dictionary';
+import { Word } from '../core/dictionary/dictionary';
 import {
   DRILL_SIZES,
   DRILL_SOURCES,
@@ -24,16 +24,14 @@ import {
   sourceWords,
   writeSetup,
 } from '../core/dictionary/drill';
-import { isLearned } from '../core/dictionary/marks';
-import { DictionaryMarks } from '../core/dictionary/marks-store';
-import { toHiragana } from '../core/dictionary/kana';
+import { DictionaryMarks, markLookup } from '../core/dictionary/marks-store';
 import { dictionaryWords } from '../core/dictionary/words';
 import { plural } from '../core/text';
 import { Voz } from '../core/voz';
 import { BackdropClose } from './backdrop-close';
 import { loadKleeOne } from './font-sheet';
 import { ICON, IconModule } from './icons';
-import { DrillChoice, StudyDrillPicker } from './study-drill-picker';
+import { WordPicker } from './word-picker';
 
 /** O que a folha entrega ao Começar: a montagem e as palavras que combinam com ela (o treino sorteia entre elas). */
 export interface DrillStart {
@@ -61,7 +59,7 @@ const SHOW_LABEL: Record<JpShow, string> = { escrito: 'Escrito', falado: 'Falado
  */
 @Component({
   selector: 'app-word-drill-setup',
-  imports: [BackdropClose, IconModule, StudyDrillPicker],
+  imports: [BackdropClose, IconModule, WordPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './word-drill-setup.html',
   styleUrl: './word-drill-setup.scss',
@@ -102,11 +100,7 @@ export class WordDrillSetup {
   protected readonly choosing = signal(false);
 
   /** As marcas da pessoa, como o treino as pergunta (o CSV por baixo, a marca por cima). */
-  private readonly lookup = computed<MarkLookup>(() => {
-    const byId = this.marks.byId();
-    const csv = this.marks.csvApplies();
-    return { learned: (w) => isLearned(w, byId.get(w.id), csv), favorite: (id) => !!byId.get(id)?.favorite };
-  });
+  private readonly lookup = markLookup(this.marks);
 
   /** O aparelho tem voz japonesa (o Som e o Falado precisam dela). */
   protected readonly voice = computed(() => this.voz.voicesOf('ja').length > 0);
@@ -136,21 +130,10 @@ export class WordDrillSetup {
     return Object.fromEntries(SCRIPTS.map((sc) => [sc, needCounts(this.words, s, m, sc)])) as Record<Script, Record<Need, number>>;
   });
   /** As palavras do De onde nos filtros: a lista do Escolher… */
-  private readonly listWords = computed(() => sourceWords(this.words, this.setup(), this.lookup()));
+  protected readonly listWords = computed(() => sourceWords(this.words, this.setup(), this.lookup()));
   /** Quantas escolhidas valem agora (as do De onde que passam nos filtros). */
   protected readonly chosenN = computed(() => (this.setup().pick === 'escolher' ? this.pool().length : 0));
 
-  protected readonly choices = computed<DrillChoice[]>(() =>
-    this.listWords().map((w) => ({
-      note: w.id,
-      title: w.meaning,
-      glyph: w.text,
-      meta: `${w.reading !== w.text ? w.reading + ' · ' : ''}${w.romaji}${w.jlpt !== '-' ? ' · ' + w.jlpt : ''}`,
-      stock: '',
-      icon: null,
-      search: `${w.text} ${toHiragana(w.reading)}`,
-    })),
-  );
   protected readonly chosenNow = computed(() => {
     const ids = new Set(this.listWords().map((w) => w.id));
     return this.setup().chosen.filter((id) => ids.has(id));

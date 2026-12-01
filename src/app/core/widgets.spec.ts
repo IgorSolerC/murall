@@ -1,5 +1,5 @@
 import { hasFormatting, hasTouchableWidget, parseRich, plainText } from './rich-text';
-import { CARD_LOOKS, FRAMES, Frame, WIDGETS, cardLookSized, hideCardTitles, WIDGET_LINES, WIDGET_SIZES, cardRefsIn, hostOf, httpsUrl, parseAudio, parseVideo, readAudio, readCardRef, parseWhen, parseWidgetLine, readCountdown, readMedia, fieldsFor, remaining, splitArgs, targetOf, widgetCopy, widgetCycles, widgetDef, widgetLine, widgetSized, withChoice, writeWhen } from './widgets';
+import { CARD_LOOKS, widgetGroups, FRAMES, Frame, WIDGETS, cardLookSized, hideCardTitles, WIDGET_LINES, WIDGET_SIZES, cardRefsIn, hostOf, httpsUrl, parseAudio, parseVideo, readAudio, readCardRef, parseWhen, parseWidgetLine, readCountdown, readMedia, fieldsFor, remaining, splitArgs, targetOf, widgetCopy, widgetCycles, widgetDef, widgetLine, widgetSized, withChoice, writeWhen } from './widgets';
 
 describe('widgets das anotações', () => {
   it('a linha de um widget: o nome (com acento, maiúscula ou outro nome) e os parâmetros', () => {
@@ -425,7 +425,7 @@ describe('a nota colada (o widget Nota)', () => {
     expect(cardLookSized('ficha')).toBeTrue();
     expect(cardLookSized('inteira')).toBeFalse();
     // os outros widgets têm sempre o tamanho
-    expect(WIDGETS.filter((w) => w.fixedSize).map((w) => w.name)).toEqual(['nota']);
+    expect(WIDGETS.filter((w) => w.fixedSize).map((w) => w.name)).toEqual(['nota', 'palavra']);
   });
 
   it('a privada, no texto de quem visita, perde o título mas fica com o jeito e o tamanho', () => {
@@ -491,6 +491,30 @@ describe('a cópia de cada widget, como texto', () => {
 
   it('a cópia fica numa linha só', () => {
     expect(widgetCopy('imagem', ['https://x.com/a.jpg', 'Uma\nlegenda'], { now: 0 })).toBe('{imagem: https://x.com/a.jpg | Uma legenda}');
+  });
+
+  it('a Palavra: escreve e lê, a cópia e a busca são o japonês, as partes são as do jeito, só os Traços têm tamanho', () => {
+    const def = widgetDef('palavra')!;
+    const args = ['来る#JP0034, 行く', 'resumo', 'cobrir: tradução', 'sem: romaji'];
+    expect(def.read(args)).toEqual({ words: '来る#JP0034, 行く', look: 'resumo', cover: 'traducao', hide: 'romaji' });
+    expect(def.write(def.read(args))).toEqual(args);
+    expect(def.write({})).toBeNull();
+    expect(plainText('antes\n{{palavra: 来る#JP0034, 行く | lista}}')).toBe('antes\n来る, 行く');
+    expect(widgetCopy('palavra', args, { now: 0 })).toBe('{palavra: 来る, 行く}');
+    const partes = (look: string) => def.fields.find((f) => f.key === 'hide')!.checks!({ look }).map((c) => c.value);
+    expect(partes('verbete').length).toBe(10);
+    expect(partes('lista')).toEqual(['leitura', 'romaji']);
+    expect(widgetSized('palavra', ['来る'])).toBeFalse();
+    expect(widgetSized('palavra', ['来る', 'traços'])).toBeTrue();
+    expect(widgetCycles('palavra', ['来る']).map((c) => c.key)).toEqual(['look', 'cover']);
+    expect(withChoice('palavra', ['来る', 'sem: frases'], 'look', 'lista')).toEqual(['来る', 'lista', 'sem: frases']);
+    expect(hasTouchableWidget('{{palavra: 来る}}')).toBeTrue();
+  });
+
+  it('os menus mostram os widgets de sempre e, depois, a categoria Dicionário', () => {
+    expect(widgetGroups().map((g) => g.name)).toEqual(['Widgets', 'Dicionário']);
+    expect(widgetGroups()[0].widgets.map((w) => w.name)).toEqual(['contador', 'imagem', 'video', 'audio', 'nota', 'tabela', 'pixel']);
+    expect(widgetGroups()[1].widgets.map((w) => w.name)).toEqual(['palavra']);
   });
 
   describe('a folha do widget', () => {

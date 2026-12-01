@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MONTHS_SHORT } from '../core/dates';
+import type { Cobrir, Parte } from '../../../contrato/api-v1/widgets-dicionario';
 import { Conjugated, FormId, isConjugable } from '../core/dictionary/conjugation';
 import { Word, classFamily, exampleParts, examplePlain, facetLabel, relatedWords } from '../core/dictionary/dictionary';
 import { hasKanji } from '../core/dictionary/kana';
@@ -53,16 +54,21 @@ export function entryHeightGuess(w: Word, width: number): number {
  * frases em caixinhas no tom da classe (a palavra marcada nele), a descrição com o fio, a origem (源) e as palavras
  * ligadas em cartõezinhos. A mesma peça na página do dicionário (um item da lista, `li[app-word-entry]`) e na folhinha
  * da seleção da leitura (ui/word-sheet.ts). As marcas vão pelo guardador (core/dictionary/marks-store.ts), com o
- * Desfazer no bilhete. A Tabela continua com os selos miúdos (ui/word-seals.ts).
+ * Desfazer no bilhete. A Tabela continua com os selos miúdos (ui/word-seals.ts). O widget Palavra das anotações
+ * (ui/word-widget.ts) usa a mesma peça, escondendo partes (`hide`) ou cobrindo a tradução ou o japonês (`cover`): o que
+ * está coberto nem é montado, até o toque.
  */
 @Component({
   selector: '[app-word-entry]',
   imports: [NgTemplateOutlet, WordVoice],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-familia]': 'family()', '[attr.data-palavra]': 'word().id' },
+  host: { '[attr.data-familia]': 'family()', '[attr.data-palavra]': 'word().id', '[class.sem-marcas]': "hidden('marcas') || covered() === 'japones'" },
   template: `
     @let w = word();
     <div class="faixa">
+      @if (covered() === 'japones') {
+        <button type="button" class="tampa" (click)="covered.set('nada')">Mostrar a palavra</button>
+      } @else {
       <!-- na página, a palavra abre a lousa (ver grande e aprender a escrever) -->
       @if (drawable()) {
         <button type="button" class="palavra lousa" lang="ja" [attr.aria-label]="'Ver ' + w.text + ' grande e aprender a escrever'" title="Ver grande e aprender a escrever" (click)="draw.emit(w)">
@@ -78,8 +84,13 @@ export function entryHeightGuess(w: Word, width: number): number {
           {{ w.text }}
         }
       </ng-template>
-      <span class="romaji">{{ w.romaji }}</span>
+      @if (!hidden('romaji')) {
+        <span class="romaji">{{ w.romaji }}</span>
+      }
       <app-word-voice [word]="w" [dark]="true" />
+      }
+      <!-- (coberto o japonês, as marcas esperam: o nome delas e o aviso dizem qual é a palavra) -->
+      @if (!hidden('marcas') && covered() !== 'japones') {
       <span class="marcas">
         @if (w.use) {
           <span class="uso" [title]="'Uso: ' + w.use"
@@ -118,8 +129,12 @@ export function entryHeightGuess(w: Word, width: number): number {
           <svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z" /></svg>
         </span>
       </button>
+      }
     </div>
     <div class="miolo">
+      @if (covered() === 'traducao') {
+        <button type="button" class="tampa" (click)="covered.set('nada')">Mostrar a tradução</button>
+      } @else {
       <!-- achada por uma forma conjugada (a busca, a seleção): o porquê, e o caminho para as conjugações nela -->
       @if (found(); as f) {
         <button type="button" class="achada" [attr.aria-label]="'Achada por ' + f.text + ', ' + f.form.tags + ': ver nas conjugações'" (click)="conjugate.emit({ word: w, form: f.form.id })">
@@ -130,21 +145,25 @@ export function entryHeightGuess(w: Word, width: number): number {
         </button>
       }
       <p class="sentido">{{ w.meaning }}</p>
+      @if (!hidden('gramatica')) {
       <p class="gramatica">
         {{ grammar() }}
         @if (registers(); as r) {
           <span class="registro">· {{ r }}</span>
         }
       </p>
+      }
+      <!-- coberto o japonês, o resto do verbete (que mostra a palavra) espera o toque -->
+      @if (covered() !== 'japones') {
       <!-- os verbos: a tabela de conjugações (活用, katsuyō) -->
-      @if (conjugable()) {
+      @if (conjugable() && !hidden('conjugacoes')) {
         <button type="button" class="conjugar" [attr.aria-label]="'Conjugações de ' + w.text" (click)="conjugate.emit({ word: w, form: null })">
           <span class="selo" lang="ja" aria-hidden="true">活</span>
           Conjugações
         </button>
       }
       <!-- as frases, cada uma numa caixinha no tom da classe: o japonês a lápis com a palavra marcada e a tradução embaixo -->
-      @if (w.examples.length) {
+      @if (w.examples.length && !hidden('frases')) {
         <ol class="frases" aria-label="Exemplos">
           @for (f of examples(); track $index) {
             <li>
@@ -154,16 +173,16 @@ export function entryHeightGuess(w: Word, width: number): number {
           }
         </ol>
       }
-      @if (w.notes) {
+      @if (w.notes && !hidden('descricao')) {
         <p class="nota">{{ w.notes }}</p>
       }
-      @if (w.origin) {
+      @if (w.origin && !hidden('origem')) {
         <p class="origem">
           <span class="selo" lang="ja" aria-hidden="true">源</span><span class="sr-only">Origem: </span>
           <span>{{ w.origin }}</span>
         </p>
       }
-      @if (related().length) {
+      @if (related().length && !hidden('ligadas')) {
         <div class="ligadas">
           <p class="rotulo-ligadas" [id]="'lig-' + w.id">Palavras ligadas</p>
           <ul class="cartoezinhos" role="list" [attr.aria-labelledby]="'lig-' + w.id">
@@ -190,6 +209,7 @@ export function entryHeightGuess(w: Word, width: number): number {
           </ul>
         </div>
       }
+      @if (!hidden('numeros')) {
       <p class="numeros">
         <span>nº {{ w.order }}</span>
         <span>importância {{ w.importance }}</span>
@@ -198,6 +218,9 @@ export function entryHeightGuess(w: Word, width: number): number {
           <span class="quando">aprendida {{ quando }}</span>
         }
       </p>
+      }
+      }
+      }
     </div>
   `,
   styleUrl: './word-entry.scss',
@@ -219,6 +242,16 @@ export class WordEntry {
   /** As conjugações do verbo, abertas numa forma ou não: quem mostra o verbete abre a folha (ui/word-conjugations.ts). */
   readonly conjugate = output<{ word: Word; form: FormId | null }>();
 
+  /** As partes que não se mostram (o widget Palavra; no dicionário, nenhuma). */
+  readonly hide = input<readonly Parte[]>([]);
+  /** O que fica coberto até o toque (o widget Palavra). */
+  readonly cover = input<Cobrir>('nada');
+  protected readonly covered = linkedSignal<{ id: string; cover: Cobrir }, Cobrir>({ source: () => ({ id: this.word().id, cover: this.cover() }), computation: (s) => s.cover });
+
+  protected hidden(part: Parte): boolean {
+    return this.hide().includes(part);
+  }
+
   /** A família de cor da classe, no `data-familia` do cartão (o SCSS dá a faixa e o tom de cada uma). */
   protected readonly family = computed(() => classFamily(this.word().wordClass));
   /** As palavras ligadas em itens; as que estão no dicionário levam a palavra, para ir ao verbete dela. */
@@ -228,7 +261,7 @@ export class WordEntry {
   /** O verbo conjuga: o botão das conjugações. */
   protected readonly conjugable = computed(() => isConjugable(this.word()));
   /** A leitura vai em furigana por cima só quando a palavra tem kanji. */
-  protected readonly ruby = computed(() => hasKanji(this.word().text) && this.word().text !== this.word().reading);
+  protected readonly ruby = computed(() => hasKanji(this.word().text) && this.word().text !== this.word().reading && !this.hide().includes('leitura'));
   protected readonly jlpt = computed(() => facetLabel('jlpt', this.word().jlpt));
   /** A classe, o grupo do verbo, o tema e a escrita, numa linha miúda. */
   protected readonly grammar = computed(() => grammarOf(this.word()));

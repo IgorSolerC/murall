@@ -11,6 +11,9 @@ import { WordVoice } from './word-voice';
 import { BrushPad } from './brush-pad';
 import { Speed, StrokeOrder, StrokePlayer, Strokes, Tianzige } from './stroke-order';
 import { BrushStroke } from '../core/dictionary/drill';
+import { boardChars } from './word-chars';
+
+export { boardChars } from './word-chars';
 
 type Mode = 'pincel' | 'ordem' | 'treinar';
 
@@ -18,11 +21,6 @@ type Mode = 'pincel' | 'ordem' | 'treinar';
 export function strokeStart(d: string): [number, number] | null {
   const m = /^\s*M\s*(-?[\d.]+)[,\s]+(-?[\d.]+)/i.exec(d);
   return m ? [Number(m[1]), Number(m[2])] : null;
-}
-
-/** Os caracteres que a lousa desenha: tudo menos o 〜 e os espaços. */
-export function boardChars(text: string): string[] {
-  return [...text].filter((c) => c !== '〜' && c !== '～' && c.trim() !== '');
 }
 
 /**

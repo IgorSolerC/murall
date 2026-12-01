@@ -453,6 +453,23 @@ dialog.wfolha {
   }
 }
 
+/* as caixinhas (o que a Palavra mostra): recortes que ligam e desligam, como os tamanhos */
+.caixinhas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.caixinha {
+  @include kit.segmento;
+  & {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 12px 7px;
+  }
+}
+
 /* ===== A Nota: a ficha escolhida, a etiqueta de papel dos botões; sem ela, o recorte de escolher ===== */
 .ficha-escolher {
   @include kit.botao-papel;
@@ -658,10 +675,15 @@ div.bloco {
   margin-top: 0;
 }
 
-/* duas escolhas (o texto inteiro aberto ou fechado): da largura de dois tamanhos */
+/* duas escolhas (o texto inteiro aberto ou fechado) ou três (o Cobrir): da largura de dois tamanhos, ou de três */
 .tamanhos.dois {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 276px;
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  max-width: calc(142px * var(--n, 2) - 8px);
+}
+
+/* o campo que chega num pedaço à parte: o lugar dele, para a folha não pular */
+.esperando-campo {
+  min-height: 60px;
 }
 
 .segmento {
@@ -681,6 +703,14 @@ div.bloco {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
+}
+
+/* o que fica coberto (o Cobrir da Palavra): a peça listrada */
+.tamanho-peca.tampada {
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-dasharray: 2 1.6;
 }
 
 .tamanho-linha {

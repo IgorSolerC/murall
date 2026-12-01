@@ -127,6 +127,31 @@
                         <app-card-picker [open]="cardPickerOpen()" (openChange)="cardPickerOpened($event)" [chosen]="card?.id ?? ''" [selfId]="selfId()" (picked)="pickCard($event)" />
                       }
                     }
+                    @case ('words') {
+                      <!-- as palavras do dicionário: as escolhidas, e a folha de escolher (a nova já abre nela) -->
+                      <div class="campo-bloco largo">
+                        <span class="rotulo">{{ f.label }}</span>
+                        <!-- (num pedaço à parte: ele traz as palavras do dicionário) -->
+                        @defer (on immediate) {
+                          <app-words-field [value]="values()[f.key] || ''" [missing]="isMissing(f)" [autoOpen]="!swap() && !values()[f.key]" (changed)="set(f.key, $event)" />
+                        } @placeholder {
+                          <div class="esperando-campo"></div>
+                        }
+                      </div>
+                    }
+                    @case ('checks') {
+                      <div class="campo-bloco largo">
+                        <span class="rotulo" [id]="ids + '-' + f.key">{{ f.label }}</span>
+                        <div class="caixinhas" role="group" [attr.aria-labelledby]="ids + '-' + f.key">
+                          @for (o of f.checks?.(values()) ?? []; track o.value) {
+                            <label class="caixinha">
+                              <input type="checkbox" [checked]="checkOn(f, o.value)" (change)="toggleCheck(f, o.value)" />
+                              <span class="seg-nome">{{ o.label }}</span>
+                            </label>
+                          }
+                        </div>
+                      </div>
+                    }
                     @case ('choice') {
                       @if (f.display === 'select') {
                         <label class="campo-bloco curto">
@@ -291,12 +316,22 @@
               <!-- uma escolha em recortes, como o tamanho (o texto inteiro da Nota: aberto ou fechado) -->
               <fieldset class="bloco">
                 <legend class="rotulo">{{ f.label }}</legend>
-                <div class="tamanhos dois">
+                <div class="tamanhos dois" [style.--n]="f.options?.length ?? 2">
                   @for (o of f.options ?? []; track o.value) {
                     <label class="segmento comeca">
                       <input type="radio" [name]="ids + '-' + f.key" [checked]="valueOf(f) === o.value" [attr.data-campo]="$first ? f.key : null" (change)="set(f.key, o.value)" />
                       <svg class="tamanho-desenho" viewBox="0 0 36 28" aria-hidden="true">
-                        @if (o.value === 'fechada') {
+                        @if (f.key === 'cover') {
+                          <!-- o verbete: a faixa do japonês e, embaixo, a tradução; a coberta, listrada -->
+                          <rect class="tamanho-ficha" x="4" y="2" width="28" height="24" rx="1.5" />
+                          <rect class="tamanho-peca" [class.tampada]="o.value === 'japones'" x="4" y="2" width="28" height="9" rx="1" />
+                          @if (o.value === 'traducao') {
+                            <rect class="tamanho-peca tampada" x="7" y="14.5" width="22" height="8" rx="1" />
+                          } @else {
+                            <line class="tamanho-linha" x1="8" y1="16" x2="28" y2="16" />
+                            <line class="tamanho-linha" x1="8" y1="21" x2="22" y2="21" />
+                          }
+                        } @else if (o.value === 'fechada') {
                           <rect class="tamanho-peca" x="4" y="10" width="28" height="8" rx="1" />
                         } @else {
                           <rect class="tamanho-ficha" x="4" y="2" width="28" height="24" rx="1.5" />
@@ -386,7 +421,7 @@
       } @else {
         <lucide-icon [img]="iconOf(name())" [size]="28" aria-hidden="true" />
       }
-      <span>{{ name() === 'nota' ? 'Escolha a ficha para ver como ela fica colada.' : name() === 'tabela' ? 'Escreva numa célula para ver como fica.' : name() === 'pixel' ? 'Desenhe no ateliê para ver como fica.' : name() === 'imagem' ? 'Cole o link ou escolha uma imagem do aparelho para ver como fica.' : 'Cole o link para ver como fica.' }}</span>
+      <span>{{ name() === 'palavra' ? 'Escolha a palavra para ver como ela fica.' : name() === 'nota' ? 'Escolha a ficha para ver como ela fica colada.' : name() === 'tabela' ? 'Escreva numa célula para ver como fica.' : name() === 'pixel' ? 'Desenhe no ateliê para ver como fica.' : name() === 'imagem' ? 'Cole o link ou escolha uma imagem do aparelho para ver como fica.' : 'Cole o link para ver como fica.' }}</span>
     </div>
   }
 </ng-template>
@@ -568,6 +603,42 @@
           <svg:line x1="15" [attr.y1]="y" [attr.x2]="y === 38 ? 34 : 49" [attr.y2]="y" stroke="#151515" stroke-opacity=".4" stroke-width="1.2" stroke-linecap="round" />
         }
       </svg:g>
+    }
+    <!-- a palavra do dicionário: o verbete inteiro, o resumo, a lista e os traços -->
+    @case ('verbete') {
+      <svg:g transform="rotate(-1.5 32 24)">
+        <svg:rect x="12" y="3" width="40" height="42" rx="2" fill="#fbf8ef" stroke="#151515" stroke-opacity=".14" />
+        <svg:path d="M12 5a2 2 0 0 1 2-2h36a2 2 0 0 1 2 2v12H12z" fill="#8d2d28" />
+        <svg:text x="16" y="14.5" font-family="Klee One, Yu Mincho, serif" font-size="11" fill="#f3ece0">来る</svg:text>
+        <svg:line x1="16" y1="22.5" x2="34" y2="22.5" stroke="#151515" stroke-width="2" stroke-linecap="round" />
+        <svg:rect x="16" y="27" width="32" height="5" rx="1" fill="#b42a20" opacity=".14" />
+        <svg:rect x="16" y="34" width="32" height="5" rx="1" fill="#b42a20" opacity=".14" />
+        <svg:line x1="16" y1="42" x2="38" y2="42" stroke="#151515" stroke-opacity=".35" stroke-width="1.1" stroke-linecap="round" />
+      </svg:g>
+    }
+    @case ('resumo') {
+      <svg:g transform="rotate(1.5 32 24)">
+        <svg:rect x="7" y="11" width="50" height="27" rx="2" fill="#fbf8ef" stroke="#151515" stroke-opacity=".14" />
+        <svg:path d="M7 13a2 2 0 0 1 2-2h46a2 2 0 0 1 2 2v13H7z" fill="#8d2d28" />
+        <svg:text x="11" y="22.5" font-family="Klee One, Yu Mincho, serif" font-size="11" fill="#f3ece0">来る</svg:text>
+        <svg:line x1="11" y1="32" x2="37" y2="32" stroke="#151515" stroke-width="2" stroke-linecap="round" />
+      </svg:g>
+    }
+    @case ('lista') {
+      <svg:g transform="rotate(-1 32 24)">
+        <svg:rect x="8" y="5" width="48" height="38" rx="1" fill="#f6f0e1" stroke="#151515" stroke-opacity=".14" />
+        @for (l of [['来る', 14.5], ['行く', 26.5], ['見る', 38.5]]; track $index) {
+          <svg:text x="12" [attr.y]="l[1]" font-family="Klee One, Yu Mincho, serif" font-size="9" fill="#151515">{{ l[0] }}</svg:text>
+          <svg:line x1="35" [attr.y1]="+l[1] - 3" x2="50" [attr.y2]="+l[1] - 3" stroke="#151515" stroke-opacity=".5" stroke-width="1.4" stroke-linecap="round" />
+        }
+        <svg:line x1="11" y1="17.5" x2="53" y2="17.5" stroke="#151515" stroke-opacity=".3" stroke-width=".8" stroke-dasharray="2 2" />
+        <svg:line x1="11" y1="29.5" x2="53" y2="29.5" stroke="#151515" stroke-opacity=".3" stroke-width=".8" stroke-dasharray="2 2" />
+      </svg:g>
+    }
+    @case ('tracos') {
+      <svg:rect x="13" y="5" width="38" height="38" rx="1" fill="#fffdf6" stroke="#b42a20" stroke-width="1.3" />
+      <svg:path d="M32 5v38M13 24h38" stroke="#b42a20" stroke-opacity=".45" stroke-width=".7" stroke-dasharray="2 1.6" />
+      <svg:text x="32" y="34.5" text-anchor="middle" font-family="Klee One, Yu Mincho, serif" font-size="29" fill="#151515">来</svg:text>
     }
     @case ('vinil') {
       <svg:circle cx="40" cy="24" r="15" fill="#151515" />

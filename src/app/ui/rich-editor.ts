@@ -17,7 +17,7 @@ import { WidgetSheet } from './widget-sheet';
 import type { WidgetDone } from './widget-sheet';
 import { WIDGET_ICONS } from './widget-icons';
 import { MarkupGuide } from './markup-guide';
-import { WIDGETS, WidgetDef, WidgetValues, hostOf, parseWidgetLine, widgetDef, widgetLines } from '../core/widgets';
+import { WIDGETS, WidgetDef, WidgetValues, hostOf, parseWidgetLine, widgetDef, widgetGroups, widgetLines } from '../core/widgets';
 import { watchVisualViewport } from './visual-viewport';
 import { ImageProblem, imageFileOf, localImageIds, localImageUrl, localPixelUrl } from '../core/images';
 import { PixelFiles } from '../core/pixel-files';
@@ -282,7 +282,8 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
             </button>
             @if (isOpen('inserir', big)) {
               <div class="menu" [class.duas]="docked() !== big" role="menu" tabindex="-1" [id]="areaId + '-inserir'" aria-label="Inserir" (keydown)="onMenuKey($event, area)">
-                <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-links'">
+                <div class="menu-coluna">
+                  <div class="menu-grupo" role="group" [attr.aria-labelledby]="areaId + '-sec-links'">
                   <p class="menu-secao" [id]="areaId + '-sec-links'" aria-hidden="true">Links e blocos</p>
                   @for (o of inserts(); track o.act) {
                     <button type="button" role="menuitem" tabindex="-1" class="menu-op" [attr.aria-keyshortcuts]="o.aria" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="act(area, big, o.act)">
@@ -295,18 +296,14 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
                       }
                     </button>
                   }
-                </div>
-                <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-widgets'">
-                  <p class="menu-secao" [id]="areaId + '-sec-widgets'" aria-hidden="true">Widgets</p>
-                  @for (d of widgets; track d.name) {
-                    <button type="button" role="menuitem" tabindex="-1" class="menu-op widget-op" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="chooseWidget(area, big, d)">
-                      <lucide-icon [img]="iconOf(d.name)" [size]="18" aria-hidden="true" />
-                      <span class="widget-op-texto">
-                        <span class="menu-op-nome">{{ d.label }}</span>
-                        <span class="widget-op-sobre">{{ d.about }}</span>
-                      </span>
-                    </button>
+                  </div>
+                  <!-- as outras categorias de widgets (o Dicionário), à vista, embaixo dos links -->
+                  @for (g of widgetGroups.slice(1); track g.name) {
+                    <ng-container *ngTemplateOutlet="grupoDeWidgets; context: { $implicit: g, area, big }" />
                   }
+                </div>
+                <div class="menu-coluna">
+                  <ng-container *ngTemplateOutlet="grupoDeWidgets; context: { $implicit: widgetGroups[0], area, big }" />
                 </div>
               </div>
             }
@@ -687,6 +684,22 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
 
     <!-- o que vem do cursor: a tirinha do widget tocado no Markdown (no Visual, os botões moram na própria
          peça, ver visual-editor/pecas.ts) e a lista do "[[" -->
+    <!-- uma categoria de widgets no Inserir (os de sempre, ou o Dicionário) -->
+    <ng-template #grupoDeWidgets let-g let-area="area" let-big="big">
+      <div class="menu-grupo" role="group" [attr.aria-labelledby]="areaId + '-sec-' + g.name">
+        <p class="menu-secao" [id]="areaId + '-sec-' + g.name" aria-hidden="true">{{ g.name }}</p>
+        @for (d of g.widgets; track d.name) {
+          <button type="button" role="menuitem" tabindex="-1" class="menu-op widget-op" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="chooseWidget(area, big, d)">
+            <lucide-icon [img]="iconOf(d.name)" [size]="18" aria-hidden="true" />
+            <span class="widget-op-texto">
+              <span class="menu-op-nome">{{ d.label }}</span>
+              <span class="widget-op-sobre">{{ d.about }}</span>
+            </span>
+          </button>
+        }
+      </div>
+    </ng-template>
+
     <ng-template #noCursor let-area="area" let-big="big">
       <!-- o widget tocado na folha: uma tirinha com o que ele é, Editar (abre a folha dele) e Tirar.
            Ela é passiva, como o painel do link: o cursor fica na folha, e escrever ou sair da linha fecha -->
@@ -1974,7 +1987,13 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       align-content: start;
       min-width: 0;
     }
+    .menu-grupo {
+      display: grid;
+      align-content: start;
+      min-width: 0;
+    }
     /* numa coluna só (estreita, ou presa em cima do teclado), as partes uma embaixo da outra */
+    .menu-grupo + .menu-grupo,
     .menu-coluna + .menu-coluna {
       margin-top: 4px;
       padding-top: 6px;
@@ -5147,7 +5166,8 @@ export class RichEditor {
 
   // ===== Os widgets =====
 
-  protected readonly widgets = WIDGETS;
+  /** Os widgets por categoria, como o Inserir mostra. */
+  protected readonly widgetGroups = widgetGroups();
   protected readonly ChevronIcon = ICON.abrir;
   protected readonly RemoveIcon = ICON.apagar;
   protected readonly EditIcon = ICON.editar;
