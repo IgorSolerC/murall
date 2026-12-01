@@ -1,0 +1,121 @@
+@use 'spending-kit' as gk;
+
+/* a curva no papel quadriculado (ui/spending-curve.ts) */
+:host {
+  display: block;
+}
+
+.grafico {
+  margin: 12px 0 0;
+}
+.plot {
+  @include gk.papel-grafico;
+  position: relative;
+  height: 80px;
+  cursor: crosshair;
+  touch-action: pan-y;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+}
+.zero {
+  stroke: rgb(21 21 21 / 0.45);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.linha {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+
+  &.baixo {
+    stroke: var(--red-deep);
+  }
+}
+.area-baixo {
+  fill: rgb(184 29 28 / 0.12);
+}
+.mira {
+  stroke: rgb(21 21 21 / 0.4);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+/* hoje: um traço de lápis de cima a baixo, com "hoje" embaixo */
+.hoje {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1.5px solid rgb(21 21 21 / 0.35);
+
+  /* na linha dos nomes do eixo (e sem o nome perto do fim do mês, onde o último dia já está escrito) */
+  &.sem-nome::after {
+    content: none;
+  }
+  &::after {
+    content: 'hoje';
+    position: absolute;
+    bottom: -19px;
+    left: 0;
+    translate: -50% 0;
+    font-family: var(--f-label);
+    font-weight: 800;
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+}
+.baixo-nota {
+  position: absolute;
+  translate: -50% 4px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: rgb(251 252 246 / 0.9);
+  font-family: var(--f-label);
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: var(--red-deep);
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+
+  &.direita {
+    translate: -100% 4px;
+  }
+  /* perto do pé do papel, a nota fica em cima do ponto */
+  &.acima {
+    translate: -50% calc(-100% - 5px);
+  }
+  /* perto da beira, a nota começa nela (não sai do papel) */
+  &.esquerda {
+    translate: 0 4px;
+  }
+  &.acima.esquerda {
+    translate: 0 calc(-100% - 5px);
+  }
+  &.acima.direita {
+    translate: -100% calc(-100% - 5px);
+  }
+}
+.dica {
+  @include gk.dica;
+  top: -6px;
+  translate: -50% -100%;
+
+  &.direita {
+    translate: -100% -100%;
+  }
+}
+.eixo {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  @include gk.eixo-nome;
+}
