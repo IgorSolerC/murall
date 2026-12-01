@@ -87,7 +87,7 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     expect(common.querySelectorAll('.alem').length).toBe(3);
   });
 
-  it('o investido é o pé da coluna, em azul; o resgate continua a faixa do que entrou, em vermelho', () => {
+  it('o investido é o pé da coluna, em listras verdes; o resgate continua a faixa do que entrou, em listras vermelhas', () => {
     const list = [
       entry({ title: 'Aluguel', amount: 100000, category: 'aluguel', date: '2026-10-10', monthly: true, pay: 'pix' }),
       entry({ title: 'Tesouro', amount: 50000, category: INVESTMENT, date: '2026-10-11' }),
@@ -113,6 +113,31 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     el.querySelector('.coluna')!.dispatchEvent(new PointerEvent('pointerenter'));
     f.detectChanges();
     expect(norm(el.querySelector('.dica')!.textContent)).toBe('out entrou R$ 2.000,00 · resgate R$ 500,00 · investido R$ 500,00 · saldo R$ 0,00');
+    // as duas listras sobem para a direita: verde no investido (sai, mas é bom), vermelha no resgate (entra, mas é ruim)
+    const look = (s: string) => getComputedStyle(el.querySelector(s)!).backgroundImage;
+    expect(look('.parte-investida')).toContain('repeating-linear-gradient(-45deg, rgb(124, 197, 150)');
+    expect(look('.faixa-resgate')).toContain('repeating-linear-gradient(-45deg, rgba(200, 90, 82, 0.45)');
+  });
+
+  it('só o risco mais alto fica na frente da coluna, tracejado; com resgate, o verde passa por trás, cheio', () => {
+    const list = [
+      entry({ title: 'Ifood', amount: 200000, category: 'comida', date: '2026-09-02' }),
+      entry({ title: 'Salário', amount: 150000, flow: 'entrada', category: 'renda', date: '2026-09-05', pay: undefined }),
+      entry({ title: 'CDB', amount: 50000, flow: 'entrada', category: REDEMPTION, date: '2026-09-20', pay: undefined }),
+      entry({ title: 'Ifood', amount: 200000, category: 'comida', date: '2026-10-02' }),
+      entry({ title: 'Salário', amount: 150000, flow: 'entrada', category: 'renda', date: '2026-10-05', pay: undefined }),
+    ];
+    const el = render(SpendingColumns, { months: periodMonths(list, '2026-10', 2), month: '2026-10' }).nativeElement as HTMLElement;
+    const [sep, out] = [...el.querySelectorAll<HTMLElement>('.coluna')];
+    const line = (col: HTMLElement, s: string) => getComputedStyle(col.querySelector(s)!);
+    const front = (col: HTMLElement, s: string) => Number(line(col, s).zIndex) > Number(getComputedStyle(col.querySelector('.barra')!).zIndex);
+    // setembro, com resgate: o vermelho na frente e tracejado; o verde atrás e cheio
+    expect(sep.querySelector('.chegou:not(.risco-resgate)')!.classList).toContain('atras');
+    expect([line(sep, '.risco-resgate').borderTopStyle, front(sep, '.risco-resgate')]).toEqual(['dashed', true]);
+    expect([line(sep, '.chegou.atras').borderTopStyle, front(sep, '.chegou.atras')]).toEqual(['solid', false]);
+    // outubro, sem resgate: o verde é o mais alto, na frente e tracejado
+    expect(out.querySelector('.atras, .risco-resgate')).toBeNull();
+    expect([line(out, '.chegou').borderTopStyle, front(out, '.chegou')]).toEqual(['dashed', true]);
   });
 
   it('só com resgate, a faixa é toda vermelha; só com entradas na tela, o resgate é o alto da coluna', () => {

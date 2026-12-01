@@ -24,7 +24,7 @@ interface Column {
   rescue: number;
   /**
    * Até onde chegou o que entrou (null sem entrada): `real` sem o resgate (o risco verde), `height` com ele (o
-   * risco vermelho); e se cada um passa do alto do papel.
+   * risco vermelho); e se cada um passa do alto do papel. Só o risco mais alto fica na frente da coluna.
    */
   came: { real: number; realOver: boolean; height: number; over: boolean } | null;
   /** Nenhum lançamento no mês. */
@@ -39,16 +39,18 @@ const TOP = 94;
 const ROOM = 1.3;
 
 /**
- * O mês a mês, dentro da peça do saldo: uma coluna de papel kraft por mês, do tamanho do que saiu, todas
- * na mesma escala, no papel quadriculado (com os filtros ligados, o que passou por eles; só com entradas, o que
- * entrou). Embaixo de cada coluna, o mais escuro é o que já estava marcado (fixos e parcelas). Atrás dela, uma
- * faixa verde-clara até onde chegou o que entrou: a coluna que passa da faixa gastou mais do que recebeu. Quem
- * manda na escala é o que saiu: uma entrada muito maior some no alto do papel, em vez de achatar os meses.
+ * O mês a mês, dentro da peça do saldo: uma coluna rosa por mês, do tamanho do que saiu, todas na mesma escala,
+ * no papel quadriculado (com os filtros ligados, o que passou por eles; só com entradas, o que entrou). Embaixo de
+ * cada coluna, o rosa queimado é o que já estava marcado (fixos e parcelas). Atrás dela, uma faixa verde-clara até
+ * onde chegou o que entrou: a coluna que passa da faixa gastou mais do que recebeu. Quem manda na escala é o que
+ * saiu: uma entrada muito maior some no alto do papel, em vez de achatar os meses.
  *
- * Investir não é gastar, e resgatar não é ganhar: o investido (`INVESTMENT`) é o pé da coluna, numa hachura azul, e
- * os fixos e as parcelas ficam em cima dele; a faixa verde vai só até o que entrou de verdade (o risco verde), e o
- * resgate (`REDEMPTION`) a continua num rosado, com o risco vermelho no alto. A coluna que passa do risco verde
- * gastou mais do que recebeu; abaixo do vermelho, foi o resgate que cobriu.
+ * Investir é dinheiro que sai, mas é bom; resgatar é dinheiro que entra, mas é ruim: o investido (`INVESTMENT`) é
+ * o pé da coluna, em listras verdes, e os fixos e as parcelas ficam em cima dele; a faixa verde vai só até o que
+ * entrou de verdade, e o resgate (`REDEMPTION`) a continua nas mesmas listras, em vermelho. Só o risco mais alto
+ * fica na frente da coluna, tracejado (o vermelho do resgate, ou o verde sem ele); com resgate, o verde passa por
+ * trás dela, cheio. A coluna que passa do risco verde gastou mais do que recebeu; abaixo do vermelho, foi o resgate
+ * que cobriu.
  *
  * Os números ficam numa linha embaixo, alinhados, com o mês em cima: nada escrito por cima das colunas. Na vista
  * de vários meses, também um fio da média e o saldo de cada mês; na de um mês, a peça é pequena (`compact`).
@@ -122,7 +124,8 @@ const ROOM = 1.3;
           }
           @if (c.came; as came) {
             @if (came.real && !came.realOver) {
-              <span class="chegou" [style.bottom.%]="came.real" aria-hidden="true"></span>
+              <!-- o risco mais alto fica na frente, tracejado; o de baixo passa por trás da coluna -->
+              <span class="chegou" [class.atras]="c.redeemed && !came.over" [style.bottom.%]="came.real" aria-hidden="true"></span>
             }
             @if (c.redeemed && !came.over) {
               <span class="chegou risco-resgate" [style.bottom.%]="came.height" aria-hidden="true"></span>
@@ -162,9 +165,17 @@ const ROOM = 1.3;
 
     :host {
       --focus: var(--ink);
-      /* o investido: a caneta azul em listras a 45°, sobre um azul claro (separa do kraft mesmo sem ver a cor) */
-      --hachura-investido: #{gk.hachura(var(--tinta-investido), #cfdcf6, 2px, 5px)};
-      --parte-resgate: #{gk.hachura(var(--tinta-resgate), #f3d6cf, 2px, 5px)};
+      /* o gasto em rosa: claro no que foi uma vez, queimado (bem mais escuro) nos fixos e parcelas */
+      --uma-vez: #f1c2bb;
+      --marcado: #d8968f;
+      /* o risco do que entrou: um verde mais fundo que o da tinta, para aparecer sobre o rosa queimado */
+      --risco-entrou: #0a5a32;
+      /* o investido (sai, mas é bom) em listras verdes grossas e calmas; o resgate (entra, mas é ruim) nas mesmas
+         listras, em vermelho: o desenho os separa do resto mesmo sem ver a cor */
+      --listras-investido: #{gk.hachura(#7cc596, #a6dab8, 5px, 11px, -45deg)};
+      --listras-resgate: #{gk.hachura(rgb(200 90 82 / 0.45), rgb(200 90 82 / 0.08), 3px, 8px, -45deg)};
+      /* só com entradas, o resgate é o alto da coluna verde: as listras num papel que cobre a coluna */
+      --parte-resgate: #{gk.hachura(rgb(200 90 82 / 0.45), #f6e1dd, 3px, 8px, -45deg)};
       display: block;
       margin-top: 18px;
       padding-top: 12px;
@@ -187,24 +198,24 @@ const ROOM = 1.3;
     .amostra {
       width: 10px;
       height: 10px;
-      background: #c9a878;
+      background: var(--uma-vez);
 
       &.marcado {
-        background: #8a6a2f;
+        background: var(--marcado);
       }
       &.entrada {
         background: var(--tinta-entrada);
       }
       &.entrou {
-        border-top: 2px solid var(--tinta-entrada);
-        background: rgb(13 107 60 / 0.16);
+        border-top: 2px dashed var(--risco-entrou);
+        background: rgb(13 107 60 / 0.13);
       }
       &.investido {
-        background: var(--hachura-investido);
+        background: var(--listras-investido);
       }
       &.resgate {
         border-top: 2px dashed var(--tinta-resgate);
-        background: rgb(184 29 28 / 0.16);
+        background: var(--listras-resgate);
       }
       /* só com entradas, o resgate é o alto da coluna: a amostra é como ele */
       &.resgate.cheia {
@@ -258,18 +269,18 @@ const ROOM = 1.3;
         outline-offset: -2px;
       }
     }
-    /* a coluna de kraft, presa no pé do papel; o pedaço de baixo, o marcado, colado no de cima */
+    /* a coluna rosa, presa no pé do papel; o pedaço de baixo, o marcado, colado no de cima. Fica entre os dois
+       riscos do que entrou: o de baixo passa por trás dela, o de cima por cima */
     .barra {
       position: relative;
+      z-index: 1;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
       width: min(52%, 44px);
       min-height: 3px;
-      border-radius: 4px 4px 0 0;
-      background-color: #c9a878;
-      background-image: var(--paper-grain);
-      background-blend-mode: multiply;
+      border-radius: 2px 2px 0 0;
+      background-color: var(--uma-vez);
       overflow: hidden;
     }
     .barra.entrada {
@@ -277,7 +288,7 @@ const ROOM = 1.3;
     }
     .base {
       width: 100%;
-      background-color: #8a6a2f;
+      background-color: var(--marcado);
     }
     .parte-investida,
     .parte-resgate {
@@ -285,7 +296,7 @@ const ROOM = 1.3;
       width: 100%;
     }
     .parte-investida {
-      background: var(--hachura-investido);
+      background: var(--listras-investido);
     }
     /* só com entradas: o resgate é o alto da coluna verde */
     .parte-resgate {
@@ -293,8 +304,8 @@ const ROOM = 1.3;
       margin-bottom: auto;
       background: var(--parte-resgate);
     }
-    /* o que entrou: a faixa verde-clara atrás da coluna e, por cima dela, o risco de tinta onde ele chegou (a
-       coluna que passa do risco gastou mais do que recebeu) */
+    /* o que entrou: a faixa verde-clara atrás da coluna e o risco de tinta onde ele chegou (a coluna que passa do
+       risco gastou mais do que recebeu) */
     .faixa,
     .chegou {
       position: absolute;
@@ -304,35 +315,40 @@ const ROOM = 1.3;
       translate: -50% 0;
       pointer-events: none;
     }
+    /* o risco mais alto: tracejado, na frente da coluna */
     .chegou {
-      border-top: 2.5px solid var(--tinta-entrada);
+      z-index: 2;
+      border-top: 2.5px dashed var(--risco-entrou);
       translate: -50% 1px;
     }
-    /* tracejado: separa do risco verde também para quem não vê a diferença entre as duas cores */
+    /* com o resgate em cima, o risco verde passa por trás da coluna, cheio (só as pontas aparecem) */
+    .chegou.atras {
+      z-index: 0;
+      border-top-style: solid;
+    }
     .risco-resgate {
-      border-top-style: dashed;
       border-top-color: var(--tinta-resgate);
     }
     .faixa {
-      background: rgb(13 107 60 / 0.13);
+      background: rgb(13 107 60 / 0.1);
 
       /* passa do alto do papel: some nele, sem o risco */
       &.alem {
-        background: linear-gradient(to top, rgb(13 107 60 / 0.13) 75%, rgb(13 107 60 / 0));
+        background: linear-gradient(to top, rgb(13 107 60 / 0.1) 75%, rgb(13 107 60 / 0));
       }
     }
-    /* o resgate: a mesma faixa, no rosado do vermelho, logo acima do que entrou de verdade */
+    /* o resgate: as listras vermelhas, logo acima do que entrou de verdade */
     .faixa-resgate {
-      background: rgb(184 29 28 / 0.13);
+      background: var(--listras-resgate);
 
       &.alem {
-        background: linear-gradient(to top, rgb(184 29 28 / 0.13) 75%, rgb(184 29 28 / 0));
+        mask-image: linear-gradient(to top, #000 75%, transparent);
       }
     }
     /* a média de todos os meses: um fio de lápis de ponta a ponta */
     .media {
       position: absolute;
-      z-index: 1;
+      z-index: 3;
       left: 0;
       right: 0;
       height: 0;
@@ -342,6 +358,7 @@ const ROOM = 1.3;
     /* a dica fica em cima do papel (por cima da legenda): os números e as colunas continuam à vista */
     .dica {
       @include gk.dica;
+      z-index: 4;
       bottom: calc(100% + 4px);
       width: max-content;
       max-width: 100%;

@@ -105,10 +105,10 @@
   box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.1);
 }
 
-/* Uma hachura de tinta a 45° sobre um papel de cor: marca uma parte de uma coluna mesmo sem ver a cor (a falha no Uso
-   das APIs, o investido nos Gastos) */
-@function hachura($tinta, $fundo, $traco: 1.5px, $passo: 4px) {
-  @return repeating-linear-gradient(45deg, $tinta 0 $traco, transparent $traco $passo), $fundo;
+/* Uma hachura de tinta (a 45°, ou no ângulo pedido) sobre um papel de cor: marca uma parte de uma coluna mesmo sem
+   ver a cor (a falha no Uso das APIs; o investido e o resgate nos Gastos, em listras subindo para a direita, -45°) */
+@function hachura($tinta, $fundo, $traco: 1.5px, $passo: 4px, $angulo: 45deg) {
+  @return repeating-linear-gradient($angulo, $tinta 0 $traco, transparent $traco $passo), $fundo;
 }
 
 /* A dica de tinta que aparece em cima do que o mouse (ou o foco) aponta */
