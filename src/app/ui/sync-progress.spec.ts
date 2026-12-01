@@ -1,3 +1,4 @@
+import { ImageSync } from '../core/image-sync';
 import { ApiRequests } from '../core/api-requests';
 import { SharedGroupsStore } from '../core/shared-groups-store';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
@@ -22,10 +23,12 @@ describe('o andamento da sincronização', () => {
     try {
       const incoming = signal<unknown>(null);
       const firstDownload = signal(false);
+      const uploading = signal<unknown>(null);
+      const downloading = signal<unknown>(null);
       const moving = signal<unknown>(null);
       const applying = signal<unknown>(null);
       TestBed.configureTestingModule({
-        providers: [provideZonelessChangeDetection(), { provide: SharedStore, useValue: { incoming } }, { provide: SharedGroupsStore, useValue: { moving, names: () => new Map([['g1', 'Casa']]) } }, { provide: ApiRequests, useValue: { applying } }, { provide: CloudSync, useValue: { firstDownload } }],
+        providers: [provideZonelessChangeDetection(), { provide: SharedStore, useValue: { incoming } }, { provide: SharedGroupsStore, useValue: { moving, names: () => new Map([['g1', 'Casa']]) } }, { provide: ApiRequests, useValue: { applying } }, { provide: ImageSync, useValue: { uploading, downloading } }, { provide: CloudSync, useValue: { firstDownload } }],
       });
       const toasts = TestBed.inject(Toasts);
       TestBed.inject(SyncProgress);
@@ -40,6 +43,18 @@ describe('o andamento da sincronização', () => {
       TestBed.tick();
       jasmine.clock().tick(QUIET_STAY);
       expect(toasts.works()).toEqual([]);
+      uploading.set({ done: 3, total: 30 });
+      downloading.set({ done: 10, total: 300 });
+      TestBed.tick();
+      jasmine.clock().tick(1_500);
+      expect(toasts.works().map((w) => [w.title, w.line])).toEqual([
+        ['Enviando as imagens para a nuvem', '3 de 30 subiram'],
+        ['Baixando as imagens', '10 de 300 chegaram · as da tela primeiro'],
+      ]);
+      uploading.set(null);
+      downloading.set(null);
+      TestBed.tick();
+      jasmine.clock().tick(QUIET_STAY);
       moving.set({ grupo: 'g1', faltam: 150 });
       applying.set({ done: 10, total: 100 });
       TestBed.tick();

@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-subir-em-lotes',
+    id: '2026-12-01-imagens-em-massa',
     version: '1.60.1',
     kind: 'ajustes',
     date: '2026-12-01',
@@ -39,8 +39,12 @@ export const NEWS: NewsEntry[] = [
       'Apagar muitas anotações compartilhadas ficou na hora: somem todas juntas, a nuvem recebe um pedido só, e sem rede ele vai quando ela voltar. O que a nuvem não deixar apagar volta ao mural, com o porquê.',
       'A sincronização começa pelo que está na tela: as anotações do grupo aberto (no mural, no Kanban ou nos Flashcards) e o canvas aberto chegam primeiro, e o resto vem depois, quieto. Quando é muita coisa, o bilhete de andamento diz quanto falta, e o grupo que está chegando não se diz vazio.',
       'Mudanças grandes sobem em lotes: levar 150 anotações para um grupo compartilhado, mudar as tags de 150 ou receber 100 pedidos de uma AI leva um instante, em vez de ir uma a uma.',
+      'Abrir o Murall num aparelho novo com centenas de imagens ficou leve: as da tela descem primeiro (rolar ou trocar de aba passa na frente), cada uma aparece sem mexer nas outras, e as que você cola ou traz sobem várias ao mesmo tempo, com o andamento no bilhete.',
     ],
-    correcoes: ['A aba do mural de anotações não troca mais sozinha quando outro grupo cresce com o que chega.'],
+    correcoes: [
+      'A aba do mural de anotações não troca mais sozinha quando outro grupo cresce com o que chega.',
+      'Com muitas imagens descendo de uma vez, algumas ficavam sem aparecer por um minuto.',
+    ],
   },
   {
     id: '2026-11-30-widgets-do-dicionario',

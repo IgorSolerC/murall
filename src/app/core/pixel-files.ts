@@ -1,4 +1,4 @@
-import { Injectable, WritableSignal, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, WritableSignal, effect, inject, signal, untracked } from '@angular/core';
 import { AseFile, AseProblem, asAseprite, headerOf, isAse, parseAse, writeAse } from './aseprite/ase-file';
 import { Raster, composeFrame } from './aseprite/compose';
 import { layersOf } from './aseprite/ase-chunks';
@@ -14,6 +14,9 @@ import { Layer, StoredLayer, readLayers } from './pixel-layers';
 /** Até onde o desenho vai por cor (o SVG de sempre); maior, ou com mais cores, vai como imagem (PLANO-ASEPRITE.md, A11). */
 export const VECTOR_SIDE = 256;
 export const VECTOR_COLORS = 256;
+
+/** Quantos arquivos se abrem ao mesmo tempo (uma galeria de 300 não abre 300 juntos). */
+const OPEN_AT_ONCE = 6;
 
 /** O que se sabe do arquivo de uma pixel art, já aberto para mostrar. */
 export interface PixelFileView {
@@ -50,9 +53,10 @@ export class PixelFiles {
   private readonly views = new Map<string, WritableSignal<PixelFileView | null | undefined>>();
 
   constructor() {
-    // o que faltava é procurado de novo quando algo chega: outra imagem guardada, uma rodada da sincronização, a conta
+    // o que faltava é procurado de novo quando ele chega (só ele: com centenas chegando, todos se acordavam a cada um),
+    // depois de uma rodada da sincronização e quando a conta entra ou sai
+    inject(DestroyRef).onDestroy(this.images.onChange((id) => this.views.get(id)?.() === null && void this.load(id)));
     effect(() => {
-      this.images.version();
       this.sync.round();
       // (uma conta de mentira, num teste, pode não ter o sinal)
       this.account.signedIn?.();
@@ -95,7 +99,22 @@ export class PixelFiles {
     return !!this.sync.publicUrl('x');
   }
 
+  /** Os arquivos que esperam a vez de abrir: poucos por vez, e a página respira entre eles. */
+  private readonly opening: string[] = [];
+  private working = 0;
+
   private async load(id: string): Promise<void> {
+    if (!this.opening.includes(id)) this.opening.push(id);
+    if (this.working >= OPEN_AT_ONCE) return;
+    this.working++;
+    try {
+      for (let next = this.opening.shift(); next !== undefined; next = this.opening.shift()) await this.loadOne(next);
+    } finally {
+      this.working--;
+    }
+  }
+
+  private async loadOne(id: string): Promise<void> {
     let next: PixelFileView | null = null;
     try {
       const file = await this.open(id);

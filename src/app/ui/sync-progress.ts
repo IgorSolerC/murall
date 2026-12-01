@@ -1,3 +1,4 @@
+import { ImageSync } from '../core/image-sync';
 import { ApiRequests } from '../core/api-requests';
 import { SharedGroupsStore } from '../core/shared-groups-store';
 import { Injectable, effect, inject, untracked } from '@angular/core';
@@ -28,6 +29,9 @@ export class SyncProgress {
   private readonly sharing = new QuietWork(this.toasts);
   /** Quantas havia para levar no começo desta vez (o que entra no meio aumenta). */
   private sharingTotal = 0;
+  private readonly images = inject(ImageSync);
+  private readonly up = new QuietWork(this.toasts, { min: 12 });
+  private readonly down = new QuietWork(this.toasts, { min: 40, after: 1_500 });
   private readonly asked = new QuietWork(this.toasts, { min: 10 });
   private readonly notes = new QuietWork(this.toasts);
   private readonly mural = new QuietWork(this.toasts);
@@ -57,6 +61,20 @@ export class SyncProgress {
       untracked(() => {
         if (a) this.asked.update({ title: 'Recebendo os pedidos das AIs', line: `${a.done} de ${a.total} entraram`, done: a.done, total: a.total });
         else this.asked.end();
+      });
+    });
+    effect(() => {
+      const p = this.images.uploading();
+      untracked(() => {
+        if (p) this.up.update({ title: 'Enviando as imagens para a nuvem', line: `${p.done} de ${p.total} subiram`, done: p.done, total: p.total });
+        else this.up.end();
+      });
+    });
+    effect(() => {
+      const p = this.images.downloading();
+      untracked(() => {
+        if (p) this.down.update({ title: 'Baixando as imagens', line: `${p.done} de ${p.total} chegaram · as da tela primeiro`, done: p.done, total: p.total });
+        else this.down.end();
       });
     });
     effect(() => {

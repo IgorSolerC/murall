@@ -1,3 +1,4 @@
+import { SyncSoon } from './sync-soon';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { PixelFiles } from './pixel-files';
 import { readPixelRef } from './pixel-art';
@@ -37,6 +38,7 @@ function read(): PixelGalleryState {
  */
 @Injectable({ providedIn: 'root' })
 export class PixelGallery {
+  private readonly soon = inject(SyncSoon);
   readonly state = signal<PixelGalleryState>(read());
   readonly pieces = computed(() => this.state().pieces);
   readonly count = computed(() => this.pieces().length);
@@ -204,6 +206,8 @@ export class PixelGallery {
     // depois da última mudança de cada uma, mesmo vinda de um aparelho com o relógio adiantado: senão ela volta na junção
     for (const p of gone) removed[p.id] = stampAfter(p.at);
     this.set(orderedGallery(st.pieces.filter((p) => !want.has(p.id)), removed));
+    // apagar muitas sobe logo, sem esperar os segundos de costume
+    if (gone.length >= 5) this.soon.ask();
     return gone;
   }
 

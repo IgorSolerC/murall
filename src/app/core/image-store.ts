@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, Signal, WritableSignal, signal } from '@angular/core';
 import { ImageProblem, MAX_BYTES, MAX_SIDE, PIXEL_MAX_BYTES, PIXEL_TYPE, hashOf, localImageId, localImageUrl, newImageId, shrinkImage } from './images';
 import { storageFrozen } from './storage';
 
@@ -59,6 +59,32 @@ const BACKUP_PIXEL_MAX = 64 * 1024 * 1024;
 export class ImageStore {
   /** Sobe a cada imagem guardada aqui: quem procurou uma que faltava procura de novo. */
   readonly version = signal(0);
+  /**
+   * Muda quando esta imagem chega aqui, ou sai: quem a mostra ouve só ela. Com `version`, cada uma das 300 que chegam
+   * acordava as 300 que esperam.
+   */
+  at(id: string): Signal<number> {
+    let s = this.stamps.get(id);
+    if (!s) this.stamps.set(id, (s = signal(0)));
+    return s;
+  }
+  private readonly stamps = new Map<string, WritableSignal<number>>();
+  private readonly listeners = new Set<(id: string) => void>();
+
+  /** Avisa cada imagem que chega aqui (ou sai); devolve como parar de ouvir. */
+  onChange(listener: (id: string) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private changed(ids: readonly string[]): void {
+    this.version.update((v) => v + 1);
+    for (const id of ids) {
+      this.stamps.get(id)?.update((n) => n + 1);
+      for (const l of this.listeners) l(id);
+    }
+  }
+
   /** Quantas estão guardadas aqui (o mural de ninguém com imagens tem conteúdo: ver core/cloud-sync.ts). */
   readonly count = signal(0);
   private database: Promise<IDBDatabase> | undefined;
@@ -102,7 +128,7 @@ export class ImageStore {
     if (had) return had;
     const made = image();
     await this.write(await this.open(), (store) => store.put(made));
-    this.version.update((v) => v + 1);
+    this.changed([made.id]);
     this.count.update((n) => n + 1);
     return made;
   }
@@ -136,7 +162,7 @@ export class ImageStore {
       if (own) return own;
       const image = make();
       await this.write(db, (store) => store.put(image));
-      this.version.update((v) => v + 1);
+      this.changed([image.id]);
       this.count.update((n) => n + 1);
       return image;
     });
@@ -175,7 +201,7 @@ export class ImageStore {
       ...(alheia ? { alheia: true as const } : {}),
     };
     await this.write(await this.open(), (store) => store.put(image));
-    this.version.update((v) => v + 1);
+    this.changed([id]);
     if (!alheia) this.count.update((n) => n + 1);
   }
 
@@ -214,7 +240,7 @@ export class ImageStore {
     const url = this.urls.get(id);
     if (url) URL.revokeObjectURL(url);
     this.urls.delete(id);
-    this.version.update((v) => v + 1);
+    this.changed([id]);
     if (!image.alheia) this.count.update((n) => Math.max(0, n - 1));
   }
 
@@ -273,7 +299,7 @@ export class ImageStore {
     const fresh = images.filter((i) => !known.has(i.id));
     if (fresh.length === 0) return;
     await this.write(db, (store) => fresh.forEach((i) => store.put(i)));
-    this.version.update((v) => v + 1);
+    this.changed(fresh.map((i) => i.id));
     this.count.update((n) => n + fresh.length);
   }
 

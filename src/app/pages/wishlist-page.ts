@@ -1,3 +1,4 @@
+import { SyncSoon } from '../core/sync-soon';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -781,6 +782,7 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
   `,
 })
 export class WishlistPage {
+  private readonly soon = inject(SyncSoon);
   protected readonly mural = inject(Mural);
   protected readonly desk = inject(Desk);
   private readonly transitions = inject(ViewTransitions);
@@ -1661,6 +1663,7 @@ export class WishlistPage {
     this.transitions.run(() => {
       const ids = choice === 'secondary' ? tops.items : all;
       const gone = this.store.removeWishes(ids);
+      if (gone.length >= 5) this.soon.ask();
       const folderUndos = nf ? (choice === 'secondary' ? tops.folders.map((id) => this.folders.dissolve(id)) : [this.folders.drop(tops.folders)]) : [];
       this.selection.done();
       const text =

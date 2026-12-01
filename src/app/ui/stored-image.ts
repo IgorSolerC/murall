@@ -7,8 +7,8 @@ import { localImageId } from '../core/images';
 /**
  * O endereço que mostra uma imagem guardada pelo Murall (`murall://imagem/ID`, ver core/images.ts): procura neste
  * aparelho; sem ela aqui, desce da nuvem com a sessão e fica guardada; fora da conta (quem visita sem entrar), o
- * endereço público, que a nuvem só entrega se a imagem está à mostra. Procura de novo quando outra imagem é guardada
- * nesta aba, quando a sincronização termina uma rodada e quando a conta entra ou sai.
+ * endereço público, que a nuvem só entrega se a imagem está à mostra. Procura de novo quando ela é guardada nesta aba,
+ * quando a sincronização termina uma rodada (se ainda falta) e quando a conta entra ou sai.
  *
  * `undefined` enquanto procura (e sem id), o endereço quando acha, null quando ela não está em lugar nenhum. Trocar
  * de id volta a `undefined`: a imagem de antes não aparece no lugar da nova. Chamar no contexto de injeção.
@@ -28,14 +28,27 @@ export function storedImageSrc(id: () => string | null): Signal<string | null | 
     });
     // sem id (um link comum), nada mais a ouvir: a capa de link não acorda a cada imagem guardada ou rodada
     if (!current) return;
-    images.version();
-    sync.round();
+    // (só a chegada dela, e não a de qualquer uma: com centenas chegando, todas se acordavam a cada uma)
+    images.at(current)();
+    // achada, a próxima rodada não tem o que procurar
+    if (!untracked(out)) sync.round();
     const signedIn = account.signedIn();
     let alive = true;
-    onCleanup(() => (alive = false));
+    // (saiu da tela antes da vez dela: não desce)
+    let release: () => void = () => undefined;
+    onCleanup(() => {
+      alive = false;
+      release();
+    });
     void images
       .url(current)
-      .then((url) => url ?? (signedIn ? sync.fetch(current) : sync.publicUrl(current)))
+      .then((url) => {
+        if (url || !signedIn) return url ?? sync.publicUrl(current);
+        if (!alive) return null;
+        const asked = sync.want(current);
+        release = asked.release;
+        return asked.url;
+      })
       .catch(() => null)
       .then((url) => alive && out.set(url));
   });

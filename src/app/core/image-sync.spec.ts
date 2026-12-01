@@ -215,6 +215,116 @@ describe('as imagens coladas e a nuvem (core/image-sync.ts)', () => {
     expect(most).toBe(4);
   });
 
+  describe('muitas de uma vez (PLANO-GRANDES-VOLUMES.md)', () => {
+    const id = (p: string, i: number) => `${p}${String(i).padStart(2, '0')}`.padEnd(22, 'k');
+    const gate = () => {
+      const open: (() => void)[] = [];
+      answer = () => new Promise<Response>((r) => open.push(() => r(json({ erro: 'imagem-nao-encontrada', mensagem: 'x' }, 404))));
+      return { one: async () => (open.shift()?.(), await new Promise((r) => setTimeout(r, 2))) };
+    };
+
+    it('a tela mais nova passa na frente; dentro dela, a ordem em que se pediu', async () => {
+      const { sync } = await setup();
+      const g = gate();
+      const t = Date.now();
+      const all = Array.from({ length: 8 }, (_, i) => sync.fetch(id('velha', i), t));
+      const fresh = Array.from({ length: 2 }, (_, i) => sync.fetch(id('nova', i), t + 5_000));
+      await new Promise((r) => setTimeout(r, 2));
+      for (let i = 0; i < 12; i++) await g.one();
+      await Promise.all([...all, ...fresh]);
+      expect(calls.map((c) => c.url.split('/').at(-1)!.slice(0, 7))).toEqual(['velha00', 'velha01', 'velha02', 'velha03', 'nova00k', 'nova01k', 'velha04', 'velha05', 'velha06', 'velha07']);
+    });
+
+    it('a que saiu da tela antes da vez não desce, e não fica dada por perdida; a pedida de outro jeito desce sempre', async () => {
+      const { sync } = await setup();
+      const g = gate();
+      const first = Array.from({ length: 4 }, (_, i) => sync.want(id('tela', i)));
+      const gone = sync.want(id('rolou', 0));
+      const kept = sync.want(id('rolou', 1));
+      const both = sync.want(id('rolou', 2));
+      const plain = sync.fetch(id('rolou', 2));
+      gone.release();
+      gone.release();
+      both.release();
+      await new Promise((r) => setTimeout(r, 2));
+      for (let i = 0; i < 8; i++) await g.one();
+      await Promise.all([...first.map((x) => x.url), gone.url, kept.url, both.url, plain]);
+      expect(calls.map((c) => c.url.split('/').at(-1)!.slice(0, 7))).toEqual(['tela00k', 'tela01k', 'tela02k', 'tela03k', 'rolou01', 'rolou02']);
+      // voltou para a tela: pede de novo, sem esperar o minuto
+      const back = sync.want(id('rolou', 0));
+      await new Promise((r) => setTimeout(r, 2));
+      await g.one();
+      await back.url;
+      expect(calls.length).toBe(7);
+      expect(sync.downloading()).toBeNull();
+    });
+
+    it('quem solta e pede de novo no meio da desistência ainda recebe a imagem', async () => {
+      const { sync } = await setup();
+      const png = await samplePng(30, 20);
+      const open: (() => void)[] = [];
+      answer = () => new Promise<Response>((r) => open.push(() => r(new Response(png, { headers: { 'Content-Type': 'image/png' } }))));
+      const first = Array.from({ length: 4 }, (_, i) => sync.want(id('tela', i)));
+      const before = sync.want(id('volta', 0));
+      before.release();
+      await new Promise((r) => setTimeout(r, 2));
+      open.shift()!();
+      // a vez dela chega sem ninguém querendo; a peça volta antes de a desistência se espalhar
+      await first[0].url;
+      const again = sync.want(id('volta', 0));
+      for (let i = 0; i < 20 && !calls.some((c) => c.url.includes('volta')); i++) await new Promise((r) => setTimeout(r, 2));
+      while (open.length) open.shift()!();
+      expect(await again.url).toMatch(/^blob:/);
+      await Promise.all(first.map((x) => x.url));
+    });
+
+    it('o "devagar" da nuvem espera e tenta de novo: a imagem não fica dada por perdida', async () => {
+      const { sync } = await setup();
+      sync.slowMs = 5;
+      const png = await samplePng(30, 20);
+      let n = 0;
+      answer = () => (++n <= 2 ? json({ erro: 'imagens-devagar', mensagem: 'x' }, 429) : new Response(png, { headers: { 'Content-Type': 'image/png' } }));
+      expect(await sync.fetch(id('devagar', 0))).toMatch(/^blob:/);
+      expect(calls.length).toBe(3);
+    });
+
+    it('o andamento conta as que descem e as que sobem, e some no fim', async () => {
+      const { sync, store } = await setup();
+      const seen: string[] = [];
+      answer = () => {
+        seen.push(JSON.stringify(sync.uploading() ?? sync.downloading()));
+        return json({ erro: 'imagem-nao-encontrada', mensagem: 'x' }, 404);
+      };
+      await Promise.all([0, 1, 2].map((i) => sync.fetch(id('desce', i))));
+      expect(seen[0]).toBe('{"done":0,"total":3}');
+      expect(sync.downloading()).toBeNull();
+      seen.length = 0;
+      answer = () => (seen.push(JSON.stringify(sync.uploading())), json({ id: 'x' }, 201));
+      await store.restore([1, 2, 3, 4, 5].map((n) => pasted(n)));
+      await sync.send();
+      expect(seen[0]).toBe('{"done":0,"total":5}');
+      expect(calls.length).toBe(8);
+      expect(await store.unsent()).toBe(0);
+      expect(sync.uploading()).toBeNull();
+    });
+
+    it('cada imagem guardada só acorda quem a espera', async () => {
+      const { store } = await setup();
+      await store.ready;
+      const a = store.at(pasted(1).id);
+      const b = store.at(pasted(2).id);
+      const heard: string[] = [];
+      const off = store.onChange((x) => heard.push(x));
+      await store.restore([pasted(1)]);
+      expect([a(), b()]).toEqual([1, 0]);
+      expect(heard).toEqual([pasted(1).id]);
+      off();
+      await store.restore([pasted(2)]);
+      expect([a(), b()]).toEqual([1, 1]);
+      expect(heard.length).toBe(1);
+    });
+  });
+
   it('fora da conta, nada desce', async () => {
     const { sync } = await setup(false);
     expect(await sync.fetch('qualquerum' + 'q'.repeat(12))).toBeNull();
