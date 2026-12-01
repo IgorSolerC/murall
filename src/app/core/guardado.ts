@@ -4,6 +4,9 @@ import { Entry, INVESTMENT, REDEMPTION, Row, TAXA_MAX, firstMonth, monthOfDay, p
  * O Guardado (PLANO-GUARDADO.md): por alto, quanto dinheiro a pessoa tem investido. "Uma vaga sensação, e não uma
  * conta exata": todo Investimento soma, todo Resgate tira, uma taxa ao mês faz crescer, e um acerto (o valor que a
  * pessoa viu na corretora, num dia) manda a partir do dia dele. Tudo aqui é puro: o livro entra, os meses saem.
+ *
+ * A taxa tem história (PLANO-VISAO-GERAL.md): virou o mês, o que havia no fim do de antes rende pela taxa do mês que
+ * chega, e o rendimento soma sozinho. Uma taxa nova vale da próxima virada em diante: o que já rendeu fica.
  */
 
 /** Um acerto: "no dia tal, eu tinha R$ X guardado". */
@@ -16,10 +19,26 @@ export interface Acerto {
   at: string;
 }
 
-/** A taxa e o aporte do Guardado, com a hora própria (a junção não briga com as outras configurações). */
+/** O rendimento ao mês, desde um mês até o começo da taxa seguinte. */
+export interface Taxa {
+  /** `taxa-base` (a desde sempre) ou `taxa-2027-01` (`rateId`): dois aparelhos que mudam no mesmo mês caem na mesma. */
+  id: string;
+  /** O primeiro mês que rende por ela; vazio é desde sempre. */
+  from: string;
+  /** Em centésimos de ponto percentual: 1,05% ao mês é 105. */
+  taxa: number;
+  at: string;
+}
+
+/** A taxa que vale para o mês: a que começou por último até ele. */
+export function rateAt(taxas: readonly Taxa[], month: string): number {
+  let best: Taxa | null = null;
+  for (const t of taxas) if (t.from <= month && (!best || t.from > best.from)) best = t;
+  return best?.taxa ?? 0;
+}
+
+/** O aporte do Guardado, com a hora própria (a junção não briga com as outras configurações). */
 export interface GuardadoConfig {
-  /** O rendimento ao mês, em centésimos de ponto percentual: 1,05% ao mês é 105. Sem nada: zero. */
-  taxa?: number;
   /** O aporte hipotético da previsão, em centavos por mês. Sem nada: o que o livro já investe todo mês. */
   aporte?: number;
   at: string;
@@ -57,6 +76,11 @@ export function rateText(taxa: number): string {
   return String(taxa / 100).replace('.', ',');
 }
 
+/** A do ano escrita, com uma casa só (o resto seria precisão demais para uma estimativa): 100 → "12,7". */
+export function yearlyText(taxa: number): string {
+  return (yearly(taxa) / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+}
+
 /** Um valor digitado que pode ser zero (quem tirou tudo, quem não vai pôr mais nada), em centavos. */
 export function parseSaved(raw: string): number | null {
   return /^(r\$)?\s*0+([.,]0*)?$/i.test(raw.trim()) ? 0 : parseMoney(raw);
@@ -70,6 +94,10 @@ export interface SavedMonth {
   /** O que foi investido no mês, e o que saiu dele (resgates e o reembolso de um investimento). */
   invested: number;
   redeemed: number;
+  /** O que rendeu na virada para o mês (zero no mês de um acerto: ele já diz o valor). */
+  yielded: number;
+  /** O que o acerto mudou: a diferença entre o valor dele e o que a conta daria (zero sem acerto). */
+  adjusted: number;
   /** O acerto que manda no mês (o do dia mais tarde), se houve. */
   acerto?: Acerto;
 }
@@ -101,17 +129,16 @@ export function firstSavedMonth(entries: readonly Entry[], acertos: readonly Ace
 }
 
 /**
- * O guardado mês a mês, do primeiro mês com algo até `to`. Cada mês fecha com o do mês de antes × (1 + taxa), mais
+ * O guardado mês a mês, do primeiro mês com algo até `to`. Cada mês fecha com o do mês de antes × (1 + a taxa do mês), mais
  * o investido e menos o resgatado no mês; o aporte não rende no mês em que entra. Um acerto manda: no mês dele, o
  * valor é o do acerto, mais o investido e menos o resgatado **depois** do dia dele (o do mesmo dia já está no valor
  * que a pessoa viu), sem rendimento. Dois no mesmo mês: vale o do dia mais tarde. Nunca abaixo de zero.
  */
-export function savedMonths(entries: readonly Entry[], acertos: readonly Acerto[], taxa: number | undefined, to: string): SavedMonth[] {
+export function savedMonths(entries: readonly Entry[], acertos: readonly Acerto[], taxas: readonly Taxa[], to: string): SavedMonth[] {
   const floor = shiftMonth(to, -MONTHS_BACK);
   const oldest = firstSavedMonth(entries, acertos);
   if (!oldest || oldest > to) return [];
   const first = oldest < floor ? floor : oldest;
-  const r = rate(taxa);
   const byMonth = new Map<string, Acerto>();
   for (const a of acertos) {
     const m = monthOfDay(a.day);
@@ -134,9 +161,12 @@ export function savedMonths(entries: readonly Entry[], acertos: readonly Acerto[
       else redeemed -= move;
       if (acerto && row.day > acerto.day) after += move;
     }
-    value = acerto ? acerto.amount + after : Math.round(value * (1 + r)) + invested - redeemed;
+    const before = value;
+    const yielded = acerto ? 0 : Math.round(before * rate(rateAt(taxas, month)));
+    value = acerto ? acerto.amount + after : before + yielded + invested - redeemed;
     value = Math.max(0, Math.min(VALUE_MAX, value));
-    out.push({ month, value, invested, redeemed, ...(acerto ? { acerto } : {}) });
+    const adjusted = acerto ? value - (before + invested - redeemed) : 0;
+    out.push({ month, value, invested, redeemed, yielded, adjusted, ...(acerto ? { acerto } : {}) });
   }
   return out;
 }

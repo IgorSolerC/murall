@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { forecast, monthlyInvestment, parseRate, parseSaved, rate, rateText, savedMonths, yearly } from '../core/guardado';
-import { brl, brlShort, moneyInput, monthLabel, monthShort, monthsBetween } from '../core/spending';
+import { forecast, monthlyInvestment, parseRate, parseSaved, rate, rateAt, rateText, savedMonths, yearlyText } from '../core/guardado';
+import { brl, brlShort, moneyInput, monthLabel, monthShort, monthsBetween, shiftMonth } from '../core/spending';
 import { SpendingStore } from '../core/spending-store';
 import { readText, writeText } from '../core/storage';
 import { ICON, IconModule } from './icons';
@@ -56,7 +56,7 @@ const DEFAULT_HORIZON = HORIZONS[3];
         <span>Rende</span>
         <span class="campo taxa"><input #taxa type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Rendimento ao mês, em %" [value]="rateValue()" (change)="setRate(taxa)" /></span>
         <span>% ao mês</span>
-        @if (config()?.taxa; as t) {
+        @if (current(); as t) {
           <span class="ano">≈ {{ yearText(t) }}% ao ano</span>
         }
       </label>
@@ -226,11 +226,12 @@ export class SpendingSaved {
   protected readonly config = this.store.guardado;
 
   // ── As contas ──
-  private readonly past = computed(() => savedMonths(this.store.entries(), this.store.acertos(), this.config()?.taxa, this.today()));
+  protected readonly current = computed(() => rateAt(this.store.taxas(), shiftMonth(this.today(), 1)));
+  private readonly past = computed(() => savedMonths(this.store.entries(), this.store.acertos(), this.store.taxas(), this.today()));
   private readonly now = computed(() => this.past().at(-1)?.value ?? 0);
   /** O aporte da previsão: o escolhido, ou o que o livro já investe todo mês. */
   private readonly monthly = computed(() => this.config()?.aporte ?? monthlyInvestment(this.store.entries(), this.today()));
-  private readonly next = computed(() => forecast(this.now(), this.config()?.taxa, this.monthly(), this.today(), this.horizon().n));
+  private readonly next = computed(() => forecast(this.now(), this.current(), this.monthly(), this.today(), this.horizon().n));
 
   protected readonly horizon = signal(HORIZONS.find((h) => String(h.n) === readText(HORIZON_KEY)) ?? DEFAULT_HORIZON);
   /** O fim da previsão: quanto haveria, quanto disso foi posto e quanto rendeu. */
@@ -239,7 +240,7 @@ export class SpendingSaved {
   /** O número: o de hoje ou, com um mês que ainda vem aberto, o previsto para ele. */
   protected readonly head = computed(() => {
     const ahead = monthsBetween(this.today(), this.month());
-    const taxa = this.config()?.taxa;
+    const taxa = this.current();
     const value = ahead > 0 ? forecast(this.now(), taxa, this.monthly(), this.today(), ahead).at(-1)!.value : this.now();
     return { name: ahead > 0 ? `Guardado previsto · ${monthShort(this.month(), Number(this.today().slice(0, 4)))}` : 'Guardado', value, yields: Math.round(value * rate(taxa)) };
   });
@@ -287,18 +288,15 @@ export class SpendingSaved {
   });
 
   // ── Os botões ──
-  protected readonly rateValue = computed(() => (this.config()?.taxa ? rateText(this.config()!.taxa!) : ''));
+  protected readonly rateValue = computed(() => (this.current() ? rateText(this.current()) : ''));
   protected readonly monthlyValue = computed(() => (this.monthly() ? moneyInput(this.monthly()) : this.config()?.aporte === 0 ? '0' : ''));
 
-  /** Com uma casa só: 12,7% (o resto seria precisão demais para uma estimativa). */
-  protected yearText(taxa: number): string {
-    return (yearly(taxa) / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-  }
+  protected readonly yearText = yearlyText;
 
   /** O que não dá para ler não vale, e o campo volta ao que estava. */
   protected setRate(el: HTMLInputElement): void {
     const taxa = parseRate(el.value);
-    if (taxa !== null) this.store.setGuardado({ taxa: taxa || null });
+    if (taxa !== null) this.store.setRate(taxa);
     el.value = this.rateValue();
   }
 
@@ -306,8 +304,8 @@ export class SpendingSaved {
   protected setMonthly(el: HTMLInputElement): void {
     const raw = el.value.trim();
     const aporte = parseSaved(raw);
-    if (!raw) this.store.setGuardado({ aporte: null });
-    else if (aporte !== null) this.store.setGuardado({ aporte });
+    if (!raw) this.store.setAporte(null);
+    else if (aporte !== null) this.store.setAporte(aporte);
     el.value = this.monthlyValue();
   }
 

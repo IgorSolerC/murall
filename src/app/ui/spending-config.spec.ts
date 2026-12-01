@@ -113,9 +113,11 @@ describe('Gastos: as configurações (a engrenagem)', () => {
   it('Guardado: acertar grava, apagar tira com o Desfazer, e o que falta é dito', async () => {
     await open('guardado');
     const form = el().querySelector<HTMLFormElement>('app-spending-acertos form')!;
+    // sem taxa ainda, o campo em foco é o dela
+    expect(el().querySelector('.taxa input')!.hasAttribute('autofocus')).toBeTrue();
     const value = form.querySelector<HTMLInputElement>('input[type="text"]')!;
     const day = form.querySelector<HTMLInputElement>('input[type="date"]')!;
-    expect(value.hasAttribute('autofocus')).toBeTrue();
+    expect(value.hasAttribute('autofocus')).toBeFalse();
     const send = (v: string, d: string) => {
       value.value = v;
       day.value = d;
@@ -143,6 +145,43 @@ describe('Gastos: as configurações (a engrenagem)', () => {
     toast.action!.run();
     fixture.detectChanges();
     expect(lines()[0]).toBe('10/03/2026 R$ 52.300,50');
+  });
+
+  it('Guardado: a taxa fica salva, diz a do ano e o que entra na próxima virada, e cada época tem a sua', async () => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date(2026, 11, 5, 12));
+    try {
+      store.addAcerto('2026-12-02', 1000000);
+      await open('guardado');
+      const rate = el().querySelector<HTMLInputElement>('.taxa input')!;
+      const put = (v: string) => {
+        rate.value = v;
+        rate.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+      };
+      const sum = () => norm([...el().querySelectorAll('.rende-conta > span')].map((s) => s.textContent).join(' '));
+      const list = () => [...el().querySelectorAll('[aria-labelledby="gac-rende"] .acerto-linha')].map((l) => norm([...l.querySelectorAll('span')].map((s) => s.textContent).join(' ')));
+      expect(sum()).toBe('');
+      put('1,05%');
+      expect(rate.value).toBe('1,05');
+      expect(sum()).toBe('≈ 13,4% ao ano em 1º de janeiro, + R$ 105');
+      put('muito');
+      expect(rate.value).toBe('1,05');
+      expect(list()).toEqual([]);
+      jasmine.clock().mockDate(new Date(2027, 1, 5, 12));
+      put('0,8');
+      expect(list()).toEqual(['Desde março de 2027 0,8%', 'No começo 1,05%']);
+      el().querySelector<HTMLButtonElement>('[aria-labelledby="gac-rende"] .apagar')!.click();
+      fixture.detectChanges();
+      expect(list()).toEqual([]);
+      const toast = TestBed.inject(Toasts).current()!;
+      expect(toast.text).toBe('A taxa desde março de 2027 foi apagada');
+      toast.action!.run();
+      fixture.detectChanges();
+      expect(list().length).toBe(2);
+    } finally {
+      jasmine.clock().uninstall();
+    }
   });
 
   it('a data de início vale na hora, diz o que esconde, e o Tirar volta atrás', async () => {

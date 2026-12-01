@@ -192,6 +192,34 @@
   color: var(--red-deep);
 }
 
+/* o rendimento: a taxa e, ao lado, quanto é ao ano e quanto entra na próxima virada */
+.rende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.taxa {
+  flex: none;
+  width: 104px;
+  padding-right: 10px;
+}
+
+.rende-conta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+
+  b {
+    font-weight: 700;
+    color: var(--tinta-entrada);
+  }
+}
+
 /* os acertos feitos: o dia, o valor e o apagar, alinhados */
 .acertos {
   gap: 0;

@@ -27,12 +27,13 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-reembolso-de-fixos',
+    id: '2026-12-01-rendimento-salvo',
     version: '1.61.1',
     kind: 'ajustes',
     date: '2026-12-01',
-    title: 'Reembolso de fixos e de parcelas',
+    title: 'O rendimento do Guardado, e o reembolso de fixos e de parcelas',
     melhorias: [
+      'Nos Gastos, o rendimento ao mês do Guardado fica salvo na engrenagem e soma sozinho a cada virada de mês. Trocar a taxa vale do mês seguinte em diante, e o que já rendeu fica.',
       'Nos Gastos, um reembolso pode ser a volta de um fixo ou de uma parcela: cada mês é uma opção na lista, e o “Voltou” aparece só no mês que voltou. O gasto já escolhido continua na lista, por mais antigo que seja.',
     ],
   },

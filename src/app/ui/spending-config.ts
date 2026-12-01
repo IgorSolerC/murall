@@ -15,7 +15,7 @@ const SECTIONS = [
   { id: 'geral', label: 'Geral', hint: 'Início e investimentos', icon: ICON.ajustar },
   { id: 'categorias', label: 'Categorias', hint: 'Cor, ícone, nome e limite', icon: ICON.etiquetas },
   { id: 'pessoas', label: 'Pessoas', hint: 'Com quem você gasta', icon: ICON.pessoas },
-  { id: 'guardado', label: 'Guardado', hint: 'O valor de verdade, quando quiser', icon: ICON_CHOICE.moedas },
+  { id: 'guardado', label: 'Guardado', hint: 'Quanto rende e quanto tem', icon: ICON_CHOICE.moedas },
 ] as const;
 /** O primeiro dia que vale: o ano digitado algarismo a algarismo passa por 0002, 0020 e 0202. */
 const FIRST_DAY = '1970-01-01';
@@ -25,7 +25,7 @@ export type SpendingConfigSection = (typeof SECTIONS)[number]['id'];
  * As configurações dos Gastos (a engrenagem da pasta), na folha das do mural de anotações: o índice na faixa
  * de manilha e uma parte por vez. Geral tem a data de início: os meses antes do mês dela não aparecem em lugar
  * nenhum da página, e nada é apagado. Categorias e Pessoas são o que o "Ajustar" das peças abre, e
- * Guardado (os acertos), o que o "Acertar" abre. Vale na hora.
+ * Guardado (o rendimento e os acertos), o que o da peça dele abre. Vale na hora.
  */
 @Component({
   selector: 'app-spending-config',

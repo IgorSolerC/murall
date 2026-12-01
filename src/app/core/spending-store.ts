@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
-import { stampAfter, todayISO } from './dates';
+import { localDay, stampAfter, todayISO } from './dates';
 import { newId } from './review';
 import {
   Entry,
@@ -12,6 +12,7 @@ import {
   mergeSpending,
   monthLabel,
   monthOfDay,
+  rateId,
   rowsIn,
   sanitizeSpending,
   withoutSavings,
@@ -23,7 +24,7 @@ import {
 import { cleanLabel } from './text';
 import { onOtherTab, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
-import type { Acerto, GuardadoConfig } from './guardado';
+import { Acerto, Taxa, rateAt } from './guardado';
 
 /** Os gastos deste navegador (vão embora com "Apagar o save", como os lembretes do Calendário). */
 export const SPENDING_KEY = 'meu-mural:gastos:v1';
@@ -85,7 +86,9 @@ export class SpendingStore {
   // ── O Guardado (core/guardado.ts) ──
   /** Os acertos, do dia mais velho ao mais novo. */
   readonly acertos = computed(() => this.state().acertos ?? []);
-  /** A taxa e o aporte da previsão (nenhum mudado: null). */
+  /** O rendimento ao mês, da taxa desde sempre à mais nova. */
+  readonly taxas = computed<readonly Taxa[]>(() => this.state().taxas ?? []);
+  /** O aporte da previsão (nunca mudado: null). */
   readonly guardado = computed(() => this.state().guardado ?? null);
 
   /** "No dia tal, eu tinha R$ X guardado." */
@@ -114,20 +117,51 @@ export class SpendingStore {
     this.set({ ...st, acertos: [...(st.acertos ?? []).filter((x) => x.id !== a.id), { ...a, at }], removed });
   }
 
-  /** Muda a taxa ou o aporte (null tira: a taxa volta a zero, o aporte ao que o livro investe todo mês). */
-  setGuardado(change: { taxa?: number | null; aporte?: number | null }): void {
+  /**
+   * O rendimento ao mês. O primeiro vale desde sempre; trocar vale da próxima virada de mês em diante (o que já rendeu
+   * fica). Corrigir no mesmo mês em que pôs corrige, e voltar à taxa de antes apaga a que ia começar.
+   */
+  setRate(taxa: number): void {
+    const month = monthOfDay(todayISO());
+    const list = this.taxas();
+    const next = shiftMonth(month, 1);
+    if (taxa === rateAt(list, next)) return;
+    const base = list.find((t) => !t.from);
+    const others = list.filter((t) => t.from !== next);
+    if (!list.length || (list.length === 1 && base && monthOfDay(localDay(new Date(base.at))) === month)) this.putRate('', taxa);
+    else if (taxa === rateAt(others, next)) this.removeRate(rateId(next));
+    else this.putRate(next, taxa);
+  }
+
+  private putRate(from: string, taxa: number): void {
     const st = this.state();
-    const next: GuardadoConfig = { ...(st.guardado ?? { at: '' }) };
-    for (const key of ['taxa', 'aporte'] as const) {
-      if (!(key in change)) continue;
-      const v = change[key];
-      if (v === null || v === undefined) delete next[key];
-      else next[key] = v;
-    }
-    // nada mudou (nem nasce um Guardado vazio, que mudaria a impressão do livro). Tirar o último campo deixa só a
-    // hora ({ at }), de propósito: é ela que faz o "tirei" ganhar na junção com o aparelho que ainda tem a taxa
-    if (next.taxa === st.guardado?.taxa && next.aporte === st.guardado?.aporte) return;
-    this.set({ ...st, guardado: { ...next, at: stampAfter(st.guardado?.at) } });
+    const id = rateId(from);
+    const removed = { ...st.removed };
+    const at = stampAfter(removed[id] ?? st.taxas?.find((t) => t.id === id)?.at);
+    delete removed[id];
+    this.set({ ...st, taxas: [...(st.taxas ?? []).filter((t) => t.id !== id), { id, from, taxa, at }], removed });
+  }
+
+  removeRate(id: string): Taxa | undefined {
+    const st = this.state();
+    const gone = st.taxas?.find((t) => t.id === id);
+    if (!gone) return undefined;
+    this.set({ ...st, taxas: st.taxas!.filter((t) => t.id !== id), removed: { ...st.removed, [id]: stampAfter(gone.at) } });
+    return gone;
+  }
+
+  /** Desfazer: a taxa volta, mais nova que o apagar. */
+  restoreRate(t: Taxa): void {
+    this.putRate(t.from, t.taxa);
+  }
+
+  /** Muda o aporte da previsão (null volta ao que o livro investe todo mês). */
+  setAporte(aporte: number | null): void {
+    const st = this.state();
+    // nada mudou (nem nasce um Guardado vazio, que mudaria a impressão do livro). Tirar deixa só a hora ({ at }), de
+    // propósito: é ela que faz o "tirei" ganhar na junção com o aparelho que ainda tem o aporte
+    if ((aporte ?? undefined) === st.guardado?.aporte) return;
+    this.set({ ...st, guardado: { ...(aporte === null ? {} : { aporte }), at: stampAfter(st.guardado?.at) } });
   }
 
   /** Quando o livro mudou aqui (para a sincronização enviar). */

@@ -201,8 +201,10 @@ describe('Gastos: o Guardado no livro (acertos, taxa e aporte)', () => {
   it('o livro sem o Guardado tem a mesma forma de antes: nem acertos, nem guardado', () => {
     expect('acertos' in store.state()).toBeFalse();
     expect('guardado' in store.state()).toBeFalse();
-    store.setGuardado({ taxa: null, aporte: null });
+    store.setAporte(null);
+    store.setRate(0);
     expect('guardado' in store.state()).toBeFalse();
+    expect('taxas' in store.state()).toBeFalse();
     expect(spendingToSync(store.state())).toBeNull();
   });
 
@@ -220,29 +222,90 @@ describe('Gastos: o Guardado no livro (acertos, taxa e aporte)', () => {
     expect(store.state().removed[a.id]).toBeUndefined();
   });
 
-  it('a taxa e o aporte: guardados com a hora deles, tirados voltam ao padrão, e não mexem nas configurações', () => {
+  it('a taxa e o aporte: guardados com a hora deles, e não mexem nas configurações', () => {
     store.setStart('2026-02-14');
-    store.setGuardado({ taxa: 105 });
-    store.setGuardado({ aporte: 50000 });
-    expect(store.guardado()).toEqual(jasmine.objectContaining({ taxa: 105, aporte: 50000 }));
-    expect(store.startDay()).toBe('2026-02-14');
-    store.setGuardado({ taxa: null });
-    expect(store.guardado()!.taxa).toBeUndefined();
+    store.setRate(105);
+    store.setAporte(50000);
+    expect(store.taxas().map((t) => [t.id, t.from, t.taxa])).toEqual([['taxa-base', '', 105]]);
     expect(store.guardado()!.aporte).toBe(50000);
+    expect(store.startDay()).toBe('2026-02-14');
+    expect(sanitizeSpending(JSON.parse(JSON.stringify(store.state())))).toEqual(store.state());
+    store.setAporte(null);
+    expect(store.guardado()!.aporte).toBeUndefined();
     // o que não é taxa ou valor fica de fora
     const at = '2026-11-01T10:00:00.000Z';
-    expect(sanitizeSpending({ guardado: { taxa: 10001, aporte: -1, at } }).guardado).toEqual({ at });
-    expect(sanitizeSpending({ guardado: { taxa: 1.5, at } }).guardado).toEqual({ at });
-    expect('guardado' in sanitizeSpending({ guardado: { taxa: 100 } })).toBeFalse();
+    expect(sanitizeSpending({ guardado: { aporte: -1, at } }).guardado).toEqual({ at });
+    const bad = [{ from: '', taxa: 10001, at }, { from: '', taxa: 1.5, at }, { from: '2026-13', taxa: 1, at }, { taxa: 1, at }, { from: '', taxa: 1 }];
+    expect('taxas' in sanitizeSpending({ taxas: bad })).toBeFalse();
+    // o id sai do começo, e cada começo tem uma taxa só (a mais nova)
+    const twice = sanitizeSpending({ taxas: [{ id: 'x', from: '2027-01', taxa: 120, at }, { id: 'y', from: '2027-01', taxa: 90, at: '2026-11-02T10:00:00.000Z' }] });
+    expect(twice.taxas!.map((t) => [t.id, t.taxa])).toEqual([['taxa-2027-01', 90]]);
     expect(sanitizeSpending({ acertos: [{ id: 'a1', day: '2026-02-31', amount: 1, at }, { id: 'a2', day: '2026-02-01', amount: 0, at }] }).acertos).toEqual([{ id: 'a2', day: '2026-02-01', amount: 0, at }]);
   });
 
-  it('entre aparelhos: os acertos um a um (o apagado fica apagado), a taxa pela hora dela, igual dos dois lados', () => {
+  describe('o rendimento ao mês', () => {
+    const list = () => store.taxas().map((t) => [t.from, t.taxa]);
+    beforeEach(() => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date(2026, 11, 5, 12));
+    });
+    afterEach(() => jasmine.clock().uninstall());
+    const later = (y: number, m: number) => jasmine.clock().mockDate(new Date(y, m - 1, 10, 12));
+
+    it('o primeiro vale desde sempre; corrigir no mesmo mês corrige; trocar depois vale da próxima virada', () => {
+      store.setRate(1000);
+      store.setRate(100);
+      expect(list()).toEqual([['', 100]]);
+      later(2027, 2);
+      store.setRate(120);
+      expect(list()).toEqual([['', 100], ['2027-03', 120]]);
+      store.setRate(130);
+      expect(list()).toEqual([['', 100], ['2027-03', 130]]);
+      // voltar à de antes no mesmo mês: a que ia começar sai
+      store.setRate(100);
+      expect(list()).toEqual([['', 100]]);
+      // e pode voltar a nascer, mesmo com a lápide dela
+      store.setRate(90);
+      expect(list()).toEqual([['', 100], ['2027-03', 90]]);
+      expect(store.state().removed['taxa-2027-03']).toBeUndefined();
+      later(2027, 8);
+      store.setRate(0);
+      expect(list()).toEqual([['', 100], ['2027-03', 90], ['2027-09', 0]]);
+    });
+
+    it('apagar uma taxa a tira dos outros aparelhos, e o Desfazer a traz', () => {
+      store.setRate(100);
+      later(2027, 2);
+      store.setRate(120);
+      const other = store.state();
+      const gone = store.removeRate('taxa-2027-03')!;
+      expect(list()).toEqual([['', 100]]);
+      expect(mergeSpending(other, store.state()).taxas!.length).toBe(1);
+      store.restoreRate(gone);
+      expect(list()).toEqual([['', 100], ['2027-03', 120]]);
+      expect(mergeSpending(other, store.state()).taxas!.length).toBe(2);
+    });
+
+    it('a taxa só do livro de antes (uma para tudo) vira a desde sempre, e uma mudança nova ganha dela nos dois sentidos', () => {
+      const at = '2026-11-01T10:00:00.000Z';
+      const old = sanitizeSpending({ guardado: { taxa: 100, aporte: 5000, at } });
+      expect(old.taxas).toEqual([{ id: 'taxa-base', from: '', taxa: 100, at }]);
+      expect(old.guardado).toEqual({ aporte: 5000, at });
+      expect(sanitizeSpending(JSON.parse(JSON.stringify(old)))).toEqual(old);
+      const here = { ...sanitizeSpending(null), taxas: [{ id: 'taxa-base', from: '', taxa: 80, at: '2026-11-02T10:00:00.000Z' }, { id: 'taxa-2027-01', from: '2027-01', taxa: 90, at }] };
+      for (const m of [mergeSpending(here, old), mergeSpending(old, here)]) expect(m.taxas!.map((t) => t.taxa)).toEqual([80, 90]);
+      // um livro de antes do Guardado não apaga nada dele, e a taxa sozinha já vai para a conta
+      expect(mergeSpending(here, sanitizeSpending(null)).taxas!.length).toBe(2);
+      expect(spendingToSync(here)).not.toBeNull();
+    });
+  });
+
+  it('entre aparelhos: os acertos um a um (o apagado fica apagado), o aporte pela hora dele, igual dos dois lados', () => {
     const base = sanitizeSpending(null);
     const a1 = { id: 'acerto1', day: '2026-10-01', amount: 100, at: '2026-11-01T10:00:00.000Z' };
     const a2 = { id: 'acerto2', day: '2026-11-01', amount: 200, at: '2026-11-01T11:00:00.000Z' };
-    const here = { ...base, acertos: [a1], guardado: { taxa: 100, at: '2026-11-01T10:00:00.000Z' } };
-    const there = { ...base, acertos: [a2], removed: { acerto1: '2026-11-01T12:00:00.000Z' }, guardado: { taxa: 80, aporte: 5000, at: '2026-11-01T12:00:00.000Z' } };
+    const here = { ...base, acertos: [a1], guardado: { aporte: 7000, at: '2026-11-01T10:00:00.000Z' } };
+    const there = { ...base, acertos: [a2], removed: { acerto1: '2026-11-01T12:00:00.000Z' }, guardado: { aporte: 5000, at: '2026-11-01T12:00:00.000Z' } };
     for (const merged of [mergeSpending(here, there), mergeSpending(there, here)]) {
       expect(merged.acertos).toEqual([a2]);
       expect(merged.guardado).toEqual(there.guardado);

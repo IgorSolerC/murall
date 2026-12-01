@@ -60,7 +60,7 @@ describe('Gastos: a peça Guardado', () => {
   it('a taxa vale na hora, no passado e na previsão, e diz quanto é ao ano; o que não dá para ler não vale', () => {
     render();
     expect(type('.taxa input', '1%')).toBe('1');
-    expect(store.guardado()!.taxa).toBe(100);
+    expect(store.taxas().map((t) => t.taxa)).toEqual([100]);
     // out 1.000; nov 1.010 + 1.000 − 500; dez 1.525,10 + 1.000
     expect(text('.numero')).toBe('≈ R$ 2.525');
     expect(text('.conta .contas')).toBe('Rende ≈ R$ 25/mês');
@@ -68,7 +68,7 @@ describe('Gastos: a peça Guardado', () => {
     expect(text('.fim')).toContain('Aportado R$ 62.525');
     expect(type('.taxa input', 'muito')).toBe('1');
     expect(type('.taxa input', '')).toBe('');
-    expect(store.guardado()!.taxa).toBeUndefined();
+    expect(store.taxas().map((t) => t.taxa)).toEqual([0]);
   });
 
   it('o aporte: o digitado, zero, e vazio volta ao do livro', () => {
