@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Entry, rowsIn } from '../core/spending';
+import { Entry, refundsByExpense, rowsIn } from '../core/spending';
 import { SpendingStore } from '../core/spending-store';
 import { SpendingTape } from './spending-tape';
 
@@ -41,6 +41,18 @@ describe('Gastos: as linhas da fita', () => {
   afterEach(() => {
     host.remove();
     localStorage.clear();
+  });
+
+  it('o Voltou de um fixo e de uma parcela aparece só no mês que voltou', () => {
+    const list = [
+      entry({ id: 'netflix', monthly: true, date: '2026-08-05' }),
+      entry({ id: 'violao', pay: 'parcelado', installments: 10, date: '2026-08-10' }),
+      entry({ id: 'volta-n', flow: 'entrada', category: 'reembolso', pay: undefined, amount: 300, refundOf: 'netflix', refundMonth: '2026-11' }),
+      entry({ id: 'volta-v', flow: 'entrada', category: 'reembolso', pay: undefined, amount: 400, refundOf: 'violao', refundMonth: '2026-10' }),
+    ];
+    draw(list, { refunds: refundsByExpense(list) });
+    expect(right('netflix')).toEqual(['Voltou 3,00', 'Todo mês']);
+    expect(right('violao')).toEqual(['4ª de 10']);
   });
 
   it('à esquerda do pé, o que ele é; à direita, só o valor e o pagamento', () => {
@@ -136,7 +148,7 @@ describe('Gastos: as linhas da fita', () => {
 
   it('nada do pé é cortado na linha estreita, e dois pagamentos compridos ficam um embaixo do outro', () => {
     const bruna = store.addPerson('Bruna').id;
-    draw([entry({ id: 'placa', title: 'Placa de vídeo', category: 'luxo', pay: 'parcelado', installments: 12, people: ['eu', bruna], need: 'luxo', amount: 28900 })], { refunds: new Map([['placa', 12000]]) });
+    draw([entry({ id: 'placa', title: 'Placa de vídeo', category: 'luxo', pay: 'parcelado', installments: 12, people: ['eu', bruna], need: 'luxo', amount: 28900 })], { refunds: new Map([['placa@2026-11', 12000]]) });
     for (const width of [916, 358, 288]) {
       host.style.width = `${width}px`;
       const box = line('placa').getBoundingClientRect();

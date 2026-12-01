@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { ICON, IconModule } from './icons';
 import { MONTHS_SHORT } from '../core/dates';
-import { ME, NEED_LABEL, PAY_LABEL, Row, SpendingCategory, brl, monthOfDay, peopleOf, plainMoney, shareOf } from '../core/spending';
+import { ME, NEED_LABEL, PAY_LABEL, Row, SpendingCategory, brl, monthOfDay, peopleOf, refundKey, plainMoney, shareOf } from '../core/spending';
 import { SpendingStore } from '../core/spending-store';
 import { ContextMenu, ContextMenuTrigger, MenuItem, MenuSections } from './context-menu';
 import { focusAfterRemoval } from './focus';
@@ -161,7 +161,7 @@ export class SpendingTape {
       const category = this.store.category(row.entry.category);
       const d = new Date(Date.UTC(+row.day.slice(0, 4), +row.day.slice(5, 7) - 1, +row.day.slice(8, 10)));
       const share = this.shareIn(row, persons);
-      const back = this.refunds().get(row.entry.id) ?? 0;
+      const back = this.refunds().get(refundKey(row.entry, this.month())) ?? 0;
       const people = this.withWhom(row);
       return {
         row,

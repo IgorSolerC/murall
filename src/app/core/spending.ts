@@ -134,6 +134,8 @@ export interface Entry {
   skip?: string[];
   /** Entrada: o gasto que ela paga de volta (o reembolso do churrasco). */
   refundOf?: string;
+  /** O mês da linha que ela paga de volta, quando o gasto se repete (um fixo, uma parcela). */
+  refundMonth?: string;
   createdAt: string;
   at: string;
 }
@@ -456,12 +458,28 @@ export function totals(rows: readonly Row[], entries: readonly Entry[] = []): Mo
   return { income, spent, balance: income - spent, committed, redeemed };
 }
 
-/** Quanto já voltou de cada gasto (id do gasto → centavos), em qualquer mês. */
+/** Um gasto que aparece em mais de um mês: um fixo ou uma compra parcelada. */
+export function repeats(e: Pick<Entry, 'monthly' | 'installments'>): boolean {
+  return !!e.monthly || (e.installments ?? 1) > 1;
+}
+
+/** A chave de um gasto num mês, para saber o que voltou dele: só o que se repete leva o mês. */
+export function refundKey(e: Pick<Entry, 'id' | 'monthly' | 'installments'>, month: string): string {
+  return repeats(e) ? `${e.id}@${month}` : e.id;
+}
+
+/**
+ * Quanto já voltou de cada gasto, em qualquer mês: pelo id (o total), e o que se repete também por mês (`refundKey`).
+ * O reembolso de um que se repete sem dizer o mês (o que veio pela API, ou de antes disso) é o do mês dele mesmo.
+ */
 export function refundsByExpense(entries: readonly Entry[]): Map<string, number> {
   const out = new Map<string, number>();
+  const byId = new Map(entries.map((e) => [e.id, e]));
   for (const e of entries) {
     if (e.flow !== 'entrada' || !e.refundOf || e.monthly || e.installments) continue;
-    out.set(e.refundOf, (out.get(e.refundOf) ?? 0) + e.amount);
+    const of = byId.get(e.refundOf);
+    const keys = new Set([e.refundOf, ...(of ? [refundKey(of, e.refundMonth ?? firstMonth(e))] : [])]);
+    for (const k of keys) out.set(k, (out.get(k) ?? 0) + e.amount);
   }
   return out;
 }
@@ -775,7 +793,10 @@ export function sanitizeEntry(raw: unknown): Entry | null {
     e.pay = 'parcelado';
   } else if (e.pay === 'parcelado') e.pay = 'avista';
   if (!e.monthly && (r['shift'] === -1 || r['shift'] === 1)) e.shift = r['shift'];
-  if (flow === 'entrada' && !e.monthly && typeof r['refundOf'] === 'string' && ID_RE.test(r['refundOf']) && r['refundOf'] !== e.id) e.refundOf = r['refundOf'];
+  if (flow === 'entrada' && !e.monthly && typeof r['refundOf'] === 'string' && ID_RE.test(r['refundOf']) && r['refundOf'] !== e.id) {
+    e.refundOf = r['refundOf'];
+    if (isMonth(r['refundMonth'])) e.refundMonth = r['refundMonth'];
+  }
   return e;
 }
 

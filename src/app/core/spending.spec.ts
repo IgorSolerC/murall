@@ -17,8 +17,11 @@ import {
   monthsBetween,
   openPlans,
   parseMoney,
+  refundKey,
+  refundsByExpense,
   rowIn,
   rowsIn,
+  sanitizeEntry,
   sanitizeSpending,
   shareOf,
   shiftMonth,
@@ -128,6 +131,25 @@ describe('Gastos: o mês', () => {
     const t = totals(rowsIn(list, '2026-10'), list);
     expect([t.income, t.spent, t.balance]).toEqual([57218 - 48900, 0, -(42200 + 6700) + 57218]);
     expect(totals(rowsIn(list, '2026-10')).income).toBe(57218);
+  });
+
+  it('o reembolso de um fixo ou de uma parcela é do mês que ele diz; sem dizer, do mês dele', () => {
+    const netflix = entry({ title: 'Netflix', amount: 5590, monthly: true, date: '2026-08-05' });
+    const violao = entry({ title: 'Violão', amount: 13990, installments: 10, pay: 'parcelado', date: '2026-09-12' });
+    const volta = (over: Partial<Entry>) => entry({ title: 'Volta', amount: 1000, flow: 'entrada', category: 'reembolso', pay: undefined, date: '2026-11-03', ...over });
+    const list = [netflix, violao, volta({ refundOf: netflix.id, refundMonth: '2026-10' }), volta({ refundOf: netflix.id, amount: 300 }), volta({ refundOf: violao.id, refundMonth: '2026-09', amount: 500 })];
+    const back = refundsByExpense(list);
+    expect(['2026-09', '2026-10', '2026-11'].map((m) => back.get(refundKey(netflix, m)) ?? 0)).toEqual([0, 1000, 300]);
+    expect(['2026-09', '2026-10'].map((m) => back.get(refundKey(violao, m)) ?? 0)).toEqual([500, 0]);
+    // o total continua pelo id (o filtro "voltou")
+    expect(back.get(netflix.id)).toBe(1300);
+    // as contas são as de sempre: desconta na categoria do gasto, no mês do reembolso
+    expect(totals(rowsIn(list, '2026-11'), list).spent).toBe(5590 + 13990 - 1800);
+    // o mês só vale com o gasto, e numa entrada
+    const kept = sanitizeSpending({ entries: list }).entries.find((e) => e.refundMonth === '2026-10');
+    expect(kept?.refundOf).toBe(netflix.id);
+    expect(sanitizeEntry({ ...volta({}), refundMonth: '2026-10' })!.refundMonth).toBeUndefined();
+    expect(sanitizeEntry({ ...volta({ refundOf: 'x' }), refundMonth: 'ontem' as string })!.refundMonth).toBeUndefined();
   });
 
   it('os meses com lançamento, do mais antigo ao mais novo', () => {

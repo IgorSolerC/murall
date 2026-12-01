@@ -25,6 +25,8 @@ import {
   moneyInput,
   parseMoney,
   peopleOf,
+  refundKey,
+  repeats,
   rowIn,
   rowsIn,
   shiftMonth,
@@ -227,10 +229,10 @@ export function seedEntry(q: Quick): Entry {
         <label class="escolha largo">
           <span>É a volta de um gasto?</span>
           <span class="caixa">
-            <select (change)="patch({ refundOf: $any($event.target).value || undefined })">
-              <option value="" [selected]="!d.refundOf">Não</option>
-              @for (r of refundable(); track r.id) {
-                <option [value]="r.id" [selected]="r.id === d.refundOf">{{ r.title }} · {{ brl(r.amount) }} ({{ r.when }})</option>
+            <select (change)="setRefund($any($event.target).value)">
+              <option value="" [selected]="!refundChosen()">Não</option>
+              @for (r of refundable(); track r.key) {
+                <option [value]="r.key" [selected]="r.key === refundChosen()">{{ r.label }}</option>
               }
             </select>
           </span>
@@ -379,15 +381,41 @@ export class SpendingEditor {
 
   protected readonly categories = computed(() => this.store.categories().filter((c) => c.flow === this.draft().flow));
 
-  /** Os gastos que esta entrada pode estar devolvendo: os deste mês e dos dois de antes. */
+  /** O gasto que esta entrada devolve, como a lista o chama (o que se repete leva o mês; '' se nenhum). */
+  protected readonly refundChosen = computed(() => {
+    const { refundOf, refundMonth } = this.draft();
+    const of = refundOf ? this.store.get(refundOf) : undefined;
+    if (!of) return '';
+    return repeats(of) && !refundMonth ? of.id : refundKey(of, refundMonth ?? '');
+  });
+
+  /**
+   * Os gastos que esta entrada pode estar devolvendo: as linhas deste mês e dos dois de antes, e o já escolhido,
+   * mesmo que seja de antes disso. O fixo e o parcelado são uma opção por mês.
+   */
   protected readonly refundable = computed(() => {
-    const out: { id: string; title: string; amount: number; when: string }[] = [];
+    const out: { key: string; label: string }[] = [];
+    const seen = new Set<string>();
+    const add = (r: Row, month: string) => {
+      const key = refundKey(r.entry, month);
+      if (seen.has(key)) return;
+      seen.add(key);
+      const part = r.part ? ` ${r.part.n}/${r.part.of}` : '';
+      out.push({ key, label: `${r.entry.title}${part} · ${brl(r.amount)} (${Number(r.day.slice(8, 10))}/${r.day.slice(5, 7)})${r.fixed ? ' · todo mês' : ''}` });
+    };
     for (let i = 0; i < 3; i++) {
       const m = shiftMonth(this.month(), -i);
-      for (const r of rowsIn(this.store.entries(), m)) {
-        if (r.entry.flow !== 'saida' || r.fixed || r.part) continue;
-        out.push({ id: r.entry.id, title: r.entry.title, amount: r.amount, when: `${Number(r.day.slice(8, 10))}/${r.day.slice(5, 7)}` });
-      }
+      for (const r of rowsIn(this.store.entries(), m)) if (r.entry.flow === 'saida') add(r, m);
+    }
+    const chosen = this.refundChosen();
+    if (chosen && !seen.has(chosen)) {
+      const { refundOf, refundMonth } = this.draft();
+      const of = this.store.get(refundOf!)!;
+      const month = refundMonth ?? firstMonth(of);
+      const row = chosen === of.id && repeats(of) ? null : rowIn(of, repeats(of) ? month : firstMonth(of));
+      if (row) add(row, month);
+      // sem o mês (o que veio da API), ou um mês que o gasto não tem mais: o gasto, sem dizer qual linha
+      else out.push({ key: chosen, label: of.title });
     }
     return out;
   });
@@ -416,6 +444,12 @@ export class SpendingEditor {
 
   protected patch(p: Partial<Entry>): void {
     this.change((d) => ({ ...d, ...p }));
+  }
+
+  /** A volta de um gasto: do que se repete, a chave traz o mês. */
+  protected setRefund(key: string): void {
+    const [id, month] = key.split('@');
+    this.patch({ refundOf: id || undefined, refundMonth: month });
   }
 
   protected chooseCategory(el: HTMLSelectElement): void {
@@ -447,6 +481,7 @@ export class SpendingEditor {
       } else {
         next.pay = 'avista';
         delete next.refundOf;
+        delete next.refundMonth;
       }
       return next;
     });
@@ -522,6 +557,7 @@ export class SpendingEditor {
       } else {
         next.monthly = true;
         delete next.refundOf;
+        delete next.refundMonth;
         delete next.shift;
       }
       return next;

@@ -27,6 +27,16 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-01-reembolso-de-fixos',
+    version: '1.61.1',
+    kind: 'ajustes',
+    date: '2026-12-01',
+    title: 'Reembolso de fixos e de parcelas',
+    melhorias: [
+      'Nos Gastos, um reembolso pode ser a volta de um fixo ou de uma parcela: cada mês é uma opção na lista, e o “Voltou” aparece só no mês que voltou. O gasto já escolhido continua na lista, por mais antigo que seja.',
+    ],
+  },
+  {
     id: '2026-12-01-guardado',
     version: '1.61.0',
     kind: 'funcionalidade',

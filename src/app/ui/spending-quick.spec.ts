@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { monthOfDay, rowsIn } from '../core/spending';
+import { Row, monthOfDay, rowsIn, shiftMonth } from '../core/spending';
 import { todayISO } from '../core/dates';
 import { SpendingStore } from '../core/spending-store';
 import { SpendingEditor } from './spending-editor';
@@ -94,6 +94,73 @@ describe('Gastos: lançar pela folhinha', () => {
     expect(selects[1].value).toBe('pix');
     await enter();
     expect(store.entries()[0]).toEqual(jasmine.objectContaining({ category: 'eventos', pay: 'pix', need: 'luxo' }));
+  });
+
+  it('a volta de um fixo ou de uma parcela: cada mês é uma opção, e o mês vai junto', async () => {
+    const now = new Date().toISOString();
+    const month = todayISO().slice(0, 7);
+    const before = shiftMonth(month, -1);
+    const common = { amount: 5590, flow: 'saida' as const, category: 'comida', createdAt: now, at: now };
+    store.save({ ...common, id: 'netflix', title: 'Netflix', date: `${before}-05`, monthly: true });
+    store.save({ ...common, id: 'violao', title: 'Violão', date: `${before}-05`, installments: 10, pay: 'parcelado' });
+    const { fixture, q, write, enter } = await renderQuick();
+    await write('volta +20');
+    const refund = q<HTMLSelectElement>('app-spending-editor .largo select')!;
+    const options = [...refund.options].map((o) => o.textContent!.replace(/\s+/g, ' ').trim());
+    expect(options.filter((o) => o.startsWith('Netflix')).length).toBe(2);
+    expect(options).toContain(`Netflix · R$ 55,90 (5/${before.slice(5)}) · todo mês`);
+    expect(options).toContain(`Violão 1/10 · R$ 55,90 (5/${before.slice(5)})`);
+    await type(fixture, refund, `netflix@${before}`, 'change');
+    expect(refund.value).toBe(`netflix@${before}`);
+    await enter();
+    const made = store.entries().find((e) => e.title === 'Volta')!;
+    expect([made.refundOf, made.refundMonth]).toEqual(['netflix', before]);
+  });
+
+  describe('a volta já escolhida, ao abrir a entrada', () => {
+    const now = new Date().toISOString();
+    const month = todayISO().slice(0, 7);
+    const old = shiftMonth(month, -6);
+    const common = { amount: 5590, flow: 'saida' as const, category: 'comida', createdAt: now, at: now };
+    async function open(over: Record<string, unknown>) {
+      store.save({ ...common, id: 'netflix', title: 'Netflix', date: `${old}-05`, monthly: true });
+      store.save({ ...common, id: 'jantar', title: 'Jantar', date: `${old}-07` });
+      store.save({ ...common, id: 'volta', title: 'Volta', flow: 'entrada', category: 'reembolso', amount: 1000, date: `${month}-10`, ...over });
+      const f = TestBed.createComponent(SpendingEditor);
+      const row: Row = rowsIn(store.entries(), month).find((r) => r.entry.id === 'volta')!;
+      f.componentRef.setInput('row', row);
+      f.componentRef.setInput('month', month);
+      f.detectChanges();
+      await f.whenStable();
+      const select = () => (f.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('.largo select');
+      return { f, select, text: () => select()!.selectedOptions[0].textContent!.replace(/\s+/g, ' ').trim() };
+    }
+
+    it('continua na lista mesmo fora dos três meses, o de uma vez e o mês do fixo', async () => {
+      const once = await open({ refundOf: 'jantar' });
+      expect(once.text()).toBe(`Jantar · R$ 55,90 (7/${old.slice(5)})`);
+      const fixed = await open({ refundOf: 'netflix', refundMonth: old });
+      expect(fixed.text()).toBe(`Netflix · R$ 55,90 (5/${old.slice(5)}) · todo mês`);
+    });
+
+    it('o de um fixo sem o mês (o da API) aparece sem dizer a linha, e salvar não inventa uma', async () => {
+      const { f, text } = await open({ refundOf: 'netflix' });
+      expect(text()).toBe('Netflix');
+      f.componentInstance.save();
+      expect(store.get('volta')!.refundOf).toBe('netflix');
+      expect(store.get('volta')!.refundMonth).toBeUndefined();
+    });
+
+    it('trocar por Não, ou virar um gasto, tira o gasto e o mês', async () => {
+      const a = await open({ refundOf: 'netflix', refundMonth: month });
+      await type(a.f, a.select()!, '', 'change');
+      a.f.componentInstance.save();
+      expect([store.get('volta')!.refundOf, store.get('volta')!.refundMonth]).toEqual([undefined, undefined]);
+      const b = await open({ refundOf: 'netflix', refundMonth: month });
+      b.f.componentInstance['setFlow']('saida');
+      b.f.componentInstance.save();
+      expect([store.get('volta')!.refundOf, store.get('volta')!.refundMonth]).toEqual([undefined, undefined]);
+    });
   });
 
   it('as opções que a linha não tinha: a volta de um gasto, e a categoria nova', async () => {

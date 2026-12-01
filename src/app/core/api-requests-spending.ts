@@ -166,8 +166,13 @@ function fieldsOn(
     if (c.reembolso_de) {
       const of = store.get(c.reembolso_de);
       if (!of || of.flow !== 'saida') return { erro: `Não achei o gasto ${c.reembolso_de} para o reembolso.` };
+      // outro gasto: o mês que o reembolso devolvia era do de antes
+      if (next.refundOf !== c.reembolso_de) delete next.refundMonth;
       next.refundOf = c.reembolso_de;
-    } else delete next.refundOf;
+    } else {
+      delete next.refundOf;
+      delete next.refundMonth;
+    }
   }
   if (flow === 'entrada') {
     delete next.pay;

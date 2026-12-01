@@ -86,6 +86,13 @@ describe('os pedidos dos Gastos aplicados pelo site', () => {
     expect(fake.get('rsal')!.pay).toBeUndefined();
     applySpendingRequest(store, { op: 'gasto.lancar', alvo: 'rvolta', dados: { titulo: 'Bruna pagou', centavos: 2000, tipo: 'entrada', envelope: 'reembolso', reembolso_de: 'merc' } }, CTX);
     expect(fake.get('rvolta')!.refundOf).toBe('merc');
+    // o mês da linha devolvida fica com o mesmo gasto, e sai quando o gasto é outro
+    fake.save({ ...fake.get('rvolta')!, refundOf: 'rviol', refundMonth: '2026-10' });
+    const change = (reembolso_de: string) => applySpendingRequest(store, { op: 'gasto.editar', alvo: 'rvolta', dados: { reembolso_de, versao: fake.get('rvolta')!.at } }, CTX);
+    change('rviol');
+    expect(fake.get('rvolta')!.refundMonth).toBe('2026-10');
+    change('merc');
+    expect([fake.get('rvolta')!.refundOf, fake.get('rvolta')!.refundMonth]).toEqual(['merc', undefined]);
   });
 
   it('envelope e pessoa que não existem: não entra, com os que existem; pedindo, cria', () => {
