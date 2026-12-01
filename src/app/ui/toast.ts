@@ -18,18 +18,115 @@ export interface ToastProgress {
   /** "120 chegaram · faltam 213". */
   line: string;
   done: number;
+  /** Zero: não se sabe quanto falta (a fita anda de um lado para o outro). */
   total: number;
   stop?: { label: string; run: () => void };
+  /** Um trabalho que ninguém pediu (a sincronização): o botão dele, o Esconder, não chama a atenção. */
+  quiet?: boolean;
+}
+
+/** Um trabalho longo no bilhete de andamento: quem o faz diz como está e quando acabou. */
+export interface WorkHandle {
+  set(p: ToastProgress): void;
+  end(): void;
+}
+
+/** Quando um trabalho que ninguém pediu aparece: só o grande, e só depois de um instante (PLANO-GRANDES-VOLUMES.md, G3). */
+export const QUIET_MIN = 25;
+export const QUIET_AFTER = 700;
+/** Aparecendo, fica ao menos isto: um bilhete que pisca é ruído. */
+export const QUIET_STAY = 1_200;
+
+/**
+ * Um trabalho que acontece sozinho (as anotações que chegam, as imagens que sobem): o pequeno e o rápido não mostram
+ * nada; o grande que demora aparece no bilhete de andamento, com o Esconder (até o próximo trabalho).
+ */
+export class QuietWork {
+  private readonly handle: WorkHandle;
+  private last: ToastProgress | null = null;
+  private shownAt = 0;
+  private hidden = false;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private leaving: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(
+    toasts: Toasts,
+    private readonly cfg: { min?: number; after?: number } = {},
+  ) {
+    this.handle = toasts.work();
+  }
+
+  update(p: Omit<ToastProgress, 'stop' | 'quiet'>): void {
+    const fresh = !this.last;
+    this.last = p;
+    if (this.leaving !== undefined) {
+      // o de antes ainda estava à mostra: este continua no lugar dele
+      clearTimeout(this.leaving);
+      this.leaving = undefined;
+    } else if (fresh) {
+      this.hidden = false;
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => {
+        this.timer = undefined;
+        this.paint();
+      }, this.cfg.after ?? QUIET_AFTER);
+    }
+    this.paint();
+  }
+
+  end(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    const p = this.last;
+    this.last = null;
+    const left = this.shownAt && !this.hidden ? QUIET_STAY - (Date.now() - this.shownAt) : 0;
+    const go = () => {
+      this.leaving = undefined;
+      this.shownAt = 0;
+      this.handle.end();
+    };
+    if (left <= 0 || !p) return go();
+    if (p.total) this.handle.set({ ...p, done: p.total, quiet: true });
+    clearTimeout(this.leaving);
+    this.leaving = setTimeout(go, left);
+  }
+
+  private paint(): void {
+    const p = this.last;
+    // (ainda no instante de espera, ou escondido pela pessoa)
+    if (!p || this.hidden || this.timer !== undefined) return;
+    if (p.total && p.total < (this.cfg.min ?? QUIET_MIN)) {
+      if (this.shownAt) this.handle.end();
+      this.shownAt = 0;
+      return;
+    }
+    // já no fim: aparecer agora seria só piscar (se ele crescer depois, aparece)
+    if (!this.shownAt && p.total && p.done >= p.total * 0.9) return;
+    this.shownAt ||= Date.now();
+    this.handle.set({
+      ...p,
+      quiet: true,
+      stop: {
+        label: 'Esconder',
+        run: () => {
+          this.hidden = true;
+          this.handle.end();
+        },
+      },
+    });
+  }
 }
 
 @Injectable({ providedIn: 'root' })
 export class Toasts {
   readonly current = signal<ToastMsg | null>(null);
   /**
-   * O bilhete de andamento: fica até quem o pôs tirar (null). Os avisos de sempre aparecem por cima dele, sem
-   * tirá-lo do lugar.
+   * O que está andando agora: as linhas do bilhete de andamento, na ordem em que começaram. Cada uma fica até quem a
+   * pôs tirar. Os avisos de sempre aparecem por cima, sem tirá-lo do lugar.
    */
-  readonly progress = signal<ToastProgress | null>(null);
+  readonly works = signal<readonly (ToastProgress & { id: number })[]>([]);
+  /** O primeiro deles (null: nada andando). */
+  readonly progress = computed<ToastProgress | null>(() => this.works()[0] ?? null);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private seq = 0;
 
@@ -37,6 +134,15 @@ export class Toasts {
     clearTimeout(this.timer);
     this.current.set({ id: ++this.seq, text, action, ...(also ? { also } : {}) });
     this.timer = setTimeout(() => this.current.set(null), ms);
+  }
+
+  /** Um trabalho longo: a linha dele aparece no primeiro `set` e sai no `end` (que pode vir de novo depois). */
+  work(): WorkHandle {
+    const id = ++this.seq;
+    return {
+      set: (p) => this.works.update((list) => (list.some((w) => w.id === id) ? list.map((w) => (w.id === id ? { ...p, id } : w)) : [...list, { ...p, id }])),
+      end: () => this.works().some((w) => w.id === id) && this.works.update((list) => list.filter((w) => w.id !== id)),
+    };
   }
 
   dismiss(): void {
@@ -94,26 +200,30 @@ export class Toasts {
           }
         </div>
       }
-      @if (toasts.progress(); as p) {
+      @if (toasts.works().length) {
         <!-- o andamento muda a cada passo: fora do que o leitor de tela lê sozinho (a régua diz quando se chega nela) -->
         <div class="bilhete andamento" aria-live="off">
-          <div class="andamento-txt">
-            <p>{{ p.title }}</p>
-            <div
-              class="regua"
-              role="progressbar"
-              [attr.aria-label]="p.title"
-              aria-valuemin="0"
-              [attr.aria-valuemax]="p.total"
-              [attr.aria-valuenow]="p.done"
-              [attr.aria-valuetext]="p.line"
-            >
-              <span class="fita" [style.width.%]="p.total ? (p.done / p.total) * 100 : 0"></span>
+          @for (p of toasts.works(); track p.id) {
+            <div class="trabalho">
+              <div class="andamento-txt">
+                <p>{{ p.title }}</p>
+                <div
+                  class="regua"
+                  role="progressbar"
+                  [attr.aria-label]="p.title"
+                  aria-valuemin="0"
+                  [attr.aria-valuemax]="p.total || null"
+                  [attr.aria-valuenow]="p.total ? p.done : null"
+                  [attr.aria-valuetext]="p.line"
+                >
+                  <span class="fita" [class.vaivem]="!p.total" [style.width.%]="p.total ? (p.done / p.total) * 100 : null"></span>
+                </div>
+                <span class="linha">{{ p.line }}</span>
+              </div>
+              @if (p.stop; as b) {
+                <button type="button" [class.quieto]="p.quiet" (click)="b.run()">{{ b.label }}</button>
+              }
             </div>
-            <span class="linha">{{ p.line }}</span>
-          </div>
-          @if (p.stop; as b) {
-            <button type="button" (click)="b.run()">{{ b.label }}</button>
           }
         </div>
       }
@@ -174,7 +284,20 @@ export class Toasts {
       gap: 10px;
     }
     .andamento {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
       width: min(420px, calc(100vw - 32px));
+    }
+    .trabalho {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    /* mais de um ao mesmo tempo: linhas do mesmo bilhete, com a dobra picotada entre elas */
+    .trabalho + .trabalho {
+      padding-top: 12px;
+      border-top: 2px dashed rgb(21 21 21 / 0.28);
     }
     .andamento-txt {
       display: grid;
@@ -192,6 +315,26 @@ export class Toasts {
       inset: 2px auto 3px 0;
       transition: width 0.25s var(--ease-physical);
     }
+    /* não se sabe quanto falta: um pedaço de fita que vai e volta */
+    .andamento .fita.vaivem {
+      width: 34%;
+      transition: none;
+      animation: vaivem 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+    }
+    @keyframes vaivem {
+      to {
+        translate: 194% 0;
+      }
+    }
+    /* o Esconder do que ninguém pediu: está lá para quem quiser, sem pedir o clique */
+    button.quieto {
+      background: none;
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 4px;
+      padding-inline: 4px;
+    }
     .linha {
       font-family: var(--f-ui);
       font-weight: 700;
@@ -201,6 +344,11 @@ export class Toasts {
     @media (prefers-reduced-motion: reduce) {
       .andamento .fita {
         transition: none;
+      }
+      .andamento .fita.vaivem {
+        animation: none;
+        width: 100%;
+        opacity: 0.55;
       }
     }
     p {
@@ -240,7 +388,7 @@ export class Toast {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly live = viewChild.required<ElementRef<HTMLElement>>('live');
   /** Há um andamento (só o ter ou não: o passo a passo dele não sobe o bilhete de novo a cada imagem). */
-  private readonly working = computed(() => !!this.toasts.progress());
+  private readonly working = computed(() => this.toasts.works().length > 0);
 
   constructor() {
     // Com uma folha aberta (um <dialog> modal), o resto da página fica por baixo dela e não responde:

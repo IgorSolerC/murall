@@ -14,11 +14,10 @@ export function progressLine(made: number, waiting: number): string {
  * sempre. Fechar a aba (ou recarregar) com a fila andando pergunta antes. Para criar num construtor (usa o `inject`).
  */
 export class QueueProgress {
-  private readonly toasts = inject(Toasts);
+  /** A linha desta fila no bilhete de andamento (outra fila, ou a sincronização, tem a dela). */
+  private readonly work = inject(Toasts).work();
   private readonly shown = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
-  /** O bilhete à mostra é o desta fila (a que está parada não tira o de outra). */
-  private mine = false;
 
   constructor(
     private readonly queue: Pick<ImportQueue<unknown, unknown, unknown>, 'running' | 'total' | 'read' | 'made' | 'waiting' | 'stop'>,
@@ -36,9 +35,8 @@ export class QueueProgress {
       const made = queue.made();
       const waiting = queue.waiting();
       untracked(() => {
-        if (on) this.toasts.progress.set({ title: cfg.title(total), line: progressLine(made, waiting), done: read, total, stop: { label: 'Parar', run: () => queue.stop() } });
-        else if (this.mine) this.toasts.progress.set(null);
-        this.mine = on;
+        if (on) this.work.set({ title: cfg.title(total), line: progressLine(made, waiting), done: read, total, stop: { label: 'Parar', run: () => queue.stop() } });
+        else this.work.end();
       });
     });
     const unloading = (e: BeforeUnloadEvent) => {
@@ -48,7 +46,7 @@ export class QueueProgress {
     inject(DestroyRef).onDestroy(() => {
       removeEventListener('beforeunload', unloading);
       clearTimeout(this.timer);
-      if (this.mine) this.toasts.progress.set(null);
+      this.work.end();
     });
   }
 

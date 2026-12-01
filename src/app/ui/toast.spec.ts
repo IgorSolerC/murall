@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
-import { Toast, Toasts } from './toast';
+import { QUIET_AFTER, QUIET_MIN, QUIET_STAY, QuietWork, Toast, Toasts } from './toast';
 
 describe('Toasts.copy', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] }));
@@ -122,7 +122,8 @@ describe('Toasts.copy', () => {
     document.body.appendChild(fixture.nativeElement);
     const toasts = TestBed.inject(Toasts);
     const stop = jasmine.createSpy('parar');
-    toasts.progress.set({ title: 'Trazendo 333 imagens', line: '120 chegaram · faltam 213', done: 120, total: 333, stop: { label: 'Parar', run: stop } });
+    const work = toasts.work();
+    work.set({ title: 'Trazendo 333 imagens', line: '120 chegaram · faltam 213', done: 120, total: 333, stop: { label: 'Parar', run: stop } });
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const card = el.querySelector<HTMLElement>('.andamento')!;
@@ -144,10 +145,101 @@ describe('Toasts.copy', () => {
     expect(el.querySelector('.andamento')).not.toBeNull();
     el.querySelector<HTMLButtonElement>('.andamento button')!.click();
     expect(stop).toHaveBeenCalled();
-    toasts.progress.set(null);
+    work.end();
     await fixture.whenStable();
     expect(el.querySelector('.andamento')).toBeNull();
     fixture.destroy();
+  });
+
+  it('dois trabalhos ao mesmo tempo são linhas do mesmo bilhete; o fim de um não tira o outro, e o que não se sabe quanto falta não tem número', async () => {
+    const fixture = TestBed.createComponent(Toast);
+    document.body.appendChild(fixture.nativeElement);
+    const toasts = TestBed.inject(Toasts);
+    const el = fixture.nativeElement as HTMLElement;
+    const a = toasts.work();
+    const b = toasts.work();
+    a.set({ title: 'Trazendo 40 imagens', line: '1 chegou', done: 1, total: 40, stop: { label: 'Parar', run: () => undefined } });
+    b.set({ title: 'Baixando o seu mural', line: 'Um instante', done: 0, total: 0, quiet: true, stop: { label: 'Esconder', run: () => b.end() } });
+    await fixture.whenStable();
+    expect(el.querySelectorAll('.bilhete.andamento').length).toBe(1);
+    const rows = () => [...el.querySelectorAll<HTMLElement>('.trabalho')];
+    expect(rows().map((r) => r.querySelector('p')!.textContent)).toEqual(['Trazendo 40 imagens', 'Baixando o seu mural']);
+    const bar = rows()[1].querySelector('[role="progressbar"]')!;
+    expect([bar.getAttribute('aria-valuenow'), bar.getAttribute('aria-valuemax'), bar.getAttribute('aria-valuetext')]).toEqual([null, null, 'Um instante']);
+    expect(rows()[1].querySelector('.fita')!.classList).toContain('vaivem');
+    rows()[1].querySelector('button')!.click();
+    await fixture.whenStable();
+    expect(rows().map((r) => r.querySelector('p')!.textContent)).toEqual(['Trazendo 40 imagens']);
+    expect(toasts.progress()!.done).toBe(1);
+    a.end();
+    a.end();
+    await fixture.whenStable();
+    expect(el.querySelector('.andamento')).toBeNull();
+    expect(toasts.progress()).toBeNull();
+    fixture.destroy();
+  });
+
+  describe('o trabalho que ninguém pediu (QuietWork)', () => {
+    let toasts: Toasts;
+    const step = (done: number, total: number) => ({ title: 'Atualizando', line: `faltam ${total - done}`, done, total });
+    beforeEach(() => {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(new Date('2026-12-01T12:00:00Z'));
+      toasts = TestBed.inject(Toasts);
+    });
+    afterEach(() => jasmine.clock().uninstall());
+
+    it('o rápido e o pequeno não mostram nada', () => {
+      const w = new QuietWork(toasts);
+      w.update(step(0, 300));
+      jasmine.clock().tick(QUIET_AFTER - 1);
+      w.end();
+      jasmine.clock().tick(5_000);
+      expect(toasts.works()).toEqual([]);
+      w.update(step(0, QUIET_MIN - 1));
+      jasmine.clock().tick(5_000);
+      expect(toasts.works()).toEqual([]);
+      w.end();
+    });
+
+    it('o grande que demora aparece, fica ao menos um instante, e o que já está no fim não pisca', () => {
+      const w = new QuietWork(toasts);
+      w.update(step(10, 300));
+      jasmine.clock().tick(QUIET_AFTER);
+      expect(toasts.progress()).toEqual(jasmine.objectContaining({ done: 10, total: 300, quiet: true }));
+      w.update(step(290, 300));
+      expect(toasts.progress()!.done).toBe(290);
+      w.end();
+      expect(toasts.progress()!.done).toBe(300);
+      jasmine.clock().tick(QUIET_STAY);
+      expect(toasts.progress()).toBeNull();
+      w.update(step(295, 300));
+      jasmine.clock().tick(QUIET_AFTER);
+      expect(toasts.progress()).toBeNull();
+      // cresceu no meio: agora há o que esperar, e aparece
+      w.update(step(296, 900));
+      expect(toasts.progress()!.total).toBe(900);
+      w.end();
+      // um pequeno logo em seguida não deixa a linha do anterior parada
+      w.update(step(0, 3));
+      expect(toasts.progress()).toBeNull();
+      w.end();
+    });
+
+    it('o Esconder vale até o próximo trabalho', () => {
+      const w = new QuietWork(toasts);
+      w.update(step(10, 300));
+      jasmine.clock().tick(QUIET_AFTER);
+      toasts.progress()!.stop!.run();
+      w.update(step(20, 300));
+      expect(toasts.progress()).toBeNull();
+      w.end();
+      w.update(step(0, 300));
+      jasmine.clock().tick(QUIET_AFTER);
+      expect(toasts.progress()!.total).toBe(300);
+      w.end();
+      jasmine.clock().tick(QUIET_STAY);
+    });
   });
 
   it('sem folha aberta, fica no lugar dele', async () => {
