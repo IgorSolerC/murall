@@ -7,15 +7,18 @@ import { BulkPatch, FolderMarksOf } from '../core/note-bulk';
 import { marksLabel } from '../core/folder-marks';
 import { NoteFolders } from '../core/note-folders';
 import { categoryLibrary, tagLibrary } from '../core/note-labels';
-import { Review, STOCKS, STOCK_LABEL, Stock, isDone, isNote, isPinnedNote } from '../core/review';
+import type { LookChange } from '../core/card-look';
+import { Review, Stock, isCanvas, isDone, isNote, isPinnedNote } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
+import { canWrite } from '../core/shared-notes';
 import { SharedStore } from '../core/shared-store';
 import { NoteBulk } from '../core/note-bulk';
 import { StudyStore } from '../core/study-store';
 import { studyOnWall } from '../core/study';
 import { plural } from '../core/text';
 import { BackdropClose } from './backdrop-close';
+import { CardLookSheet } from './card-look-sheet';
 import { Confirm } from './confirm';
 import { CategoryLabel } from './category-label';
 import { FolderPicker } from './folder-picker';
@@ -23,6 +26,7 @@ import { roveRadios } from './focus';
 import { GroupPicker } from './group-picker';
 import { ICON, IconModule } from './icons';
 import { IMPORTANCE_LEVEL, IMPORTANCE_STEPS } from './kanban-icons';
+import { lookSummary } from './kit-look';
 import { NoteTag } from './note-tag';
 import { Pin } from './pin';
 import { TagPicker } from './tag-picker';
@@ -61,7 +65,7 @@ let uid = 0;
  */
 @Component({
   selector: 'app-bulk-edit-sheet',
-  imports: [SaveKey, BackdropClose, CategoryLabel, FolderPicker, GroupPicker, IconModule, NoteTag, Pin, TagPicker],
+  imports: [SaveKey, BackdropClose, CardLookSheet, CategoryLabel, FolderPicker, GroupPicker, IconModule, NoteTag, Pin, TagPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bulk-edit-sheet.html',
   styleUrls: ['./organize-sheet.scss', './bulk-edit-sheet.scss'],
@@ -102,8 +106,6 @@ export class BulkEditSheet {
   protected readonly ReopenIcon = ICON.recomecar;
   protected readonly DeleteIcon = ICON.apagar;
   protected readonly NowIcon = ICON.raio;
-  protected readonly stocks = STOCKS;
-  protected readonly stockLabels = STOCK_LABEL;
   protected readonly scale = SCALE;
   protected readonly impLabel = IMPORTANCE_LABEL;
   protected readonly level = IMPORTANCE_LEVEL;
@@ -159,7 +161,7 @@ export class BulkEditSheet {
     return new Set(this.markedFolders().flatMap((f) => [...tree.below(f.id)]));
   });
   /** A cor da faixa: a cartolina delas, se é uma só. */
-  protected readonly headStock = computed(() => common(this.notes().map((r) => r.stock ?? 'branco')).value ?? 'branco');
+  protected readonly headStock = computed(() => this.stockPicked() ?? common(this.notes().map((r) => r.stock ?? 'branco')).value ?? 'branco');
 
   // ===== o que a pessoa mudou (undefined: deixar como está) =====
 
@@ -169,7 +171,9 @@ export class BulkEditSheet {
   protected readonly tagsAll = signal<string[] | undefined>(undefined);
   protected readonly tagsDrop = signal<readonly string[]>([]);
   protected readonly audience = signal<'publica' | 'privada' | undefined>(undefined);
-  protected readonly stock = signal<Stock | undefined>(undefined);
+  /** A cartolina: só as partes mexidas na folha dela (ui/card-look-sheet.ts). */
+  protected readonly look = signal<LookChange | undefined>(undefined);
+  protected readonly lookOpen = signal(false);
   protected readonly pinned = signal<boolean | undefined>(undefined);
   protected readonly importance = signal<Importance | null | undefined>(undefined);
   protected readonly boardWall = signal<boolean | undefined>(undefined);
@@ -267,8 +271,29 @@ export class BulkEditSheet {
       publicas: this.n() - priv,
     };
   });
-  protected readonly stockNow = computed(() => common(this.notes().map((r) => r.stock ?? 'branco')));
-  protected readonly stockKinds = computed(() => new Set(this.notes().map((r) => r.stock ?? 'branco')).size);
+  /** As cartolinas que você pode mudar: o canvas não é cartolina, e a compartilhada só de ler é de quem escreve nela. */
+  protected readonly papers = computed(() => {
+    const shared = this.store.sharedIds();
+    return this.notes().filter((r) => !isCanvas(r) && (!shared.has(r.id) || canWrite(this.shared.role(r.id) ?? 'leitor')));
+  });
+  protected readonly stockNow = computed(() => common(this.papers().map((r) => r.stock ?? 'branco')));
+  private readonly stockSet = computed(() => new Set(this.papers().map((r) => r.stock ?? 'branco')));
+  protected readonly stockKinds = computed(() => this.stockSet().size);
+  /** A cor escolhida para todas, se a pessoa escolheu uma. */
+  private readonly stockPicked = computed(() => {
+    const l = this.look();
+    return l?.parts.includes('stock') ? l.look.stock : undefined;
+  });
+  /** O macinho do botão: a cor escolhida, ou até cinco das de agora (o resto a frase conta). */
+  protected readonly stockFan = computed<Stock[]>(() => {
+    const picked = this.stockPicked();
+    return picked ? [picked] : [...this.stockSet()].slice(0, 5);
+  });
+  /** O que vai mudar na cartolina, em palavras ("Azul, Sem estampa"). */
+  protected readonly lookChips = computed(() => {
+    const l = this.look();
+    return l ? lookSummary(l).map((c) => c.label).join(', ') : '';
+  });
   protected readonly pinnedNow = computed(() => {
     const p = this.notes().filter(isPinnedNote).length;
     return {
@@ -365,7 +390,7 @@ export class BulkEditSheet {
     if (this.folder() !== undefined) p.folder = this.folder()!;
     if (this.tagsTouched()) p.tags = { all: this.tagsShown(), drop: this.tagsDrop() };
     if (this.audience() !== undefined) p.audience = this.audience();
-    if (this.stock() !== undefined) p.stock = this.stock();
+    if (this.look()) p.look = this.look();
     if (this.pinned() !== undefined) p.pinned = this.pinned();
     if (this.importance() !== undefined || this.boardWall() !== undefined) {
       p.board = {
@@ -454,7 +479,7 @@ export class BulkEditSheet {
         this.audience.set(undefined);
         break;
       case 'cor':
-        this.stock.set(undefined);
+        this.look.set(undefined);
         break;
       case 'fixar':
         this.pinned.set(undefined);

@@ -1,11 +1,13 @@
 import { Injectable, inject } from '@angular/core';
+import { canonicalJson } from './canonical-json';
 import { lookKey } from './category-looks';
 import { Importance, KanbanCard, setImportance, setWall } from './kanban';
 import { KanbanStore } from './kanban-store';
 import { sanitizeTags } from './note-labels';
-import { Review, Stock, audienceFields, fold, isNote, isPinnedNote, withPin } from './review';
+import { LookChange, withLookParts } from './card-look';
+import { Review, audienceFields, fold, isCanvas, isNote, isPinnedNote, withPin } from './review';
 import { ReviewStore } from './review-store';
-import { SharedRole, canManage, canWrite } from './shared-notes';
+import { LOOK_GROUPS, SharedRole, canManage, canWrite } from './shared-notes';
 import { SharedGroupsStore } from './shared-groups-store';
 import { CloudAccount } from './cloud-account';
 import { RemovalSent, SharedStore } from './shared-store';
@@ -34,7 +36,8 @@ export interface BulkPatch {
   tags?: { all: readonly string[]; drop: readonly string[] };
   /** Quem vê. Público entra sem aviso no Feed (o "visível": dezenas de uma vez não viram dezenas de avisos). */
   audience?: 'publica' | 'privada';
-  stock?: Stock;
+  /** A cartolina: só as partes escolhidas (PLANO-ESTETICA-EM-MASSA.md, 3). Os canvas não são cartolina: ficam. */
+  look?: LookChange;
   pinned?: boolean;
   /** No quadro (só as que estão nele): a importância (null: nenhuma) e se aparecem no mural também. */
   board?: { importance?: Importance | null; wall?: boolean };
@@ -150,10 +153,10 @@ export function patched(
   r: Review,
   p: BulkPatch,
   now: string,
-  can: { audience: boolean; stock: boolean } = { audience: true, stock: true },
+  can: { audience: boolean; look: boolean } = { audience: true, look: true },
   keepFolder = false,
 ): Review {
-  const next: Review = { ...r };
+  const next: Review = p.look && can.look && !isCanvas(r) ? withLookParts(r, p.look) : { ...r };
   if (p.category !== undefined) {
     if (p.category) next.category = p.category;
     else delete next.category;
@@ -181,7 +184,6 @@ export function patched(
       Object.assign(next, audienceFields(want ? 'privada' : 'visivel', r, now));
     }
   }
-  if (can.stock && p.stock) next.stock = p.stock;
   if (p.pinned !== undefined && isNote(r) && isPinnedNote(r) !== p.pinned) return withPin(next, p.pinned, now);
   return next;
 }
@@ -191,17 +193,23 @@ function changedFields(r: Review, next: Review): Partial<Record<keyof Review, un
   const out: Partial<Record<keyof Review, unknown>> = {};
   const keys = new Set([...Object.keys(r), ...Object.keys(next)] as (keyof Review)[]);
   for (const k of keys) {
-    if (k === 'updatedAt') continue;
+    // (o que não mudou é a mesma referência: em milhares, não se compara o texto inteiro de cada uma)
+    if (k === 'updatedAt' || r[k] === next[k]) continue;
     if (JSON.stringify(r[k]) !== JSON.stringify(next[k])) out[k] = r[k];
   }
   return out;
 }
 
-/** O que mudou de verdade (fora a hora). */
-function same(a: Review, b: Review): boolean {
-  const { updatedAt: _a, ...x } = a;
-  const { updatedAt: _b, ...y } = b;
-  return JSON.stringify(x) === JSON.stringify(y);
+/**
+ * Os campos que o Desfazer volta em `live`: os da aparência mudam em grupo (como na junção das compartilhadas) e só
+ * voltam se o grupo ainda está como a folha o deixou (o que outra pessoa ou outro aparelho pintou depois fica).
+ */
+function restorable(live: Review, was: Partial<Record<keyof Review, unknown>>, set: Review): [string, unknown][] {
+  const held = new Set<string>();
+  for (const keys of LOOK_GROUPS as readonly (readonly (keyof Review)[])[]) {
+    if (keys.some((k) => k in was) && keys.some((k) => live[k] !== set[k] && canonicalJson(live[k] ?? null) !== canonicalJson(set[k] ?? null))) keys.forEach((k) => held.add(k));
+  }
+  return Object.entries(was).filter(([k]) => !held.has(k));
 }
 
 @Injectable({ providedIn: 'root' })
@@ -246,7 +254,8 @@ export class NoteBulk {
       } else res = this.apply(ids, p);
     });
     const r = res as BulkResult;
-    const notes = ids.map((id) => this.store.get(id)).filter((x) => !!x);
+    const byId = this.byId();
+    const notes = ids.flatMap((id) => byId.get(id) ?? []);
     const word = words ?? (notes.every(isNote) ? ['anotação mudou', 'anotações mudaram'] : ['ficha mudou', 'fichas mudaram']);
     const out = r.skipped ? ` (${r.skipped === 1 ? '1 compartilhada ficou como estava' : `${r.skipped} compartilhadas ficaram como estavam`})` : '';
     if (!r.changed && !folders) {
@@ -455,23 +464,25 @@ export class NoteBulk {
   apply(ids: readonly string[], p: BulkPatch, keepFolder = false): BulkResult {
     const now = new Date().toISOString();
     /** Cada anotação mudada e os campos dela como eram (só os que mudaram: o Desfazer não mexe no resto). */
-    const before: { id: string; was: Partial<Record<keyof Review, unknown>> }[] = [];
+    const before: { id: string; was: Partial<Record<keyof Review, unknown>>; set: Review }[] = [];
     let skipped = 0;
-    // (só as anotações: o quadro e os Flashcards, abaixo, leem cada uma já mudada)
-    this.store.batched(() => ids.forEach((id) => {
-      const r = this.store.get(id);
-      if (!r) return;
+    const byId = this.byId();
+    // (só as anotações, numa gravação só: o quadro e os Flashcards, abaixo, leem cada uma já mudada)
+    for (const id of new Set(ids)) {
+      const r = byId.get(id);
+      if (!r) continue;
       const entry = this.shared.get(id);
       // a compartilhada: quem vê muda em Compartilhar; a cartolina, só quem escreve nela
-      const can = { audience: !entry, stock: !entry || canWrite(entry.papel) };
+      const can = { audience: !entry, look: !entry || canWrite(entry.papel) };
       // (só conta como "ficou de fora" a que mudaria)
-      const held = (p.audience !== undefined && !can.audience && !!r.private !== (p.audience === 'privada')) || (!!p.stock && !can.stock && (r.stock ?? 'branco') !== p.stock);
+      const held = (p.audience !== undefined && !can.audience && !!r.private !== (p.audience === 'privada')) || (!!p.look && !can.look && !isCanvas(r) && Object.keys(changedFields(r, withLookParts(r, p.look))).length > 0);
       if (held) skipped++;
       const next = patched(r, p, now, can, keepFolder);
-      if (same(next, r)) return;
-      before.push({ id, was: changedFields(r, next) });
-      this.store.update({ ...next, updatedAt: now }, r);
-    }));
+      const was = changedFields(r, next);
+      if (!Object.keys(was).length) continue;
+      before.push({ id, was, set: { ...next, updatedAt: now } });
+    }
+    this.store.replaceMany(before.map((b) => b.set));
     const boardUndo = p.board ? this.applyBoard(ids, p.board) : null;
     const studyUndo = p.study ? this.applyStudy(ids, p.study.wall) : null;
     const changedIds = new Set([...before.map((r) => r.id), ...(boardUndo?.ids ?? []), ...(studyUndo?.ids ?? [])]);
@@ -482,20 +493,29 @@ export class NoteBulk {
       undo: () => {
         const back = new Date().toISOString();
         // só os campos que a folha mexeu voltam: o que mudou depois (o texto, outra tag) fica
-        this.store.batched(() => before.forEach(({ id, was }) => {
-          const live = this.store.get(id);
-          if (!live) return;
-          const restored: Record<string, unknown> = { ...live, updatedAt: back };
-          for (const [k, v] of Object.entries(was)) {
-            if (v === undefined) delete restored[k];
-            else restored[k] = v;
-          }
-          this.store.update(restored as unknown as Review, live);
-        }));
+        const now = this.byId();
+        this.store.replaceMany(
+          before.flatMap(({ id, was, set }) => {
+            const live = now.get(id);
+            const fields = live ? restorable(live, was, set) : [];
+            if (!live || !fields.length) return [];
+            const restored: Record<string, unknown> = { ...live, updatedAt: back };
+            for (const [k, v] of fields) {
+              if (v === undefined) delete restored[k];
+              else restored[k] = v;
+            }
+            return [restored as unknown as Review];
+          }),
+        );
         boardUndo?.undo();
         studyUndo?.undo();
       },
     };
+  }
+
+  /** As fichas pelo id, de uma vez (perguntar uma a uma relê a lista inteira em cada uma). */
+  private byId(): ReadonlyMap<string, Review> {
+    return new Map(this.store.reviews().map((r) => [r.id, r]));
   }
 
   /** A importância e o "no mural" das que estão no quadro. */

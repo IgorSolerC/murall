@@ -1,13 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, viewChild } from '@angular/core';
 import { ICON, IconModule } from './icons';
-import { CardLook, sampleNote, sanitizeLook } from '../core/card-look';
+import { sampleNote } from '../core/card-look';
 import { updateColumn } from '../core/kanban';
 import { KanbanStore } from '../core/kanban-store';
-import { DEFAULT_LOOK, DEFAULT_SCRIBBLE_INK, Damage, DecorMark, InkTone, Paper, Pattern, PatternLook, Scribble, StainMark, lookOf } from '../core/paper';
-import { Stock } from '../core/review';
 import { pinningFor } from '../core/wall-physics';
 import { BackdropClose } from './backdrop-close';
-import { CardKit } from './card-kit';
+import { KitLook, LookKit } from './kit-look';
 import { KanbanReviewCard } from './kanban-note';
 import { Toasts } from './toast';
 import { SaveKey } from './save-key';
@@ -20,7 +18,7 @@ import { SaveKey } from './save-key';
  */
 @Component({
   selector: 'app-kanban-template-sheet',
-  imports: [SaveKey, BackdropClose, CardKit, KanbanReviewCard, IconModule],
+  imports: [SaveKey, BackdropClose, LookKit, KanbanReviewCard, IconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #dialog class="sheet modelo" aria-labelledby="kt-titulo" (close)="closed.emit()" (backdropClose)="close()">
@@ -44,27 +42,7 @@ import { SaveKey } from './save-key';
               </div>
             </div>
             @defer (on immediate) {
-              <app-card-kit
-                class="estojo"
-                [id]="sampleId()"
-                [pinColor]="pinColor()"
-                [(stock)]="stock"
-                [(paper)]="paper"
-                [(paperSeed)]="paperSeed"
-                [(pattern)]="pattern"
-                [(patternLook)]="patternLook"
-                [(patternSeed)]="patternSeed"
-                [(scribble)]="scribble"
-                [(scribbleSeed)]="scribbleSeed"
-                [(scribbleInk)]="scribbleInk"
-                [(scribbleTone)]="scribbleTone"
-                [(damage)]="damage"
-                [(damageSeed)]="damageSeed"
-                [(wear)]="wear"
-                [(wearSeed)]="wearSeed"
-                [(stains)]="stains"
-                [(decors)]="decors"
-              />
+              <app-look-kit class="estojo" [kit]="kit" [id]="sampleId()" [pinColor]="pinColor()" />
             } @placeholder {
               <p class="carregando-estojo">Abrindo o estojo…</p>
             }
@@ -101,49 +79,9 @@ export class KanbanTemplateSheet {
   });
 
   // o estojo, como no editor: começa no card guardado, ou na cor da etiqueta da coluna
-  protected readonly stock = signal<Stock>('amarelo');
-  protected readonly paper = signal<Paper>('cartolina');
-  protected readonly paperSeed = signal<number | null>(null);
-  protected readonly pattern = signal<Pattern | null>(null);
-  protected readonly patternLook = signal<PatternLook>(DEFAULT_LOOK);
-  protected readonly patternSeed = signal<number | null>(null);
-  protected readonly scribble = signal<Scribble | null>(null);
-  protected readonly scribbleSeed = signal<number | null>(null);
-  protected readonly scribbleInk = signal(DEFAULT_SCRIBBLE_INK);
-  protected readonly scribbleTone = signal<InkTone | null>(null);
-  protected readonly damage = signal<Damage | null>(null);
-  protected readonly damageSeed = signal<number | null>(null);
-  protected readonly wear = signal<Damage | null>(null);
-  protected readonly wearSeed = signal<number | null>(null);
-  protected readonly stains = signal<StainMark[]>([]);
-  protected readonly decors = signal<DecorMark[]>([]);
-
-  /** O card como vai ser guardado (o de sempre de cada parte não vai). */
-  protected readonly look = computed<CardLook>(() => {
-    const l = this.patternLook();
-    return sanitizeLook({
-      stock: this.stock(),
-      paper: this.paper(),
-      paperSeed: this.paperSeed() ?? undefined,
-      pattern: this.pattern() ?? undefined,
-      patternSpacing: l.spacing,
-      patternSize: l.size,
-      patternJitter: l.jitter,
-      patternInk: l.ink,
-      patternTone: l.tone,
-      patternSeed: this.patternSeed() ?? undefined,
-      scribble: this.scribble() ?? undefined,
-      scribbleSeed: this.scribbleSeed() ?? undefined,
-      scribbleInk: this.scribbleInk(),
-      scribbleTone: this.scribbleTone() ?? undefined,
-      damage: this.damage() ?? undefined,
-      damageSeed: this.damageSeed() ?? undefined,
-      wear: this.wear() ?? undefined,
-      wearSeed: this.wearSeed() ?? undefined,
-      stains: this.stains(),
-      decors: this.decors(),
-    });
-  });
+  protected readonly kit = new KitLook();
+  protected readonly stock = this.kit.stock;
+  protected readonly look = this.kit.look;
 
   /** A ficha da prévia: o nome da primeira anotação da coluna, ou um de exemplo. */
   protected readonly sampleId = computed(() => `modelo${this.columnId()}`.slice(0, 40));
@@ -158,30 +96,11 @@ export class KanbanTemplateSheet {
   constructor() {
     afterNextRender(() => {
       const col = this.column();
-      if (col) this.load(col.look ?? { stock: col.color });
+      if (col) this.kit.load(col.look ?? { stock: col.color });
       const el = this.dialog().nativeElement;
       el.showModal();
       el.querySelector<HTMLElement>('.fecha')?.focus();
     });
-  }
-
-  private load(look: CardLook): void {
-    this.stock.set(look.stock ?? 'amarelo');
-    this.paper.set(look.paper ?? 'cartolina');
-    this.paperSeed.set(look.paperSeed ?? null);
-    this.pattern.set(look.pattern ?? null);
-    this.patternLook.set(lookOf(look));
-    this.patternSeed.set(look.patternSeed ?? null);
-    this.scribble.set(look.scribble ?? null);
-    this.scribbleSeed.set(look.scribbleSeed ?? null);
-    this.scribbleInk.set(look.scribbleInk ?? DEFAULT_SCRIBBLE_INK);
-    this.scribbleTone.set(look.scribbleTone ?? null);
-    this.damage.set(look.damage ?? null);
-    this.damageSeed.set(look.damageSeed ?? null);
-    this.wear.set(look.wear ?? null);
-    this.wearSeed.set(look.wearSeed ?? null);
-    this.stains.set([...(look.stains ?? [])]);
-    this.decors.set([...(look.decors ?? [])]);
   }
 
   close(): void {

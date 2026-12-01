@@ -168,58 +168,35 @@ dialog.massa {
   @include kk.imp-opcao;
 }
 
-/* ===== as cores: as amostras de cartolina, as claras numa fileira e as escuras embaixo ===== */
-.amostras-cor {
-  display: grid;
-  grid-template-columns: repeat(9, 34px);
-  gap: 8px;
-
-  @container kprops (max-width: 420px) {
-    grid-template-columns: repeat(9, minmax(0, 34px));
-    gap: 6px;
-  }
+/* o botão da cartolina: um macinho com as cores de agora (ou a escolhida) */
+.cartolinas {
+  gap: 12px;
 }
 
-.amostra-cor {
-  aspect-ratio: 1;
-  width: 100%;
-  padding: 0;
-  border: 0;
+.maco {
+  display: inline-flex;
+  padding-left: 8px;
+}
+
+.maco-papel {
+  width: 24px;
+  height: 18px;
+  margin-left: -8px;
   border-radius: 2px;
   background-color: var(--stock);
   background-image: var(--grao, var(--grao-img));
   background-size: var(--grao-tam);
   background-blend-mode: var(--grao-mistura);
   box-shadow:
-    0 0 0 1px rgb(21 21 21 / 0.14),
-    0 1px 1px rgb(0 0 0 / 0.2);
-  cursor: pointer;
-  transition:
-    rotate var(--t-physical) var(--ease-physical),
-    scale var(--t-physical) var(--ease-physical);
+    0 0 0 1px rgb(21 21 21 / 0.2),
+    0 1px 2px rgb(0 0 0 / 0.25);
 
-  &:hover {
-    scale: 1.06;
+  &:nth-child(odd) {
+    rotate: -5deg;
   }
 
-  &:focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 2px;
-  }
-
-  /* a escolhida: colada torta, com o contorno de tinta */
-  &.colado {
-    rotate: -6deg;
-    scale: 1.12;
-    box-shadow:
-      0 0 0 2.5px var(--ink),
-      0 3px 6px -2px rgb(0 0 0 / 0.45);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &.colado {
-      rotate: 0deg;
-    }
+  &:nth-child(even) {
+    rotate: 4deg;
   }
 }
 

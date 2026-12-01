@@ -307,34 +307,35 @@
         </div>
       </div>
 
-      <!-- a cor da cartolina: as amostras, as claras e as escuras -->
-      <div class="linha" [class.mexida]="stock() !== undefined">
-        <span class="nome" [id]="id + '-cor'"><lucide-icon [img]="StockIcon" [size]="16" aria-hidden="true" />Cartolina</span>
-        <div class="valor">
-          <div class="amostras-cor" role="radiogroup" [attr.aria-labelledby]="id + '-cor'" (keydown)="rove($event)">
-            @for (s of stocks; track s) {
-              <button
-                type="button"
-                role="radio"
-                class="amostra-cor"
-                [class.colado]="shown(stock(), stockNow().value) === s"
-                [attr.aria-checked]="shown(stock(), stockNow().value) === s"
-                [attr.aria-label]="stockLabels[s]"
-                [attr.title]="stockLabels[s]"
-                [attr.tabindex]="tabFor(shown(stock(), stockNow().value), s, stocks[0])"
-                [style.--stock]="'var(--stock-' + s + ')'"
-                (click)="stock.set(s)"
-              ></button>
+      <!-- a cartolina: as cores de agora e o botão da folha dela (o estojo do editor, para todas) -->
+      @if (papers().length) {
+        <div class="linha" [class.mexida]="!!look()">
+          <span class="nome" [id]="id + '-cor'"><lucide-icon [img]="StockIcon" [size]="16" aria-hidden="true" />Cartolina</span>
+          <div class="valor">
+            <div class="estado">
+              <button type="button" class="escolha cartolinas" aria-haspopup="dialog" [attr.aria-describedby]="id + '-cor'" (click)="lookOpen.set(true)">
+                <span class="maco" aria-hidden="true">
+                  @for (s of stockFan(); track s) {
+                    <span class="maco-papel" [style.--stock]="'var(--stock-' + s + ')'"></span>
+                  }
+                </span>
+                <span class="sem">{{ papers().length === 1 ? 'Editar a cartolina…' : 'Editar as cartolinas…' }}</span>
+              </button>
+              @if (look()) {
+                <button type="button" class="volta" (click)="reset('cor')"><lucide-icon [img]="UndoIcon" [size]="14" aria-hidden="true" />Deixar como está</button>
+              }
+            </div>
+            @if (lookChips(); as c) {
+              <p class="como">Vai mudar: {{ c }}</p>
+            } @else if (stockNow().mixed) {
+              <p class="como"><span class="varios">Várias</span> {{ stockKinds() }} cores</p>
+            }
+            @if (papers().length < n()) {
+              <p class="nota">Vale para {{ papers().length === 1 ? 'uma delas' : papers().length + ' delas' }}: os canvas e as compartilhadas só de leitura ficam como estão.</p>
             }
           </div>
-          @if (stock() === undefined && stockNow().mixed) {
-            <p class="como"><span class="varios">Várias</span> {{ stockKinds() }} cores</p>
-          }
-          @if (stock() !== undefined) {
-            <button type="button" class="volta" (click)="reset('cor')"><lucide-icon [img]="UndoIcon" [size]="14" aria-hidden="true" />Deixar como está</button>
-          }
         </div>
-      </div>
+      }
 
       @if (isNotes() && place() === 'mural') {
         <!-- no topo do mural ou com as outras -->
@@ -409,3 +410,9 @@
     </footer>
   </div>
 </dialog>
+
+@if (lookOpen() && papers().length) {
+  @defer (on immediate) {
+    <app-card-look-sheet [notes]="papers()" [change]="look()" (done)="look.set($event)" (closed)="lookOpen.set(false)" />
+  }
+}

@@ -2634,3 +2634,11 @@ PLANO-VISAO-GERAL.md. The 3, 6 and 12 month tabs became one, and the Guardado mo
 - **The rate is saved, has history and adds itself.** Every 1st the balance yields by that month's rate; a new rate counts from the next turn and never rewrites what was earned. The gear lists the rates of each period, with undo.
 - **In the month view, one line only** (`ui/spending-saved-line`): Guardado, and what it yields per month. Nothing else.
 - **Three columns in the overview:** Saldo, Guardado and the table are the wide ones; the biggest expenses go to the other column, to balance it.
+
+## Estética em massa (pastas e cartolinas, 2026-12-01)
+
+Plan: `PLANO-ESTETICA-EM-MASSA.md`. One rule for both sheets: **only what you touch changes**. What the marked things share shows as chosen; what differs says "Várias" / "Vários" with nothing chosen, and stays as it is in each one until somebody picks. Every touched part can be undone with "Deixar como está".
+
+- **Folders** use the same `app-folder-sheet` (`openMany`): no Nome, the masthead neutral while the colours differ, and the wall column (300px) holds every folder live, two per row at 0.8; on phones a single row that runs sideways. A touched label in the row wears the highlighter underline (the touched row of the bulk sheet). "Customizar…" lives in the tray and in the menu of a marked folder; with one folder it opens the usual sheet, name included.
+- **Cartolinas** open from the bulk sheet: the swatches gave way to one paper button with a small fan of the current colours (five at most, or the chosen one). `app-card-look-sheet` reuses the Card padrão stylesheet, on the real wall: the big card (28px of air for the group ear) and all the others as `app-mini-cartolina` (58×48), the kit on the right scrolling inside with its tabs always in view. Above the kit, the pending changes are hi-vis stickers; the name opens that tab, the × leaves it as it is. Nothing is saved there: "Pronto" hands the choice to the row, "Aplicar" writes it, one Desfazer.
+- **Scale:** previews go through `ui/window-grid.ts` (fixed cells, only the visible rows exist), never a cap or "+N". Use it for any grid of same-size pieces that can hold thousands.

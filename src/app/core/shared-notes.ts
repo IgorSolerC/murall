@@ -355,7 +355,7 @@ export interface NoteMerge {
 }
 
 /** O que fica junto na aparência da ficha: mudar um pedaço do grupo é mudar o grupo. */
-const LOOK_GROUPS: readonly (readonly string[])[] = [
+export const LOOK_GROUPS: readonly (readonly string[])[] = [
   ['stock'],
   ['paper', 'paperSeed'],
   ['pattern', 'patternSpacing', 'patternSize', 'patternJitter', 'patternInk', 'patternSeed', 'patternTone'],

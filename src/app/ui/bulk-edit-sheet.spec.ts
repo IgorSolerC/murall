@@ -1,3 +1,4 @@
+import { LookChange, withLookParts } from '../core/card-look';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BulkPatch } from '../core/note-bulk';
@@ -61,6 +62,126 @@ describe('editar as marcadas (BulkEditSheet)', () => {
     expect(apply().disabled).toBeTrue();
     expect(op('Público').getAttribute('aria-checked')).toBe('false');
     expect(op('Privado').getAttribute('aria-checked')).toBe('false');
+  });
+
+  describe('a cartolina (PLANO-ESTETICA-EM-MASSA.md, 3)', () => {
+    const sheet = () => el.querySelector<HTMLDialogElement>('dialog.modelo');
+    const inSheet = <T extends HTMLElement>(s: string) => sheet()!.querySelector<T>(s)!;
+    const named = (s: string, t: string) => [...sheet()!.querySelectorAll<HTMLElement>(s)].find((b) => b.textContent!.trim().startsWith(t))!;
+    const tab = async (t: string) => {
+      named('[role="tab"]', t).click();
+      await tick();
+    };
+    const pick = async (label: string, n = 0) => {
+      [...sheet()!.querySelectorAll<HTMLInputElement>('.painel input')].filter((i) => i.getAttribute('aria-label') === label)[n].click();
+      await tick();
+    };
+    async function open(): Promise<void> {
+      el.querySelector<HTMLButtonElement>('.cartolinas')!.click();
+      for (let i = 0; i < 60 && !sheet()?.open; i++) await new Promise((r) => setTimeout(r, 20));
+      await tick();
+      expect(sheet()!.open).toBeTrue();
+    }
+    const chips = () => [...sheet()!.querySelectorAll('.mudanca-nome')].map((c) => c.textContent!.trim());
+    const ready = async () => {
+      named('button', 'Pronto').click();
+      // (o close do diálogo chega depois)
+      for (let i = 0; i < 20 && sheet(); i++) await tick();
+      await tick();
+    };
+    const A = note('ncart00001', { stock: 'azul', pattern: 'vichy', patternSeed: 7, stains: [{ stain: 'cafe', seed: 1 }] });
+    const B = note('ncart00002', { stock: 'rosa', pattern: 'vichy', patternSeed: 9, stains: [{ stain: 'cafe', seed: 2 }] });
+
+    it('não há mais amostras na linha; o que difere diz Várias e nada nasce escolhido nele', async () => {
+      await mount([A, B]);
+      expect(el.querySelector('.amostra-cor')).toBeNull();
+      await open();
+      expect(inSheet('.painel .giz b').textContent).toBe('Várias');
+      expect(sheet()!.querySelectorAll('.amostras input:checked').length).toBe(0);
+      await tab('Estampa');
+      expect(inSheet('.painel .giz b').textContent!.trim()).toBe('Vichy');
+      expect(chips()).toEqual([]);
+    });
+
+    it('só o escolhido vai no Aplicar: a estampa, as manchas e a cor da outra ficam', async () => {
+      await mount([A, B]);
+      await open();
+      await pick('Amarelo');
+      expect(chips()).toEqual(['Amarelo']);
+      await ready();
+      expect(sheet()).toBeNull();
+      expect(el.querySelector('.linha.mexida')!.textContent).toContain('Vai mudar: Amarelo');
+      apply().click();
+      expect(applied.length).toBe(1);
+      const c = (applied[0] as { look: LookChange }).look;
+      expect(c.parts).toEqual(['stock']);
+      expect(withLookParts(A, c)).toEqual({ ...A, stock: 'amarelo' });
+      expect(withLookParts(B, c)).toEqual({ ...B, stock: 'amarelo' });
+    });
+
+    it('o × da etiqueta deixa como está; sem nada mudado, Pronto não liga o Aplicar', async () => {
+      await mount([A, B]);
+      await open();
+      await pick('Amarelo');
+      await tab('Rabisco');
+      await pick(inSheet<HTMLInputElement>('.carimbo:nth-child(1) input, .vaga:nth-child(2) input').getAttribute('aria-label')!);
+      inSheet<HTMLButtonElement>('.mudanca-tira').click();
+      await tick();
+      expect(chips()).not.toContain('Amarelo');
+      for (let b = sheet()!.querySelector<HTMLButtonElement>('.mudanca-tira'); b; b = sheet()!.querySelector('.mudanca-tira')) {
+        b.click();
+        await tick();
+      }
+      await ready();
+      expect(apply().disabled).toBeTrue();
+    });
+
+    it('o Nenhum onde elas diferem também vale; abrir de novo mostra o que já se escolheu', async () => {
+      await mount([A, note('ncart00003', { stock: 'azul', damage: 'queimado', damageSeed: 3 })]);
+      await open();
+      await tab('Estrago');
+      await pick('Nenhum destrutivo');
+      expect(chips()).toEqual(['Sem destrutivo']);
+      await ready();
+      await open();
+      expect(chips()).toEqual(['Sem destrutivo']);
+      await ready();
+      apply().click();
+      const c = (applied[0] as { look: LookChange }).look;
+      expect(c.parts).toEqual(['destructive']);
+    });
+
+    it('escolhida uma estampa onde elas diferem, os ajustes ficam iguais em todas', async () => {
+      const big = note('ncart00005', { stock: 'azul', pattern: 'vichy', patternSize: 4 });
+      await mount([big, note('ncart00006', { stock: 'azul', pattern: 'pautado' })]);
+      await open();
+      await tab('Estampa');
+      await pick('Vichy');
+      await ready();
+      apply().click();
+      const c = (applied[0] as { look: LookChange }).look;
+      expect(withLookParts(big, c).patternSize).toBe(withLookParts(note('ncart00006'), c).patternSize);
+    });
+
+    it('os canvas ficam de fora: a linha diz, e só com canvas ela some', async () => {
+      const canvas = { ...note('ncart00004'), canvas: 'q000000001' } as Review;
+      await mount([A, B, canvas]);
+      expect(el.textContent).toContain('Vale para 2 delas: os canvas');
+      el.remove();
+      TestBed.resetTestingModule();
+      await mount([canvas]);
+      expect(el.querySelector('.cartolinas')).toBeNull();
+    });
+
+    it('com milhares, só as miniaturas à vista montam', async () => {
+      await mount(Array.from({ length: 3000 }, (_, i) => ({ ...A, id: `nmil${String(i).padStart(6, '0')}` })));
+      await open();
+      await new Promise((r) => setTimeout(r, 60));
+      await tick();
+      const n = sheet()!.querySelectorAll('app-mini-cartolina').length;
+      expect(n).toBeGreaterThan(0);
+      expect(n).toBeLessThan(120);
+    });
   });
 
   it('mexer num campo marca a linha e manda só ele; "Deixar como está" desfaz', async () => {

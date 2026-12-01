@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, model, output, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { LucideIconData } from 'lucide-angular';
 import {
@@ -45,6 +45,7 @@ import {
   splitDamages,
 } from '../core/paper';
 import { DAMAGE_ICON, DECOR_ICON, SCRIBBLE_ICON, STAIN_ICON, kitIcon } from '../core/kit-icons';
+import type { LookPart } from '../core/card-look';
 import { motifIcon, paperVars } from '../core/paper-art';
 import { STOCKS, STOCK_LABEL, Stock, isDarkStock } from '../core/review';
 import { ICON, IconModule } from './icons';
@@ -90,6 +91,10 @@ interface Option {
 }
 
 type DamageSlot = DamageGroup['id'];
+
+/** A parte do visual (core/card-look.ts) que cada aba e cada bloco do Estrago escolhem. */
+const TAB_PARTS: Record<Tab, readonly LookPart[]> = { cor: ['stock'], papel: ['paper'], estampa: ['pattern'], rabisco: ['scribble'], estrago: ['destructive', 'aesthetic'], mancha: ['stains'], decoracao: ['decors'] };
+const SLOT_PART: Record<DamageSlot, LookPart> = { destrutivos: 'destructive', esteticos: 'aesthetic' };
 
 /** As abas de muitas opções, separadas por assunto (a régua de assuntos em cima e um bloco por assunto). */
 type GroupedTab = 'estampa' | 'decoracao';
@@ -137,7 +142,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
             <span class="aba-conta" aria-hidden="true">{{ marks(t.id) }}</span>
           }
           @if (used(t.id)) {
-            <span class="sr-only">(na ficha)</span>
+            <span class="sr-only">{{ partsMixed(t.id) ? '(em algumas)' : '(na ficha)' }}</span>
           }
         </button>
       }
@@ -149,13 +154,13 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
     <div class="painel" role="tabpanel" [id]="uid + '-painel'" [attr.aria-labelledby]="uid + '-aba-' + tab()">
       @if (tab() === 'cor') {
         <fieldset>
-          <legend class="giz">Cor da cartolina <b>{{ stockLabels[stock()] }}</b></legend>
+          <legend class="giz">Cor da cartolina <b>{{ isMixed('stock') ? 'Várias' : stockLabels[stock()] }}</b></legend>
           <div class="amostras">
             @for (s of stocks; track s) {
-              <label class="cor" [class.on]="stock() === s">
-                <input type="radio" [name]="uid + '-cor'" [value]="s" [checked]="stock() === s" [attr.aria-label]="stockLabels[s]" (change)="stock.set(s)" />
+              <label class="cor" [class.on]="!isMixed('stock') && stock() === s">
+                <input type="radio" [name]="uid + '-cor'" [value]="s" [checked]="!isMixed('stock') && stock() === s" [attr.aria-label]="stockLabels[s]" (change)="stock.set(s); touched.emit('stock')" />
                 <span class="amostra cartolina" [style]="isDark(s) ? currentDark() : current()" [style.--stock]="'var(--stock-' + s + ')'" [attr.data-cor]="s"></span>
-                @if (stock() === s) {
+                @if (!isMixed('stock') && stock() === s) {
                   <app-pin class="cor-pin" [color]="pinColor()" />
                 }
               </label>
@@ -165,7 +170,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
       } @else {
         <fieldset>
           <legend class="giz">
-            {{ tabLabel() }} <b>{{ multi() ? (picked().length ? picked().length + ' de ' + maxMarks : 'Nenhuma') : tab() === 'estrago' ? damageLegend() : chosen().label }}</b>
+            {{ tabLabel() }} <b>{{ tabMixed() ? (tab() === 'rabisco' || tab() === 'estrago' || tab() === 'papel' ? 'Vários' : 'Várias') : multi() ? (picked().length ? picked().length + ' de ' + maxMarks : 'Nenhuma') : tab() === 'estrago' ? damageLegend() : chosen().label }}</b>
           </legend>
           @if (multi()) {
             <p class="sr-only" [id]="uid + '-dica'">Marcar de novo uma que já está na ficha sorteia ela de outro jeito; o botão Tirar, no canto, tira.</p>
@@ -175,7 +180,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
             <div class="ajustes" [class.apagados]="!pattern()">
               @for (k of lookKeys; track k) {
                 <label class="ajuste">
-                  <span class="giz">{{ lookLabels[k] }} <b>{{ lookSteps[k][patternLook()[k]] }}</b></span>
+                  <span class="giz">{{ lookLabels[k] }} <b>{{ isMixed(k) ? 'Vários' : lookSteps[k][patternLook()[k]] }}</b></span>
                   <input
                     type="range"
                     min="0"
@@ -190,7 +195,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
               }
               <!-- a força da tinta, como a do lápis do rabisco -->
               <label class="ajuste">
-                <span class="giz">Opacidade <b>{{ patternInkSteps[patternInk()] }}</b></span>
+                <span class="giz">Opacidade <b>{{ isMixed('ink') ? 'Várias' : patternInkSteps[patternInk()] }}</b></span>
                 <input
                   type="range"
                   min="0"
@@ -202,14 +207,14 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
                   (input)="setPatternInk(+$any($event.target).value)"
                 />
               </label>
-              <ng-container *ngTemplateOutlet="tinta; context: { $implicit: patternLook().tone ?? null, set: setPatternTone, off: !pattern() }" />
+              <ng-container *ngTemplateOutlet="tinta; context: { $implicit: patternLook().tone ?? null, set: setPatternTone, off: !pattern(), varias: isMixed('tone') }" />
             </div>
           }
           <!-- a força do lápis do rabisco, logo à vista; sem rabisco fica apagada, como os ajustes da estampa -->
           @if (tab() === 'rabisco') {
             <div class="ajustes um" [class.apagados]="!scribble()">
               <label class="ajuste">
-                <span class="giz">Opacidade <b>{{ inkSteps[scribbleInk()] }}</b></span>
+                <span class="giz">Opacidade <b>{{ isMixed('scribbleInk') ? 'Várias' : inkSteps[scribbleInk()] }}</b></span>
                 <input
                   type="range"
                   min="0"
@@ -218,19 +223,19 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
                   [disabled]="!scribble()"
                   [value]="scribbleInk()"
                   [attr.aria-valuetext]="inkSteps[scribbleInk()]"
-                  (input)="scribbleInk.set(+$any($event.target).value)"
+                  (input)="scribbleInk.set(+$any($event.target).value); touched.emit('scribbleInk')"
                 />
               </label>
-              <ng-container *ngTemplateOutlet="tinta; context: { $implicit: scribbleTone(), set: setScribbleTone, off: !scribble() }" />
+              <ng-container *ngTemplateOutlet="tinta; context: { $implicit: scribbleTone(), set: setScribbleTone, off: !scribble(), varias: isMixed('scribbleTone') }" />
             </div>
           }
           <!-- a cor da tinta (da estampa ou do lápis): a automática é a de sempre, preta na clara e branca na escura -->
-          <ng-template #tinta let-tone let-set="set" let-off="off">
+          <ng-template #tinta let-tone let-set="set" let-off="off" let-varias="varias">
             <div class="ajuste tinta" role="radiogroup" [attr.aria-labelledby]="uid + '-tinta-' + tab()">
-              <span class="giz" [id]="uid + '-tinta-' + tab()">Tinta <b>{{ toneName(tone) }}</b></span>
+              <span class="giz" [id]="uid + '-tinta-' + tab()">Tinta <b>{{ varias ? 'Várias' : toneName(tone) }}</b></span>
               <div class="tintas">
                 @for (t of toneOptions; track t.value) {
-                  <button type="button" class="assunto" role="radio" [class.on]="tone === t.value" [attr.aria-checked]="tone === t.value" [disabled]="off" (click)="set(t.value)">
+                  <button type="button" class="assunto" role="radio" [class.on]="!varias && tone === t.value" [attr.aria-checked]="!varias && tone === t.value" [disabled]="off" (click)="set(t.value)">
                     <span class="ponto" [attr.data-tinta]="t.value ?? 'auto'" aria-hidden="true"></span>
                     {{ t.label }}
                   </button>
@@ -348,8 +353,8 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
           } @else {
           <div class="retalhos">
             @for (o of options(); track o.value) {
-              <label class="retalho" [class.on]="o.value === value()">
-                <input type="radio" [name]="uid + '-' + tab()" [checked]="o.value === value()" (click)="choose(o.value)" [attr.aria-label]="o.label" />
+              <label class="retalho" [class.on]="isOn(o)">
+                <input type="radio" [name]="uid + '-' + tab()" [checked]="isOn(o)" (click)="choose(o.value)" [attr.aria-label]="o.label" />
                 <span class="mini" [style]="miniVars(o)" [style.--stock]="'var(--stock-' + stock() + ')'" [attr.data-cor]="stock()">
                   <!-- só a aba Papel chega aqui: o retalho mostra o papel -->
                   <app-paper-art [id]="id()" [paper]="o.paper" [dark]="isDark(stock())" [plain]="true" />
@@ -1097,6 +1102,24 @@ export class CardKit {
     return kind ? (this.kitIcons[`${kind}:${o.value}`] ?? null) : null;
   }
 
+  /**
+   * Com várias fichas (PLANO-ESTETICA-EM-MASSA.md, 3): as partes em que elas diferem. Nada aparece escolhido nelas,
+   * até a pessoa escolher.
+   */
+  readonly mixed = input<ReadonlySet<LookPart>>(new Set<LookPart>());
+  /** A pessoa mexeu nesta parte (também quando escolheu o que já era o valor, como o Nenhum onde elas diferem). */
+  readonly touched = output<LookPart>();
+
+  protected isMixed(p: LookPart): boolean {
+    return this.mixed().has(p);
+  }
+
+  /** A aba tem uma escolha em que as fichas diferem. */
+  protected partsMixed(t: Tab): boolean {
+    return TAB_PARTS[t].some((p) => this.isMixed(p));
+  }
+  protected readonly tabMixed = computed(() => this.partsMixed(this.tab()));
+
   readonly id = input.required<string>();
   readonly pinColor = input.required<string>();
   readonly stock = model.required<Stock>();
@@ -1220,6 +1243,7 @@ export class CardKit {
 
   /** A opção está marcada: a escolhida, ou "Nenhuma" com a lista vazia. */
   protected isOn(o: Option): boolean {
+    if (o.slot ? this.isMixed(SLOT_PART[o.slot]) : this.tabMixed()) return false;
     if (o.slot) return o.value === this.slotValue(o.slot);
     if (!this.multi()) return o.value === this.value();
     return o.value === null ? !this.picked().length : this.orderOf(o) > 0;
@@ -1240,6 +1264,7 @@ export class CardKit {
     return slot === 'destrutivos' ? this.damages().destructive : this.damages().aesthetic;
   }
   protected slotLabel(slot: DamageSlot): string {
+    if (this.isMixed(SLOT_PART[slot])) return 'Vários';
     const d = this.slotValue(slot);
     return d ? DAMAGE_LABEL[d] : 'Nenhum';
   }
@@ -1273,6 +1298,7 @@ export class CardKit {
     this.damageSeed.set(p.damageSeed ?? null);
     this.wear.set(p.wear ?? null);
     this.wearSeed.set(p.wearSeed ?? null);
+    this.touched.emit(SLOT_PART[slot]);
   }
 
   /** Abre a aba (as etiquetas "na ficha" do editor levam direto a ela). */
@@ -1373,6 +1399,7 @@ export class CardKit {
   }
 
   protected used(t: Tab): boolean {
+    if (t !== 'cor' && this.partsMixed(t)) return true;
     return t === 'papel' ? this.paper() !== 'cartolina' : t === 'estampa' ? !!this.pattern() : t === 'rabisco' ? !!this.scribble() : t === 'estrago' ? !!this.damage() : t === 'mancha' ? this.stains().length > 0 : t === 'decoracao' ? this.decors().length > 0 : false;
   }
 
@@ -1385,6 +1412,12 @@ export class CardKit {
   }
 
   protected choose(v: string | null): void {
+    const part = TAB_PARTS[this.tab()][0];
+    this.setValue(v);
+    this.touched.emit(part);
+  }
+
+  private setValue(v: string | null): void {
     switch (this.tab()) {
       case 'papel': {
         const paper = (v ?? 'cartolina') as Paper;
@@ -1438,20 +1471,28 @@ export class CardKit {
   private setMarks(t: MultiTab, change: (list: { value: string; seed?: number }[]) => { value: string; seed?: number }[]): void {
     if (t === 'mancha') this.stains.set(change(this.stains().map((m) => ({ value: m.stain, seed: m.seed }))).map(({ value, seed }) => ({ stain: value as Stain, ...(seed ? { seed } : {}) })));
     else this.decors.set(change(this.decors().map((m) => ({ value: m.decor, seed: m.seed }))).map(({ value, seed }) => ({ decor: value as Decor, ...(seed ? { seed } : {}) })));
+    this.touched.emit(t === 'mancha' ? 'stains' : 'decors');
   }
 
   protected setLook(k: LookKey, step: number): void {
     this.patternLook.update((cur) => ({ ...cur, [k]: step }));
+    this.touched.emit(k);
   }
 
   /** A tinta da estampa; a automática sai do ajuste (a estampa volta a ser a de sempre). */
-  protected readonly setPatternTone = (tone: InkTone | null): void =>
+  protected readonly setPatternTone = (tone: InkTone | null): void => {
     this.patternLook.update(({ tone: _, ...rest }) => (tone ? { ...rest, tone } : rest));
-  protected readonly setScribbleTone = (tone: InkTone | null): void => this.scribbleTone.set(tone);
+    this.touched.emit('tone');
+  };
+  protected readonly setScribbleTone = (tone: InkTone | null): void => {
+    this.scribbleTone.set(tone);
+    this.touched.emit('scribbleTone');
+  };
 
   /** A Normal sai do ajuste: a estampa volta a ser exatamente a de antes. */
   protected setPatternInk(step: number): void {
     this.patternLook.update(({ ink: _, ...rest }) => (step === DEFAULT_PATTERN_INK ? rest : { ...rest, ink: step }));
+    this.touched.emit('ink');
   }
 
   /** Setas trocam de aba, como um tablist. */

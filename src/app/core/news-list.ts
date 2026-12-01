@@ -27,12 +27,13 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-pastas-em-massa',
+    id: '2026-12-01-estetica-em-massa',
     version: '1.61.1',
     kind: 'ajustes',
     date: '2026-12-01',
-    title: 'A Visão geral dos Gastos, o Guardado repensado e customizar várias pastas de uma vez',
+    title: 'A Visão geral dos Gastos, o Guardado repensado e a estética de várias pastas e cartolinas de uma vez',
     melhorias: [
+      'No Editar das marcadas, as cores da cartolina deram lugar ao “Editar as cartolinas…”: o estojo inteiro (cor, papel, estampa, rabisco, estrago, manchas e decorações) para todas de uma vez, com cada uma mudando ao vivo. Vale nos murais, no Kanban e nos Flashcards, e só muda o que você escolher.',
       'Marque várias pastas e customize todas de uma vez, nas anotações, na Wishlist e nas pixel arts: a cor, o enfeite, os adesivos e a vista. Só muda o que você escolher; o resto de cada pasta fica como está.',
       'Nos Gastos, as abas de 3, 6 e 12 meses viraram uma só, a Visão geral. Toque no nome do período para abrir o planner e escolher qualquer intervalo: arraste de um mês a outro, toque no primeiro e no último, ou use os prontos (3, 6 e 12 meses, este ano, tudo).',
       'O Guardado foi repensado: na Visão geral, o que houve nos meses escolhidos de um lado e, do outro, quanto haveria em 6 meses, 1, 2, 5 e 10 anos, tudo à vista, com o que você pôs e o que rendeu. Quanto pôr por mês se escreve ali mesmo. No mês, fica só uma tirinha com quanto há e quanto rende.',

@@ -1,0 +1,257 @@
+/* A cartolina das marcadas (PLANO-ESTETICA-EM-MASSA.md, 3): a folha Card padrão (kanban-template-sheet.scss, o mesmo
+   arquivo) com a parede no lugar do feltro: uma ficha grande e todas em miniatura. */
+
+/* a parede e o estojo lado a lado, encostados na faixa e no pé: o papel é só a moldura */
+.corpo {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.previa {
+  position: static;
+  align-self: stretch;
+  min-height: 0;
+}
+
+.lado,
+.estojo-lado {
+  box-shadow: inset 0 12px 16px -12px rgb(0 0 0 / 0.7);
+}
+
+.lado {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  padding: 26px 18px 12px;
+}
+
+.grande {
+  flex: none;
+}
+
+/* todas em miniatura: rola sozinha, com uma altura que a conta da grade conhece */
+.todas {
+  flex: 1 1 0;
+  min-height: 130px;
+}
+
+.mini {
+  display: block;
+  width: calc(var(--vaga-l) - 8px);
+  height: calc(var(--vaga-a) - 10px);
+  margin: 5px 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  cursor: pointer;
+  transition:
+    translate var(--t-ui) var(--ease-ui),
+    rotate var(--t-physical) var(--ease-physical);
+
+  &:hover {
+    translate: 0 -2px;
+  }
+
+  /* a que está na grande */
+  &.on {
+    rotate: -3deg;
+    outline: 2px solid var(--hi);
+    outline-offset: 2px;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hi);
+    outline-offset: 3px;
+  }
+}
+
+.mini-papel {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.estojo-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 22px 22px;
+  border-left: 1px solid rgb(255 255 255 / 0.07);
+}
+
+.estojo-todas {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* o que vai mudar em todas: etiquetas de papel que saem no × */
+.mudancas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+}
+
+.mudancas-vazio {
+  margin: 0;
+  font-family: var(--f-hand);
+  font-size: 1.05rem;
+  color: var(--wall-ink-2);
+}
+
+.mudanca {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  border-radius: 2px;
+  background: var(--hi);
+  color: var(--ink);
+  --focus: var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+.mudanca-nome,
+.mudanca-tira {
+  min-height: 36px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: rgb(21 21 21 / 0.1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -3px;
+  }
+}
+
+.mudanca-nome {
+  min-width: 0;
+  padding: 4px 4px 3px 11px;
+  overflow: hidden;
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mudanca-tira {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+
+  lucide-icon {
+    display: inline-flex;
+  }
+}
+
+.limpar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--wall-ink);
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: underline 2px rgb(243 239 230 / 0.45);
+  text-underline-offset: 5px;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration-color: var(--hi);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--hi);
+    outline-offset: 2px;
+  }
+
+  lucide-icon {
+    display: inline-flex;
+  }
+}
+
+/* os dois lados rolam sozinhos: a ficha e as miniaturas ficam à vista enquanto se procura no estojo */
+@media (min-width: 721px) {
+  .corpo {
+    height: min(600px, calc(100dvh - 220px));
+    min-height: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .corpo {
+    display: block;
+    padding: 0;
+    overflow: auto;
+  }
+
+  .previa {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    max-width: none;
+  }
+
+  .lado {
+    gap: 8px;
+    height: auto;
+    padding: 18px 16px 8px;
+  }
+
+  .grande {
+    width: min(100%, 320px);
+    margin-inline: auto;
+  }
+
+  .todas {
+    flex: none;
+    height: 60px;
+    min-height: 0;
+  }
+
+  .estojo-lado {
+    padding: 12px 14px 20px;
+    border-left: 0;
+  }
+
+  .estojo-todas {
+    flex: none;
+  }
+
+  /* no celular, o espaço é do estojo: a frase de cima já diz o que muda */
+  .pe-dica {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini,
+  .mini:hover,
+  .mini.on {
+    rotate: none;
+    translate: none;
+    transition: none;
+  }
+}

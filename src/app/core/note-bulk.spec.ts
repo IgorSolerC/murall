@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NoteBulk, patched, removalAsk, removalPlan } from './note-bulk';
+import type { LookChange } from './card-look';
 import { Review, sanitizeReview } from './review';
 import { ReviewStore } from './review-store';
 import { StudyStore } from './study-store';
@@ -47,9 +48,10 @@ describe('editar as marcadas (core/note-bulk.ts)', () => {
 
   it('a cartolina e fixar; sem permissão (a compartilhada), quem vê e a cartolina ficam', () => {
     const r = note('nbulk0006', { stock: 'azul' });
-    expect(patched(r, { stock: 'rosa', pinned: true }, NOW).stock).toBe('rosa');
+    const look: LookChange = { look: { stock: 'rosa' }, parts: ['stock'] };
+    expect(patched(r, { look, pinned: true }, NOW).stock).toBe('rosa');
     expect(patched(r, { pinned: true }, NOW).noteRank).toBe('fixada');
-    const kept = patched(note('nbulk0007', { stock: 'azul', private: true }), { stock: 'rosa', audience: 'publica' }, NOW, { audience: false, stock: false });
+    const kept = patched(note('nbulk0007', { stock: 'azul', private: true }), { look, audience: 'publica' }, NOW, { audience: false, look: false });
     expect(kept.stock).toBe('azul');
     expect(kept.private).toBeTrue();
   });
@@ -65,6 +67,34 @@ describe('editar as marcadas (core/note-bulk.ts)', () => {
       store.reviews.set([note('nbulk0010', { category: 'Estudos', tags: ['A'] }), note('nbulk0011', { category: 'Trabalho' }), note('nbulk0012', { category: 'Trabalho', tags: ['B'] })]);
     });
     afterEach(() => localStorage.clear());
+
+    it('a cartolina muda só nas partes escolhidas, e o Desfazer deixa a que foi pintada depois', () => {
+      const ids = ['nbulk0010', 'nbulk0011', 'nbulk0012'];
+      store.reviews.update((l) => l.map((r) => ({ ...r, stock: 'azul', pattern: 'vichy', patternSeed: 4 }) as Review));
+      const res = bulk.apply(ids, { look: { look: { stock: 'rosa', stains: [{ stain: 'cafe', seed: 2 }] }, parts: ['stock', 'stains'] } });
+      expect(res.changed).toBe(3);
+      expect(store.get('nbulk0010')).toEqual(jasmine.objectContaining({ stock: 'rosa', pattern: 'vichy', patternSeed: 4, stains: [{ stain: 'cafe', seed: 2 }] }));
+      // outra pessoa (ou outro aparelho) pinta uma depois
+      store.update({ ...store.get('nbulk0011')!, stock: 'verde' });
+      res.undo();
+      expect([store.get('nbulk0010')!.stock, store.get('nbulk0011')!.stock]).toEqual(['azul', 'verde']);
+      expect(store.get('nbulk0011')!.stains).toBeUndefined();
+    });
+
+    it('o canvas não é cartolina: fica como está, sem contar', () => {
+      store.reviews.update((l) => l.map((r, i) => (i ? r : ({ ...r, canvas: 'q1' } as Review))));
+      const res = bulk.apply(['nbulk0010', 'nbulk0011'], { look: { look: { stock: 'rosa' }, parts: ['stock'] } });
+      expect([res.changed, res.skipped, store.get('nbulk0010')!.stock]).toEqual([1, 0, undefined]);
+    });
+
+    it('milhares numa gravação só, sem reler a lista para cada uma', () => {
+      store.reviews.set(Array.from({ length: 5000 }, (_, i) => note(`nmil${String(i).padStart(6, '0')}`, { text: 'x'.repeat(2000) })));
+      const t0 = performance.now();
+      const res = bulk.apply(store.reviews().map((r) => r.id), { look: { look: { stock: 'rosa' }, parts: ['stock'] } });
+      res.undo();
+      expect(res.changed).toBe(5000);
+      expect(performance.now() - t0).toBeLessThan(1500);
+    });
 
     it('muda todas, conta só as que mudaram, e o Desfazer volta cada uma como era', () => {
       const res = bulk.apply(['nbulk0010', 'nbulk0011', 'nbulk0012'], { category: 'Trabalho', tags: { all: ['Novo'], drop: [] } });

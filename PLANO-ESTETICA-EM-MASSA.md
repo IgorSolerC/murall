@@ -55,7 +55,7 @@ papéis, estampas, rabiscos, estragos, manchas, decorações; nunca título nem 
   tinha ficam com o sorteio de cada ficha: nada do que está aprovado muda por tabela.
 - **Sem repetir:** os dezesseis sinais do estojo viram `KitLook` (`ui/kit-look.ts`), usado pela Card padrão e pela
   folha nova.
-- **Compartilhadas:** só com quem escreve; parte a parte, como a junção (`LOOK_GROUPS`); o Desfazer volta cada grupo da
+- **Compartilhadas:** só com quem escreve (as de só ler nem aparecem na folha); parte a parte, como a junção (`LOOK_GROUPS`); o Desfazer volta cada grupo da
   aparência só se ele ainda está como a folha deixou.
 - **Kanban com card padrão:** como pintar no editor: fica como a pessoa deixou até mudar de coluna.
 
@@ -78,5 +78,5 @@ com 1.900 pastas e 4.000 notas: abrir 0,4 s, trocar a cor 46 ms, salvar 0,9 s (`
 ## 6. Andamento
 
 - [x] Rodada 1 (BUILD 1207)
-- [ ] Rodada 2
+- [x] Rodada 2 (BUILD 1208)
 - [ ] Rodada 3
