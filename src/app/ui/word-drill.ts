@@ -47,7 +47,13 @@ export class WordDrill {
   readonly setup = input.required<DrillSetup>();
   /** As palavras que combinam com a montagem (o treino sorteia entre elas). */
   readonly pool = input.required<readonly Word[]>();
+  /** O nome do treino na linha de cima (o widget Treino); sem, "Treino". */
+  readonly heading = input('');
+  /** O botão do fim que fecha a mesa. */
+  readonly backLabel = input('Voltar ao dicionário');
   readonly closed = output<void>();
+  /** O treino acabou inteiro (não o parado no meio, nem o "as que errei"): a conta, a cada vez. */
+  readonly completed = output<{ right: number; total: number }>();
 
   protected readonly CloseIcon = ICON.fechar;
   protected readonly WrongIcon = ICON.fechar;
@@ -88,6 +94,8 @@ export class WordDrill {
   protected readonly boardWord = signal<Word | null>(null);
   /** O que o leitor de tela diz (conferiu, respondeu). */
   protected readonly spoken = signal('');
+  /** A rodada é a das que errou (o resultado dela não é o do treino). */
+  private retrying = false;
   private started = Date.now();
   private rounds = 0;
   /** Quando os botões do pé trocaram (o clique duplo não cai no botão que acabou de surgir; ver `BOUNCE_MS`). */
@@ -158,6 +166,7 @@ export class WordDrill {
 
   /** Um treino novo com estas palavras (o primeiro, ou o Outro treino do fim). */
   private begin(words: readonly Word[], all = false): void {
+    this.retrying = all;
     const voice = this.voz.voicesOf('ja').length > 0;
     const seed = `${Date.now()}:${this.rounds++}`;
     this.items.set(all ? redrawDrill(words, this.setup(), seed, voice) : drawDrill(words, this.setup(), seed, voice));
@@ -267,7 +276,10 @@ export class WordDrill {
     if (!it || !this.checked()) return;
     const answer: DrillAnswer = it.way === 'escrever' ? { item: it, ok, drawing: this.drawings() } : { item: it, ok, typed: this.typed() };
     this.answers.update((list) => [...list, answer]);
-    if (this.answers().length >= this.items().length) this.finished.set(true);
+    if (this.answers().length >= this.items().length) {
+      this.finished.set(true);
+      if (!this.retrying) this.completed.emit({ right: this.score().right, total: this.score().total });
+    }
     this.arrive();
     if (!this.finished()) this.spoken.set(ok ? 'Acertou.' : 'Errou.');
   }
@@ -375,7 +387,13 @@ export class WordDrill {
   }
 
   private focusLater(selector: string): void {
-    setTimeout(() => this.dialog().nativeElement.querySelector<HTMLElement>(selector)?.focus());
+    // a palavra pode ainda não estar desenhada (a mesa acabou de abrir): espera alguns quadros, e o foco não fica no X
+    const go = (left: number) => {
+      const el = this.dialog().nativeElement.querySelector<HTMLElement>(selector);
+      if (el) el.focus();
+      else if (left && this.dialog().nativeElement.open) requestAnimationFrame(() => go(left - 1));
+    };
+    setTimeout(() => go(10));
   }
 
   /** Quanto tempo o treino levou, dito como gente. */

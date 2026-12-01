@@ -197,7 +197,7 @@ export function fitMeasured(board: FreeBoard, measures: ReadonlyMap<string, Piec
 // ===== as peças novas =====
 
 /** O tamanho de uma peça nova de cada tipo (um múltiplo dos furos). */
-export function defaultSize(kind: 'bilhete' | 'nota' | 'imagem' | 'contador' | 'video' | 'audio' | 'tabela' | 'pixel' | 'palavra' | 'widget'): { w: number; h: number } {
+export function defaultSize(kind: 'bilhete' | 'nota' | 'imagem' | 'contador' | 'video' | 'audio' | 'tabela' | 'pixel' | 'palavra' | 'treino' | 'widget'): { w: number; h: number } {
   switch (kind) {
     case 'bilhete':
       return { w: HOLE * 8, h: HOLE * 4 };
@@ -217,6 +217,8 @@ export function defaultSize(kind: 'bilhete' | 'nota' | 'imagem' | 'contador' | '
     // os verbetes do dicionário (a altura se acerta pelo que eles mostram)
     case 'palavra':
       return { w: HOLE * 14, h: HOLE * 10 };
+    case 'treino':
+      return { w: HOLE * 14, h: HOLE * 6 };
     default:
       return { w: HOLE * 12, h: HOLE * 6 };
   }
@@ -229,7 +231,7 @@ export function sizeForLine(line: string, image?: { w: number; h: number }): { w
     const w = HOLE * 10;
     return { w, h: Math.max(HOLE * 2, Math.round((w * image.h) / Math.max(1, image.w))) };
   }
-  if (name === 'contador' || name === 'video' || name === 'audio' || name === 'tabela' || name === 'pixel' || name === 'palavra' || name === 'nota' || name === 'imagem') return defaultSize(name);
+  if (name === 'contador' || name === 'video' || name === 'audio' || name === 'tabela' || name === 'pixel' || name === 'palavra' || name === 'treino' || name === 'nota' || name === 'imagem') return defaultSize(name);
   return defaultSize('widget');
 }
 

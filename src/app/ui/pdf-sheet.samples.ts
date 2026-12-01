@@ -80,6 +80,12 @@ export const PDF_WIDGET_SAMPLES: Record<string, readonly string[]> = {
   ],
   // os verbetes do dicionário: inteiro, resumido (coberto, como numa folha de exercício), em lista e nos traços
   palavra: ['{{palavra: 来る#JP0242}}', '{{palavra: 来る, 大きい | resumo | cobrir: tradução}}', '{{palavra: 来る, 行く, 食べる | lista}}', '{{palavra: 誕生日 | traços | pequeno}}'],
+  // o treino: a folha com a lista aberta, a plaquinha e a faixa
+  treino: [
+    '{{treino: Escrita do dia | treinar: escrever | palavras: 来る#JP0242, 行く | dicas: som, romaji | lista: aberta}}',
+    '{{treino: Revisão da semana | treinar: escrever, pt-jp, jp-pt | palavras: 来る, 行く, 食べる | quantas: 2 | ema}}',
+    '{{treino: Só leitura | treinar: jp-pt | de: todas | escrita: com kanji | quantas: 10 | faixa}}',
+  ],
   // a tabela branca é a do bloco `table`; aqui, os outros jeitos (a marca em cima da tabela)
   tabela: ['listrada', 'quadriculada', 'caneta', 'recibo'].map(
     (jeito) => `{{tabela: ${jeito}}}\n| Trem | Sai | Preço |\n| --- | :---: | ---: |\n| Sintra | 9h10 | 2,30 € |\n| Cascais | 10h05 | 2,30 € |`,

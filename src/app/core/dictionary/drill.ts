@@ -1,4 +1,4 @@
-import { DE_ONDE, DICAS, ESCRITAS, FORMAS_DE_TREINAR, MOSTRAR, ORDENS, Ordem, PRECISA, QUANTAS_MAX, textoDoTreino, treinavel } from '../../../../contrato/api-v1/widgets-dicionario';
+import { DE_ONDE, DICAS, ESCRITAS, FORMAS_DE_TREINAR, MOSTRAR, Ordem, PRECISA, textoDoTreino, treinavel } from '../../../../contrato/api-v1/widgets-dicionario';
 import { seededRandom } from '../fsrs';
 import { readJson, writeJson } from '../storage';
 import { fold } from '../text';
@@ -42,9 +42,9 @@ export type Need = (typeof NEEDS)[number];
 export const SCRIPTS = ESCRITAS;
 export type Script = (typeof SCRIPTS)[number];
 
-/** Quantas palavras por treino (0: todas). */
+/** Quantas palavras por treino (0: todas): os recortes da folha. O widget Treino aceita outra quantia. */
 export const DRILL_SIZES = [10, 20, 50, 0] as const;
-export type DrillSize = (typeof DRILL_SIZES)[number];
+export type DrillSize = number;
 
 export interface DrillSetup {
   ways: DrillWay[];
@@ -57,6 +57,8 @@ export interface DrillSetup {
   hints: WriteHint[];
   show: JpShow[];
   size: DrillSize;
+  /** Sorteadas (o de sempre), ou na ordem em que as palavras vêm (só o widget Treino escolhe). */
+  order?: Ordem;
 }
 
 export const DEFAULT_SETUP: DrillSetup = {
@@ -206,7 +208,7 @@ export function drawDrill(pool: readonly Word[], setup: DrillSetup, seed: string
   const { hints, show } = usableHints(setup, voice);
   const ways = setup.ways.length ? setup.ways : DEFAULT_SETUP.ways;
   const r = (w: Word, what: string) => seededRandom(`${seed}:${w.id}:${what}`);
-  const shuffled = [...pool].sort((a, b) => r(a, 'ordem') - r(b, 'ordem') || a.order - b.order);
+  const shuffled = setup.order === 'lista' ? [...pool] : [...pool].sort((a, b) => r(a, 'ordem') - r(b, 'ordem') || a.order - b.order);
   const taken = setup.size ? shuffled.slice(0, setup.size) : shuffled;
   return taken.map((word) => {
     const way = pickOne(ways, r(word, 'jeito'));

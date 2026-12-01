@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, afterNextRender, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { PALAVRAS_DO_TREINO_MAX, QUANTAS_MAX } from '../../../contrato/api-v1/widgets-dicionario';
 import { Word } from '../core/dictionary/dictionary';
 import {
   DRILL_SIZES,
@@ -56,6 +57,10 @@ const SHOW_LABEL: Record<JpShow, string> = { escrito: 'Escrito', falado: 'Falado
  * onde × Quais, com o Escolher… na folha dos flashcards), os três filtros de escrita, as dicas do Escrever, como mostrar
  * o japonês e quantas. Cada recorte diz quantas palavras sobrariam. No pé, quantas combinam e o Começar, com o foco:
  * quem treina sempre igual abre e aperta Enter. A montagem do último treino fica guardada neste navegador.
+ *
+ * O widget Treino das anotações monta o dele na mesma folha (`start`): o pé diz Pronto e a montagem sai por `made`, sem
+ * treinar nem guardar; entram a ordem das palavras e qualquer quantia, e o De onde vazio vale (as aprendidas são as de
+ * quem treinar).
  */
 @Component({
   selector: 'app-word-drill-setup',
@@ -64,13 +69,16 @@ const SHOW_LABEL: Record<JpShow, string> = { escrito: 'Escrito', falado: 'Falado
   templateUrl: './word-drill-setup.html',
   styleUrl: './word-drill-setup.scss',
 })
-export class WordDrillSetup {
+export class WordDrillSetup implements OnInit {
   private readonly marks = inject(DictionaryMarks);
   private readonly voz = inject(Voz);
   private readonly words = dictionaryWords().words;
 
   /** Os jeitos que já existem na mesa. */
   readonly ways = input<readonly DrillWay[]>(DRILL_WAYS);
+  /** A montagem de um widget Treino, no lugar da guardada: a folha só monta (`made`), sem treinar. */
+  readonly start = input<DrillSetup | null>(null);
+  readonly made = output<DrillSetup>();
   readonly started = output<DrillStart>();
   readonly closed = output<void>();
 
@@ -95,7 +103,11 @@ export class WordDrillSetup {
   private readonly paper = viewChild<ElementRef<HTMLElement>>('papel');
 
   /** A montagem (a do último treino, lida ao abrir). */
-  protected readonly setup = signal<DrillSetup>(readSetup());
+  protected readonly setup = linkedSignal<DrillSetup>(() => this.start() ?? readSetup());
+  protected readonly making = computed(() => !!this.start());
+  protected readonly QUANTAS_MAX = QUANTAS_MAX;
+  protected readonly MAX_WORDS = PALAVRAS_DO_TREINO_MAX;
+  protected readonly Infinity = Infinity;
   /** A lista do Escolher… aberta. */
   protected readonly choosing = signal(false);
 
@@ -119,13 +131,15 @@ export class WordDrillSetup {
   protected readonly reads = computed(() => this.chosenWays().includes('jp-pt'));
 
   protected readonly pool = computed(() => drillPool(this.words, this.setup(), this.lookup()));
-  protected readonly sourceN = computed(() => sourceCounts(this.words, this.setup(), this.lookup()));
+  /** De que montagem os recortes contam: no widget com o Escolher, quantas há para escolher (e não as já escolhidas). */
+  private readonly counted = computed<DrillSetup>(() => (this.making() ? { ...this.setup(), pick: 'todas' } : this.setup()));
+  protected readonly sourceN = computed(() => sourceCounts(this.words, this.counted(), this.lookup()));
   /** Quantas cada De onde tem sem os filtros nem o Escolher (zero: o motivo, no lugar do número). */
   private readonly sourceRaw = computed(() =>
     sourceCounts(this.words, { ...this.setup(), pick: 'todas', needs: { kanji: 'tanto', hiragana: 'tanto', katakana: 'tanto' } }, this.lookup()),
   );
   protected readonly needN = computed(() => {
-    const s = this.setup();
+    const s = this.counted();
     const m = this.lookup();
     return Object.fromEntries(SCRIPTS.map((sc) => [sc, needCounts(this.words, s, m, sc)])) as Record<Script, Record<Need, number>>;
   });
@@ -154,17 +168,20 @@ export class WordDrillSetup {
   protected readonly blocked = computed<string | null>(() => {
     if (!this.chosenWays().length) return 'Marque um jeito de treinar.';
     if (this.setup().pick === 'escolher' && !this.pool().length) return 'Escolha as palavras do treino.';
-    if (!this.pool().length) return 'Nenhuma palavra combina com isso. Afrouxe a escrita ou troque o De onde.';
+    if (this.setup().pick === 'escolher' && this.making() && this.pool().length > PALAVRAS_DO_TREINO_MAX) return `Cabem até ${PALAVRAS_DO_TREINO_MAX} palavras escolhidas.`;
+    if (!this.pool().length && !this.making()) return 'Nenhuma palavra combina com isso. Afrouxe a escrita ou troque o De onde.';
     return null;
   });
   protected readonly summary = computed(() => {
     const n = this.pool().length;
     const k = this.drawn();
+    if (this.making() && !n) return 'Hoje, nenhuma das suas palavras combina';
+    if (k < n && this.setup().order === 'lista' && this.setup().pick === 'escolher') return `As ${k} primeiras de ${n} palavras`;
     return k < n ? `${plural(k, 'palavra sorteada', 'palavras sorteadas')} entre ${n}` : plural(n, 'palavra', 'palavras');
   });
 
-  constructor() {
-    loadKleeOne();
+  ngOnInit(): void {
+    if (this.start()) return;
     // o De onde guardado ficou vazio (sem conta, sem favoritas): o primeiro que tem palavras
     const s = this.setup();
     const raw = this.sourceRaw();
@@ -172,6 +189,10 @@ export class WordDrillSetup {
       const other = DRILL_SOURCES.find((src) => raw[src] > 0);
       if (other) this.setup.set({ ...s, source: other });
     }
+  }
+
+  constructor() {
+    loadKleeOne();
     afterNextRender(() => {
       this.dialog().nativeElement.showModal();
       // o foco no Começar: quem treina sempre igual abre e aperta Enter. Sem como começar, no papel (o motivo está no pé)
@@ -186,7 +207,7 @@ export class WordDrillSetup {
 
   /** Quantas o De onde tem, ou o motivo de não ter nenhuma. */
   protected sourceEmpty(src: DrillSource): string | null {
-    if (this.sourceRaw()[src]) return null;
+    if (this.sourceRaw()[src] || this.making()) return null;
     if (src === 'aprendidas') return 'Marque palavras com 覚 nos verbetes';
     if (src === 'favoritas') return 'Marque palavras com a estrela nos verbetes';
     return null;
@@ -240,7 +261,28 @@ export class WordDrillSetup {
   }
 
   protected setSize(n: DrillSize): void {
+    this.otherTyped.set('');
     this.patch({ size: n });
+  }
+
+  /** Outra quantia que não a dos recortes (só no widget); vazia ou zero, todas. */
+  protected setOther(raw: string): void {
+    const n = Math.floor(Number(raw));
+    this.otherTyped.set(raw);
+    this.patch({ size: Number.isFinite(n) ? Math.max(0, Math.min(QUANTAS_MAX, n)) : 0 });
+  }
+
+  /** O que se digitou na outra quantia (o 10 a caminho do 100 não pode virar o recorte e apagar o campo); null, nada. */
+  private readonly otherTyped = signal<string | null>(null);
+  protected readonly otherSize = computed(() => {
+    const typed = this.otherTyped();
+    if (typed !== null) return typed;
+    const n = this.setup().size;
+    return (DRILL_SIZES as readonly number[]).includes(n) ? '' : String(n);
+  });
+
+  protected setOrder(order: 'sorteio' | 'lista'): void {
+    this.patch({ order });
   }
 
   /** A dica marcada (o Som sem voz não conta: fica apagado). */
@@ -255,17 +297,27 @@ export class WordDrillSetup {
   /** As escolhidas da lista: as de outros De onde ficam guardadas. */
   protected picked(ids: string[]): void {
     const shown = new Set(this.listWords().map((w) => w.id));
-    this.patch({ chosen: [...this.setup().chosen.filter((id) => !shown.has(id)), ...ids], pick: 'escolher' });
+    const now = new Set(ids);
+    // as de antes ficam na ordem em que estavam (a ordem da lista, no widget), e as novas vão para o fim
+    const kept = this.setup().chosen.filter((id) => !shown.has(id) || now.has(id));
+    this.patch({ chosen: [...new Set([...kept, ...ids])], pick: 'escolher' });
   }
 
   /** A lista fechou sem nenhuma escolhida: volta ao Todas (o Escolher sem palavras não treina nada). */
   protected pickerClosed(): void {
     this.choosing.set(false);
-    if (!this.chosenNow().length) this.patch({ pick: 'todas' });
+    if (!this.chosenNow().length && !this.making()) this.patch({ pick: 'todas' });
   }
 
-  protected start(): void {
+  protected begin(): void {
     if (this.blocked()) return;
+    if (this.making()) {
+      // as escolhidas que valem agora (as do De onde que passam nos filtros), na ordem em que estão
+      const ids = new Set(this.pool().map((w) => w.id));
+      this.made.emit({ ...this.setup(), ways: this.chosenWays(), chosen: this.setup().chosen.filter((id) => ids.has(id)) });
+      this.close();
+      return;
+    }
     const setup = { ...this.setup(), ways: this.chosenWays() };
     writeSetup({ ...this.setup(), ways: DRILL_WAYS.filter((w) => setup.ways.includes(w) || (this.setup().ways.includes(w) && !this.ways().includes(w))) });
     this.started.emit({ setup, pool: this.pool() });

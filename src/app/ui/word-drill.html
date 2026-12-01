@@ -5,7 +5,7 @@
       <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
     </button>
     <h2 id="treino-dic-titulo" class="baralho">
-      Treino@if (item()) {<span class="onde"> · {{ position() }}</span>}
+      {{ heading() || 'Treino' }}@if (item()) {<span class="onde"> · {{ position() }}</span>}
     </h2>
     @if (answers().length) {
       <ul class="montes placar" aria-label="No treino">
@@ -250,7 +250,7 @@
                 Outro treino
               </button>
             }
-            <button type="button" class="papel" (click)="close()">Voltar ao dicionário</button>
+            <button type="button" class="papel" (click)="close()">{{ backLabel() }}</button>
           </div>
         </header>
 

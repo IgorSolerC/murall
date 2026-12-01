@@ -4,7 +4,7 @@ import { PixelArt, readPixelArt } from '../../core/pixel-art';
 import { Stock, isDarkStock } from '../../core/review';
 import { plainText } from '../../core/rich-text';
 import { TableLook, parseTableText, tableLookOf } from '../../core/tables';
-import { lePalavra } from '../../../../contrato/api-v1/widgets-dicionario';
+import { lePalavra, leTreino } from '../../../../contrato/api-v1/widgets-dicionario';
 import { Frame, When, parseWidgetLine, readAudio, readCardRef, readCountdown, readMedia } from '../../core/widgets';
 import { localImageId, localPixelId } from '../../core/images';
 import type { CardFinder } from '../../core/card-finder';
@@ -208,6 +208,11 @@ function readLook(node: FbNode, found: CardInfo | null, info: PieceInfo): PieceL
       if (p.jeito === 'lista') return { ...base, paper: RICE, title: first, body: rest.join('  ') };
       if (p.jeito === 'tracos') return { ...base, paper: '#fffdf6', edge: { color: SHU, frac: 0.02 }, title: words.join(' ') };
       return { ...base, paper: '#fbf8ef', band: { color: '#4d2233', frac: 0.3 }, ink: INK_LIGHT, title: first, body: rest.join('  ') };
+    }
+    case 'treino': {
+      const t = leTreino(args);
+      const ema = t.jeito === 'ema';
+      return { ...base, paper: ema ? '#dcb27a' : RICE, title: t.titulo || 'Treino', body: t.palavras.map((w) => w.texto).join('  ') };
     }
     case 'video':
     case 'audio': {

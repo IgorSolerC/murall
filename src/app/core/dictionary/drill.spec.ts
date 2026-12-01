@@ -70,6 +70,20 @@ const marks = (learned: Word[], fav: Word[] = []): MarkLookup => ({
 
 const setup = (over: Partial<DrillSetup> = {}): DrillSetup => ({ ...DEFAULT_SETUP, needs: { ...DEFAULT_SETUP.needs }, ...over });
 
+describe('Treino do dicionário: o que o widget Treino acrescenta', () => {
+  it('a ordem da lista não embaralha (nem corta outras que não as primeiras), e qualquer quantia vale', () => {
+    const list = [tokyo, terebi, taberu, sore];
+    expect(drawDrill(list, setup({ order: 'lista', size: 3 }), 'x', true).map((i) => i.word)).toEqual([tokyo, terebi, taberu]);
+    const sizes = new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((s) => drawDrill(list, setup({ size: 0 }), s, true).map((i) => i.word.id).join()));
+    expect(sizes.size).toBeGreaterThan(1);
+  });
+
+  it('a montagem guardada do dicionário continua só com os recortes dele', () => {
+    expect(sanitizeSetup({ size: 12 }).size).toBe(DEFAULT_SETUP.size);
+    expect(sanitizeSetup({ order: 'lista' }).order).toBeUndefined();
+  });
+});
+
 describe('Treino do dicionário: as palavras que se treinam', () => {
   it('ficam de fora os pedaços de gramática com 〜, as alternativas e as explicações; o ？ sai da resposta', () => {
     expect(trainable(taberu)).toBeTrue();

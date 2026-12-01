@@ -4,6 +4,7 @@ import { NoteLinks } from '../core/note-links';
 import { WIDGET_LINES, WidgetSize, readAudio, readMedia } from '../core/widgets';
 import { AudioTrack } from './audio-track';
 import { Countdown } from './countdown';
+import { DrillWidget } from './drill-widget';
 import { GluedMedia } from './glued-media';
 import { PixelArt } from './pixel-art';
 import { WordWidget } from './word-widget';
@@ -25,7 +26,7 @@ import { WordWidget } from './word-widget';
  */
 @Component({
   selector: 'app-note-widget',
-  imports: [AudioTrack, Countdown, GluedMedia, NgComponentOutlet, PixelArt, WordWidget],
+  imports: [AudioTrack, Countdown, DrillWidget, GluedMedia, NgComponentOutlet, PixelArt, WordWidget],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.tam-mini]': "size() === 'mini'",
@@ -79,6 +80,13 @@ import { WordWidget } from './word-widget';
       @case ('palavra') {
         @defer (on immediate) {
           <app-word-widget [args]="args()" />
+        } @placeholder {
+          <div class="esperando" data-sem-medida></div>
+        }
+      }
+      @case ('treino') {
+        @defer (on immediate) {
+          <app-drill-widget [args]="args()" [editavel]="editavel()" />
         } @placeholder {
           <div class="esperando" data-sem-medida></div>
         }

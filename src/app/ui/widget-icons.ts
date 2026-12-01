@@ -11,4 +11,5 @@ export const WIDGET_ICONS: Record<string, LucideIconData> = {
   tabela: ICON.tabela,
   pixel: ICON.pixelArt,
   palavra: ICON.idiomas,
+  treino: ICON.alvo,
 };

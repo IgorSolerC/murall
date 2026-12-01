@@ -1,5 +1,5 @@
 import { hasFormatting, hasTouchableWidget, parseRich, plainText } from './rich-text';
-import { CARD_LOOKS, widgetGroups, FRAMES, Frame, WIDGETS, cardLookSized, hideCardTitles, WIDGET_LINES, WIDGET_SIZES, cardRefsIn, hostOf, httpsUrl, parseAudio, parseVideo, readAudio, readCardRef, parseWhen, parseWidgetLine, readCountdown, readMedia, fieldsFor, remaining, splitArgs, targetOf, widgetCopy, widgetCycles, widgetDef, widgetLine, widgetSized, withChoice, writeWhen } from './widgets';
+import { CARD_LOOKS, widgetGroups, withInlineText, FRAMES, Frame, WIDGETS, cardLookSized, hideCardTitles, WIDGET_LINES, WIDGET_SIZES, cardRefsIn, hostOf, httpsUrl, parseAudio, parseVideo, readAudio, readCardRef, parseWhen, parseWidgetLine, readCountdown, readMedia, fieldsFor, remaining, splitArgs, targetOf, widgetCopy, widgetCycles, widgetDef, widgetLine, widgetSized, withChoice, writeWhen } from './widgets';
 
 describe('widgets das anotações', () => {
   it('a linha de um widget: o nome (com acento, maiúscula ou outro nome) e os parâmetros', () => {
@@ -425,7 +425,7 @@ describe('a nota colada (o widget Nota)', () => {
     expect(cardLookSized('ficha')).toBeTrue();
     expect(cardLookSized('inteira')).toBeFalse();
     // os outros widgets têm sempre o tamanho
-    expect(WIDGETS.filter((w) => w.fixedSize).map((w) => w.name)).toEqual(['nota', 'palavra']);
+    expect(WIDGETS.filter((w) => w.fixedSize).map((w) => w.name)).toEqual(['nota', 'palavra', 'treino']);
   });
 
   it('a privada, no texto de quem visita, perde o título mas fica com o jeito e o tamanho', () => {
@@ -511,10 +511,26 @@ describe('a cópia de cada widget, como texto', () => {
     expect(hasTouchableWidget('{{palavra: 来る}}')).toBeTrue();
   });
 
+  it('o Treino: escreve e lê, o título se escreve na peça, a lista só na folha, e a busca acha o título e as palavras', () => {
+    const def = widgetDef('treino')!;
+    const args = ['Escrita do dia', 'treinar: escrever', 'palavras: 来る#JP0242, 行く', 'dicas: som', 'quantas: 12', 'lista: aberta'];
+    expect(def.write(def.read(args))).toEqual(args);
+    expect(def.write({})).toBeNull();
+    expect(def.write({ title: 'Só o título' })).toBeNull();
+    expect(withInlineText('treino', args, 'Outro nome')).toEqual(['Outro nome', ...args.slice(1)]);
+    expect(withInlineText('treino', args, 'Ema')).toEqual(['título: Ema', ...args.slice(1)]);
+    expect(withChoice('treino', args, 'look', 'ema')).toEqual(['Escrita do dia', 'treinar: escrever', 'palavras: 来る#JP0242, 行く', 'dicas: som', 'quantas: 12', 'ema']);
+    expect(widgetCycles('treino', args).map((c) => c.key)).toEqual(['look', 'list']);
+    expect(widgetCycles('treino', [...args, 'ema']).map((c) => c.key)).toEqual(['look']);
+    expect(widgetSized('treino', args)).toBeFalse();
+    expect(plainText('{{treino: Escrita | palavras: 来る#JP0242, 行く}}')).toBe('Escrita: 来る, 行く');
+    expect(widgetCopy('treino', ['Escrita', 'palavras: 来る'], { now: 0 })).toBe('{treino: Escrita | 来る}');
+  });
+
   it('os menus mostram os widgets de sempre e, depois, a categoria Dicionário', () => {
     expect(widgetGroups().map((g) => g.name)).toEqual(['Widgets', 'Dicionário']);
     expect(widgetGroups()[0].widgets.map((w) => w.name)).toEqual(['contador', 'imagem', 'video', 'audio', 'nota', 'tabela', 'pixel']);
-    expect(widgetGroups()[1].widgets.map((w) => w.name)).toEqual(['palavra']);
+    expect(widgetGroups()[1].widgets.map((w) => w.name)).toEqual(['palavra', 'treino']);
   });
 
   describe('a folha do widget', () => {

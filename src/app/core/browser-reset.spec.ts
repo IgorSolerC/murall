@@ -21,6 +21,7 @@ import { POMODORO_KEY, POMODORO_DEFAULT, start } from './pomodoro';
 import { TRACKS_KEY } from './pomodoro-tracks';
 import { VOZ_KEY } from './voz';
 import { DRILL_SETUP_KEY } from './dictionary/drill';
+import { DRILL_RESULTS_KEY } from './dictionary/drill-results';
 import { DRAFTS_DB, PixelDrafts, STASH_PREFIX } from './pixel-drafts';
 
 function databases(): Promise<string[]> {
@@ -90,6 +91,13 @@ describe('limpar o navegador (sair da conta)', () => {
     localStorage.setItem(DRILL_SETUP_KEY, '{"ways":["pt-jp"],"source":"todas"}');
     await wipeBrowser();
     expect(localStorage.getItem(DRILL_SETUP_KEY)).toBeNull();
+  });
+
+  it('os resultados dos treinos das anotações saem na limpeza', async () => {
+    signedInBrowser();
+    localStorage.setItem(DRILL_RESULTS_KEY, '{"t1x1":{"right":1,"total":2,"day":"2026-11-30","at":1}}');
+    await wipeBrowser();
+    expect(localStorage.getItem(DRILL_RESULTS_KEY)).toBeNull();
   });
 
   it('o último Quadros-Versao conferido (a nuvem do Quadro livre) sai na limpeza', async () => {

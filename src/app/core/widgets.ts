@@ -1,5 +1,12 @@
 import {
   COBRIR,
+  JEITOS_DO_TREINO,
+  LISTAS,
+  TITULO_DO_TREINO_MAX,
+  escreveTreino,
+  jeitoDoTreino,
+  leTreino,
+  listaDoTreino,
   JEITOS_DA_PALAVRA,
   PARTES,
   PARTES_DO_JEITO,
@@ -45,7 +52,7 @@ import { localImageId, localPixelId } from './images';
 export interface WidgetField {
   key: string;
   label: string;
-  kind: 'text' | 'url' | 'date' | 'time' | 'number' | 'toggle' | 'choice' | 'card' | 'table' | 'pixels' | 'words' | 'checks';
+  kind: 'text' | 'url' | 'date' | 'time' | 'number' | 'toggle' | 'choice' | 'card' | 'table' | 'pixels' | 'words' | 'checks' | 'drill';
   placeholder?: string;
   /** O campo só aparece (e só é pedido) quando isto diz que sim, pelos valores de agora; sem ele, sempre. */
   shown?(values: WidgetValues): boolean;
@@ -1349,8 +1356,70 @@ const WORD: WidgetDef = {
   copy: (args) => palavrasDitas(lePalavra(args).palavras),
 };
 
+// ===== O treino: um treino do Dicionário Japonês já montado =====
+
+const DRILL_LOOKS: readonly { value: (typeof JEITOS_DO_TREINO)[number]; label: string }[] = [
+  { value: 'folha', label: 'Folha' },
+  { value: 'ema', label: 'Ema' },
+  { value: 'faixa', label: 'Faixa' },
+];
+const DRILL_LISTS: readonly { value: (typeof LISTAS)[number]; label: string }[] = [
+  { value: 'fechada', label: 'Fechada' },
+  { value: 'aberta', label: 'Aberta' },
+  { value: 'sem', label: 'Não tem' },
+];
+/** O que separa os parâmetros da montagem no valor do campo `drill` (ui/drill-field.ts). */
+const DRILL_SEP = '\u001f';
+const drillLook = (v: WidgetValues) => jeitoDoTreino(v['look'] ?? '') ?? 'folha';
+const drillOf = (v: WidgetValues) => ({ ...leTreino((v['drill'] ?? '').split(DRILL_SEP).filter(Boolean)), titulo: (v['title'] ?? '').trim(), jeito: drillLook(v), lista: listaDoTreino(v['list'] ?? '') ?? ('fechada' as const) });
+
+const DRILL: WidgetDef = {
+  name: 'treino',
+  category: 'Dicionário',
+  aliases: ['treinar', 'drill'],
+  label: 'Treino',
+  about: 'Um treino de japonês já montado, para fazer por cima da anotação.',
+  hint: 'Um treino pronto para fazer',
+  what: 'O treino',
+  put: 'Pôr o treino',
+  swap: 'Salvar o treino',
+  fields: [
+    { key: 'drill', label: 'O que treina', kind: 'drill', required: true, missing: 'Falta montar o treino' },
+    { key: 'title', label: 'Título', kind: 'text', placeholder: 'Escrita do dia, revisão da semana…', max: TITULO_DO_TREINO_MAX, inline: 'Escreva um título' },
+    { key: 'look', label: 'Jeito', kind: 'choice', options: DRILL_LOOKS, display: 'tiles' },
+    {
+      key: 'list',
+      label: 'Lista das palavras',
+      kind: 'choice',
+      options: DRILL_LISTS,
+      display: 'segments',
+      shown: (v) => drillLook(v) === 'folha',
+      hint: 'A lista fechada abre com um toque. Sem ela, não dá para colar antes de treinar.',
+    },
+  ],
+  read(args) {
+    const t = leTreino(args);
+    const drill = escreveTreino({ ...t, titulo: '', jeito: 'folha', lista: 'fechada' }) ?? [];
+    return { drill: drill.join(DRILL_SEP), title: t.titulo, look: t.jeito, list: t.lista };
+  },
+  write: (v) => escreveTreino(drillOf(v)),
+  fixedSize: () => 'O treino tem a altura do que mostra.',
+  summary(v) {
+    const t = drillOf(v);
+    return t.titulo || palavrasDitas(t.palavras.slice(0, 8));
+  },
+  plain(args) {
+    const t = leTreino(args);
+    return [t.titulo, palavrasDitas(t.palavras)].filter(Boolean).join(': ');
+  },
+  copy(args) {
+    const t = leTreino(args);
+    return joinCopy(t.titulo, palavrasDitas(t.palavras));
+  },
+};
+
 /** Todos os widgets, na ordem da régua. */
-export const WIDGETS: readonly WidgetDef[] = [COUNTDOWN, IMAGE, VIDEO, AUDIO, CARD, TABLE, PIXEL, WORD];
+export const WIDGETS: readonly WidgetDef[] = [COUNTDOWN, IMAGE, VIDEO, AUDIO, CARD, TABLE, PIXEL, WORD, DRILL];
 
 /** Os widgets como os menus de inserir mostram: os de sempre e, depois, cada categoria com o nome dela. */
 export function widgetGroups(): { name: string; widgets: WidgetDef[] }[] {

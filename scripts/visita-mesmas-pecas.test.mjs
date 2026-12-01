@@ -32,6 +32,12 @@ const PECAS = [
     o: 'o widget Palavra das anotações (PLANO-WIDGETS-DICIONARIO.md), que mora no texto e aparece igual em toda parte',
   },
   {
+    peca: 'src/app/ui/drill-widget.ts',
+    usa: 'app-drill-widget',
+    marcas: [/class="abre-lista/, /class="feito-kanji"/],
+    o: 'o widget Treino das anotações (PLANO-WIDGETS-DICIONARIO.md), que mora no texto e aparece igual em toda parte',
+  },
+  {
     peca: 'src/app/ui/study-card-wall.html',
     usa: 'app-study-card-wall',
     marcas: [/<ul\b[^>]*class="cartas[\s"]/, /class="carta-btn"/],

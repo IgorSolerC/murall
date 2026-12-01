@@ -176,6 +176,50 @@ fieldset.linha {
   margin: 2px 0 0;
 }
 
+/* a quantia que não está nos recortes (o widget Treino): um recorte com o número escrito */
+.outra {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 6px 0 13px;
+  border-radius: 2px;
+  outline: 1.5px dashed rgb(21 21 21 / 0.42);
+  outline-offset: -1.5px;
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.86rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: text;
+
+  input {
+    width: 4.2rem;
+    min-height: 32px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.7);
+    color: var(--ink);
+    font-family: var(--f-ui);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+
+    &:focus-visible {
+      outline: 2px solid var(--ink);
+    }
+  }
+  &.ligada {
+    outline-color: transparent;
+    background: var(--ink);
+    color: var(--paper);
+
+    input {
+      background: var(--paper);
+    }
+  }
+}
+
 .papelzinho {
   @include kit.botao-papel;
   & {

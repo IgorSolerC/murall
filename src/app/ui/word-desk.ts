@@ -3,7 +3,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router } from '@angular/router';
 import type { FormId } from '../core/dictionary/conjugation';
 import type { Word } from '../core/dictionary/dictionary';
+import type { DrillSetup } from '../core/dictionary/drill';
 import { Toasts } from './toast';
+
+/** Um treino pronto para a mesa: a montagem, as palavras, o nome dele e o que fazer com o resultado do treino inteiro. */
+export interface DeskDrill {
+  setup: DrillSetup;
+  pool: readonly Word[];
+  title: string;
+  done(right: number, total: number): void;
+}
 
 /**
  * As folhas do Dicionário Japonês abertas de dentro de um texto (os widgets Palavra e Treino): a lousa, as conjugações,
@@ -68,6 +77,16 @@ export class WordDesk {
     return this.once(async () => {
       const { WordSheet } = await import('./word-sheet');
       const ref = this.mount(WordSheet, { words: [word], query: word.text });
+      ref.instance.closed.subscribe(() => this.drop(ref));
+    });
+  }
+
+  /** A mesa do Treino, com um treino já montado (o widget Treino). */
+  drill(d: DeskDrill): Promise<void> {
+    return this.once(async () => {
+      const { WordDrill } = await import('./word-drill');
+      const ref = this.mount(WordDrill, { setup: d.setup, pool: d.pool, heading: d.title, backLabel: 'Voltar' });
+      ref.instance.completed.subscribe((r) => d.done(r.right, r.total));
       ref.instance.closed.subscribe(() => this.drop(ref));
     });
   }

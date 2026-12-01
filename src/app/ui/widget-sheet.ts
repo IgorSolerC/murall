@@ -26,6 +26,7 @@ import { Router } from '@angular/router';
 import { Toasts } from './toast';
 import { PixelLook, inkOf } from '../core/pixel-art';
 import { TableLookArt } from './table-look-art';
+import { DrillField } from './drill-field';
 import { WordsField } from './words-field';
 import { RichText } from './rich-text';
 import { TableGrid } from './table-grid';
@@ -64,7 +65,7 @@ interface FieldRow {
  */
 @Component({
   selector: 'app-widget-sheet',
-  imports: [SaveKey, BackdropClose, CardPicker, CoverSleeve, IconModule, NgTemplateOutlet, NoteWidget, Pin, PixelField, PixelLookArt, PixelPicker, RichText, TableGrid, TableLookArt, WordsField],
+  imports: [SaveKey, BackdropClose, CardPicker, CoverSleeve, IconModule, NgTemplateOutlet, NoteWidget, Pin, PixelField, PixelLookArt, PixelPicker, DrillField, RichText, TableGrid, TableLookArt, WordsField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './widget-sheet.html',
   styleUrl: './widget-sheet.scss',
@@ -513,7 +514,7 @@ export class WidgetSheet {
       this.tried.set(true);
       const f = this.missing();
       if (f?.kind === 'card') this.cardPickerOpen.set(true);
-      else if (f?.kind === 'words') this.dialog().nativeElement.querySelector<HTMLElement>('[data-campo="words"]')?.click();
+      else if (f?.kind === 'words' || f?.kind === 'drill') this.dialog().nativeElement.querySelector<HTMLElement>(`[data-campo="${f.kind}"]`)?.click();
       else this.dialog().nativeElement.querySelector<HTMLElement>(`[data-campo="${f?.key ?? ''}"]`)?.focus();
       return;
     }

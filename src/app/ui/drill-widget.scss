@@ -1,0 +1,461 @@
+@use 'paper-kit' as kit;
+
+/* O widget Treino (ui/drill-widget.ts): a folha de papel de arroz, a plaquinha de madeira (ema) e a faixa. O papel e a
+   tinta são os do dicionário, não os da nota em volta. O vermelho é o do carimbo (判子). */
+
+:host {
+  display: block;
+  box-sizing: border-box;
+  padding: 0.3em 0 0.4em;
+  white-space: normal;
+  text-indent: 0;
+  container: treino / inline-size;
+}
+
+.treino {
+  --ink: #151515;
+  --ink-2: rgb(21 21 21 / 0.74);
+  --shu: #b42a20;
+  --dic-letra: 'Klee One', var(--f-carta-palavra);
+  position: relative;
+  box-sizing: border-box;
+  max-width: 100%;
+  color: var(--ink);
+  font-family: var(--f-ui);
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-align: left;
+}
+
+p {
+  margin: 0;
+}
+
+lucide-icon {
+  display: inline-flex;
+}
+
+/* ===== As partes que os três têm ===== */
+
+/* o carimbo em pé, com os kanji um embaixo do outro */
+.hanko {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 40px;
+  border-radius: 4px;
+  background: var(--shu);
+  color: #f6f0e1;
+  font-family: var(--dic-letra);
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1;
+  writing-mode: vertical-rl;
+  rotate: -4deg;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
+}
+
+.nome-treino {
+  min-width: 0;
+  font-family: var(--f-marker);
+  font-size: 1.24rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.campo-peca {
+  width: 100%;
+  min-width: 8em;
+  padding: 0;
+  border: 0;
+  border-bottom: 1.5px dashed rgb(21 21 21 / 0.45);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+
+  &:focus {
+    outline: none;
+    border-bottom-style: solid;
+  }
+  &::placeholder {
+    color: rgb(21 21 21 / 0.62);
+  }
+}
+
+.resumo,
+.conta {
+  font-family: var(--f-hand);
+  font-size: 1.02rem;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+/* os selos dos jeitos de treinar (書 訳 読), miúdos, na linha do texto */
+.selos {
+  display: inline-flex;
+  gap: 4px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.selo {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 1.5px solid var(--shu);
+  border-radius: 3px;
+  box-sizing: border-box;
+  color: var(--shu);
+  font-family: var(--dic-letra);
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.treinar {
+  @include kit.tinta;
+  & {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 1.12rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+  &:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+}
+/* na ficha do mural o texto deixa o toque passar: só os botões o pegam */
+:host-context(.marcavel) button:not(:disabled) {
+  pointer-events: auto;
+}
+
+/* o resultado: o carimbo 済 do verbete, batido torto, com a conta ao lado. Tudo certo, o verde; senão, a tinta */
+.feito {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  color: #1c5f39;
+}
+.feito-kanji {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background: #2f9a5c;
+  color: #fff;
+  font-family: var(--dic-letra);
+  font-size: 18px;
+  line-height: 1;
+  rotate: -6deg;
+  box-shadow:
+    inset 0 0 0 2px #2f9a5c,
+    inset 0 0 0 3.5px rgb(255 255 255 / 0.75),
+    0 1px 2px rgb(0 0 0 / 0.3);
+}
+.feito-texto {
+  display: grid;
+  font-family: var(--f-label);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+
+  b {
+    font-weight: 800;
+    font-size: 0.92rem;
+  }
+}
+
+.problema {
+  margin-top: 8px;
+  font-family: var(--f-hand);
+  font-size: 1rem;
+  line-height: 1.3;
+  color: #8e1f17;
+  overflow-wrap: anywhere;
+
+  code {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--f-mono);
+    font-size: 0.82rem;
+    color: var(--ink);
+  }
+  &.so-aviso {
+    color: var(--ink-2);
+  }
+}
+
+/* ===== A Folha ===== */
+.jeito-folha {
+  width: min(100%, 560px);
+  padding: 14px 18px 14px 16px;
+  border-radius: 2px;
+  background-color: #f6f0e1;
+  background-image: repeating-linear-gradient(97deg, rgb(120 100 70 / 0.045) 0 1px, transparent 1px 7px);
+  box-shadow:
+    0 0 0 1px rgb(21 21 21 / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.18),
+    0 5px 9px -5px rgb(0 0 0 / 0.35);
+}
+.cabeca {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.cabeca-texto {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.acao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+.conta {
+  flex: 1;
+  min-width: 10em;
+}
+.lista {
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 1px dashed rgb(21 21 21 / 0.22);
+}
+.abre-lista {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 6px 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  lucide-icon {
+    transition: rotate var(--t-ui) var(--ease-ui);
+  }
+  &[aria-expanded='true'] lucide-icon {
+    rotate: 180deg;
+  }
+  &:hover {
+    color: var(--shu);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+.palavras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 158px), 1fr));
+  gap: 2px 16px;
+  padding: 2px 0 2px 2px;
+}
+.palavrinha {
+  display: grid;
+  align-content: start;
+  padding: 3px 0;
+  min-width: 0;
+}
+.pal-ja {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--dic-letra);
+  font-weight: 600;
+  font-size: 1.12rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: zoom-in;
+
+  &:hover {
+    color: var(--shu);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+.pal-pt {
+  font-family: var(--f-hand);
+  font-size: 0.94rem;
+  line-height: 1.2;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+/* ===== A Faixa ===== */
+.jeito-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  width: fit-content;
+  padding: 8px 10px 8px 12px;
+  border-radius: 2px;
+  background-color: #f6f0e1;
+  box-shadow:
+    0 0 0 1px rgb(21 21 21 / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.18),
+    0 4px 7px -4px rgb(0 0 0 / 0.35);
+
+  .hanko {
+    width: 24px;
+    height: 32px;
+    font-size: 0.78rem;
+  }
+  .nome-treino {
+    font-size: 1.08rem;
+  }
+  .resumo {
+    font-size: 0.94rem;
+  }
+  .problema {
+    flex-basis: 100%;
+    margin: 0;
+  }
+}
+.faixa-texto {
+  display: grid;
+  flex: 1 1 11em;
+  min-width: 0;
+}
+
+/* ===== A Ema: a plaquinha de madeira pendurada pelo cordão vermelho ===== */
+.jeito-ema {
+  width: min(100%, 320px);
+  padding-top: 24px;
+  /* a sombra segue o telhadinho (o recorte corta a sombra de caixa) */
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35)) drop-shadow(0 4px 5px rgb(0 0 0 / 0.25));
+
+  .resumo {
+    font-size: 1.04rem;
+    color: rgb(40 22 8 / 0.86);
+  }
+  .nome-treino {
+    font-size: 1.36rem;
+    text-wrap: balance;
+  }
+  .hanko {
+    position: absolute;
+    top: 3.5em;
+    right: 14px;
+    width: 26px;
+    height: 34px;
+    font-size: 0.82rem;
+    opacity: 0.92;
+  }
+  .feito {
+    margin-top: 2px;
+    color: #14502d;
+  }
+  .problema {
+    padding: 6px 14px;
+    border-radius: 2px;
+    background: #f6f0e1;
+  }
+}
+.madeira {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 3.4em 22px 20px;
+  clip-path: polygon(50% 0, 100% 2.4em, 100% 100%, 0 100%, 0 2.4em);
+  background-color: #dcb27a;
+  /* os veios: faixas largas e fios finos, na horizontal, como numa tábua cortada ao comprido */
+  background-image:
+    linear-gradient(176deg, rgb(120 72 24 / 0.22) 0, transparent 16%, transparent 78%, rgb(120 72 24 / 0.2) 100%),
+    repeating-linear-gradient(178.5deg, rgb(126 78 30 / 0.1) 0 2px, transparent 2px 9px, rgb(255 236 200 / 0.16) 9px 11px, transparent 11px 23px),
+    repeating-linear-gradient(181deg, transparent 0 31px, rgb(110 64 20 / 0.13) 31px 34px, transparent 34px 57px);
+  text-align: center;
+
+  .nome-treino,
+  .resumo {
+    max-width: calc(100% - 46px);
+  }
+}
+/* o cordão: passa pelo furo do telhado */
+.cordao {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  width: 64px;
+  translate: -50% 0;
+  pointer-events: none;
+
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  path {
+    fill: none;
+    stroke: #c23a2c;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+  }
+  circle {
+    fill: #a52c20;
+  }
+}
+
+@container treino (max-width: 360px) {
+  .jeito-folha {
+    padding: 12px;
+  }
+  .jeito-folha .cabeca {
+    gap: 10px;
+  }
+  .jeito-folha .feito-texto span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .treinar,
+  .abre-lista lucide-icon {
+    transition: none;
+  }
+}
+
+/* no papel (o PDF), o que só se toca não sai, e a sombra da plaquinha viraria pontinhos soltos */
+@media print {
+  .treinar,
+  .abre-lista {
+    display: none;
+  }
+  .jeito-ema {
+    filter: none;
+  }
+}
