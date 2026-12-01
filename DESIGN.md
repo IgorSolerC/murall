@@ -2569,3 +2569,14 @@ The owner asked for a "Customizar" on the folder's right-click menu: name, paper
 - **Choosing words** is the "Escolher" sheet with the dictionary's filters on the left (`word-picker` + `word-filters` over `PickerFacets.sections`), shared by both widgets and by the dictionary's Treino. Setting up a drill is the dictionary's own sheet in widget mode (Pronto, Ordem, Outra quantia). A new widget opens straight into it.
 - **For the AI**: `buscar_no_dicionario` and `montar_widget_do_dicionario` (MCP and REST); the line comes ready and checked. `contrato/dicionario/palavras.ts` is generated (`node scripts/dicionario-api.mjs` after every new CSV word; a test fails otherwise).
 - **Critique** (single context, 33/40; detector: palette and one type-step advisories only): fixed the source sentence ("do dicionário inteiro", "das suas aprendidas"), the 済 name in the set-up sheet and Todas unlit when the other amount is zero. Left for the owner: covering again after showing, a "Mostrar tudo" in the list, a link to the dictionary in the drill with no learned words.
+
+### Mudanças de grande volume (PLANO-GRANDES-VOLUMES.md)
+
+A tela primeiro, o resto quieto, e nada calado.
+
+- **Um andamento só**: o bilhete de andamento (`Toasts.work`, ui/toast.ts), com a régua escolar e a fita-crepe. Vários trabalhos são linhas do mesmo bilhete, separadas pela dobra picotada; o que a pessoa pediu vem antes, com a régua e o Parar (tinta cheia), e o que acontece sozinho (`QuietWork`), junto de outro, fica em duas linhas de texto com o Esconder sublinhado. Sem saber quanto falta, um pedaço de fita vai e volta.
+- **Quando aparece**: o pedido pela pessoa, logo com mais de 3; o que ninguém pediu, só com 25 ou mais e depois de 0,7 s, e nunca no fim (não pisca).
+- **A frase** fala primeiro do que está na tela: "Este grupo já está pronto · faltam 256 de outros".
+- **Trazer arquivos**: `ImportQueue` e `QueueProgress`; para imagens no texto e no canvas, `ImageIntake` (ui/image-intake.ts). Sempre com o Parar, o Desfazer e o "Ver quais".
+- **Sincronizar**: quem mostra diz o que tem aberto em `OpenPlace`; quem baixa escolhe a próxima página por ele (`inPool`).
+- **Apagar**: some na hora, com o aviso na hora; o que a nuvem recusar volta, dizendo por quê.

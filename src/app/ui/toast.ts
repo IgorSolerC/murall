@@ -203,8 +203,9 @@ export class Toasts {
       @if (toasts.works().length) {
         <!-- o andamento muda a cada passo: fora do que o leitor de tela lê sozinho (a régua diz quando se chega nela) -->
         <div class="bilhete andamento" aria-live="off">
-          @for (p of toasts.works(); track p.id) {
-            <div class="trabalho">
+          <!-- o que a pessoa pediu vem antes; com mais de um, o que acontece sozinho fica numa linha só -->
+          @for (p of rows(); track p.id) {
+            <div class="trabalho" [class.curto]="p.quiet && rows().length > 1">
               <div class="andamento-txt">
                 <p>{{ p.title }}</p>
                 <div
@@ -293,6 +294,28 @@ export class Toasts {
       display: flex;
       align-items: center;
       gap: 14px;
+    }
+    /* a régua de todos acaba no mesmo lugar */
+    .trabalho + .trabalho button,
+    .trabalho:has(+ .trabalho) button {
+      min-width: 88px;
+    }
+    /* o que ninguém pediu, junto de outro: só o nome e quanto falta */
+    .curto p {
+      font-size: 0.92rem;
+    }
+    .andamento .curto .regua {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .andamento .curto .andamento-txt {
+      gap: 0;
+    }
+    .curto .linha {
+      font-weight: 600;
     }
     /* mais de um ao mesmo tempo: linhas do mesmo bilhete, com a dobra picotada entre elas */
     .trabalho + .trabalho {
@@ -388,6 +411,7 @@ export class Toast {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly live = viewChild.required<ElementRef<HTMLElement>>('live');
   /** Há um andamento (só o ter ou não: o passo a passo dele não sobe o bilhete de novo a cada imagem). */
+  protected readonly rows = computed(() => [...this.toasts.works()].sort((a, b) => Number(!!a.quiet) - Number(!!b.quiet)));
   private readonly working = computed(() => this.toasts.works().length > 0);
 
   constructor() {

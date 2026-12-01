@@ -10,6 +10,8 @@ import { QuietWork, Toasts } from './toast';
 export function incomingLine(here: { done: number; total: number }, all: { done: number; total: number }): string {
   const left = (n: number) => (n === 1 ? 'falta 1' : `faltam ${n}`);
   const rest = all.total - all.done;
+  // tudo o que falta é do grupo aberto: uma conta só
+  if (rest && here.total - here.done === rest) return `${all.done === 1 ? '1 chegou' : `${all.done} chegaram`} · ${left(rest)}`;
   if (here.total && here.done < here.total) return `Este grupo: ${left(here.total - here.done)} · ao todo, ${left(rest)}`;
   if (!rest) return 'Terminando';
   return `${here.total ? 'Este grupo já está pronto' : 'O que está aberto já está pronto'} · ${left(rest)} de outros`;
@@ -53,7 +55,7 @@ export class SyncProgress {
         }
         this.sharingTotal = Math.max(this.sharingTotal, m.faltam);
         const name = this.groups.names().get(m.grupo);
-        this.sharing.update({ title: name ? `Levando as anotações para ${name}` : 'Levando as anotações para o grupo', line: m.faltam === 1 ? 'Falta 1' : `Faltam ${m.faltam}`, done: this.sharingTotal - m.faltam, total: this.sharingTotal });
+        this.sharing.update({ title: name ? `Levando para ${name}` : 'Levando para o grupo', line: m.faltam === 1 ? 'Falta 1' : `Faltam ${m.faltam}`, done: this.sharingTotal - m.faltam, total: this.sharingTotal });
       });
     });
     effect(() => {
@@ -80,7 +82,7 @@ export class SyncProgress {
     effect(() => {
       const on = this.cloud.firstDownload();
       untracked(() => {
-        if (on) this.mural.update({ title: 'Trazendo o seu mural', line: 'A primeira vez neste aparelho leva um instante', done: 0, total: 0 });
+        if (on) this.mural.update({ title: 'Trazendo o seu mural', line: 'Primeira vez neste aparelho', done: 0, total: 0 });
         else this.mural.end();
       });
     });

@@ -11,7 +11,7 @@ import { QUIET_AFTER, QUIET_STAY, Toasts } from './toast';
 describe('o andamento da sincronização', () => {
   it('a linha fala primeiro do que está na tela', () => {
     expect(incomingLine({ done: 0, total: 2 }, { done: 0, total: 342 })).toBe('Este grupo: faltam 2 · ao todo, faltam 342');
-    expect(incomingLine({ done: 1, total: 2 }, { done: 25, total: 26 })).toBe('Este grupo: falta 1 · ao todo, falta 1');
+    expect(incomingLine({ done: 1, total: 2 }, { done: 25, total: 26 })).toBe('25 chegaram · falta 1');
     expect(incomingLine({ done: 2, total: 2 }, { done: 25, total: 342 })).toBe('Este grupo já está pronto · faltam 317 de outros');
     expect(incomingLine({ done: 0, total: 0 }, { done: 25, total: 342 })).toBe('O que está aberto já está pronto · faltam 317 de outros');
     expect(incomingLine({ done: 2, total: 2 }, { done: 342, total: 342 })).toBe('Terminando');
@@ -62,7 +62,7 @@ describe('o andamento da sincronização', () => {
       TestBed.tick();
       jasmine.clock().tick(QUIET_AFTER);
       expect(toasts.works().map((w) => [w.title, w.line, w.done, w.total])).toEqual([
-        ['Levando as anotações para Casa', 'Faltam 110', 40, 150],
+        ['Levando para Casa', 'Faltam 110', 40, 150],
         ['Recebendo os pedidos das AIs', '10 de 100 entraram', 10, 100],
       ]);
       moving.set(null);

@@ -72,6 +72,8 @@ const POLL_OPEN = 15 * SECOND;
 const FRESH_ENOUGH = 10 * SECOND;
 /** Quantas páginas de anotações descem ao mesmo tempo. */
 const PAGES_AT_ONCE = 3;
+/** De quanto em quanto tempo o que chega entra no mural. */
+const LAND_EVERY = 500;
 /** Quantas anotações pedir de uma vez à nuvem (a API devolve até 25). */
 const DETAILS_PAGE = 25;
 
@@ -1145,20 +1147,33 @@ export class SharedStore implements SharedSink {
       for (const id of ids) waiting.delete(id);
       return ids;
     };
+    // o que chega entra junto, no máximo a cada meio segundo (e assim que o grupo aberto fica completo): entrando página
+    // a página, a parede se refazia várias vezes por segundo debaixo de quem está olhando
+    let landing: unknown[] = [];
+    let landed = 0;
+    const land = () => {
+      const list = landing;
+      landing = [];
+      landed = Date.now();
+      if (this.loadedFor === account) this.batch(() => list.forEach((raw) => gone((raw as { id?: string } | null)?.id ?? '') || this.integrateDetail(raw, true)));
+    };
     tell();
     try {
       await inPool(PAGES_AT_ONCE, next, async (ids) => {
         const page = await this.account.request<{ notas?: unknown[] }>(`/v1/eu/notas/detalhes?ids=${ids.map(encodeURIComponent).join(',')}`);
         // (a conta mudou enquanto a página vinha: ela é da outra)
         if (this.loadedFor !== account) return;
-        this.batch(() => {
-          for (const raw of Array.isArray(page?.notas) ? page.notas : []) if (!gone((raw as { id?: string } | null)?.id ?? '')) this.integrateDetail(raw, true);
-        });
+        landing.push(...(Array.isArray(page?.notas) ? page.notas : []));
         done += ids.length;
         for (const id of ids) left.delete(id);
+        const mine = ids.some((id) => this.rank(id, todo.get(id) ?? null) < 2);
+        const ready = mine && ![...left].some((id) => this.rank(id, todo.get(id) ?? null) < 2);
+        if (ready || Date.now() - landed >= LAND_EVERY) land();
         tell();
       });
     } finally {
+      // (uma página que falhou não perde as que já tinham chegado)
+      land();
       this.incoming.set(null);
       this.arriving.set(new Map());
     }
