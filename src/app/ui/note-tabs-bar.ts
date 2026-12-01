@@ -74,6 +74,7 @@ function autoOf(key: string): AutoTab {
             [style.--cat-cor]="colorOf(x)"
             [attr.aria-pressed]="active() === x.key"
             [attr.data-grupo]="x.key === NONE ? null : x.key"
+            [attr.data-aba]="x.key"
             [title]="x.label"
             (click)="choose(x.key)"
           >
@@ -163,6 +164,16 @@ function autoOf(key: string): AutoTab {
     /* a orelha dos grupos, igual à dos quadros do Kanban (ver _divisorias.scss) */
     .aba {
       @include div.aba-de-grupo('.on', '.nome, .rotulo-cat', '.n');
+    }
+
+    /* soltando textos do computador em cima (pages/wall-file-drop.ts): o tracejado de marca-texto do caminho */
+    .aba[data-alvo] {
+      outline: 3px dashed var(--hi);
+      outline-offset: -4px;
+    }
+    /* a aberta é clara: o marca-texto sumiria nela */
+    .aba.on[data-alvo] {
+      outline-color: var(--ink);
     }
 
     .nome {

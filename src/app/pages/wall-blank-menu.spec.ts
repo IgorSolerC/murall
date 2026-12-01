@@ -136,21 +136,21 @@ describe('o botão direito no nada do mural de anotações', () => {
     const w = wall.getBoundingClientRect();
     // o vão da parede (entre as fichas, à direita da última)
     expect(await rightClick(wall, w.right - 4, w.top + 4)).toBeTrue();
-    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui']);
+    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui', 'Trazer textos do computador…']);
     expect(caption()).toBe('Ações de Estudos');
     close();
     // a margem de quem contém a página, ao lado da parede
     const a = around().getBoundingClientRect();
     expect(await rightClick(around(), a.left + 10, w.top + 10)).toBeTrue();
-    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui']);
+    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui', 'Trazer textos do computador…']);
     close();
     // o fim da página, embaixo da última ficha (a folga no pé de quem a contém)
     expect(await rightClick(around(), a.left + a.width / 2, a.bottom - 20)).toBeTrue();
-    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui']);
+    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui', 'Trazer textos do computador…']);
     close();
     // o próprio corpo da página, embaixo de tudo
     expect(await rightClick(document.body, a.left + a.width / 2, a.bottom + 2)).toBeTrue();
-    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui']);
+    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui', 'Trazer textos do computador…']);
   });
 
   it('o Nova pasta aqui do nada cria a pasta, e o Nova anotação aqui abre a nova', async () => {
@@ -225,7 +225,7 @@ describe('o botão direito no nada do mural de anotações', () => {
     await mount({ tab: ALL_TAB });
     const a = around().getBoundingClientRect();
     expect(await rightClick(around(), a.left + 10, a.bottom - 20)).toBeTrue();
-    expect(items()).toEqual(['Nova anotação', 'Novo canvas']);
+    expect(items()).toEqual(['Nova anotação', 'Novo canvas', 'Trazer textos do computador…']);
     expect(caption()).toBe('Ações de Anotações');
   });
 
@@ -256,7 +256,7 @@ describe('o botão direito no nada do mural de anotações', () => {
     expect(empty).not.toBeNull();
     const at = middle(empty);
     expect(await rightClick(empty, at.x, at.y)).toBeTrue();
-    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui']);
+    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui', 'Trazer textos do computador…']);
     expect(caption()).toBe('Ações de Vazia');
   });
 
@@ -379,7 +379,7 @@ describe('o botão direito no nada do mural de anotações', () => {
     touch('pointerdown', x, y);
     await new Promise((r) => setTimeout(r, HOLD_MS + 60));
     await settle(2);
-    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui']);
+    expect(items()).toEqual(['Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta aqui', 'Trazer textos do computador…']);
     touch('pointerup', x, y, window);
   });
 });

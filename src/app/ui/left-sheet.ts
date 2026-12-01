@@ -1,33 +1,27 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, input, output, viewChild } from '@angular/core';
-import { MAX_SOURCE_BYTES } from '../core/images';
-import { PIXEL_GALLERY_MAX } from '../core/pixel-gallery';
 import { plural } from '../core/text';
 import type { LeftFile, LeftReason } from '../core/import-queue';
 import { BackdropClose } from './backdrop-close';
 import { ICON, IconModule } from './icons';
 import { Pin } from './pin';
 
-/** O nome e a explicação de cada motivo, na ordem em que a folha mostra (o que a pessoa pode resolver primeiro). */
-const REASONS: readonly { why: LeftReason; title: string; text: string }[] = [
-  { why: 'cheia', title: 'Não couberam: a galeria encheu', text: `A galeria guarda até ${PIXEL_GALLERY_MAX} pixel arts. Apague algumas para trazer estas.` },
-  { why: 'nao-abriu', title: 'Não abriram', text: 'O navegador não conseguiu ler o arquivo, ou não deixou guardá-lo: ele pode estar quebrado, ou num formato que o navegador não lê.' },
-  { why: 'grande', title: 'Grandes demais', text: `O arquivo passa de ${MAX_SOURCE_BYTES / 1024 / 1024} MB.` },
-  { why: 'transparente', title: 'Todas transparentes', text: 'Não têm nenhum ponto para virar pixel art.' },
-  { why: 'nao-imagem', title: 'Não são imagens', text: 'A galeria traz PNG, GIF, JPG, WebP, .aseprite e .pxmurall.' },
-  { why: 'parou', title: 'Não vieram: você parou', text: 'Ficaram na fila quando você tocou em Parar. Traga de novo para continuar.' },
-  { why: 'cancelou', title: 'Não vieram: você cancelou', text: 'Ficaram na fila quando você cancelou a pergunta das grandes. Traga de novo para continuar.' },
-  { why: 'saiu', title: 'Não vieram: você saiu da galeria', text: 'Ficaram na fila quando a galeria fechou. Traga de novo para continuar.' },
-];
+/** O nome e a explicação de um motivo. A folha mostra na ordem da lista (o que a pessoa pode resolver primeiro). */
+export interface LeftWhy {
+  why: LeftReason;
+  title: string;
+  text: string;
+}
 
 let uid = 0;
 
 /**
- * O que ficou de fora de uma leva de imagens (PLANO-FILA-IMAGENS.md, rodada 3): o "Ver quais" do aviso do fim abre
- * esta folha, com cada arquivo pelo nome, juntos pelo motivo, e o que fazer. Nada fica de fora calado. A ficha de
- * fichário das folhas da galeria (a do "Trazer das anotações").
+ * O que ficou de fora de uma leva de arquivos do computador (as imagens da galeria, PLANO-FILA-IMAGENS.md, rodada 3; os
+ * textos do mural de anotações, PLANO-SOLTAR-NOTAS.md): o "Ver quais" do aviso do fim abre esta folha, com cada arquivo
+ * pelo nome, juntos pelo motivo, e o que fazer. Nada fica de fora calado. A ficha de fichário das folhas da galeria (a
+ * do "Trazer das anotações"); quem usa diz os motivos (`reasons`) e o ícone do que se trazia.
  */
 @Component({
-  selector: 'app-pixel-left-sheet',
+  selector: 'app-left-sheet',
   imports: [BackdropClose, IconModule, Pin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -37,7 +31,7 @@ let uid = 0;
         <header class="head">
           <div class="titulos">
             <h2 [id]="id + '-t'">O que ficou de fora</h2>
-            <p class="sub"><lucide-icon [img]="ImageIcon" [size]="14" aria-hidden="true" />{{ subtitle() }}</p>
+            <p class="sub"><lucide-icon [img]="icon()" [size]="14" aria-hidden="true" />{{ subtitle() }}</p>
           </div>
           <button type="button" class="icon-btn fecha" aria-label="Fechar" (click)="close()">
             <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
@@ -110,13 +104,14 @@ let uid = 0;
     }
   `,
 })
-export class PixelLeftSheet {
+export class LeftSheet {
   readonly left = input.required<readonly LeftFile[]>();
+  readonly reasons = input.required<readonly LeftWhy[]>();
+  readonly icon = input(ICON.imagem);
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-  protected readonly id = `pixel-de-fora-${++uid}`;
-  protected readonly ImageIcon = ICON.imagem;
+  protected readonly id = `de-fora-${++uid}`;
   protected readonly CloseIcon = ICON.fechar;
 
   constructor() {
@@ -125,9 +120,9 @@ export class PixelLeftSheet {
 
   protected readonly subtitle = computed(() => `${plural(this.left().length, 'arquivo', 'arquivos')} desta vez`);
 
-  /** Os arquivos juntos pelo motivo, na ordem de `REASONS`; cada um pelo nome, na ordem em que entrou. */
+  /** Os arquivos juntos pelo motivo, na ordem de `reasons`; cada um pelo nome, na ordem em que entrou. */
   protected readonly groups = computed(() =>
-    REASONS.map((r) => ({ ...r, files: this.left().filter((l) => l.why === r.why).map((l) => l.name || 'Sem nome') })).filter((g) => g.files.length),
+    this.reasons().map((r) => ({ ...r, files: this.left().filter((l) => l.why === r.why).map((l) => l.name || 'Sem nome') })).filter((g) => g.files.length),
   );
 
   protected close(): void {

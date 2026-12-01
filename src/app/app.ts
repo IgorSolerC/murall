@@ -30,6 +30,8 @@ import { PaperDefs } from './ui/paper-layer';
 import { ReviewEditor, SavedEvent } from './ui/review-editor';
 import { ReviewReader } from './ui/review-reader';
 import { Confirm, ConfirmDialog } from './ui/confirm';
+import { LeftOut } from './core/left-out';
+import { LeftSheet } from './ui/left-sheet';
 import { Toast, Toasts } from './ui/toast';
 import { takeReset } from './core/browser-reset';
 import { SiteHeader } from './ui/site-header';
@@ -63,7 +65,7 @@ import { PomodoroCorner } from './ui/pomodoro-corner';
 
 @Component({
   selector: 'app-root',
-  imports: [AreaBar, PageWall, ConfirmDialog, ConflictSheet, PomodoroCorner, GoogleButton, IconModule, PaperDefs, ReactionSheetView, ReviewEditor, ReviewReader, RouterLink, RouterOutlet, SiteHeader, Toast, WishAdder],
+  imports: [AreaBar, PageWall, ConfirmDialog, ConflictSheet, PomodoroCorner, GoogleButton, IconModule, LeftSheet, PaperDefs, ReactionSheetView, ReviewEditor, ReviewReader, RouterLink, RouterOutlet, SiteHeader, Toast, WishAdder],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -92,6 +94,8 @@ export class App {
   private readonly noteDone = inject(NoteDone);
   private readonly vt = inject(ViewTransitions);
   private readonly toasts = inject(Toasts);
+  protected readonly leftOut = inject(LeftOut);
+  protected readonly NotesIcon = ICON.anotacoes;
   /** Os pedidos da API das AIs (PLANO-API.md, 9.7): o bilhete do que entrou e do que espera você. */
   private readonly apiRequests = inject(ApiRequests);
   /** Os pedidos esperando aprovação que o bilhete já mostrou nesta aba (não repete a cada minuto). */

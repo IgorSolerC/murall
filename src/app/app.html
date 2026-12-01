@@ -118,6 +118,12 @@
 <!-- a lista "Parte de N notas" é rara: chega depois, quando o navegador está ocioso (o orçamento do bundle inicial) -->
 @defer (on idle) {
 }
+<!-- o "Ver quais" do aviso de uma leva de textos trazidos para o mural (ver core/left-out.ts) -->
+@if (leftOut.opened(); as l) {
+  @defer (on immediate) {
+    <app-left-sheet [left]="l.left" [reasons]="l.reasons" [icon]="NotesIcon" (closed)="leftOut.opened.set(null)" />
+  }
+}
 <!-- o relógio do Pomodoro ligado, num canto de toda página (ver ui/pomodoro-corner.ts): chega num pedaço à
      parte, só quando alguém liga o Pomodoro (o orçamento do bundle inicial) -->
 @if (pomodoro.on()) {

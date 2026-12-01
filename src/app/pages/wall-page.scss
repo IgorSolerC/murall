@@ -1,3 +1,5 @@
+@use '../ui/arrasto';
+
 :host {
   display: block;
 }
@@ -115,4 +117,11 @@
   .ghost ~ .ghost {
     display: none;
   }
+}
+
+/* ===== Soltar .txt e .md do computador (pages/wall-file-drop.ts): a etiqueta, e o mural vazio aceso ===== */
+@include arrasto.fantasma;
+
+.empty-card[data-alvo] {
+  @include arrasto.alvo;
 }

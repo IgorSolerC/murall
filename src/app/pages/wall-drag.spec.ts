@@ -229,7 +229,7 @@ describe('arrastar para organizar as pastas', () => {
     button.dispatchEvent(new MouseEvent('contextmenu', { clientX: at.x, clientY: at.y, bubbles: true, cancelable: true }));
     await settle();
     const items = Array.from(el.querySelectorAll('.menu-contexto:popover-open .escolha .nome')).map((n) => n.textContent!.trim());
-    expect(items).toEqual(['Abrir', 'Marcar', 'Nova anotação aqui', 'Novo canvas aqui', 'Nova pasta dentro', 'Renomear', 'Customizar…', 'Mover para…', 'Desfazer a pasta']);
+    expect(items).toEqual(['Abrir', 'Marcar', 'Nova anotação aqui', 'Novo canvas aqui', 'Trazer textos do computador…', 'Nova pasta dentro', 'Renomear', 'Customizar…', 'Mover para…', 'Desfazer a pasta']);
   });
 
   it('Customizar… no menu da pasta abre a folha e a cor escolhida fica na pasta', async () => {

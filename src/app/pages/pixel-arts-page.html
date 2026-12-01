@@ -302,7 +302,7 @@
 
 <!-- o "Ver quais" do aviso do fim: cada arquivo que ficou de fora, com o motivo -->
 @if (leftOut(); as l) {
-  <app-pixel-left-sheet [left]="l" (closed)="leftOut.set(null)" />
+  <app-left-sheet [left]="l" [reasons]="leftWhy" (closed)="leftOut.set(null)" />
 }
 
 <!-- trazer as pixel arts das anotações -->

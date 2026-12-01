@@ -50,9 +50,7 @@ app-pixel-tile[data-alvo] {
 .pastas[data-alvo],
 .no-results[data-alvo],
 .vazio[data-alvo] {
-  outline: 2.5px dashed var(--hi);
-  outline-offset: 10px;
-  border-radius: 4px;
+  @include arrasto.alvo;
 }
 
 /* ===== Marcada (ver ui/note-selection.ts): o tracejado de giz e o adesivo com a ordem, os dos Flashcards ===== */

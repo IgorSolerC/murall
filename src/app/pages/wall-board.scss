@@ -510,6 +510,12 @@
   opacity: 0.35;
 }
 
+/* a parede (ou o cartaz) em que se vai soltar textos do computador (pages/wall-file-drop.ts) */
+.wall[data-alvo],
+.no-results[data-alvo] {
+  @include arrasto.alvo;
+}
+
 /* a ficha alvo (soltar ali cria a pasta com as duas): o tracejado das marcadas, em marca-texto */
 .lugar[data-alvo] > app-review-card:not([data-veu])::before {
   inset: -8px;

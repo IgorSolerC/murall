@@ -34,7 +34,7 @@ import {
   sanitizePixelPrefs,
   sortPieces,
 } from '../core/pixel-gallery-view';
-import { isPixelName } from '../core/images';
+import { MAX_SOURCE_BYTES, isPixelName } from '../core/images';
 import { PixelDownloadSheet } from '../ui/pixel-download-sheet';
 import { PixelFiles, isPixelFile } from '../core/pixel-files';
 import { PixelUses, artKey } from '../core/pixel-uses';
@@ -44,7 +44,8 @@ import { AseProblem } from '../core/aseprite/ase-file';
 import { writePixelRef } from '../core/pixel-art';
 import { NO_SCALE, PixelScale, Rgba, asksScale, guessScale, imageDrawing, offersReduce, pixelSized, titleOfFile } from '../core/pixel-import';
 import { DroppedImage, PixelDropSheet } from '../ui/pixel-drop-sheet';
-import { PixelLeftSheet } from '../ui/pixel-left-sheet';
+import { LeftSheet, LeftWhy } from '../ui/left-sheet';
+import { QueueProgress } from '../ui/queue-progress';
 import { ImageReadError, imageFilesOf, readImagePixels } from '../ui/image-pixels';
 import { WallFileDrop } from './wall-file-drop';
 import { ImportQueue, LeftFile, LeftReason, Lote, LoteLanded, QueueDone, QueueRead } from '../core/import-queue';
@@ -120,6 +121,18 @@ function animatedText(made: readonly PixelPiece[]): string {
   return ` ${n === 1 ? (made.length === 1 ? 'Ela possui' : 'Uma possui') : `${n} possuem`} uma animação: o editor mostra apenas o primeiro frame, e os outros ficam guardados.`;
 }
 
+/** Os motivos de a galeria deixar um arquivo de fora, na ordem em que o "Ver quais" mostra. */
+const PIXEL_LEFT: readonly LeftWhy[] = [
+  { why: 'cheia', title: 'Não couberam: a galeria encheu', text: `A galeria guarda até ${PIXEL_GALLERY_MAX} pixel arts. Apague algumas para trazer estas.` },
+  { why: 'nao-abriu', title: 'Não abriram', text: 'O navegador não conseguiu ler o arquivo, ou não deixou guardá-lo: ele pode estar quebrado, ou num formato que o navegador não lê.' },
+  { why: 'grande', title: 'Grandes demais', text: `O arquivo passa de ${MAX_SOURCE_BYTES / 1024 / 1024} MB.` },
+  { why: 'transparente', title: 'Todas transparentes', text: 'Não têm nenhum ponto para virar pixel art.' },
+  { why: 'nao-imagem', title: 'Não são imagens', text: 'A galeria traz PNG, GIF, JPG, WebP, .aseprite e .pxmurall.' },
+  { why: 'parou', title: 'Não vieram: você parou', text: 'Ficaram na fila quando você tocou em Parar. Traga de novo para continuar.' },
+  { why: 'cancelou', title: 'Não vieram: você cancelou', text: 'Ficaram na fila quando você cancelou a pergunta das grandes. Traga de novo para continuar.' },
+  { why: 'saiu', title: 'Não vieram: você saiu da galeria', text: 'Ficaram na fila quando a galeria fechou. Traga de novo para continuar.' },
+];
+
 /** O que ficou de fora de uma soltada de imagens, por quê. */
 interface DropSkips {
   /** Não eram imagens. */
@@ -136,12 +149,6 @@ interface DropSkips {
   stopped?: number;
   cancelled?: number;
   gone?: number;
-}
-
-/** A linha do bilhete de andamento: quantas já chegaram e quantas faltam ler. */
-export function progressLine(made: number, waiting: number): string {
-  const came = made === 1 ? '1 chegou' : `${made} chegaram`;
-  return `${came} · ${!waiting ? 'terminando' : waiting === 1 ? 'falta 1' : `faltam ${waiting}`}`;
 }
 
 /** O que ficou de fora de uma leva, contado por motivo (para o aviso). */
@@ -186,7 +193,7 @@ export function droppedText(made: readonly Pick<PixelPiece, 'title'>[], where: s
  */
 @Component({
   selector: 'app-pixel-arts-page',
-  imports: [NgTemplateOutlet, PixelDraftTile, ContextMenu, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, Pin, PixelBulkTags, PixelDownloadSheet, PixelDropSheet, PixelImportSheet, PixelLeftSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
+  imports: [NgTemplateOutlet, PixelDraftTile, ContextMenu, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, Pin, PixelBulkTags, PixelDownloadSheet, PixelDropSheet, PixelImportSheet, LeftSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.com-tira]': 'marking()' },
   templateUrl: './pixel-arts-page.html',
@@ -605,9 +612,8 @@ export class PixelArtsPage {
   private readSeq = 0;
   /** A página saiu (a fila que ainda termina não mexe mais na parede). */
   private gone = false;
-  /** O bilhete de andamento já pode aparecer (ver `takeFiles`). */
-  private readonly showProgress = signal(false);
-  private progressTimer: ReturnType<typeof setTimeout> | undefined;
+  /** O bilhete de andamento, e a pergunta de fechar a aba no meio; some enquanto a folha das grandes pergunta. */
+  private readonly progress = new QueueProgress(this.imports, { title: (n) => (n === 1 ? 'Trazendo a imagem' : `Trazendo ${n} imagens`), hidden: () => !!this.dropAsk() });
   private readonly filePicker = viewChild<ElementRef<HTMLInputElement>>('arquivos');
   /** A pasta de quando o seletor de arquivos abriu (as escolhidas vão para ela). */
   private pickFolder: string | null = null;
@@ -640,13 +646,8 @@ export class PixelArtsPage {
       this.toasts.show(all.length === 1 ? 'Isso não é uma imagem: traga um PNG, GIF, JPG, WebP, .aseprite ou .pxmurall.' : 'Nenhum desses arquivos é uma imagem: traga PNG, GIF, JPG, WebP, .aseprite ou .pxmurall.');
       return Promise.resolve();
     }
-    if (!this.reading()) {
-      // ler demora (a imagem grande, ou muitas): o andamento aparece logo numa leva grande, e depois de um instante
-      // numa pequena
-      clearTimeout(this.progressTimer);
-      this.showProgress.set(false);
-      this.progressTimer = setTimeout(() => this.showProgress.set(true), files.length > 3 ? 0 : 400);
-    }
+    // ler demora (a imagem grande, ou muitas): o bilhete de andamento
+    this.progress.starting(files.length);
     return this.imports.add(files, folder, others);
   }
 
@@ -777,8 +778,7 @@ export class PixelArtsPage {
   /** A leva acabou: o aviso diz quantas chegaram, para onde e o que ficou de fora (com o Desfazer de todas). */
   private importDone({ made, left }: QueueDone<PixelPiece>): void {
     this.askNoMore = false;
-    clearTimeout(this.progressTimer);
-    this.showProgress.set(false);
+    this.progress.ended();
     // cancelar a pergunta sem nada trazido foi escolha da pessoa: não há o que dizer (como sempre foi)
     // (descartar na galeria de importação também: as descartadas não ficam na lista do que ficou de fora)
     if (!made.length && left.every((l) => l.why === 'cancelou')) return;
@@ -798,7 +798,8 @@ export class PixelArtsPage {
     this.toasts.show(text, { label: 'Desfazer', run: () => this.transitions.run(() => this.gallery.remove(made.map((p) => p.id))) }, ms, see);
   }
 
-  /** "Ver quais": a folha com os arquivos que ficaram de fora da última leva (ui/pixel-left-sheet.ts). */
+  protected readonly leftWhy = PIXEL_LEFT;
+  /** "Ver quais": a folha com os arquivos que ficaram de fora da última leva (ui/left-sheet.ts). */
   protected readonly leftOut = signal<readonly LeftFile[] | null>(null);
 
   /** O desenho aberto direto no ateliê (o Ateliê da etiqueta), com o que mudou até agora. */
@@ -898,31 +899,12 @@ export class PixelArtsPage {
       openFolder: () => this.openFolder(),
       folderName: (id) => this.folderTree().live(id)?.name ?? null,
       rootName: 'a galeria',
+      accepts: (type) => type.startsWith('image/') || !type,
       label: (n, where) => `${n === 1 ? 'Trazer a imagem' : `Trazer ${n} imagens`} para ${where}`,
       open: (id) => this.enterFolder(id),
       drop: (list, folder) => void this.takeFiles(list, folder),
     });
-    // o bilhete de andamento da fila: logo numa leva grande, depois de um instante numa pequena (a rápida nem pisca);
-    // some enquanto a folha das grandes pergunta (ela diz quantas esperam) e no fim, quando vem o aviso de sempre
-    effect(() => {
-      const on = this.reading() && this.showProgress() && !this.dropAsk();
-      const total = this.imports.total();
-      const read = this.imports.read();
-      const made = this.imports.made();
-      const waiting = this.imports.waiting();
-      untracked(() =>
-        this.toasts.progress.set(on ? { title: total === 1 ? 'Trazendo a imagem' : `Trazendo ${total} imagens`, line: progressLine(made, waiting), done: read, total, stop: { label: 'Parar', run: () => this.imports.stop() } } : null),
-      );
-    });
-    // fechar a aba (ou recarregar) com a fila andando: o navegador pergunta antes
-    const unloading = (e: BeforeUnloadEvent) => {
-      if (this.reading()) e.preventDefault();
-    };
-    addEventListener('beforeunload', unloading);
     this.destroyRef.onDestroy(() => {
-      removeEventListener('beforeunload', unloading);
-      clearTimeout(this.progressTimer);
-      this.toasts.progress.set(null);
       files.off();
       // a página saiu no meio da fila: ela para, e o aviso diz quantas chegaram e quantas não vieram (o que chegou
       // fica); com a folha das grandes aberta, as miniaturas saem da memória

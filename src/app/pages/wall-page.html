@@ -6,7 +6,7 @@
       <app-pin class="pin" />
       <h2 id="vazio-titulo">Seu mural está vazio</h2>
       @if (notes()) {
-        <p>Um canto para listas, tarefas e ideias, cada uma numa cartolina. Começa privada; publique se quiser.</p>
+        <p>Um canto para listas, tarefas e ideias, cada uma numa cartolina. Começa privada; publique se quiser. Se já tem textos em .txt ou .md, traga (no computador, é só soltar aqui).</p>
       } @else {
         <p>Todo mural começou com uma parede vazia. Pregue a resenha {{ mural.profile().lastOne }}.</p>
       }
@@ -15,6 +15,12 @@
           <lucide-icon [img]="PlusIcon" [size]="20" aria-hidden="true" />
           {{ notes() ? 'Pregar a primeira anotação' : 'Pregar a primeira resenha' }}
         </button>
+        @if (notes()) {
+          <button type="button" class="btn-quiet" (click)="pickTexts()">
+            <lucide-icon [img]="TextIcon" [size]="18" aria-hidden="true" />
+            Trazer .txt ou .md
+          </button>
+        }
         <a class="link" routerLink="/ajustes" [queryParams]="{ aba: 'backup' }">Tenho um backup</a>
       </div>
     </div>
@@ -24,7 +30,7 @@
   </section>
 } @else {
   <app-wall-toolbar class="toolbar" />
-  <app-wall-board [access]="access()" [folderActions]="folders" [bulkEdit]="flow.open" (opened)="desk.openReview($event)" (create)="desk.newReview()" (createCanvas)="newCanvas()" />
+  <app-wall-board [access]="access()" [folderActions]="folders" [bulkEdit]="flow.open" (opened)="desk.openReview($event)" (create)="desk.newReview()" (createCanvas)="newCanvas()" (bringTexts)="pickTexts($event)" />
 
   @if (side.picking()) {
     <app-selection-tray
@@ -53,3 +59,6 @@
     }
   }
 }
+
+<!-- trazer .txt e .md do computador: o seletor de arquivos (os soltos chegam pelo soltar, pages/wall-file-drop.ts) -->
+<input #arquivos type="file" [accept]="accept" multiple hidden (change)="pickedTexts($event)" />

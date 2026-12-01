@@ -94,6 +94,8 @@ export class WallBoard {
   readonly create = output<void>();
   /** "Novo canvas aqui" (PLANO-CANVAS.md, 3.1): quem usa cria o canvas no grupo e na pasta abertos (só o dono). */
   readonly createCanvas = output<void>();
+  /** "Trazer textos do computador…": quem usa abre o seletor, para a pasta (null: onde a parede está; só o dono). */
+  readonly bringTexts = output<string | null>();
   /**
    * O que muda as pastas (só a página do dono passa, `NoteFolders`): com elas, arrastar organiza, a pasta
    * ganha nome e menu, e a anotação de uma pasta pode sair dela. A visita não tem como.
@@ -436,6 +438,7 @@ export class WallBoard {
             this.createCanvas.emit();
           },
         },
+        this.textsItem(f.id),
         { id: 'nova-pasta', label: 'Nova pasta dentro', icon: ICON.novaPasta, run: () => this.newFolder(f.id) },
         { id: 'renomear', label: 'Renomear', icon: ICON.editar, run: () => this.naming.set(f.id) },
         // a pasta de um grupo em que você só lê não se customiza
@@ -508,6 +511,7 @@ export class WallBoard {
           { id: 'nova-nota', label: 'Nova anotação', icon: ICON.adicionar, dialog: true, run: () => this.create.emit() },
           { id: 'novo-canvas', label: 'Novo canvas', icon: ICON.canvas, run: () => this.createCanvas.emit() },
         ],
+        [this.textsItem(null)],
       ];
     return [
       [
@@ -515,7 +519,13 @@ export class WallBoard {
         { id: 'novo-canvas', label: 'Novo canvas aqui', icon: ICON.canvas, run: () => this.createCanvas.emit() },
         { id: 'nova-pasta', label: 'Nova pasta aqui', icon: ICON.novaPasta, run: () => this.newFolder(open) },
       ],
+      [this.textsItem(null)],
     ];
+  }
+
+  /** Os .txt e .md do computador, sem arrastar (PLANO-SOLTAR-NOTAS.md): para a pasta, ou onde a parede está. */
+  private textsItem(folder: string | null): MenuItem {
+    return { id: 'trazer-textos', label: 'Trazer textos do computador…', icon: ICON.anotacoes, dialog: true, hint: 'Cada .txt ou .md vira uma anotação', run: () => this.bringTexts.emit(folder) };
   }
 
   /** O nome no alto do menu do nada: a pasta aberta ou o grupo; no Tudo, o mural. */

@@ -9,7 +9,8 @@ import { PixelFiles } from '../core/pixel-files';
 import { PixelGallery } from '../core/pixel-gallery-store';
 import { PIXEL_PREFS_KEY } from '../core/pixel-gallery-view';
 import { Toasts } from '../ui/toast';
-import { PixelArtsPage, droppedText, progressLine, skipsOf } from './pixel-arts-page';
+import { progressLine } from '../ui/queue-progress';
+import { PixelArtsPage, droppedText, skipsOf } from './pixel-arts-page';
 import { LOTE_MAX } from '../core/import-queue';
 import { PIXEL_GALLERY_MAX } from '../core/pixel-gallery';
 import { expectEtiquetaPadrao } from '../testing/etiqueta-acoes.spec';
@@ -661,16 +662,16 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     expect(toast()!.action!.label).toBe('Desfazer');
     expect(toast()!.also!.label).toBe('Ver quais');
     toast()!.also!.run();
-    await until(() => !!document.querySelector('app-pixel-left-sheet dialog[open]'));
-    const left = document.querySelector('app-pixel-left-sheet dialog[open]')!;
+    await until(() => !!document.querySelector('app-left-sheet dialog[open]'));
+    const left = document.querySelector('app-left-sheet dialog[open]')!;
     const groups = [...left.querySelectorAll('.motivo')].map((g) => [g.querySelector('h3')!.textContent!.replace(/\s+/g, ' ').trim(), [...g.querySelectorAll('li')].map((li) => li.textContent!.trim())]);
     expect(groups).toEqual([
       ['Não abriram 1', ['quebrado.png']],
       ['Não são imagens 1', ['nota.txt']],
     ]);
     left.querySelector<HTMLButtonElement>('.aplicar')!.click();
-    await until(() => !document.querySelector('app-pixel-left-sheet'));
-    expect(document.querySelector('app-pixel-left-sheet')).toBeNull();
+    await until(() => !document.querySelector('app-left-sheet'));
+    expect(document.querySelector('app-left-sheet')).toBeNull();
   });
 
   it('o navegador sem espaço para guardar a galeria: o aviso do fim diz (nunca calado)', async () => {

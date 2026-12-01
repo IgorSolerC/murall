@@ -1,9 +1,10 @@
 import { computed, signal } from '@angular/core';
 
 /**
- * A fila de trazer imagens do computador (PLANO-FILA-IMAGENS.md): os arquivos soltos (ou escolhidos) entram aqui e
- * são lidos um por vez, em lotes. Cada lote chega à galeria assim que fica pronto (a página pergunta das grandes,
- * se for preciso, e faz as obras), e só então o próximo é lido: as obras aparecem enquanto o resto espera, e a
+ * A fila de trazer arquivos do computador (as imagens da galeria, PLANO-FILA-IMAGENS.md; os textos do mural de
+ * anotações, PLANO-SOLTAR-NOTAS.md): os arquivos soltos (ou escolhidos) entram aqui e são lidos um por vez, em
+ * lotes. Cada lote chega à galeria (ou ao mural) assim que fica pronto (a página pergunta das grandes, se for preciso,
+ * e faz as obras), e só então o próximo é lido: as obras aparecem enquanto o resto espera, e a
  * memória guarda no máximo um lote de imagens lidas. Soltar outra leva no meio entra no fim da fila.
  *
  * A fila não sabe ler nem fazer obras: quem usa dá o `read` (o arquivo lido, ou por que não abriu) e o `land` (o
@@ -16,8 +17,8 @@ export const LOTE_MAX = 24;
 /** Até quantos bytes de pixels lidos um lote guarda (uma imagem de 2048 × 2048 são 16 MB). */
 export const LOTE_BYTES = 192 * 1024 * 1024;
 
-/** Por que um arquivo não virou pixel art. */
-export type LeftReason = 'nao-imagem' | 'nao-abriu' | 'grande' | 'transparente' | 'cheia' | 'parou' | 'cancelou' | 'saiu';
+/** Por que um arquivo não virou pixel art (ou anotação). */
+export type LeftReason = 'nao-imagem' | 'nao-texto' | 'nao-abriu' | 'grande' | 'transparente' | 'cheia' | 'parou' | 'cancelou' | 'saiu';
 
 export interface LeftFile {
   name: string;
@@ -36,10 +37,10 @@ export interface LoteLanded<P> {
   cancelled?: boolean;
 }
 
-/** O lote: as imagens, a pasta da leva, e se ainda há mais na fila depois dele. */
-export interface Lote<T> {
+/** O lote: as imagens, o lugar da leva (`W`: na galeria, a pasta), e se ainda há mais na fila depois dele. */
+export interface Lote<T, W = string | null> {
   images: T[];
-  folder: string | null;
+  folder: W;
   /** O primeiro lote desta leva (a parede vai até ele). */
   first: boolean;
   /** Quantas imagens ainda esperam na fila depois deste lote. */
@@ -52,9 +53,9 @@ export interface QueueDone<P> {
   left: LeftFile[];
 }
 
-export interface QueueHost<T, P> {
+export interface QueueHost<T, P, W = string | null> {
   read(file: File): Promise<QueueRead<T>>;
-  land(lote: Lote<T>): Promise<LoteLanded<P>>;
+  land(lote: Lote<T, W>): Promise<LoteLanded<P>>;
   /** Cabe mais alguma obra na galeria? Cheia, a fila para na hora (o resto nem é lido). */
   full(): boolean;
   done(result: QueueDone<P>): void;
@@ -65,8 +66,8 @@ export function breathe(): Promise<void> {
   return new Promise((r) => setTimeout(r, 0));
 }
 
-export class ImportQueue<T, P> {
-  private readonly jobs: { files: File[]; folder: string | null }[] = [];
+export class ImportQueue<T, P, W = string | null> {
+  private readonly jobs: { files: File[]; folder: W }[] = [];
   /** Imagens que entraram nesta leva. */
   readonly total = signal(0);
   /** Já lidas (as que não abriram contam: já passaram). */
@@ -82,7 +83,7 @@ export class ImportQueue<T, P> {
   private loop: Promise<void> | null = null;
 
   constructor(
-    private readonly host: QueueHost<T, P>,
+    private readonly host: QueueHost<T, P, W>,
     private readonly limits = { count: LOTE_MAX, bytes: LOTE_BYTES },
   ) {}
 
@@ -90,7 +91,7 @@ export class ImportQueue<T, P> {
    * Põe os arquivos no fim da fila, para a pasta `folder` (os que não são imagem já vêm em `left`); a fila anda se
    * estava parada. A promessa acaba quando a fila esvazia (a leva inteira, com o que entrou no meio).
    */
-  add(files: readonly File[], folder: string | null, left: readonly LeftFile[] = []): Promise<void> {
+  add(files: readonly File[], folder: W, left: readonly LeftFile[] = []): Promise<void> {
     // a fila está parando (Parar, ou a página saindo): a leva nova espera ela acabar e começa outra, sem ser contada
     // como parada
     if (this.stopped && this.loop) return this.loop.then(() => this.add(files, folder, left));

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ICON, IconModule } from '../ui/icons';
 import { canvasPath, reviewPath } from '../core/areas';
@@ -21,6 +21,12 @@ import { Pin } from '../ui/pin';
 import { SelectionTray, TrayAction } from '../ui/selection-tray';
 import { WallToolbar } from '../ui/wall-toolbar';
 import { WallAccess, WallBoard } from './wall-board';
+import { WallFileDrop } from './wall-file-drop';
+import { NOTE_FILE_ACCEPT, maybeNoteType } from '../core/note-files';
+import { NoteImport, NotePlace } from '../core/note-import';
+import { NO_CATEGORY_TAB, isGroupTab, noteTabKey } from '../core/note-tabs';
+import type { Review } from '../core/review';
+import { WallMotion } from '../core/wall-motion';
 
 /** O mural: só a busca, os filtros e as fichas. Todo o resto mora nas outras abas. */
 @Component({
@@ -133,8 +139,109 @@ export class WallPage {
   constructor() {
     // de volta de outra página, a aba aberta abre no padrão dela (os filtros e o "Mostrar também" do grupo)
     this.view.enterWall();
-    // sair do mural encerra a marcação
-    inject(DestroyRef).onDestroy(() => this.side.picking.set(false));
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    // soltar .txt e .md do computador: numa pasta, num pedaço do caminho, na aba de um grupo, ou na parede
+    const files = new WallFileDrop({
+      host,
+      // (as folhas da página por cima; uma modal de fora já deixa a página inerte, e nada chega aqui)
+      on: () => this.notes() && !host.querySelector('dialog[open]'),
+      wall: () => host.querySelector<HTMLElement>('app-wall-board .wall, app-wall-board .no-results, .empty-card'),
+      scope: () => host.querySelector(':scope > h1'),
+      openFolder: () => this.view.newNoteSubject(),
+      folderName: (id) => (this.view.folders().live(id) ? this.placeOf(id, null).where : null),
+      rootName: () => this.placeOf(null, null).where,
+      tabs: {
+        at: (hit) => {
+          const el = hit.closest<HTMLElement>('app-note-tabs .abas:not(.medida) .aba[data-aba]');
+          const key = el?.dataset['aba'];
+          return el && key ? { el, key, name: this.placeOf(null, key).where, open: key === this.view.activeTab() } : null;
+        },
+        open: (key) => this.motion.run(() => this.view.setNoteTab(key)),
+      },
+      accepts: maybeNoteType,
+      refuse: (n, folder, tab) => {
+        if (!n) return 'Aqui entram .txt e .md';
+        const { category } = this.placeOf(folder, tab);
+        return this.texts.readOnly(category) ? `Em ${category} você só lê` : null;
+      },
+      label: (n, where) => `Pregar ${n === 1 ? 'o texto' : `${n} textos`} ${where}`,
+      open: (id) => this.motion.run(() => this.view.enterFolder(id)),
+      drop: (list, folder, tab) => this.bring(list, this.placeOf(folder, tab)),
+    });
+    inject(DestroyRef).onDestroy(() => {
+      files.off();
+      this.gone = true;
+      // sair do mural encerra a marcação
+      this.side.picking.set(false);
+    });
+  }
+
+  // ===== Trazer textos do computador (PLANO-SOLTAR-NOTAS.md): soltar na página, ou o seletor de arquivos =====
+
+  private readonly texts = inject(NoteImport);
+  protected readonly TextIcon = ICON.anotacoes;
+  protected readonly accept = NOTE_FILE_ACCEPT;
+  private readonly motion = inject(WallMotion);
+  private readonly filePicker = viewChild<ElementRef<HTMLInputElement>>('arquivos');
+  /** O lugar de quando o seletor de arquivos abriu (os escolhidos vão para ele). */
+  private pickPlace: NotePlace | null = null;
+  /** A página saiu (a fila que ainda termina não mexe mais na parede). */
+  private gone = false;
+
+  /**
+   * Onde uma anotação nova nasce: na pasta (com o grupo dela), na raiz da aba, ou (sem nenhuma) na raiz do grupo à
+   * mostra; no Tudo e nas abas que o mural gera, sem grupo.
+   */
+  private placeOf(folder: string | null, tab: string | null): NotePlace {
+    const tabs = this.view.noteTabs()?.tabs ?? [];
+    const live = this.view.folders().live(folder);
+    if (live) {
+      const here = live.group === this.view.folderGroup() ? this.view.folderGroupLabel() : undefined;
+      const category = live.group ? (here ?? tabs.find((t) => t.key === `c:${live.group}`)?.label ?? live.group) : null;
+      return { category, folder: live.id, where: `em ${live.name}` };
+    }
+    if (tab !== null) {
+      const category = tab === NO_CATEGORY_TAB ? null : (tabs.find((t) => t.key === tab)?.label ?? null);
+      return { category, folder: null, where: category ? `em ${category}` : 'sem grupo' };
+    }
+    const category = this.view.folderGroup() ? this.view.folderGroupLabel() : null;
+    // (com abas, dizer que vai sem grupo: no Tudo não se vê)
+    return { category, folder: null, where: category ? `em ${category}` : tabs.length ? 'no mural, sem grupo' : 'no mural' };
+  }
+
+  /** O seletor de arquivos do aparelho (o jeito sem arrastar: no celular, o único); `folder`: uma pasta da parede. */
+  protected pickTexts(folder: string | null = null): void {
+    this.pickPlace = this.placeOf(folder ?? this.view.newNoteSubject(), null);
+    this.filePicker()?.nativeElement.click();
+  }
+
+  protected pickedTexts(e: Event): void {
+    const input = e.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    // (o mesmo arquivo escolhido de novo também avisa)
+    input.value = '';
+    if (files.length && this.pickPlace) this.bring(files, this.pickPlace);
+  }
+
+  private bring(list: FileList | readonly File[], place: NotePlace): void {
+    void this.texts.bring(list, place, (first) => this.landText(first));
+  }
+
+  /** A primeira chegou: a parede vai até ela (a aba, a pasta), e a busca e os filtros que a esconderiam saem. */
+  private landText(first: Review): void {
+    if (this.gone || !this.notes()) return;
+    const shown = () => this.view.visible().some((r) => r.id === first.id);
+    if (!shown()) {
+      this.motion.run(() => {
+        const key = noteTabKey(first);
+        const tab = this.view.activeTab();
+        if (tab !== key && isGroupTab(tab)) this.view.setNoteTab(key);
+        const folder = this.view.folders().of(first);
+        if (!shown() && this.view.folderGroup() !== null && this.view.openFolder() !== folder) this.view.enterFolder(folder);
+        if (!shown()) this.view.reveal(first);
+      });
+    }
+    this.desk.land(first.id);
   }
 
   private openSide(): void {

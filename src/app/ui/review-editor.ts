@@ -120,6 +120,7 @@ import { SharedStore } from '../core/shared-store';
 import { Desk, type EditorPart, type EditorTab } from '../core/desk';
 import { canManage, canWrite, removalOf } from '../core/shared-notes';
 import { accessSummary, namesOf } from '../core/access';
+import { intoGroupAsk, intoPublicGroupAsk } from '../core/shared-group-ask';
 import { SharedGroupsStore } from '../core/shared-groups-store';
 import type { SharedGroup } from '../core/shared-groups';
 import { CloudAccount, CloudError } from '../core/cloud-account';
@@ -1912,8 +1913,7 @@ export class ReviewEditor {
     if (g.publico && audience === 'privada' && already) return 'publica';
     if (g.publico && audience === 'privada') {
       const ok = await this.confirm.ask({
-        title: `Pôr no grupo público ${name}?`,
-        text: `Esta anotação privada está sendo incluída num grupo público (${name}), o que irá torná-la pública, sem ir para o Feed. Tem certeza?`,
+        ...intoPublicGroupAsk(name),
         confirm: this.editing() ? 'Salvar assim' : 'Pregar assim',
         cancel: 'Voltar',
         icon: null,
@@ -1924,12 +1924,10 @@ export class ReviewEditor {
     }
     if (already) return true;
     const me = this.account.account()?.codigo ?? null;
-    const others = [g.dono, ...g.membros].filter((p) => p.codigo !== me).map((p) => p.nome);
-    if (!others.length) return true;
-    const theirs = g.papel !== 'dono' ? ` Ela passa a ser do grupo, de ${g.dono.nome}: se você sair dele, ela fica lá.` : '';
+    const ask = intoGroupAsk(g, name, me);
+    if (!ask) return true;
     const ok = await this.confirm.ask({
-      title: `Pôr no grupo ${name}?`,
-      text: `O grupo ${name} está compartilhado com ${namesOf(others)}: ${others.length > 1 ? 'eles vão' : `${others[0]} vai`} ver esta anotação.${theirs}`,
+      ...ask,
       confirm: this.editing() ? 'Salvar assim' : 'Pregar assim',
       cancel: 'Voltar',
       icon: null,

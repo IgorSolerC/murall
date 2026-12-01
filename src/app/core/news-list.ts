@@ -27,6 +27,18 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-01-soltar-textos',
+    version: '1.60.1',
+    kind: 'ajustes',
+    date: '2026-12-01',
+    title: 'Soltar .txt e .md no mural de anotações',
+    melhorias: [
+      'Arraste arquivos .txt e .md do computador para o mural de anotações: cada um vira uma anotação, com o nome do arquivo de título. Vale soltar na parede, numa pasta, no caminho dela ou na aba de um grupo (parar em cima abre), com o Desfazer de todos.',
+      'Sem arrastar, e no celular: “Trazer textos do computador…” no botão direito (ou no dedo segurado) do mural e das pastas.',
+      'As tags do cabeçalho dos arquivos do Obsidian viram as tags da anotação, e o texto que passa do tamanho de uma anotação vira várias, em ordem.',
+    ],
+  },
+  {
     id: '2026-11-30-widgets-do-dicionario',
     version: '1.60.0',
     kind: 'funcionalidade',

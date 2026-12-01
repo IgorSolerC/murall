@@ -1,5 +1,5 @@
-import { Audience, Review, Stock, audienceFields, isNote, sanitizeReview } from './review';
-import { BUILD } from './build';
+import { Audience, Review, Stock, isNote } from './review';
+import { freshNote } from './fresh-note';
 import { LINK, SYMBOLS, lineKind, linesOf, noteLinksOf, parseInline, proseLines, replaceNoteLinks, splitLink, tasksOf } from './rich-text';
 import { continuesTable, startsTable } from './tables';
 import { nameKey } from './text';
@@ -175,25 +175,7 @@ export interface LinkedNoteExtra {
 export function linkedNote(title: string, from: LinkedNoteFrom, id: string, now: string, today: string, extra: LinkedNoteExtra = {}): Review | null {
   const name = linkTitleOf(title);
   if (!name) return null;
-  const category = from.category?.trim();
-  const folder = from.folder?.trim();
-  return sanitizeReview(
-    {
-      id,
-      kind: 'anotacoes',
-      game: { name, coverUrl: null, source: 'manual' },
-      text: extra.text ?? '',
-      completedAt: today,
-      ...(category ? { category } : {}),
-      ...(folder ? { folder } : {}),
-      ...(extra.tags?.length ? { tags: [...extra.tags] } : {}),
-      ...(extra.stock ? { stock: extra.stock } : {}),
-      ...audienceFields(linkedAudience(from), null, now),
-      createdAt: now,
-      updatedAt: now,
-    },
-    BUILD,
-  );
+  return freshNote(name, { id, now, today, category: from.category, folder: from.folder, audience: linkedAudience(from), ...extra });
 }
 
 /**

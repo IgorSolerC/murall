@@ -56,3 +56,10 @@
       0 6px 12px -4px rgb(0 0 0 / 0.5);
   }
 }
+
+// O lugar em que se vai soltar aceso: o tracejado do marca-texto em volta da parede ou do cartaz.
+@mixin alvo {
+  outline: 2.5px dashed var(--hi);
+  outline-offset: 10px;
+  border-radius: 4px;
+}
