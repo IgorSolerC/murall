@@ -8,6 +8,7 @@ import {
   SpendingPerson,
   SpendingState,
   drawCategoryColor,
+  isFixedCategory,
   mergeSpending,
   monthLabel,
   monthOfDay,
@@ -215,8 +216,9 @@ export class SpendingStore {
   removeCategory(id: string): void {
     const st = this.state();
     const gone = st.categories.find((c) => c.id === id);
-    // os "Outros" de cada direção recebem os lançamentos das apagadas: ficam sempre
-    if (!gone || id === 'outros' || id === 'outras-entradas') return;
+    // os "Outros" de cada direção recebem os lançamentos das apagadas, e o Investimento e o Resgate o mês a mês
+    // reconhece pelo id: ficam sempre
+    if (!gone || isFixedCategory(id)) return;
     const fallback = gone.flow === 'saida' ? 'outros' : 'outras-entradas';
     // depois da última mudança dela, mesmo vinda de um aparelho com o relógio adiantado: senão ela volta na junção
     const at = stampAfter(gone.at);

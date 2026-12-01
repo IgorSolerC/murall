@@ -46,6 +46,13 @@ describe('SpendingStore', () => {
     expect(store.person(p.id)).toBeUndefined();
   });
 
+  it('o Investimento e o Resgate não se apagam, como os Outros', () => {
+    for (const id of ['investimento', 'resgate', 'outros']) {
+      store.removeCategory(id);
+      expect(store.category(id)).withContext(id).toBeDefined();
+    }
+  });
+
   it('a categoria nova tem o nome que será guardado, e o mesmo nome comprido acha a mesma', () => {
     const long = 'Assinaturas de streaming e jogos online';
     const c = store.addCategory(long, 'saida');

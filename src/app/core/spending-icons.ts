@@ -124,7 +124,7 @@ export const RECOMMENDED: readonly (readonly [icon: IconChoice, names: string])[
   ['cartao', 'cartao, cartao de credito, credito, fatura do cartao, anuidade do cartao, nubank, nu bank, inter, c6, mastercard, visa, compra no cartao'],
   ['predio', 'banco, tarifa, tarifa bancaria, taxa, taxa bancaria, imposto, tributo, ir, irpf, imposto de renda, inss, darf, das, governo, cartorio, documento publico, juros, iof, cheque especial'],
   ['moedas', 'emprestimo, divida, financiamento, consorcio, acordo, renegociacao, agiota, credito consignado, devendo'],
-  ['cofrinho', 'poupanca, economia, reserva, reserva de emergencia, emergencia, guardar, cofrinho, caixinha, meta, sonho, previdencia, objetivo'],
+  ['cofrinho', 'poupanca, economia, reserva, reserva de emergencia, emergencia, guardar, cofrinho, caixinha, meta, sonho, previdencia, objetivo, resgate, resgate de investimento, resgatado'],
   ['grafico', 'investimento, acao, acoes, bolsa de valores, tesouro, tesouro direto, cdb, renda fixa, fii, fundo, fundo imobiliario, cripto, criptomoeda, bitcoin, dividendo, rendimento, corretora'],
   ['carteira', 'carteira, gasto, gastos diversos, gasto variavel, variavel, dia a dia, cotidiano'],
   ['escudo', 'seguro, seguro de vida, seguro residencial, seguro do celular, protecao, sinistro'],

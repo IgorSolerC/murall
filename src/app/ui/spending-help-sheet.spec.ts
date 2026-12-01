@@ -86,6 +86,10 @@ describe('Gastos: Como anotar', () => {
       ['#essencial', 'indispensavel'],
     ];
     for (const [w, n] of needs) expect(read(`cinema 38 ${w}`).need).withContext(w).toBe(n as never);
+    const inv = read('tesouro 500 #investimento');
+    expect([inv.flow, inv.category, inv.title]).toEqual(['saida', 'investimento', 'Tesouro']);
+    const back = read('tesouro 1000 #resgate');
+    expect([back.flow, back.category, back.title]).toEqual(['entrada', 'resgate', 'Tesouro']);
 
     const j = read('jantar 600 @bruna @biel');
     expect(j.people!.map((p) => p.name)).toEqual(['Eu', 'Bruna', 'Biel']);

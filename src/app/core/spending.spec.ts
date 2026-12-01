@@ -30,6 +30,9 @@ import {
   suggestions,
   titleKey,
   totals,
+  INVESTMENT,
+  REDEMPTION,
+  isFixedCategory,
 } from './spending';
 
 let seq = 0;
@@ -98,7 +101,7 @@ describe('Gastos: o mês', () => {
     ];
     const rows = rowsIn(list, '2026-10');
     expect(rows.map((r) => r.entry.title)).toEqual(['Violão', 'Aluguel', 'Salário', 'Ifood']);
-    expect(totals(rows)).toEqual({ income: 455900, spent: 219172 + 13990 + 4454, balance: 455900 - 237616, committed: 219172 + 13990 });
+    expect(totals(rows)).toEqual({ income: 455900, spent: 219172 + 13990 + 4454, balance: 455900 - 237616, committed: 219172 + 13990, redeemed: 0 });
     const days = dailyBalance(rows, '2026-10');
     expect(days.length).toBe(31);
     expect(days[0].balance).toBe(0);
@@ -362,7 +365,40 @@ describe('Gastos: revisão (28/out)', () => {
     expect([t.income, t.spent, t.balance]).toEqual([5000, 30000, -25000]);
     // só o reembolso no mês: nunca uma saída negativa
     const alone = [comida, list[1]];
-    expect(totals(rowsIn(alone, '2026-11'), alone)).toEqual({ income: 5000, spent: 0, balance: 5000, committed: 0 });
+    expect(totals(rowsIn(alone, '2026-11'), alone)).toEqual({ income: 5000, spent: 0, balance: 5000, committed: 0, redeemed: 0 });
+  });
+
+  it('o resgate é uma entrada como as outras, contada também à parte (sem o que pagou de volta um gasto)', () => {
+    const tenis = entry({ title: 'Tênis', amount: 40000, category: 'luxo', date: '2026-11-02' });
+    const list = [
+      entry({ title: 'Salário', amount: 500000, flow: 'entrada', category: 'renda', date: '2026-11-05', pay: undefined }),
+      entry({ title: 'Tesouro', amount: 120000, flow: 'entrada', category: REDEMPTION, date: '2026-11-08', pay: undefined }),
+      tenis,
+      // um resgate que paga de volta um gasto: só o que passa do gasto é dinheiro que entrou
+      entry({ title: 'CDB', amount: 50000, flow: 'entrada', category: REDEMPTION, refundOf: tenis.id, date: '2026-11-09', pay: undefined }),
+      entry({ title: 'Tesouro', amount: 80000, category: INVESTMENT, date: '2026-11-10' }),
+    ];
+    const t = totals(rowsIn(list, '2026-11'), list);
+    expect([t.income, t.spent, t.redeemed]).toEqual([500000 + 120000 + 10000, 80000, 130000]);
+    // o investido continua no que saiu: o saldo é o mesmo
+    expect(t.balance).toBe(630000 - 80000);
+  });
+
+  it('o Investimento e o Resgate vêm com todo livro e, como os Outros, não se apagam', () => {
+    const ids = DEFAULT_CATEGORIES.map((c) => c.id);
+    expect(ids).toContain(INVESTMENT);
+    expect(ids).toContain(REDEMPTION);
+    expect(DEFAULT_CATEGORIES.find((c) => c.id === INVESTMENT)!.flow).toBe('saida');
+    expect(DEFAULT_CATEGORIES.find((c) => c.id === REDEMPTION)!.flow).toBe('entrada');
+    expect(['outros', 'outras-entradas', INVESTMENT, REDEMPTION].every(isFixedCategory)).toBeTrue();
+    expect(['comida', 'renda', 'reembolso'].some(isFixedCategory)).toBeFalse();
+    // um livro de antes delas ganha as duas, sem virar "mudado" (não vai para a nuvem por isso)
+    const before = sanitizeSpending({ entries: [], categories: DEFAULT_CATEGORIES.filter((c) => !isFixedCategory(c.id) || c.id.startsWith('outr')), people: [], removed: {} });
+    expect(before.categories.map((c) => c.id)).toEqual(ids);
+    expect(spendingToSync(before)).toBeNull();
+    // o Investimento não guarda limite (vindo da API ou de outro aparelho)
+    const kept = sanitizeSpending({ entries: [], categories: [{ ...DEFAULT_CATEGORIES.find((c) => c.id === INVESTMENT)!, budget: 100000, at: '2026-12-01T10:00:00.000Z' }], people: [], removed: {} });
+    expect(kept.categories.find((c) => c.id === INVESTMENT)!.budget).toBeUndefined();
   });
 
   it('um dia que não existe não passa, e o guardado de antes cai no último dia do mês', () => {

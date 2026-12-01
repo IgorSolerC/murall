@@ -123,8 +123,8 @@
   }
 }
 
-/* entradas não têm limite: o nome vai até o fim */
-.grupo:last-child .cat {
+/* entradas e o Investimento não têm limite: o nome vai até o fim */
+.cat.sem-limite {
   grid-template-columns: auto auto minmax(0, 1fr) 44px;
 }
 

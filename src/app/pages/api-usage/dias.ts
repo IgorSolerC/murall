@@ -100,7 +100,7 @@ interface Column {
       display: block;
       min-width: 0;
       /* a hachura da falha: tinta vermelha a 45°, sobre um rosado que separa do kraft mesmo sem cor */
-      --hachura: repeating-linear-gradient(45deg, var(--red-deep) 0 1.5px, transparent 1.5px 4px), #f3d6cf;
+      --hachura: #{gk.hachura(var(--red-deep), #f3d6cf)};
     }
     .cabeca {
       display: flex;

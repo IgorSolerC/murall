@@ -1,6 +1,7 @@
 import {
   CategorySum,
   Entry,
+  INVESTMENT,
   Row,
   rowsIn,
   shiftMonth,
@@ -42,8 +43,12 @@ export interface PeriodMonth {
   balance: number;
   /** Do que saiu, o que já vinha de antes (fixos e parcelas depois da primeira). */
   committed: number;
-  /** Do que saiu, os fixos e todas as parcelas (a primeira também). */
+  /** Do que saiu, os fixos e todas as parcelas (a primeira também), menos o investido: ele tem a parte dele. */
   planned: number;
+  /** Do que saiu, o que foi investido (`INVESTMENT`), de uma vez, parcelado ou todo mês. */
+  invested: number;
+  /** Do que entrou, o que veio de resgate. */
+  redeemed: number;
   byCategory: CategorySum[];
 }
 
@@ -54,8 +59,16 @@ export function periodMonths(entries: readonly Entry[], end: string, n: number):
     const month = shiftMonth(end, -i);
     const rows = rowsIn(entries, month);
     const t = totals(rows, entries);
-    const how = spentByHow(rows, entries);
-    out.push({ month, rows, ...t, planned: (how.get('parcela') ?? 0) + (how.get('fixo') ?? 0), byCategory: spentByCategory(rows, entries) });
+    // o investido é uma parte só dele, nunca também um fixo ou uma parcela: as partes somam o que saiu
+    const how = spentBy(rows, entries, (e) => (e.category === INVESTMENT ? 'investido' : howOf(e)));
+    out.push({
+      month,
+      rows,
+      ...t,
+      planned: (how.get('parcela') ?? 0) + (how.get('fixo') ?? 0),
+      invested: how.get('investido') ?? 0,
+      byCategory: spentByCategory(rows, entries),
+    });
   }
   return out;
 }

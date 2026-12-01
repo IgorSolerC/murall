@@ -20,10 +20,12 @@ describe('Gastos: o ícone da categoria', () => {
       estudos: 'capelo',
       transporte: 'carro',
       mensalidade: 'assinatura',
+      investimento: 'grafico',
       outros: 'etiqueta',
       renda: 'cedula',
       pix: 'recebido',
       reembolso: 'devolucao',
+      resgate: 'cofrinho',
       'outras-entradas': 'etiqueta',
     });
   });

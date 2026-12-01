@@ -72,6 +72,10 @@
   --roxo-impossivel: #7a2fd0;
   /* o dinheiro que entrou, nos Gastos: o verde do carimbo de "recebido" (6,6:1 no papel de ficha) */
   --tinta-entrada: #0d6b3c;
+  /* o investido e o resgate, no mês a mês dos Gastos: a caneta azul (dinheiro guardado) e o vermelho do saldo
+     negativo (dinheiro que volta do guardado) */
+  --tinta-investido: var(--caneta-azul);
+  --tinta-resgate: var(--red-deep);
   /* se a saída precisava, nos Gastos: o vermelho do luxo, o magenta do conforto e a caneta azul do
      indispensável (todas acima de 6:1 no papel de ficha) */
   --tinta-indispensavel: var(--caneta-azul);

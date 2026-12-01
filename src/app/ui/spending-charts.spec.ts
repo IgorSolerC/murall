@@ -1,6 +1,6 @@
 import { Type, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Entry } from '../core/spending';
+import { Entry, INVESTMENT, REDEMPTION } from '../core/spending';
 import { PartPick } from '../core/spending-filter';
 import { categoryLines, periodMonths, periodSpends } from '../core/spending-period';
 import { SpendingColumns } from './spending-columns';
@@ -85,6 +85,59 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     // a ordem de grandeza comum: a escala acompanha as entradas, nada passa do alto
     const common = render(SpendingColumns, { months: periodMonths(entries, '2026-10', 3), month: '2026-10' }).nativeElement as HTMLElement;
     expect(common.querySelectorAll('.alem').length).toBe(3);
+  });
+
+  it('o investido é o pé da coluna, em azul; o resgate continua a faixa do que entrou, em vermelho', () => {
+    const list = [
+      entry({ title: 'Aluguel', amount: 100000, category: 'aluguel', date: '2026-10-10', monthly: true, pay: 'pix' }),
+      entry({ title: 'Tesouro', amount: 50000, category: INVESTMENT, date: '2026-10-11' }),
+      entry({ title: 'Ifood', amount: 50000, category: 'comida', date: '2026-10-02' }),
+      entry({ title: 'Salário', amount: 150000, flow: 'entrada', category: 'renda', date: '2026-10-05', pay: undefined }),
+      entry({ title: 'CDB', amount: 50000, flow: 'entrada', category: REDEMPTION, date: '2026-10-20', pay: undefined }),
+    ];
+    const f = render(SpendingColumns, { months: periodMonths(list, '2026-10', 1), month: '2026-10' });
+    const el = f.nativeElement as HTMLElement;
+    expect(norm(el.querySelector('.legenda')!.textContent)).toBe('investidofixos e parcelasuma vezentrouresgate');
+    const pct = (s: string, prop: 'height' | 'bottom' = 'height') => Math.round(parseFloat(el.querySelector<HTMLElement>(s)!.style[prop]));
+    // a coluna: 50 investidos + 100 fixos + 50 de uma vez, de baixo para cima
+    const bar = el.querySelector('.barra')!;
+    expect([...bar.children].map((c) => c.className)).toEqual(['base', 'parte-investida']);
+    expect([pct('.parte-investida'), pct('.base')]).toEqual([25, 50]);
+    // o que entrou de verdade (150) e o resgate (50) em cima; a escala vai até os 200 que saíram
+    expect(pct('.faixa:not(.faixa-resgate)')).toBe(71);
+    expect([pct('.faixa-resgate', 'bottom'), pct('.faixa-resgate')]).toEqual([71, 24]);
+    expect([pct('.chegou:not(.risco-resgate)', 'bottom'), pct('.risco-resgate', 'bottom')]).toEqual([71, 94]);
+    expect(norm(el.querySelector('.coluna')!.getAttribute('aria-label'))).toBe(
+      'outubro de 2026: saiu R$ 2.000,00, investido R$ 500,00, entrou R$ 2.000,00, resgate R$ 500,00, saldo R$ 0,00. Abrir o mês',
+    );
+    el.querySelector('.coluna')!.dispatchEvent(new PointerEvent('pointerenter'));
+    f.detectChanges();
+    expect(norm(el.querySelector('.dica')!.textContent)).toBe('out entrou R$ 2.000,00 · resgate R$ 500,00 · investido R$ 500,00 · saldo R$ 0,00');
+  });
+
+  it('só com resgate, a faixa é toda vermelha; só com entradas na tela, o resgate é o alto da coluna', () => {
+    const list = [
+      entry({ title: 'Ifood', amount: 100000, category: 'comida', date: '2026-10-02' }),
+      entry({ title: 'CDB', amount: 50000, flow: 'entrada', category: REDEMPTION, date: '2026-10-20', pay: undefined }),
+      entry({ title: 'Salário', amount: 150000, flow: 'entrada', category: 'renda', date: '2026-09-05', pay: undefined }),
+    ];
+    const only = render(SpendingColumns, { months: periodMonths(list, '2026-10', 1), month: '2026-10' }).nativeElement as HTMLElement;
+    expect(only.querySelectorAll('.faixa').length).toBe(1);
+    expect(only.querySelectorAll('.faixa-resgate, .risco-resgate').length).toBe(2);
+    expect(only.querySelector('.chegou:not(.risco-resgate)')).toBeNull();
+    const came = render(SpendingColumns, { months: periodMonths(list.filter((e) => e.flow === 'entrada'), '2026-10', 2), month: '2026-10' }).nativeElement as HTMLElement;
+    expect(norm(came.querySelector('.legenda')!.textContent)).toBe('entrouresgate');
+    expect(came.querySelector('.amostra.resgate')!.classList).toContain('cheia');
+    const parts = [...came.querySelectorAll<HTMLElement>('.barra')].map((b) => b.querySelector<HTMLElement>('.parte-resgate')?.style.height ?? null);
+    expect(parts).toEqual([null, '100%']);
+    // o resgate é o alto da coluna, não o pé
+    const mixed = render(SpendingColumns, {
+      months: periodMonths([...list.filter((e) => e.flow === 'entrada'), entry({ title: 'Renda', amount: 150000, flow: 'entrada', category: 'renda', date: '2026-10-05', pay: undefined })], '2026-10', 1),
+      month: '2026-10',
+    }).nativeElement as HTMLElement;
+    const top = mixed.querySelector('.barra')!.getBoundingClientRect().top;
+    expect(Math.round(mixed.querySelector('.parte-resgate')!.getBoundingClientRect().top)).toBe(Math.round(top));
+    expect(came.querySelectorAll('.faixa, .parte-investida').length).toBe(0);
   });
 
   it('trocar de mês com o mouse numa coluna que deixa de existir: a dica só some', () => {

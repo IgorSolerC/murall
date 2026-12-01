@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild
 import { ICON, ICON_CHOICE, ICON_CHOICE_LABEL, IconModule } from './icons';
 import type { IconChoice } from '../core/icon-choices';
 import { STOCKS, STOCK_LABEL, Stock, isDarkStock } from '../core/review';
-import { CATEGORY_NAME_MAX, Flow, SpendingCategory, brl, moneyInput, parseMoney } from '../core/spending';
+import { CATEGORY_NAME_MAX, Flow, INVESTMENT, SpendingCategory, brl, isFixedCategory, moneyInput, parseMoney } from '../core/spending';
 import { categoryIconId } from '../core/spending-icons';
 import { SpendingStore } from '../core/spending-store';
 import { Confirm } from './confirm';
@@ -11,7 +11,7 @@ import { IconChart } from './icon-chart';
 /**
  * A parte Categorias das configurações dos gastos: as de saída e de entrada, cada uma com a cartolina e o ícone dela, o nome e,
  * nas saídas, o limite do mês (vazio, sem limite). Tudo vale na hora, como nos Ajustes. Apagar uma
- * categoria passa os lançamentos dela para "Outros"; os "Outros" de cada lado ficam sempre.
+ * categoria passa os lançamentos dela para "Outros"; os "Outros" de cada lado, o Investimento e o Resgate ficam sempre.
  */
 @Component({
   selector: 'app-spending-categories',
@@ -26,7 +26,7 @@ import { IconChart } from './icon-chart';
         }
         <ul class="lista">
           @for (c of g.list; track c.id) {
-            <li class="cat">
+            <li class="cat" [class.sem-limite]="g.flow === 'entrada' || c.id === investment">
               <label class="cor" [style.--cor]="'var(--stock-' + c.color + ')'" [title]="'Cor: ' + stockLabel[c.color]">
                 <span class="sr-only">Cor de {{ c.name }}</span>
                 <select (change)="setColor(c, $any($event.target).value)">
@@ -52,7 +52,8 @@ import { IconChart } from './icon-chart';
                 <span class="sr-only">Nome</span>
                 <input type="text" [maxLength]="nameMax" [value]="c.name" (change)="rename(c, $any($event.target).value, $any($event.target))" />
               </label>
-              @if (g.flow === 'saida') {
+              <!-- investir mais que o planejado é bom: o limite que fica vermelho não serve a ele -->
+              @if (g.flow === 'saida' && c.id !== investment) {
                 <label class="campo limite">
                   <span class="rs" aria-hidden="true">R$</span>
                   <span class="sr-only">Limite do mês de {{ c.name }}</span>
@@ -109,9 +110,8 @@ export class SpendingCategories {
     { flow: 'entrada' as Flow, title: 'Entradas', list: this.store.categories().filter((c) => c.flow === 'entrada') },
   ]);
 
-  protected fixed(id: string): boolean {
-    return id === 'outros' || id === 'outras-entradas';
-  }
+  protected readonly fixed = isFixedCategory;
+  protected readonly investment = INVESTMENT;
 
   protected readonly iconOf = categoryIconId;
   protected readonly isDark = isDarkStock;

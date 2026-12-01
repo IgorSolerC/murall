@@ -170,12 +170,30 @@ export const DEFAULT_CATEGORIES: readonly SpendingCategory[] = [
   { id: 'estudos', name: 'Estudos', flow: 'saida', color: 'verde', at: BORN },
   { id: 'transporte', name: 'Transporte', flow: 'saida', color: 'azul-escuro', at: BORN },
   { id: 'mensalidade', name: 'Mensalidade', flow: 'saida', color: 'lilas-escuro', at: BORN },
+  { id: 'investimento', name: 'Investimento', flow: 'saida', color: 'verde-escuro', at: BORN },
   { id: 'outros', name: 'Outros', flow: 'saida', color: 'cinza-escuro', at: BORN },
   { id: 'renda', name: 'Renda', flow: 'entrada', color: 'verde', at: BORN },
   { id: 'pix', name: 'Pix', flow: 'entrada', color: 'azul', at: BORN },
   { id: 'reembolso', name: 'Reembolso', flow: 'entrada', color: 'amarelo', at: BORN },
+  { id: 'resgate', name: 'Resgate', flow: 'entrada', color: 'vermelho', at: BORN },
   { id: 'outras-entradas', name: 'Outros', flow: 'entrada', color: 'cinza', at: BORN },
 ];
+
+/**
+ * O dinheiro investido: uma saída que é guardar, e não gastar. Conta no que saiu (o saldo é o mesmo), mas o mês a mês
+ * mostra a parte dele à parte.
+ */
+export const INVESTMENT = 'investimento';
+/** O dinheiro resgatado de um investimento: uma entrada que não é ganhar. O mês a mês mostra a parte dele à parte. */
+export const REDEMPTION = 'resgate';
+
+/**
+ * As categorias que não se apagam: os Outros de cada direção (recebem os lançamentos das apagadas) e as que o mês a
+ * mês reconhece pelo id (uma criada de novo teria outro).
+ */
+export function isFixedCategory(id: string): boolean {
+  return id === 'outros' || id === 'outras-entradas' || id === INVESTMENT || id === REDEMPTION;
+}
 
 /** Você, como nasce em todo livro (o nome pode mudar; apagar, não). */
 export const DEFAULT_PERSON: SpendingPerson = { id: ME, name: 'Eu', at: BORN };
@@ -371,6 +389,8 @@ export interface MonthTotals {
   balance: number;
   /** Do que saiu, o que já vinha de antes: fixos e parcelas. */
   committed: number;
+  /** Do que entrou, o que veio de resgate (`REDEMPTION`). */
+  redeemed: number;
 }
 
 /**
@@ -385,6 +405,7 @@ export function totals(rows: readonly Row[], entries: readonly Entry[] = []): Mo
   let income = 0;
   let spent = 0;
   let committed = 0;
+  let redeemed = 0;
   for (const r of rows) {
     if (r.entry.flow !== 'saida') continue;
     spent += r.amount;
@@ -399,8 +420,9 @@ export function totals(rows: readonly Row[], entries: readonly Entry[] = []): Mo
     if (back) byCategory.set(of!.category, byCategory.get(of!.category)! - back);
     spent -= back;
     income += r.amount - back;
+    if (r.entry.category === REDEMPTION) redeemed += r.amount - back;
   }
-  return { income, spent, balance: income - spent, committed };
+  return { income, spent, balance: income - spent, committed, redeemed };
 }
 
 /** Quanto já voltou de cada gasto (id do gasto → centavos), em qualquer mês. */
@@ -711,7 +733,8 @@ export function sanitizeCategory(raw: unknown): SpendingCategory | null {
   // a de sempre "Luxo/Item" virou "Item": o luxo agora é a resposta de cada gasto ao "Precisava?"
   const c: SpendingCategory = { id: r['id'], name: r['id'] === 'luxo' && name === 'Luxo/Item' ? 'Item' : name, flow, color: isStock(r['color']) ? r['color'] : 'cinza', at: r['at'] };
   if (isIconChoice(r['icon'])) c.icon = r['icon'];
-  if (flow === 'saida' && isCents(r['budget'])) c.budget = r['budget'];
+  // investir mais que o planejado é bom: o Investimento não tem o limite que fica vermelho
+  if (flow === 'saida' && c.id !== INVESTMENT && isCents(r['budget'])) c.budget = r['budget'];
   return c;
 }
 

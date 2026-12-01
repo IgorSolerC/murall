@@ -1,4 +1,4 @@
-import { Entry, rowsIn } from './spending';
+import { Entry, INVESTMENT, REDEMPTION, rowsIn } from './spending';
 import {
   HOW,
   categoryLines,
@@ -47,6 +47,21 @@ describe('Gastos: vários meses', () => {
     expect(months.map((m) => m.planned)).toEqual([150000, 160000, 160000]);
     const t = periodTotals(months);
     expect(t).toEqual(jasmine.objectContaining({ income: 1500000, spent: 474000, balance: 1026000, active: 3, avgSpent: 158000 }));
+  });
+
+  it('o investido e o resgate à parte: o investido nunca é também um fixo ou uma parcela', () => {
+    const entries = [
+      entry({ title: 'Aluguel', amount: 150000, category: 'aluguel', date: '2026-09-10', monthly: true }),
+      entry({ title: 'Tesouro', amount: 50000, category: INVESTMENT, date: '2026-09-11', monthly: true }),
+      entry({ title: 'Ações', amount: 30000, category: INVESTMENT, date: '2026-10-03' }),
+      entry({ title: 'Ifood', amount: 4000, category: 'comida', date: '2026-10-02' }),
+      entry({ title: 'CDB', amount: 70000, flow: 'entrada', category: REDEMPTION, date: '2026-10-20', pay: undefined }),
+    ];
+    const [sep, oct] = periodMonths(entries, '2026-10', 2);
+    expect([sep.spent, sep.planned, sep.invested, sep.redeemed]).toEqual([200000, 150000, 50000, 0]);
+    expect([oct.spent, oct.planned, oct.invested, oct.redeemed, oct.income]).toEqual([234000, 150000, 80000, 70000, 70000]);
+    // as partes da coluna somam o que saiu: o resto é o de uma vez
+    expect(oct.spent - oct.planned - oct.invested).toBe(4000);
   });
 
   it('a média do que saiu conta só os meses com lançamento', () => {

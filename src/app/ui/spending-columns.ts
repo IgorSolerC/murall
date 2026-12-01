@@ -10,14 +10,23 @@ interface Column {
   spent: number;
   income: number;
   balance: number;
+  /** Do que saiu, o investido; do que entrou, o resgate. */
+  invested: number;
+  redeemed: number;
   /** O que saiu (ou, só com entradas na tela, o que entrou). */
   value: number;
   /** A coluna inteira. */
   height: number;
-  /** O pedaço de baixo: os fixos e as parcelas. */
+  /** Os pedaços da coluna (em % dela), de baixo para cima: o investido, depois os fixos e as parcelas. */
+  invest: number;
   base: number;
-  /** Até onde chegou o que entrou (null sem entrada), e se passa do alto do papel. */
-  came: { height: number; over: boolean } | null;
+  /** Só com entradas na tela: o pedaço de cima, o resgate. */
+  rescue: number;
+  /**
+   * Até onde chegou o que entrou (null sem entrada): `real` sem o resgate (o risco verde), `height` com ele (o
+   * risco vermelho); e se cada um passa do alto do papel.
+   */
+  came: { real: number; realOver: boolean; height: number; over: boolean } | null;
   /** Nenhum lançamento no mês. */
   empty: boolean;
   /** Onde a dica fica: começando na coluna (à esquerda), no meio, ou terminando nela (à direita). */
@@ -36,6 +45,11 @@ const ROOM = 1.3;
  * faixa verde-clara até onde chegou o que entrou: a coluna que passa da faixa gastou mais do que recebeu. Quem
  * manda na escala é o que saiu: uma entrada muito maior some no alto do papel, em vez de achatar os meses.
  *
+ * Investir não é gastar, e resgatar não é ganhar: o investido (`INVESTMENT`) é o pé da coluna, numa hachura azul, e
+ * os fixos e as parcelas ficam em cima dele; a faixa verde vai só até o que entrou de verdade (o risco verde), e o
+ * resgate (`REDEMPTION`) a continua num rosado, com o risco vermelho no alto. A coluna que passa do risco verde
+ * gastou mais do que recebeu; abaixo do vermelho, foi o resgate que cobriu.
+ *
  * Os números ficam numa linha embaixo, alinhados, com o mês em cima: nada escrito por cima das colunas. Na vista
  * de vários meses, também um fio da média e o saldo de cada mês; na de um mês, a peça é pequena (`compact`).
  * Passar o mouse (ou o foco) mostra o resto; tocar abre o mês.
@@ -50,6 +64,9 @@ const ROOM = 1.3;
       @if (incomes()) {
         <span><span class="amostra entrada"></span>entrou</span>
       } @else {
+        @if (hasInvested()) {
+          <span><span class="amostra investido"></span>investido</span>
+        }
         @if (hasPlanned()) {
           <span><span class="amostra marcado"></span>fixos e parcelas</span>
         }
@@ -59,6 +76,9 @@ const ROOM = 1.3;
         @if (hasIncome()) {
           <span><span class="amostra entrou"></span>entrou</span>
         }
+      }
+      @if (hasRedeemed()) {
+        <span><span class="amostra resgate" [class.cheia]="incomes()"></span>resgate</span>
       }
       @if (avg()) {
         <span><span class="amostra media-amostra"></span>média</span>
@@ -81,22 +101,46 @@ const ROOM = 1.3;
           (click)="go.emit(c.month)"
         >
           @if (c.came; as came) {
-            <span class="faixa" [class.alem]="came.over" [style.height.%]="came.height" aria-hidden="true"></span>
+            @if (came.real) {
+              <span class="faixa" [class.alem]="came.realOver" [style.height.%]="came.real" aria-hidden="true"></span>
+            }
+            <!-- o resgate continua a faixa, por cima do que entrou de verdade -->
+            @if (c.redeemed && !came.realOver) {
+              <span class="faixa faixa-resgate" [class.alem]="came.over" [style.bottom.%]="came.real" [style.height.%]="came.height - came.real" aria-hidden="true"></span>
+            }
           }
           @if (c.value) {
             <span class="barra" [class.entrada]="incomes()" [style.height.%]="c.height" aria-hidden="true">
+              @if (c.rescue) {
+                <span class="parte-resgate" [style.height.%]="c.rescue"></span>
+              }
               <span class="base" [style.height.%]="c.base"></span>
+              @if (c.invest) {
+                <span class="parte-investida" [style.height.%]="c.invest"></span>
+              }
             </span>
           }
-          @if (c.came && !c.came.over) {
-            <span class="chegou" [style.bottom.%]="c.came.height" aria-hidden="true"></span>
+          @if (c.came; as came) {
+            @if (came.real && !came.realOver) {
+              <span class="chegou" [style.bottom.%]="came.real" aria-hidden="true"></span>
+            }
+            @if (c.redeemed && !came.over) {
+              <span class="chegou risco-resgate" [style.bottom.%]="came.height" aria-hidden="true"></span>
+            }
           }
         </button>
       }
       @if (over(); as c) {
         <span class="dica" [attr.data-ancora]="c.anchor" [style.left.%]="((c.anchor === 'inicio' ? hovered()! : c.anchor === 'fim' ? hovered()! + 1 : hovered()! + 0.5) / columns().length) * 100">
           <!-- o que saiu está escrito embaixo de cada coluna -->
-          <b>{{ c.short }}</b> entrou {{ brl(c.income) }} · saldo {{ brl(c.balance) }}
+          <b>{{ c.short }}</b> entrou {{ brl(c.income) }}
+          @if (c.redeemed) {
+            · resgate {{ brl(c.redeemed) }}
+          }
+          @if (c.invested) {
+            · investido {{ brl(c.invested) }}
+          }
+          · saldo {{ brl(c.balance) }}
         </span>
       }
     </div>
@@ -118,6 +162,9 @@ const ROOM = 1.3;
 
     :host {
       --focus: var(--ink);
+      /* o investido: a caneta azul em listras a 45°, sobre um azul claro (separa do kraft mesmo sem ver a cor) */
+      --hachura-investido: #{gk.hachura(var(--tinta-investido), #cfdcf6, 2px, 5px)};
+      --parte-resgate: #{gk.hachura(var(--tinta-resgate), #f3d6cf, 2px, 5px)};
       display: block;
       margin-top: 18px;
       padding-top: 12px;
@@ -151,6 +198,18 @@ const ROOM = 1.3;
       &.entrou {
         border-top: 2px solid var(--tinta-entrada);
         background: rgb(13 107 60 / 0.16);
+      }
+      &.investido {
+        background: var(--hachura-investido);
+      }
+      &.resgate {
+        border-top: 2px dashed var(--tinta-resgate);
+        background: rgb(184 29 28 / 0.16);
+      }
+      /* só com entradas, o resgate é o alto da coluna: a amostra é como ele */
+      &.resgate.cheia {
+        border: 0;
+        background: var(--parte-resgate);
       }
       &.media-amostra {
         width: 14px;
@@ -220,6 +279,20 @@ const ROOM = 1.3;
       width: 100%;
       background-color: #8a6a2f;
     }
+    .parte-investida,
+    .parte-resgate {
+      flex: none;
+      width: 100%;
+    }
+    .parte-investida {
+      background: var(--hachura-investido);
+    }
+    /* só com entradas: o resgate é o alto da coluna verde */
+    .parte-resgate {
+      /* a coluna empilha do pé: a margem empurra o resgate para o alto dela */
+      margin-bottom: auto;
+      background: var(--parte-resgate);
+    }
     /* o que entrou: a faixa verde-clara atrás da coluna e, por cima dela, o risco de tinta onde ele chegou (a
        coluna que passa do risco gastou mais do que recebeu) */
     .faixa,
@@ -235,12 +308,25 @@ const ROOM = 1.3;
       border-top: 2.5px solid var(--tinta-entrada);
       translate: -50% 1px;
     }
+    /* tracejado: separa do risco verde também para quem não vê a diferença entre as duas cores */
+    .risco-resgate {
+      border-top-style: dashed;
+      border-top-color: var(--tinta-resgate);
+    }
     .faixa {
       background: rgb(13 107 60 / 0.13);
 
       /* passa do alto do papel: some nele, sem o risco */
       &.alem {
         background: linear-gradient(to top, rgb(13 107 60 / 0.13) 75%, rgb(13 107 60 / 0));
+      }
+    }
+    /* o resgate: a mesma faixa, no rosado do vermelho, logo acima do que entrou de verdade */
+    .faixa-resgate {
+      background: rgb(184 29 28 / 0.13);
+
+      &.alem {
+        background: linear-gradient(to top, rgb(184 29 28 / 0.13) 75%, rgb(184 29 28 / 0));
       }
     }
     /* a média de todos os meses: um fio de lápis de ponta a ponta */
@@ -344,8 +430,10 @@ export class SpendingColumns {
   /** Só há entradas na tela (o filtro tirou o que saiu): as colunas são o que entrou. */
   protected readonly incomes = computed(() => this.hasIncome() && this.months().every((m) => !m.spent));
   protected readonly hasPlanned = computed(() => this.months().some((m) => m.planned > 0));
-  protected readonly hasOnce = computed(() => this.months().some((m) => m.spent > m.planned));
+  protected readonly hasOnce = computed(() => this.months().some((m) => m.spent > m.planned + m.invested));
   protected readonly hasIncome = computed(() => this.months().some((m) => m.income > 0));
+  protected readonly hasInvested = computed(() => this.months().some((m) => m.invested > 0));
+  protected readonly hasRedeemed = computed(() => this.months().some((m) => m.redeemed > 0));
 
   /** O alto da escala: a maior saída, com lugar para as entradas até `ROOM` vezes ela. */
   private readonly max = computed(() => {
@@ -373,14 +461,31 @@ export class SpendingColumns {
         month: m.month,
         // doze meses: o mês sem o ano (o nome do período já diz os anos)
         short: ms.length > 6 ? monthShort(m.month) : monthShort(m.month, year),
-        label: `${monthLabel(m.month)}: saiu ${brl(m.spent)}, entrou ${brl(m.income)}, saldo ${brl(m.balance)}. Abrir o mês`,
+        label:
+          `${monthLabel(m.month)}: saiu ${brl(m.spent)}` +
+          (m.invested ? `, investido ${brl(m.invested)}` : '') +
+          `, entrou ${brl(m.income)}` +
+          (m.redeemed ? `, resgate ${brl(m.redeemed)}` : '') +
+          `, saldo ${brl(m.balance)}. Abrir o mês`,
         spent: m.spent,
         value: valueOf(m),
         income: m.income,
         balance: m.balance,
+        invested: m.invested,
+        redeemed: m.redeemed,
         height: this.at(valueOf(m)),
+        invest: m.spent ? Math.min(100, (m.invested / m.spent) * 100) : 0,
         base: m.spent ? Math.min(100, (m.planned / m.spent) * 100) : 0,
-        came: m.income && !incomes ? { height: Math.min(100, this.at(m.income)), over: m.income > this.max() } : null,
+        rescue: incomes && m.income ? Math.min(100, (m.redeemed / m.income) * 100) : 0,
+        came:
+          m.income && !incomes
+            ? {
+                real: Math.min(100, this.at(m.income - m.redeemed)),
+                realOver: m.income - m.redeemed > this.max(),
+                height: Math.min(100, this.at(m.income)),
+                over: m.income > this.max(),
+              }
+            : null,
         empty: !m.rows.length,
         anchor: i < ms.length / 3 ? 'inicio' : i >= (ms.length * 2) / 3 ? 'fim' : 'meio',
       };

@@ -53,6 +53,10 @@ export const HELP: readonly { title: string; items: readonly HelpLine[] }[] = [
         note: 'A categoria, com # (o começo basta: #transp). Sem ela, vale uma palavra do nome que já é categoria (mercado), a da última vez com esse nome, ou Outros.',
       },
       { line: 'cinema 38 [#luxo]', note: 'Se precisava: #luxo, #conforto ou #indispensável (#supérfluo e #essencial também).' },
+      {
+        line: 'tesouro 500 [#investimento]',
+        note: 'Dinheiro guardado: sai como um gasto, mas no mês a mês fica à parte, em azul. O que volta dele é #resgate, uma entrada, em vermelho.',
+      },
     ],
   },
   {
