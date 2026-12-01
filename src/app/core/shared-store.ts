@@ -624,7 +624,11 @@ export class SharedStore implements SharedSink {
    * pedidas. Devolve a anotação compartilhada (ou lança CloudError com a mensagem pronta).
    */
   async share(review: Review, people: { codigo: string; papel: MemberRole }[], grupo: string | null = null): Promise<SharedEntry> {
-    const had = !!this.store.get(review.id);
+    return this.shareOne(review, people, grupo, !!this.store.get(review.id));
+  }
+
+  /** `had`: ela estava no mural quando se pediu para compartilhar (se saiu no meio, sai da nuvem também). */
+  private async shareOne(review: Review, people: { codigo: string; papel: MemberRole }[], grupo: string | null, had: boolean): Promise<SharedEntry> {
     const res = await this.account.request<{ nota: unknown }>('/v1/notas', {
       method: 'POST',
       body: { id: review.id, dados: sharedContent(review, !!grupo), membros: people, ...(grupo ? { grupo } : {}) },
@@ -658,21 +662,26 @@ export class SharedStore implements SharedSink {
    */
   async shareMany(list: readonly { note: Review; grupo: string }[]): Promise<Map<string, unknown>> {
     const out = new Map<string, unknown>();
+    /** As que estavam no mural quando se pediu; a que saiu antes da vez dela (apagada, o Desfazer) nem sobe. */
+    const had = new Set(list.filter((x) => this.store.get(x.note.id)).map((x) => x.note.id));
+    const left = (id: string) => had.has(id) && !this.store.get(id);
     const alone = async (x: { note: Review; grupo: string }) => {
       try {
-        await this.share(x.note, [], x.grupo);
+        if (!left(x.note.id)) await this.shareOne(x.note, [], x.grupo, had.has(x.note.id));
         out.set(x.note.id, null);
       } catch (err) {
         out.set(x.note.id, err);
       }
     };
     const bodies = list.map((x) => ({ ...x, item: { id: x.note.id, grupo: x.grupo, dados: sharedContent(x.note, true) } }));
-    for (const page of pagesOf(bodies, (x) => JSON.stringify(x.item).length)) {
+    for (const whole of pagesOf(bodies, (x) => JSON.stringify(x.item).length)) {
+      const page = whole.filter((x) => !left(x.note.id));
+      for (const x of whole) if (!page.includes(x)) out.set(x.note.id, null);
+      if (!page.length) continue;
       if (page.length === 1) {
         await alone(page[0]!);
         continue;
       }
-      const had = new Set(page.filter((x) => this.store.get(x.note.id)).map((x) => x.note.id));
       const account = this.loadedFor;
       let items: LoteItem[];
       try {
@@ -849,7 +858,21 @@ export class SharedStore implements SharedSink {
   }
 
   private async removeOrThrow(id: string, modo: Leaving['modo']): Promise<void> {
-    if (!this.entries().has(id)) return;
+    if (!this.entries().has(id)) {
+      // ainda não chegou aqui (o Correio avisa antes da conferida): o pedido vai do mesmo jeito
+      if (this.leaving.has(id)) return;
+      const path = `/v1/notas/${encodeURIComponent(id)}${modo === 'sair' ? '/membros/eu' : ''}`;
+      this.goneAt.set(id, ++this.removals);
+      try {
+        await this.account.request(path, { method: 'DELETE' });
+      } catch (err) {
+        // já não estava nela
+        if (err instanceof CloudError && err.status === 404) return;
+        this.goneAt.delete(id);
+        throw err;
+      }
+      return;
+    }
     const sent = await this.remove({ [modo]: [id] }, false).sent;
     if (sent.returned) throw new CloudError(sent.why ?? 'A nuvem não deixou tirar a anotação.', 'recusada', 403);
   }
@@ -1150,10 +1173,16 @@ export class SharedStore implements SharedSink {
     // o que chega entra junto, no máximo a cada meio segundo (e assim que o grupo aberto fica completo): entrando página
     // a página, a parede se refazia várias vezes por segundo debaixo de quem está olhando
     let landing: unknown[] = [];
+    let came: string[] = [];
     let landed = 0;
+    /** As que a nuvem ainda não mandou (as de `left` ainda não entraram no mural). */
+    const coming = new Set(todo.keys());
     const land = () => {
       const list = landing;
       landing = [];
+      for (const id of came) left.delete(id);
+      done += came.length;
+      came = [];
       landed = Date.now();
       if (this.loadedFor === account) this.batch(() => list.forEach((raw) => gone((raw as { id?: string } | null)?.id ?? '') || this.integrateDetail(raw, true)));
     };
@@ -1164,10 +1193,10 @@ export class SharedStore implements SharedSink {
         // (a conta mudou enquanto a página vinha: ela é da outra)
         if (this.loadedFor !== account) return;
         landing.push(...(Array.isArray(page?.notas) ? page.notas : []));
-        done += ids.length;
-        for (const id of ids) left.delete(id);
+        came.push(...ids);
+        for (const id of ids) coming.delete(id);
         const mine = ids.some((id) => this.rank(id, todo.get(id) ?? null) < 2);
-        const ready = mine && ![...left].some((id) => this.rank(id, todo.get(id) ?? null) < 2);
+        const ready = mine && ![...coming].some((id) => this.rank(id, todo.get(id) ?? null) < 2);
         if (ready || Date.now() - landed >= LAND_EVERY) land();
         tell();
       });

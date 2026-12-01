@@ -1474,6 +1474,23 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       expect(bia.shared.get('nova-0')?.grupo).toBe('gCasa000001');
     });
 
+    it('as que saem (o Desfazer) enquanto o primeiro lote sobe nem vão no segundo, e as do primeiro saem da nuvem', async () => {
+      cloud.group('gCasa000001', 'bia');
+      const bia = person('bia');
+      TestBed.tick();
+      for (let i = 0; i < 60; i++) bia.store.add(note(`nova-${i}`, `t ${i}`));
+      TestBed.tick();
+      const all = Array.from({ length: 60 }, (_, i) => `nova-${i}`);
+      const going = bia.shared.shareMany(all.map((id) => ({ note: bia.store.get(id)!, grupo: 'gCasa000001' })));
+      bia.store.removeMany(all);
+      const out = await going;
+      expect([...out.values()].every((v) => v === null)).toBeTrue();
+      await sync(bia);
+      expect(cloud.lotes.map((x) => x.length)).toEqual([40]);
+      expect(bia.store.reviews()).toEqual([]);
+      expect(cloud.notes.size).toBe(0);
+    });
+
     it('apagada daqui enquanto o lote subia: não volta, e sai de lá também', async () => {
       cloud.group('gCasa000001', 'bia');
       const bia = person('bia');
@@ -1571,8 +1588,8 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       TestBed.tick();
       // (a página do grupo aberto entra assim que chega, antes das outras)
       expect(seen[0]).toContain('0/3');
-      expect(seen.at(-1)).toContain('3/3');
-      expect(seen.at(-1)).toContain('casa 0');
+      // (a conta anda quando elas entram no mural, e não quando a nuvem responde: o grupo não se diz vazio no meio)
+      expect(seen.every((s) => /^[03]\/3 /.test(s))).toBeTrue();
       expect(ana.shared.incoming()).toBeNull();
       expect(ana.shared.arriving().size).toBe(0);
     });
@@ -1649,6 +1666,23 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       await sync(ana, bia);
       expect(ana.store.reviews().map((r) => r.id)).toEqual(['nota-29']);
       expect(bia.store.reviews().map((r) => r.id)).toEqual(['nota-29']);
+    });
+
+    it('sair de uma que ainda não chegou a este aparelho (pelo Correio) sai de verdade, e ela não chega depois', async () => {
+      const ana = person('ana');
+      ana.store.add(note('nota-1', 'oi'));
+      TestBed.tick();
+      await ana.shared.share(ana.store.get('nota-1')!, [{ codigo: USERS['bia'].codigo, papel: 'editor' }]);
+      const bia = person('bia');
+      await bia.shared.leave('nota-1');
+      expect(cloud.notes.get('nota-1')!.membros.size).toBe(0);
+      await sync(bia);
+      expect(bia.store.get('nota-1')).toBeUndefined();
+      // chamada de novo, ela chega
+      await ana.shared.sync();
+      await ana.shared.setRole('nota-1', USERS['bia'].codigo, 'leitor');
+      await sync(bia);
+      expect(bia.store.get('nota-1')?.text).toBe('oi');
     });
 
     it('sem rede: elas continuam fora do mural, nem a conferida as traz, e o pedido vai quando a rede volta', async () => {

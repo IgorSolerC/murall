@@ -362,7 +362,7 @@ describe('pixel art: as referências do ateliê', () => {
   async function make(start: WidgetValues, stored?: StoredLayer[]): Promise<void> {
     TestBed.configureTestingModule({
       imports: [PixelStudio],
-      providers: [provideZonelessChangeDetection(), { provide: ImageStore, useValue: { add: async () => ({ id: ID, largura: 200, altura: 100 }), version: signal(0), url: async () => null } }],
+      providers: [provideZonelessChangeDetection(), { provide: ImageStore, useValue: { add: async () => ({ id: ID, largura: 200, altura: 100 }), version: signal(0), at: () => signal(0), onChange: () => () => undefined, url: async () => null } }],
     });
     fixture = TestBed.createComponent(PixelStudio);
     values = { ...start };
@@ -493,7 +493,7 @@ describe('pixel art: trazer uma imagem', () => {
   async function make(start: WidgetValues, layered: boolean): Promise<void> {
     TestBed.configureTestingModule({
       imports: [PixelStudio],
-      providers: [provideZonelessChangeDetection(), { provide: ImageStore, useValue: { add: async () => ({ id: ID, largura: 4, altura: 4 }), version: signal(0), url: async () => null } }],
+      providers: [provideZonelessChangeDetection(), { provide: ImageStore, useValue: { add: async () => ({ id: ID, largura: 4, altura: 4 }), version: signal(0), at: () => signal(0), onChange: () => () => undefined, url: async () => null } }],
     });
     fixture = TestBed.createComponent(PixelStudio);
     values = { ...start };

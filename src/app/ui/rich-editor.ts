@@ -1,7 +1,7 @@
 import { ImageIntake, type StoredPicture } from './image-intake';
 import type { PixelLook } from '../core/pixel-art';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, input, model, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, input, model, runInInjectionContext, signal, untracked, viewChild } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
 import { FitTools } from './fit-tools';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
@@ -5109,7 +5109,11 @@ export class RichEditor {
   }
 
   /** Várias imagens do computador entram pela fila, com o andamento (ui/image-intake.ts). */
-  private readonly intake = new ImageIntake();
+  // (feita na primeira vez: um editor sem imagens não ouve nada por ela)
+  private get intake(): ImageIntake {
+    return (this.madeIntake ??= runInInjectionContext(this.injector, () => new ImageIntake()));
+  }
+  private madeIntake: ImageIntake | undefined;
 
   /**
    * O texto em que as imagens vão entrar ainda está aberto? O editor é o mesmo de uma anotação para a outra: as que
@@ -5121,7 +5125,7 @@ export class RichEditor {
       const el = this.host.nativeElement;
       const dialog = el.closest('dialog');
       const here = el.isConnected && this.selfId() === id && (!dialog || dialog.open);
-      if (!here) this.intake.stop();
+      if (!here) this.madeIntake?.stop();
       return here;
     };
   }
