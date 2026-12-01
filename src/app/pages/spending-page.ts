@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Params, Router, Scroll } from '@angular/router';
+import { filter, take } from 'rxjs';
 import { ICON, IconModule } from '../ui/icons';
 import { todayISO } from '../core/dates';
 import { reducedMotion } from '../core/motion';
@@ -127,7 +128,7 @@ const VIEWS = [
 export class SpendingPage {
   protected readonly store = inject(SpendingStore);
   private readonly router = inject(Router);
-  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly PrevIcon = ICON.anterior;
@@ -322,8 +323,28 @@ export class SpendingPage {
 
   /** A tirinha do mês leva à peça inteira, que vem até a vista. */
   protected async showSavedPiece(): Promise<void> {
-    await this.router.navigate([], { queryParams: { vista: 'geral' }, queryParamsHandling: 'merge' });
-    afterNextRender(() => this.host.nativeElement.querySelector('app-spending-saved')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }), { injector: this.injector });
+    await this.navigate({ vista: 'geral' }, () =>
+      this.host.nativeElement.querySelector('app-spending-saved')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }),
+    );
+  }
+
+  /** Troca o endereço e, depois que o roteador leva a página ao topo (ele leva a cada navegação), faz `then`. */
+  private async navigate(queryParams: Params, then: () => void): Promise<void> {
+    if (!(await this.router.navigate([], { queryParams, queryParamsHandling: 'merge' }))) return;
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof Scroll),
+        take(1),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      // o aviso sai um instante antes de ele rolar
+      .subscribe(() => setTimeout(then));
+  }
+
+  /** O mesmo, com a página onde está: quem escolhe os meses vê as peças mudarem, e nada sai debaixo do dedo. */
+  private navigateHere(queryParams: Params): void {
+    const y = scrollY;
+    void this.navigate(queryParams, () => scrollTo({ top: y, behavior: 'instant' }));
   }
 
   private readonly filterContext = computed<FilterContext>(() => ({
@@ -406,9 +427,10 @@ export class SpendingPage {
   protected readonly blank = computed(() => this.entries().length === 0 && !this.store.acertos().length);
 
   constructor() {
-    // a barra da página conta os lançamentos do mês aberto
+    // a barra da página conta os lançamentos do mês aberto, e o que se anota entra nele; na Visão geral não há mês
+    // aberto: é o de hoje
     effect(() => {
-      const m = this.open();
+      const m = this.overview() ? this.thisMonth() : this.open();
       untracked(() => this.store.month.set(m));
     });
     effect(() => writeText(NO_FIXED_KEY, this.noFixed() ? '1' : '0'));
@@ -443,11 +465,11 @@ export class SpendingPage {
   protected setPreset(id: Preset): void {
     this.kept.set(id);
     writeText(PRESET_KEY, id);
-    void this.router.navigate([], { queryParams: { vista: 'geral', de: null, ate: null }, queryParamsHandling: 'merge' });
+    this.navigateHere({ vista: 'geral', de: null, ate: null });
   }
 
   protected setRange(r: MonthRange): void {
-    void this.router.navigate([], { queryParams: { vista: 'geral', de: r.from, ate: r.to }, queryParamsHandling: 'merge' });
+    this.navigateHere({ vista: 'geral', de: r.from, ate: r.to });
   }
 
   /** O nome do período abre e fecha o planner, no lugar da cartela dos filtros. */

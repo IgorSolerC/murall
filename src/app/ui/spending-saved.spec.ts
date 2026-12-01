@@ -117,6 +117,12 @@ describe('Gastos: a peça Guardado', () => {
     render('2027-01', '2027-03');
     expect(el().querySelector('app-spending-curve')).toBeNull();
     expect(bars()[0]).toBe('Hoje 2500');
+    f.destroy();
+    // resgatou tudo: nem os meses zerados desenham meia peça vazia
+    store.addAcerto('2026-11-30', 0);
+    store.addAcerto('2026-12-31', 0);
+    render('2026-12', '2026-12');
+    expect(el().querySelectorAll('.parte').length).toBe(1);
   });
 
   it('tocar num mês o abre (menos no zero de antes de tudo); no dedo, o primeiro toque só mostra a dica', () => {

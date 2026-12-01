@@ -21,7 +21,7 @@ import { focusAfterRender } from './focus';
 
     <div class="prontos" role="group" aria-label="Intervalos prontos">
       @for (p of presets; track p.id) {
-        <button type="button" class="pronto" [attr.aria-pressed]="preset() === p.id" (click)="start.set(null); choosePreset.emit(p.id)">{{ p.label }}</button>
+        <button type="button" class="pronto" [attr.aria-pressed]="preset() === p.id" (click)="pickPreset(p.id)">{{ p.label }}</button>
       }
       <p class="conta" aria-live="polite">{{ start() ? 'Agora, o último mês' : count() }}</p>
     </div>
@@ -226,6 +226,12 @@ export class SpendingPlanner {
     return years;
   });
 
+  protected pickPreset(id: Preset): void {
+    this.start.set(null);
+    this.focused.set(null);
+    this.choosePreset.emit(id);
+  }
+
   private monthAt(e: PointerEvent): string | null {
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLButtonElement>('button[data-mes]');
     return el && !el.disabled && this.host.contains(el) ? el.dataset['mes']! : null;
@@ -276,6 +282,7 @@ export class SpendingPlanner {
     const s = this.start();
     const r = this.reach();
     this.start.set(null);
+    this.focused.set(null);
     if (s && r) this.chooseRange.emit(orderedRange(s, r));
   }
 

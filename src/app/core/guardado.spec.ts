@@ -143,8 +143,8 @@ describe('Guardado: a escala do gráfico', () => {
     expect(ticks(7351)).toEqual([2000, 4000, 6000]);
     expect(ticks(47212)).toEqual([20000, 40000]);
     expect(ticks(1000)).toEqual([500, 1000]);
-    expect(ticks(0.5)).toEqual([]);
-    for (const v of [1, 1.99, 9.99, 35, 4000, 99999, 1e12]) expect(ticks(v).length).withContext(String(v)).toBeGreaterThan(0);
+    expect([ticks(0), ticks(0.5), ticks(9.99)]).toEqual([[], [], []]);
+    for (const v of [10, 19.99, 35, 99.99, 4000, 99999, 1e12]) expect(ticks(v).length).withContext(String(v)).toBeGreaterThan(0);
   });
 });
 

@@ -78,6 +78,16 @@ describe('Gastos: a página e a Visão geral', () => {
     expect(el().querySelector('app-facet-filters')).not.toBeNull();
   });
 
+  it('o que se anota na Visão geral entra no mês de hoje, mesmo depois de abrir outro mês', async () => {
+    const store = TestBed.inject(SpendingStore);
+    await open(`/gastos?mes=${shiftMonth(now, -3)}`);
+    expect(store.month()).toBe(shiftMonth(now, -3));
+    await act(() => tab('Visão geral').click());
+    expect(store.month()).toBe(now);
+    await act(() => tab('Mês').click());
+    expect(store.month()).toBe(shiftMonth(now, -3));
+  });
+
   it('as setas levam o intervalo um mês, com o mesmo tamanho, sem passar do primeiro; Até hoje o traz de volta', async () => {
     await open(`/gastos?vista=geral&de=${shiftMonth(now, -13)}&ate=${shiftMonth(now, -12)}`);
     const prev = () => el().querySelector<HTMLButtonElement>('[aria-label="Mês anterior"]')!;

@@ -291,6 +291,8 @@ export class SpendingSaved {
       const month = shiftMonth(inside[0].month, -1);
       points.unshift({ value: before?.value ?? 0, label: monthLabel(month), rows: [{ name: 'Guardado', value: `≈ ${brlShort(before?.value ?? 0)}` }] });
     }
+    // tudo em zero: a curva não teria o que desenhar
+    if (points.every((p) => !p.value)) return null;
     const lead = opened ? 1 : 0;
     const t = savedTotals(inside);
     const label = periodLabel({ from: inside[0].month, to: inside.at(-1)!.month });

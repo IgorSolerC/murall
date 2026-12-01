@@ -177,9 +177,9 @@ export function savedTotals(months: readonly SavedMonth[]): Pick<SavedMonth, 'in
   return { invested: sum('invested'), redeemed: sum('redeemed'), yielded: sum('yielded'), adjusted: sum('adjusted') };
 }
 
-/** Dois ou três valores redondos até o maior (em centavos), para a escala de um gráfico; nenhum para menos de R$ 1. */
+/** Dois ou três valores redondos até o maior (em centavos), para a escala de um gráfico; nenhum para menos de R$ 10. */
 export function scaleTicks(max: number): number[] {
-  if (max < 100) return [];
+  if (max < 1000) return [];
   const pow = Math.pow(10, Math.floor(Math.log10(max)));
   const step = [0.2, 0.5, 1, 2, 5].map((s) => s * pow).find((s) => max / s < 4)!;
   return Array.from({ length: Math.floor(max / step) }, (_, i) => Math.round((i + 1) * step));
