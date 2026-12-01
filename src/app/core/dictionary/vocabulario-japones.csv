@@ -239,7 +239,7 @@
 寝る[前]に歯をみがく。 → Escovo os dentes antes de dormir.",,
 80,JP0618,もの,もの,mono,coisa (concreta) / objeto,9,5,Altíssimo,N5,neutro,substantivo,abstrato,ambos,-,59,"食べ物 (comida), 飲み物 (bebida), 買い物 (compras), こと (coisa abstrata)","Coisa concreta, que se vê e se pega; para fatos e ideias se usa こと (koto). Também se escreve 物. Forma muitos compostos com o radical de verbos: 食べ物, 飲み物, 買い物.","何か食べる[もの]ある？ → Tem alguma coisa para comer?
 これは私の[もの]です。 → Isto é meu.
-高い[もの]は買えない。 → Não consigo comprar coisas caras.",,
+高い[もの]は買えない。 → Não consigo comprar coisas caras.",,2026-12-01
 81,JP0956,三,さん,san,3 (três),9,5,Altíssimo,N5,neutro,número,números,kanji,-,240,"三月 (sangatsu, março), 三人 (sannin, três pessoas), 三つ (mittsu, três coisas), 三日 (mikka, dia 3 ou três dias)","Com alguns contadores o som seguinte muda: 三本 (sanbon), 三百 (sanbyaku), 三階 (sangai). A leitura nativa み aparece em 三つ (mittsu, três coisas) e 三日 (mikka, dia 3 ou três dias).","うちは[三]人家族です。 → Somos uma família de três pessoas.
 [三]時に駅で会いましょう。 → Vamos nos encontrar na estação às três.
 この本は[三]千円です。 → Este livro custa três mil ienes.",,2026-11-14
@@ -329,7 +329,7 @@
 新しい友だちを[作りたい]。 → Quero fazer novos amigos.",,
 110,JP0257,買う,かう,kau,comprar,8,5,Altíssimo,N5,neutro,verbo,ações,kanji+kana,godan,1424,"買い物 (compras), 売る (vender)","Pede を para o que se compra e で para o lugar: 店でパンを買う. A forma -te é 買って, e o passado, 買った. O oposto é 売る (vender).","スーパーで野菜を[買いました]。 → Comprei verduras no supermercado.
 新しいくつを[買いたい]。 → Quero comprar sapatos novos.
-これ、どこで[買った]の？ → Onde você comprou isto?",,
+これ、どこで[買った]の？ → Onde você comprou isto?",,2026-12-01
 111,JP0259,入る,はいる,hairu,entrar,8,5,Altíssimo,N5,neutro,verbo,movimento,kanji+kana,godan,979,"入ります (forma educada), お風呂に入る (tomar banho), 入れる (pôr dentro), 入口 (iriguchi, entrada)","Pede に para o lugar onde se entra: 部屋に入る. É godan apesar de terminar em る: 入ります, 入って. Também é entrar para um grupo, como クラブに入る (entrar no clube), e お風呂に入る é tomar banho de banheira.","どうぞ、[入って]ください。 → Entre, por favor.
 大学でテニス部に[入りました]。 → Na faculdade, entrei no clube de tênis.
 毎晩お風呂に[入る]。 → Tomo banho toda noite.",,
@@ -1009,7 +1009,7 @@
 このシャツは[白い]です。 → Esta camisa é branca.",,
 334,JP0490,青い,あおい,aoi,"azul / verde (semáforo, maçã, vegetação) / pálido (rosto)",6,4,Alto,N5,neutro,adjetivo-i,cores,kanji+kana,-,4673,"青 (ao, azul), 青信号 (aoshingou, sinal verde), 真っ青 (massao, todo azul / muito pálido)","Por tradição, cobre também alguns verdes: o sinal verde do semáforo é 青信号 (aoshingou), e a maçã verde é 青いりんご. Do rosto, quer dizer pálido: 顔が青い. O substantivo é 青 (ao).","今日は空が[青い]ですね。 → Hoje o céu está azul, né?
 [青い]りんごを買いました。 → Comprei uma maçã verde.
-顔が[青い]けど、大丈夫？ → Seu rosto está pálido, tudo bem?",,
+顔が[青い]けど、大丈夫？ → Seu rosto está pálido, tudo bem?",,2026-12-01
 335,JP0502,上手,じょうず,jouzu,bom (em algo) / habilidoso,6,4,Alto,N5,neutro,adjetivo-na,descrição,kanji,-,3130,"下手 (heta, ruim em, o oposto), 上手に (bem, advérbio), 得意 (tokui, ponto forte)","A habilidade vem com が: 料理が上手 (cozinha bem). Serve para elogiar os outros; dito de si mesmo, soa como se gabar, e o comum é 得意 (tokui, ponto forte). O oposto é 下手 (heta).","田中さんは歌が[上手]ですね。 → O Tanaka canta bem, né?
 日本語が[上手]になりたい。 → Quero ficar bom em japonês.
 [上手]な絵ですね。 → Que desenho bem feito!",,
@@ -1573,7 +1573,7 @@
 [雨]の日は家にいます。 → Em dia de chuva fico em casa.",,
 521,JP0844,ニュース,ニュース,nyuusu,notícias / noticiário / novidade,5,4,Alto,N5,neutro; TV,substantivo,mídia,katakana,-,556,,"As notícias do jornal, da TV e da internet, e o noticiário. Também uma novidade pessoal: いいニュース (uma boa notícia).","毎朝[ニュース]を見ます。 → Vejo o noticiário toda manhã.
 いい[ニュース]があるよ。 → Tenho uma boa notícia.
-その[ニュース]を聞いて驚いた。 → Fiquei surpreso ao ouvir essa notícia.",Do inglês news.,
+その[ニュース]を聞いて驚いた。 → Fiquei surpreso ao ouvir essa notícia.",Do inglês news.,2026-12-01
 522,JP0966,コーヒー,コーヒー,koohii,café (bebida),5,4,Alto,N5,neutro,substantivo,comida,katakana,-,2273,"アイスコーヒー (café gelado), 缶コーヒー (café em lata), コーヒー豆 (grão de café)",A bebida; o grão é コーヒー豆 (koohiimame). A cafeteria tradicional é 喫茶店 (kissaten). Em fachadas aparece a escrita em kanji 珈琲.,"[コーヒー]を一杯ください。 → Um café, por favor.
 朝はいつも[コーヒー]を飲みます。 → De manhã sempre tomo café.
 [コーヒー]に砂糖を入れますか。 → Você põe açúcar no café?",Do holandês koffie.,2026-11-15
@@ -2111,7 +2111,7 @@
 黒と[白]、どっちがいい？ → Preto ou branco, qual é melhor?",,
 699,JP0781,青,あお,ao,azul (substantivo) / verde (do semáforo),4,4,Alto,N5,neutro,substantivo,cores,kanji,-,2843,"青い (aoi, azul, adjetivo), 青信号 (aoshingou, sinal verde), 真っ青 (massao, azul intenso / pálido)","É o nome da cor; para descrever, o comum é o adjetivo 青い (aoi). Por tradição, 青 também cobre alguns verdes: o sinal verde é 青 (信号が青になった).","空の[青]がきれいだ。 → O azul do céu está lindo.
 [青]が一番好きな色です。 → Azul é a minha cor favorita.
-信号が[青]になったら渡りましょう。 → Vamos atravessar quando o sinal ficar verde.",,
+信号が[青]になったら渡りましょう。 → Vamos atravessar quando o sinal ficar verde.",,2026-12-01
 700,JP0870,ページ,ページ,peeji,página,4,4,Alto,N5,neutro,substantivo,objetos,katakana,-,368,"ホームページ (site, página inicial), 何ページ (nanpeeji, que página)","Também conta páginas: 十ページ, 何ページ (que página). ホームページ (hoomupeeji) é um site ou a página inicial dele.","教科書の二十[ページ]を開いてください。 → Abram o livro na página vinte, por favor.
 この本は三百[ページ]もある。 → Este livro tem nada menos que trezentas páginas.
 次の[ページ]を見てください。 → Veja a próxima página, por favor.",Do inglês page.,
@@ -2189,7 +2189,7 @@
 神社で[神]に祈った。 → Rezei para os deuses no santuário.",,
 725,JP0855,コンビニ,コンビニ,konbini,loja de conveniência,4,4,Alto,-,neutro,substantivo,lugares,katakana,-,3919,,"Lojas pequenas, em geral abertas 24 horas, com comida pronta, bebidas e serviços como pagar contas e mandar encomendas. As maiores redes são セブンイレブン, ローソン e ファミリーマート.","[コンビニ]でお茶を買った。 → Comprei chá na loja de conveniência.
 駅の前に[コンビニ]がある。 → Há uma loja de conveniência em frente à estação.
-ちょっと[コンビニ]に行ってくる。 → Vou dar um pulo na loja de conveniência.",Encurtamento de コンビニエンスストア (do inglês convenience store).,
+ちょっと[コンビニ]に行ってくる。 → Vou dar um pulo na loja de conveniência.",Encurtamento de コンビニエンスストア (do inglês convenience store).,2026-12-01
 726,JP0876,イメージ,イメージ,imeeji,imagem (mental) / impressão,4,4,Alto,N3,neutro,substantivo,abstrato,katakana,-,898,"イメージする (imaginar), イメチェン (mudar o visual)","A imagem que se tem na cabeça: a ideia ou a impressão sobre algo ou alguém. A imagem de uma foto ou de um arquivo é 画像 (gazou). イメージする é imaginar, visualizar; イメチェン (imechen) é mudar o visual.","日本の[イメージ]は何ですか。 → Qual é a imagem que você tem do Japão?
 髪を切って[イメージ]が変わった。 → Cortei o cabelo e a minha imagem mudou.
 頭の中で[イメージ]してみて。 → Tente imaginar na sua cabeça.",Do inglês image.,
@@ -3147,7 +3147,7 @@
 [カメラ]を見て笑ってください。 → Olhe para a câmera e sorria, por favor.",Do inglês camera.,
 1044,JP0851,ホテル,ホテル,hoteru,hotel,3,3,Médio,N5,neutro,substantivo,lugares,katakana,-,965,,Hospedar-se é 泊まる (tomaru): ホテルに泊まる. A hospedaria tradicional japonesa é 旅館 (ryokan).,"駅の近くの[ホテル]に泊まりました。 → Fiquei num hotel perto da estação.
 [ホテル]、もう予約した？ → Já reservou o hotel?
-この[ホテル]は朝ご飯がおいしい。 → O café da manhã deste hotel é gostoso.",Do inglês hotel.,
+この[ホテル]は朝ご飯がおいしい。 → O café da manhã deste hotel é gostoso.",Do inglês hotel.,2026-12-01
 1045,JP0854,ドア,ドア,doa,porta,3,3,Médio,N5,neutro,substantivo,objetos,katakana,-,1304,,"A porta de estilo ocidental, e também a de carro, de trem e de elevador. A porta tradicional japonesa é 戸 (to); a de correr, 引き戸 (hikido).","[ドア]を閉めてください。 → Feche a porta, por favor.
 電車の[ドア]が開きます。 → A porta do trem vai abrir.
 誰かが[ドア]をノックした。 → Alguém bateu na porta.",Do inglês door.,
@@ -3279,7 +3279,7 @@
 [グループ]で旅行するのは楽しい。 → Viajar em grupo é divertido.",Do inglês group.,
 1088,JP0863,プレゼント,プレゼント,purezento,presente,3,3,Médio,N4,neutro,substantivo,lazer,katakana,-,2055,プレゼントする (dar de presente),"O presente que se dá. Com する, vira ""dar de presente"": 花をプレゼントする. Não tem o sentido de tempo presente; プレゼン (purezen) é a apresentação de trabalho.","誕生日に[プレゼント]をもらった。 → Ganhei um presente de aniversário.
 母に花を[プレゼントした]。 → Dei flores de presente para minha mãe.
-この[プレゼント]、開けてもいい？ → Posso abrir este presente?",Do inglês present.,
+この[プレゼント]、開けてもいい？ → Posso abrir este presente?",Do inglês present.,2026-12-01
 1089,JP0866,サッカー,サッカー,sakkaa,futebol,3,3,Médio,N4,neutro,substantivo,lazer,katakana,-,910,"サッカー選手 (sakkaa senshu, jogador de futebol)",Joga-se com する: サッカーをする. O jogador é サッカー選手 (sakkaa senshu).,"週末に[サッカー]をします。 → Jogo futebol no fim de semana.
 弟は[サッカー]が上手だ。 → Meu irmão mais novo joga futebol bem.
 テレビで[サッカー]を見た。 → Vi futebol na TV.",Do inglês soccer.,
@@ -3543,7 +3543,7 @@
 東京は[ビル]が多い。 → Tóquio tem muitos prédios.",Encurtamento do inglês building.,
 1176,JP1181,アパート,アパート,apaato,apartamento (prédio baixo),3,3,Médio,N5,neutro,substantivo,lugares,katakana,-,4048,"マンション (manshon, prédio residencial maior), 部屋 (heya, quarto), 家賃 (yachin, aluguel)","O prédio residencial pequeno, de dois ou três andares e construção leve, e cada apartamento nele. Os maiores, de concreto, são マンション.","駅の近くの[アパート]に住んでいる。 → Moro num apartamento perto da estação.
 この[アパート]は家賃が安い。 → O aluguel deste apartamento é barato.
-新しい[アパート]を探しています。 → Estou procurando um apartamento novo.",Encurtamento do inglês apartment.,
+新しい[アパート]を探しています。 → Estou procurando um apartamento novo.",Encurtamento do inglês apartment.,2026-12-01
 1177,JP1182,マンション,マンション,manshon,prédio de apartamentos / apartamento,3,3,Médio,N4,neutro,substantivo,lugares,katakana,-,2108,"アパート (apaato, apartamento menor), ビル (biru, prédio), 一軒家 (ikkenya, casa)","No Japão, o prédio residencial de concreto, com mais andares que uma アパート, e o apartamento nele. Não é mansão.","十階建ての[マンション]に住んでいます。 → Moro num prédio de dez andares.
 [マンション]を買うのは高い。 → Comprar um apartamento é caro.
 新しい[マンション]が建った。 → Construíram um prédio de apartamentos novo.","Do inglês mansion, com outro sentido.",
@@ -3985,392 +3985,395 @@
 1323,JP1425,お先に,おさきに,osaki ni,com licença (saindo antes) / primeiro,3,3,Médio,N4,neutro,expressão,cumprimentos,kanji+kana,-,32543,"お先に失礼します (osaki ni shitsurei shimasu, vou indo antes), お疲れ様 (otsukaresama, bom trabalho), 先 (saki, antes)","Dito ao sair do trabalho antes dos outros: お先に失礼します (com licença, vou indo). Também para passar na frente ou fazer algo primeiro: お先にどうぞ (pode ir primeiro).","[お先に]失礼します。 → Com licença, vou indo.
 [お先に]どうぞ。 → Pode ir na frente.
 先に食べてるね。[お先に]！ → Vou comendo antes, tá? Com licença!",お (prefixo) + 先に (antes).,
-1324,JP0976,ケーキ,ケーキ,keeki,bolo,2,3,Médio,N4,neutro,substantivo,comida,katakana,-,3588,"ショートケーキ (bolo de morango com chantili), チーズケーキ (cheesecake)","Bolos e doces de confeitaria ocidental. O mais clássico no Japão é a ショートケーキ (shooto keeki), pão de ló com chantili e morangos.","誕生日に[ケーキ]を食べた。 → Comi bolo no aniversário.
+1324,JP1453,デパート,デパート,depaato,loja de departamento,3,3,Médio,N5,neutro,substantivo,lugares,katakana,-,6542,"百貨店 (hyakkaten, loja de departamento, mais formal), デパ地下 (depachika, o subsolo de comida da loja de departamento), スーパー (suupaa, supermercado), 店 (mise, loja)","Loja grande, de vários andares, com roupas, cosméticos, presentes e comida. O nome mais formal é 百貨店 (hyakkaten). O subsolo, com doces e comida pronta, se chama デパ地下 (depachika).","[デパート]で母のプレゼントを買いました。 → Comprei o presente da minha mãe na loja de departamento.
+日曜日の[デパート]は人が多い。 → Aos domingos, a loja de departamento fica cheia de gente.
+駅の前に大きい[デパート]がある。 → Há uma loja de departamento grande em frente à estação.",Encurtamento de デパートメントストア (do inglês department store).,2026-12-01
+1325,JP0976,ケーキ,ケーキ,keeki,bolo,2,3,Médio,N4,neutro,substantivo,comida,katakana,-,3588,"ショートケーキ (bolo de morango com chantili), チーズケーキ (cheesecake)","Bolos e doces de confeitaria ocidental. O mais clássico no Japão é a ショートケーキ (shooto keeki), pão de ló com chantili e morangos.","誕生日に[ケーキ]を食べた。 → Comi bolo no aniversário.
 この店の[ケーキ]はおいしい。 → Os bolos desta loja são gostosos.
 チーズ[ケーキ]を一つください。 → Um cheesecake, por favor.",Do inglês cake.,2026-11-17
-1325,JP0021,こそ,こそ,koso,justamente / é que (ênfase),2,3,Médio,N3,neutro,partícula,gramática,kana,-,645,"こちらこそ (eu é que agradeço, igualmente), 〜からこそ (justamente porque)","Destaca uma palavra como a certa, em contraste com as outras, e vem no lugar de は ou が: 今度こそ (desta vez, sim). Depois de から, dá a razão com força: 好きだからこそ (justamente porque gosta).","今度[こそ]勝つぞ！ → Desta vez, sim, eu ganho!
+1326,JP0021,こそ,こそ,koso,justamente / é que (ênfase),2,3,Médio,N3,neutro,partícula,gramática,kana,-,645,"こちらこそ (eu é que agradeço, igualmente), 〜からこそ (justamente porque)","Destaca uma palavra como a certa, em contraste com as outras, e vem no lugar de は ou が: 今度こそ (desta vez, sim). Depois de から, dá a razão com força: 好きだからこそ (justamente porque gosta).","今度[こそ]勝つぞ！ → Desta vez, sim, eu ganho!
 今年[こそ]日本へ行きたい。 → Este ano, sim, quero ir ao Japão.
 こちら[こそ]ありがとうございました。 → Eu é que agradeço.",,
-1326,JP0028,わ,わ,wa,ênfase suave (fim de frase),2,3,Médio,N3,casual; feminino; anime/mangá,partícula,gramática,kana,-,661,,"Dá um tom de emoção ou de decisão ao fim da frase. Com a entonação subindo, é a わ feminina, comum na ficção e menos na fala do dia a dia; dita descendo, também é usada por homens (もう帰るわ, já vou embora), e no Kansai não tem nada de feminina.","私、それは知らない[わ]。 → Eu não sei disso.
+1327,JP0028,わ,わ,wa,ênfase suave (fim de frase),2,3,Médio,N3,casual; feminino; anime/mangá,partícula,gramática,kana,-,661,,"Dá um tom de emoção ou de decisão ao fim da frase. Com a entonação subindo, é a わ feminina, comum na ficção e menos na fala do dia a dia; dita descendo, também é usada por homens (もう帰るわ, já vou embora), e no Kansai não tem nada de feminina.","私、それは知らない[わ]。 → Eu não sei disso.
 じゃ、先に帰る[わ]。 → Bom, vou indo na frente.
 すてきだ[わ]。 → Que lindo!",,
-1327,JP0031,さ,さ,sa,"""sabe,"" / ""olha,"" (no meio da frase) / ênfase leve (fim de frase)",2,3,Médio,N3,casual,partícula,gramática,kana,-,37,,"No meio da frase (あのさ, それでさ), prende a atenção de quem ouve. No fim, afirma com leveza ou com certa resignação: なんとかなるさ (dá-se um jeito). Vai direto depois de substantivo e adjetivo-na, sem だ: 大丈夫さ. O 〜さ de 高さ (altura) é outro, um sufixo.","あの[さ]、ちょっといい？ → Olha, tem um minutinho?
+1328,JP0031,さ,さ,sa,"""sabe,"" / ""olha,"" (no meio da frase) / ênfase leve (fim de frase)",2,3,Médio,N3,casual,partícula,gramática,kana,-,37,,"No meio da frase (あのさ, それでさ), prende a atenção de quem ouve. No fim, afirma com leveza ou com certa resignação: なんとかなるさ (dá-se um jeito). Vai direto depois de substantivo e adjetivo-na, sem だ: 大丈夫さ. O 〜さ de 高さ (altura) é outro, um sufixo.","あの[さ]、ちょっといい？ → Olha, tem um minutinho?
 昨日[さ]、駅で先生に会ったんだ。 → Ontem, sabe, encontrei o professor na estação.
 なんとかなる[さ]。 → Dá-se um jeito.",,
-1328,JP0075,〜ず / 〜ずに,ずに,zu ni,sem (fazer),2,3,Médio,N3,escrito,auxiliar,gramática,kana,-,157,"〜ないで (sem fazer, mais coloquial), せずに (sem fazer, de する)","Vai no lugar do ない do negativo: 食べない → 食べずに, 行かない → 行かずに. する vira せずに, e 来る, 来ずに (kozu ni). Diz o mesmo que 〜ないで, com um tom mais escrito ou mais firme. 〜ず sozinho também liga duas frases: 言わず、家を出た (saiu de casa sem dizer nada).","朝ご飯を食べ[ずに]出かけた。 → Saí sem tomar café da manhã.
+1329,JP0075,〜ず / 〜ずに,ずに,zu ni,sem (fazer),2,3,Médio,N3,escrito,auxiliar,gramática,kana,-,157,"〜ないで (sem fazer, mais coloquial), せずに (sem fazer, de する)","Vai no lugar do ない do negativo: 食べない → 食べずに, 行かない → 行かずに. する vira せずに, e 来る, 来ずに (kozu ni). Diz o mesmo que 〜ないで, com um tom mais escrito ou mais firme. 〜ず sozinho também liga duas frases: 言わず、家を出た (saiu de casa sem dizer nada).","朝ご飯を食べ[ずに]出かけた。 → Saí sem tomar café da manhã.
 傘を持た[ずに]来てしまった。 → Acabei vindo sem guarda-chuva.
 よく考え[ずに]買ってしまった。 → Comprei sem pensar direito.
 誰にも言わ[ず]、家を出た。 → Saiu de casa sem dizer nada a ninguém.",Do auxiliar clássico de negação ず.,
-1329,JP0141,あんた,あんた,anta,você,2,3,Médio,N3,muito casual; anime/mangá,pronome,pessoas,kana,-,4386,"あなた (anata, você)","Forma casual de あなた. Conforme o tom, soa íntima, entre família e amigos próximos, ou rude, numa briga. No oeste do Japão, como em Kansai, é bem mais comum e soa menos rude.","[あんた]、だれ？ → Quem é você?
+1330,JP0141,あんた,あんた,anta,você,2,3,Médio,N3,muito casual; anime/mangá,pronome,pessoas,kana,-,4386,"あなた (anata, você)","Forma casual de あなた. Conforme o tom, soa íntima, entre família e amigos próximos, ou rude, numa briga. No oeste do Japão, como em Kansai, é bem mais comum e soa menos rude.","[あんた]、だれ？ → Quem é você?
 [あんた]も来る？ → Você também vem?
 [あんた]のせいだよ！ → A culpa é sua!",Contração de あなた.,
-1330,JP0147,我々,われわれ,wareware,nós,2,3,Médio,N3,formal; escrito,pronome,pessoas,kanji,-,743,"私たち (watashitachi, nós)","Formal, de discursos, textos e reuniões, falando em nome de um grupo. Na fala do dia a dia, se diz 私たち (watashitachi). O 々 repete o kanji anterior: 我我.","これは[我々]の問題です。 → Este é um problema nosso.
+1331,JP0147,我々,われわれ,wareware,nós,2,3,Médio,N3,formal; escrito,pronome,pessoas,kanji,-,743,"私たち (watashitachi, nós)","Formal, de discursos, textos e reuniões, falando em nome de um grupo. Na fala do dia a dia, se diz 私たち (watashitachi). O 々 repete o kanji anterior: 我我.","これは[我々]の問題です。 → Este é um problema nosso.
 [我々]の目標は優勝です。 → Nossa meta é ganhar o campeonato.
 [我々]は来週、会議を開きます。 → Faremos uma reunião na semana que vem.","Repetição de 我 (ware, eu).",
-1331,JP0614,なのに,なのに,nanoni,mesmo assim / apesar disso (no começo da frase) / apesar de ser (depois de substantivo ou adjetivo-na),2,3,Médio,N3,neutro,conjunção,gramática,kana,-,8540,のに (embora),"Mostra que o que vem depois não é o que se esperava, muitas vezes com surpresa ou queixa; tem mais peso que でも (mas). Depois de substantivo ou adjetivo-na, é な + のに: 日曜日なのに (apesar de ser domingo).","彼は約束した。[なのに]、来なかった。 → Ele prometeu. Mesmo assim, não veio.
+1332,JP0614,なのに,なのに,nanoni,mesmo assim / apesar disso (no começo da frase) / apesar de ser (depois de substantivo ou adjetivo-na),2,3,Médio,N3,neutro,conjunção,gramática,kana,-,8540,のに (embora),"Mostra que o que vem depois não é o que se esperava, muitas vezes com surpresa ou queixa; tem mais peso que でも (mas). Depois de substantivo ou adjetivo-na, é な + のに: 日曜日なのに (apesar de ser domingo).","彼は約束した。[なのに]、来なかった。 → Ele prometeu. Mesmo assim, não veio.
 日曜日[なのに]、仕事がある。 → Apesar de ser domingo, tenho trabalho.
 好き[なのに]、言えない。 → Mesmo gostando, não consigo dizer.",Da cópula だ (na forma な) + のに (embora).,
-1332,JP0347,描く,かく,kaku,desenhar / pintar,2,3,Médio,N3,neutro,verbo,lazer,kanji+kana,godan,3477,"絵 (e, desenho, pintura), 書く (kaku, escrever)","Mesmo som de 書く (escrever), mas para imagens: desenhos, pinturas, mapas. Também se lê えがく (egaku), mais escrito, que quer dizer ainda retratar ou descrever, como num livro ou num filme.","絵を[描く]のが好きです。 → Gosto de desenhar.
+1333,JP0347,描く,かく,kaku,desenhar / pintar,2,3,Médio,N3,neutro,verbo,lazer,kanji+kana,godan,3477,"絵 (e, desenho, pintura), 書く (kaku, escrever)","Mesmo som de 書く (escrever), mas para imagens: desenhos, pinturas, mapas. Também se lê えがく (egaku), mais escrito, que quer dizer ainda retratar ou descrever, como num livro ou num filme.","絵を[描く]のが好きです。 → Gosto de desenhar.
 子どもが犬の絵を[描いた]。 → A criança desenhou um cachorro.
 地図を[描いて]くれる？ → Pode desenhar um mapa para mim?",,
-1333,JP0385,隠す,かくす,kakusu,esconder (algo),2,3,Médio,N3,neutro,verbo,ações,kanji+kana,godan,8263,"隠れる (kakureru, esconder-se)","Pede を para o que se esconde. O par intransitivo é 隠れる (kakureru, esconder-se). Também é esconder uma informação: 本当のことを隠す (esconder a verdade).","プレゼントをベッドの下に[隠した]。 → Escondi o presente debaixo da cama.
+1334,JP0385,隠す,かくす,kakusu,esconder (algo),2,3,Médio,N3,neutro,verbo,ações,kanji+kana,godan,8263,"隠れる (kakureru, esconder-se)","Pede を para o que se esconde. O par intransitivo é 隠れる (kakureru, esconder-se). Também é esconder uma informação: 本当のことを隠す (esconder a verdade).","プレゼントをベッドの下に[隠した]。 → Escondi o presente debaixo da cama.
 何か[隠して]いるでしょう？ → Você está escondendo alguma coisa, não está?
 彼女は手で顔を[隠した]。 → Ela escondeu o rosto com as mãos.",,
-1334,JP0493,懐かしい,なつかしい,natsukashii,"nostálgico / ""que saudade!""",2,3,Médio,N3,neutro,adjetivo-i,emoções,kanji+kana,-,4900,"懐かしさ (natsukashisa, nostalgia)","Para o que traz boas lembranças do passado: uma música, um lugar, um amigo de muito tempo atrás. Para sentir falta de alguém que está longe agora, se diz 会いたい (quero ver) ou 寂しい (sinto falta).","この歌、[懐かしい]なあ。 → Esta música me traz saudade.
+1335,JP0493,懐かしい,なつかしい,natsukashii,"nostálgico / ""que saudade!""",2,3,Médio,N3,neutro,adjetivo-i,emoções,kanji+kana,-,4900,"懐かしさ (natsukashisa, nostalgia)","Para o que traz boas lembranças do passado: uma música, um lugar, um amigo de muito tempo atrás. Para sentir falta de alguém que está longe agora, se diz 会いたい (quero ver) ou 寂しい (sinto falta).","この歌、[懐かしい]なあ。 → Esta música me traz saudade.
 わあ、[懐かしい]！ → Nossa, que saudade!
 子どものころが[懐かしい]です。 → Tenho saudade da minha infância.","Do verbo 懐く (natsuku, apegar-se).",
-1335,JP0495,詳しい,くわしい,kuwashii,detalhado / entendido (em um assunto),2,3,Médio,N3,neutro,adjetivo-i,mente,kanji+kana,-,2852,"詳しく (em detalhes), 詳細 (shousai, detalhes)","Com に, diz que alguém conhece bem um assunto: 車に詳しい (entende de carros). Como advérbio, 詳しく é ""em detalhes"": 詳しく説明する (explicar em detalhes).","もっと[詳しく]説明してください。 → Explique com mais detalhes, por favor.
+1336,JP0495,詳しい,くわしい,kuwashii,detalhado / entendido (em um assunto),2,3,Médio,N3,neutro,adjetivo-i,mente,kanji+kana,-,2852,"詳しく (em detalhes), 詳細 (shousai, detalhes)","Com に, diz que alguém conhece bem um assunto: 車に詳しい (entende de carros). Como advérbio, 詳しく é ""em detalhes"": 詳しく説明する (explicar em detalhes).","もっと[詳しく]説明してください。 → Explique com mais detalhes, por favor.
 彼は車に[詳しい]。 → Ele entende muito de carros.
 [詳しい]地図がほしい。 → Quero um mapa detalhado.",,
-1336,JP0496,苦しい,くるしい,kurushii,"sofrido / sufocante / apertado (vida, dinheiro)",2,3,Médio,N3,neutro,adjetivo-i,emoções,kanji+kana,-,5052,"苦しむ (kurushimu, sofrer), 苦しみ (kurushimi, sofrimento)","Para o sofrimento do corpo, como a falta de ar (息が苦しい), para o sofrimento emocional e para a situação difícil, como a de quem tem pouco dinheiro (生活が苦しい). Diferente de 痛い (itai), que é a dor de uma parte do corpo.","走りすぎて、息が[苦しい]。 → Corri demais e estou com falta de ar.
+1337,JP0496,苦しい,くるしい,kurushii,"sofrido / sufocante / apertado (vida, dinheiro)",2,3,Médio,N3,neutro,adjetivo-i,emoções,kanji+kana,-,5052,"苦しむ (kurushimu, sofrer), 苦しみ (kurushimi, sofrimento)","Para o sofrimento do corpo, como a falta de ar (息が苦しい), para o sofrimento emocional e para a situação difícil, como a de quem tem pouco dinheiro (生活が苦しい). Diferente de 痛い (itai), que é a dor de uma parte do corpo.","走りすぎて、息が[苦しい]。 → Corri demais e estou com falta de ar.
 今月は生活が[苦しい]。 → Este mês a vida está apertada.
 別れはとても[苦しかった]。 → A separação foi muito sofrida.",,
-1337,JP0541,様々,さまざま,samazama,diversos / variados,2,3,Médio,N3,escrito,adjetivo-na,descrição,kanji,-,1023,,"Antes de substantivo, leva な (ou の): 様々な人 (pessoas diversas). Mais comum na escrita e na fala formal que いろいろ (iroiro), que é o comum no dia a dia. Também se escreve さまざま e 様様.","世界には[様々な]国がある。 → No mundo há diversos países.
+1338,JP0541,様々,さまざま,samazama,diversos / variados,2,3,Médio,N3,escrito,adjetivo-na,descrição,kanji,-,1023,,"Antes de substantivo, leva な (ou の): 様々な人 (pessoas diversas). Mais comum na escrita e na fala formal que いろいろ (iroiro), que é o comum no dia a dia. Também se escreve さまざま e 様様.","世界には[様々な]国がある。 → No mundo há diversos países.
 意見は人によって[様々]だ。 → As opiniões variam de pessoa para pessoa.
 [様々な]方法を試しました。 → Tentei vários métodos.","Repetição de 様 (sama, aparência, modo), com o segundo som virando zama.",
-1338,JP0575,突然,とつぜん,totsuzen,de repente / repentino,2,3,Médio,N3,neutro; escrito,advérbio,tempo,kanji,-,1771,"急に (kyuu ni, de repente)","Diz que algo acontece sem aviso. Com の, vira adjetivo: 突然の雨 (chuva repentina). Mais forte e mais escrito que 急に (kyuu ni), o comum na fala.","[突然]、電気が消えた。 → De repente, a luz apagou.
+1339,JP0575,突然,とつぜん,totsuzen,de repente / repentino,2,3,Médio,N3,neutro; escrito,advérbio,tempo,kanji,-,1771,"急に (kyuu ni, de repente)","Diz que algo acontece sem aviso. Com の, vira adjetivo: 突然の雨 (chuva repentina). Mais forte e mais escrito que 急に (kyuu ni), o comum na fala.","[突然]、電気が消えた。 → De repente, a luz apagou.
 [突然]の雨で、服がぬれた。 → Com a chuva repentina, a roupa molhou.
 彼は[突然]会社をやめた。 → Ele largou a empresa de repente.",,
-1339,JP0590,決して,けっして,kesshite,jamais / de forma alguma (com negativo),2,3,Médio,N3,neutro; escrito,advérbio,grau,kanji+kana,-,1272,,Sempre com uma negação no fim: 決して〜ない. Mais formal que 絶対に〜ない (zettai ni ... nai). Também aparece com proibição: 決して〜ないでください (nunca faça...).,"このことは[決して]忘れません。 → Jamais vou esquecer isso.
+1340,JP0590,決して,けっして,kesshite,jamais / de forma alguma (com negativo),2,3,Médio,N3,neutro; escrito,advérbio,grau,kanji+kana,-,1272,,Sempre com uma negação no fim: 決して〜ない. Mais formal que 絶対に〜ない (zettai ni ... nai). Também aparece com proibição: 決して〜ないでください (nunca faça...).,"このことは[決して]忘れません。 → Jamais vou esquecer isso.
 [決して]あきらめないでください。 → Nunca desista, por favor.
 それは[決して]簡単ではない。 → Isso não é fácil, de forma alguma.","Da forma em て de 決する (kessuru, decidir).",
-1340,JP0596,どんどん,どんどん,dondon,cada vez mais / rapidamente / sem parar / bum bum (som de batida forte),2,3,Médio,N3,neutro,advérbio,grau,kana,-,1431,,"Mostra algo que avança com força e sem parar: どんどん増える (aumenta cada vez mais). Também anima a fazer à vontade: どんどん食べて (coma à vontade). Como onomatopeia, é o som de batidas fortes, de tambor ou de porta.","雨が[どんどん]強くなる。 → A chuva fica cada vez mais forte.
+1341,JP0596,どんどん,どんどん,dondon,cada vez mais / rapidamente / sem parar / bum bum (som de batida forte),2,3,Médio,N3,neutro,advérbio,grau,kana,-,1431,,"Mostra algo que avança com força e sem parar: どんどん増える (aumenta cada vez mais). Também anima a fazer à vontade: どんどん食べて (coma à vontade). Como onomatopeia, é o som de batidas fortes, de tambor ou de porta.","雨が[どんどん]強くなる。 → A chuva fica cada vez mais forte.
 遠慮しないで、[どんどん]食べてね。 → Não faça cerimônia, coma à vontade.
 誰かがドアを[どんどん]たたいた。 → Alguém bateu com força na porta, várias vezes.",,
-1341,JP0598,ほぼ,ほぼ,hobo,quase / praticamente,2,3,Médio,N3,neutro,advérbio,grau,kana,-,1337,,"Diz que falta pouco para o todo: ほぼ毎日 (quase todo dia), ほぼ同じ (quase igual). Fica mais perto do total que だいたい (daitai, mais ou menos).","仕事は[ほぼ]終わった。 → O trabalho está quase terminado.
+1342,JP0598,ほぼ,ほぼ,hobo,quase / praticamente,2,3,Médio,N3,neutro,advérbio,grau,kana,-,1337,,"Diz que falta pouco para o todo: ほぼ毎日 (quase todo dia), ほぼ同じ (quase igual). Fica mais perto do total que だいたい (daitai, mais ou menos).","仕事は[ほぼ]終わった。 → O trabalho está quase terminado.
 [ほぼ]毎日、コーヒーを飲む。 → Tomo café quase todo dia.
 二人の意見は[ほぼ]同じだ。 → A opinião dos dois é praticamente a mesma.",,
-1342,JP0600,一体,いったい,ittai,afinal (o que...?!) / unidade (um só corpo),2,3,Médio,N3,neutro; anime/mangá,advérbio,emoções,kanji,-,1399,"一体全体 (ittai zentai, afinal de contas, mais forte)","Reforça uma pergunta com surpresa, irritação ou dúvida, junto de 何, 誰, どう: 一体何？ (o que diabos é isso?). 一体全体 (ittai zentai) é ainda mais forte. Como substantivo, é um só corpo: 一体になる (virar um só).","[一体]何があったの？ → Afinal, o que aconteceu?
+1343,JP0600,一体,いったい,ittai,afinal (o que...?!) / unidade (um só corpo),2,3,Médio,N3,neutro; anime/mangá,advérbio,emoções,kanji,-,1399,"一体全体 (ittai zentai, afinal de contas, mais forte)","Reforça uma pergunta com surpresa, irritação ou dúvida, junto de 何, 誰, どう: 一体何？ (o que diabos é isso?). 一体全体 (ittai zentai) é ainda mais forte. Como substantivo, é um só corpo: 一体になる (virar um só).","[一体]何があったの？ → Afinal, o que aconteceu?
 これは[一体]誰のかばん？ → De quem é esta bolsa, afinal?
 チームが[一体]になって戦った。 → O time lutou como um só.",,
-1343,JP0151,億,おく,oku,cem milhões,2,3,Médio,N3,neutro; escrito,número,números,kanji,-,497,"一億 (ichioku, cem milhões), 十億 (juuoku, um bilhão), 兆 (chou, um trilhão)","O japonês conta os números grandes de quatro em quatro casas: 万 (man, 10 mil), 億 (100 milhões, ou seja, 万 × 万) e 兆 (chou, um trilhão). Um bilhão é 十億 (juuoku).","日本の人口は約一[億]二千万人です。 → A população do Japão é de cerca de 120 milhões de pessoas.
+1344,JP0151,億,おく,oku,cem milhões,2,3,Médio,N3,neutro; escrito,número,números,kanji,-,497,"一億 (ichioku, cem milhões), 十億 (juuoku, um bilhão), 兆 (chou, um trilhão)","O japonês conta os números grandes de quatro em quatro casas: 万 (man, 10 mil), 億 (100 milhões, ou seja, 万 × 万) e 兆 (chou, um trilhão). Um bilhão é 十億 (juuoku).","日本の人口は約一[億]二千万人です。 → A população do Japão é de cerca de 120 milhões de pessoas.
 宝くじで一[億]円当たった。 → Ganhei cem milhões de ienes na loteria.
 地球は約四十六[億]年前にできた。 → A Terra se formou há cerca de 4,6 bilhões de anos.",,
-1344,JP0177,〜倍,ばい,bai,"vezes (multiplicação: ""três vezes mais"") / o dobro (sozinho)",2,3,Médio,N3,neutro,contador,números,kanji,-,1169,"二倍 (nibai, o dobro), 三倍 (sanbai, o triplo), 何倍 (nanbai, quantas vezes)","Vai depois do número: 二倍 (nibai, o dobro), 三倍 (o triplo). Sozinho, 倍 já é o dobro: 倍になる (dobrar). Para perguntar, 何倍 (quantas vezes).","東京の家賃はここの二[倍]だ。 → O aluguel em Tóquio é o dobro daqui.
+1345,JP0177,〜倍,ばい,bai,"vezes (multiplicação: ""três vezes mais"") / o dobro (sozinho)",2,3,Médio,N3,neutro,contador,números,kanji,-,1169,"二倍 (nibai, o dobro), 三倍 (sanbai, o triplo), 何倍 (nanbai, quantas vezes)","Vai depois do número: 二倍 (nibai, o dobro), 三倍 (o triplo). Sozinho, 倍 já é o dobro: 倍になる (dobrar). Para perguntar, 何倍 (quantas vezes).","東京の家賃はここの二[倍]だ。 → O aluguel em Tóquio é o dobro daqui.
 値段が[倍]になった。 → O preço dobrou.
 彼は人の三[倍]練習する。 → Ele treina três vezes mais que os outros.",,
-1345,JP0907,初〜,はつ,hatsu,primeiro / pela primeira vez,2,3,Médio,N3,neutro,prefixo,composição,kanji,-,1255,"初めて (hajimete, pela primeira vez), 初恋 (hatsukoi, primeiro amor), 初雪 (hatsuyuki, primeira neve), 初詣 (hatsumoude, primeira visita ao templo no Ano-Novo)","Vai antes de substantivos e diz que é o primeiro ou a primeira vez: 初雪 (hatsuyuki, a primeira neve do inverno), 初デート (o primeiro encontro). Depois de um lugar, diz o primeiro dali: 日本初 (o primeiro do Japão). Em 初めて (hajimete), o mesmo kanji se lê hajime.","今朝、[初]雪が降った。 → Hoje de manhã caiu a primeira neve.
+1346,JP0907,初〜,はつ,hatsu,primeiro / pela primeira vez,2,3,Médio,N3,neutro,prefixo,composição,kanji,-,1255,"初めて (hajimete, pela primeira vez), 初恋 (hatsukoi, primeiro amor), 初雪 (hatsuyuki, primeira neve), 初詣 (hatsumoude, primeira visita ao templo no Ano-Novo)","Vai antes de substantivos e diz que é o primeiro ou a primeira vez: 初雪 (hatsuyuki, a primeira neve do inverno), 初デート (o primeiro encontro). Depois de um lugar, diz o primeiro dali: 日本初 (o primeiro do Japão). Em 初めて (hajimete), o mesmo kanji se lê hajime.","今朝、[初]雪が降った。 → Hoje de manhã caiu a primeira neve.
 [初]恋の人に会った。 → Encontrei a pessoa que foi meu primeiro amor.
 明日は二人の[初]デートだ。 → Amanhã é o primeiro encontro dos dois.",,
-1346,JP0924,〜所,しょ / じょ,sho / jo,lugar de ... / posto (de um serviço),2,3,Médio,N3,neutro,sufixo,composição,kanji,-,451,"台所 (daidokoro, cozinha), 事務所 (jimusho, escritório), 住所 (juusho, endereço), 案内所 (annaijo, balcão de informações), 近所 (kinjo, vizinhança)","Forma nomes de lugares onde se faz algo e de postos de serviço: 事務所 (jimusho, escritório), 案内所 (annaijo, balcão de informações). Lê-se sho ou jo, conforme a palavra. Sozinho, 所 se lê tokoro (lugar), e em 台所 (daidokoro, cozinha) vira dokoro.","駅の案内[所]で聞いてみよう。 → Vamos perguntar no balcão de informações da estação.
+1347,JP0924,〜所,しょ / じょ,sho / jo,lugar de ... / posto (de um serviço),2,3,Médio,N3,neutro,sufixo,composição,kanji,-,451,"台所 (daidokoro, cozinha), 事務所 (jimusho, escritório), 住所 (juusho, endereço), 案内所 (annaijo, balcão de informações), 近所 (kinjo, vizinhança)","Forma nomes de lugares onde se faz algo e de postos de serviço: 事務所 (jimusho, escritório), 案内所 (annaijo, balcão de informações). Lê-se sho ou jo, conforme a palavra. Sozinho, 所 se lê tokoro (lugar), e em 台所 (daidokoro, cozinha) vira dokoro.","駅の案内[所]で聞いてみよう。 → Vamos perguntar no balcão de informações da estação.
 事務[所]は駅の近くです。 → O escritório fica perto da estação.
 ここに住[所]を書いてください。 → Escreva o endereço aqui, por favor.",,
-1347,JP0925,〜場,じょう / ば,jou / ba,local / área (para uma atividade),2,3,Médio,N3,neutro,sufixo,composição,kanji,-,462,"会場 (kaijou, local do evento), 駐車場 (chuushajou, estacionamento), 工場 (koujou, fábrica), 売り場 (uriba, seção de loja)","Forma nomes de lugares feitos para uma atividade: 駐車場 (chuushajou, estacionamento), 会場 (kaijou, local de um evento). Com palavras de leitura chinesa costuma ser jou; com palavras nativas, ba: 売り場 (uriba, seção de loja). Sozinho, 場 (ba) é lugar ou ocasião.","駐車[場]はどこですか。 → Onde fica o estacionamento?
+1348,JP0925,〜場,じょう / ば,jou / ba,local / área (para uma atividade),2,3,Médio,N3,neutro,sufixo,composição,kanji,-,462,"会場 (kaijou, local do evento), 駐車場 (chuushajou, estacionamento), 工場 (koujou, fábrica), 売り場 (uriba, seção de loja)","Forma nomes de lugares feitos para uma atividade: 駐車場 (chuushajou, estacionamento), 会場 (kaijou, local de um evento). Com palavras de leitura chinesa costuma ser jou; com palavras nativas, ba: 売り場 (uriba, seção de loja). Sozinho, 場 (ba) é lugar ou ocasião.","駐車[場]はどこですか。 → Onde fica o estacionamento?
 会[場]には人がたくさんいた。 → Havia muita gente no local do evento.
 おもちゃ売り[場]は三階です。 → A seção de brinquedos fica no terceiro andar.",,
-1348,JP0930,〜料,りょう,ryou,taxa / preço (de um serviço),2,3,Médio,N3,neutro,sufixo,composição,kanji,-,1159,"無料 (muryou, grátis), 有料 (yuuryou, pago), 料金 (ryoukin, tarifa), 送料 (souryou, frete)","Vai depois de um substantivo e diz quanto se paga por algo: 入場料 (nyuujouryou, entrada), 送料 (souryou, frete). 無料 (muryou) é grátis e 有料 (yuuryou), pago. A palavra solta para tarifa é 料金 (ryoukin).","入場[料]は千円です。 → A entrada custa mil ienes.
+1349,JP0930,〜料,りょう,ryou,taxa / preço (de um serviço),2,3,Médio,N3,neutro,sufixo,composição,kanji,-,1159,"無料 (muryou, grátis), 有料 (yuuryou, pago), 料金 (ryoukin, tarifa), 送料 (souryou, frete)","Vai depois de um substantivo e diz quanto se paga por algo: 入場料 (nyuujouryou, entrada), 送料 (souryou, frete). 無料 (muryou) é grátis e 有料 (yuuryou), pago. A palavra solta para tarifa é 料金 (ryoukin).","入場[料]は千円です。 → A entrada custa mil ienes.
 送[料]はいくらですか。 → Quanto é o frete?
 このアプリは無[料]で使える。 → Este app dá para usar de graça.",,
-1349,JP0932,〜っぽい,っぽい,ppoi,com cara de / meio ... / que tende a ... (com verbos),2,3,Médio,N3,casual,sufixo,composição,kana,-,2931,"子供っぽい (infantil), 安っぽい (com cara de barato), 忘れっぽい (esquecido), 怒りっぽい (irritadiço)","Com substantivos e adjetivos, diz que algo lembra aquilo, muitas vezes como crítica: 子供っぽい (infantil), 安っぽい (com cara de barato). Com o radical de verbos, uma tendência: 忘れっぽい (esquecido), 怒りっぽい (irritadiço). Conjuga como adjetivo-i.","彼は少し子供[っぽい]。 → Ele é um pouco infantil.
+1350,JP0932,〜っぽい,っぽい,ppoi,com cara de / meio ... / que tende a ... (com verbos),2,3,Médio,N3,casual,sufixo,composição,kana,-,2931,"子供っぽい (infantil), 安っぽい (com cara de barato), 忘れっぽい (esquecido), 怒りっぽい (irritadiço)","Com substantivos e adjetivos, diz que algo lembra aquilo, muitas vezes como crítica: 子供っぽい (infantil), 安っぽい (com cara de barato). Com o radical de verbos, uma tendência: 忘れっぽい (esquecido), 怒りっぽい (irritadiço). Conjuga como adjetivo-i.","彼は少し子供[っぽい]。 → Ele é um pouco infantil.
 最近、忘れ[っぽく]なった。 → Ultimamente fiquei esquecido.
 この服、安[っぽい]ね。 → Esta roupa tem cara de barata, né?",,
-1350,JP0933,〜さ,さ,sa,"transforma adjetivo em substantivo (-ura, -dade, -eza)",2,3,Médio,N3,neutro,sufixo,composição,kana,-,37,"高さ (altura), 大きさ (tamanho), 長さ (comprimento), 大切さ (importância), よさ (qualidade, de いい)","No adjetivo-i, troca o い: 高い → 高さ (altura). No adjetivo-na, vai direto, sem o な: 大切 → 大切さ (importância). Nomeia a qualidade e o quanto dela há. いい vira よさ.","この山の高[さ]はどのくらいですか。 → Qual é a altura desta montanha?
+1351,JP0933,〜さ,さ,sa,"transforma adjetivo em substantivo (-ura, -dade, -eza)",2,3,Médio,N3,neutro,sufixo,composição,kana,-,37,"高さ (altura), 大きさ (tamanho), 長さ (comprimento), 大切さ (importância), よさ (qualidade, de いい)","No adjetivo-i, troca o い: 高い → 高さ (altura). No adjetivo-na, vai direto, sem o な: 大切 → 大切さ (importância). Nomeia a qualidade e o quanto dela há. いい vira よさ.","この山の高[さ]はどのくらいですか。 → Qual é a altura desta montanha?
 健康の大切[さ]がわかった。 → Entendi a importância da saúde.
 箱の大き[さ]を測った。 → Medi o tamanho da caixa.",,
-1351,JP0232,未来,みらい,mirai,futuro,2,3,Médio,N3,neutro; anime/mangá,substantivo,tempo,kanji,-,1588,"将来 (shourai, futuro de uma pessoa), 過去 (kako, passado), 現在 (genzai, presente)","O futuro em geral, mais distante ou abstrato: 未来の世界 (o mundo do futuro). Para o futuro de uma pessoa (estudos, trabalho, planos), o comum é 将来 (shourai): 将来の夢 (o sonho para o futuro).","[未来]の車は空を飛ぶかもしれない。 → Talvez os carros do futuro voem.
+1352,JP0232,未来,みらい,mirai,futuro,2,3,Médio,N3,neutro; anime/mangá,substantivo,tempo,kanji,-,1588,"将来 (shourai, futuro de uma pessoa), 過去 (kako, passado), 現在 (genzai, presente)","O futuro em geral, mais distante ou abstrato: 未来の世界 (o mundo do futuro). Para o futuro de uma pessoa (estudos, trabalho, planos), o comum é 将来 (shourai): 将来の夢 (o sonho para o futuro).","[未来]の車は空を飛ぶかもしれない。 → Talvez os carros do futuro voem.
 子どもたちの[未来]を守りたい。 → Quero proteger o futuro das crianças.
 [未来]のことはだれにもわからない。 → Ninguém sabe o que vai acontecer no futuro.",未 (ainda não) + 来 (vir).,
-1352,JP0683,後輩,こうはい,kouhai,"colega mais novo (que entrou depois na escola, no clube ou no trabalho)",2,3,Médio,N3,neutro,substantivo,pessoas,kanji,-,5914,"先輩 (senpai, colega mais velho), 同期 (douki, da mesma turma)","Quem entrou depois na mesma escola, clube ou empresa; conta a entrada, não a idade. O oposto é 先輩 (senpai), com quem o 後輩 costuma falar de forma educada.","彼は高校の[後輩]です。 → Ele é um colega mais novo do colégio.
+1353,JP0683,後輩,こうはい,kouhai,"colega mais novo (que entrou depois na escola, no clube ou no trabalho)",2,3,Médio,N3,neutro,substantivo,pessoas,kanji,-,5914,"先輩 (senpai, colega mais velho), 同期 (douki, da mesma turma)","Quem entrou depois na mesma escola, clube ou empresa; conta a entrada, não a idade. O oposto é 先輩 (senpai), com quem o 後輩 costuma falar de forma educada.","彼は高校の[後輩]です。 → Ele é um colega mais novo do colégio.
 [後輩]に仕事を教えた。 → Ensinei o trabalho a um colega mais novo.
 部活の[後輩]とご飯を食べた。 → Comi com um colega mais novo do clube.","後 (depois, atrás) + 輩 (companheiro, colega).",
-1353,JP0860,チーム,チーム,chiimu,time / equipe,2,3,Médio,N3,neutro,substantivo,pessoas,katakana,-,691,"チームワーク (trabalho em equipe), チームメイト (colega de time)","Usado no esporte e no trabalho: サッカーチーム (time de futebol), チームで働く (trabalhar em equipe). Formar um time é チームを組む.","好きなサッカー[チーム]はどこ？ → Qual é o seu time de futebol favorito?
+1354,JP0860,チーム,チーム,chiimu,time / equipe,2,3,Médio,N3,neutro,substantivo,pessoas,katakana,-,691,"チームワーク (trabalho em equipe), チームメイト (colega de time)","Usado no esporte e no trabalho: サッカーチーム (time de futebol), チームで働く (trabalhar em equipe). Formar um time é チームを組む.","好きなサッカー[チーム]はどこ？ → Qual é o seu time de futebol favorito?
 私たちは[チーム]で働いています。 → Nós trabalhamos em equipe.
 私たちの[チーム]が勝った！ → Nosso time ganhou!",Do inglês team.,
-1354,JP0864,デート,デート,deeto,encontro (romântico),2,3,Médio,N3,casual,substantivo,lazer,katakana,-,5961,デートする (sair juntos),O encontro de um casal ou de quem está se conhecendo. Com する vira verbo: デートする (sair juntos). Ir a um encontro é デートに行く.,"週末、彼女と[デート]する。 → No fim de semana vou sair com a minha namorada.
+1355,JP0864,デート,デート,deeto,encontro (romântico),2,3,Médio,N3,casual,substantivo,lazer,katakana,-,5961,デートする (sair juntos),O encontro de um casal ou de quem está se conhecendo. Com する vira verbo: デートする (sair juntos). Ir a um encontro é デートに行く.,"週末、彼女と[デート]する。 → No fim de semana vou sair com a minha namorada.
 初めての[デート]は映画だった。 → O primeiro encontro foi no cinema.
 明日、[デート]に行くの？ → Amanhã você vai a um encontro?",Do inglês date.,
-1355,JP0875,ボタン,ボタン,botan,botão (de roupa) / botão (de aparelho),2,3,Médio,N3,neutro,substantivo,objetos,katakana,-,2550,,"Tanto o botão da roupa quanto o de apertar: ボタンを押す (apertar o botão), ボタンをとめる (abotoar). Não confundir com 牡丹 (botan), a flor peônia.","この[ボタン]を押してください。 → Aperte este botão, por favor.
+1356,JP0875,ボタン,ボタン,botan,botão (de roupa) / botão (de aparelho),2,3,Médio,N3,neutro,substantivo,objetos,katakana,-,2550,,"Tanto o botão da roupa quanto o de apertar: ボタンを押す (apertar o botão), ボタンをとめる (abotoar). Não confundir com 牡丹 (botan), a flor peônia.","この[ボタン]を押してください。 → Aperte este botão, por favor.
 シャツの[ボタン]が取れた。 → Caiu um botão da camisa.
 コートの[ボタン]をとめた。 → Abotoei o casaco.",Do português botão.,
-1356,JP0882,ルール,ルール,ruuru,regra,2,3,Médio,N3,neutro,substantivo,abstrato,katakana,-,1672,"ルール違反 (ruuru ihan, violação das regras)","Regras de jogo, de esporte e de convivência: ルールを守る (seguir as regras). Para regulamentos, a palavra mais formal é 規則 (kisoku).","ゲームの[ルール]を教えて。 → Me ensina as regras do jogo.
+1357,JP0882,ルール,ルール,ruuru,regra,2,3,Médio,N3,neutro,substantivo,abstrato,katakana,-,1672,"ルール違反 (ruuru ihan, violação das regras)","Regras de jogo, de esporte e de convivência: ルールを守る (seguir as regras). Para regulamentos, a palavra mais formal é 規則 (kisoku).","ゲームの[ルール]を教えて。 → Me ensina as regras do jogo.
 [ルール]は守りましょう。 → Vamos seguir as regras.
 それは[ルール]違反だよ。 → Isso é contra as regras.",Do inglês rule.,
-1357,JP0883,チャンス,チャンス,chansu,oportunidade / chance,2,3,Médio,N3,neutro,substantivo,abstrato,katakana,-,2183,,"Uma boa ocasião para algo: チャンスをつかむ (agarrar a chance), チャンスを逃す (perder a chance). Mais formal: 機会 (kikai).","今が[チャンス]だ！ → Agora é a hora!
+1358,JP0883,チャンス,チャンス,chansu,oportunidade / chance,2,3,Médio,N3,neutro,substantivo,abstrato,katakana,-,2183,,"Uma boa ocasião para algo: チャンスをつかむ (agarrar a chance), チャンスを逃す (perder a chance). Mais formal: 機会 (kikai).","今が[チャンス]だ！ → Agora é a hora!
 もう一度[チャンス]をください。 → Me dê mais uma chance, por favor.
 大きな[チャンス]を逃した。 → Perdi uma grande oportunidade.",Do inglês chance.,
-1358,JP0884,ミス,ミス,misu,erro / falha,2,3,Médio,N3,neutro,substantivo,abstrato,katakana,-,2424,"ミスする (errar), 計算ミス (erro de conta)","O erro por descuido ou a falha numa tarefa: 計算ミス (erro de conta). Cometer um erro é ミスをする ou ミスする. Como título, ミス é outra palavra, a ""miss"" dos concursos de beleza.","仕事で大きな[ミス]をした。 → Cometi um grande erro no trabalho.
+1359,JP0884,ミス,ミス,misu,erro / falha,2,3,Médio,N3,neutro,substantivo,abstrato,katakana,-,2424,"ミスする (errar), 計算ミス (erro de conta)","O erro por descuido ou a falha numa tarefa: 計算ミス (erro de conta). Cometer um erro é ミスをする ou ミスする. Como título, ミス é outra palavra, a ""miss"" dos concursos de beleza.","仕事で大きな[ミス]をした。 → Cometi um grande erro no trabalho.
 計算[ミス]に気をつけて。 → Cuidado com erros de conta.
 また同じ[ミス]をしてしまった。 → Cometi o mesmo erro de novo.",Do inglês miss ou mistake.,
-1359,JP0886,タイプ,タイプ,taipu,"tipo / ""meu tipo"" (de pessoa)",2,3,Médio,N3,neutro,substantivo,abstrato,katakana,-,1182,好きなタイプ (tipo preferido),Um tipo de coisa ou de pessoa: このタイプのかばん (bolsa deste tipo). 好きなタイプ é o tipo de pessoa que atrai alguém: 私のタイプじゃない (não é o meu tipo).,"どんな[タイプ]の人が好き？ → De que tipo de pessoa você gosta?
+1360,JP0886,タイプ,タイプ,taipu,"tipo / ""meu tipo"" (de pessoa)",2,3,Médio,N3,neutro,substantivo,abstrato,katakana,-,1182,好きなタイプ (tipo preferido),Um tipo de coisa ou de pessoa: このタイプのかばん (bolsa deste tipo). 好きなタイプ é o tipo de pessoa que atrai alguém: 私のタイプじゃない (não é o meu tipo).,"どんな[タイプ]の人が好き？ → De que tipo de pessoa você gosta?
 彼は私の[タイプ]じゃない。 → Ele não é o meu tipo.
 新しい[タイプ]のスマホが出た。 → Saiu um novo tipo de smartphone.",Do inglês type.,
-1360,JP1025,チーズ,チーズ,chiizu,"queijo / ""xis!"" (na hora da foto)",2,3,Médio,N3,neutro,substantivo,comida,katakana,-,5109,"チーズケーキ (cheesecake), チーズバーガー (cheeseburger), 粉チーズ (kona chiizu, queijo ralado)","O queijo, de qualquer tipo. Na hora de tirar a foto, quem fotografa diz はい、チーズ！ (hai, chiizu), como o ""xis!"" do português.","ピザに[チーズ]をたくさんのせた。 → Pus bastante queijo na pizza.
+1361,JP1025,チーズ,チーズ,chiizu,"queijo / ""xis!"" (na hora da foto)",2,3,Médio,N3,neutro,substantivo,comida,katakana,-,5109,"チーズケーキ (cheesecake), チーズバーガー (cheeseburger), 粉チーズ (kona chiizu, queijo ralado)","O queijo, de qualquer tipo. Na hora de tirar a foto, quem fotografa diz はい、チーズ！ (hai, chiizu), como o ""xis!"" do português.","ピザに[チーズ]をたくさんのせた。 → Pus bastante queijo na pizza.
 [チーズ]は好きですか。 → (Você) gosta de queijo?
 はい、[チーズ]！ → Olha o xis! (ao tirar a foto)",Do inglês cheese.,2026-11-23
-1361,JP1026,アイスクリーム,アイスクリーム,aisukuriimu,sorvete,2,3,Médio,N3,neutro,substantivo,comida,katakana,-,10956,"アイス (aisu, sorvete, a forma curta), ソフトクリーム (sofuto kuriimu, sorvete de máquina), バニラアイス (sorvete de baunilha)","Na fala, a forma curta アイス (aisu) é a mais comum. O sorvete de máquina, na casquinha, é ソフトクリーム (sofuto kuriimu).","[アイスクリーム]を食べましょう。 → Vamos tomar sorvete.
+1362,JP1026,アイスクリーム,アイスクリーム,aisukuriimu,sorvete,2,3,Médio,N3,neutro,substantivo,comida,katakana,-,10956,"アイス (aisu, sorvete, a forma curta), ソフトクリーム (sofuto kuriimu, sorvete de máquina), バニラアイス (sorvete de baunilha)","Na fala, a forma curta アイス (aisu) é a mais comum. O sorvete de máquina, na casquinha, é ソフトクリーム (sofuto kuriimu).","[アイスクリーム]を食べましょう。 → Vamos tomar sorvete.
 夏は毎日[アイスクリーム]を食べる。 → No verão, tomo sorvete todo dia.
 この店の[アイスクリーム]はおいしい。 → O sorvete desta loja é gostoso.",Do inglês ice cream.,2026-11-23
-1362,JP1029,そば,そば,soba,soba (macarrão de trigo-sarraceno) / trigo-sarraceno,2,3,Médio,N2,neutro,substantivo,comida,kana,-,2690,"ざるそば (zaru soba, soba fria na peneira), 焼きそば (yakisoba, macarrão de trigo frito), そば屋 (sobaya, casa de soba), 年越しそば (toshikoshi soba, a soba da virada do ano)","Macarrão fino de trigo-sarraceno, comido quente no caldo ou frio, mergulhado num molho. No dia a dia se escreve em hiragana; em kanji, 蕎麦. O 焼きそば leva macarrão de trigo, não de trigo-sarraceno. A そば que quer dizer ""ao lado"" (側, 傍) é outra palavra.","お昼に[そば]を食べました。 → No almoço, comi soba.
+1363,JP1029,そば,そば,soba,soba (macarrão de trigo-sarraceno) / trigo-sarraceno,2,3,Médio,N2,neutro,substantivo,comida,kana,-,2690,"ざるそば (zaru soba, soba fria na peneira), 焼きそば (yakisoba, macarrão de trigo frito), そば屋 (sobaya, casa de soba), 年越しそば (toshikoshi soba, a soba da virada do ano)","Macarrão fino de trigo-sarraceno, comido quente no caldo ou frio, mergulhado num molho. No dia a dia se escreve em hiragana; em kanji, 蕎麦. O 焼きそば leva macarrão de trigo, não de trigo-sarraceno. A そば que quer dizer ""ao lado"" (側, 傍) é outra palavra.","お昼に[そば]を食べました。 → No almoço, comi soba.
 冷たい[そば]が好きです。 → Gosto de soba fria.
 大晦日に[そば]を食べる。 → Na véspera de Ano-Novo, come-se soba.","Encurtamento de そばむぎ (sobamugi, trigo-sarraceno).",2026-11-23
-1363,JP0887,キャラ,キャラ,kyara,personagem / jeito de ser (de uma pessoa),2,3,Médio,-,casual; anime/mangá,substantivo,mídia,katakana,-,2987,"キャラクター (personagem, forma completa)","Para personagens de anime, mangá e jogos e, falando de gente, para o jeito de ser que alguém mostra no grupo: 明るいキャラ (o tipo alegre), キャラが濃い (personalidade marcante).","このゲームの[キャラ]、かわいいね。 → Os personagens deste jogo são fofos, né?
+1364,JP0887,キャラ,キャラ,kyara,personagem / jeito de ser (de uma pessoa),2,3,Médio,-,casual; anime/mangá,substantivo,mídia,katakana,-,2987,"キャラクター (personagem, forma completa)","Para personagens de anime, mangá e jogos e, falando de gente, para o jeito de ser que alguém mostra no grupo: 明るいキャラ (o tipo alegre), キャラが濃い (personalidade marcante).","このゲームの[キャラ]、かわいいね。 → Os personagens deste jogo são fofos, né?
 好きな[キャラ]はだれ？ → Qual é o seu personagem favorito?
 彼は明るい[キャラ]だ。 → Ele é do tipo alegre.",Encurtamento de キャラクター (do inglês character).,
-1364,JP0888,ファン,ファン,fan,fã,2,3,Médio,N3,neutro,substantivo,mídia,katakana,-,1030,"大ファン (grande fã), ファンクラブ (fã-clube)","Quem admira alguém ou algo; pede の: この歌手のファン (fã deste cantor). 大ファン é grande fã. Também é a ventoinha de um aparelho, como a do computador.","私はこの歌手の[ファン]です。 → Sou fã deste cantor.
+1365,JP0888,ファン,ファン,fan,fã,2,3,Médio,N3,neutro,substantivo,mídia,katakana,-,1030,"大ファン (grande fã), ファンクラブ (fã-clube)","Quem admira alguém ou algo; pede の: この歌手のファン (fã deste cantor). 大ファン é grande fã. Também é a ventoinha de um aparelho, como a do computador.","私はこの歌手の[ファン]です。 → Sou fã deste cantor.
 彼はサッカーの大[ファン]だ。 → Ele é grande fã de futebol.
 [ファン]の人たちが空港に集まった。 → Os fãs se reuniram no aeroporto.",Do inglês fan.,
-1365,JP0906,未〜,み,mi,ainda não / não (ainda não feito),2,3,Médio,N2,escrito,prefixo,composição,kanji,-,2086,"未来 (mirai, futuro), 未成年 (miseinen, menor de idade), 未定 (mitei, a definir), 未読 (midoku, não lido)","Vai antes de palavras de leitura chinesa e diz que algo ainda não aconteceu: 未成年 (miseinen, menor de idade), 未定 (mitei, a definir), 未読 (midoku, não lido). Diferente de 不〜 e 無〜, que negam sem a ideia de ""ainda"".","[未]成年はお酒を飲めません。 → Menores de idade não podem beber álcool.
+1366,JP0906,未〜,み,mi,ainda não / não (ainda não feito),2,3,Médio,N2,escrito,prefixo,composição,kanji,-,2086,"未来 (mirai, futuro), 未成年 (miseinen, menor de idade), 未定 (mitei, a definir), 未読 (midoku, não lido)","Vai antes de palavras de leitura chinesa e diz que algo ainda não aconteceu: 未成年 (miseinen, menor de idade), 未定 (mitei, a definir), 未読 (midoku, não lido). Diferente de 不〜 e 無〜, que negam sem a ideia de ""ainda"".","[未]成年はお酒を飲めません。 → Menores de idade não podem beber álcool.
 日にちは[未]定です。 → A data ainda não está definida.
 [未]読のメールがたくさんある。 → Tenho muitos e-mails não lidos.",,
-1366,JP0929,〜感,かん,kan,sensação de ... / senso de ...,2,3,Médio,N2,neutro,sufixo,composição,kanji,-,495,"責任感 (sekininkan, senso de responsabilidade), 安心感 (anshinkan, sensação de segurança), 一体感 (ittaikan, sensação de união), 違和感 (iwakan, estranheza)","Vai depois de um substantivo e forma o nome de uma sensação ou de um senso: 安心感 (sensação de segurança), 責任感 (senso de responsabilidade), 違和感 (iwakan, a sensação de que algo está estranho).","彼は責任[感]が強い。 → Ele tem um forte senso de responsabilidade.
+1367,JP0929,〜感,かん,kan,sensação de ... / senso de ...,2,3,Médio,N2,neutro,sufixo,composição,kanji,-,495,"責任感 (sekininkan, senso de responsabilidade), 安心感 (anshinkan, sensação de segurança), 一体感 (ittaikan, sensação de união), 違和感 (iwakan, estranheza)","Vai depois de um substantivo e forma o nome de uma sensação ou de um senso: 安心感 (sensação de segurança), 責任感 (senso de responsabilidade), 違和感 (iwakan, a sensação de que algo está estranho).","彼は責任[感]が強い。 → Ele tem um forte senso de responsabilidade.
 彼の運転には安心[感]がある。 → A direção dele passa uma sensação de segurança.
 チームに一体[感]が生まれた。 → Nasceu no time uma sensação de união.",,
-1367,JP0968,ピザ,ピザ,piza,pizza,2,3,Médio,-,neutro,substantivo,comida,katakana,-,9520,"ピッツァ (pittsa, pizza, mais perto do italiano)","A forma comum, de pizzarias e entregas. ピッツァ (pittsa), mais perto da pronúncia italiana, aparece em restaurantes italianos. Pedir uma pizza é ピザを頼む.","今夜は[ピザ]を頼もう。 → Hoje à noite vamos pedir pizza.
+1368,JP0968,ピザ,ピザ,piza,pizza,2,3,Médio,-,neutro,substantivo,comida,katakana,-,9520,"ピッツァ (pittsa, pizza, mais perto do italiano)","A forma comum, de pizzarias e entregas. ピッツァ (pittsa), mais perto da pronúncia italiana, aparece em restaurantes italianos. Pedir uma pizza é ピザを頼む.","今夜は[ピザ]を頼もう。 → Hoje à noite vamos pedir pizza.
 この[ピザ]、すごくおいしい！ → Esta pizza está muito boa!
 [ピザ]を四つに切った。 → Cortei a pizza em quatro.",Do italiano pizza.,2026-11-16
-1368,JP0970,餃子,ぎょうざ,gyouza,guioza,2,3,Médio,-,neutro,substantivo,comida,ambos,-,8986,"焼き餃子 (yakigyouza, guioza na chapa), 水餃子 (suigyouza, guioza cozido)","Pastelzinho de massa fina recheado de carne moída e legumes; no Japão, o mais comum é frito na chapa (焼き餃子), mas também existe cozido (水餃子). Também se escreve ギョーザ ou ギョウザ.","晩ごはんに[餃子]を作った。 → Fiz guioza para o jantar.
+1369,JP0970,餃子,ぎょうざ,gyouza,guioza,2,3,Médio,-,neutro,substantivo,comida,ambos,-,8986,"焼き餃子 (yakigyouza, guioza na chapa), 水餃子 (suigyouza, guioza cozido)","Pastelzinho de massa fina recheado de carne moída e legumes; no Japão, o mais comum é frito na chapa (焼き餃子), mas também existe cozido (水餃子). Também se escreve ギョーザ ou ギョウザ.","晩ごはんに[餃子]を作った。 → Fiz guioza para o jantar.
 この店の[餃子]はおいしい。 → O guioza deste restaurante é gostoso.
 [餃子]とラーメンをください。 → Guioza e lámen, por favor.",Do chinês 餃子 (jiaozi).,2026-11-16
-1369,JP1027,パスタ,パスタ,pasuta,massa (italiana) / macarrão,2,3,Médio,-,neutro,substantivo,comida,katakana,-,7300,"スパゲッティ (supagetti, espaguete), ミートソース (miito soosu, molho à bolonhesa), うどん (udon, macarrão grosso de trigo)","As massas italianas em geral: espaguete, penne, lasanha. O espaguete também é スパゲッティ (supagetti). Os macarrões japoneses têm nome próprio: そば, うどん, ラーメン.","お昼は[パスタ]にしよう。 → No almoço, vamos de massa.
+1370,JP1027,パスタ,パスタ,pasuta,massa (italiana) / macarrão,2,3,Médio,-,neutro,substantivo,comida,katakana,-,7300,"スパゲッティ (supagetti, espaguete), ミートソース (miito soosu, molho à bolonhesa), うどん (udon, macarrão grosso de trigo)","As massas italianas em geral: espaguete, penne, lasanha. O espaguete também é スパゲッティ (supagetti). Os macarrões japoneses têm nome próprio: そば, うどん, ラーメン.","お昼は[パスタ]にしよう。 → No almoço, vamos de massa.
 トマトの[パスタ]を作りました。 → Fiz macarrão ao tomate.
 この[パスタ]、ちょっと固いね。 → Esta massa está meio dura, né?",Do italiano pasta.,2026-11-23
-1370,JP1028,トマト,トマト,tomato,tomate,2,3,Médio,-,neutro,substantivo,comida,katakana,-,5372,"ミニトマト (mini tomato, tomate-cereja), トマトソース (molho de tomate), トマトジュース (suco de tomate)","O tomate, na salada ou no molho. O tomate-cereja é ミニトマト (mini tomato).","サラダに[トマト]を入れます。 → Ponho tomate na salada.
+1371,JP1028,トマト,トマト,tomato,tomate,2,3,Médio,-,neutro,substantivo,comida,katakana,-,5372,"ミニトマト (mini tomato, tomate-cereja), トマトソース (molho de tomate), トマトジュース (suco de tomate)","O tomate, na salada ou no molho. O tomate-cereja é ミニトマト (mini tomato).","サラダに[トマト]を入れます。 → Ponho tomate na salada.
 この[トマト]は赤くておいしい。 → Este tomate é vermelho e gostoso.
 私は[トマト]が好きじゃない。 → Eu não gosto de tomate.",Do inglês tomato.,2026-11-23
-1371,JP1055,二十日,はつか,hatsuka,dia 20 (do mês) / vinte dias,2,3,Médio,N5,neutro,substantivo,tempo,kanji,-,,"十日 (tooka, dia 10), 二十歳 (hatachi, vinte anos de idade)","O dia 20 do mês e também vinte dias. Leitura especial: o número 二十 sozinho é にじゅう, mas o dia é はつか.","十二月[二十日]から冬休みです。 → As férias de inverno começam em 20 de dezembro.
+1372,JP1055,二十日,はつか,hatsuka,dia 20 (do mês) / vinte dias,2,3,Médio,N5,neutro,substantivo,tempo,kanji,-,,"十日 (tooka, dia 10), 二十歳 (hatachi, vinte anos de idade)","O dia 20 do mês e também vinte dias. Leitura especial: o número 二十 sozinho é にじゅう, mas o dia é はつか.","十二月[二十日]から冬休みです。 → As férias de inverno começam em 20 de dezembro.
 [二十日]間、雨が降らなかった。 → Ficou vinte dias sem chover.
 今日は[二十日]ですね。 → Hoje é dia 20, né?",,
-1372,JP1095,そいつ,そいつ,soitsu,esse cara / esse aí,2,3,Médio,-,muito casual; masculino; anime/mangá,pronome,pessoas,kana,-,9820,"こいつ (koitsu, este cara), あいつ (aitsu, aquele cara)","Aponta para uma pessoa perto de quem ouve, ou para alguém de quem se acabou de falar, com desprezo ou intimidade. Rude dito de quem não é próximo. Também serve para coisas.","[そいつ]は誰だ？ → Quem é esse aí?
+1373,JP1095,そいつ,そいつ,soitsu,esse cara / esse aí,2,3,Médio,-,muito casual; masculino; anime/mangá,pronome,pessoas,kana,-,9820,"こいつ (koitsu, este cara), あいつ (aitsu, aquele cara)","Aponta para uma pessoa perto de quem ouve, ou para alguém de quem se acabou de falar, com desprezo ou intimidade. Rude dito de quem não é próximo. Também serve para coisas.","[そいつ]は誰だ？ → Quem é esse aí?
 [そいつ]の言うことは信じるな。 → Não acredite no que esse cara diz.
 [そいつ]をこっちに渡して。 → Me passa esse troço aí.","そ (esse) + やつ (sujeito, cara), encurtado.",
-1373,JP1096,わたくし,わたくし,watakushi,eu (muito formal),2,3,Médio,N4,formal; keigo,pronome,pessoas,kana,-,8482,"私 (watashi, eu), 僕 (boku, eu, masculino), 俺 (ore, eu, masculino casual)","O ""eu"" mais formal, de discursos, do trabalho com clientes e de cerimônias. Escreve-se com o mesmo 私 de わたし; a leitura vem do contexto.","[わたくし]、田中と申します。 → Meu nome é Tanaka.
+1374,JP1096,わたくし,わたくし,watakushi,eu (muito formal),2,3,Médio,N4,formal; keigo,pronome,pessoas,kana,-,8482,"私 (watashi, eu), 僕 (boku, eu, masculino), 俺 (ore, eu, masculino casual)","O ""eu"" mais formal, de discursos, do trabalho com clientes e de cerimônias. Escreve-se com o mesmo 私 de わたし; a leitura vem do contexto.","[わたくし]、田中と申します。 → Meu nome é Tanaka.
 [わたくし]がご案内いたします。 → Eu vou acompanhá-lo.
 その件は[わたくし]が担当しております。 → Sou eu o responsável por esse assunto.",,
-1374,JP1098,声優,せいゆう,seiyuu,"dublador (de anime, jogo)",2,3,Médio,-,neutro; anime/mangá,substantivo,mídia,kanji,-,9669,"声 (koe, voz), アニメ (anime), 吹き替え (fukikae, dublagem de filme estrangeiro)","Ator ou atriz de voz, que faz os personagens de anime, jogos e dublagem. No Japão é uma profissão de fama própria, com fãs e shows.","この[声優]の声が好きです。 → Gosto da voz deste dublador.
+1375,JP1098,声優,せいゆう,seiyuu,"dublador (de anime, jogo)",2,3,Médio,-,neutro; anime/mangá,substantivo,mídia,kanji,-,9669,"声 (koe, voz), アニメ (anime), 吹き替え (fukikae, dublagem de filme estrangeiro)","Ator ou atriz de voz, que faz os personagens de anime, jogos e dublagem. No Japão é uma profissão de fama própria, com fãs e shows.","この[声優]の声が好きです。 → Gosto da voz deste dublador.
 将来、[声優]になりたい。 → No futuro, quero ser dublador.
 主人公の[声優]は誰？ → Quem dubla o protagonista?",声 (voz) + 優 (ator).,
-1375,JP1122,消しゴム,けしゴム,keshigomu,borracha (de apagar),2,3,Médio,N5,neutro,substantivo,objetos,kanji+kana,-,19292,"消す (kesu, apagar), 鉛筆 (enpitsu, lápis), ゴム (gomu, borracha, elástico)","A borracha de apagar lápis. ゴム sozinho é a borracha, o material, e também o elástico.","[消しゴム]を忘れた。 → Esqueci a borracha.
+1376,JP1122,消しゴム,けしゴム,keshigomu,borracha (de apagar),2,3,Médio,N5,neutro,substantivo,objetos,kanji+kana,-,19292,"消す (kesu, apagar), 鉛筆 (enpitsu, lápis), ゴム (gomu, borracha, elástico)","A borracha de apagar lápis. ゴム sozinho é a borracha, o material, e também o elástico.","[消しゴム]を忘れた。 → Esqueci a borracha.
 [消しゴム]で消してください。 → Apague com a borracha, por favor.
 この[消しゴム]はよく消える。 → Esta borracha apaga bem.","消す (apagar) + ゴム (do holandês gom, borracha).",
-1376,JP1131,切手,きって,kitte,selo (de correio),2,3,Médio,N5,neutro,substantivo,objetos,kanji,-,8155,"手紙 (tegami, carta), 郵便局 (yuubinkyoku, correio), はがき (hagaki, cartão-postal)",O selo dos correios. Colar o selo é 切手を貼る.,"手紙に[切手]を貼った。 → Colei o selo na carta.
+1377,JP1131,切手,きって,kitte,selo (de correio),2,3,Médio,N5,neutro,substantivo,objetos,kanji,-,8155,"手紙 (tegami, carta), 郵便局 (yuubinkyoku, correio), はがき (hagaki, cartão-postal)",O selo dos correios. Colar o selo é 切手を貼る.,"手紙に[切手]を貼った。 → Colei o selo na carta.
 郵便局で[切手]を買います。 → Compro selos no correio.
 父は[切手]を集めている。 → Meu pai coleciona selos.",,
-1377,JP1133,タオル,タオル,taoru,toalha,2,3,Médio,N5,neutro,substantivo,objetos,katakana,-,7690,"バスタオル (basutaoru, toalha de banho), ハンカチ (hankachi, lenço)","A toalha, de rosto ou de mão. A de banho é バスタオル. No Japão também é comum o lencinho de mão, ハンカチ.","[タオル]で手をふいた。 → Sequei as mãos com a toalha.
+1378,JP1133,タオル,タオル,taoru,toalha,2,3,Médio,N5,neutro,substantivo,objetos,katakana,-,7690,"バスタオル (basutaoru, toalha de banho), ハンカチ (hankachi, lenço)","A toalha, de rosto ou de mão. A de banho é バスタオル. No Japão também é comum o lencinho de mão, ハンカチ.","[タオル]で手をふいた。 → Sequei as mãos com a toalha.
 [タオル]を貸してください。 → Me empresta uma toalha, por favor.
 プールに[タオル]を持っていく。 → Levo uma toalha para a piscina.",Do inglês towel.,
-1378,JP1135,靴下,くつした,kutsushita,meia (de vestir),2,3,Médio,N5,neutro,substantivo,objetos,kanji,-,11878,"靴 (kutsu, sapato), はく (haku, calçar)","A meia dos pés. Calçar é 靴下をはく, o mesmo verbo dos sapatos e das calças. A meia-calça é ストッキング ou タイツ.","[靴下]に穴が開いた。 → Abriu um furo na meia.
+1379,JP1135,靴下,くつした,kutsushita,meia (de vestir),2,3,Médio,N5,neutro,substantivo,objetos,kanji,-,11878,"靴 (kutsu, sapato), はく (haku, calçar)","A meia dos pés. Calçar é 靴下をはく, o mesmo verbo dos sapatos e das calças. A meia-calça é ストッキング ou タイツ.","[靴下]に穴が開いた。 → Abriu um furo na meia.
 寒いから[靴下]をはいて寝る。 → Está frio, durmo de meias.
 白い[靴下]を三足買った。 → Comprei três pares de meias brancas.",靴 (sapato) + 下 (embaixo).,
-1379,JP1136,スカート,スカート,sukaato,saia,2,3,Médio,N5,neutro,substantivo,objetos,katakana,-,7864,"ズボン (zubon, calça), シャツ (shatsu, camisa), はく (haku, vestir da cintura para baixo)","A saia. Vestir é スカートをはく, o verbo das roupas da cintura para baixo.","今日は[スカート]をはいている。 → Hoje estou de saia.
+1380,JP1136,スカート,スカート,sukaato,saia,2,3,Médio,N5,neutro,substantivo,objetos,katakana,-,7864,"ズボン (zubon, calça), シャツ (shatsu, camisa), はく (haku, vestir da cintura para baixo)","A saia. Vestir é スカートをはく, o verbo das roupas da cintura para baixo.","今日は[スカート]をはいている。 → Hoje estou de saia.
 この[スカート]は少し短い。 → Esta saia é um pouco curta.
 制服の[スカート]は紺色です。 → A saia do uniforme é azul-marinho.",Do inglês skirt.,
-1380,JP1137,コート,コート,kooto,casaco / quadra (esporte),2,3,Médio,N5,neutro,substantivo,objetos,katakana,-,4570,"上着 (uwagi, agasalho), ジャケット (jaketto, jaqueta), テニスコート (tenisu kooto, quadra de tênis)","O casaco comprido de inverno, vestido por cima da roupa. Com outra origem, também a quadra de esporte: テニスコート.","寒いから[コート]を着て行こう。 → Está frio, vamos de casaco.
+1381,JP1137,コート,コート,kooto,casaco / quadra (esporte),2,3,Médio,N5,neutro,substantivo,objetos,katakana,-,4570,"上着 (uwagi, agasalho), ジャケット (jaketto, jaqueta), テニスコート (tenisu kooto, quadra de tênis)","O casaco comprido de inverno, vestido por cima da roupa. Com outra origem, também a quadra de esporte: テニスコート.","寒いから[コート]を着て行こう。 → Está frio, vamos de casaco.
 [コート]を脱いでください。 → Tire o casaco, por favor.
 テニス[コート]を予約した。 → Reservei a quadra de tênis.",Do inglês coat (casaco) e court (quadra).,
-1381,JP1138,鏡,かがみ,kagami,espelho,2,3,Médio,N4,neutro,substantivo,objetos,kanji,-,3557,"眼鏡 (megane, óculos), 手鏡 (tekagami, espelho de mão)",O espelho. Olhar-se no espelho é 鏡を見る.,"毎朝[鏡]を見て髪を直す。 → Toda manhã arrumo o cabelo olhando no espelho.
+1382,JP1138,鏡,かがみ,kagami,espelho,2,3,Médio,N4,neutro,substantivo,objetos,kanji,-,3557,"眼鏡 (megane, óculos), 手鏡 (tekagami, espelho de mão)",O espelho. Olhar-se no espelho é 鏡を見る.,"毎朝[鏡]を見て髪を直す。 → Toda manhã arrumo o cabelo olhando no espelho.
 [鏡]が割れてしまった。 → O espelho quebrou.
 トイレの[鏡]がきれいだ。 → O espelho do banheiro está limpo.",,
-1382,JP1140,ティッシュ,ティッシュ,tisshu,lenço de papel,2,3,Médio,-,neutro,substantivo,objetos,katakana,-,9960,"ティッシュペーパー (tisshu peepaa), ハンカチ (hankachi, lenço de pano), トイレットペーパー (toiretto peepaa, papel higiênico)","O lenço de papel, encurtado de ティッシュペーパー. Nas ruas japonesas se distribuem pacotinhos de propaganda.","[ティッシュ]を一枚ください。 → Me dá um lenço de papel, por favor.
+1383,JP1140,ティッシュ,ティッシュ,tisshu,lenço de papel,2,3,Médio,-,neutro,substantivo,objetos,katakana,-,9960,"ティッシュペーパー (tisshu peepaa), ハンカチ (hankachi, lenço de pano), トイレットペーパー (toiretto peepaa, papel higiênico)","O lenço de papel, encurtado de ティッシュペーパー. Nas ruas japonesas se distribuem pacotinhos de propaganda.","[ティッシュ]を一枚ください。 → Me dá um lenço de papel, por favor.
 [ティッシュ]で鼻をかんだ。 → Assoei o nariz com um lenço de papel.
 駅前で[ティッシュ]をもらった。 → Ganhei um pacotinho de lenços na frente da estação.",Do inglês tissue.,
-1383,JP1151,喫茶店,きっさてん,kissaten,cafeteria (tradicional),2,3,Médio,N5,neutro,substantivo,lugares,kanji,-,7224,"カフェ (kafe, café), コーヒー (koohii, café), 店 (mise, loja)","A cafeteria de estilo antigo, com café coado, sanduíche e um ar de outros tempos. As modernas se chamam mais カフェ (kafe).","駅前の[喫茶店]で待っています。 → Estou esperando na cafeteria da frente da estação.
+1384,JP1151,喫茶店,きっさてん,kissaten,cafeteria (tradicional),2,3,Médio,N5,neutro,substantivo,lugares,kanji,-,7224,"カフェ (kafe, café), コーヒー (koohii, café), 店 (mise, loja)","A cafeteria de estilo antigo, com café coado, sanduíche e um ar de outros tempos. As modernas se chamam mais カフェ (kafe).","駅前の[喫茶店]で待っています。 → Estou esperando na cafeteria da frente da estação.
 この[喫茶店]のコーヒーはおいしい。 → O café desta cafeteria é gostoso.
 [喫茶店]で本を読むのが好きだ。 → Gosto de ler livros numa cafeteria.",喫茶 (beber chá) + 店 (loja).,
-1384,JP1153,交番,こうばん,kouban,posto policial (de bairro),2,3,Médio,N5,neutro,substantivo,lugares,kanji,-,19071,"警察 (keisatsu, polícia), お巡りさん (omawarisan, policial)","O pequeno posto da polícia nas esquinas e perto das estações, onde se pede informação de caminho e se entregam coisas achadas na rua.","道が分からないので[交番]で聞いた。 → Não sabia o caminho e perguntei no posto policial.
+1385,JP1153,交番,こうばん,kouban,posto policial (de bairro),2,3,Médio,N5,neutro,substantivo,lugares,kanji,-,19071,"警察 (keisatsu, polícia), お巡りさん (omawarisan, policial)","O pequeno posto da polícia nas esquinas e perto das estações, onde se pede informação de caminho e se entregam coisas achadas na rua.","道が分からないので[交番]で聞いた。 → Não sabia o caminho e perguntei no posto policial.
 財布を[交番]に届けた。 → Entreguei a carteira no posto policial.
 駅の前に[交番]がある。 → Há um posto policial em frente à estação.",交 (alternar) + 番 (turno): os policiais se revezam no posto.,
-1385,JP1154,郵便局,ゆうびんきょく,yuubinkyoku,agência dos correios,2,3,Médio,N5,neutro,substantivo,lugares,kanji,-,,"郵便 (yuubin, correio), 切手 (kitte, selo), 〒 (o símbolo do correio)","A agência dos correios, que no Japão também funciona como banco: guarda dinheiro e faz transferências. O símbolo é 〒.","[郵便局]で荷物を送った。 → Mandei um pacote pelo correio.
+1386,JP1154,郵便局,ゆうびんきょく,yuubinkyoku,agência dos correios,2,3,Médio,N5,neutro,substantivo,lugares,kanji,-,,"郵便 (yuubin, correio), 切手 (kitte, selo), 〒 (o símbolo do correio)","A agência dos correios, que no Japão também funciona como banco: guarda dinheiro e faz transferências. O símbolo é 〒.","[郵便局]で荷物を送った。 → Mandei um pacote pelo correio.
 [郵便局]は何時までですか。 → Até que horas o correio abre?
 [郵便局]で切手を買いました。 → Comprei selos na agência dos correios.",郵便 (correio) + 局 (repartição).,
-1386,JP1156,村,むら,mura,vila / aldeia,2,3,Médio,N4,neutro,substantivo,lugares,kanji,-,1306,"町 (machi, cidade, bairro), 市 (shi, cidade), 田舎 (inaka, interior)","A vila ou aldeia, menor que 町 (machi), em geral no campo. Também é uma divisão administrativa oficial: 〜村.","祖父は小さな[村]で生まれた。 → Meu avô nasceu numa vila pequena.
+1387,JP1156,村,むら,mura,vila / aldeia,2,3,Médio,N4,neutro,substantivo,lugares,kanji,-,1306,"町 (machi, cidade, bairro), 市 (shi, cidade), 田舎 (inaka, interior)","A vila ou aldeia, menor que 町 (machi), em geral no campo. Também é uma divisão administrativa oficial: 〜村.","祖父は小さな[村]で生まれた。 → Meu avô nasceu numa vila pequena.
 この[村]には店が一つしかない。 → Esta vila só tem uma loja.
 山の中に古い[村]がある。 → Há uma aldeia antiga no meio das montanhas.",,
-1387,JP1171,石,いし,ishi,pedra,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,1987,"岩 (iwa, rocha), 宝石 (houseki, pedra preciosa)","A pedra, pequena ou média. A rocha grande é 岩 (iwa). 石の上にも三年 (três anos sobre a pedra) é o provérbio de que a perseverança vence.","川で[石]を拾った。 → Peguei uma pedra no rio.
+1388,JP1171,石,いし,ishi,pedra,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,1987,"岩 (iwa, rocha), 宝石 (houseki, pedra preciosa)","A pedra, pequena ou média. A rocha grande é 岩 (iwa). 石の上にも三年 (três anos sobre a pedra) é o provérbio de que a perseverança vence.","川で[石]を拾った。 → Peguei uma pedra no rio.
 [石]につまずいて転んだ。 → Tropecei numa pedra e caí.
 この橋は[石]でできている。 → Esta ponte é feita de pedra.",,
-1388,JP1172,森,もり,mori,floresta / bosque,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,1605,"林 (hayashi, bosque), 木 (ki, árvore), 森林 (shinrin, mata)","A floresta densa, de muitas árvores. Um bosque menor é 林 (hayashi). O kanji 森 é três árvores (木).","[森]の中を散歩した。 → Passeei pela floresta.
+1389,JP1172,森,もり,mori,floresta / bosque,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,1605,"林 (hayashi, bosque), 木 (ki, árvore), 森林 (shinrin, mata)","A floresta densa, de muitas árvores. Um bosque menor é 林 (hayashi). O kanji 森 é três árvores (木).","[森]の中を散歩した。 → Passeei pela floresta.
 [森]で道に迷った。 → Me perdi na floresta.
 この[森]には熊がいるらしい。 → Parece que tem urso nesta floresta.",,
-1389,JP1173,雲,くも,kumo,nuvem,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,3617,"曇り (kumori, tempo nublado), 空 (sora, céu), 蜘蛛 (kumo, aranha)","A nuvem. Tem o mesmo som de 蜘蛛 (aranha). O tempo nublado é 曇り (kumori), da mesma raiz.","空に[雲]が一つもない。 → Não há nenhuma nuvem no céu.
+1390,JP1173,雲,くも,kumo,nuvem,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,3617,"曇り (kumori, tempo nublado), 空 (sora, céu), 蜘蛛 (kumo, aranha)","A nuvem. Tem o mesmo som de 蜘蛛 (aranha). O tempo nublado é 曇り (kumori), da mesma raiz.","空に[雲]が一つもない。 → Não há nenhuma nuvem no céu.
 黒い[雲]が出てきた。 → Apareceram nuvens escuras.
 あの[雲]、犬の形みたい。 → Aquela nuvem parece um cachorro.",,
-1390,JP1174,台風,たいふう,taifuu,tufão,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,3774,"雨 (ame, chuva), 風 (kaze, vento), 嵐 (arashi, tempestade)","O tufão, as grandes tempestades de vento e chuva que chegam ao Japão no fim do verão e no outono. Recebem número, não nome: 台風十号.","[台風]が来るので、学校は休みです。 → Vai chegar um tufão, então não tem aula.
+1391,JP1174,台風,たいふう,taifuu,tufão,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,3774,"雨 (ame, chuva), 風 (kaze, vento), 嵐 (arashi, tempestade)","O tufão, as grandes tempestades de vento e chuva que chegam ao Japão no fim do verão e no outono. Recebem número, não nome: 台風十号.","[台風]が来るので、学校は休みです。 → Vai chegar um tufão, então não tem aula.
 [台風]で電車が止まった。 → O trem parou por causa do tufão.
 今年は[台風]が多い。 → Este ano tem muitos tufões.",,
-1391,JP1177,曇り,くもり,kumori,tempo nublado,2,3,Médio,N5,neutro,substantivo,natureza,kanji+kana,-,8599,"曇る (kumoru, nublar), 雲 (kumo, nuvem), 晴れ (hare, tempo bom)","O tempo nublado, como na previsão: 曇りのち雨 (nublado, depois chuva). Também o embaçado de um vidro: 眼鏡の曇り.","今日は一日中[曇り]だった。 → Hoje ficou nublado o dia todo.
+1392,JP1177,曇り,くもり,kumori,tempo nublado,2,3,Médio,N5,neutro,substantivo,natureza,kanji+kana,-,8599,"曇る (kumoru, nublar), 雲 (kumo, nuvem), 晴れ (hare, tempo bom)","O tempo nublado, como na previsão: 曇りのち雨 (nublado, depois chuva). Também o embaçado de um vidro: 眼鏡の曇り.","今日は一日中[曇り]だった。 → Hoje ficou nublado o dia todo.
 [曇り]のち雨でしょう。 → Deve ficar nublado e depois chover.
 [曇り]の日は写真がきれいに撮れない。 → Em dia nublado as fotos não saem bonitas.","Do verbo 曇る (kumoru, nublar).",
-1392,JP1183,牛肉,ぎゅうにく,gyuuniku,carne de vaca,2,3,Médio,N5,neutro,substantivo,comida,kanji,-,6031,"肉 (niku, carne), 豚肉 (butaniku, carne de porco), 鶏肉 (toriniku, frango), 牛 (ushi, vaca)","A carne bovina. No Kansai, 肉 sozinho costuma ser a carne de vaca; no leste do Japão, muitas vezes a de porco.","[牛肉]とじゃがいもを煮た。 → Cozinhei carne de vaca com batata.
+1393,JP1183,牛肉,ぎゅうにく,gyuuniku,carne de vaca,2,3,Médio,N5,neutro,substantivo,comida,kanji,-,6031,"肉 (niku, carne), 豚肉 (butaniku, carne de porco), 鶏肉 (toriniku, frango), 牛 (ushi, vaca)","A carne bovina. No Kansai, 肉 sozinho costuma ser a carne de vaca; no leste do Japão, muitas vezes a de porco.","[牛肉]とじゃがいもを煮た。 → Cozinhei carne de vaca com batata.
 [牛肉]は豚肉より高い。 → A carne de vaca é mais cara que a de porco.
 この料理には[牛肉]を使います。 → Este prato leva carne de vaca.",牛 (vaca) + 肉 (carne).,
-1393,JP1184,豚肉,ぶたにく,butaniku,carne de porco,2,3,Médio,N5,neutro,substantivo,comida,kanji,-,11709,"豚 (buta, porco), 牛肉 (gyuuniku, carne de vaca), とんかつ (tonkatsu, porco empanado)","A carne suína, a mais comum na cozinha japonesa do dia a dia. Nos nomes de pratos o porco vira とん: とんかつ, 豚汁 (tonjiru).","今日の夕飯は[豚肉]の生姜焼きです。 → O jantar de hoje é porco grelhado com gengibre.
+1394,JP1184,豚肉,ぶたにく,butaniku,carne de porco,2,3,Médio,N5,neutro,substantivo,comida,kanji,-,11709,"豚 (buta, porco), 牛肉 (gyuuniku, carne de vaca), とんかつ (tonkatsu, porco empanado)","A carne suína, a mais comum na cozinha japonesa do dia a dia. Nos nomes de pratos o porco vira とん: とんかつ, 豚汁 (tonjiru).","今日の夕飯は[豚肉]の生姜焼きです。 → O jantar de hoje é porco grelhado com gengibre.
 スーパーで[豚肉]を買ってきて。 → Traz carne de porco do supermercado.
 [豚肉]はよく焼いてから食べてください。 → Coma a carne de porco bem passada.",豚 (porco) + 肉 (carne).,
-1394,JP1185,鶏肉,とりにく,toriniku,frango (carne),2,3,Médio,N5,neutro,substantivo,comida,kanji,-,13878,"鳥 (tori, ave), 焼き鳥 (yakitori, espetinho de frango), 唐揚げ (karaage, frango frito)","A carne de frango. Também se ouve けいにく, mais formal. Pratos comuns: 焼き鳥 (yakitori) e 唐揚げ (karaage).","[鶏肉]と野菜を炒めた。 → Refoguei frango com legumes.
+1395,JP1185,鶏肉,とりにく,toriniku,frango (carne),2,3,Médio,N5,neutro,substantivo,comida,kanji,-,13878,"鳥 (tori, ave), 焼き鳥 (yakitori, espetinho de frango), 唐揚げ (karaage, frango frito)","A carne de frango. Também se ouve けいにく, mais formal. Pratos comuns: 焼き鳥 (yakitori) e 唐揚げ (karaage).","[鶏肉]と野菜を炒めた。 → Refoguei frango com legumes.
 [鶏肉]は安くて体にいい。 → O frango é barato e faz bem.
 この料理は[鶏肉]で作ります。 → Este prato é feito com frango.",鶏 (galinha) + 肉 (carne).,
-1395,JP1187,塩,しお,shio,sal,2,3,Médio,N4,neutro,substantivo,comida,kanji,-,3320,"砂糖 (satou, açúcar), 醤油 (shouyu, shoyu), しょっぱい (shoppai, salgado)","O sal de cozinha. 塩を入れる (pôr sal), 塩をかける (salpicar sal). Pouco sal é 塩味が薄い.","スープに[塩]を少し入れた。 → Pus um pouco de sal na sopa.
+1396,JP1187,塩,しお,shio,sal,2,3,Médio,N4,neutro,substantivo,comida,kanji,-,3320,"砂糖 (satou, açúcar), 醤油 (shouyu, shoyu), しょっぱい (shoppai, salgado)","O sal de cozinha. 塩を入れる (pôr sal), 塩をかける (salpicar sal). Pouco sal é 塩味が薄い.","スープに[塩]を少し入れた。 → Pus um pouco de sal na sopa.
 [塩]を取ってくれる？ → Me passa o sal?
 [塩]を入れすぎた。 → Pus sal demais.",,
-1396,JP1188,砂糖,さとう,satou,açúcar,2,3,Médio,N5,neutro,substantivo,comida,kanji,-,5731,"塩 (shio, sal), 甘い (amai, doce), お菓子 (okashi, doces)","O açúcar. Tem o mesmo som do sobrenome 佐藤 (Satou), o mais comum do Japão.","コーヒーに[砂糖]を入れますか。 → Põe açúcar no café?
+1397,JP1188,砂糖,さとう,satou,açúcar,2,3,Médio,N5,neutro,substantivo,comida,kanji,-,5731,"塩 (shio, sal), 甘い (amai, doce), お菓子 (okashi, doces)","O açúcar. Tem o mesmo som do sobrenome 佐藤 (Satou), o mais comum do Japão.","コーヒーに[砂糖]を入れますか。 → Põe açúcar no café?
 [砂糖]は入れないでください。 → Sem açúcar, por favor.
 このケーキは[砂糖]が少ない。 → Este bolo tem pouco açúcar.",砂 (areia) + 糖 (açúcar).,
-1397,JP1189,醤油,しょうゆ,shouyu,molho de soja / shoyu,2,3,Médio,N4,neutro,substantivo,comida,ambos,-,7073,"味噌 (miso), 塩 (shio, sal), 寿司 (sushi)","O molho de soja fermentada, base da cozinha japonesa. Muito escrito em kana, しょうゆ, ou com お: お醤油.","刺身に[醤油]をつけて食べる。 → Como o sashimi com shoyu.
+1398,JP1189,醤油,しょうゆ,shouyu,molho de soja / shoyu,2,3,Médio,N4,neutro,substantivo,comida,ambos,-,7073,"味噌 (miso), 塩 (shio, sal), 寿司 (sushi)","O molho de soja fermentada, base da cozinha japonesa. Muito escrito em kana, しょうゆ, ou com お: お醤油.","刺身に[醤油]をつけて食べる。 → Como o sashimi com shoyu.
 [醤油]を取ってください。 → Me passe o shoyu, por favor.
 ラーメンは[醤油]味が好きです。 → Gosto de lámen de shoyu.",,
-1398,JP1190,味噌汁,みそしる,misoshiru,sopa de missô,2,3,Médio,-,neutro,substantivo,comida,kanji,-,11425,"味噌 (miso, missô), 豆腐 (toufu, tofu), ご飯 (gohan, arroz)","A sopa de pasta de soja fermentada, o missô, com tofu, alga ou cebolinha. Acompanha o arroz na refeição japonesa de todo dia. Também com お: お味噌汁.","朝ごはんはご飯と[味噌汁]です。 → O café da manhã é arroz e sopa de missô.
+1399,JP1190,味噌汁,みそしる,misoshiru,sopa de missô,2,3,Médio,-,neutro,substantivo,comida,kanji,-,11425,"味噌 (miso, missô), 豆腐 (toufu, tofu), ご飯 (gohan, arroz)","A sopa de pasta de soja fermentada, o missô, com tofu, alga ou cebolinha. Acompanha o arroz na refeição japonesa de todo dia. Também com お: お味噌汁.","朝ごはんはご飯と[味噌汁]です。 → O café da manhã é arroz e sopa de missô.
 母の[味噌汁]が一番おいしい。 → A sopa de missô da minha mãe é a mais gostosa.
 [味噌汁]に豆腐を入れた。 → Pus tofu na sopa de missô.","味噌 (missô) + 汁 (caldo, sopa).",
-1399,JP1192,氷,こおり,koori,gelo,2,3,Médio,N4,neutro,substantivo,comida,kanji,-,5085,"水 (mizu, água), かき氷 (kakigoori, raspadinha de gelo), 凍る (kooru, congelar)","O gelo. かき氷 (kakigoori) é a raspadinha de gelo com xarope, doce típico do verão.","ジュースに[氷]を入れてください。 → Ponha gelo no suco, por favor.
+1400,JP1192,氷,こおり,koori,gelo,2,3,Médio,N4,neutro,substantivo,comida,kanji,-,5085,"水 (mizu, água), かき氷 (kakigoori, raspadinha de gelo), 凍る (kooru, congelar)","O gelo. かき氷 (kakigoori) é a raspadinha de gelo com xarope, doce típico do verão.","ジュースに[氷]を入れてください。 → Ponha gelo no suco, por favor.
 [氷]なしでお願いします。 → Sem gelo, por favor.
 池に[氷]が張った。 → O lago congelou.",,
-1400,JP1193,りんご,りんご,ringo,maçã,2,3,Médio,N5,neutro,substantivo,comida,ambos,-,10078,"果物 (kudamono, fruta), 林檎 (ringo, a escrita em kanji)",A maçã. Quase sempre escrita em kana; o kanji 林檎 é raro. Aomori é a região mais famosa pelas maçãs.,"毎朝[りんご]を一つ食べる。 → Como uma maçã toda manhã.
+1401,JP1193,りんご,りんご,ringo,maçã,2,3,Médio,N5,neutro,substantivo,comida,ambos,-,10078,"果物 (kudamono, fruta), 林檎 (ringo, a escrita em kanji)",A maçã. Quase sempre escrita em kana; o kanji 林檎 é raro. Aomori é a região mais famosa pelas maçãs.,"毎朝[りんご]を一つ食べる。 → Como uma maçã toda manhã.
 この[りんご]は甘い。 → Esta maçã é doce.
 [りんご]を三つください。 → Três maçãs, por favor.",,
-1401,JP1194,バナナ,バナナ,banana,banana,2,3,Médio,N5,neutro,substantivo,comida,katakana,-,7416,"果物 (kudamono, fruta), りんご (ringo, maçã)","A banana. Conta-se com 〜本, como as coisas compridas, e o cacho com 〜房 (fusa).","朝ごはんに[バナナ]を食べた。 → Comi uma banana no café da manhã.
+1402,JP1194,バナナ,バナナ,banana,banana,2,3,Médio,N5,neutro,substantivo,comida,katakana,-,7416,"果物 (kudamono, fruta), りんご (ringo, maçã)","A banana. Conta-se com 〜本, como as coisas compridas, e o cacho com 〜房 (fusa).","朝ごはんに[バナナ]を食べた。 → Comi uma banana no café da manhã.
 [バナナ]を二本買った。 → Comprei duas bananas.
 猿が[バナナ]を食べている。 → O macaco está comendo banana.",Do inglês banana.,
-1402,JP1195,おにぎり,おにぎり,onigiri,bolinho de arroz,2,3,Médio,-,neutro,substantivo,comida,kana,-,10714,"ご飯 (gohan, arroz), 海苔 (nori, alga), おむすび (omusubi, bolinho de arroz)","O bolinho de arroz apertado com as mãos, em triângulo, com recheio de salmão, ameixa (梅) ou atum e envolto em alga. Vende-se em toda loja de conveniência. おむすび é outro nome.","お昼は[おにぎり]を二つ食べた。 → No almoço comi dois onigiri.
+1403,JP1195,おにぎり,おにぎり,onigiri,bolinho de arroz,2,3,Médio,-,neutro,substantivo,comida,kana,-,10714,"ご飯 (gohan, arroz), 海苔 (nori, alga), おむすび (omusubi, bolinho de arroz)","O bolinho de arroz apertado com as mãos, em triângulo, com recheio de salmão, ameixa (梅) ou atum e envolto em alga. Vende-se em toda loja de conveniência. おむすび é outro nome.","お昼は[おにぎり]を二つ食べた。 → No almoço comi dois onigiri.
 コンビニで[おにぎり]を買った。 → Comprei um onigiri na loja de conveniência.
 母が[おにぎり]を作ってくれた。 → Minha mãe fez onigiri para mim.","De にぎる (nigiru, apertar com a mão), com お.",
-1403,JP1197,うどん,うどん,udon,udon (macarrão grosso),2,3,Médio,-,neutro,substantivo,comida,kana,-,5128,"そば (soba, macarrão de trigo-sarraceno), ラーメン (raamen, lámen)","O macarrão grosso e branco de farinha de trigo, servido em caldo quente ou frio. Kagawa é a região mais famosa por ele.","お昼に[うどん]を食べた。 → Comi udon no almoço.
+1404,JP1197,うどん,うどん,udon,udon (macarrão grosso),2,3,Médio,-,neutro,substantivo,comida,kana,-,5128,"そば (soba, macarrão de trigo-sarraceno), ラーメン (raamen, lámen)","O macarrão grosso e branco de farinha de trigo, servido em caldo quente ou frio. Kagawa é a região mais famosa por ele.","お昼に[うどん]を食べた。 → Comi udon no almoço.
 寒い日は温かい[うどん]がいい。 → Num dia frio, um udon quente cai bem.
 この店の[うどん]は太くておいしい。 → O udon desta casa é grosso e gostoso.",,
-1404,JP1198,天ぷら,てんぷら,tenpura,tempurá,2,3,Médio,-,neutro,substantivo,comida,kanji+kana,-,13534,"揚げる (ageru, fritar), 海老 (ebi, camarão), そば (soba)","Frutos do mar e legumes passados numa massa leve e fritos. Vai sozinho ou sobre arroz e macarrão: 天丼 (tendon), 天ぷらそば. O nome costuma ser ligado ao português (têmporas ou tempero), sem certeza de qual.","エビの[天ぷら]が好きです。 → Gosto de tempurá de camarão.
+1405,JP1198,天ぷら,てんぷら,tenpura,tempurá,2,3,Médio,-,neutro,substantivo,comida,kanji+kana,-,13534,"揚げる (ageru, fritar), 海老 (ebi, camarão), そば (soba)","Frutos do mar e legumes passados numa massa leve e fritos. Vai sozinho ou sobre arroz e macarrão: 天丼 (tendon), 天ぷらそば. O nome costuma ser ligado ao português (têmporas ou tempero), sem certeza de qual.","エビの[天ぷら]が好きです。 → Gosto de tempurá de camarão.
 母は[天ぷら]を揚げるのが上手だ。 → Minha mãe frita tempurá muito bem.
 [天ぷら]そばを一つください。 → Um soba com tempurá, por favor.",,
-1405,JP1201,コップ,コップ,koppu,copo,2,3,Médio,N5,neutro,substantivo,comida,katakana,-,9929,"グラス (gurasu, copo de vidro, taça), カップ (kappu, xícara)","O copo, de vidro ou de plástico. Para vinho e drinques se diz グラス; a xícara com alça é カップ.","[コップ]に水を入れてください。 → Ponha água no copo, por favor.
+1406,JP1201,コップ,コップ,koppu,copo,2,3,Médio,N5,neutro,substantivo,comida,katakana,-,9929,"グラス (gurasu, copo de vidro, taça), カップ (kappu, xícara)","O copo, de vidro ou de plástico. Para vinho e drinques se diz グラス; a xícara com alça é カップ.","[コップ]に水を入れてください。 → Ponha água no copo, por favor.
 [コップ]を割ってしまった。 → Quebrei o copo.
 紙[コップ]はありますか。 → Tem copo de papel?",,
-1406,JP1202,サラダ,サラダ,sarada,salada,2,3,Médio,-,neutro,substantivo,comida,katakana,-,5661,"野菜 (yasai, legumes), ドレッシング (doresshingu, molho de salada)","A salada. Também se chamam assim as saladas de maionese, como a ポテトサラダ (salada de batata).","毎日[サラダ]を食べています。 → Como salada todo dia.
+1407,JP1202,サラダ,サラダ,sarada,salada,2,3,Médio,-,neutro,substantivo,comida,katakana,-,5661,"野菜 (yasai, legumes), ドレッシング (doresshingu, molho de salada)","A salada. Também se chamam assim as saladas de maionese, como a ポテトサラダ (salada de batata).","毎日[サラダ]を食べています。 → Como salada todo dia.
 [サラダ]にトマトを入れた。 → Coloquei tomate na salada.
-ポテト[サラダ]が大好き。 → Adoro salada de batata.",Do inglês salad.,
-1407,JP1203,スープ,スープ,suupu,sopa,2,3,Médio,-,neutro,substantivo,comida,katakana,-,4505,"味噌汁 (misoshiru, sopa de missô), 汁 (shiru, caldo)","A sopa de estilo ocidental, e também o caldo do lámen. As sopas japonesas têm nome próprio: 味噌汁, お吸い物 (osuimono). Tomar sopa é スープを飲む (beber).","温かい[スープ]が飲みたい。 → Quero tomar uma sopa quente.
+ポテト[サラダ]が大好き。 → Adoro salada de batata.",Do inglês salad.,2026-12-01
+1408,JP1203,スープ,スープ,suupu,sopa,2,3,Médio,-,neutro,substantivo,comida,katakana,-,4505,"味噌汁 (misoshiru, sopa de missô), 汁 (shiru, caldo)","A sopa de estilo ocidental, e também o caldo do lámen. As sopas japonesas têm nome próprio: 味噌汁, お吸い物 (osuimono). Tomar sopa é スープを飲む (beber).","温かい[スープ]が飲みたい。 → Quero tomar uma sopa quente.
 この[スープ]は少ししょっぱい。 → Esta sopa está um pouco salgada.
 ラーメンの[スープ]を全部飲んだ。 → Tomei todo o caldo do lámen.",Do inglês soup.,
-1408,JP1204,チョコレート,チョコレート,chokoreeto,chocolate,2,3,Médio,-,neutro,substantivo,comida,katakana,-,4907,"チョコ (choko, na fala), お菓子 (okashi, doces), バレンタイン (barentain, Dia dos Namorados)","O chocolate; na fala, チョコ. No Dia dos Namorados japonês (14 de fevereiro), as mulheres costumam dar chocolate aos homens, e eles retribuem em 14 de março.","[チョコレート]が大好きです。 → Adoro chocolate.
+1409,JP1204,チョコレート,チョコレート,chokoreeto,chocolate,2,3,Médio,-,neutro,substantivo,comida,katakana,-,4907,"チョコ (choko, na fala), お菓子 (okashi, doces), バレンタイン (barentain, Dia dos Namorados)","O chocolate; na fala, チョコ. No Dia dos Namorados japonês (14 de fevereiro), as mulheres costumam dar chocolate aos homens, e eles retribuem em 14 de março.","[チョコレート]が大好きです。 → Adoro chocolate.
 バレンタインに[チョコレート]をもらった。 → Ganhei chocolate no Dia dos Namorados.
 この[チョコレート]は苦い。 → Este chocolate é amargo.",Do inglês chocolate.,2026-11-26
-1409,JP1205,馬,うま,uma,cavalo,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,1685,"乗る (noru, montar), 競馬 (keiba, corrida de cavalos), 牛 (ushi, vaca)",O cavalo. Montar a cavalo é 馬に乗る.,"[馬]に乗ったことがありますか。 → Você já andou a cavalo?
+1410,JP1205,馬,うま,uma,cavalo,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,1685,"乗る (noru, montar), 競馬 (keiba, corrida de cavalos), 牛 (ushi, vaca)",O cavalo. Montar a cavalo é 馬に乗る.,"[馬]に乗ったことがありますか。 → Você já andou a cavalo?
 [馬]が草を食べている。 → O cavalo está comendo capim.
 この[馬]はとても速い。 → Este cavalo é muito rápido.",,
-1410,JP1206,牛,うし,ushi,vaca / boi,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,2543,"牛肉 (gyuuniku, carne de vaca), 牛乳 (gyuunyuu, leite), 馬 (uma, cavalo)","A vaca e o boi, o animal. Nos compostos, lido ぎゅう: 牛乳 (leite), 牛丼 (gyuudon).","北海道で[牛]をたくさん見た。 → Vi muitas vacas em Hokkaido.
+1411,JP1206,牛,うし,ushi,vaca / boi,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,2543,"牛肉 (gyuuniku, carne de vaca), 牛乳 (gyuunyuu, leite), 馬 (uma, cavalo)","A vaca e o boi, o animal. Nos compostos, lido ぎゅう: 牛乳 (leite), 牛丼 (gyuudon).","北海道で[牛]をたくさん見た。 → Vi muitas vacas em Hokkaido.
 [牛]が草を食べている。 → A vaca está comendo capim.
 祖父は[牛]を育てている。 → Meu avô cria gado.",,
-1411,JP1207,豚,ぶた,buta,porco,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,4593,"豚肉 (butaniku, carne de porco), とんかつ (tonkatsu, porco empanado)","O porco, o animal. Também xingamento para alguém gordo; ofende.","[豚]は頭がいい動物だ。 → O porco é um animal inteligente.
+1412,JP1207,豚,ぶた,buta,porco,2,3,Médio,N4,neutro,substantivo,natureza,kanji,-,4593,"豚肉 (butaniku, carne de porco), とんかつ (tonkatsu, porco empanado)","O porco, o animal. Também xingamento para alguém gordo; ofende.","[豚]は頭がいい動物だ。 → O porco é um animal inteligente.
 農場に[豚]が十匹いる。 → Há dez porcos na fazenda.
 [豚]の貯金箱を買った。 → Comprei um cofrinho de porquinho.",,
-1412,JP1209,紫,むらさき,murasaki,roxo / violeta,2,3,Médio,-,neutro,substantivo,cores,kanji,-,6832,"色 (iro, cor), ピンク (pinku, rosa), 青 (ao, azul)","A cor roxa. Antes de substantivo, vai com の: 紫の花 (flor roxa). Também 紫色 (murasakiiro).","[紫]の花が咲いている。 → Há flores roxas abertas.
+1413,JP1209,紫,むらさき,murasaki,roxo / violeta,2,3,Médio,-,neutro,substantivo,cores,kanji,-,6832,"色 (iro, cor), ピンク (pinku, rosa), 青 (ao, azul)","A cor roxa. Antes de substantivo, vai com の: 紫の花 (flor roxa). Também 紫色 (murasakiiro).","[紫]の花が咲いている。 → Há flores roxas abertas.
 好きな色は[紫]です。 → Minha cor favorita é roxo.
 [紫]のシャツを買った。 → Comprei uma camisa roxa.",,
-1413,JP1210,灰色,はいいろ,haiiro,cinza (cor),2,3,Médio,-,neutro,substantivo,cores,kanji,-,11668,"グレー (guree, cinza), 灰 (hai, cinzas), 色 (iro, cor)","A cor cinza. グレー (guree) diz o mesmo e é muito comum em roupas. Antes de substantivo, vai com の: 灰色の空 (céu cinzento).","今日は空が[灰色]だ。 → Hoje o céu está cinza.
+1414,JP1210,灰色,はいいろ,haiiro,cinza (cor),2,3,Médio,-,neutro,substantivo,cores,kanji,-,11668,"グレー (guree, cinza), 灰 (hai, cinzas), 色 (iro, cor)","A cor cinza. グレー (guree) diz o mesmo e é muito comum em roupas. Antes de substantivo, vai com の: 灰色の空 (céu cinzento).","今日は空が[灰色]だ。 → Hoje o céu está cinza.
 [灰色]のコートを着ている。 → Estou de casaco cinza.
 [灰色]の猫を飼っています。 → Tenho um gato cinza.",灰 (cinzas) + 色 (cor).,
-1414,JP1217,ダイエット,ダイエット,daietto,dieta (para emagrecer),2,3,Médio,-,neutro,substantivo,corpo,katakana,-,2990,"痩せる (yaseru, emagrecer), 太る (futoru, engordar), 運動 (undou, exercício)","A dieta para perder peso, e também o esforço para emagrecer com exercício. ダイエットする, ダイエット中 (de dieta).","今、[ダイエット]中です。 → Estou de dieta agora.
+1415,JP1217,ダイエット,ダイエット,daietto,dieta (para emagrecer),2,3,Médio,-,neutro,substantivo,corpo,katakana,-,2990,"痩せる (yaseru, emagrecer), 太る (futoru, engordar), 運動 (undou, exercício)","A dieta para perder peso, e também o esforço para emagrecer com exercício. ダイエットする, ダイエット中 (de dieta).","今、[ダイエット]中です。 → Estou de dieta agora.
 夏までに[ダイエット]しよう。 → Vou fazer dieta até o verão.
 [ダイエット]は明日から！ → A dieta começa amanhã!",Do inglês diet.,
-1415,JP1222,パスワード,パスワード,pasuwaado,senha,2,3,Médio,-,neutro,substantivo,tecnologia,katakana,-,4111,"暗証番号 (anshou bangou, senha numérica, PIN), ログイン (roguin, login)",A senha de sites e aplicativos. A senha de números do cartão do banco é 暗証番号 (anshou bangou).,"[パスワード]を忘れてしまった。 → Esqueci a senha.
+1416,JP1222,パスワード,パスワード,pasuwaado,senha,2,3,Médio,-,neutro,substantivo,tecnologia,katakana,-,4111,"暗証番号 (anshou bangou, senha numérica, PIN), ログイン (roguin, login)",A senha de sites e aplicativos. A senha de números do cartão do banco é 暗証番号 (anshou bangou).,"[パスワード]を忘れてしまった。 → Esqueci a senha.
 [パスワード]を入力してください。 → Digite a senha, por favor.
 [パスワード]は時々変えたほうがいい。 → É melhor trocar a senha de vez em quando.",Do inglês password.,
-1416,JP1337,到着する,とうちゃくする,touchaku suru,chegar (ao destino),2,3,Médio,N3,neutro,verbo,transporte,kanji+kana,irregular (する),1829,"到着 (touchaku, chegada), 出発する (shuppatsu suru, partir), 着く (tsuku, chegar)","Chegar ao destino, num tom formal, de avisos e anúncios: 飛行機が到着しました. Na conversa, 着く (tsuku) é o comum.","飛行機は十時に[到着します]。 → O avião chega às dez.
+1417,JP1337,到着する,とうちゃくする,touchaku suru,chegar (ao destino),2,3,Médio,N3,neutro,verbo,transporte,kanji+kana,irregular (する),1829,"到着 (touchaku, chegada), 出発する (shuppatsu suru, partir), 着く (tsuku, chegar)","Chegar ao destino, num tom formal, de avisos e anúncios: 飛行機が到着しました. Na conversa, 着く (tsuku) é o comum.","飛行機は十時に[到着します]。 → O avião chega às dez.
 荷物はもう[到着しました]。 → O pacote já chegou.
 東京駅に[到着する]前に連絡します。 → Aviso antes de chegar à estação de Tóquio.",到着 (chegada) + する (fazer).,
-1417,JP1450,いちご,いちご,ichigo,morango,2,3,Médio,-,neutro,substantivo,comida,kana,-,11223,"いちご大福 (ichigo daifuku, morango envolto em mochi), ショートケーキ (shootokeeki, bolo de chantili com morango), チョコレート (chokoreeto, chocolate)","O morango. No dia a dia se escreve em hiragana ou em katakana (イチゴ); a escrita em kanji, 苺, é pouco usada. No Japão, a ショートケーキ (shootokeeki) é o bolo de chantili com morango.","[いちご]のケーキが好きです。 → Gosto de bolo de morango.
+1418,JP1450,いちご,いちご,ichigo,morango,2,3,Médio,-,neutro,substantivo,comida,kana,-,11223,"いちご大福 (ichigo daifuku, morango envolto em mochi), ショートケーキ (shootokeeki, bolo de chantili com morango), チョコレート (chokoreeto, chocolate)","O morango. No dia a dia se escreve em hiragana ou em katakana (イチゴ); a escrita em kanji, 苺, é pouco usada. No Japão, a ショートケーキ (shootokeeki) é o bolo de chantili com morango.","[いちご]のケーキが好きです。 → Gosto de bolo de morango.
 この[いちご]は甘いね。 → Este morango é doce, né?
 スーパーで[いちご]を買った。 → Comprei morango no supermercado.",Da forma antiga いちびこ (ichibiko).,2026-11-26
-1418,JP0872,シャツ,シャツ,shatsu,camisa,1,3,Médio,N5,neutro,substantivo,objetos,katakana,-,5866,"Tシャツ (tiishatsu, camiseta), ワイシャツ (waishatsu, camisa social)","A camisa em geral, e também a camiseta de baixo da roupa. A camisa social é ワイシャツ (waishatsu) e a camiseta, Tシャツ (tiishatsu). Vestir é 着る: シャツを着る.","白い[シャツ]を着ています。 → Estou de camisa branca.
+1419,JP0872,シャツ,シャツ,shatsu,camisa,1,3,Médio,N5,neutro,substantivo,objetos,katakana,-,5866,"Tシャツ (tiishatsu, camiseta), ワイシャツ (waishatsu, camisa social)","A camisa em geral, e também a camiseta de baixo da roupa. A camisa social é ワイシャツ (waishatsu) e a camiseta, Tシャツ (tiishatsu). Vestir é 着る: シャツを着る.","白い[シャツ]を着ています。 → Estou de camisa branca.
 この[シャツ]、ちょっと大きい。 → Esta camisa está um pouco grande.
 [シャツ]にアイロンをかけた。 → Passei a camisa.",Do inglês shirt.,
-1419,JP0868,アイス,アイス,aisu,sorvete / gelo (em compostos),1,3,Médio,-,casual,substantivo,comida,katakana,-,7113,"アイスクリーム (sorvete, forma completa), アイスコーヒー (café gelado)","Sozinha, quase sempre é o sorvete ou o picolé. Junto de outra palavra, é gelo ou gelado: アイスコーヒー (café gelado), アイスホッケー (hóquei no gelo). O gelo comum é 氷 (koori).","暑いから[アイス]食べたい。 → Está calor, quero tomar um sorvete.
+1420,JP0868,アイス,アイス,aisu,sorvete / gelo (em compostos),1,3,Médio,-,casual,substantivo,comida,katakana,-,7113,"アイスクリーム (sorvete, forma completa), アイスコーヒー (café gelado)","Sozinha, quase sempre é o sorvete ou o picolé. Junto de outra palavra, é gelo ou gelado: アイスコーヒー (café gelado), アイスホッケー (hóquei no gelo). O gelo comum é 氷 (koori).","暑いから[アイス]食べたい。 → Está calor, quero tomar um sorvete.
 コンビニで[アイス]を買った。 → Comprei sorvete na loja de conveniência.
 [アイス]コーヒーをください。 → Um café gelado, por favor.","Do inglês ice; como sorvete, encurtamento de アイスクリーム (do inglês ice cream).",
-1420,JP0885,ストレス,ストレス,sutoresu,estresse,1,3,Médio,N3,neutro,substantivo,emoções,katakana,-,2548,"ストレス解消 (sutoresu kaishou, alívio do estresse)",O estresse acumula (ストレスがたまる) e se alivia (ストレスを解消する). Algo que estressa é ストレスになる.,"最近、[ストレス]がたまっている。 → Ultimamente o estresse está se acumulando.
+1421,JP0885,ストレス,ストレス,sutoresu,estresse,1,3,Médio,N3,neutro,substantivo,emoções,katakana,-,2548,"ストレス解消 (sutoresu kaishou, alívio do estresse)",O estresse acumula (ストレスがたまる) e se alivia (ストレスを解消する). Algo que estressa é ストレスになる.,"最近、[ストレス]がたまっている。 → Ultimamente o estresse está se acumulando.
 仕事の[ストレス]で眠れない。 → Não consigo dormir por causa do estresse do trabalho.
 カラオケで[ストレス]を解消した。 → Aliviei o estresse no karaokê.",Do inglês stress.,
-1421,JP0890,スタート,スタート,sutaato,início / largada,1,3,Médio,N3,neutro,substantivo,abstrato,katakana,-,1681,"スタートする (começar), 再スタート (recomeço)","O começo de algo e, na corrida, a largada. Com する, começar: 新しい生活がスタートする. Dar a largada é スタートを切る. Mais formal: 開始 (kaishi).","新しい生活が[スタート]した。 → Uma vida nova começou.
+1422,JP0890,スタート,スタート,sutaato,início / largada,1,3,Médio,N3,neutro,substantivo,abstrato,katakana,-,1681,"スタートする (começar), 再スタート (recomeço)","O começo de algo e, na corrida, a largada. Com する, começar: 新しい生活がスタートする. Dar a largada é スタートを切る. Mais formal: 開始 (kaishi).","新しい生活が[スタート]した。 → Uma vida nova começou.
 選手たちは[スタート]の合図を待っている。 → Os atletas esperam o sinal de largada.
 いい[スタート]を切った。 → Fizemos um bom começo.",Do inglês start.,
-1422,JP0892,サイズ,サイズ,saizu,tamanho,1,3,Médio,N3,neutro,substantivo,descrição,katakana,-,1693,"Mサイズ (tamanho M), フリーサイズ (tamanho único)","O tamanho de roupas, sapatos e objetos: Mサイズ (tamanho M), 靴のサイズ (número do sapato). Para o tamanho em geral, também 大きさ (ookisa).","もっと大きい[サイズ]はありますか。 → Tem um tamanho maior?
+1423,JP0892,サイズ,サイズ,saizu,tamanho,1,3,Médio,N3,neutro,substantivo,descrição,katakana,-,1693,"Mサイズ (tamanho M), フリーサイズ (tamanho único)","O tamanho de roupas, sapatos e objetos: Mサイズ (tamanho M), 靴のサイズ (número do sapato). Para o tamanho em geral, também 大きさ (ookisa).","もっと大きい[サイズ]はありますか。 → Tem um tamanho maior?
 靴の[サイズ]はいくつですか。 → Qual é o seu número de sapato?
 この[サイズ]でちょうどいい。 → Este tamanho está perfeito.",Do inglês size.,
-1423,JP0022,さえ,さえ,sae,até mesmo / nem (com negativo) / basta (com 〜ば),1,3,Médio,N2,neutro; escrito,partícula,gramática,kana,-,918,"でさえ (até mesmo), 〜さえ〜ば (basta que)","Destaca um caso extremo: 子どもでさえ知っている (até uma criança sabe). Com a forma ば, diz que uma coisa basta: お金さえあれば (basta ter dinheiro). Fica no lugar de が e を; com outras partículas, vem depois delas: 私にさえ. Mais escrito que まで e でも.","忙しくて、ご飯を食べる時間[さえ]ない。 → Estou tão ocupado que não tenho nem tempo de comer.
+1424,JP0022,さえ,さえ,sae,até mesmo / nem (com negativo) / basta (com 〜ば),1,3,Médio,N2,neutro; escrito,partícula,gramática,kana,-,918,"でさえ (até mesmo), 〜さえ〜ば (basta que)","Destaca um caso extremo: 子どもでさえ知っている (até uma criança sabe). Com a forma ば, diz que uma coisa basta: お金さえあれば (basta ter dinheiro). Fica no lugar de が e を; com outras partículas, vem depois delas: 私にさえ. Mais escrito que まで e でも.","忙しくて、ご飯を食べる時間[さえ]ない。 → Estou tão ocupado que não tenho nem tempo de comer.
 子どもで[さえ]知っている。 → Até uma criança sabe.
 時間[さえ]あれば、旅行に行きたい。 → Se ao menos eu tivesse tempo, queria viajar.",,
-1424,JP0983,バー,バー,baa,bar,1,3,Médio,N1,neutro,substantivo,lugares,katakana,-,1506,,"O bar de bebidas. Também é a barra, como a do salto em altura e a de menus do computador (メニューバー).","駅の近くに小さな[バー]がある。 → Há um bar pequeno perto da estação.
+1425,JP0983,バー,バー,baa,bar,1,3,Médio,N1,neutro,substantivo,lugares,katakana,-,1506,,"O bar de bebidas. Também é a barra, como a do salto em altura e a de menus do computador (メニューバー).","駅の近くに小さな[バー]がある。 → Há um bar pequeno perto da estação.
 仕事のあと、[バー]で一杯飲んだ。 → Depois do trabalho, tomei um drinque num bar.
 彼はホテルの[バー]で働いている。 → Ele trabalha no bar do hotel.",Do inglês bar.,2026-11-18
-1425,JP1030,ハンバーガー,ハンバーガー,hanbaagaa,hambúrguer (no pão),1,3,Médio,-,neutro,substantivo,comida,katakana,-,13275,"ハンバーグ (hanbaagu, o bife de hambúrguer, no prato), チーズバーガー (cheeseburger), バーガー (baagaa, a forma curta)","O sanduíche no pão; a carne sozinha, servida no prato, é ハンバーグ (hanbaagu). Encurta para バーガー (baagaa), também nos nomes: チーズバーガー.","[ハンバーガー]を二つください。 → Dois hambúrgueres, por favor.
+1426,JP1030,ハンバーガー,ハンバーガー,hanbaagaa,hambúrguer (no pão),1,3,Médio,-,neutro,substantivo,comida,katakana,-,13275,"ハンバーグ (hanbaagu, o bife de hambúrguer, no prato), チーズバーガー (cheeseburger), バーガー (baagaa, a forma curta)","O sanduíche no pão; a carne sozinha, servida no prato, é ハンバーグ (hanbaagu). Encurta para バーガー (baagaa), também nos nomes: チーズバーガー.","[ハンバーガー]を二つください。 → Dois hambúrgueres, por favor.
 お昼は[ハンバーガー]とポテトだった。 → O almoço foi hambúrguer com batata frita.
 この[ハンバーガー]は大きい！ → Este hambúrguer é grande!",Do inglês hamburger.,2026-11-23
-1426,JP1031,ポテト,ポテト,poteto,batata frita / batata,1,3,Médio,-,neutro,substantivo,comida,katakana,-,12471,"フライドポテト (furaido poteto, batata frita), ポテトサラダ (salada de batata), ポテトチップス (batata chips), じゃがいも (jagaimo, batata)","Sozinha, na lanchonete, é a batata frita; por extenso, フライドポテト (furaido poteto). Nos nomes de pratos é a batata: ポテトサラダ. A batata da feira e da cozinha é じゃがいも (jagaimo).","[ポテト]もください。 → A batata frita também, por favor.
+1427,JP1031,ポテト,ポテト,poteto,batata frita / batata,1,3,Médio,-,neutro,substantivo,comida,katakana,-,12471,"フライドポテト (furaido poteto, batata frita), ポテトサラダ (salada de batata), ポテトチップス (batata chips), じゃがいも (jagaimo, batata)","Sozinha, na lanchonete, é a batata frita; por extenso, フライドポテト (furaido poteto). Nos nomes de pratos é a batata: ポテトサラダ. A batata da feira e da cozinha é じゃがいも (jagaimo).","[ポテト]もください。 → A batata frita também, por favor.
 ハンバーガーと[ポテト]を食べた。 → Comi hambúrguer com batata frita.
 [ポテト]サラダを作った。 → Fiz salada de batata.",Do inglês potato.,2026-11-23
-1427,JP0306,閉まる,しまる,shimaru,"fechar-se (algo fecha) / fechar (loja, horário)",1,2,Baixo,N5,neutro,verbo,ações,kanji+kana,godan,26358,"閉める (shimeru, fechar algo), 開く (aku, abrir-se)","Intransitivo: o que fecha vem com が, ドアが閉まる (a porta fecha). O transitivo, fechar algo, é 閉める (shimeru): ドアを閉める. Também se diz da loja que encerra o dia: 店が閉まる.","ドアが[閉まります]。 → A porta vai fechar.
+1428,JP0306,閉まる,しまる,shimaru,"fechar-se (algo fecha) / fechar (loja, horário)",1,2,Baixo,N5,neutro,verbo,ações,kanji+kana,godan,26358,"閉める (shimeru, fechar algo), 開く (aku, abrir-se)","Intransitivo: o que fecha vem com が, ドアが閉まる (a porta fecha). O transitivo, fechar algo, é 閉める (shimeru): ドアを閉める. Também se diz da loja que encerra o dia: 店が閉まる.","ドアが[閉まります]。 → A porta vai fechar.
 あの店は八時に[閉まる]。 → Aquela loja fecha às oito.
 窓がちゃんと[閉まっていない]。 → A janela não está bem fechada.",,
-1428,JP0389,登る,のぼる,noboru,subir / escalar,1,2,Baixo,N5,neutro,verbo,movimento,kanji+kana,godan,10706,"山登り (yamanobori, montanhismo), 上る (noboru, subir escada ou ladeira), 昇る (noboru, nascer, o sol)","Subir com esforço, a pé ou agarrado: 山に登る (subir a montanha), 木に登る (subir na árvore). Pede に para onde se sobe. Com o mesmo som, 上る é o mais usado para escadas e ladeiras, e 昇る para o sol que nasce.","夏休みに富士山に[登った]。 → Nas férias de verão, subi o Monte Fuji.
+1429,JP0389,登る,のぼる,noboru,subir / escalar,1,2,Baixo,N5,neutro,verbo,movimento,kanji+kana,godan,10706,"山登り (yamanobori, montanhismo), 上る (noboru, subir escada ou ladeira), 昇る (noboru, nascer, o sol)","Subir com esforço, a pé ou agarrado: 山に登る (subir a montanha), 木に登る (subir na árvore). Pede に para onde se sobe. Com o mesmo som, 上る é o mais usado para escadas e ladeiras, e 昇る para o sol que nasce.","夏休みに富士山に[登った]。 → Nas férias de verão, subi o Monte Fuji.
 子どもが木に[登っている]。 → A criança está subindo na árvore.
 あの岩に[登って]みよう。 → Vamos tentar subir naquela pedra.",,
-1429,JP0391,晴れる,はれる,hareru,"abrir o tempo (fazer sol) / ficar leve (o ânimo) / dissipar-se (dúvida, suspeita)",1,2,Baixo,N5,neutro,verbo,natureza,kanji+kana,ichidan,20738,"晴れ (tempo bom), 晴らす (dissipar, desfazer)","Verbo intransitivo: o céu ou o tempo é o sujeito, com が (空が晴れる). Também diz o ânimo que melhora (気分が晴れる) e a suspeita que se desfaz (疑いが晴れる). O transitivo é 晴らす (harasu). O tempo bom é 晴れ (hare).","明日は[晴れる]でしょう。 → Amanhã deve fazer sol.
+1430,JP0391,晴れる,はれる,hareru,"abrir o tempo (fazer sol) / ficar leve (o ânimo) / dissipar-se (dúvida, suspeita)",1,2,Baixo,N5,neutro,verbo,natureza,kanji+kana,ichidan,20738,"晴れ (tempo bom), 晴らす (dissipar, desfazer)","Verbo intransitivo: o céu ou o tempo é o sujeito, com が (空が晴れる). Também diz o ânimo que melhora (気分が晴れる) e a suspeita que se desfaz (疑いが晴れる). O transitivo é 晴らす (harasu). O tempo bom é 晴れ (hare).","明日は[晴れる]でしょう。 → Amanhã deve fazer sol.
 雨がやんで、空が[晴れた]。 → A chuva parou e o céu abriu.
 友だちと話して、気分が[晴れた]。 → Conversei com um amigo e fiquei mais leve.",,
-1430,JP0409,洗濯する,せんたくする,sentaku suru,lavar roupa,1,2,Baixo,N5,neutro,verbo,cotidiano,kanji+kana,irregular (する),3704,"洗濯物 (roupa para lavar, roupa lavada), 洗濯機 (máquina de lavar)","Só para roupa e tecidos; para lavar as mãos, a louça ou o carro, o verbo é 洗う (arau). Também se diz 洗濯をする. A roupa que se lava (ou que acabou de ser lavada) é 洗濯物 (sentakumono).","週末にまとめて[洗濯します]。 → Lavo a roupa toda de uma vez no fim de semana.
+1431,JP0409,洗濯する,せんたくする,sentaku suru,lavar roupa,1,2,Baixo,N5,neutro,verbo,cotidiano,kanji+kana,irregular (する),3704,"洗濯物 (roupa para lavar, roupa lavada), 洗濯機 (máquina de lavar)","Só para roupa e tecidos; para lavar as mãos, a louça ou o carro, o verbo é 洗う (arau). Também se diz 洗濯をする. A roupa que se lava (ou que acabou de ser lavada) é 洗濯物 (sentakumono).","週末にまとめて[洗濯します]。 → Lavo a roupa toda de uma vez no fim de semana.
 このシャツはもう[洗濯した]。 → Já lavei esta camisa.
 雨の日は[洗濯しない]。 → Em dia de chuva, não lavo roupa.",洗濯 (lavagem de roupa) + する (fazer).,
-1431,JP0492,茶色い,ちゃいろい,chairoi,marrom,1,2,Baixo,N5,neutro,adjetivo-i,cores,kanji+kana,-,31138,"茶色 (chairo, marrom, substantivo)","Uma das poucas cores que viram adjetivo-i, como 赤い, 青い, 白い, 黒い e 黄色い. Também se diz 茶色の antes do substantivo: 茶色の靴 = 茶色い靴. Para cabelo e olhos, corresponde a castanho.","あの[茶色い]建物が駅です。 → Aquele prédio marrom é a estação.
+1432,JP0492,茶色い,ちゃいろい,chairoi,marrom,1,2,Baixo,N5,neutro,adjetivo-i,cores,kanji+kana,-,31138,"茶色 (chairo, marrom, substantivo)","Uma das poucas cores que viram adjetivo-i, como 赤い, 青い, 白い, 黒い e 黄色い. Também se diz 茶色の antes do substantivo: 茶色の靴 = 茶色い靴. Para cabelo e olhos, corresponde a castanho.","あの[茶色い]建物が駅です。 → Aquele prédio marrom é a estação.
 秋になると、葉が[茶色く]なる。 → No outono, as folhas ficam marrons.
 [茶色い]靴を買いました。 → Comprei um sapato marrom.",茶色 (marrom) + い (terminação de adjetivo).,
-1432,JP0345,踊る,おどる,odoru,dançar,1,2,Baixo,N4,neutro,verbo,lazer,kanji+kana,godan,6797,"踊り (dança), 盆踊り (bon-odori, dança do festival de Obon)",Serve para danças tradicionais e modernas; para as modernas também se diz ダンスする. A dança que se dança vai com を: ワルツを踊る. A dança (o substantivo) é 踊り (odori).,"音楽に合わせて[踊った]。 → Dancei acompanhando a música.
+1433,JP0345,踊る,おどる,odoru,dançar,1,2,Baixo,N4,neutro,verbo,lazer,kanji+kana,godan,6797,"踊り (dança), 盆踊り (bon-odori, dança do festival de Obon)",Serve para danças tradicionais e modernas; para as modernas também se diz ダンスする. A dança que se dança vai com を: ワルツを踊る. A dança (o substantivo) é 踊り (odori).,"音楽に合わせて[踊った]。 → Dancei acompanhando a música.
 みんなで[踊りましょう]。 → Vamos dançar todos juntos.
 お祭りで盆踊りを[踊ります]。 → No festival, dançamos o bon-odori.",,
-1433,JP0382,泊まる,とまる,tomaru,hospedar-se / pernoitar,1,2,Baixo,N4,neutro,verbo,ações,kanji+kana,godan,13091,"泊める (hospedar alguém), 一泊 (ippaku, uma noite de hospedagem)","O lugar onde se dorme vai com に: ホテルに泊まる. O transitivo é 泊める (tomeru, hospedar alguém). Não confundir com 止まる (tomaru, parar), de mesma leitura. As noites se contam com 〜泊: 一泊 (ippaku, uma noite).","今夜はホテルに[泊まります]。 → Hoje à noite vou ficar num hotel.
+1434,JP0382,泊まる,とまる,tomaru,hospedar-se / pernoitar,1,2,Baixo,N4,neutro,verbo,ações,kanji+kana,godan,13091,"泊める (hospedar alguém), 一泊 (ippaku, uma noite de hospedagem)","O lugar onde se dorme vai com に: ホテルに泊まる. O transitivo é 泊める (tomeru, hospedar alguém). Não confundir com 止まる (tomaru, parar), de mesma leitura. As noites se contam com 〜泊: 一泊 (ippaku, uma noite).","今夜はホテルに[泊まります]。 → Hoje à noite vou ficar num hotel.
 昨日は友だちの家に[泊まった]。 → Ontem dormi na casa de um amigo.
 旅行のとき、どこに[泊まりますか]。 → Onde você vai se hospedar na viagem?",,
-1434,JP0808,かしこまりました,かしこまりました,kashikomarimashita,entendido / pois não (atendente),1,2,Baixo,N4,serviço (keigo),expressão,cumprimentos,kana,-,,"分かりました (entendi), 承知しました (entendido, formal)","Forma humilde de 分かりました, usada por quem atende o cliente e no trabalho para aceitar um pedido. Mais formal que 分かりました; 承知しました (shouchi shimashita) é parecido.","はい、[かしこまりました]。 → Sim, entendido.
+1435,JP0808,かしこまりました,かしこまりました,kashikomarimashita,entendido / pois não (atendente),1,2,Baixo,N4,serviço (keigo),expressão,cumprimentos,kana,-,,"分かりました (entendi), 承知しました (entendido, formal)","Forma humilde de 分かりました, usada por quem atende o cliente e no trabalho para aceitar um pedido. Mais formal que 分かりました; 承知しました (shouchi shimashita) é parecido.","はい、[かしこまりました]。 → Sim, entendido.
 [かしこまりました]。少々お待ちください。 → Pois não. Aguarde um momento, por favor.
 [かしこまりました]、すぐにお持ちします。 → Entendido, já trago.","Do passado educado de 畏まる (kashikomaru, ""receber com respeito, obedecer"").",
-1435,JP0814,お邪魔します,おじゃまします,ojama shimasu,com licença (ao entrar na casa de alguém) / vou visitar (educado),1,2,Baixo,N4,educado,expressão,cumprimentos,kanji+kana,-,,"お邪魔しました (com licença, ao sair), 邪魔 (jama, estorvo)","Dita ao entrar na casa ou na sala de alguém; ao sair, se diz お邪魔しました. Também anuncia uma visita com educação: 明日お邪魔します. 邪魔 (jama) é estorvo: a frase diz, ao pé da letra, ""vou atrapalhar"".","「どうぞ、上がってください。」「[お邪魔します]。」 → ""Pode entrar, por favor."" ""Com licença.""
+1436,JP0814,お邪魔します,おじゃまします,ojama shimasu,com licença (ao entrar na casa de alguém) / vou visitar (educado),1,2,Baixo,N4,educado,expressão,cumprimentos,kanji+kana,-,,"お邪魔しました (com licença, ao sair), 邪魔 (jama, estorvo)","Dita ao entrar na casa ou na sala de alguém; ao sair, se diz お邪魔しました. Também anuncia uma visita com educação: 明日お邪魔します. 邪魔 (jama) é estorvo: a frase diz, ao pé da letra, ""vou atrapalhar"".","「どうぞ、上がってください。」「[お邪魔します]。」 → ""Pode entrar, por favor."" ""Com licença.""
 [お邪魔します]。これ、おみやげです。 → Com licença. Isto aqui é uma lembrancinha.
 では、明日の三時に[お邪魔します]。 → Então vou aí amanhã às três.","お (prefixo educado) + 邪魔 (estorvo) + します (fazer, forma educada).",
-1436,JP0663,外国語,がいこくご,gaikokugo,língua estrangeira,1,2,Baixo,N4,neutro,substantivo,comunicação,kanji,-,,"外国 (país estrangeiro), 外国人 (estrangeiro)","Qualquer língua que não é a do próprio país; no Japão, o inglês é o 外国語 mais estudado. Os nomes das línguas levam 〜語: 日本語, 英語, ポルトガル語.","[外国語]を勉強するのは楽しい。 → Estudar uma língua estrangeira é divertido.
+1437,JP0663,外国語,がいこくご,gaikokugo,língua estrangeira,1,2,Baixo,N4,neutro,substantivo,comunicação,kanji,-,,"外国 (país estrangeiro), 外国人 (estrangeiro)","Qualquer língua que não é a do próprio país; no Japão, o inglês é o 外国語 mais estudado. Os nomes das línguas levam 〜語: 日本語, 英語, ポルトガル語.","[外国語]を勉強するのは楽しい。 → Estudar uma língua estrangeira é divertido.
 何か[外国語]を話せますか。 → Você fala alguma língua estrangeira?
 英語は初めての[外国語]でした。 → O inglês foi minha primeira língua estrangeira.",外国 (país estrangeiro) + 語 (língua).,
-1437,JP0992,ベンチ,ベンチ,benchi,banco (de sentar) / banco de reservas (esporte),1,2,Baixo,N3,neutro,substantivo,objetos,katakana,-,6958,,"O banco comprido de praça, de estação ou de parque. No esporte, é o banco dos reservas e, no beisebol, o banco do time (o dugout).","公園の[ベンチ]に座った。 → Sentei num banco do parque.
+1438,JP0992,ベンチ,ベンチ,benchi,banco (de sentar) / banco de reservas (esporte),1,2,Baixo,N3,neutro,substantivo,objetos,katakana,-,6958,,"O banco comprido de praça, de estação ou de parque. No esporte, é o banco dos reservas e, no beisebol, o banco do time (o dugout).","公園の[ベンチ]に座った。 → Sentei num banco do parque.
 駅の[ベンチ]で電車を待つ。 → Espero o trem no banco da estação.
 今日の試合は[ベンチ]で見ていた。 → Assisti ao jogo de hoje do banco de reservas.",Do inglês bench.,2026-11-19
-1438,JP0392,吸う,すう,suu,inspirar (ar) / fumar / sugar / absorver,0,2,Baixo,N5,neutro,verbo,ações,kanji+kana,godan,10626,"吸い込む (inalar, aspirar), 吐く (soltar o ar)","Puxar algo para dentro: o ar (息を吸う), a fumaça (たばこを吸う), um líquido pelo canudo. Também diz o que absorve água, como uma toalha. Soltar o ar é 吐く (haku).","深く息を[吸って]ください。 → Inspire fundo, por favor.
+1439,JP0392,吸う,すう,suu,inspirar (ar) / fumar / sugar / absorver,0,2,Baixo,N5,neutro,verbo,ações,kanji+kana,godan,10626,"吸い込む (inalar, aspirar), 吐く (soltar o ar)","Puxar algo para dentro: o ar (息を吸う), a fumaça (たばこを吸う), um líquido pelo canudo. Também diz o que absorve água, como uma toalha. Soltar o ar é 吐く (haku).","深く息を[吸って]ください。 → Inspire fundo, por favor.
 ここでたばこを[吸わないで]ください。 → Não fume aqui, por favor.
 ストローでジュースを[吸う]。 → Tomo o suco pelo canudo.
 このタオルはよく水を[吸う]。 → Esta toalha absorve bem a água.",,
-1439,JP0488,丸い,まるい,marui,redondo,0,2,Baixo,N5,neutro,adjetivo-i,descrição,kanji+kana,-,9180,"丸 (círculo), 丸める (arredondar, enrolar), 四角い (quadrado)","Também se escreve 円い, mais raro. 丸くなる diz enrolar-se (um gato) e, de uma pessoa, ficar mais manso com o tempo. O círculo é 丸 (maru).","[丸い]テーブルを買いました。 → Comprei uma mesa redonda.
+1440,JP0488,丸い,まるい,marui,redondo,0,2,Baixo,N5,neutro,adjetivo-i,descrição,kanji+kana,-,9180,"丸 (círculo), 丸める (arredondar, enrolar), 四角い (quadrado)","Também se escreve 円い, mais raro. 丸くなる diz enrolar-se (um gato) e, de uma pessoa, ficar mais manso com o tempo. O círculo é 丸 (maru).","[丸い]テーブルを買いました。 → Comprei uma mesa redonda.
 今夜は月が[丸い]ね。 → A lua está redonda hoje, né.
 猫が[丸く]なって寝ている。 → O gato está dormindo enrolado.",,
-1440,JP0749,傘,かさ,kasa,guarda-chuva,0,2,Baixo,N5,neutro,substantivo,objetos,kanji,-,6023,"日傘 (higasa, guarda-sol), 折りたたみ傘 (guarda-chuva dobrável)",Abrir e usar o guarda-chuva é 傘をさす (também 傘を差す). Conta-se com 〜本: 傘が二本. O guarda-sol é 日傘 (higasa).,"雨だから、[傘]を持っていこう。 → Está chovendo, vamos levar o guarda-chuva.
+1441,JP0749,傘,かさ,kasa,guarda-chuva,0,2,Baixo,N5,neutro,substantivo,objetos,kanji,-,6023,"日傘 (higasa, guarda-sol), 折りたたみ傘 (guarda-chuva dobrável)",Abrir e usar o guarda-chuva é 傘をさす (também 傘を差す). Conta-se com 〜本: 傘が二本. O guarda-sol é 日傘 (higasa).,"雨だから、[傘]を持っていこう。 → Está chovendo, vamos levar o guarda-chuva.
 [傘]をさして歩く。 → Ando de guarda-chuva aberto.
 電車に[傘]を忘れた。 → Esqueci o guarda-chuva no trem.",,
-1441,JP0784,茶色,ちゃいろ,chairo,"marrom / castanho (cabelo, olhos)",0,2,Baixo,N5,neutro,substantivo,cores,kanji,-,11405,"茶色い (marrom, adjetivo), 茶 (cha, chá)","Antes de outro substantivo, vai com の: 茶色の靴 (sapato marrom). Também existe o adjetivo 茶色い (chairoi).","[茶色]のかばんを買った。 → Comprei uma bolsa marrom.
+1442,JP0784,茶色,ちゃいろ,chairo,"marrom / castanho (cabelo, olhos)",0,2,Baixo,N5,neutro,substantivo,cores,kanji,-,11405,"茶色い (marrom, adjetivo), 茶 (cha, chá)","Antes de outro substantivo, vai com の: 茶色の靴 (sapato marrom). Também existe o adjetivo 茶色い (chairoi).","[茶色]のかばんを買った。 → Comprei uma bolsa marrom.
 この犬は[茶色]です。 → Este cachorro é marrom.
 髪を[茶色]に染めた。 → Pintei o cabelo de castanho.",茶 (chá) + 色 (cor).,
-1442,JP0873,ズボン,ズボン,zubon,calça,0,2,Baixo,N5,neutro,substantivo,objetos,katakana,-,8856,,"A palavra comum para calças compridas; パンツ (pantsu) também se usa, sobretudo na moda. Vestir a calça é ズボンをはく.","新しい[ズボン]を買いました。 → Comprei uma calça nova.
+1443,JP0873,ズボン,ズボン,zubon,calça,0,2,Baixo,N5,neutro,substantivo,objetos,katakana,-,8856,,"A palavra comum para calças compridas; パンツ (pantsu) também se usa, sobretudo na moda. Vestir a calça é ズボンをはく.","新しい[ズボン]を買いました。 → Comprei uma calça nova.
 この[ズボン]はちょっと長い。 → Esta calça está um pouco comprida.
 [ズボン]をはいて出かける。 → Ponho a calça e saio.",Do francês jupon.,
-1443,JP0874,エレベーター,エレベーター,erebeetaa,elevador,0,2,Baixo,N5,neutro,substantivo,lugares,katakana,-,6977,エスカレーター (escada rolante),Também se escreve エレベータ. A escada rolante é エスカレーター (esukareetaa).,"[エレベーター]で五階に行きます。 → Vou ao quinto andar de elevador.
+1444,JP0874,エレベーター,エレベーター,erebeetaa,elevador,0,2,Baixo,N5,neutro,substantivo,lugares,katakana,-,6977,エスカレーター (escada rolante),Também se escreve エレベータ. A escada rolante é エスカレーター (esukareetaa).,"[エレベーター]で五階に行きます。 → Vou ao quinto andar de elevador.
 [エレベーター]がなかなか来ない。 → O elevador não chega nunca.
 階段より[エレベーター]のほうが速い。 → O elevador é mais rápido que a escada.",Do inglês elevator.,
-1444,JP0394,拾う,ひろう,hirou,pegar do chão / recolher / pegar (táxi na rua),0,2,Baixo,N4,neutro,verbo,ações,kanji+kana,godan,16309,"拾い物 (achado), 捨てる (jogar fora)","Pegar algo que estava caído ou largado, e também achar algo perdido. Com táxi, é pegar um na rua: タクシーを拾う. O oposto é 捨てる (suteru, jogar fora).","道で財布を[拾った]。 → Achei uma carteira na rua.
+1445,JP0394,拾う,ひろう,hirou,pegar do chão / recolher / pegar (táxi na rua),0,2,Baixo,N4,neutro,verbo,ações,kanji+kana,godan,16309,"拾い物 (achado), 捨てる (jogar fora)","Pegar algo que estava caído ou largado, e também achar algo perdido. Com táxi, é pegar um na rua: タクシーを拾う. O oposto é 捨てる (suteru, jogar fora).","道で財布を[拾った]。 → Achei uma carteira na rua.
 公園のごみを[拾いましょう]。 → Vamos recolher o lixo do parque.
 駅の前でタクシーを[拾った]。 → Peguei um táxi em frente à estação.",,
-1445,JP0025,かしら,かしら,kashira,"""será que...?"" (fim de frase)",0,2,Baixo,N3,feminino; anime/mangá,partícula,gramática,kana,-,3314,"かな (será que, neutro)","No fim da frase, mostra uma dúvida dita para si mesmo. Fala feminina e um pouco antiquada; o equivalente neutro é かな. Com negativo, vira desejo ou pedido delicado: 早く来ないかしら (será que não vem logo?).","明日は晴れる[かしら]。 → Será que amanhã vai fazer sol?
+1446,JP0025,かしら,かしら,kashira,"""será que...?"" (fim de frase)",0,2,Baixo,N3,feminino; anime/mangá,partícula,gramática,kana,-,3314,"かな (será que, neutro)","No fim da frase, mostra uma dúvida dita para si mesmo. Fala feminina e um pouco antiquada; o equivalente neutro é かな. Com negativo, vira desejo ou pedido delicado: 早く来ないかしら (será que não vem logo?).","明日は晴れる[かしら]。 → Será que amanhã vai fazer sol?
 これ、誰の傘[かしら]。 → De quem será este guarda-chuva?
 ちょっと手伝ってくれない[かしら]。 → Será que você não me ajudaria um pouco?","Encurtamento de かしらん (ka shiran), de か (partícula de pergunta) + 知らぬ (shiranu, não saber).",
-1446,JP0030,ぜ,ぜ,ze,ênfase amigável (fim de frase),0,2,Baixo,N3,muito casual; masculino; anime/mangá,partícula,gramática,kana,-,2316,"ぞ (ênfase forte, masculina), よ (ênfase)","No fim da frase, dá um tom confiante e camarada ao que se diz. Com a forma volitiva, anima um convite: 行こうぜ (vamos lá!). Fala masculina, só entre amigos. Mais leve que ぞ.","早く行こう[ぜ]！ → Vamos logo!
+1447,JP0030,ぜ,ぜ,ze,ênfase amigável (fim de frase),0,2,Baixo,N3,muito casual; masculino; anime/mangá,partícula,gramática,kana,-,2316,"ぞ (ênfase forte, masculina), よ (ênfase)","No fim da frase, dá um tom confiante e camarada ao que se diz. Com a forma volitiva, anima um convite: 行こうぜ (vamos lá!). Fala masculina, só entre amigos. Mais leve que ぞ.","早く行こう[ぜ]！ → Vamos logo!
 これ、うまい[ぜ]。 → Isso aqui é gostoso, viu.
 明日もがんばろう[ぜ]！ → Amanhã vamos dar o nosso melhor de novo!",,
-1447,JP0072,〜させられる,させられる,saserareru,ser obrigado a fazer (forma causativa-passiva),0,2,Baixo,N3,neutro,auxiliar,gramática,kana,-,,"〜させる (causativa, fazer fazer), 〜られる (passiva), 待たされる (ter de esperar)","Diz que alguém foi obrigado a fazer algo contra a vontade; quem obriga vai com に. Nos verbos godan, vai na forma em あ com せられる, que costuma encurtar (待たせられる → 待たされる), menos nos terminados em す (話させられる). Com 来る: 来させられる (kosaserareru).","母に野菜を食べ[させられた]。 → Minha mãe me fez comer verduras.
+1448,JP0072,〜させられる,させられる,saserareru,ser obrigado a fazer (forma causativa-passiva),0,2,Baixo,N3,neutro,auxiliar,gramática,kana,-,,"〜させる (causativa, fazer fazer), 〜られる (passiva), 待たされる (ter de esperar)","Diz que alguém foi obrigado a fazer algo contra a vontade; quem obriga vai com に. Nos verbos godan, vai na forma em あ com せられる, que costuma encurtar (待たせられる → 待たされる), menos nos terminados em す (話させられる). Com 来る: 来させられる (kosaserareru).","母に野菜を食べ[させられた]。 → Minha mãe me fez comer verduras.
 毎日部屋を掃除[させられる]。 → Sou obrigado a limpar o quarto todo dia.
 上司に夜遅くまで残業[させられた]。 → Fui obrigado pelo chefe a fazer hora extra até tarde.",,
-1448,JP0889,ヒーロー,ヒーロー,hiiroo,herói / protagonista (de uma história),0,2,Baixo,-,neutro; anime/mangá,substantivo,mídia,katakana,-,6907,ヒロイン (heroína),"Usado para os heróis da ficção (anime, mangá, filmes) e para quem se destaca, como o herói de uma partida. A heroína é ヒロイン (hiroin). Para os heróis históricos, a palavra é 英雄 (eiyuu).","子どものころ、[ヒーロー]になりたかった。 → Quando criança, eu queria ser um herói.
+1449,JP0889,ヒーロー,ヒーロー,hiiroo,herói / protagonista (de uma história),0,2,Baixo,-,neutro; anime/mangá,substantivo,mídia,katakana,-,6907,ヒロイン (heroína),"Usado para os heróis da ficção (anime, mangá, filmes) e para quem se destaca, como o herói de uma partida. A heroína é ヒロイン (hiroin). Para os heróis históricos, a palavra é 英雄 (eiyuu).","子どものころ、[ヒーロー]になりたかった。 → Quando criança, eu queria ser um herói.
 彼は今日の試合の[ヒーロー]だ。 → Ele é o herói da partida de hoje.
 この映画の[ヒーロー]はとても強い。 → O herói deste filme é muito forte.",Do inglês hero.,
-1449,JP0891,ゴール,ゴール,gooru,gol / linha de chegada / meta (objetivo),0,2,Baixo,N3,neutro,substantivo,abstrato,katakana,-,2496,ゴールキーパー (goleiro),"No futebol, é tanto o gol onde a bola entra quanto o gol marcado: ゴールを決める (fazer o gol). Numa corrida, é a chegada. Também se usa para o objetivo que se quer alcançar.","試合の最後に[ゴール]を決めた。 → Fez o gol no fim da partida.
+1450,JP0891,ゴール,ゴール,gooru,gol / linha de chegada / meta (objetivo),0,2,Baixo,N3,neutro,substantivo,abstrato,katakana,-,2496,ゴールキーパー (goleiro),"No futebol, é tanto o gol onde a bola entra quanto o gol marcado: ゴールを決める (fazer o gol). Numa corrida, é a chegada. Também se usa para o objetivo que se quer alcançar.","試合の最後に[ゴール]を決めた。 → Fez o gol no fim da partida.
 マラソンの[ゴール]はあの公園です。 → A chegada da maratona é naquele parque.
 今年の[ゴール]は日本語の試験に合格することだ。 → A meta deste ano é passar na prova de japonês.",Do inglês goal.,
-1450,JP0893,ピンク,ピンク,pinku,rosa (cor),0,2,Baixo,N3,neutro,substantivo,cores,katakana,-,5104,ピンク色 (cor-de-rosa),"Também se diz ピンク色. Em algumas expressões, como ピンク映画, indica conteúdo erótico.","[ピンク]のシャツを買った。 → Comprei uma camisa rosa.
+1451,JP0893,ピンク,ピンク,pinku,rosa (cor),0,2,Baixo,N3,neutro,substantivo,cores,katakana,-,5104,ピンク色 (cor-de-rosa),"Também se diz ピンク色. Em algumas expressões, como ピンク映画, indica conteúdo erótico.","[ピンク]のシャツを買った。 → Comprei uma camisa rosa.
 桜の花はきれいな[ピンク]色だ。 → As flores de cerejeira são de um rosa bonito.
 妹は[ピンク]が大好きです。 → Minha irmã mais nova adora rosa.",Do inglês pink.,
-1451,JP0894,オレンジ,オレンジ,orenji,laranja (fruta) / laranja (cor),0,2,Baixo,-,neutro,substantivo,cores,katakana,-,4945,"オレンジ色 (cor laranja), オレンジジュース (suco de laranja), みかん (tangerina)","A fruta é a laranja; a tangerina japonesa é みかん (mikan). Para a cor, também se diz オレンジ色.","[オレンジ]を一つ食べた。 → Comi uma laranja.
+1452,JP0894,オレンジ,オレンジ,orenji,laranja (fruta) / laranja (cor),0,2,Baixo,-,neutro,substantivo,cores,katakana,-,4945,"オレンジ色 (cor laranja), オレンジジュース (suco de laranja), みかん (tangerina)","A fruta é a laranja; a tangerina japonesa é みかん (mikan). Para a cor, também se diz オレンジ色.","[オレンジ]を一つ食べた。 → Comi uma laranja.
 毎朝[オレンジ]ジュースを飲む。 → Tomo suco de laranja toda manhã.
 夕方の空が[オレンジ]色になった。 → O céu do fim da tarde ficou laranja.",Do inglês orange.,
-1452,JP1032,ホットドッグ,ホットドッグ,hottodoggu,cachorro-quente,0,2,Baixo,-,neutro,substantivo,comida,katakana,-,26830,"ソーセージ (sooseeji, salsicha), パン (pan, pão)","A salsicha no pão comprido. Também aparece escrito ホットドック, com ク no fim, forma considerada irregular.","[ホットドッグ]を一つください。 → Um cachorro-quente, por favor.
+1453,JP1032,ホットドッグ,ホットドッグ,hottodoggu,cachorro-quente,0,2,Baixo,-,neutro,substantivo,comida,katakana,-,26830,"ソーセージ (sooseeji, salsicha), パン (pan, pão)","A salsicha no pão comprido. Também aparece escrito ホットドック, com ク no fim, forma considerada irregular.","[ホットドッグ]を一つください。 → Um cachorro-quente, por favor.
 公園で[ホットドッグ]を食べた。 → Comi um cachorro-quente no parque.
 この[ホットドッグ]、おいしいね。 → Este cachorro-quente é gostoso, né?",Do inglês hot dog.,2026-11-23

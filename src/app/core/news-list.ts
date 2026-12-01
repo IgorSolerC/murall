@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-gastos-fita',
+    id: '2026-12-01-depaato-no-dicionario',
     version: '1.60.1',
     kind: 'ajustes',
     date: '2026-12-01',
@@ -51,6 +51,7 @@ export const NEWS: NewsEntry[] = [
       'A fita dos Gastos foi redesenhada: cada gasto tem o quadro da cor com o ícone da categoria, o nome e o valor; embaixo, a categoria, com quem foi e se precisava de um lado, e só o valor e o pagamento do outro (Voltou, a parcela, Todo mês, Pix). O dia fica na margem e acompanha a rolagem, a linha aberta vira o alto da folha, e os quadrados de cor ficaram retos e sem borda. Os Maiores gastos seguem o mesmo desenho.',
       'Cada categoria dos Gastos tem um ícone, escolhido na mesma cartela dos grupos e do Kanban. Ele já vem recomendado pelo nome, nas categorias que você tem e nas que criar: são mais de mil nomes conhecidos.',
       'A cartela de ícones ganhou 33 desenhos, como assinatura, cerveja, pizza, roupa, tesoura, combustível, moto, limpeza, médico e doação.',
+      'Uma palavra nova no Dicionário Japonês: デパート (loja de departamento), com as frases de exemplo, a origem e as palavras relacionadas.',
     ],
     correcoes: [
       'A aba do mural de anotações não troca mais sozinha quando outro grupo cresce com o que chega.',

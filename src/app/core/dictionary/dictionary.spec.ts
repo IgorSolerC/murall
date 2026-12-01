@@ -212,10 +212,10 @@ sem seta nenhuma",Do inglês hero.
     expect([...classes].filter((c) => !(c in CLASS_FAMILIES))).toEqual([]);
   });
 
-  it('lê a lista inteira do dono: 1452 palavras, todas com id único', () => {
+  it('lê a lista inteira do dono: 1453 palavras, todas com id único', () => {
     const all = dictionaryWords().words;
-    expect(all.length).toBe(1452);
-    expect(new Set(all.map((w) => w.id)).size).toBe(1452);
+    expect(all.length).toBe(1453);
+    expect(new Set(all.map((w) => w.id)).size).toBe(1453);
     expect(all.every((w) => w.text && w.reading && w.meaning)).toBeTrue();
   });
 
@@ -223,8 +223,8 @@ sem seta nenhuma",Do inglês hero.
     const all = dictionaryWords().words;
     const added = all.filter((w) => Number(w.id.slice(2)) > 1032 && Number(w.id.slice(2)) <= 1449);
     expect(added.length).toBe(417);
-    // entraram por aprender; só a チョコレート o dono aprendeu depois, em 26/nov
-    expect(added.filter((w) => w.learnedOn).map((w) => w.text)).toEqual(['チョコレート']);
+    // entraram por aprender; o dono aprendeu depois a チョコレート (26/nov), o アパート e a サラダ (01/dez)
+    expect(added.filter((w) => w.learnedOn).map((w) => w.text)).toEqual(['アパート', 'サラダ', 'チョコレート']);
     // cada uma depois de todas as antigas do mesmo bloco (importância, frequência): a ordem de antes não muda
     for (const w of added) {
       const older = all.filter((o) => Number(o.id.slice(2)) <= 1032 && o.importance === w.importance && o.frequency === w.frequency);
@@ -243,10 +243,10 @@ sem seta nenhuma",Do inglês hero.
     expect(find('ポルトガル語').examples.length).toBe(3);
   });
 
-  it('as palavras que o dono já aprendeu (14 a 30/nov) vêm com o dia, e as homógrafas são verbetes próprios', () => {
+  it('as palavras que o dono já aprendeu (14/nov a 01/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
     const all = dictionaryWords().words;
     const learned = all.filter((w) => w.learnedOn);
-    expect(learned.length).toBe(144);
+    expect(learned.length).toBe(155);
     const on = (text: string, meaning: string) => all.find((w) => w.text === text && w.meaning.startsWith(meaning))!;
     expect(on('です', 'é').learnedOn).toBe('2026-11-14');
     expect(on('好き', 'gostar').learnedOn).toBe('2026-11-23');
@@ -306,6 +306,17 @@ sem seta nenhuma",Do inglês hero.
     expect(na.examples.length).toBe(3);
     expect(all.filter((w) => w.importance === na.importance && w.frequency === na.frequency).at(-1)).toBe(na);
     expect(on('な', '"não faça!"').learnedOn).toBeNull();
+    // as de 01/dez: dez que já estavam (物 é o verbete もの) e デパート, que entrou no fim do bloco dela (importância 3, frequência 3)
+    for (const text of ['青', '青い', 'アパート', 'ホテル', 'サラダ', 'プレゼント', 'ニュース', 'コンビニ', 'もの', '買う', 'デパート']) {
+      expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe('2026-12-01');
+    }
+    // o 〜物 de formar compostos é outro verbete, que continua por aprender
+    expect(on('〜物', 'coisa de').learnedOn).toBeNull();
+    const depaato = all.find((w) => w.text === 'デパート')!;
+    expect(depaato.id).toBe('JP1453');
+    expect(depaato.meaning).toBe('loja de departamento');
+    expect(depaato.examples.length).toBe(3);
+    expect(all.filter((w) => w.importance === depaato.importance && w.frequency === depaato.frequency).at(-1)).toBe(depaato);
     const ichigo = all.find((w) => w.text === 'いちご')!;
     expect(ichigo.meaning).toBe('morango');
     expect(ichigo.examples.length).toBe(3);
