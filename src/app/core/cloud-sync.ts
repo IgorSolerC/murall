@@ -1,3 +1,4 @@
+import { SyncSoon } from './sync-soon';
 import { ApplicationRef, DestroyRef, Injectable, InjectionToken, computed, effect, inject, signal, untracked } from '@angular/core';
 import { folderTree, publicFolders, withLiveFolder } from './folders';
 import { gzip, readBackupFile } from './backup-file';
@@ -653,6 +654,9 @@ interface SyncState {
 
 type Remote = { kind: 'same' } | { kind: 'none' } | { kind: 'doc'; rev: number; text: string; data: Record<string, unknown> };
 
+/** Quanto espera a mudança que pede para subir já (o tempo de a gravação daqui terminar). */
+const SOON_MS = 300;
+
 /** Sincronizar sozinho (ao abrir, ao mudar algo, de tempos em tempos). Os testes desligam e chamam à mão. */
 export const SYNC_AUTO = new InjectionToken<boolean>('SYNC_AUTO', { providedIn: 'root', factory: () => true });
 
@@ -842,6 +846,9 @@ export class CloudSync {
   private readonly device: DeviceTag = this.conflicts.device;
   /** Onde moram as fichas (o IndexedDB, dividido com as outras abas): ver `catchUpTabs` e `persistNow`. */
   private readonly data = inject(LocalData);
+  /** "Sobe já": uma mudança grande não espera os segundos de costume (ver core/sync-soon.ts). */
+  private readonly syncSoon = inject(SyncSoon);
+  private soon = false;
   private readonly appRef = inject(ApplicationRef);
   private readonly newer = inject(NewerBuild);
 
@@ -947,7 +954,15 @@ export class CloudSync {
         return;
       }
       untracked(() => {
-        if (this.active() && !this.applying && !this.waitingChoice) this.schedule(5_000);
+        if (this.active() && !this.applying && !this.waitingChoice) this.schedule(this.soon ? SOON_MS : 5_000);
+      });
+    });
+    effect(() => {
+      if (!this.syncSoon.asked()) return;
+      untracked(() => {
+        if (!this.active() || this.waitingChoice) return;
+        this.soon = true;
+        this.schedule(SOON_MS);
       });
     });
 
@@ -999,6 +1014,7 @@ export class CloudSync {
   }
 
   private async run(): Promise<void> {
+    this.soon = false;
     if (this.current) {
       this.rerun = true;
       return;
@@ -2127,7 +2143,9 @@ export class CloudSync {
       cutKeys = answer.checked;
     } else if (!(await this.confirm.ask(question))) return false;
     await this.syncNow();
-    const sent = await this.everythingSent();
+    // as compartilhadas (editadas ou apagadas aqui e ainda não enviadas) sobem por conta própria
+    if (this.shared.unsent()) await this.shared.sync().catch(() => undefined);
+    const sent = (await this.everythingSent()) && !this.shared.unsent();
     // as imagens coladas que não subiram (sem rede, o limite do dia, a cota cheia): sair as apaga daqui
     const images = await this.images.unsent();
     if (!sent || images) {

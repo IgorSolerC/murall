@@ -594,7 +594,7 @@ export class SharedGroupsStore {
     await this.shared.sync();
     // as que ficaram só com você voltam a ser anotações comuns do seu mural, no grupo de mesmo nome, com a pasta e
     // as tags (antes, ficavam "compartilhadas com ninguém" para sempre, e nem o apagar em massa as tirava)
-    for (const noteId of ids) await this.shared.unshare(noteId);
+    await this.shared.unshareMany(ids);
     // o quadro do Kanban do grupo, como ficou: quem chamou o guarda como o quadro só seu
     return board;
   }

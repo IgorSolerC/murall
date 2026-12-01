@@ -7,8 +7,9 @@ import { Review, Stock, audienceFields, fold, isNote, isPinnedNote, withPin } fr
 import { ReviewStore } from './review-store';
 import { SharedRole, canManage, canWrite } from './shared-notes';
 import { SharedGroupsStore } from './shared-groups-store';
-import { CloudAccount, CloudError } from './cloud-account';
-import { SharedStore } from './shared-store';
+import { CloudAccount } from './cloud-account';
+import { RemovalSent, SharedStore } from './shared-store';
+import { SyncSoon } from './sync-soon';
 import { StudyStore } from './study-store';
 import { studyOnWall } from './study';
 import { KanbanDeps } from './kanban-deps';
@@ -127,8 +128,16 @@ export interface FolderMarksOf {
   tops: readonly string[];
 }
 
-/** Quantas compartilhadas o apagar em massa tira da nuvem ao mesmo tempo. */
-const BULK_CLOUD_AT_ONCE = 4;
+/** A partir de quantas apagadas a sincronização não espera os segundos de costume (PLANO-GRANDES-VOLUMES.md, G7). */
+const SYNC_SOON_FROM = 5;
+
+/** O que um apagar fez: as suas que saíram, as compartilhadas que saíram daqui, e como a nuvem respondeu (depois). */
+export interface Removed {
+  removed: number;
+  cloud: number;
+  undo: () => void;
+  sent: Promise<RemovalSent>;
+}
 
 /** A mesma tag em outra grafia ("bug" e "Bug") é a mesma tag. */
 const tagKey = (t: string) => fold(t);
@@ -209,6 +218,7 @@ export class NoteBulk {
   private readonly groups = inject(SharedGroupsStore);
   private readonly account = inject(CloudAccount);
   private readonly folders = inject(NoteFolders);
+  private readonly soon = inject(SyncSoon);
 
   /** O que apagar faria com as marcadas (ver `removalPlan`). */
   plan(ids: readonly string[]): RemovalPlan {
@@ -365,8 +375,9 @@ export class NoteBulk {
 
   /**
    * Apagar as marcadas (o pé da folha): as suas saem com o Desfazer; as compartilhadas que você pode apagar saem
-   * para todos (uma de cada vez, pela nuvem); das de outras pessoas você sai; as de um grupo que você não pode
-   * apagar ficam. A pergunta diz quantas de cada (PLANO-CONSERTO-GRUPOS.md, rodada 3).
+   * para todos; das de outras pessoas você sai; as de um grupo que você não pode apagar ficam. A pergunta diz quantas
+   * de cada (PLANO-CONSERTO-GRUPOS.md, rodada 3). Tudo some na hora, e a nuvem recebe um pedido só; o que ela recusar
+   * volta, com o aviso (core/shared-store.ts, `remove`).
    */
   private async removeMarked(ids: readonly string[]): Promise<void> {
     const plan = this.plan(ids);
@@ -377,16 +388,12 @@ export class NoteBulk {
     }
     const isNotes = all.map((id) => this.store.get(id)).every((r) => !r || isNote(r));
     if (!(await this.confirm.ask(removalAsk(plan, isNotes)))) return;
-    const shared = plan.forAll.length + plan.leave.length;
-    // as compartilhadas vão pela nuvem: com muitas, o bilhete diz que está indo (uma de cada vez seria minutos calado)
-    if (shared > 3) this.toasts.show(`Apagando ${plural(shared, 'anotação compartilhada', 'anotações compartilhadas')}…`);
-    const done = await this.removeNow(plan);
+    const done = this.removeNow(plan);
     const n = done.removed + done.cloud;
     const gone = isNotes ? plural(n, 'anotação apagada', 'anotações apagadas') : plural(n, 'ficha apagada', 'fichas apagadas');
-    const rest = done.failed ? ` Algumas compartilhadas ficaram: ${done.failed}` : '';
     // o Desfazer volta as suas (as compartilhadas já saíram da nuvem)
-    if (done.removed) this.toasts.show(`${gone}.${rest}`, { label: 'Desfazer', run: () => this.motion.run(done.undo) }, 8000);
-    else this.toasts.show(`${gone}.${rest}`);
+    if (done.removed) this.toasts.show(`${gone}.`, { label: 'Desfazer', run: () => this.motion.run(done.undo) }, 8000);
+    else this.toasts.show(`${gone}.`);
   }
 
   /**
@@ -407,7 +414,7 @@ export class NoteBulk {
       this.motion.run(() => marks.folders.forEach((id) => undos.push(this.folders.dissolve(id))));
       let removed = 0;
       if (tops.length) {
-        const done = await this.removeNow(this.plan(tops));
+        const done = this.removeNow(this.plan(tops));
         undos.push(done.undo);
         removed = done.removed + done.cloud;
       }
@@ -415,14 +422,11 @@ export class NoteBulk {
       this.toasts.show(text, { label: 'Desfazer', run: () => this.motion.run(() => [...undos].reverse().forEach((u) => u())) }, 8000);
       return;
     }
-    const shares = plan.forAll.length + plan.leave.length;
-    if (shares > 3) this.toasts.show(`Apagando ${plural(shares, 'anotação compartilhada', 'anotações compartilhadas')}…`);
-    const done = await this.removeNow(plan);
+    const done = this.removeNow(plan);
     undos.push(done.undo);
     this.motion.run(() => undos.push(this.folders.drop(marks.folders)));
     const n = done.removed + done.cloud;
-    const rest = done.failed ? ` Algumas compartilhadas ficaram: ${done.failed}` : '';
-    this.toasts.show(`${marksLabel(nf, n, ['anotação', 'anotações'])} ${nf + n === 1 ? 'apagada' : 'apagadas'}.${rest}`, {
+    this.toasts.show(`${marksLabel(nf, n, ['anotação', 'anotações'])} ${nf + n === 1 ? 'apagada' : 'apagadas'}.`, {
       label: 'Desfazer',
       run: () => this.motion.run(() => [...undos].reverse().forEach((u) => u())),
     }, 8000);
@@ -430,31 +434,18 @@ export class NoteBulk {
 
   /**
    * Faz o que o plano diz, sem perguntar (quem chama já perguntou: o apagar em massa, a folha de apagar o grupo):
-   * as suas saem daqui, com o Desfazer; as compartilhadas saem para todos ou você sai delas, pela nuvem, poucas
-   * de cada vez. `failed`: a mensagem da primeira que a nuvem não tirou (ela fica).
+   * as suas saem daqui, com o Desfazer; as compartilhadas saem para todos ou você sai delas. Tudo na hora aqui, e num
+   * pedido só para a nuvem: `sent` diz, depois, o que ela recusou (já voltou ao mural). `tell` falso: quem chama avisa.
    */
-  async removeNow(plan: RemovalPlan): Promise<{ removed: number; cloud: number; failed: string | null; undo: () => void }> {
-    let done = { removed: 0, skipped: 0, undo: () => undefined as void };
-    if (plan.own.length) this.motion.run(() => (done = this.remove(plan.own)));
-    let cloud = 0;
-    let failed: string | null = null;
-    const shared = [...plan.forAll, ...plan.leave];
-    const forAll = new Set(plan.forAll);
-    for (let i = 0; i < shared.length; i += BULK_CLOUD_AT_ONCE) {
-      await Promise.all(
-        shared.slice(i, i + BULK_CLOUD_AT_ONCE).map(async (id) => {
-          if (!this.shared.get(id)) return;
-          try {
-            if (forAll.has(id)) await this.shared.deleteForAll(id);
-            else await this.shared.leave(id);
-            cloud++;
-          } catch (err) {
-            failed ??= err instanceof CloudError ? err.message : 'Não deu para falar com a nuvem agora.';
-          }
-        }),
-      );
-    }
-    return { removed: done.removed, cloud, failed, undo: done.undo };
+  removeNow(plan: RemovalPlan, tell = true): Removed {
+    let own = { removed: 0, skipped: 0, undo: () => undefined as void };
+    let shared: ReturnType<SharedStore['remove']> = { n: 0, sent: Promise.resolve({ returned: 0, why: null, waiting: false }) };
+    this.motion.run(() => {
+      if (plan.own.length) own = this.remove(plan.own);
+      if (plan.forAll.length || plan.leave.length) shared = this.shared.remove({ apagar: plan.forAll, sair: plan.leave }, tell);
+    });
+    if (own.removed >= SYNC_SOON_FROM) this.soon.ask();
+    return { removed: own.removed, cloud: shared.n, undo: own.undo, sent: shared.sent };
   }
 
   /**
@@ -466,9 +457,10 @@ export class NoteBulk {
     /** Cada anotação mudada e os campos dela como eram (só os que mudaram: o Desfazer não mexe no resto). */
     const before: { id: string; was: Partial<Record<keyof Review, unknown>> }[] = [];
     let skipped = 0;
-    for (const id of ids) {
+    // (só as anotações: o quadro e os Flashcards, abaixo, leem cada uma já mudada)
+    this.store.batched(() => ids.forEach((id) => {
       const r = this.store.get(id);
-      if (!r) continue;
+      if (!r) return;
       const entry = this.shared.get(id);
       // a compartilhada: quem vê muda em Compartilhar; a cartolina, só quem escreve nela
       const can = { audience: !entry, stock: !entry || canWrite(entry.papel) };
@@ -476,10 +468,10 @@ export class NoteBulk {
       const held = (p.audience !== undefined && !can.audience && !!r.private !== (p.audience === 'privada')) || (!!p.stock && !can.stock && (r.stock ?? 'branco') !== p.stock);
       if (held) skipped++;
       const next = patched(r, p, now, can, keepFolder);
-      if (same(next, r)) continue;
+      if (same(next, r)) return;
       before.push({ id, was: changedFields(r, next) });
       this.store.update({ ...next, updatedAt: now }, r);
-    }
+    }));
     const boardUndo = p.board ? this.applyBoard(ids, p.board) : null;
     const studyUndo = p.study ? this.applyStudy(ids, p.study.wall) : null;
     const changedIds = new Set([...before.map((r) => r.id), ...(boardUndo?.ids ?? []), ...(studyUndo?.ids ?? [])]);
@@ -490,16 +482,16 @@ export class NoteBulk {
       undo: () => {
         const back = new Date().toISOString();
         // só os campos que a folha mexeu voltam: o que mudou depois (o texto, outra tag) fica
-        for (const { id, was } of before) {
+        this.store.batched(() => before.forEach(({ id, was }) => {
           const live = this.store.get(id);
-          if (!live) continue;
+          if (!live) return;
           const restored: Record<string, unknown> = { ...live, updatedAt: back };
           for (const [k, v] of Object.entries(was)) {
             if (v === undefined) delete restored[k];
             else restored[k] = v;
           }
           this.store.update(restored as unknown as Review, live);
-        }
+        }));
         boardUndo?.undo();
         studyUndo?.undo();
       },
@@ -564,20 +556,23 @@ export class NoteBulk {
     skipped: number;
     undo: () => void;
   } {
+    const want = new Set(ids);
     const before: Review[] = [];
+    const own: string[] = [];
     let skipped = 0;
-    for (const id of ids) {
+    for (const id of want) {
       const r = this.store.get(id);
       if (!r) continue;
       if (this.shared.get(id)) {
         skipped++;
         continue;
       }
-      before.push(r, ...this.store.revisitsOf(id).filter((x) => !ids.includes(x.id)));
-      this.store.remove(id);
+      own.push(id);
+      before.push(r, ...this.store.revisitsOf(id).filter((x) => !want.has(x.id)));
     }
+    this.store.removeMany(own);
     return {
-      removed: before.filter((r) => ids.includes(r.id)).length,
+      removed: own.length,
       skipped,
       undo: () => this.store.undoRemove(before),
     };

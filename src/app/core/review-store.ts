@@ -98,6 +98,8 @@ export interface SharedSink {
   owned(): ReadonlySet<string>;
   /** Põe na lista, na hora, o que `save` mudou (ver `ReviewStore.settleShared`); sem ele, entra pelo efeito do serviço. */
   settle?(): void;
+  /** Várias mudanças de uma vez: um aviso e uma gravação só, no fim. */
+  batch?<T>(fn: () => T): T;
 }
 
 /**
@@ -425,16 +427,18 @@ export class ReviewStore {
     if (!changed.length) return;
     const shared = this.sharedIds();
     const own = new Map<string, Review>();
-    let anyShared = false;
-    for (const r of changed) {
-      if (shared.has(r.id)) {
-        this.sharedSink?.save(r, this.get(r.id));
-        anyShared = true;
-      } else if (this.get(r.id)) own.set(r.id, r);
-    }
+    const here = new Map(this.reviews().map((r) => [r.id, r]));
+    const theirs = changed.filter((r) => shared.has(r.id));
+    for (const r of changed) if (!shared.has(r.id) && here.has(r.id)) own.set(r.id, r);
     // (as compartilhadas entram na lista de uma vez, no fim)
-    if (anyShared) this.settleShared();
+    if (theirs.length) this.batched(() => theirs.forEach((r) => this.sharedSink?.save(r, here.get(r.id))));
+    if (theirs.length) this.settleShared();
     if (own.size) this.reviews.update((list) => list.map((r) => own.get(r.id) ?? r));
+  }
+
+  /** Várias mudanças de uma vez nas compartilhadas (ver `SharedSink.batch`): um aviso e uma gravação só, no fim. */
+  batched<T>(fn: () => T): T {
+    return this.sharedSink?.batch ? this.sharedSink.batch(fn) : fn();
   }
 
   /** Liga as fichas soltas da mesma obra (ver `linkSameWorks` em review.ts). Sem nada a ligar, a lista fica a mesma. */
@@ -468,6 +472,25 @@ export class ReviewStore {
   }
 
   /**
+   * Tira várias fichas do mural de uma vez (as compartilhadas ficam: saem pela nuvem), como o `remove` de cada uma.
+   * Devolve as que saíram, como eram.
+   */
+  removeMany(ids: readonly string[]): Review[] {
+    const shared = this.sharedIds();
+    const want = new Set(ids.filter((id) => !shared.has(id)));
+    const gone = this.reviews().filter((r) => want.has(r.id));
+    if (!gone.length) return [];
+    // com rejogadas no meio, uma a uma: a mais antiga das que ficam passa a ser a original
+    if (this.reviews().some((r) => r.revisitOf && (want.has(r.revisitOf) || want.has(r.id)))) {
+      for (const r of gone) this.remove(r.id);
+      return gone;
+    }
+    this.reviews.update((list) => list.filter((r) => !want.has(r.id)));
+    this.markMany('reviews', gone);
+    return gone;
+  }
+
+  /**
    * Desfaz o `remove`: a ficha volta e as rejogadas que ela tinha voltam a ser dela, como estavam
    * (mexidas agora, para valer nos outros aparelhos). `before` é a ficha e as rejogadas de antes.
    */
@@ -484,7 +507,12 @@ export class ReviewStore {
       }),
     );
     if (back.size) this.reviews.update((list) => list.map((r) => back.get(r.id) ?? r));
-    for (const r of before) if (!back.has(r.id)) this.restore(r);
+    const gone = before.filter((r) => !back.has(r.id));
+    if (!gone.length) return;
+    // (mudadas agora: um backup feito enquanto estavam apagadas não as apaga de novo ao juntar)
+    this.reviews.update((list) => [...gone.map((r) => ({ ...r, updatedAt: this.afterDeletion('reviews', r.id) })), ...list]);
+    const ids = new Set(gone.map((r) => r.id));
+    this.deleted.update((d) => ({ ...d, reviews: Object.fromEntries(Object.entries(d.reviews).filter(([id]) => !ids.has(id))) }));
   }
 
   restore(review: Review): void {
@@ -614,6 +642,16 @@ export class ReviewStore {
       if (forget) this.mark('wishes', id, found.updatedAt);
     }
     return found;
+  }
+
+  /** Tira vários desejos da wishlist de uma vez (ver `removeWish`); devolve os que saíram. */
+  removeWishes(ids: readonly string[]): Wish[] {
+    const want = new Set(ids);
+    const gone = this.wishes().filter((w) => want.has(w.id));
+    if (!gone.length) return [];
+    this.wishes.update((list) => list.filter((w) => !want.has(w.id)));
+    this.markMany('wishes', gone);
+    return gone;
   }
 
   restoreWish(wish: Wish): void {
@@ -927,9 +965,15 @@ export class ReviewStore {
    * relógio atrasado, a versão de lá (a mesma, mexida antes pelo relógio de outro) não volta ao juntar.
    */
   private mark(kind: keyof Deleted, id: string, after?: string): void {
-    const at = Date.parse(after ?? '');
-    const when = new Date(Math.max(Date.now(), Number.isFinite(at) ? at + 1 : 0)).toISOString();
-    this.deleted.update((d) => ({ ...d, [kind]: { ...d[kind], [id]: when } }));
+    this.markMany(kind, [{ id, updatedAt: after ?? '' }]);
+  }
+
+  private markMany(kind: keyof Deleted, items: readonly { id: string; updatedAt: string }[]): void {
+    const when = (after: string) => {
+      const at = Date.parse(after);
+      return new Date(Math.max(Date.now(), Number.isFinite(at) ? at + 1 : 0)).toISOString();
+    };
+    this.deleted.update((d) => ({ ...d, [kind]: { ...d[kind], ...Object.fromEntries(items.map((x) => [x.id, when(x.updatedAt)])) } }));
   }
 
   private unmark(kind: keyof Deleted, id: string): void {

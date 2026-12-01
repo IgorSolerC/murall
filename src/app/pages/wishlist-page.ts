@@ -1660,7 +1660,7 @@ export class WishlistPage {
     if (!choice) return;
     this.transitions.run(() => {
       const ids = choice === 'secondary' ? tops.items : all;
-      const gone = ids.flatMap((id) => this.store.removeWish(id) ?? []);
+      const gone = this.store.removeWishes(ids);
       const folderUndos = nf ? (choice === 'secondary' ? tops.folders.map((id) => this.folders.dissolve(id)) : [this.folders.drop(tops.folders)]) : [];
       this.selection.done();
       const text =

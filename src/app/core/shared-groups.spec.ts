@@ -100,6 +100,7 @@ describe('grupos compartilhados: o serviço (core/shared-groups-store.ts)', () =
       inGroupOf: (g: string) => [...entries().values()].filter((e) => e.grupo === g),
       placeInGroup: jasmine.createSpy('placeInGroup'),
       unshare: jasmine.createSpy('unshare').and.resolveTo(true),
+      unshareMany: jasmine.createSpy('unshareMany').and.resolveTo(undefined),
       sync: jasmine.createSpy('sync').and.resolveTo(undefined),
     };
     TestBed.configureTestingModule({
@@ -197,7 +198,7 @@ describe('grupos compartilhados: o serviço (core/shared-groups-store.ts)', () =
     expect(shared.placeInGroup).toHaveBeenCalledOnceWith(['n-um0001'], 'Trabalho');
     expect(calls.at(-1)!.path).toBe(`DELETE /v1/grupos/${id}`);
     // as que ficaram só suas voltam a ser anotações comuns (PLANO-CONSERTO-GRUPOS.md, rodada 3)
-    expect(shared.unshare).toHaveBeenCalledOnceWith('n-um0001');
+    expect(shared.unshareMany).toHaveBeenCalledOnceWith(['n-um0001']);
     expect(groups.get(id)).toBeUndefined();
   });
 
@@ -467,7 +468,7 @@ describe('grupos compartilhados: o Kanban do grupo (rodada 4)', () => {
         { provide: GROUPS_AUTO, useValue: false },
         {
           provide: SharedStore,
-          useValue: { entries: signal(new Map()), groupNames: signal(new Map()), get: () => undefined, inGroupOf: () => [], placeInGroup: () => undefined, sync: async () => undefined, unshare: async () => false },
+          useValue: { entries: signal(new Map()), groupNames: signal(new Map()), get: () => undefined, inGroupOf: () => [], placeInGroup: () => undefined, sync: async () => undefined, unshare: async () => false, unshareMany: async () => undefined },
         },
         { provide: Cloud, useValue: { config: () => ({ api: 'x' }) } },
         {
@@ -617,7 +618,7 @@ describe('grupos compartilhados: as pastas do grupo (PLANO-CONSERTO-GRUPOS.md, r
         {
           provide: SharedStore,
           // (as anotações 'n-…' destes testes são do grupo compartilhado, como as que a nuvem manda)
-          useValue: { entries: signal(new Map()), groupNames: signal(new Map()), get: (id: string) => (id.startsWith('n-') ? { grupo: 'gTrabalho001' } : undefined), inGroupOf: () => [], placeInGroup: () => undefined, sync: async () => undefined, unshare: async () => false },
+          useValue: { entries: signal(new Map()), groupNames: signal(new Map()), get: (id: string) => (id.startsWith('n-') ? { grupo: 'gTrabalho001' } : undefined), inGroupOf: () => [], placeInGroup: () => undefined, sync: async () => undefined, unshare: async () => false, unshareMany: async () => undefined },
         },
         { provide: Cloud, useValue: { config: () => ({ api: 'x' }) } },
         {

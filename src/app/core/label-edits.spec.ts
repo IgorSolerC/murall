@@ -391,15 +391,15 @@ describe('apagar o grupo com destino (LabelEdits.deleteCategory)', () => {
     };
     spyOn(shared, 'get').and.callFake(((id: string) => entries[id]) as never);
     // (a nuvem tira a compartilhada do mural)
-    const gone = async (id: string) => store.reviews.update((l) => l.filter((x) => x.id !== id));
-    const forAll = spyOn(shared, 'deleteForAll').and.callFake(gone);
-    const leave = spyOn(shared, 'leave').and.callFake(gone);
+    const out = spyOn(shared, 'remove').and.callFake(({ apagar = [], sair = [] }) => {
+      store.reviews.update((l) => l.filter((x) => ![...apagar, ...sair].includes(x.id)));
+      return { n: apagar.length + sair.length, sent: Promise.resolve({ returned: 0, why: null, waiting: false }) };
+    });
     const r = await edits.deleteCategory('Trabalho', { kind: 'apagar' });
     expect(r).toEqual(jasmine.objectContaining({ ok: true, removed: 4, moved: 0, failed: null }));
     // a Bug ainda está em Estudos ("bug"): continua fixa; a Sprint, só em Trabalho, solta
     expect(settings.pinnedTags()).toEqual(['Bug']);
-    expect(forAll).toHaveBeenCalledOnceWith('n2');
-    expect(leave).toHaveBeenCalledOnceWith('n4');
+    expect(out).toHaveBeenCalledOnceWith({ apagar: ['n2'], sair: ['n4'] }, false);
     expect(store.get('n1')).toBeUndefined();
     expect(folders.tree().kids('trabalho', null)).toEqual([]);
     expect(settings.tagColor('bug', 'Trabalho')).toBeUndefined();
@@ -416,9 +416,10 @@ describe('apagar o grupo com destino (LabelEdits.deleteCategory)', () => {
     settings.togglePinnedTag('Sprint');
     const shared = TestBed.inject(SharedStore);
     spyOn(shared, 'get').and.callFake(((id: string) => (id === 'n2' ? { id: 'n2', papel: 'dono', grupo: null, criadoPor: null } : undefined)) as never);
-    spyOn(shared, 'deleteForAll').and.rejectWith(new Error('fora do ar'));
+    // (saiu daqui na hora, e voltou quando a nuvem recusou)
+    spyOn(shared, 'remove').and.returnValue({ n: 1, sent: Promise.resolve({ returned: 1, why: 'Só o dono apaga a anotação para todos.', waiting: false }) });
     const r = await edits.deleteCategory('Trabalho', { kind: 'apagar' });
-    expect(r).toEqual(jasmine.objectContaining({ ok: true, removed: 2, failed: 'Não deu para falar com a nuvem agora.', kept: true }));
+    expect(r).toEqual(jasmine.objectContaining({ ok: true, removed: 2, failed: 'Só o dono apaga a anotação para todos.', kept: true }));
     // o grupo fica como estava, com a que ficou: as pastas, o quadro, as tags fixas
     expect(settings.pinnedTags()).toEqual(['Bug', 'Sprint']);
     expect(folders.tree().kids('trabalho', null).map((x) => x.name)).toEqual(['Reuniões']);

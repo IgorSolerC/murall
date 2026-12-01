@@ -364,10 +364,11 @@ export class LabelEdits {
     const toKey = target === null ? null : lookKey(target);
     let result: GroupDeleteResult;
     if (fate.kind === 'apagar') {
-      const done = await this.bulk.removeNow(this.bulk.plan(this.notesOf(from).map((r) => r.id)));
+      const done = this.bulk.removeNow(this.bulk.plan(this.notesOf(from).map((r) => r.id)), false);
+      const { returned, why: failed } = await done.sent;
       // as que a nuvem não tirou ficam no grupo, e ele fica como estava (as pastas, o quadro, os baralhos, o jeito):
       // apagar de novo depois tira o resto
-      if (this.notesOf(from).length) return { ok: true, moved: 0, removed: done.removed + done.cloud, failed: done.failed, kept: true };
+      if (this.notesOf(from).length) return { ok: true, moved: 0, removed: done.removed + done.cloud - returned, failed, kept: true };
       this.folders.dropGroup(from);
       this.settings.applyCategoryLooks(tagLooksMoved(looks, from, null), at);
       // (as configurações lidas agora: as pastas acabaram de mudar nelas)
@@ -376,7 +377,7 @@ export class LabelEdits {
       const used = new Set(this.store.notes().flatMap((r) => (r.tags ?? []).map(lookKey)));
       const pinned = this.settings.pinnedTags();
       if (pinned.some((t) => !used.has(lookKey(t)))) this.settings.applyPinnedTags(pinned.filter((t) => used.has(lookKey(t))), at);
-      result = { ok: true, moved: 0, removed: done.removed + done.cloud, failed: done.failed };
+      result = { ok: true, moved: 0, removed: done.removed + done.cloud - returned, failed };
     } else {
       const tree = this.folders.tree();
       let into: string | null = null;

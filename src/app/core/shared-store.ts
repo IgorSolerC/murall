@@ -32,6 +32,7 @@ import {
   withPersonal,
 } from './shared-notes';
 import { joinWithOtherTab } from './tab-join';
+import { chunks } from './pool';
 import { oneTabAtATime } from './tab-lock';
 
 /**
@@ -140,10 +141,33 @@ function newestPlaces(map: Map<string, Place>): Map<string, Place> {
   return new Map([...map].sort(([, a], [, b]) => (a.em < b.em ? 1 : a.em > b.em ? -1 : 0)).slice(0, MAX_PLACES));
 }
 
-/** O que vai no armazenamento: as anotações de cada conta, e o lugar delas no mural. */
+/**
+ * Uma compartilhada que a pessoa apagou (ou de que saiu) e a nuvem ainda não confirmou (PLANO-GRANDES-VOLUMES.md): sai
+ * da tela na hora, e a lápide não deixa a conferida trazê-la de volta. Guarda a anotação como estava, para voltar se a
+ * nuvem recusar.
+ */
+interface Leaving {
+  modo: 'apagar' | 'sair';
+  em: string;
+  entry: SharedEntry;
+  place: Place | null;
+}
+
+/** Como a nuvem respondeu a uma remoção: quantas voltaram (ela recusou) e por quê, e se ainda espera a rede. */
+export interface RemovalSent {
+  returned: number;
+  why: string | null;
+  waiting: boolean;
+}
+
+/** Quantas anotações vão num pedido de apagar (a API aceita até 500). */
+const REMOVE_PAGE = 500;
+
+/** O que vai no armazenamento: as anotações de cada conta, o lugar delas no mural, e as que estão saindo. */
 interface Stored {
   contas: Record<string, unknown[]>;
   lugares: Record<string, unknown>;
+  saindo: Record<string, unknown>;
 }
 
 const json = (r: Review | null, inGroup = false) => (r ? sharedContent(r, inGroup) : null);
@@ -261,6 +285,17 @@ export class SharedStore implements SharedSink {
   private pushTimer: ReturnType<typeof setTimeout> | undefined;
   private current: Promise<void> | null = null;
   private rerun = false;
+  /** As que estão saindo (ver `Leaving`), pelo id. */
+  private leaving = new Map<string, Leaving>();
+  /** Os pedidos de apagar a caminho. */
+  private sending: Promise<RemovalSent> | null = null;
+  /** Quantas remoções já houve nesta aba, e em qual delas cada uma saiu (a página pedida antes não a traz de volta). */
+  private removals = 0;
+  private readonly goneAt = new Map<string, number>();
+  /** A nuvem recusou tirar algumas, e elas voltaram: quantas e por quê (para o bilhete do app). */
+  readonly returned = signal<{ n: number; why: string; at: number } | null>(null);
+  /** Dentro de `batch`: as mudanças esperam o fim para avisar, gravar e ir para o mural. */
+  private batching: { entries: Map<string, SharedEntry> | null; unsaved: boolean; settle: boolean } | null = null;
   /** Os conflitos que já abriram o aviso neste aparelho (não avisa duas vezes do mesmo). */
   private readonly told = new Set<string>();
 
@@ -320,9 +355,46 @@ export class SharedStore implements SharedSink {
    * e lê de volta na mesma hora vê a anotação de agora. Com nada novo, não muda nada.
    */
   settle(): void {
+    if (this.batching) {
+      this.batching.settle = true;
+      return;
+    }
     // (a conta acabou de mudar e as dela ainda não foram lidas: quem põe é o efeito, depois de `loadFor`)
     if (untracked(() => this.accountId()) !== this.loadedFor) return;
     untracked(() => this.publish());
+  }
+
+  /**
+   * Várias mudanças de uma vez: o mural fica sabendo uma vez só, e o aparelho grava uma vez só, no fim. Sem isto, cada
+   * anotação regravava todas as outras (com 300 chegando, 300 vezes). Tudo dentro dele é na hora, sem esperar nada.
+   */
+  batch<T>(fn: () => T): T {
+    if (this.batching) return fn();
+    const b = (this.batching = { entries: null as Map<string, SharedEntry> | null, unsaved: false, settle: false });
+    try {
+      return fn();
+    } finally {
+      this.batching = null;
+      // (uma lista nova: a de dentro mudou no lugar, e o sinal só avisa do que é outro)
+      if (b.entries) this.entries.set(new Map(b.entries));
+      if (b.unsaved) this.persist();
+      if (b.settle) this.settle();
+    }
+  }
+
+  /** A lista para mudar: dentro de um `batch`, a mesma a cada vez; fora, uma cópia que `keep` põe no lugar. */
+  private draft(): Map<string, SharedEntry> {
+    if (!this.batching) return new Map(this.entries());
+    if (!this.batching.entries) {
+      this.batching.entries = new Map(this.entries());
+      this.entries.set(this.batching.entries);
+    }
+    return this.batching.entries;
+  }
+
+  private keep(next: Map<string, SharedEntry>): void {
+    if (!this.batching) this.entries.set(next);
+    this.persist();
   }
 
   // ——— o que o mural e as telas perguntam ———
@@ -418,6 +490,7 @@ export class SharedStore implements SharedSink {
    * um grupo: elas ficam no grupo de mesmo nome, só dele).
    */
   placeInGroup(ids: readonly string[], category: string, keepFolder = true): void {
+    if (ids.length > 1 && !this.batching) return this.batch(() => this.placeInGroup(ids, category, keepFolder));
     for (const id of ids) {
       const e = this.entries().get(id);
       if (!e) continue;
@@ -494,6 +567,7 @@ export class SharedStore implements SharedSink {
    * pedidas. Devolve a anotação compartilhada (ou lança CloudError com a mensagem pronta).
    */
   async share(review: Review, people: { codigo: string; papel: MemberRole }[], grupo: string | null = null): Promise<SharedEntry> {
+    const had = !!this.store.get(review.id);
     const res = await this.account.request<{ nota: unknown }>('/v1/notas', {
       method: 'POST',
       body: { id: review.id, dados: sharedContent(review, !!grupo), membros: people, ...(grupo ? { grupo } : {}) },
@@ -502,13 +576,16 @@ export class SharedStore implements SharedSink {
     if (!detail) throw new CloudError('A nuvem respondeu de um jeito estranho. Tente de novo.', 'resposta-invalida', 0);
     // a de antes de compartilhar continua sendo a mais nova aqui, se mudou durante o pedido
     const now = this.store.get(review.id) ?? review;
+    const goneHere = had && !this.store.get(review.id) && !this.entries().has(review.id) && this.store.deletedAt(review.id) !== null;
     const g = !!detail.grupo;
     const local = sameShared(withPersonal(now, {}, g), detail.dados, g) ? null : withPersonal(now, {}, g);
     // o grupo, o assunto e as tags continuam os de quem compartilhou (só para ele; num grupo, são do grupo)
     const pessoal = personalOf(now, g);
     this.setPlace(detail.id, pessoal);
     const entry = this.adopt(detail, { pessoal, local });
-    if (local) this.schedulePush();
+    // apagada aqui enquanto o pedido ia: ela sai da nuvem também, em vez de voltar ao mural
+    if (goneHere) this.remove({ apagar: [detail.id] });
+    else if (local) this.schedulePush();
     return entry;
   }
 
@@ -569,15 +646,7 @@ export class SharedStore implements SharedSink {
    * subiu não vai mais, mas fica guardada (em Ajustes), como quando a anotação sai pela nuvem.
    */
   async leave(id: string): Promise<void> {
-    try {
-      await this.account.request(`/v1/notas/${encodeURIComponent(id)}/membros/eu`, { method: 'DELETE' });
-    } catch (err) {
-      // já não estava nela: sai daqui do mesmo jeito
-      if (!(err instanceof CloudError && err.status === 404)) throw err;
-    }
-    const e = this.entries().get(id);
-    if (e?.local && !sameShared(e.local, e.base)) this.store.keepVersions([withPersonal(e.local, e.pessoal)], 'compartilhada');
-    this.drop(id);
+    await this.removeOrThrow(id, 'sair');
   }
 
   /**
@@ -591,6 +660,7 @@ export class SharedStore implements SharedSink {
     // (com um conflito, na nuvem ou achado aqui e ainda não enviado, ela continua compartilhada até alguém escolher)
     if (!e || e.papel !== 'dono' || e.grupo || e.membros.length || e.conflito || e.outra) return false;
     if (!this.store.adoptShared(e.view)) return false;
+    this.goneAt.set(id, ++this.removals);
     this.drop(id);
     try {
       await this.account.request(`/v1/notas/${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -602,6 +672,33 @@ export class SharedStore implements SharedSink {
       return false;
     }
     return true;
+  }
+
+  /**
+   * Várias voltam a ser anotações comuns do seu mural (parar de compartilhar um grupo de 180): todas de uma vez aqui, e
+   * um pedido só para a nuvem tirá-las. As regras são as de `unshare`.
+   */
+  async unshareMany(ids: readonly string[]): Promise<void> {
+    const back: SharedEntry[] = [];
+    this.batch(() => {
+      for (const id of ids) {
+        const e = this.entries().get(id);
+        if (!e || e.papel !== 'dono' || e.grupo || e.membros.length || e.conflito || e.outra) continue;
+        if (!this.store.adoptShared(e.view)) continue;
+        this.goneAt.set(id, ++this.removals);
+        this.drop(id);
+        back.push(e);
+      }
+    });
+    for (const page of chunks(back, REMOVE_PAGE)) {
+      try {
+        await this.account.request('/v1/notas/apagar', { method: 'POST', body: { apagar: page.map((e) => e.id) } });
+      } catch {
+        // a nuvem ainda tem: elas voltam como as compartilhadas, no lugar de agora, e a próxima parada tenta de novo
+        for (const e of page) this.setPlace(e.id, e.pessoal);
+        this.persist();
+      }
+    }
   }
 
   /**
@@ -626,12 +723,118 @@ export class SharedStore implements SharedSink {
 
   /** Apaga para todos (só o dono). */
   async deleteForAll(id: string): Promise<void> {
+    await this.removeOrThrow(id, 'apagar');
+  }
+
+  private async removeOrThrow(id: string, modo: Leaving['modo']): Promise<void> {
+    if (!this.entries().has(id)) return;
+    const sent = await this.remove({ [modo]: [id] }, false).sent;
+    if (sent.returned) throw new CloudError(sent.why ?? 'A nuvem não deixou tirar a anotação.', 'recusada', 403);
+  }
+
+  /**
+   * Tira daqui, na hora, as compartilhadas pedidas (`apagar`: para todos; `sair`: só você sai dela), e pede à nuvem num
+   * pedido só. O que a nuvem recusar volta, com o aviso (`returned`; `tell` falso: quem chamou avisa). Sem rede, elas
+   * ficam fora do mural e o pedido vai quando ela voltar. Uma edição daqui que não subiu, ao sair, fica guardada.
+   */
+  remove(ask: { apagar?: readonly string[]; sair?: readonly string[] }, tell = true): { n: number; sent: Promise<RemovalSent> } {
+    const going: string[] = [];
+    const kept: Review[] = [];
+    this.removals++;
+    this.batch(() => {
+      for (const [modo, ids] of [['apagar', ask.apagar ?? []], ['sair', ask.sair ?? []]] as const) {
+        for (const id of ids) {
+          const e = this.entries().get(id);
+          if (!e) continue;
+          if (modo === 'sair' && e.local && !sameShared(e.local, e.base)) kept.push(withPersonal(e.local, e.pessoal));
+          this.leaving.set(id, { modo, em: new Date().toISOString(), entry: e, place: this.places().get(id) ?? null });
+          this.goneAt.set(id, this.removals);
+          this.drop(id);
+          going.push(id);
+        }
+      }
+      this.settle();
+    });
+    if (kept.length) this.store.keepVersions(kept, 'compartilhada');
+    return { n: going.length, sent: going.length ? this.sendLeaving(tell) : Promise.resolve({ returned: 0, why: null, waiting: false }) };
+  }
+
+  /** Pede à nuvem que tire as que estão saindo daqui (as desta vez, e as que ficaram esperando a rede). */
+  private async sendLeaving(tell = true): Promise<RemovalSent> {
+    // um pedido por vez: as de agora vão logo depois do que está a caminho
+    while (this.sending) await this.sending;
+    this.sending = this.sendAllLeaving(tell);
     try {
-      await this.account.request(`/v1/notas/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    } catch (err) {
-      if (!(err instanceof CloudError && err.status === 404)) throw err;
+      return await this.sending;
+    } finally {
+      this.sending = null;
     }
-    this.drop(id);
+  }
+
+  private async sendAllLeaving(tell: boolean): Promise<RemovalSent> {
+    const out: RemovalSent = { returned: 0, why: null, waiting: false };
+    const account = this.loadedFor;
+    for (const ids of chunks([...this.leaving.keys()], REMOVE_PAGE)) {
+      if (!account || this.loadedFor !== account || !this.active()) break;
+      const of = (modo: Leaving['modo']) => ids.filter((id) => this.leaving.get(id)?.modo === modo);
+      try {
+        const res = await this.account.request<{ feitas?: unknown; recusadas?: unknown }>('/v1/notas/apagar', {
+          method: 'POST',
+          body: { apagar: of('apagar'), sair: of('sair') },
+        });
+        if (this.loadedFor !== account) break;
+        const done = new Set(Array.isArray(res?.feitas) ? res.feitas : []);
+        const refused = new Map(
+          (Array.isArray(res?.recusadas) ? (res.recusadas as { id?: unknown; mensagem?: unknown }[]) : []).map((r) => [r?.id, typeof r?.mensagem === 'string' ? r.mensagem : null]),
+        );
+        this.batch(() => {
+          for (const id of ids) {
+            if (done.has(id)) this.forgetLeaving(id);
+            else if (refused.has(id)) {
+              out.why ??= refused.get(id) ?? null;
+              if (this.bringBack(id)) out.returned++;
+            }
+          }
+        });
+      } catch (err) {
+        if (!(err instanceof CloudError)) console.error(err);
+        // o pedido que a nuvem nunca vai aceitar: elas voltam, em vez de sumirem daqui e ficarem lá
+        if (err instanceof CloudError && (err.status === 400 || err.status === 413)) {
+          out.why ??= err.message;
+          this.batch(() => ids.forEach((id) => this.bringBack(id) && out.returned++));
+          continue;
+        }
+        // sem rede, a nuvem fora, a pressa: continuam fora do mural, e o pedido vai na próxima conferida
+        break;
+      }
+    }
+    out.waiting = this.leaving.size > 0;
+    if (out.returned && tell) this.returned.set({ n: out.returned, why: out.why ?? 'A nuvem não deixou tirar.', at: Date.now() });
+    return out;
+  }
+
+  private forgetLeaving(id: string): void {
+    if (this.leaving.delete(id)) this.persist();
+  }
+
+  /** A nuvem recusou tirar: ela volta ao mural, no lugar em que estava. */
+  private bringBack(id: string): boolean {
+    const l = this.leaving.get(id);
+    this.forgetLeaving(id);
+    this.goneAt.delete(id);
+    if (!l || this.entries().has(id)) return false;
+    if (l.place && !this.places().has(id)) {
+      const places = new Map(this.places());
+      places.set(id, l.place);
+      this.places.set(places);
+    }
+    this.put(l.entry);
+    return true;
+  }
+
+  /** Há edição ou remoção daqui que ainda não subiu? (o Sair da conta pergunta antes de perder) */
+  unsent(): boolean {
+    return this.leaving.size > 0 || [...this.entries().values()].some((e) => canWrite(e.papel) && (e.local || e.outra));
   }
 
   /**
@@ -712,6 +915,7 @@ export class SharedStore implements SharedSink {
     this.loadFor(account, true);
     let failed = false;
     try {
+      if (this.leaving.size) await this.sendLeaving();
       await this.pull();
       await this.pushAll();
       await this.releaseOutOfGroup();
@@ -725,6 +929,8 @@ export class SharedStore implements SharedSink {
 
   /** Baixa a lista e as anotações que mudaram. */
   private async pull(): Promise<void> {
+    const since = this.removals;
+    const hadAtStart = new Set(this.entries().keys());
     const res = await this.account.request<{ notas?: unknown; cortada?: unknown }>('/v1/eu/notas');
     // uma resposta sem a lista (a página de um wi-fi de hotel, com 200) não diz que elas saíram: tirar
     // todas daqui levaria junto o lugar delas, e elas voltariam no grupo de antes
@@ -734,6 +940,14 @@ export class SharedStore implements SharedSink {
       const r = item as Record<string, unknown> | null;
       if (typeof r?.['id'] === 'string' && Number.isSafeInteger(r['versao'])) index.set(r['id'], r['versao'] as number);
     }
+    // as que estão saindo daqui (a nuvem ainda não confirmou, ou confirmou depois de esta lista sair de lá) não voltam
+    // (nem a que voltou a ser comum depois, nesta aba ou noutra: adotá-la de novo engoliria a comum, e ela sumiria)
+    const gone = (id: string) => {
+      if (this.leaving.has(id) || (this.goneAt.get(id) ?? 0) > since) return true;
+      const own = this.entries().has(id) || this.store.sharedIds().has(id) ? undefined : this.store.get(id);
+      return !!own && hadAtStart.has(id);
+    };
+    for (const id of [...index.keys()]) if (gone(id)) index.delete(id);
     // as que saíram: a pessoa saiu (ou foi tirada), ou o dono apagou (a lista cortada no teto da nuvem não diz
     // isso: as que ficaram de fora continuam, com o que já se tinha)
     if (res.cortada !== true) for (const e of [...this.entries().values()]) if (!index.has(e.id)) this.drop(e.id, true);
@@ -742,7 +956,9 @@ export class SharedStore implements SharedSink {
     for (let i = 0; i < stale.length; i += DETAILS_PAGE) {
       const ids = stale.slice(i, i + DETAILS_PAGE);
       const page = await this.account.request<{ notas?: unknown[] }>(`/v1/eu/notas/detalhes?ids=${ids.map(encodeURIComponent).join(',')}`);
-      for (const raw of Array.isArray(page?.notas) ? page.notas : []) this.integrateDetail(raw);
+      this.batch(() => {
+        for (const raw of Array.isArray(page?.notas) ? page.notas : []) if (!gone((raw as { id?: string } | null)?.id ?? '')) this.integrateDetail(raw, true);
+      });
     }
     this.listedAt.set(Date.now());
     // chegou uma anotação de outra pessoa: o aviso "compartilhou com você" já está no correio, sem esperar a conferida dele
@@ -830,12 +1046,13 @@ export class SharedStore implements SharedSink {
   }
 
   /** Uma anotação que veio da nuvem entra aqui, juntando com a edição daqui se houver. */
-  private integrateDetail(raw: unknown): void {
+  private integrateDetail(raw: unknown, fromPull = false): void {
     const d = parseDetail(raw);
-    if (!d) return;
+    if (!d || this.leaving.has(d.id)) return;
     const e = this.entries().get(d.id);
     if (!e) {
-      this.adopt(d, {});
+      // (a resposta atrasada de outro pedido não traz de volta a que saiu daqui no meio: só a conferida, que sabe quando começou)
+      if (fromPull || !this.goneAt.has(d.id)) this.adopt(d, {});
       return;
     }
     let { local, outra, resolver } = e;
@@ -923,15 +1140,14 @@ export class SharedStore implements SharedSink {
     if (!e) return;
     // o dono apagou em outro aparelho com uma edição daqui esperando: ela não some
     if (fromCloud && e.local) this.store.keepVersions([withPersonal(e.local, e.pessoal)], 'compartilhada');
-    const next = new Map(this.entries());
-    next.delete(id);
-    this.entries.set(next);
     if (this.places().has(id)) {
       const places = new Map(this.places());
       places.delete(id);
       this.places.set(places);
     }
-    this.persist();
+    const next = this.draft();
+    next.delete(id);
+    this.keep(next);
     if (fromCloud && e.papel !== 'dono') this.notice.set({ tipo: 'saiu', id, titulo: e.view.game.name, at: Date.now() });
   }
 
@@ -940,10 +1156,9 @@ export class SharedStore implements SharedSink {
     const before = this.entries().get(entry.id);
     // a mesma anotação de antes no mural: o mesmo objeto (o mural não refaz a ficha)
     const view = before && sameView(before.view, entry.view) ? before.view : entry.view;
-    const next = new Map(this.entries());
+    const next = this.draft();
     next.set(entry.id, { ...entry, view });
-    this.entries.set(next);
-    this.persist();
+    this.keep(next);
   }
 
   private maybeAnnounce(e: SharedEntry): void {
@@ -963,17 +1178,21 @@ export class SharedStore implements SharedSink {
   private loadFor(account: string | null, force = false, all: Stored = this.readAll()): void {
     if (!force && account === this.loadedFor) return;
     this.loadedFor = account;
+    this.leaving = new Map();
     if (!account) {
       if (this.entries().size) this.entries.set(new Map());
       if (this.places().size) this.places.set(new Map());
       return;
     }
     this.places.set(sanitizePlaces(all.lugares[account]));
+    this.leaving = readLeaving(all.saindo[account]);
     const list = (all.contas[account] ?? []).map(readEntry).filter((e) => e !== null);
     const before = this.entries();
     const next = new Map<string, SharedEntry>();
     let moved = false;
     for (const { migrated, ...read } of list) {
+      // (a que está saindo: outra aba gravou a lista de antes)
+      if (this.leaving.has(read.id)) continue;
       let e: SharedEntry = read;
       if (migrated) {
         // o grupo de antes vira o desta pessoa, e vai para os outros aparelhos dela; um lugar com o
@@ -1001,7 +1220,7 @@ export class SharedStore implements SharedSink {
     try {
       return storedFrom(JSON.parse(this.data.getItem(SHARED_KEY) ?? 'null'));
     } catch {
-      return { contas: {}, lugares: {} };
+      return { contas: {}, lugares: {}, saindo: {} };
     }
   }
 
@@ -1028,10 +1247,16 @@ export class SharedStore implements SharedSink {
     if (!all.contas[account].length) delete all.contas[account];
     all.lugares[account] = Object.fromEntries(this.places());
     if (!this.places().size) delete all.lugares[account];
+    all.saindo[account] = Object.fromEntries([...this.leaving].map(([id, l]) => [id, { modo: l.modo, em: l.em, nota: storedEntry(l.entry), lugar: l.place }]));
+    if (!this.leaving.size) delete all.saindo[account];
     return all;
   }
 
   private persist(): void {
+    if (this.batching) {
+      this.batching.unsaved = true;
+      return;
+    }
     const account = this.loadedFor;
     if (!account) return;
     try {
@@ -1047,7 +1272,21 @@ function storedFrom(value: unknown): Stored {
   const raw = value as Partial<Stored> | null;
   const contas = raw?.contas && typeof raw.contas === 'object' ? raw.contas : {};
   const lugares = raw?.lugares && typeof raw.lugares === 'object' ? raw.lugares : {};
-  return { contas: Object.fromEntries(Object.entries(contas).filter(([, v]) => Array.isArray(v))) as Record<string, unknown[]>, lugares };
+  const saindo = raw?.saindo && typeof raw.saindo === 'object' ? raw.saindo : {};
+  return { contas: Object.fromEntries(Object.entries(contas).filter(([, v]) => Array.isArray(v))) as Record<string, unknown[]>, lugares, saindo };
+}
+
+/** As que estavam saindo quando a aba fechou (o pedido vai na próxima conferida). */
+function readLeaving(raw: unknown): Map<string, Leaving> {
+  const out = new Map<string, Leaving>();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [id, v] of Object.entries(raw as Record<string, { modo?: unknown; em?: unknown; nota?: unknown; lugar?: unknown } | null>)) {
+    const read = readEntry(v?.nota);
+    if (!read || read.id !== id || (v?.modo !== 'apagar' && v?.modo !== 'sair')) continue;
+    const { migrated: _m, ...entry } = read;
+    out.set(id, { modo: v.modo, em: typeof v.em === 'string' ? v.em : new Date(0).toISOString(), entry, place: sanitizePlaces({ [id]: v.lugar }).get(id) ?? null });
+  }
+  return out;
 }
 
 /** O que vem da nuvem e não é o conteúdo: o dono, o papel, as pessoas, quem gravou. */

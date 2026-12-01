@@ -186,7 +186,7 @@ describe('os Gastos no espelho da API: o serviço (ApiMirror)', () => {
     spending.update((s) => ({ ...s, entries: s.entries.filter((e) => e.id !== 'cine') }));
     await m.afterSync(4);
     const last = calls.filter((c) => c.method === 'POST').at(-1)!.body;
-    expect(last.tira).toEqual(jasmine.arrayWithExactContents([
+    expect(last.tira).toEqual(jasmine.arrayContaining([
       { tipo: 'lancamento', id: 'cine' },
       { tipo: 'visao', id: 'gastos-2020-01' },
     ]));

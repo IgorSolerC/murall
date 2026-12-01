@@ -313,7 +313,7 @@ describe('soltar textos do computador no mural de anotações', () => {
       await until(() => !named('a'));
     });
 
-    it('o Desfazer tira também as que já subiram (pela nuvem), e a que volta no meio', async () => {
+    it('o Desfazer tira também as que já subiram, num pedido só para a nuvem', async () => {
       await mount();
       share();
       const bulk = TestBed.inject(NoteBulk);
@@ -321,20 +321,16 @@ describe('soltar textos do computador no mural de anotações', () => {
       await until(() => !!toast());
       const a = named('a')!;
       const b = named('b')!;
-      const moving = TestBed.inject(SharedGroupsStore).moving;
-      moving.set({ grupo: 'g123456789', faltam: 1 });
       const gone: string[][] = [];
       spyOn(bulk, 'plan').and.callFake((ids) => ({ own: [], forAll: [...ids], leave: [], held: [] }));
-      spyOn(bulk, 'removeNow').and.callFake(async (p) => {
+      spyOn(bulk, 'removeNow').and.callFake((p) => {
         gone.push([...p.forAll]);
         store().reviews.update((l) => l.filter((r) => !p.forAll.includes(r.id)));
-        // a nuvem responde depois: a que estava subindo volta
-        if (gone.length === 1) setTimeout(() => (store().reviews.update((l) => [a, ...l]), moving.set(null)), 100);
-        return { removed: 0, cloud: p.forAll.length, failed: null, undo: () => undefined };
+        return { removed: 0, cloud: p.forAll.length, undo: () => undefined, sent: Promise.resolve({ returned: 0, why: null, waiting: false }) };
       });
       toast()!.action!.run();
-      await until(() => gone.length === 2);
-      expect(gone.map((g) => g.sort())).toEqual([[a.id, b.id].sort(), [a.id]]);
+      await until(() => gone.length === 1);
+      expect(gone.map((g) => g.sort())).toEqual([[a.id, b.id].sort()]);
     });
   });
 });

@@ -207,17 +207,11 @@ export class NoteImport {
   /** Desfazer: saem as que ninguém mexeu desde então, também as que já subiram para um grupo compartilhado. */
   private async undo(made: readonly Review[]): Promise<void> {
     const untouched = () => made.filter((r) => face(this.store.get(r.id)) === this.faces.get(r.id)).map((r) => r.id);
-    let { failed } = await this.bulk.removeNow(this.bulk.plan(untouched()));
-    // a que estava subindo para o grupo bem agora volta quando a nuvem responde: sai também
-    if (this.groups.moving()) {
-      for (let i = 0; i < 60 && this.groups.moving(); i++) await new Promise((r) => setTimeout(r, 250));
-      const again = untouched();
-      if (again.length) failed = (await this.bulk.removeNow(this.bulk.plan(again))).failed ?? failed;
-    }
+    const { why } = await this.bulk.removeNow(this.bulk.plan(untouched()), false).sent;
     const stayed = made.filter((r) => this.store.get(r.id)).length;
     if (!stayed) return;
     const kept = plural(stayed, 'anotação ficou', 'anotações ficaram');
-    const why = failed ?? (untouched().length ? 'não deu para apagar agora.' : `${stayed === 1 ? 'ela mudou' : 'elas mudaram'} depois de chegar.`);
-    this.toasts.show(`${kept} no mural: ${why}`);
+    const because = why ?? (untouched().length ? 'não deu para apagar agora.' : `${stayed === 1 ? 'ela mudou' : 'elas mudaram'} depois de chegar.`);
+    this.toasts.show(`${kept} no mural: ${because}`);
   }
 }

@@ -1,3 +1,4 @@
+import { NoteBulk } from './core/note-bulk';
 import { CloudSync } from './core/cloud-sync';
 import { CanvasLink } from './core/canvas-link';
 import { isCanvas } from './core/review';
@@ -103,6 +104,7 @@ export class App {
   private readonly confirm = inject(Confirm);
   private readonly router = inject(Router);
   private readonly side = inject(SideBySide);
+  private readonly bulk = inject(NoteBulk);
   protected readonly backup = inject(Backup);
   /** A sincronização com a nuvem: só age com a nuvem ligada e a pessoa logada (ver core/cloud-sync.ts). */
   private readonly cloudSync = inject(CloudSync);
@@ -237,6 +239,12 @@ export class App {
           this.toasts.show(`“${n.titulo}” não está mais compartilhada com você`, undefined, 7000);
         }
       });
+    });
+    // a nuvem não deixou tirar o que já tinha saído da tela: voltou, e a pessoa fica sabendo por quê
+    effect(() => {
+      const r = this.shared.returned();
+      if (!r) return;
+      untracked(() => this.toasts.show(`${r.n === 1 ? 'Uma anotação voltou' : `${r.n} anotações voltaram`} ao mural: ${r.why}`, undefined, 9000));
     });
     // a mesma coisa mudou em dois aparelhos da conta ao mesmo tempo, e falta a pessoa escolher a versão
     effect(() => {
@@ -517,6 +525,11 @@ export class App {
     const e = this.shared.get(id);
     if (!e) return;
     const name = e.view.game.name;
+    // a que você não pode apagar nem chega a sair da tela (o papel o site já sabe)
+    if (this.bulk.plan([id]).held.length) {
+      this.toasts.show('Num grupo compartilhado, o editor apaga só as anotações que escreveu.');
+      return;
+    }
     // a de um grupo compartilhado apaga para todos do grupo (quem não pode, a nuvem diz por quê)
     const mine = e.papel === 'dono' || !!e.grupo;
     const others = e.grupo ? this.groupPeople(e.grupo) : e.membros.map((m) => m.nome);
@@ -531,13 +544,8 @@ export class App {
           },
     );
     if (!sure || !this.shared.get(id)) return;
-    try {
-      if (mine) await this.shared.deleteForAll(id);
-      else await this.shared.leave(id);
-    } catch (err) {
-      this.toasts.show(err instanceof CloudError ? err.message : TRY_AGAIN);
-      return;
-    }
+    // sai na hora; se a nuvem recusar, ela volta com o aviso (ver o efeito do `returned`)
+    this.shared.remove(mine ? { apagar: [id] } : { sair: [id] });
     this.reader().close();
     this.editor().forget(id);
     this.toasts.show(mine ? `“${name}” foi apagada${others.length ? ' para todos' : ''}` : `Você saiu de “${name}”`);
