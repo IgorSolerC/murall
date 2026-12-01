@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-aba-aberta-primeiro',
+    id: '2026-12-01-subir-em-lotes',
     version: '1.60.1',
     kind: 'ajustes',
     date: '2026-12-01',
@@ -38,6 +38,7 @@ export const NEWS: NewsEntry[] = [
       'As tags do cabeçalho dos arquivos do Obsidian viram as tags da anotação, e o texto que passa do tamanho de uma anotação vira várias, em ordem.',
       'Apagar muitas anotações compartilhadas ficou na hora: somem todas juntas, a nuvem recebe um pedido só, e sem rede ele vai quando ela voltar. O que a nuvem não deixar apagar volta ao mural, com o porquê.',
       'A sincronização começa pelo que está na tela: as anotações do grupo aberto (no mural, no Kanban ou nos Flashcards) e o canvas aberto chegam primeiro, e o resto vem depois, quieto. Quando é muita coisa, o bilhete de andamento diz quanto falta, e o grupo que está chegando não se diz vazio.',
+      'Mudanças grandes sobem em lotes: levar 150 anotações para um grupo compartilhado, mudar as tags de 150 ou receber 100 pedidos de uma AI leva um instante, em vez de ir uma a uma.',
     ],
     correcoes: ['A aba do mural de anotações não troca mais sozinha quando outro grupo cresce com o que chega.'],
   },

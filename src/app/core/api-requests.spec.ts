@@ -303,6 +303,7 @@ describe('os pedidos da API: o serviço (ApiRequests)', () => {
       request: async (path: string, init: { method?: string; body?: any } = {}) => {
         calls.push({ path, method: init.method ?? 'GET', body: init.body });
         if (path === '/v1/eu/pedidos') return { itens: structuredClone(open) };
+        if (path === '/v1/eu/pedidos/pegar') return { pegos: init.body.ids.filter((id: string) => !busy.has(id)) };
         const pegar = /^\/v1\/eu\/pedidos\/(.+)\/pegar$/.exec(path);
         if (pegar) {
           if (busy.has(pegar[1]!)) throw new CloudError('Outro aparelho.', 'pedido-ocupado', 409);
@@ -367,10 +368,7 @@ describe('os pedidos da API: o serviço (ApiRequests)', () => {
     s.noteHeads(heads(2, 1));
     expect(await s.applyOpen('aparelho1')).toBeTrue();
     expect(store.get('r0001')!.text).toBe('Pauta\nUm\nDois');
-    expect(calls.filter((c) => c.path.endsWith('/pegar')).map((c) => [c.path, c.body.aparelho])).toEqual([
-      ['/v1/eu/pedidos/pd_a/pegar', 'aparelho1'],
-      ['/v1/eu/pedidos/pd_b/pegar', 'aparelho1'],
-    ]);
+    expect(calls.filter((c) => c.path.endsWith('/pegar')).map((c) => [c.path, c.body])).toEqual([['/v1/eu/pedidos/pegar', { aparelho: 'aparelho1', ids: ['pd_a', 'pd_b'] }]]);
     expect(s.open().map((r) => r.id)).withContext('o que espera aprovação fica para a folha').toContain('pd_c');
     expect(concluded).withContext('nada concluído antes de subir').toEqual([]);
     expect(JSON.parse(TestBed.inject(LocalData).getItem(APPLIED_KEY)!).itens.length).toBe(2);
@@ -457,6 +455,64 @@ describe('os pedidos da API: o serviço (ApiRequests)', () => {
     expect(store.get('r0001')!.noteRank).toBeUndefined();
   });
 
+  it('muitos de uma vez: um pedido à nuvem por 50, na ordem, com o andamento, e a lista no teto pede outra rodada (PLANO-GRANDES-VOLUMES.md)', async () => {
+    const { s, store } = setup();
+    open = Array.from({ length: 100 }, (_, i) => req(`pd_${i}`, 'nota.acrescentar', 'r0001', { texto: `linha ${i}` }));
+    s.noteHeads(heads(130));
+    const write = spyOn(TestBed.inject(LocalData), 'setItem').and.callThrough();
+    const seen: string[] = [];
+    const applying = s.applying.set.bind(s.applying);
+    spyOn(s.applying, 'set').and.callFake((v) => {
+      seen.push(v ? `${v.done}/${v.total}` : 'fim');
+      applying(v);
+    });
+    expect(await s.applyOpen('aparelho1')).toBeTrue();
+    expect(calls.filter((c) => c.path.endsWith('/pegar')).map((c) => c.body.ids.length)).toEqual([50, 50]);
+    expect(store.get('r0001')!.text).toBe(['Pauta', ...Array.from({ length: 100 }, (_, i) => `linha ${i}`)].join('\n'));
+    expect(seen.at(-1)).toBe('fim');
+    expect(seen).toContain('25/100');
+    expect(write.calls.all().filter((c) => c.args[0] === APPLIED_KEY).length).toBeLessThanOrEqual(6);
+    expect(JSON.parse(TestBed.inject(LocalData).getItem(APPLIED_KEY)!).itens.length).toBe(100);
+    expect(s.more()).toBeTrue();
+    await s.conclude();
+    // ainda há o que pegar: a rodada seguinte pergunta de novo
+    expect(s.counts().pendentes).toBe(1);
+    open = [req('pd_100', 'nota.acrescentar', 'r0001', { texto: 'fim' })];
+    expect(await s.applyOpen('aparelho1')).toBeTrue();
+    expect(s.more()).toBeFalse();
+  });
+
+  it('um pedido que lança no meio não faz os de antes entrarem de novo; a lista cheia sem nada a entrar não repete a rodada', async () => {
+    const { s, store } = setup();
+    open = ['a', 'b', 'c'].map((x) => req(`pd_${x}`, 'nota.acrescentar', 'r0001', { texto: x }));
+    s.noteHeads(heads(3));
+    const real = store.update.bind(store);
+    let n = 0;
+    const spy = spyOn(store, 'update').and.callFake((r, from) => {
+      if (++n === 3) throw new Error('quebrou');
+      return real(r, from);
+    });
+    await expectAsync(s.applyOpen('aparelho1')).toBeRejected();
+    expect(JSON.parse(TestBed.inject(LocalData).getItem(APPLIED_KEY)!).itens.map((i: { id: string }) => i.id)).toEqual(['pd_a', 'pd_b']);
+    expect(s.applying()).toBeNull();
+    spy.and.callFake(real);
+    expect(await s.applyOpen('aparelho1')).toBeTrue();
+    expect(store.get('r0001')!.text).toBe('Pauta\na\nb\nc');
+    open = Array.from({ length: 100 }, (_, i) => req(`pe_${i}`, 'nota.apagar', 'r0001', {}, 'aguardando-aprovacao'));
+    s.noteHeads(heads(1, 100));
+    expect(await s.applyOpen('aparelho1')).toBeFalse();
+    expect(s.more()).toBeFalse();
+  });
+
+  it('o outro aparelho pegou um do meio: entram só os de antes dele', async () => {
+    const { s, store } = setup();
+    open = ['a', 'b', 'c'].map((x) => req(`pd_${x}`, 'nota.acrescentar', 'r0001', { texto: x }));
+    busy.add('pd_b');
+    s.noteHeads(heads(3));
+    expect(await s.applyOpen('aparelho1')).toBeTrue();
+    expect(store.get('r0001')!.text).toBe('Pauta\na');
+  });
+
   it('o pedido que outro aparelho pegou segura os de depois (a ordem de chegada vale)', async () => {
     const { s, store } = setup();
     store.add(note('r0002', 'Lista', { text: 'Itens' }));
@@ -464,7 +520,7 @@ describe('os pedidos da API: o serviço (ApiRequests)', () => {
     busy.add('pd_a');
     s.noteHeads(heads(2));
     expect(await s.applyOpen('aparelho1')).toBeFalse();
-    expect(calls.filter((c) => c.path.endsWith('/pegar')).map((c) => c.path)).toEqual(['/v1/eu/pedidos/pd_a/pegar']);
+    expect(calls.filter((c) => c.path.endsWith('/pegar')).map((c) => c.path)).toEqual(['/v1/eu/pedidos/pegar']);
     expect(store.get('r0002')!.text).toBe('Itens');
     // o outro aparelho largou (ou o prazo passou): os dois entram, na ordem
     busy.clear();

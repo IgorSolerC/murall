@@ -46,6 +46,8 @@ import { type RequestStamps, SpendingResult, applySpendingRequest, onlyOwnSince,
 import { SpendingStore } from './spending-store';
 import { BUILD } from './build';
 import { CloudAccount } from './cloud-account';
+import { breathe } from './import-queue';
+import { chunks, inPool } from './pool';
 import { DataKey, LocalData } from './local-data';
 import { commonPairs } from './merge3';
 import { cleanCategory, cleanNewCategory, cleanSubject, sanitizeTags } from './note-labels';
@@ -74,6 +76,15 @@ import { ReviewStore } from './review-store';
 export const APPLIED_KEY: DataKey = 'meu-mural:api:aplicados';
 /** Quanto a busca da capa de um item pedido pela AI espera o catálogo (depois, ele entra sem capa). */
 const COVER_WAIT_MS = 8000;
+/** Quantas capas são procuradas ao mesmo tempo. */
+const COVERS_AT_ONCE = 4;
+const coverKey = (kind: Kind, name: string, year: string | undefined) => `${kind}|${year ?? ''}|${name}`;
+/** Quantos pedidos a lista da nuvem traz de uma vez. */
+const LIST_MAX = 100;
+/** Quantos pedidos se pegam de uma vez (cada um é deste aparelho por 2 minutos). */
+const TAKE_PAGE = 50;
+/** A cada quantos a página respira (e o andamento anda). */
+const BREATH_EVERY = 25;
 /** Sem nenhum pedido novo há tanto tempo, a aba escondida para de conferir (volta ao aparecer). */
 export const IDLE_MS = 2 * 60 * 60 * 1000;
 /** O teto de cada JSON guardado num pedido concluído (o mesmo da API, `RESULT_MAX_CHARS`). */
@@ -629,64 +640,155 @@ export class ApiRequests {
    * Nunca falha (sem rede, a próxima rodada tenta de novo).
    */
   async applyOpen(device: string): Promise<boolean> {
+    this.entered = false;
     if (!this.account.account()?.api || !this.counts().pendentes) return false;
     const list = await this.list();
     if (!list) return false;
-    let any = false;
-    for (const req of this.due(list)) {
-      try {
-        // só um aparelho por vez (2 minutos); outro já pegou: fica com ele
-        await this.account.request(`/v1/eu/pedidos/${req.id}/pegar`, { method: 'POST', body: { aparelho: device } });
-      } catch {
-        // e os de depois também (a próxima rodada tenta de novo): pular este e aplicar o seguinte trocava a
-        // ordem de chegada ("marcar a tarefa" antes de "acrescentar a tarefa")
-        break;
+    this.full = list.length >= LIST_MAX;
+    const due = this.due(list);
+    const total = due.length;
+    let done = 0;
+    try {
+      for (const page of chunks(due, TAKE_PAGE)) {
+        // só um aparelho por vez (2 minutos); outro já pegou: fica com ele, e os de depois também (a próxima rodada
+        // tenta de novo): pular um e aplicar o seguinte trocava a ordem de chegada ("marcar a tarefa" antes de
+        // "acrescentar a tarefa")
+        const got = await this.take(page, device);
+        this.lookAhead(got);
+        await this.applyTaken(got, (n) => this.applying.set({ done: done + n, total }));
+        done += got.length;
+        if (got.length < page.length) break;
       }
-      const items = this.readItems();
-      const stamps: RequestStamps = new Map(items.filter((i) => i.carimbo).map((i) => [`${i.alvo}@${i.carimbo}`, i.desde ?? null]));
-      const now = new Date().toISOString();
-      const out = isBoardOp(req.op)
-        ? await applyBoardRequest(this.freeBoards, req, {
-            noteTitle: (id) => (this.ownNote(id) ? this.store.get(id)!.game.name : undefined),
-            groups: () => [...new Set(this.store.notes().filter((n) => !this.reach.hidden().has(n.id)).map((n) => n.category).filter((g): g is string => !!g))],
-            closes: (g) => this.reach.closes(g),
-          })
-        : req.op.startsWith('nota.')
-        ? applyNoteRequest(this.store, req, {
-            now,
-            today: todayISO(),
-            stamps,
-            v1: (r) => this.mirror.notaOf(r),
-            place: (r, k) => placeNewNote(this.kanban, this.book, r, k, now),
-            study: (r, e) => placeInDecks(this.study, r.id, e),
-            folder: (category, pasta) => this.folders.forRequest(category, pasta),
-            hidden: this.reach.hidden(),
-            closes: (g) => this.reach.closes(g),
-          })
-        : isKanbanOp(req.op)
-          ? applyKanbanRequest(this.kanban, this.book, req, now)
-          : isStudyOp(req.op)
-            ? applyStudyRequest(this.study, req, {
-                ownNote: (id) => (this.ownNote(id) ? { name: this.store.get(id)!.game.name } : undefined),
-                onWall: (id) => !this.kanban.boardOnly().has(id),
-              })
-          : isCalendarOp(req.op)
-            ? applyCalendarRequest(this.calendar, req, { now, stamps, noteExists: (id) => this.ownNote(id) })
-            : isMuralOp(req.op)
-              ? await applyMuralRequest(this.store, req, {
-                  now,
-                  today: todayISO(),
-                  stamps,
-                  boardOnly: this.kanban.boardOnly(),
-                  findCover: (kind, name, year) => this.findCover(kind, name, year),
-                  wishFolder: (kind, pasta) => this.wishFolders.forRequest(kind, pasta),
-                  folders: () => this.folders.tree(),
-                })
-              : applySpendingRequest(this.spending, req, { now, today: todayISO(), stamps });
-      this.writeItems([...items, fits({ id: req.id, op: req.op, alvo: req.alvo, chave: req.chave.nome, chaveId: req.chave.id, ...out })]);
-      any = true;
+    } finally {
+      this.applying.set(null);
+      this.covers.clear();
+      this.entered = done > 0;
     }
-    return any;
+    return done > 0;
+  }
+
+  /** Quantos pedidos já entraram nesta rodada e quantos são (null: nenhum entrando), para o bilhete de andamento. */
+  readonly applying = signal<{ done: number; total: number } | null>(null);
+  /** A última lista veio no teto: há mais esperando (a próxima rodada é já). */
+  private full = false;
+
+  /** A rodada de agora aplicou algum. */
+  private entered = false;
+
+  /** Ficou pedido para trás por não caber na lista? (só se algum entrou: senão a rodada se repetiria sem fim) */
+  more(): boolean {
+    return this.full && this.entered;
+  }
+
+  /** Pega os pedidos na nuvem, para este aparelho: os do começo que conseguiu, até o primeiro que não. */
+  private async take(page: readonly SiteRequest[], device: string): Promise<SiteRequest[]> {
+    const one = page[0];
+    try {
+      if (page.length > 1) {
+        const res = await this.account.request<{ pegos?: unknown }>('/v1/eu/pedidos/pegar', { method: 'POST', body: { aparelho: device, ids: page.map((r) => r.id) } });
+        const got = new Set(Array.isArray(res?.pegos) ? res.pegos : []);
+        const stop = page.findIndex((r) => !got.has(r.id));
+        return stop < 0 ? [...page] : page.slice(0, stop);
+      }
+      if (!one) return [];
+      await this.account.request(`/v1/eu/pedidos/${one.id}/pegar`, { method: 'POST', body: { aparelho: device } });
+      return [one];
+    } catch {
+      return [];
+    }
+  }
+
+  /** As capas das fichas que vêm na página, procuradas algumas ao mesmo tempo (cada uma espera o catálogo). */
+  private lookAhead(page: readonly SiteRequest[]): void {
+    const jobs = page.flatMap((r) => {
+      const d = r.dados as { nome?: unknown; mural?: unknown; ano?: unknown; capa?: unknown; buscar_capa?: unknown } | null;
+      return isMuralOp(r.op) && typeof d?.nome === 'string' && typeof d.mural === 'string' && !d.capa && d.buscar_capa !== false
+        ? [{ kind: d.mural as Kind, name: d.nome, year: typeof d.ano === 'string' ? d.ano : undefined }]
+        : [];
+    });
+    if (jobs.length < 2) return;
+    const queue = [...jobs];
+    const started = inPool(
+      COVERS_AT_ONCE,
+      () => queue.shift() ?? null,
+      async (j) => {
+        const key = coverKey(j.kind, j.name, j.year);
+        const job = this.covers.get(key) ?? this.searchCover(j.kind, j.name, j.year);
+        this.covers.set(key, job);
+        await job;
+      },
+    );
+    void started.catch(() => undefined);
+  }
+  /** As capas já procuradas nesta rodada. */
+  private readonly covers = new Map<string, Promise<PickedGame | null>>();
+
+  /** Aplica, na ordem, os pedidos que este aparelho pegou. `step` diz quantos já foram. */
+  private async applyTaken(list: readonly SiteRequest[], step: (n: number) => void): Promise<void> {
+    let items = this.readItems();
+    let unsaved = 0;
+    const save = () => {
+      if (unsaved) this.writeItems(items);
+      unsaved = 0;
+    };
+    try {
+      for (const [k, req] of list.entries()) {
+        const stamps: RequestStamps = new Map(items.filter((i) => i.carimbo).map((i) => [`${i.alvo}@${i.carimbo}`, i.desde ?? null]));
+        const now = new Date().toISOString();
+        const out = isBoardOp(req.op)
+          ? await applyBoardRequest(this.freeBoards, req, {
+              noteTitle: (id) => (this.ownNote(id) ? this.store.get(id)!.game.name : undefined),
+              groups: () => [...new Set(this.store.notes().filter((n) => !this.reach.hidden().has(n.id)).map((n) => n.category).filter((g): g is string => !!g))],
+              closes: (g) => this.reach.closes(g),
+            })
+          : req.op.startsWith('nota.')
+          ? applyNoteRequest(this.store, req, {
+              now,
+              today: todayISO(),
+              stamps,
+              v1: (r) => this.mirror.notaOf(r),
+              place: (r, k) => placeNewNote(this.kanban, this.book, r, k, now),
+              study: (r, e) => placeInDecks(this.study, r.id, e),
+              folder: (category, pasta) => this.folders.forRequest(category, pasta),
+              hidden: this.reach.hidden(),
+              closes: (g) => this.reach.closes(g),
+            })
+          : isKanbanOp(req.op)
+            ? applyKanbanRequest(this.kanban, this.book, req, now)
+            : isStudyOp(req.op)
+              ? applyStudyRequest(this.study, req, {
+                  ownNote: (id) => (this.ownNote(id) ? { name: this.store.get(id)!.game.name } : undefined),
+                  onWall: (id) => !this.kanban.boardOnly().has(id),
+                })
+            : isCalendarOp(req.op)
+              ? applyCalendarRequest(this.calendar, req, { now, stamps, noteExists: (id) => this.ownNote(id) })
+              : isMuralOp(req.op)
+                ? await applyMuralRequest(this.store, req, {
+                    now,
+                    today: todayISO(),
+                    stamps,
+                    boardOnly: this.kanban.boardOnly(),
+                    findCover: (kind, name, year) => this.findCover(kind, name, year),
+                    wishFolder: (kind, pasta) => this.wishFolders.forRequest(kind, pasta),
+                    folders: () => this.folders.tree(),
+                  })
+                : applySpendingRequest(this.spending, req, { now, today: todayISO(), stamps });
+        items = [...items, fits({ id: req.id, op: req.op, alvo: req.alvo, chave: req.chave.nome, chaveId: req.chave.id, ...out })];
+        unsaved++;
+        // guardados junto com o que aplicaram, antes de qualquer espera: uma aba que fecha no meio não aplica de novo
+        const waits = (op: string | undefined) => !!op && (isBoardOp(op) || isMuralOp(op));
+        const breath = (k + 1) % BREATH_EVERY === 0;
+        if (waits(req.op) || waits(list[k + 1]?.op) || breath) save();
+        if (breath) {
+          step(k + 1);
+          await breathe();
+        }
+      }
+    } finally {
+      // (um pedido que lança não faz os de antes entrarem de novo)
+      save();
+    }
+    step(list.length);
   }
 
   /**
@@ -713,7 +815,8 @@ export class ApiRequests {
     if (!done.length) return;
     const gone = new Set(done.map((d) => d.id));
     this.writeItems(this.readItems().filter((i) => !gone.has(i.id)));
-    this.counts.update((c) => ({ ...c, pendentes: 0 }));
+    // (a lista veio no teto: ainda há pendentes, e a próxima rodada pergunta de novo)
+    this.counts.update((c) => ({ ...c, pendentes: this.more() ? 1 : 0 }));
     this.open.update((l) => l.filter((r) => !gone.has(r.id)));
     this.lastApplied.set({ itens: done, at: Date.now() });
   }
@@ -898,7 +1001,16 @@ export class ApiRequests {
    * AI: a busca da tela, ficando com o de nome igual (e ano igual, se veio), ou o primeiro. Sem achar,
    * sem internet ou depois de 8 segundos, null (o item entra sem capa).
    */
-  private async findCover(kind: Kind, name: string, year: string | undefined): Promise<PickedGame | null> {
+  private findCover(kind: Kind, name: string, year: string | undefined): Promise<PickedGame | null> {
+    const key = coverKey(kind, name, year);
+    const known = this.covers.get(key);
+    if (known) return known;
+    const job = this.searchCover(kind, name, year);
+    this.covers.set(key, job);
+    return job;
+  }
+
+  private async searchCover(kind: Kind, name: string, year: string | undefined): Promise<PickedGame | null> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), COVER_WAIT_MS);
     try {

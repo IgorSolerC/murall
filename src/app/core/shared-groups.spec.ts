@@ -92,6 +92,12 @@ describe('grupos compartilhados: o serviço (core/shared-groups-store.ts)', () =
       'PUT /v1/grupos/gTrabalho001': { grupo: raw({ papel: 'dono', dono: EU, publico: true, rev: 3 }) },
     };
     const shared = {
+      // (em lote, cada uma como se fosse sozinha: o lote de verdade está em shared-store.spec.ts)
+      shareMany: async (list: { note: Review; grupo: string }[]) => {
+        const out = new Map<string, unknown>();
+        for (const x of list) out.set(x.note.id, await shared.share(x.note, [], x.grupo).then(() => null, (e: unknown) => e));
+        return out;
+      },
       entries,
       groupNames: names,
       get: (id: string) => entries().get(id),

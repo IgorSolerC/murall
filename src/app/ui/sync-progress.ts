@@ -1,3 +1,5 @@
+import { ApiRequests } from '../core/api-requests';
+import { SharedGroupsStore } from '../core/shared-groups-store';
 import { Injectable, effect, inject, untracked } from '@angular/core';
 import { CloudSync } from '../core/cloud-sync';
 import { SharedStore } from '../core/shared-store';
@@ -21,6 +23,12 @@ export class SyncProgress {
   private readonly toasts = inject(Toasts);
   private readonly shared = inject(SharedStore);
   private readonly cloud = inject(CloudSync);
+  private readonly groups = inject(SharedGroupsStore);
+  private readonly requests = inject(ApiRequests);
+  private readonly sharing = new QuietWork(this.toasts);
+  /** Quantas havia para levar no começo desta vez (o que entra no meio aumenta). */
+  private sharingTotal = 0;
+  private readonly asked = new QuietWork(this.toasts, { min: 10 });
   private readonly notes = new QuietWork(this.toasts);
   private readonly mural = new QuietWork(this.toasts);
 
@@ -30,6 +38,25 @@ export class SyncProgress {
       untracked(() => {
         if (i) this.notes.update({ title: 'Atualizando as anotações', line: incomingLine(i.here, i), done: i.done, total: i.total });
         else this.notes.end();
+      });
+    });
+    effect(() => {
+      const m = this.groups.moving();
+      untracked(() => {
+        if (!m) {
+          this.sharingTotal = 0;
+          return this.sharing.end();
+        }
+        this.sharingTotal = Math.max(this.sharingTotal, m.faltam);
+        const name = this.groups.names().get(m.grupo);
+        this.sharing.update({ title: name ? `Levando as anotações para ${name}` : 'Levando as anotações para o grupo', line: m.faltam === 1 ? 'Falta 1' : `Faltam ${m.faltam}`, done: this.sharingTotal - m.faltam, total: this.sharingTotal });
+      });
+    });
+    effect(() => {
+      const a = this.requests.applying();
+      untracked(() => {
+        if (a) this.asked.update({ title: 'Recebendo os pedidos das AIs', line: `${a.done} de ${a.total} entraram`, done: a.done, total: a.total });
+        else this.asked.end();
       });
     });
     effect(() => {

@@ -1132,6 +1132,8 @@ export class CloudSync {
         state = await this.pullAndPush(state);
       }
       await this.requests.conclude();
+      // a lista dos pedidos veio no teto: o resto vem já, numa rodada a mais
+      if (this.requests.more()) this.rerun = true;
       // as imagens coladas aqui sobem depois do mural (o texto que as usa já está lá)
       await this.sendImages();
       this.failures = 0;

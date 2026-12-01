@@ -1,3 +1,5 @@
+import { ApiRequests } from '../core/api-requests';
+import { SharedGroupsStore } from '../core/shared-groups-store';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CloudSync } from '../core/cloud-sync';
@@ -20,8 +22,10 @@ describe('o andamento da sincronização', () => {
     try {
       const incoming = signal<unknown>(null);
       const firstDownload = signal(false);
+      const moving = signal<unknown>(null);
+      const applying = signal<unknown>(null);
       TestBed.configureTestingModule({
-        providers: [provideZonelessChangeDetection(), { provide: SharedStore, useValue: { incoming } }, { provide: CloudSync, useValue: { firstDownload } }],
+        providers: [provideZonelessChangeDetection(), { provide: SharedStore, useValue: { incoming } }, { provide: SharedGroupsStore, useValue: { moving, names: () => new Map([['g1', 'Casa']]) } }, { provide: ApiRequests, useValue: { applying } }, { provide: CloudSync, useValue: { firstDownload } }],
       });
       const toasts = TestBed.inject(Toasts);
       TestBed.inject(SyncProgress);
@@ -33,6 +37,21 @@ describe('o andamento da sincronização', () => {
       expect(toasts.works().map((w) => [w.title, w.total, w.stop!.label])).toEqual([['Atualizando as anotações', 342, 'Esconder'], ['Trazendo o seu mural', 0, 'Esconder']]);
       firstDownload.set(false);
       incoming.set(null);
+      TestBed.tick();
+      jasmine.clock().tick(QUIET_STAY);
+      expect(toasts.works()).toEqual([]);
+      moving.set({ grupo: 'g1', faltam: 150 });
+      applying.set({ done: 10, total: 100 });
+      TestBed.tick();
+      moving.set({ grupo: 'g1', faltam: 110 });
+      TestBed.tick();
+      jasmine.clock().tick(QUIET_AFTER);
+      expect(toasts.works().map((w) => [w.title, w.line, w.done, w.total])).toEqual([
+        ['Levando as anotações para Casa', 'Faltam 110', 40, 150],
+        ['Recebendo os pedidos das AIs', '10 de 100 entraram', 10, 100],
+      ]);
+      moving.set(null);
+      applying.set(null);
       TestBed.tick();
       jasmine.clock().tick(QUIET_STAY);
       expect(toasts.works()).toEqual([]);

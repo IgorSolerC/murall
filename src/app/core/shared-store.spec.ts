@@ -100,6 +100,10 @@ class FakeNotes {
   /** O último envio do mural de cada um: o público, as fichas à mostra e as novas. */
   readonly murals = new Map<string, { publico: { notas: Record<string, unknown>[] }; fichas: string[]; novas: { ref: string }[] }>();
   offline = false;
+  /** Os lotes que chegaram: os ids de cada um. */
+  readonly lotes: string[][] = [];
+  /** A nuvem de antes do lote (404 na rota). */
+  noLote = false;
   /** Os pedidos de apagar que chegaram: os ids de cada um. */
   readonly removals: string[][] = [];
   /** A nuvem recusa todo pedido de apagar (400). */
@@ -282,6 +286,32 @@ class FakeNotes {
       // quem tirou e não está mais nela não a vê
       if (!now) return json({ ok: true });
       return json({ nota: this.detail(gn, now) });
+    }
+    // criar e gravar muitas num pedido só (as regras de POST /v1/notas/lote da API)
+    if (path === '/v1/notas/lote' && method === 'POST') {
+      const itens = body.itens as { id: string; grupo?: string; base?: number; dados: Record<string, unknown>; conflito?: unknown; resolver?: unknown }[];
+      this.lotes.push(itens.map((i) => i.id));
+      if (this.noLote) return json({ erro: 'nao-encontrado', mensagem: 'Não achei isso aqui.' }, 404);
+      const out: unknown[] = [];
+      for (const it of itens) {
+        const x = this.notes.get(it.id);
+        const a = x ? this.access(x, me) : null;
+        if (!it.grupo && x && this.structure(x.dados) !== this.structure(it.dados)) {
+          out.push({ id: it.id, sozinha: true });
+          continue;
+        }
+        const r = it.grupo
+          ? await this.handle(`${API}/v1/notas`, { ...init, method: 'POST', body: JSON.stringify(it) })
+          : x && a
+            ? await this.handle(`${API}/v1/notas/${it.id}`, { ...init, method: 'PUT', body: JSON.stringify({ base: it.base, dados: it.dados }) })
+            : json({ erro: 'nota-nao-encontrada', mensagem: 'Não está mais.' }, 404);
+        const b = (await r.json()) as { nota?: unknown; erro?: string; mensagem?: string };
+        if (r.ok) out.push({ id: it.id, nota: b.nota });
+        else if (r.status === 409 && b.nota) out.push({ id: it.id, conflito: true, nota: b.nota });
+        else if (r.status === 429) out.push({ id: it.id, sozinha: true });
+        else out.push({ id: it.id, erro: b.erro, mensagem: b.mensagem, status: r.status });
+      }
+      return json({ itens: out });
     }
     // apagar e sair de muitas num pedido só (as regras de POST /v1/notas/apagar da API)
     if (path === '/v1/notas/apagar' && method === 'POST') {
@@ -1347,6 +1377,115 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       expect(bia.shared.role('nota-1')).toBe('leitor');
       expect(bia.text('nota-1')).toBe('arroz\nfeijão');
       expect(bia.store.versions().some((v) => v.ficha.text === 'escrevi offline')).toBeTrue();
+    });
+  });
+
+  describe('subir em lotes (PLANO-GRANDES-VOLUMES.md)', () => {
+    /** Dez anotações da Ana com a Bia (editora), nos dois aparelhos. */
+    async function ten() {
+      const ana = person('ana');
+      for (let i = 0; i < 10; i++) ana.store.add(note(`nota-${i}`, `um ${i}\ndois\ntrês`));
+      TestBed.tick();
+      for (let i = 0; i < 10; i++) await ana.shared.share(ana.store.get(`nota-${i}`)!, [{ codigo: USERS['bia'].codigo, papel: 'editor' }]);
+      const bia = person('bia');
+      await sync(bia);
+      cloud.lotes.length = 0;
+      return { ana, bia };
+    }
+
+    it('as edições simples vão num pedido só, e ficam em dia dos dois lados', async () => {
+      const { ana, bia } = await ten();
+      for (let i = 0; i < 10; i++) ana.edit(`nota-${i}`, { text: `um ${i} da Ana\ndois\ntrês` });
+      await ana.shared.sync();
+      expect(cloud.lotes.map((x) => x.length)).toEqual([10]);
+      expect(ana.shared.unsent()).toBeFalse();
+      await sync(bia);
+      for (let i = 0; i < 10; i++) expect(bia.text(`nota-${i}`)).toBe(`um ${i} da Ana\ndois\ntrês`);
+    });
+
+    it('no meio do lote, a que outra pessoa gravou antes se junta e sobe; a que muda quem vê vai sozinha', async () => {
+      const { ana, bia } = await ten();
+      bia.edit('nota-3', { text: 'um 3\ndois\ntrês da Bia' });
+      await bia.shared.sync();
+      const real = ana.shared as unknown as { pull(): Promise<void> };
+      for (let i = 0; i < 5; i++) ana.edit(`nota-${i}`, { text: `um ${i} da Ana\ndois\ntrês` });
+      ana.edit('nota-7', { private: true } as Partial<Review>);
+      // (a conferida não chega a saber da edição da Bia: a subida é que descobre)
+      const pull = spyOn(real, 'pull').and.resolveTo();
+      await ana.shared.sync();
+      pull.and.callThrough();
+      expect(cloud.lotes[0].sort()).toEqual(['nota-0', 'nota-1', 'nota-2', 'nota-3', 'nota-4']);
+      await sync(ana, bia);
+      expect(bia.text('nota-3')).toBe('um 3 da Ana\ndois\ntrês da Bia');
+      expect(ana.text('nota-3')).toBe('um 3 da Ana\ndois\ntrês da Bia');
+      expect(cloud.notes.get('nota-7')!.dados['private']).toBeTrue();
+      expect(ana.shared.unsent()).toBeFalse();
+    });
+
+    it('o que mudou aqui enquanto o lote subia continua esperando, e sobe depois', async () => {
+      const { ana, bia } = await ten();
+      ana.edit('nota-0', { text: 'primeira' });
+      ana.edit('nota-1', { text: 'outra' });
+      const real = cloud.handle.bind(cloud);
+      let once = false;
+      spyOn(cloud, 'handle').and.callFake(async (url: string, init?: RequestInit) => {
+        const res = await real(url, init);
+        if (url.endsWith('/lote') && !once) {
+          once = true;
+          ana.edit('nota-0', { text: 'segunda' });
+        }
+        return res;
+      });
+      await sync(ana, bia);
+      expect(bia.text('nota-0')).toBe('segunda');
+      expect(bia.text('nota-1')).toBe('outra');
+    });
+
+    it('a nuvem de antes do lote: tudo vai uma a uma; sem rede, nada se perde', async () => {
+      const { ana, bia } = await ten();
+      cloud.noLote = true;
+      for (let i = 0; i < 4; i++) ana.edit(`nota-${i}`, { text: `t${i}` });
+      await ana.shared.sync();
+      expect(cloud.notes.get('nota-3')!.dados['text']).toBe('t3');
+      cloud.noLote = false;
+      cloud.offline = true;
+      for (let i = 0; i < 4; i++) ana.edit(`nota-${i}`, { text: `x${i}` });
+      await ana.shared.sync();
+      expect(ana.shared.unsent()).toBeTrue();
+      cloud.offline = false;
+      await sync(ana, bia);
+      expect(bia.text('nota-2')).toBe('x2');
+    });
+
+    it('levar muitas para um grupo: um pedido para todas; a que a nuvem recusa diz por quê, e as outras vão', async () => {
+      cloud.group('gCasa000001', 'ana', { bia: 'editor' });
+      const bia = person('bia');
+      TestBed.tick();
+      for (let i = 0; i < 50; i++) bia.store.add(note(`nova-${i}`, `t ${i}`));
+      TestBed.tick();
+      // o id de uma que já é de outra pessoa
+      cloud.notes.set('nova-7', { id: 'nova-7', dono: USERS['cris'].id, rev: 1, versao: 1, dados: {}, conflito: null, por: USERS['cris'].id, em: new Date().toISOString(), membros: new Map() });
+      const out = await bia.shared.shareMany(Array.from({ length: 50 }, (_, i) => ({ note: bia.store.get(`nova-${i}`)!, grupo: 'gCasa000001' })));
+      expect(cloud.lotes.map((x) => x.length)).toEqual([40, 10]);
+      expect([...out].filter(([, e]) => e !== null).map(([id, e]) => [id, (e as { code: string }).code])).toEqual([['nova-7', 'nota-id-em-uso']]);
+      expect([...cloud.notes.values()].filter((n) => n.grupo === 'gCasa000001').length).toBe(49);
+      TestBed.tick();
+      expect(bia.store.reviews().length).toBe(50);
+      expect(bia.shared.get('nova-0')?.grupo).toBe('gCasa000001');
+    });
+
+    it('apagada daqui enquanto o lote subia: não volta, e sai de lá também', async () => {
+      cloud.group('gCasa000001', 'bia');
+      const bia = person('bia');
+      TestBed.tick();
+      for (let i = 0; i < 3; i++) bia.store.add(note(`nova-${i}`, `t ${i}`));
+      TestBed.tick();
+      const going = bia.shared.shareMany([0, 1, 2].map((i) => ({ note: bia.store.get(`nova-${i}`)!, grupo: 'gCasa000001' })));
+      bia.store.remove('nova-1');
+      await going;
+      await sync(bia);
+      expect(bia.store.reviews().map((r) => r.id).sort()).toEqual(['nova-0', 'nova-2']);
+      expect([...cloud.notes.keys()].sort()).toEqual(['nova-0', 'nova-2']);
     });
   });
 

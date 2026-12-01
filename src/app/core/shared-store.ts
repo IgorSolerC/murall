@@ -166,6 +166,38 @@ export interface RemovalSent {
   waiting: boolean;
 }
 
+/** A resposta da nuvem para uma anotação de um lote (ver POST /v1/notas/lote na API). */
+interface LoteItem {
+  id: string;
+  nota?: unknown;
+  conflito?: true;
+  sozinha?: true;
+  erro?: string;
+  mensagem?: string;
+  status?: number;
+}
+/** Quantas anotações, e quantas letras, vão num lote (a API aceita até 40, e 500 mil letras). */
+const LOTE_ITEMS = 40;
+const LOTE_CHARS = 400_000;
+
+/** A lista em lotes que a nuvem aceita. A maior que um lote vai num só dela. */
+function pagesOf<T>(list: readonly T[], size: (x: T) => number): T[][] {
+  const out: T[][] = [];
+  let chars = 0;
+  for (const x of list) {
+    const n = size(x);
+    const last = out.at(-1);
+    if (!last || last.length >= LOTE_ITEMS || chars + n > LOTE_CHARS) {
+      out.push([x]);
+      chars = n;
+    } else {
+      last.push(x);
+      chars += n;
+    }
+  }
+  return out;
+}
+
 /** Quantas anotações vão num pedido de apagar (a API aceita até 500). */
 const REMOVE_PAGE = 500;
 
@@ -597,6 +629,11 @@ export class SharedStore implements SharedSink {
     });
     const detail = parseDetail(res?.nota);
     if (!detail) throw new CloudError('A nuvem respondeu de um jeito estranho. Tente de novo.', 'resposta-invalida', 0);
+    return this.shared(detail, review, had);
+  }
+
+  /** A anotação acabou de ser compartilhada (a resposta chegou): ela passa a ser a compartilhada. */
+  private shared(detail: SharedDetail, review: Review, had: boolean): SharedEntry {
     // a de antes de compartilhar continua sendo a mais nova aqui, se mudou durante o pedido
     const now = this.store.get(review.id) ?? review;
     const goneHere = had && !this.store.get(review.id) && !this.entries().has(review.id) && this.store.deletedAt(review.id) !== null;
@@ -610,6 +647,66 @@ export class SharedStore implements SharedSink {
     if (goneHere) this.remove({ apagar: [detail.id] });
     else if (local) this.schedulePush();
     return entry;
+  }
+
+  /**
+   * Leva várias anotações daqui para grupos compartilhados (trazer 150 textos, mudar 150 de grupo), em lotes: um pedido
+   * para dezenas, e elas entram juntas. Devolve o que deu de cada uma: null (foi), ou o erro dela. O que a nuvem pede
+   * que vá sozinho (um canvas) vai pelo caminho de uma, e uma só nem vira lote.
+   */
+  async shareMany(list: readonly { note: Review; grupo: string }[]): Promise<Map<string, unknown>> {
+    const out = new Map<string, unknown>();
+    const alone = async (x: { note: Review; grupo: string }) => {
+      try {
+        await this.share(x.note, [], x.grupo);
+        out.set(x.note.id, null);
+      } catch (err) {
+        out.set(x.note.id, err);
+      }
+    };
+    const bodies = list.map((x) => ({ ...x, item: { id: x.note.id, grupo: x.grupo, dados: sharedContent(x.note, true) } }));
+    for (const page of pagesOf(bodies, (x) => JSON.stringify(x.item).length)) {
+      if (page.length === 1) {
+        await alone(page[0]!);
+        continue;
+      }
+      const had = new Set(page.filter((x) => this.store.get(x.note.id)).map((x) => x.note.id));
+      const account = this.loadedFor;
+      let items: LoteItem[];
+      try {
+        items = await this.sendLote(page.map((x) => x.item));
+      } catch (err) {
+        // (o lote inteiro não foi: sem rede, a nuvem de antes dele, ou um conteúdo que ela não leu)
+        const passing = err instanceof CloudError && err.status !== 400 && err.status !== 404 && err.status !== 413;
+        for (const x of page) {
+          if (passing) out.set(x.note.id, new CloudError(err.message, err.code, 0));
+          else await alone(x);
+        }
+        continue;
+      }
+      if (this.loadedFor !== account) break;
+      const byId = new Map(items.map((it) => [it.id, it]));
+      const later: typeof page = [];
+      this.batch(() => {
+        for (const x of page) {
+          const it = byId.get(x.note.id);
+          const detail = it?.nota ? parseDetail(it.nota) : null;
+          if (detail) {
+            this.shared(detail, x.note, had.has(x.note.id));
+            out.set(x.note.id, null);
+          } else if (it?.erro) out.set(x.note.id, new CloudError(it.mensagem ?? 'A nuvem não aceitou a anotação.', it.erro, it.status ?? 400));
+          else later.push(x);
+        }
+      });
+      for (const x of later) await alone(x);
+    }
+    return out;
+  }
+
+  private async sendLote(itens: readonly unknown[]): Promise<LoteItem[]> {
+    const res = await this.account.request<{ itens?: unknown }>('/v1/notas/lote', { method: 'POST', body: { itens } });
+    if (!Array.isArray(res?.itens)) throw new CloudError('A nuvem respondeu de um jeito estranho. Tente de novo.', 'resposta-invalida', 0);
+    return res.itens.filter((x): x is LoteItem => typeof (x as LoteItem | null)?.id === 'string');
   }
 
   /**
@@ -1067,9 +1164,19 @@ export class SharedStore implements SharedSink {
     }
   }
 
-  /** Sobe o que está esperando, uma anotação de cada vez. */
+  /**
+   * Sobe o que está esperando, começando pelo que a pessoa tem aberto. As edições simples (a etiqueta de 150, a pasta
+   * nova de 80) vão em lotes; o que sobra (um conflito, quem vê, a que outra pessoa gravou antes) vai uma de cada vez.
+   */
   private async pushAll(): Promise<void> {
-    for (const id of [...this.entries().keys()]) {
+    const order = () =>
+      [...this.entries().values()]
+        .filter((e) => (e.local || e.outra) && canWrite(e.papel))
+        .map((e, i) => ({ e, rank: this.rank(e.id, e.grupo), i }))
+        .sort((a, b) => a.rank - b.rank || a.i - b.i)
+        .map((x) => x.e);
+    await this.pushSimple(order());
+    for (const { id } of order()) {
       for (let attempt = 0; attempt < 4; attempt++) {
         const e = this.entries().get(id);
         if (!e || (!e.local && !e.outra) || !canWrite(e.papel)) break;
@@ -1077,6 +1184,57 @@ export class SharedStore implements SharedSink {
         if (done) break;
       }
     }
+  }
+
+  /** As edições simples, em lotes. O que a nuvem não pôde levar assim continua esperando (o caminho de uma leva). */
+  private async pushSimple(list: readonly SharedEntry[]): Promise<void> {
+    const simple = list.filter((e) => e.local && !e.outra && !e.resolver && structureKey(e.local) === structureKey(e.base));
+    if (simple.length < 2) return;
+    const items = simple.map((e) => ({ e, sent: e.local!, item: { id: e.id, base: e.rev, dados: sharedContent(e.local!, !!e.grupo) } }));
+    for (const page of pagesOf(items, (x) => JSON.stringify(x.item).length)) {
+      if (page.length < 2) continue;
+      const account = this.loadedFor;
+      let answers: LoteItem[];
+      try {
+        answers = await this.sendLote(page.map((x) => x.item));
+      } catch (err) {
+        if (!(err instanceof CloudError)) throw err;
+        // sem rede (ou a nuvem fora): nada mais vai agora; o resto (a nuvem de antes do lote) vai uma a uma
+        if (err.status === 0 || err.status >= 500) throw err;
+        return;
+      }
+      if (this.loadedFor !== account) return;
+      const byId = new Map(answers.map((a) => [a.id, a]));
+      this.batch(() => {
+        for (const { e, sent } of page) {
+          const a = byId.get(e.id);
+          const detail = a?.nota ? parseDetail(a.nota) : null;
+          if (!detail) continue;
+          // outra pessoa gravou antes: as duas se juntam, e a junção sobe pelo caminho de uma
+          if (a!.conflito) this.integrateDetail(a!.nota);
+          else this.accepted(e, sent, detail);
+        }
+      });
+    }
+  }
+
+  /** A nuvem guardou a edição que subiu (`sent`, de `e`): ela vira a base; o que mudou aqui no meio continua esperando. */
+  private accepted(e: SharedEntry, sent: Review, detail: SharedDetail): void {
+    const now = this.entries().get(e.id);
+    if (!now) return;
+    // o que mudou aqui enquanto subia continua esperando (já partindo do que subiu)
+    const changedMeanwhile = now.local !== e.local;
+    this.put({
+      ...now,
+      ...meta(detail),
+      base: detail.dados,
+      rev: detail.rev,
+      local: changedMeanwhile ? now.local : null,
+      outra: changedMeanwhile ? now.outra : null,
+      resolver: changedMeanwhile ? now.resolver : false,
+      conflito: detail.conflito,
+    });
+    if (detail.conflito && e.outra) this.announce(this.entries().get(e.id)!);
   }
 
   /** Sobe a edição daqui; devolve false se precisa tentar de novo (outra pessoa gravou antes e já juntou). */
@@ -1117,22 +1275,7 @@ export class SharedStore implements SharedSink {
       throw err;
     }
     const detail = parseDetail(((await res.json().catch(() => null)) as { nota?: unknown } | null)?.nota);
-    const now = this.entries().get(e.id);
-    if (!detail || !now) return true;
-    // o que mudou aqui enquanto subia continua esperando (já partindo do que subiu)
-    const changedMeanwhile = now.local !== e.local;
-    const conflict = detail.conflito;
-    this.put({
-      ...now,
-      ...meta(detail),
-      base: detail.dados,
-      rev: detail.rev,
-      local: changedMeanwhile ? now.local : null,
-      outra: changedMeanwhile ? now.outra : null,
-      resolver: changedMeanwhile ? now.resolver : false,
-      conflito: conflict,
-    });
-    if (conflict && e.outra) this.announce(this.entries().get(e.id)!);
+    if (detail) this.accepted(e, sent, detail);
     return true;
   }
 

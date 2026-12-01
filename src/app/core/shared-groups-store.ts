@@ -19,6 +19,8 @@ import { GroupFolders } from './group-folders';
 import { ApiReach } from './api-reach';
 import { GroupStudy, StudyPart, mergeStudyParts, readStudyPart, studyPartDoc } from './shared-study';
 import { GroupStudies } from './group-studies';
+import { OpenPlace } from './open-place';
+import { chunks } from './pool';
 
 const RANK: Record<SharedRole, number> = { leitor: 1, editor: 2, gestor: 3, dono: 4 };
 /** O papel mais aberto dos dois (o da anotação e o do grupo dela). */
@@ -57,6 +59,8 @@ export const GROUPS_AUTO = new InjectionToken<boolean>('GROUPS_AUTO', { provided
 
 const MINUTE = 60_000;
 const DETAILS_PAGE = 10;
+/** Quantas anotações vão para um grupo de cada vez (cada lote entra no mural, e o andamento anda). */
+const SHARE_PAGE = 40;
 /** Quanto depois da última mexida no documento do grupo ele sobe (as mexidas seguidas vão juntas). */
 const PUSH_DELAY = 1_500;
 
@@ -82,6 +86,7 @@ export class SharedGroupsStore {
   private readonly shared = inject(SharedStore);
   private readonly auto = inject(GROUPS_AUTO);
   private readonly settings = inject(Settings);
+  private readonly place = inject(OpenPlace);
 
   readonly entries = signal<ReadonlyMap<string, SharedGroup>>(new Map());
   private readonly accountId = computed(() => (this.account.signedIn() ? (this.account.account()?.id ?? null) : null));
@@ -744,7 +749,7 @@ export class SharedGroupsStore {
 
   /**
    * Leva para o grupo compartilhado as anotações suas que estão nele no mural mas ainda não na nuvem: as que
-   * só existem aqui sobem já no grupo; as compartilhadas suas (soltas) mudam para ele. Uma de cada vez.
+   * só existem aqui sobem já no grupo, em lotes; as compartilhadas suas (soltas) mudam para ele, uma de cada vez.
    */
   async adopt(): Promise<void> {
     if (!this.active() || this.moving()) return;
@@ -757,28 +762,55 @@ export class SharedGroupsStore {
     const tried = new Set(queue.map((q) => q.note.id));
     // cada anotação vai por conta própria: a que a nuvem não levou não segura as outras
     let failed: { grupo: string; mensagem: string } | null = null;
+    /** A anotação pronta para ir (ou null: saiu, mudou de grupo). */
+    const ready = ({ note, grupo }: { note: { id: string }; grupo: string }): Review | null => {
+      const now = this.store.get(note.id);
+      if (!now || this.ofCategory(now.category)?.id !== grupo) return null;
+      // num grupo público, a privada fica pública, fora do Feed (o editor pergunta antes; os outros caminhos
+      // chegam aqui sem perguntar, e a nuvem já a mostraria pelo grupo: o que ela diz tem de bater)
+      // (a daqui muda antes de subir: o envio compara com ela, e a privada voltaria por cima)
+      if (this.entries().get(grupo)?.publico && now.private) this.store.update(withAudience(now, 'visivel', new Date().toISOString()));
+      return this.store.get(note.id) ?? now;
+    };
+    const tell = (err: unknown, id: string, grupo: string) => {
+      // a recusa que não muda sozinha (o grupo cheio, quem virou leitor, a anotação grande demais) não é pedida
+      // de novo até a anotação ou o grupo mudarem; sem rede, a nuvem fora, a pressa e o conflito, sim
+      const now = this.store.get(id);
+      if (now && err instanceof CloudError && !passing(err)) this.refused.set(id, refusalKey(now, this.entries().get(grupo)));
+      failed ??= { grupo, mensagem: err instanceof CloudError ? err.message : 'Não deu para levar as anotações para o grupo agora. Elas vão na próxima vez.' };
+    };
+    // as do grupo aberto primeiro
+    const open = this.place.group();
+    const first = (q: { grupo: string }) => (open !== null && lookKey(this.names().get(q.grupo) ?? '') === open ? 0 : 1);
+    queue.sort((a, b) => first(a) - first(b));
+    let left = queue.length;
+    const showing = (grupo: string) => this.moving.set({ grupo, faltam: left });
     try {
-      for (let i = 0; i < queue.length; i++) {
-        const { note, grupo } = queue[i]!;
-        this.moving.set({ grupo, faltam: queue.length - i });
-        const entry = this.shared.get(note.id);
-        const now = this.store.get(note.id);
-        if (!now || this.ofCategory(now.category)?.id !== grupo) continue;
+      // as daqui vão em lotes (cada lote entra de uma vez)
+      for (const page of chunks(queue.filter((q) => !this.shared.get(q.note.id)), SHARE_PAGE)) {
+        showing(page[0]!.grupo);
+        const list = page.flatMap((q) => {
+          const note = ready(q);
+          return note ? [{ note, grupo: q.grupo }] : [];
+        });
+        const results = list.length ? await this.shared.shareMany(list) : new Map<string, unknown>();
+        for (const { note, grupo } of list) {
+          const err = results.get(note.id) ?? null;
+          if (err === null) this.refused.delete(note.id);
+          else tell(err, note.id, grupo);
+        }
+        left -= page.length;
+      }
+      // as que já são compartilhadas mudam de lugar, uma a uma
+      for (const q of queue.filter((x) => this.shared.get(x.note.id)?.grupo !== x.grupo && this.shared.get(x.note.id))) {
+        showing(q.grupo);
+        left--;
+        if (!ready(q)) continue;
         try {
-          // num grupo público, a privada fica pública, fora do Feed (o editor pergunta antes; os outros caminhos
-          // chegam aqui sem perguntar, e a nuvem já a mostraria pelo grupo: o que ela diz tem de bater)
-          const g = this.entries().get(grupo);
-          // (a daqui muda antes de subir: o envio compara com ela, e a privada voltaria por cima)
-          if (g?.publico && now.private) this.store.update(withAudience(now, 'visivel', new Date().toISOString()));
-          const ready = this.store.get(note.id) ?? now;
-          if (entry) await this.shared.moveToGroup(note.id, grupo);
-          else await this.shared.share(ready, [], grupo);
-          this.refused.delete(note.id);
+          await this.shared.moveToGroup(q.note.id, q.grupo);
+          this.refused.delete(q.note.id);
         } catch (err) {
-          // a recusa que não muda sozinha (o grupo cheio, quem virou leitor, a anotação grande demais) não é pedida
-          // de novo até a anotação ou o grupo mudarem; sem rede, a nuvem fora, a pressa e o conflito, sim
-          if (err instanceof CloudError && !passing(err)) this.refused.set(note.id, refusalKey(this.store.get(note.id) ?? now, this.entries().get(grupo)));
-          failed ??= { grupo, mensagem: err instanceof CloudError ? err.message : 'Não deu para levar as anotações para o grupo agora. Elas vão na próxima vez.' };
+          tell(err, q.note.id, q.grupo);
         }
       }
     } finally {
