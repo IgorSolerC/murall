@@ -61,7 +61,7 @@ const H = 80;
             <span class="marca" [style.left.%]="m.x" [style.top.%]="m.y" aria-hidden="true"></span>
           }
           @if (todayAt(); as at) {
-            <span class="hoje" [class.sem-nome]="at.x > 86" [class.na-beira]="at.x < 4 && ahead() !== null" [style.left.%]="at.x" aria-hidden="true"></span>
+            <span class="hoje" [class.sem-nome]="at.x > (ahead() === null ? 86 : 78)" [class.na-beira]="at.x < 4 && ahead() !== null" [style.left.%]="at.x" aria-hidden="true"></span>
           }
           <!-- o que fica escrito no papel (no celular não há o passar do mouse) -->
           @for (n of c.notes; track n.i) {

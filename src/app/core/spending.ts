@@ -877,7 +877,8 @@ export function sanitizeSpending(raw: unknown): SpendingState {
   }
   const settings = sanitizeSettings(r['settings']);
   const acertos = new Map<string, Acerto>();
-  for (const item of Array.isArray(r['acertos']) ? r['acertos'].slice(0, MAX_ACERTOS) : []) {
+  // no limite, ficam os mais novos (o que acabou de entrar é o último da lista)
+  for (const item of Array.isArray(r['acertos']) ? r['acertos'].slice(-MAX_ACERTOS) : []) {
     const a = sanitizeAcerto(item);
     if (a && !(removed[a.id] && removed[a.id] >= a.at) && newer(acertos.get(a.id), a)) acertos.set(a.id, a);
   }

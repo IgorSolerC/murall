@@ -98,6 +98,16 @@ describe('Guardado: as contas', () => {
   });
 });
 
+describe('Guardado: os limites', () => {
+  it('uma taxa absurda não vira um número sem fim, e um ano digitado errado não para a soma', () => {
+    const end = forecast(4000000, 10000, 0, '2026-12', 2000).at(-1)!;
+    expect([end.value, end.rendeu]).toEqual([1e14, 1e14 - 4000000]);
+    expect(savedMonths([], [acerto('1990-01-01', 100)], 10000, '2026-12').at(-1)!.value).toBe(1e14);
+    const list = [entry({ amount: 5, date: '0026-01-05' }), entry({ amount: 1000, date: '2026-10-05' })];
+    expect(savedMonths(list, [], undefined, '2026-12').at(-1)!.value).toBe(1000);
+  });
+});
+
 describe('Guardado: a taxa digitada', () => {
   it('lê vírgula, ponto e o %; vazio é sem taxa; o que não dá para ler não vale', () => {
     const read = [['1', 100], ['1,05', 105], ['0.8 %', 80], [',5', 50], ['1,', 100], ['', 0], ['0', 0], ['100', 10000]] as const;

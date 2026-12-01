@@ -25,6 +25,11 @@ export interface GuardadoConfig {
   at: string;
 }
 
+/** Até onde o guardado cresce (uma taxa absurda não vira um número sem fim): R$ 1 trilhão, em centavos. */
+const VALUE_MAX = 1e14;
+/** Até quantos meses para trás se conta (um ano digitado errado, 0026, não é de mês nenhum). */
+const MONTHS_BACK = 1200;
+
 /** A taxa como fração: 105 → 0,0105. */
 export function rate(taxa = 0): number {
   return Math.max(0, Math.min(TAXA_MAX, taxa)) / 10_000;
@@ -102,8 +107,10 @@ export function firstSavedMonth(entries: readonly Entry[], acertos: readonly Ace
  * que a pessoa viu), sem rendimento. Dois no mesmo mês: vale o do dia mais tarde. Nunca abaixo de zero.
  */
 export function savedMonths(entries: readonly Entry[], acertos: readonly Acerto[], taxa: number | undefined, to: string): SavedMonth[] {
-  const first = firstSavedMonth(entries, acertos);
-  if (!first || first > to) return [];
+  const floor = shiftMonth(to, -MONTHS_BACK);
+  const oldest = firstSavedMonth(entries, acertos);
+  if (!oldest || oldest > to) return [];
+  const first = oldest < floor ? floor : oldest;
   const r = rate(taxa);
   const byMonth = new Map<string, Acerto>();
   for (const a of acertos) {
@@ -128,7 +135,7 @@ export function savedMonths(entries: readonly Entry[], acertos: readonly Acerto[
       if (acerto && row.day > acerto.day) after += move;
     }
     value = acerto ? acerto.amount + after : Math.round(value * (1 + r)) + invested - redeemed;
-    value = Math.max(0, value);
+    value = Math.max(0, Math.min(VALUE_MAX, value));
     out.push({ month, value, invested, redeemed, ...(acerto ? { acerto } : {}) });
   }
   return out;
@@ -152,8 +159,8 @@ export function forecast(start: number, taxa: number | undefined, aporte: number
   let value = Math.max(0, start);
   let aportado = value;
   for (let k = 1; k <= n; k++) {
-    value = Math.round(value * (1 + r)) + aporte;
-    aportado += aporte;
+    value = Math.min(VALUE_MAX, Math.round(value * (1 + r)) + aporte);
+    aportado = Math.min(value, aportado + aporte);
     out.push({ month: shiftMonth(from, k), value, aportado, rendeu: value - aportado });
   }
   return out;

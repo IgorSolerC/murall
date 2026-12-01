@@ -2609,3 +2609,14 @@ The owner: "tudo chama atenção e nada chama atenção", and the crooked, round
 - **Open line.** Never yellow (it fights the tiles): the line becomes the head of the same white sheet as its form, one paper with one shadow and a dashed cut between. The picked line in Maiores gastos is white paper too.
 - **Narrow.** What does not fit drops a line and is never cut; a bullet never starts a line. Two long payments stack.
 - **Category icon.** Picked in the site's icon chart (`ui/icon-chart`, 149 drawings since this pass). Without a pick it is the recommended one for the name (`core/spending-icons`, over a thousand names, accents, plurals and phrases), never stored, so old and new categories have one; the chart opens with it marked and offers "O recomendado para o nome" once another is picked.
+
+## Guardado (savings, 2026-12-01)
+
+PLANO-GUARDADO.md. "Uma vaga sensação de quanto dinheiro eu tenho guardado, e não uma conta exata": the piece answers two questions, how much is there and how much there will be. Everything in it is an estimate, and the "≈" says so, never a sentence.
+
+- **The curve is one component** (`ui/spending-curve`), taken out of the Saldo, whose daily line stayed pixel-identical. `ahead` splits it: solid with the invested green stripes (`gk.$listras-investido`, clipped by the line so they never stretch) up to today, the same line dashed after it, with no area. Adjustments are 9px dots, paper inside an ink ring. "hoje" replaces the first month's name when it is near the left edge. 80px in the Saldo, 120px here, 170px from 640px of piece.
+- **The piece** (`ui/spending-saved`), after the Saldo in both views: one column, beside the period's Saldo with three columns and wide under it with two. Shared with the Saldo through the kit: `gk.saldo`, `gk.numero`, `gk.contas`. A future month open shows "Guardado previsto · jun/27". Below the curve: "Rende [1] % ao mês ≈ 12,7% ao ano", "+ [R$ 500] por mês", the horizon as `tinta-pequena` buttons (remembered on the device), and, under a dashed rule, three stacked figures (Em 5 anos, Aportado, Rendeu); without a rate only the first.
+- **The tooltip is the sum card** of the Mês a mês (`gk.dica-ficha`, `-nome`, `-conta`). Clicking a past month opens it; on touch the first tap shows the card and the second opens the month.
+- **Filters do not change it**, and it never carries "Relativo ao filtrado" (the one exception among the Gastos pieces): it is the balance of the whole book.
+- **Acertar** (pencil, top right) opens the gear on its **Guardado** part, with the amount focused: amount, day, Acertar, and the adjustments made, newest first, each with delete and undo (no edit).
+- **Refunds of fixed expenses and installments.** One option per month in "É a volta de um gasto?"; "Voltou" shows only in the month it paid back.
