@@ -1,0 +1,146 @@
+import { Entry, INVESTMENT, REDEMPTION, Row, TAXA_MAX, firstMonth, monthOfDay, rowsIn, shiftMonth } from './spending';
+
+/**
+ * O Guardado (PLANO-GUARDADO.md): por alto, quanto dinheiro a pessoa tem investido. "Uma vaga sensação, e não uma
+ * conta exata": todo Investimento soma, todo Resgate tira, uma taxa ao mês faz crescer, e um acerto (o valor que a
+ * pessoa viu na corretora, num dia) manda a partir do dia dele. Tudo aqui é puro: o livro entra, os meses saem.
+ */
+
+/** Um acerto: "no dia tal, eu tinha R$ X guardado". */
+export interface Acerto {
+  id: string;
+  /** O dia ('AAAA-MM-DD'). */
+  day: string;
+  /** Em centavos. */
+  amount: number;
+  at: string;
+}
+
+/** A taxa e o aporte do Guardado, com a hora própria (a junção não briga com as outras configurações). */
+export interface GuardadoConfig {
+  /** O rendimento ao mês, em centésimos de ponto percentual: 1,05% ao mês é 105. Sem nada: zero. */
+  taxa?: number;
+  /** O aporte hipotético da previsão, em centavos por mês. Sem nada: o que o livro já investe todo mês. */
+  aporte?: number;
+  at: string;
+}
+
+/** A taxa como fração: 105 → 0,0105. */
+export function rate(taxa = 0): number {
+  return Math.max(0, Math.min(TAXA_MAX, taxa)) / 10_000;
+}
+
+/** A mesma taxa ao ano, composta: 1% ao mês ≈ 12,68% ao ano (em centésimos de ponto, como a do mês). */
+export function yearly(taxa = 0): number {
+  return Math.round((Math.pow(1 + rate(taxa), 12) - 1) * 10_000);
+}
+
+/** Um mês do Guardado. */
+export interface SavedMonth {
+  month: string;
+  /** Quanto havia no fim do mês, em centavos (nunca abaixo de zero). */
+  value: number;
+  /** O que foi investido no mês, e o que saiu dele (resgates e o reembolso de um investimento). */
+  invested: number;
+  redeemed: number;
+  /** O acerto que manda no mês (o do dia mais tarde), se houve. */
+  acerto?: Acerto;
+}
+
+/**
+ * O que entrou e saiu do guardado numa linha do mês: + investido, − resgatado. O reembolso de um investimento (a
+ * taxa que voltou) tira dele no mês do reembolso, uma vez, como nas outras contas dos Gastos.
+ */
+function moveOf(r: Row, refunded: ReadonlySet<string>): number {
+  if (r.entry.category === INVESTMENT && r.entry.flow === 'saida') return r.amount;
+  if (r.entry.flow === 'entrada' && (r.entry.category === REDEMPTION || (r.entry.refundOf && refunded.has(r.entry.refundOf)))) return -r.amount;
+  return 0;
+}
+
+/** O primeiro mês com algo para o Guardado: um investimento, um resgate ou um acerto (null sem nada). */
+export function firstSavedMonth(entries: readonly Entry[], acertos: readonly Acerto[]): string | null {
+  let first: string | null = null;
+  for (const a of acertos) {
+    const m = monthOfDay(a.day);
+    if (!first || m < first) first = m;
+  }
+  for (const e of entries) {
+    if (e.category !== INVESTMENT && e.category !== REDEMPTION) continue;
+    // o mês da primeira linha: o do dia, ou o de antes ou de depois (a fatura que vira)
+    const start = firstMonth(e);
+    if (!first || start < first) first = start;
+  }
+  return first;
+}
+
+/**
+ * O guardado mês a mês, do primeiro mês com algo até `to`. Cada mês fecha com o do mês de antes × (1 + taxa), mais
+ * o investido e menos o resgatado no mês; o aporte não rende no mês em que entra. Um acerto manda: no mês dele, o
+ * valor é o do acerto, mais o investido e menos o resgatado **depois** do dia dele (o do mesmo dia já está no valor
+ * que a pessoa viu), sem rendimento. Dois no mesmo mês: vale o do dia mais tarde. Nunca abaixo de zero.
+ */
+export function savedMonths(entries: readonly Entry[], acertos: readonly Acerto[], taxa: number | undefined, to: string): SavedMonth[] {
+  const first = firstSavedMonth(entries, acertos);
+  if (!first || first > to) return [];
+  const r = rate(taxa);
+  const byMonth = new Map<string, Acerto>();
+  for (const a of acertos) {
+    const m = monthOfDay(a.day);
+    const had = byMonth.get(m);
+    if (!had || a.day > had.day || (a.day === had.day && a.at > had.at)) byMonth.set(m, a);
+  }
+  const investments = new Set(entries.filter((e) => e.category === INVESTMENT && e.flow === 'saida').map((e) => e.id));
+  const savings = entries.filter((e) => e.category === INVESTMENT || e.category === REDEMPTION || (e.refundOf && investments.has(e.refundOf)));
+  const out: SavedMonth[] = [];
+  let value = 0;
+  for (let month = first; month <= to; month = shiftMonth(month, 1)) {
+    const rows = rowsIn(savings, month);
+    let invested = 0;
+    let redeemed = 0;
+    let after = 0;
+    const acerto = byMonth.get(month);
+    for (const row of rows) {
+      const move = moveOf(row, investments);
+      if (move > 0) invested += move;
+      else redeemed -= move;
+      if (acerto && row.day > acerto.day) after += move;
+    }
+    value = acerto ? acerto.amount + after : Math.round(value * (1 + r)) + invested - redeemed;
+    value = Math.max(0, value);
+    out.push({ month, value, invested, redeemed, ...(acerto ? { acerto } : {}) });
+  }
+  return out;
+}
+
+/** Um mês da previsão: quanto haveria, quanto disso foi posto (o de hoje mais os aportes) e quanto rendeu. */
+export interface ForecastMonth {
+  month: string;
+  value: number;
+  aportado: number;
+  rendeu: number;
+}
+
+/**
+ * A previsão a partir do guardado de `from` (o mês de hoje): cada mês, × (1 + taxa) + o aporte, por `n` meses. Não
+ * soma os fixos de Investimento que o livro prevê (eles já são o aporte de partida: somar os dois contaria duas vezes).
+ */
+export function forecast(start: number, taxa: number | undefined, aporte: number, from: string, n: number): ForecastMonth[] {
+  const r = rate(taxa);
+  const out: ForecastMonth[] = [];
+  let value = Math.max(0, start);
+  let aportado = value;
+  for (let k = 1; k <= n; k++) {
+    value = Math.round(value * (1 + r)) + aporte;
+    aportado += aporte;
+    out.push({ month: shiftMonth(from, k), value, aportado, rendeu: value - aportado });
+  }
+  return out;
+}
+
+/** O aporte de partida da previsão: o que o livro investe todo mês (os fixos de Investimento que valem em `month`). */
+export function monthlyInvestment(entries: readonly Entry[], month: string): number {
+  return rowsIn(
+    entries.filter((e) => e.category === INVESTMENT && e.flow === 'saida' && e.monthly),
+    month,
+  ).reduce((s, r) => s + r.amount, 0);
+}

@@ -186,3 +186,69 @@ describe('Gastos: a data de início (as configurações do livro)', () => {
     expect(store.startDay()).toBe('2026-02-14');
   });
 });
+
+describe('Gastos: o Guardado no livro (acertos, taxa e aporte)', () => {
+  const KEY = 'meu-mural:gastos:v1';
+  let store: SpendingStore;
+
+  beforeEach(() => {
+    localStorage.removeItem(KEY);
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    store = TestBed.inject(SpendingStore);
+  });
+  afterEach(() => localStorage.removeItem(KEY));
+
+  it('o livro sem o Guardado tem a mesma forma de antes: nem acertos, nem guardado', () => {
+    expect('acertos' in store.state()).toBeFalse();
+    expect('guardado' in store.state()).toBeFalse();
+    store.setGuardado({ taxa: null, aporte: null });
+    expect('guardado' in store.state()).toBeFalse();
+    expect(spendingToSync(store.state())).toBeNull();
+  });
+
+  it('um acerto sozinho já vai para a conta; apagar marca depois dele, e o Desfazer o traz de volta', () => {
+    const a = store.addAcerto('2026-11-20', 4000000);
+    expect(store.acertos()).toEqual([a]);
+    expect(spendingToSync(store.state())).not.toBeNull();
+    expect(sanitizeSpending(JSON.parse(JSON.stringify(store.state()))).acertos).toEqual([a]);
+    const gone = store.removeAcerto(a.id)!;
+    expect(store.acertos()).toEqual([]);
+    expect('acertos' in store.state()).toBeFalse();
+    expect(store.state().removed[a.id] > a.at).toBeTrue();
+    store.restoreAcerto(gone);
+    expect(store.acertos().map((x) => x.amount)).toEqual([4000000]);
+    expect(store.state().removed[a.id]).toBeUndefined();
+  });
+
+  it('a taxa e o aporte: guardados com a hora deles, tirados voltam ao padrão, e não mexem nas configurações', () => {
+    store.setStart('2026-02-14');
+    store.setGuardado({ taxa: 105 });
+    store.setGuardado({ aporte: 50000 });
+    expect(store.guardado()).toEqual(jasmine.objectContaining({ taxa: 105, aporte: 50000 }));
+    expect(store.startDay()).toBe('2026-02-14');
+    store.setGuardado({ taxa: null });
+    expect(store.guardado()!.taxa).toBeUndefined();
+    expect(store.guardado()!.aporte).toBe(50000);
+    // o que não é taxa ou valor fica de fora
+    const at = '2026-11-01T10:00:00.000Z';
+    expect(sanitizeSpending({ guardado: { taxa: 10001, aporte: -1, at } }).guardado).toEqual({ at });
+    expect(sanitizeSpending({ guardado: { taxa: 1.5, at } }).guardado).toEqual({ at });
+    expect('guardado' in sanitizeSpending({ guardado: { taxa: 100 } })).toBeFalse();
+    expect(sanitizeSpending({ acertos: [{ id: 'a1', day: '2026-02-31', amount: 1, at }, { id: 'a2', day: '2026-02-01', amount: 0, at }] }).acertos).toEqual([{ id: 'a2', day: '2026-02-01', amount: 0, at }]);
+  });
+
+  it('entre aparelhos: os acertos um a um (o apagado fica apagado), a taxa pela hora dela, igual dos dois lados', () => {
+    const base = sanitizeSpending(null);
+    const a1 = { id: 'acerto1', day: '2026-10-01', amount: 100, at: '2026-11-01T10:00:00.000Z' };
+    const a2 = { id: 'acerto2', day: '2026-11-01', amount: 200, at: '2026-11-01T11:00:00.000Z' };
+    const here = { ...base, acertos: [a1], guardado: { taxa: 100, at: '2026-11-01T10:00:00.000Z' } };
+    const there = { ...base, acertos: [a2], removed: { acerto1: '2026-11-01T12:00:00.000Z' }, guardado: { taxa: 80, aporte: 5000, at: '2026-11-01T12:00:00.000Z' } };
+    for (const merged of [mergeSpending(here, there), mergeSpending(there, here)]) {
+      expect(merged.acertos).toEqual([a2]);
+      expect(merged.guardado).toEqual(there.guardado);
+    }
+    // um livro de antes do Guardado não apaga nada dele
+    expect(mergeSpending(here, base).acertos).toEqual([a1]);
+    expect(mergeSpending(base, here).guardado).toEqual(here.guardado);
+  });
+});

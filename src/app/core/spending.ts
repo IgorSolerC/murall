@@ -1,3 +1,4 @@
+import type { Acerto, GuardadoConfig } from './guardado';
 import { MONTHS_LONG, MONTHS_SHORT } from './dates';
 import { IconChoice, isIconChoice } from './icon-choices';
 import { STOCKS, Stock, isPastelStock } from './review';
@@ -70,6 +71,9 @@ export const AMOUNT_MAX = 1_000_000_000;
 export const MAX_INSTALLMENTS = 72;
 const MAX_ENTRIES = 20_000;
 const MAX_CATEGORIES = 80;
+const MAX_ACERTOS = 500;
+/** A taxa mais alta do Guardado: 100% ao mês (em centésimos de ponto percentual). */
+export const TAXA_MAX = 10_000;
 const MAX_PERSONS = 120;
 
 export interface SpendingCategory {
@@ -146,6 +150,10 @@ export interface SpendingState {
   removed: Record<string, string>;
   /** As configurações do livro (nenhuma mudada: não existe). */
   settings?: SpendingSettings;
+  /** O Guardado: os acertos ("no dia tal, eu tinha R$ X"), sem nenhum: não existe (ver core/guardado.ts). */
+  acertos?: Acerto[];
+  /** O Guardado: a taxa e o aporte da previsão, com a hora deles (nenhum mudado: não existe). */
+  guardado?: GuardadoConfig;
 }
 
 export interface SpendingSettings {
@@ -693,6 +701,30 @@ function isStamp(v: unknown): v is string {
   return typeof v === 'string' && v.length <= 40 && Number.isFinite(Date.parse(v));
 }
 
+/** Um valor guardado: zero vale (o acerto de quem tirou tudo). */
+function isSavedCents(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= AMOUNT_MAX;
+}
+
+export function sanitizeAcerto(raw: unknown): Acerto | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r['id'] !== 'string' || !ID_RE.test(r['id']) || !isDay(r['day']) || !isSavedCents(r['amount']) || !isStamp(r['at'])) return null;
+  return { id: r['id'], day: r['day'], amount: r['amount'], at: r['at'] };
+}
+
+function sanitizeGuardado(raw: unknown): GuardadoConfig | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (!isStamp(r['at'])) return null;
+  const taxa = r['taxa'];
+  return {
+    ...(typeof taxa === 'number' && Number.isInteger(taxa) && taxa >= 0 && taxa <= TAXA_MAX ? { taxa } : {}),
+    ...(isSavedCents(r['aporte']) ? { aporte: r['aporte'] } : {}),
+    at: r['at'],
+  };
+}
+
 function isCents(v: unknown): v is number {
   return typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= AMOUNT_MAX;
 }
@@ -823,7 +855,22 @@ export function sanitizeSpending(raw: unknown): SpendingState {
     entries.set(id, next);
   }
   const settings = sanitizeSettings(r['settings']);
-  return { entries: [...entries.values()].sort(byCreation), categories: [...categories.values()], people: [...people.values()], removed, ...(settings ? { settings } : {}) };
+  const acertos = new Map<string, Acerto>();
+  for (const item of Array.isArray(r['acertos']) ? r['acertos'].slice(0, MAX_ACERTOS) : []) {
+    const a = sanitizeAcerto(item);
+    if (a && !(removed[a.id] && removed[a.id] >= a.at) && newer(acertos.get(a.id), a)) acertos.set(a.id, a);
+  }
+  const guardado = sanitizeGuardado(r['guardado']);
+  return {
+    entries: [...entries.values()].sort(byCreation),
+    categories: [...categories.values()],
+    people: [...people.values()],
+    removed,
+    ...(settings ? { settings } : {}),
+    // o livro sem o Guardado tem a mesma forma (e a mesma impressão na nuvem) de antes dele
+    ...(acertos.size ? { acertos: [...acertos.values()].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.at < b.at ? -1 : 1)) } : {}),
+    ...(guardado ? { guardado } : {}),
+  };
 }
 
 /**
@@ -840,6 +887,8 @@ export function mergeSpending(here: SpendingState, there: SpendingState): Spendi
     people: newest([...here.people, ...there.people]),
     removed,
     settings: mergeSettings(here.settings, there.settings),
+    acertos: newest([...(here.acertos ?? []), ...(there.acertos ?? [])]),
+    guardado: here.guardado && there.guardado ? (newer(here.guardado, there.guardado) ? there.guardado : here.guardado) : (here.guardado ?? there.guardado),
   });
 }
 
@@ -864,7 +913,7 @@ function newest<T extends { id: string; at: string }>(list: readonly T[]): T[] {
 export function spendingToSync(state: SpendingState): SpendingState | null {
   const untouched =
     state.categories.length === DEFAULT_CATEGORIES.length && state.categories.every((c) => c.at === BORN) && state.people.every((p) => p.at === BORN);
-  return state.entries.length || Object.keys(state.removed).length || state.settings || !untouched ? state : null;
+  return state.entries.length || Object.keys(state.removed).length || state.settings || state.acertos?.length || state.guardado || !untouched ? state : null;
 }
 
 /** A cor de uma categoria nova: a cartolina menos usada pelas outras da mesma direção. */

@@ -23,6 +23,7 @@ import {
 import { cleanLabel } from './text';
 import { onOtherTab, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
+import type { Acerto, GuardadoConfig } from './guardado';
 
 /** Os gastos deste navegador (vão embora com "Apagar o save", como os lembretes do Calendário). */
 export const SPENDING_KEY = 'meu-mural:gastos:v1';
@@ -79,6 +80,54 @@ export class SpendingStore {
   /** O livro que soma nos totais: sem investir e resgatar, a não ser que sejam 100% reais (ver `withoutSavings`). */
   counting(entries: readonly Entry[], keep: readonly string[] = []): readonly Entry[] {
     return this.real() ? entries : withoutSavings(entries, keep);
+  }
+
+  // ── O Guardado (core/guardado.ts) ──
+  /** Os acertos, do dia mais velho ao mais novo. */
+  readonly acertos = computed(() => this.state().acertos ?? []);
+  /** A taxa e o aporte da previsão (nenhum mudado: null). */
+  readonly guardado = computed(() => this.state().guardado ?? null);
+
+  /** "No dia tal, eu tinha R$ X guardado." */
+  addAcerto(day: string, amount: number): Acerto {
+    const st = this.state();
+    const a: Acerto = { id: newId(), day, amount, at: new Date().toISOString() };
+    this.set({ ...st, acertos: [...(st.acertos ?? []), a] });
+    return a;
+  }
+
+  removeAcerto(id: string): Acerto | undefined {
+    const st = this.state();
+    const gone = st.acertos?.find((a) => a.id === id);
+    if (!gone) return undefined;
+    // depois da última mudança dele, como os lançamentos: senão ele volta na junção
+    this.set({ ...st, acertos: st.acertos!.filter((a) => a.id !== id), removed: { ...st.removed, [id]: stampAfter(gone.at) } });
+    return gone;
+  }
+
+  /** Desfazer: o acerto volta, mais novo que o apagar. */
+  restoreAcerto(a: Acerto): void {
+    const st = this.state();
+    const removed = { ...st.removed };
+    const at = stampAfter(removed[a.id] ?? a.at);
+    delete removed[a.id];
+    this.set({ ...st, acertos: [...(st.acertos ?? []).filter((x) => x.id !== a.id), { ...a, at }], removed });
+  }
+
+  /** Muda a taxa ou o aporte (null tira: a taxa volta a zero, o aporte ao que o livro investe todo mês). */
+  setGuardado(change: { taxa?: number | null; aporte?: number | null }): void {
+    const st = this.state();
+    const next: GuardadoConfig = { ...(st.guardado ?? { at: '' }) };
+    for (const key of ['taxa', 'aporte'] as const) {
+      if (!(key in change)) continue;
+      const v = change[key];
+      if (v === null || v === undefined) delete next[key];
+      else next[key] = v;
+    }
+    // nada mudou (nem nasce um Guardado vazio, que mudaria a impressão do livro). Tirar o último campo deixa só a
+    // hora ({ at }), de propósito: é ela que faz o "tirei" ganhar na junção com o aparelho que ainda tem a taxa
+    if (next.taxa === st.guardado?.taxa && next.aporte === st.guardado?.aporte) return;
+    this.set({ ...st, guardado: { ...next, at: stampAfter(st.guardado?.at) } });
   }
 
   /** Quando o livro mudou aqui (para a sincronização enviar). */
