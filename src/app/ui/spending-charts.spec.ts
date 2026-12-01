@@ -50,6 +50,31 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     expect(gone).toEqual(['2026-09']);
   });
 
+  it('as colunas pequenas (vista de um mês): sem a média e sem o saldo embaixo; com uma categoria, a parte dela', () => {
+    const months = periodMonths(entries, '2026-10', 3);
+    const big = render(SpendingColumns, { months, month: '2026-10' }).nativeElement as HTMLElement;
+    expect(norm(big.querySelector('.legenda')!.textContent)).toBe('fixos e parcelasuma vezentroumédia');
+    expect(big.querySelectorAll('.media').length).toBe(1);
+    expect(big.querySelectorAll('.pe small').length).toBe(3);
+    const small = render(SpendingColumns, { months, month: '2026-10', compact: true, focus: 'mercado' }).nativeElement as HTMLElement;
+    expect(norm(small.querySelector('.legenda')!.textContent)).toBe('Mercadoo restoentrou');
+    expect(small.querySelectorAll('.media, .pe small').length).toBe(0);
+    expect(small.querySelectorAll('.coluna').length).toBe(3);
+    // o valor em cima é o da categoria (o mercado só teve em setembro)
+    expect([...small.querySelectorAll('.valor')].map((v) => norm(v.textContent))).toEqual(['R$ 300']);
+  });
+
+  it('trocar de mês com o mouse numa coluna que deixa de existir: a dica só some', () => {
+    const f = render(SpendingColumns, { months: periodMonths(entries, '2026-10', 3), month: '2026-10', compact: true });
+    const el = f.nativeElement as HTMLElement;
+    el.querySelectorAll('.coluna')[2].dispatchEvent(new PointerEvent('pointerenter'));
+    f.detectChanges();
+    expect(el.querySelector('.dica')).not.toBeNull();
+    f.componentRef.setInput('months', periodMonths(entries, '2026-09', 2));
+    f.detectChanges();
+    expect(el.querySelector('.dica')).toBeNull();
+  });
+
   it('a tabela: uma linha por categoria e o total de cada mês; tocar escolhe a categoria', () => {
     const months = periodMonths(entries, '2026-10', 3);
     const f = render(SpendingGrid, { months, lines: categoryLines(months), month: '2026-10' });

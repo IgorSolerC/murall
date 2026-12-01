@@ -106,8 +106,9 @@
          colunas e a tabela largas, o resto da largura de uma coluna, cada uma caindo embaixo da que
          acabou antes -->
     <div class="painel periodo-painel" appColagem>
-      <app-spending-columns class="colunas larga" [months]="period()" [month]="open()" [focus]="periodFocus()" (go)="openMonth($event)" />
-      <app-spending-period-summary class="resumo" [totals]="periodTotals()" [previous]="previousPeriod()" [label]="periodName()" [months]="period().length" />
+      <app-spending-summary class="resumo larga" name="Saldo do período" [totals]="periodTotals()" [extra]="average()" [month]="open()">
+        <app-spending-columns [months]="period()" [month]="open()" [focus]="periodFocus()" (go)="openMonth($event)" />
+      </app-spending-summary>
       <app-spending-grid class="tabela larga" [months]="period()" [lines]="categoryLines()" [month]="open()" [focus]="periodFocus()" (pick)="periodFocus.set($event)" />
       @if (periodDimensions().length) {
         <app-spending-breakdown [dimensions]="periodDimensions()" [static]="true" (manage)="manage($event)" />
@@ -137,20 +138,12 @@
         (onlyCategory)="only('category', $event)"
         (onlyPerson)="only('person', $event)"
       />
-      <app-spending-summary
-        class="resumo"
-        [totals]="totals()"
-        [days]="days()"
-        [month]="open()"
-        [daysLeft]="left()"
-        [future]="future()"
-        [repeats]="repeats()"
-        [previous]="previousSpent()"
-      />
+      <app-spending-summary class="resumo" [name]="future() ? 'Saldo previsto' : 'Saldo do mês'" [totals]="totals()" [extra]="perDay()" [days]="days()" [month]="open()">
+        @if (showMonths()) {
+          <app-spending-columns [months]="lastMonths()" [month]="open()" [focus]="focus()" [compact]="true" (go)="go($event)" />
+        }
+      </app-spending-summary>
       <app-spending-breakdown [dimensions]="dimensions()" [filter]="filter()" [noFixed]="noFixed()" (pick)="pick($event)" (toggleFixed)="noFixed.set(!noFixed())" (manage)="manage($event)" />
-      @if (showMonths()) {
-        <app-spending-months class="meses" [strips]="strips()" [month]="open()" [focus]="focus()" (go)="go($event)" />
-      }
       @if (plans().length) {
         <app-spending-plans class="carnes" [plans]="plans()" [ahead]="ahead()" [month]="open()" />
       }

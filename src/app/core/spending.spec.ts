@@ -14,11 +14,9 @@ import {
   installmentsAhead,
   isDay,
   mergeSpending,
-  monthStrips,
   monthsBetween,
   openPlans,
   parseMoney,
-  repeatsIn,
   rowIn,
   rowsIn,
   sanitizeSpending,
@@ -133,16 +131,6 @@ describe('Gastos: o mês', () => {
     expect(activeMonths(list)).toEqual(['2026-07', '2026-09', '2026-10']);
   });
 
-  it('as faixas do mês a mês, da mais antiga à aberta', () => {
-    const list = [entry({ amount: 1000, date: '2026-09-02' }), entry({ amount: 500, flow: 'entrada', category: 'renda', date: '2026-10-02', pay: undefined })];
-    const strips = monthStrips(list, '2026-10', 3);
-    expect(strips.map((s) => [s.month, s.spent, s.income])).toEqual([
-      ['2026-08', 0, 0],
-      ['2026-09', 1000, 0],
-      ['2026-10', 0, 500],
-    ]);
-  });
-
   it('os carnês abertos e o que ainda vem pela frente', () => {
     const list = [
       entry({ title: 'Violão', amount: 13990, installments: 10, pay: 'parcelado', date: '2026-04-15' }),
@@ -175,11 +163,6 @@ describe('Gastos: semelhanças', () => {
     const s = suggestions(list, 'if');
     expect(s.map((x) => [x.title, x.amount, x.times])).toEqual([['iFood', 4454, 2]]);
     expect(suggestions(list, 'ext')[0].category).toBe('mercado');
-  });
-
-  it('o que se repetiu no mês (fixos e parcelas não contam)', () => {
-    const list = [entry({ title: 'Ifood', amount: 4454 }), entry({ title: 'iFood', amount: 4939 }), entry({ title: 'Luz', monthly: true }), entry({ title: 'Luz' })];
-    expect(repeatsIn(rowsIn(list, '2026-10')).map((r) => [r.times, r.total])).toEqual([[2, 9393]]);
   });
 });
 
@@ -377,7 +360,6 @@ describe('Gastos: revisão (28/out)', () => {
     const byCategory = spentByCategory(rows, list).reduce((s, c) => s + c.amount, 0);
     expect(t.spent).toBe(byCategory);
     expect([t.income, t.spent, t.balance]).toEqual([5000, 30000, -25000]);
-    expect(monthStrips(list, '2026-11', 1)[0].spent).toBe(t.spent);
     // só o reembolso no mês: nunca uma saída negativa
     const alone = [comida, list[1]];
     expect(totals(rowsIn(alone, '2026-11'), alone)).toEqual({ income: 5000, spent: 0, balance: 5000, committed: 0 });

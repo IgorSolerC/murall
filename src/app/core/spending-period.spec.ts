@@ -8,7 +8,6 @@ import {
   periodMonths,
   periodSpends,
   periodTotals,
-  previousPeriod,
   spentByHow,
 } from './spending-period';
 
@@ -48,8 +47,6 @@ describe('Gastos: vários meses', () => {
     expect(months.map((m) => m.planned)).toEqual([150000, 160000, 160000]);
     const t = periodTotals(months);
     expect(t).toEqual(jasmine.objectContaining({ income: 1500000, spent: 474000, balance: 1026000, active: 3, avgSpent: 158000 }));
-    expect(t.most!.month).toBe('2026-10');
-    expect(t.least!.month).toBe('2026-08');
   });
 
   it('a média do que saiu conta só os meses com lançamento', () => {
@@ -57,8 +54,6 @@ describe('Gastos: vários meses', () => {
     const t = periodTotals(periodMonths(entries, '2026-10', 6));
     expect(t.active).toBe(1);
     expect(t.avgSpent).toBe(9000);
-    // um mês só com saída: sem "o que menos saiu"
-    expect(t.least).toBeNull();
   });
 
   it('como saiu: cada saída num pedaço só, com o reembolso descontando do pedaço do gasto', () => {
@@ -102,12 +97,6 @@ describe('Gastos: vários meses', () => {
       ['TV', 90000, 3, '2026-10'],
       ['Ifood', 4000, 1, '2026-10'],
     ]);
-  });
-
-  it('o período de antes, para comparar, só quando lá há lançamento', () => {
-    const entries = [entry({ amount: 1000, date: '2026-04-02' }), entry({ amount: 3000, date: '2026-09-02' })];
-    expect(previousPeriod(entries, '2026-10', 3)).toBeNull();
-    expect(previousPeriod(entries, '2026-10', 6)!.spent).toBe(1000);
   });
 
   it('o nome do período: no mesmo ano, ou passando de um ano para outro', () => {

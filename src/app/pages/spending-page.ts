@@ -7,21 +7,21 @@ import { reducedMotion } from '../core/motion';
 import { readText, writeText } from '../core/storage';
 import {
   activeMonths,
+  brlShort,
   dailyBalance,
   daysLeft,
   installmentsAhead,
   isMonth,
   monthLabel,
   monthOfDay,
-  monthStrips,
   openPlans,
   refundsByExpense,
-  repeatsIn,
   rowsIn,
   shiftMonth,
   totals,
 } from '../core/spending';
 import {
+  PeriodMonth,
   Span,
   categoryLines,
   isSpan,
@@ -29,7 +29,6 @@ import {
   periodMonths,
   periodSpends,
   periodTotals,
-  previousPeriod,
 } from '../core/spending-period';
 import { breakdown } from '../core/spending-breakdown';
 import { FilterContext, FilterKey, SpendingFilter, filterChips, filterCount, filterGroups, filterRows, isFiltered, onlyIn, toggleFilter, withGroup } from '../core/spending-filter';
@@ -39,12 +38,10 @@ import { Collage } from '../ui/collage';
 import { SpendingCategoriesSheet } from '../ui/spending-categories-sheet';
 import { SpendingColumns } from '../ui/spending-columns';
 import { SpendingGrid } from '../ui/spending-grid';
-import { SpendingPeriodSummary } from '../ui/spending-period-summary';
 import { SpendingTop } from '../ui/spending-top';
 import { BreakdownPick, SpendingBreakdown } from '../ui/spending-breakdown';
 import { FacetFilters } from '../ui/facet-filters';
 import { SpendingHelpSheet } from '../ui/spending-help-sheet';
-import { SpendingMonths } from '../ui/spending-months';
 import { SpendingPeopleSheet } from '../ui/spending-people-sheet';
 import { SpendingPlans } from '../ui/spending-plans';
 import { SpendingQuick } from '../ui/spending-quick';
@@ -66,9 +63,8 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
  * Os Gastos (`/extras/gastos?mes=AAAA-MM`): o dinheiro de um mês, numa mesa.
  *
  * Embaixo da pasta, a linha de anotar (o gasto escrito como se fala); depois, a fita do mês (uma linha
- * baixa por lançamento, para ver o mês inteiro) e as peças: o saldo, Para onde foi (por categoria, se
- * precisava, pagamento e pessoa), o mês a mês e os carnês abertos. No celular, uma coluna: o saldo, a fita, e
- * o resto embaixo.
+ * baixa por lançamento, para ver o mês inteiro) e as peças: o saldo (com o mês a mês), Para onde foi (por categoria, se
+ * precisava, pagamento e pessoa) e os carnês abertos. No celular, uma coluna: o saldo, a fita, e o resto embaixo.
  *
  * Em cima, a pasta de manilha do Murall (a mesma do Calendário): Este mês, as setas e o nome do mês, e o
  * Filtrar, que abre embaixo a cartela de filtros da fita; os ligados ficam colados na pasta, cada um com o
@@ -79,8 +75,7 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
  *
  * Em cima da pasta, as divisórias das vistas: **Mês**, ou **3, 6 ou 12 meses** até o mês aberto
  * (`?vista=6`). A de vários meses troca a fita pelos meses lado a lado: as colunas do mês a mês, a tabela
- * das categorias mês a mês, os maiores gastos do período, o saldo do período (contra os mesmos meses antes
- * dele), Para onde foi e os carnês. Tocar num mês (ou num gasto) abre aquele mês.
+ * das categorias mês a mês, os maiores gastos do período, Para onde foi e os carnês. Tocar num mês (ou num gasto) abre aquele mês.
  *
  * As peças ficam numa colagem (ui/collage.ts), como as fichas inteiras do mural de anotações: colunas da
  * mesma largura, quantas couberem, e cada peça cai no primeiro lugar livre, embaixo da coluna que acabou
@@ -97,11 +92,9 @@ const VIEWS: readonly { span: Span | null; label: string; key: string }[] = [
     SpendingCategoriesSheet,
     SpendingColumns,
     SpendingGrid,
-    SpendingPeriodSummary,
     SpendingTop,
     FacetFilters,
     SpendingHelpSheet,
-    SpendingMonths,
     SpendingPeopleSheet,
     SpendingPlans,
     SpendingQuick,
@@ -175,39 +168,41 @@ export class SpendingPage {
   protected readonly refunds = computed(() => refundsByExpense(this.entries()));
 
   /**
-   * O Para onde foi e o mês a mês, sem os fixos de saída (aluguel, contas…) quando a pessoa pede na vista de
-   * um mês. As entradas fixas (o salário) ficam: o botão é dos gastos. A vista de vários meses não tem o
-   * botão, e conta tudo.
+   * O Para onde foi sem os fixos de saída (aluguel, contas…) quando a pessoa pede na vista de um mês. A vista
+   * de vários meses não tem o botão, e conta tudo.
    */
   private readonly counted = computed(() => (this.noFixed() ? this.entries().filter((e) => !(e.monthly && e.flow === 'saida')) : this.entries()));
   private readonly book = computed(() => ({ categories: this.store.categories(), people: this.store.people() }));
   /** Para onde foi: o que saiu no mês, por categoria, se precisava, pagamento e pessoa. */
   protected readonly dimensions = computed(() => breakdown([rowsIn(this.counted(), this.open())], this.counted(), this.book()));
-  protected readonly strips = computed(() => monthStrips(this.counted(), this.open(), 6));
-  protected readonly showMonths = computed(() => this.strips().filter((s) => s.spent || s.income).length > 1);
-
-  /** O mês de antes, e quanto saiu nele (null sem lançamento lá). */
-  protected readonly previousMonth = computed(() => shiftMonth(this.open(), -1));
-  protected readonly previousSpent = computed(() => {
-    const rows = rowsIn(this.entries(), this.previousMonth());
-    return rows.length ? totals(rows, this.entries()).spent : null;
+  /** O terceiro número do saldo: no mês de hoje, com saldo, quanto ainda dá por dia até o fim do mês. */
+  protected readonly perDay = computed(() => {
+    const days = this.left();
+    const { balance } = this.totals();
+    return days && balance > 0 ? { name: 'Dá', value: `${brlShort(Math.floor(balance / days))}/dia` } : null;
   });
 
-  // ── Vários meses ──
-  /** Os meses da vista, a partir do primeiro com lançamento (os de antes do livro não diriam nada). */
-  protected readonly period = computed(() => {
-    const n = this.span();
-    if (!n) return [];
+  /** O mês a mês da vista de um mês: os últimos seis. */
+  protected readonly lastMonths = computed(() => this.monthsTo(6));
+  protected readonly showMonths = computed(() => this.lastMonths().filter((m) => m.spent || m.income).length > 1);
+
+  /** Os `n` meses até o aberto, a partir do primeiro com lançamento (os de antes do livro não diriam nada). */
+  private monthsTo(n: number): PeriodMonth[] {
     const first = activeMonths(this.entries())[0];
     const months = periodMonths(this.entries(), this.open(), n);
     const from = months.findIndex((m) => !first || m.month >= first);
     return from > 0 ? months.slice(from) : months;
-  });
+  }
+
+  // ── Vários meses ──
+  /** Os meses da vista. */
+  protected readonly period = computed(() => this.monthsTo(this.span() ?? 0));
   protected readonly periodName = computed(() => periodLabel(this.open(), Math.max(1, this.period().length)));
   protected readonly periodTotals = computed(() => periodTotals(this.period()));
-  protected readonly previousPeriod = computed(() => {
-    const n = this.span();
-    return n ? previousPeriod(this.entries(), this.open(), n) : null;
+  /** O terceiro número do saldo: quanto saiu em média, por mês com lançamento. */
+  protected readonly average = computed(() => {
+    const t = this.periodTotals();
+    return t.active > 1 ? { name: 'Média', value: `${brlShort(t.avgSpent)}/mês` } : null;
   });
   /** A categoria escolhida na tabela: as colunas mostram a parte dela, e os maiores gastos ficam só nela. */
   protected readonly periodFocus = signal<string | null>(null);
@@ -225,7 +220,6 @@ export class SpendingPage {
 
   protected readonly plans = computed(() => openPlans(this.entries(), this.open()));
   protected readonly ahead = computed(() => installmentsAhead(this.entries(), this.open()).total);
-  protected readonly repeats = computed(() => repeatsIn(this.rows()));
 
   private readonly filterContext = computed<FilterContext>(() => ({
     categories: this.store.categories(),

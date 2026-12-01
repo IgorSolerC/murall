@@ -1,36 +1,32 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { MONTHS_LONG, MONTHS_SHORT } from '../core/dates';
-import { DayBalance, MonthTotals, Repeat, brl, brlShort } from '../core/spending';
-
-/** Quantos do "Repetiu" cabem na linha. */
-const REPEATS_SHOWN = 3;
+import { MONTHS_SHORT } from '../core/dates';
+import { DayBalance, brl, brlShort } from '../core/spending';
 
 /**
- * O resumo do mês: o saldo (negativo em vermelho e sublinhado duas vezes, como no fim de uma conta),
- * quanto entrou e saiu, quanto ainda dá por dia até o fim do mês (no mês de hoje, com saldo), o saldo dia
- * a dia (uma linha de caneta sobre o papel quadriculado, vermelha onde passa do zero para baixo, com o eixo
- * do mês inteiro e "hoje" onde ela para) e o que se repetiu no mês, numa linha escrita à mão.
+ * O saldo, do mês ou de vários meses: o número (negativo em vermelho e sublinhado duas vezes, como no fim de
+ * uma conta), quanto entrou e saiu e o terceiro número que a vista der (quanto ainda dá por dia, a média por
+ * mês). Num mês, o saldo dia a dia: uma linha de caneta sobre o papel quadriculado, vermelha onde passa do
+ * zero para baixo, com o eixo do mês inteiro e "hoje" onde ela para. Embaixo, o que quem usa puser dentro: as
+ * colunas do mês a mês.
  */
 @Component({
   selector: 'app-spending-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let t = totals();
-    <h2 class="sr-only">Resumo do mês</h2>
-    <p class="saldo">
-      <span class="saldo-nome">{{ future() ? 'Saldo previsto' : 'Saldo do mês' }}</span>
-      <span class="numero" [class.negativo]="t.balance < 0">{{ brl(t.balance) }}</span>
-    </p>
-    <p class="contas">
-      <span>Entrou <b class="entrou">{{ brl(t.income) }}</b></span>
-      <span>Saiu <b>{{ brl(t.spent) }}</b></span>
-    </p>
-    @if (advice(); as a) {
-      <p class="conselho">{{ a }}</p>
-    }
-    @if (versus(); as v) {
-      <p class="conselho">{{ v }}</p>
-    }
+    <div class="conta">
+      <h2 class="saldo">
+        <span class="saldo-nome">{{ name() }}</span>
+        <span class="numero" [class.negativo]="t.balance < 0">{{ brl(t.balance) }}</span>
+      </h2>
+      <p class="contas">
+        <span>Entrou <b class="entrou">{{ brl(t.income) }}</b></span>
+        <span>Saiu <b>{{ brl(t.spent) }}</b></span>
+        @if (extra(); as x) {
+          <span>{{ x.name }} <b>{{ x.value }}</b></span>
+        }
+      </p>
+    </div>
 
     @if (chart(); as c) {
       <figure class="grafico" [attr.aria-label]="c.label">
@@ -44,7 +40,7 @@ const REPEATS_SHOWN = 3;
             <path class="area-baixo" [attr.d]="c.area" [attr.clip-path]="'url(#' + ids.down + ')'" />
             <polyline class="linha" [attr.points]="c.line" [attr.clip-path]="'url(#' + ids.up + ')'" />
             <polyline class="linha baixo" [attr.points]="c.line" [attr.clip-path]="'url(#' + ids.down + ')'" />
-            @if (hovered(); as h) {
+            @if (over(); as h) {
               <line class="mira" [attr.x1]="c.xs[h]" [attr.x2]="c.xs[h]" y1="0" y2="80" />
             }
           </svg>
@@ -58,7 +54,7 @@ const REPEATS_SHOWN = 3;
               {{ brlShort(low.balance) }} dia {{ low.day }}
             </span>
           }
-          @if (hovered(); as h) {
+          @if (over(); as h) {
             <span class="dica" [style.left.%]="(c.xs[h] / 300) * 100" [class.direita]="c.xs[h] > 200">
               <b>{{ c.points[h].day.slice(8) }} {{ monthShort() }}</b> {{ brl(c.points[h].balance) }}
             </span>
@@ -66,15 +62,11 @@ const REPEATS_SHOWN = 3;
         </div>
         <figcaption class="eixo" aria-hidden="true">
           <span>1 {{ monthShort() }}</span>
-          <span>saldo dia a dia</span>
           <span>{{ c.lastDay }} {{ monthShort() }}</span>
         </figcaption>
       </figure>
     }
-
-    @if (repeatLine(); as r) {
-      <p class="nota repetiu"><b>Repetiu:</b> {{ r }}</p>
-    }
+    <ng-content />
   `,
   styles: `
     @use 'spending-kit' as gk;
@@ -83,18 +75,17 @@ const REPEATS_SHOWN = 3;
       @include gk.peca;
       display: block;
       padding: 14px 16px 14px;
+      container: saldo / inline-size;
     }
 
     .saldo {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 2px 10px;
+      display: grid;
+      justify-items: start;
+      gap: 2px;
       margin: 0;
     }
     .saldo-nome {
       @include gk.peca-titulo;
-      flex-basis: 100%;
     }
     /* o número impresso, grande; negativo em vermelho com o duplo sublinhado do fim de conta */
     .numero {
@@ -113,6 +104,16 @@ const REPEATS_SHOWN = 3;
       }
     }
 
+    /* peça larga (vários meses): as contas ao lado do número */
+    @container saldo (min-width: 640px) {
+      .conta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: last baseline;
+        justify-content: space-between;
+        gap: 2px 24px;
+      }
+    }
     .contas {
       display: flex;
       flex-wrap: wrap;
@@ -137,40 +138,14 @@ const REPEATS_SHOWN = 3;
       }
     }
 
-    .conselho,
-    .nota {
-      margin: 8px 0 0;
-      font-family: var(--f-hand);
-      font-size: 1.04rem;
-      line-height: 1.3;
-    }
-    .nota {
-      margin-top: 10px;
-      font-size: 0.98rem;
-      color: var(--ink-2);
-    }
-    .repetiu b {
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 0.8rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--ink);
-    }
-
     /* o gráfico no papel quadriculado */
     .grafico {
       margin: 12px 0 0;
     }
     .plot {
+      @include gk.papel-grafico;
       position: relative;
       height: 80px;
-      border-radius: 2px;
-      background:
-        linear-gradient(rgb(46 125 90 / 0.1) 1px, transparent 1px) 0 0 / 10px 10px,
-        linear-gradient(90deg, rgb(46 125 90 / 0.1) 1px, transparent 1px) 0 0 / 10px 10px,
-        #fbfcf6;
-      box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.1);
       cursor: crosshair;
       touch-action: pan-y;
 
@@ -257,25 +232,10 @@ const REPEATS_SHOWN = 3;
       }
     }
     .dica {
-      position: absolute;
-      z-index: 1;
+      @include gk.dica;
       top: -6px;
       translate: -50% -100%;
-      padding: 3px 7px 2px;
-      border-radius: 2px;
-      background: var(--ink);
-      color: var(--paper);
-      font-family: var(--f-label);
-      font-weight: 700;
-      font-size: 0.82rem;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      pointer-events: none;
 
-      b {
-        color: var(--hi);
-        margin-right: 4px;
-      }
       &.direita {
         translate: -100% -100%;
       }
@@ -284,26 +244,19 @@ const REPEATS_SHOWN = 3;
       display: flex;
       justify-content: space-between;
       margin-top: 4px;
-      font-family: var(--f-label);
-      font-weight: 700;
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--ink-2);
+      @include gk.eixo-nome;
     }
   `,
 })
 export class SpendingSummary {
-  readonly totals = input.required<MonthTotals>();
-  readonly days = input.required<DayBalance[]>();
+  /** "Saldo do mês". */
+  readonly name = input.required<string>();
+  readonly totals = input.required<{ income: number; spent: number; balance: number }>();
+  /** O terceiro número, já escrito ("Dá" "R$ 45/dia"). */
+  readonly extra = input<{ name: string; value: string } | null>(null);
+  /** O saldo dia a dia, na vista de um mês. */
+  readonly days = input<DayBalance[]>([]);
   readonly month = input.required<string>();
-  /** Quantos dias faltam no mês, contando hoje (0 fora do mês de hoje). */
-  readonly daysLeft = input(0);
-  readonly future = input(false);
-  /** O que saiu mais de uma vez no mês. */
-  readonly repeats = input<Repeat[]>([]);
-  /** O que saiu no mês de antes (null sem lançamento lá): a linha que compara os dois. */
-  readonly previous = input<number | null>(null);
 
   protected readonly brl = brl;
   protected readonly brlShort = brlShort;
@@ -314,32 +267,10 @@ export class SpendingSummary {
   protected readonly monthShort = computed(() => MONTHS_SHORT[Number(this.month().slice(5, 7)) - 1]);
   private readonly lastDay = computed(() => new Date(Date.UTC(+this.month().slice(0, 4), +this.month().slice(5, 7), 0)).getUTCDate());
 
-  /** No mês de hoje, com saldo: quanto ainda dá por dia até o fim do mês. */
-  protected readonly advice = computed(() => {
-    const t = this.totals();
-    const left = this.daysLeft();
-    if (!left || t.balance <= 0) return null;
-    return `Dá ${brlShort(Math.floor(t.balance / left))} por dia até o fim do mês (${left} ${left === 1 ? 'dia' : 'dias'}).`;
-  });
-
-  /** Este mês contra o de antes: quanto saiu a mais ou a menos. */
-  protected readonly versus = computed(() => {
-    const before = this.previous();
-    const now = this.totals().spent;
-    if (!before || !now || this.future()) return null;
-    const name = MONTHS_LONG[(Number(this.month().slice(5, 7)) + 10) % 12];
-    const diff = now - before;
-    if (Math.abs(diff) < 100) return `Saiu o mesmo que em ${name}.`;
-    const pct = Math.round((Math.abs(diff) / before) * 100);
-    return `Saiu ${brlShort(Math.abs(diff))} ${diff > 0 ? 'a mais' : 'a menos'} que em ${name} (${diff > 0 ? '+' : '−'}${pct}%)${this.daysLeft() ? ', e o mês ainda não acabou' : ''}.`;
-  });
-
-  /** "Ifood 3× (R$ 279) · Uber 2× (R$ 50)". */
-  protected readonly repeatLine = computed(() => {
-    const list = this.repeats();
-    if (!list.length) return null;
-    const shown = list.slice(0, REPEATS_SHOWN).map((r) => `${r.title} ${r.times}× (${brlShort(r.total)})`);
-    return shown.join(' · ') + (list.length > REPEATS_SHOWN ? ` e mais ${list.length - REPEATS_SHOWN}` : '') + '.';
+  /** O dia debaixo do mouse, se ele existe no mês aberto (trocar de mês pode deixar menos dias). */
+  protected readonly over = computed(() => {
+    const h = this.hovered();
+    return h !== null && h < this.days().length ? h : null;
   });
 
   protected readonly chart = computed(() => {
@@ -373,7 +304,8 @@ export class SpendingSummary {
       label,
       lastDay: last,
       today: stops ? (xs[xs.length - 1] / 300) * 100 : null,
-      low: lowest.balance < 0 ? { x: (xs[lowIndex] / 300) * 100, y: (y(lowest.balance) / 80) * 100, balance: lowest.balance, day: Number(lowest.day.slice(8)) } : null,
+      // o último dia já é o saldo, escrito em cima
+      low: lowest.balance < 0 && lowIndex < points.length - 1 ? { x: (xs[lowIndex] / 300) * 100, y: (y(lowest.balance) / 80) * 100, balance: lowest.balance, day: Number(lowest.day.slice(8)) } : null,
     };
   });
 

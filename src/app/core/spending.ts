@@ -476,26 +476,6 @@ export function incomeByCategory(rows: readonly Row[]): CategorySum[] {
   return [...sums].map(([id, amount]) => ({ id, amount })).sort((a, b) => b.amount - a.amount || (a.id < b.id ? -1 : 1));
 }
 
-/** Um mês na comparação mês a mês. */
-export interface MonthStrip {
-  month: string;
-  income: number;
-  spent: number;
-  byCategory: CategorySum[];
-}
-
-/** Os `n` meses que acabam em `month` (o mais antigo primeiro), como as faixas do mês a mês. */
-export function monthStrips(entries: readonly Entry[], month: string, n = 6): MonthStrip[] {
-  const out: MonthStrip[] = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const m = shiftMonth(month, -i);
-    const rows = rowsIn(entries, m);
-    const byCategory = spentByCategory(rows, entries);
-    out.push({ month: m, income: totals(rows, entries).income, spent: byCategory.reduce((s, c) => s + c.amount, 0), byCategory });
-  }
-  return out;
-}
-
 /** Um ponto do saldo dia a dia: o saldo no fim do dia. */
 export interface DayBalance {
   day: string;
@@ -634,30 +614,6 @@ export function suggestions(entries: readonly Entry[], typed: string, max = 6): 
       amount: last.monthly ? fixedValue(last, '9999-12') : last.amount,
       times,
     }));
-}
-
-/** O mesmo gasto, mais de uma vez no mês. */
-export interface Repeat {
-  title: string;
-  times: number;
-  total: number;
-  category: string;
-}
-
-/** As saídas que se repetiram no mês (o mesmo nome duas vezes ou mais; fixos e parcelas não contam). */
-export function repeatsIn(rows: readonly Row[]): Repeat[] {
-  const byKey = new Map<string, Repeat>();
-  for (const r of rows) {
-    if (r.entry.flow !== 'saida' || r.fixed || r.part) continue;
-    const key = titleKey(r.entry.title);
-    if (!key) continue;
-    const seen = byKey.get(key);
-    if (seen) {
-      seen.times++;
-      seen.total += r.amount;
-    } else byKey.set(key, { title: r.entry.title, times: 1, total: r.amount, category: r.entry.category });
-  }
-  return [...byKey.values()].filter((r) => r.times > 1).sort((a, b) => b.total - a.total);
 }
 
 // ── Guardar e juntar ────────────────────────────────────────────────────────────────────────────────

@@ -69,25 +69,18 @@ export interface PeriodTotals {
   active: number;
   /** A média do que saiu por mês com lançamento. */
   avgSpent: number;
-  /** O mês em que mais saiu e o em que menos saiu (dos que tiveram saída). */
-  most: PeriodMonth | null;
-  least: PeriodMonth | null;
 }
 
 export function periodTotals(months: readonly PeriodMonth[]): PeriodTotals {
   const active = months.filter((m) => m.rows.length);
-  const withSpent = months.filter((m) => m.spent > 0);
   const spent = months.reduce((s, m) => s + m.spent, 0);
   const income = months.reduce((s, m) => s + m.income, 0);
-  const pick = (better: (a: PeriodMonth, b: PeriodMonth) => boolean) => withSpent.reduce<PeriodMonth | null>((x, m) => (!x || better(m, x) ? m : x), null);
   return {
     income,
     spent,
     balance: income - spent,
     active: active.length,
     avgSpent: active.length ? Math.round(spent / active.length) : 0,
-    most: pick((a, b) => a.spent > b.spent),
-    least: withSpent.length > 1 ? pick((a, b) => a.spent < b.spent) : null,
   };
 }
 
@@ -163,12 +156,6 @@ export function periodSpends(months: readonly PeriodMonth[], entries: readonly E
     }
   }
   return [...sums.values()].sort((a, b) => b.total - a.total || (a.entry.createdAt < b.entry.createdAt ? 1 : -1));
-}
-
-/** Os `n` meses logo antes do período, somados, para comparar (null se lá não há lançamento nenhum). */
-export function previousPeriod(entries: readonly Entry[], end: string, n: number): PeriodTotals | null {
-  const before = periodMonths(entries, shiftMonth(end, -n), n);
-  return before.some((m) => m.rows.length) ? periodTotals(before) : null;
 }
 
 /** "mai a out de 2026", ou "nov/25 a out/26" quando o período passa de um ano para outro. */
