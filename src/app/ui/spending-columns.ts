@@ -10,29 +10,35 @@ interface Column {
   spent: number;
   income: number;
   balance: number;
-  /** A coluna inteira (o que saiu). */
-  height: number;
-  /** O pedaço de baixo: os fixos e as parcelas, ou a categoria escolhida. */
-  base: number;
-  /** Onde chegou o que entrou (null sem entrada). */
-  tick: number | null;
-  /** O valor escrito em cima da coluna (só nas que cabem e nas que importam). */
-  showValue: boolean;
-  /** O valor da coluna: o que saiu ou, só com entradas na tela, o que entrou. */
+  /** O que saiu (ou, só com entradas na tela, o que entrou). */
   value: number;
+  /** A coluna inteira. */
+  height: number;
+  /** O pedaço de baixo: os fixos e as parcelas. */
+  base: number;
+  /** Até onde chegou o que entrou (null sem entrada), e se passa do alto do papel. */
+  came: { height: number; over: boolean } | null;
   /** Nenhum lançamento no mês. */
   empty: boolean;
   /** Onde a dica fica: começando na coluna (à esquerda), no meio, ou terminando nela (à direita). */
   anchor: 'inicio' | 'meio' | 'fim';
 }
 
+/** Quanto do papel (%) vai até o topo da escala. */
+const TOP = 94;
+/** Até quantas vezes a maior coluna a escala cresce para caber o que entrou. */
+const ROOM = 1.3;
+
 /**
  * O mês a mês, dentro da peça do saldo: uma coluna de papel kraft por mês, do tamanho do que saiu, todas
  * na mesma escala, no papel quadriculado (com os filtros ligados, o que passou por eles; só com entradas, o que
- * entrou). Embaixo de cada coluna, o mais escuro é o que já estava marcado (fixos e parcelas). Um risco de caneta
- * vermelha onde chegou o que entrou no mês (a coluna que passa do risco gastou mais do que recebeu). Na
- * vista de vários meses, também um fio da média e, embaixo, o saldo de cada mês; na de um mês, a peça é
- * pequena (`compact`), sem os dois. Passar o mouse (ou o foco) mostra os números; tocar abre o mês.
+ * entrou). Embaixo de cada coluna, o mais escuro é o que já estava marcado (fixos e parcelas). Atrás dela, uma
+ * faixa verde-clara até onde chegou o que entrou: a coluna que passa da faixa gastou mais do que recebeu. Quem
+ * manda na escala é o que saiu: uma entrada muito maior some no alto do papel, em vez de achatar os meses.
+ *
+ * Os números ficam numa linha embaixo, alinhados, com o mês em cima: nada escrito por cima das colunas. Na vista
+ * de vários meses, também um fio da média e o saldo de cada mês; na de um mês, a peça é pequena (`compact`).
+ * Passar o mouse (ou o foco) mostra o resto; tocar abre o mês.
  */
 @Component({
   selector: 'app-spending-columns',
@@ -74,28 +80,31 @@ interface Column {
           (blur)="hovered.set(null)"
           (click)="go.emit(c.month)"
         >
-          <span class="barra" [class.entrada]="incomes()" [style.height.%]="c.height" aria-hidden="true">
-            @if (c.showValue && c.value) {
-              <span class="valor">{{ brlShort(c.value) }}</span>
-            }
-            <span class="base" [style.height.%]="c.base" [class.vazia]="!c.base"></span>
-          </span>
-          @if (c.tick !== null) {
-            <span class="risco" [style.bottom.%]="c.tick" aria-hidden="true"></span>
+          @if (c.came; as came) {
+            <span class="faixa" [class.alem]="came.over" [style.height.%]="came.height" aria-hidden="true"></span>
+          }
+          @if (c.value) {
+            <span class="barra" [class.entrada]="incomes()" [style.height.%]="c.height" aria-hidden="true">
+              <span class="base" [style.height.%]="c.base"></span>
+            </span>
+          }
+          @if (c.came && !c.came.over) {
+            <span class="chegou" [style.bottom.%]="c.came.height" aria-hidden="true"></span>
           }
         </button>
       }
       @if (over(); as c) {
         <span class="dica" [attr.data-ancora]="c.anchor" [style.left.%]="((c.anchor === 'inicio' ? hovered()! : c.anchor === 'fim' ? hovered()! + 1 : hovered()! + 0.5) / columns().length) * 100">
-          <!-- na pequena, o que saiu já está em cima de cada coluna -->
-          <b>{{ c.short }}</b> @if (!compact()) { saiu {{ brl(c.spent) }} · } entrou {{ brl(c.income) }} · saldo {{ brl(c.balance) }}
+          <!-- o que saiu está escrito embaixo de cada coluna -->
+          <b>{{ c.short }}</b> entrou {{ brl(c.income) }} · saldo {{ brl(c.balance) }}
         </span>
       }
     </div>
     <div class="pe" [style.--n]="columns().length" [class.muitos]="columns().length > 6" aria-hidden="true">
       @for (c of columns(); track c.month) {
         <span class="mes" [class.aberta]="c.month === month()">
-          {{ c.short }}
+          <span class="mes-nome">{{ c.short }}</span>
+          <span class="valor">{{ c.value ? whole(c.value) : '—' }}</span>
           <!-- só com saídas (ou só com entradas), o saldo repetiria a coluna -->
           @if (!compact() && hasIncome() && !incomes()) {
             <small [class.negativo]="c.balance < 0" [class.positivo]="c.balance > 0">{{ c.empty ? '—' : (c.balance > 0 ? '+' : '') + brlShort(c.balance) }}</small>
@@ -118,7 +127,7 @@ interface Column {
     .legenda {
       display: flex;
       flex-wrap: wrap;
-      gap: 2px 12px;
+      gap: 2px 14px;
       margin: 0 0 8px;
       @include gk.eixo-nome;
 
@@ -140,16 +149,17 @@ interface Column {
       &.entrada {
         background: var(--tinta-entrada);
       }
-      &.entrou,
-      &.media-amostra {
-        width: 12px;
-        height: 0;
-        border-top: 2px solid var(--red-deep);
+      &.entrou {
+        border-top: 2px solid var(--tinta-entrada);
         border-radius: 0;
-        background: none;
+        background: rgb(13 107 60 / 0.16);
       }
       &.media-amostra {
-        border-top: 1px solid rgb(21 21 21 / 0.6);
+        width: 14px;
+        height: 0;
+        border-top: 1.5px dashed rgb(21 21 21 / 0.55);
+        border-radius: 0;
+        background: none;
       }
     }
 
@@ -159,16 +169,17 @@ interface Column {
       position: relative;
       display: grid;
       grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-      height: 190px;
-      padding: 0 4px;
+      height: 220px;
+      border-bottom: 1.5px solid rgb(21 21 21 / 0.4);
+      border-radius: 2px 2px 0 0;
     }
     @container colunas (max-width: 420px) {
       .papel {
-        height: 150px;
+        height: 170px;
       }
     }
     :host(.pequena) .papel {
-      height: 116px;
+      height: 156px;
     }
     .coluna {
       position: relative;
@@ -190,23 +201,20 @@ interface Column {
         outline: 2.5px solid var(--ink);
         outline-offset: -2px;
       }
-      &.aberta {
-        background: rgb(255 218 66 / 0.32);
-      }
     }
-    /* a coluna de kraft, presa no pé do papel; o pedaço de baixo, o marcado (ou a categoria) */
+    /* a coluna de kraft, presa no pé do papel; o pedaço de baixo, o marcado, colado no de cima */
     .barra {
       position: relative;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      width: min(64%, 46px);
-      min-height: 1px;
+      width: min(52%, 44px);
+      min-height: 3px;
       border-radius: 4px 4px 0 0;
       background-color: #c9a878;
       background-image: var(--paper-grain);
       background-blend-mode: multiply;
-      box-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
+      overflow: hidden;
     }
     .barra.entrada {
       background-color: var(--tinta-entrada);
@@ -214,47 +222,44 @@ interface Column {
     .base {
       width: 100%;
       background-color: #8a6a2f;
-      border-top: 2px solid #fbfcf6;
-      border-radius: 0;
-
-      &.vazia {
-        border-top: 0;
-      }
     }
-    .valor {
+    /* o que entrou: a faixa verde-clara atrás da coluna e, por cima dela, o risco de tinta onde ele chegou (a
+       coluna que passa do risco gastou mais do que recebeu) */
+    .faixa,
+    .chegou {
       position: absolute;
-      bottom: calc(100% + 3px);
+      bottom: 0;
       left: 50%;
+      width: min(78%, 66px);
       translate: -50% 0;
-      @include gk.valor;
-      padding: 0 2px;
-      border-radius: 2px;
-      background: rgb(251 252 246 / 0.88);
-      font-size: 0.74rem;
-      color: var(--ink);
-    }
-    /* o que entrou: um risco de caneta vermelha atravessando a coluna */
-    .risco {
-      position: absolute;
-      left: 14%;
-      right: 14%;
-      height: 0;
-      border-top: 2px solid var(--red-deep);
       pointer-events: none;
     }
-    /* a média de todos os meses: um fio de lápis de ponta a ponta, com o valor na ponta */
+    .chegou {
+      border-top: 2.5px solid var(--tinta-entrada);
+      translate: -50% 1px;
+    }
+    .faixa {
+      background: rgb(13 107 60 / 0.13);
+
+      /* passa do alto do papel: some nele, sem o risco */
+      &.alem {
+        background: linear-gradient(to top, rgb(13 107 60 / 0.13) 75%, rgb(13 107 60 / 0));
+      }
+    }
+    /* a média de todos os meses: um fio de lápis de ponta a ponta */
     .media {
       position: absolute;
+      z-index: 1;
       left: 0;
       right: 0;
       height: 0;
-      border-top: 1px solid rgb(21 21 21 / 0.45);
+      border-top: 1.5px dashed rgb(21 21 21 / 0.45);
       pointer-events: none;
     }
-    /* a dica fica dentro do papel, no alto (não cobre a legenda) */
+    /* a dica fica em cima do papel (por cima da legenda): os números e as colunas continuam à vista */
     .dica {
       @include gk.dica;
-      top: 6px;
+      bottom: calc(100% + 4px);
       width: max-content;
       max-width: 100%;
       white-space: normal;
@@ -268,32 +273,44 @@ interface Column {
       }
     }
 
-    /* embaixo: o mês e o saldo dele */
+    /* embaixo, numa linha só: o mês, o que saiu nele e, em vários meses, o saldo */
     .pe {
       display: grid;
       grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-      margin-top: 4px;
-      padding: 0 4px;
+      margin-top: 6px;
     }
     .mes {
       display: grid;
       justify-items: center;
-      gap: 1px;
+      gap: 2px;
       min-width: 0;
       @include gk.eixo-nome;
+      font-size: 0.78rem;
 
+      .valor {
+        @include gk.valor;
+        font-size: 0.94rem;
+        letter-spacing: 0;
+        color: var(--ink);
+      }
+      /* o mês aberto: o nome em tinta cheia, sublinhado (sem mancha no papel) */
       &.aberta {
         color: var(--ink);
+
+        .mes-nome {
+          font-weight: 800;
+          box-shadow: 0 2px 0 var(--ink);
+        }
+        .valor {
+          font-weight: 800;
+        }
       }
       small {
         @include gk.valor;
-        font-size: 0.68rem;
+        font-size: 0.74rem;
         letter-spacing: 0;
         text-transform: none;
         color: var(--ink-2);
-        overflow: hidden;
-        max-width: 100%;
-        text-overflow: clip;
       }
       .positivo {
         color: var(--tinta-entrada);
@@ -306,6 +323,9 @@ interface Column {
     @container colunas (max-width: 520px) {
       .pe.muitos small {
         display: none;
+      }
+      .pe.muitos .mes .valor {
+        font-size: 0.78rem;
       }
     }
   `,
@@ -330,19 +350,27 @@ export class SpendingColumns {
   protected readonly hasOnce = computed(() => this.months().some((m) => m.spent > m.planned));
   protected readonly hasIncome = computed(() => this.months().some((m) => m.income > 0));
 
-  /** Até onde do papel (%) vai a maior coluna: o valor escrito em cima dela cabe na folga. */
-  private readonly scale = computed(() => (this.compact() ? 80 : 86));
-  private readonly max = computed(() => Math.max(1, ...this.months().map((m) => Math.max(m.spent, m.income))));
+  /** O alto da escala: a maior saída, com lugar para as entradas até `ROOM` vezes ela. */
+  private readonly max = computed(() => {
+    const income = Math.max(1, ...this.months().map((m) => m.income));
+    const spent = Math.max(0, ...this.months().map((m) => m.spent));
+    return spent ? Math.max(spent, Math.min(income, spent * ROOM)) : income;
+  });
+
+  private at(cents: number): number {
+    return (cents / this.max()) * TOP;
+  }
+
+  /** "5.836": redondo e sem o R$ (a linha toda é de dinheiro). */
+  protected whole(cents: number): string {
+    return brlShort(cents).replace(/R\$\s/, '');
+  }
 
   protected readonly columns = computed<Column[]>(() => {
     const ms = this.months();
-    const max = this.max();
     const year = Number(this.month().slice(0, 4));
     const incomes = this.incomes();
     const valueOf = (m: PeriodMonth) => (incomes ? m.income : m.spent);
-    const most = ms.reduce((a, m) => Math.max(a, valueOf(m)), 0);
-    // poucos meses: todos com o valor; doze: só o maior e o aberto
-    const all = ms.length <= 6;
     return ms.map((m, i) => {
       return {
         month: m.month,
@@ -353,10 +381,9 @@ export class SpendingColumns {
         value: valueOf(m),
         income: m.income,
         balance: m.balance,
-        height: (valueOf(m) / max) * this.scale(),
+        height: this.at(valueOf(m)),
         base: m.spent ? Math.min(100, (m.planned / m.spent) * 100) : 0,
-        tick: m.income && !incomes ? (m.income / max) * this.scale() : null,
-        showValue: all || valueOf(m) === most || m.month === this.month(),
+        came: m.income && !incomes ? { height: Math.min(100, this.at(m.income)), over: m.income > this.max() } : null,
         empty: !m.rows.length,
         anchor: i < ms.length / 3 ? 'inicio' : i >= (ms.length * 2) / 3 ? 'fim' : 'meio',
       };
@@ -369,6 +396,6 @@ export class SpendingColumns {
   /** Onde fica no papel a média do que saiu. */
   protected readonly avg = computed(() => {
     const value = this.average();
-    return value ? (value / this.max()) * this.scale() : null;
+    return value ? this.at(value) : null;
   });
 }

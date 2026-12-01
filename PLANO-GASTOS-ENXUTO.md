@@ -128,3 +128,16 @@ de mostrar os meses anteriores a este. Use como base as configs do mural de anot
   antes avisa.
 - Guardada no livro (`settings`, com a hora), junta pela mais nova e vai na conta com os Gastos; um livro sem ela tem a
   mesma impressão de antes (não precisa de SYNC_SCHEMA novo: a build trava o site velho, ver a 66).
+
+## Quarto pedido (01/dez/2026): o mês a mês
+
+"É difícil de ler, amassado, não gosto da linha branca dividindo o à vista do fixo. Amo a ideia dele, mas dá pra
+melhorar."
+
+- **Amassado:** a peça era baixa (116px), e uma entrada alta num mês mandava na escala. Agora 156px, e quem manda é o que
+  saiu: a entrada até 1,3× a maior saída cabe; além disso, a faixa some no alto do papel (o número exato fica na dica).
+- **Difícil de ler:** os números ficavam por cima das colunas, batendo no risco e na borda. Agora numa linha embaixo,
+  alinhados, com o mês.
+- **O que entrou** era um risco vermelho, quando o Entrou é verde no resto da peça. Virou uma faixa verde-clara atrás da
+  coluna, com a beira de tinta: a coluna que passa dela gastou mais do que recebeu.
+- **A linha branca** saiu: os dois tons de kraft se encostam.

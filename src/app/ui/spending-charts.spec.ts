@@ -62,15 +62,29 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     expect(small.querySelectorAll('.media, .pe small').length).toBe(0);
   });
 
-  it('com o filtro, as colunas são só o que passou; sem entradas, sem o risco; só com entradas, são o que entrou', () => {
+  it('com o filtro, as colunas são só o que passou; sem entradas, sem a faixa; só com entradas, são o que entrou', () => {
     const spent = render(SpendingColumns, { months: periodMonths(entries.filter((e) => e.category === 'mercado'), '2026-10', 3), month: '2026-10', compact: true }).nativeElement as HTMLElement;
-    expect([...spent.querySelectorAll('.valor')].map((v) => norm(v.textContent))).toEqual(['R$ 300']);
-    expect(spent.querySelectorAll('.risco').length).toBe(0);
+    expect([...spent.querySelectorAll('.pe .valor')].map((v) => norm(v.textContent))).toEqual(['—', '300', '—']);
+    expect(spent.querySelectorAll('.papel .faixa').length).toBe(0);
+    expect(spent.querySelectorAll('.barra').length).toBe(1);
     expect(norm(spent.querySelector('.legenda')!.textContent)).toBe('uma vez');
     const came = render(SpendingColumns, { months: periodMonths(entries.filter((e) => e.flow === 'entrada'), '2026-10', 3), month: '2026-10', compact: true }).nativeElement as HTMLElement;
-    expect([...came.querySelectorAll('.valor')].map((v) => norm(v.textContent))).toEqual(['R$ 5.000', 'R$ 5.000', 'R$ 5.000']);
+    expect([...came.querySelectorAll('.valor')].map((v) => norm(v.textContent))).toEqual(['5.000', '5.000', '5.000']);
     expect(norm(came.querySelector('.legenda')!.textContent)).toBe('entrou');
     expect(came.querySelectorAll('.barra.entrada').length).toBe(3);
+  });
+
+  it('quem manda na escala é o que saiu: uma entrada muito maior some no alto, sem achatar as colunas', () => {
+    const list = [entry({ amount: 500000, date: '2026-09-02' }), entry({ amount: 400000, date: '2026-10-02' }), entry({ flow: 'entrada', amount: 5000000, category: 'renda', pay: undefined, date: '2026-09-05' }), entry({ flow: 'entrada', amount: 450000, category: 'renda', pay: undefined, date: '2026-10-05' })];
+    const el = render(SpendingColumns, { months: periodMonths(list, '2026-10', 2), month: '2026-10', compact: true }).nativeElement as HTMLElement;
+    const heights = (s: string) => [...el.querySelectorAll<HTMLElement>(s)].map((x) => Math.round(parseFloat(x.style.height)));
+    // a maior saída ainda ocupa quase três quartos do papel (94 / 1,3)
+    expect(heights('.barra')).toEqual([72, 58]);
+    expect([...el.querySelectorAll('.papel .faixa')].map((x) => x.classList.contains('alem'))).toEqual([true, false]);
+    expect(heights('.papel .faixa')).toEqual([100, 65]);
+    // a ordem de grandeza comum: a escala acompanha as entradas, nada passa do alto
+    const common = render(SpendingColumns, { months: periodMonths(entries, '2026-10', 3), month: '2026-10' }).nativeElement as HTMLElement;
+    expect(common.querySelectorAll('.alem').length).toBe(3);
   });
 
   it('trocar de mês com o mouse numa coluna que deixa de existir: a dica só some', () => {

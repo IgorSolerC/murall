@@ -62,7 +62,7 @@ import { FilteredMark } from './filtered-mark';
           }
           <!-- o ponto mais baixo, escrito no papel (no celular não há o passar do mouse) -->
           @if (c.low; as low) {
-            <span class="baixo-nota" [style.left.%]="low.x" [style.top.%]="low.y" [class.direita]="low.x > 70" [class.acima]="low.y > 55" aria-hidden="true">
+            <span class="baixo-nota" [style.left.%]="low.x" [style.top.%]="low.y" [class.direita]="low.x > 70" [class.esquerda]="low.x < 12" [class.acima]="low.y > 55" aria-hidden="true">
               {{ brlShort(low.balance) }} dia {{ low.day }}
             </span>
           }
@@ -272,6 +272,13 @@ import { FilteredMark } from './filtered-mark';
       /* perto do pé do papel, a nota fica em cima do ponto */
       &.acima {
         translate: -50% calc(-100% - 5px);
+      }
+      /* perto da beira, a nota começa nela (não sai do papel) */
+      &.esquerda {
+        translate: 0 4px;
+      }
+      &.acima.esquerda {
+        translate: 0 calc(-100% - 5px);
       }
       &.acima.direita {
         translate: -100% calc(-100% - 5px);
