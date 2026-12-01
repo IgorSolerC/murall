@@ -140,7 +140,6 @@ const ROOM = 1.3;
     .amostra {
       width: 10px;
       height: 10px;
-      border-radius: 2px;
       background: #c9a878;
 
       &.marcado {
@@ -151,14 +150,12 @@ const ROOM = 1.3;
       }
       &.entrou {
         border-top: 2px solid var(--tinta-entrada);
-        border-radius: 0;
         background: rgb(13 107 60 / 0.16);
       }
       &.media-amostra {
         width: 14px;
         height: 0;
         border-top: 1.5px dashed rgb(21 21 21 / 0.55);
-        border-radius: 0;
         background: none;
       }
     }

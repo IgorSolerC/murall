@@ -47,6 +47,54 @@ describe('Gastos: as configurações (a engrenagem)', () => {
     expect(input()).not.toBeNull();
   });
 
+  it('o ícone da categoria: o recomendado já vem marcado na cartela; escolhe outro, e volta ao recomendado', async () => {
+    await open('categorias');
+    const icon = () => [...el().querySelectorAll<HTMLButtonElement>('app-spending-categories .icone')].find((b) => b.getAttribute('aria-label')!.startsWith('Ícone de Comida'))!;
+    const pick = async (selector: string) => {
+      icon().click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const sheet = el().querySelector('dialog.cartela-de-icones')!;
+      expect(norm(sheet.querySelector('h2')!.textContent)).toBe('Ícone de Comida');
+      sheet.querySelector<HTMLButtonElement>(selector)!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    expect(icon().getAttribute('aria-label')).toBe('Ícone de Comida: Comida');
+    icon().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const chart = el().querySelector('dialog.cartela-de-icones')!;
+    expect(chart.querySelector('.op[aria-checked="true"]')!.getAttribute('aria-label')).toBe('Comida');
+    // no recomendado não há para onde voltar, e tocar nele não guarda nada
+    expect(chart.querySelector('.sem')).toBeNull();
+    chart.querySelector<HTMLButtonElement>('.op[aria-checked="true"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(store.category('comida')!.icon).toBeUndefined();
+    await pick('.op[aria-label="Pizza"]');
+    expect(store.category('comida')!.icon).toBe('pizza');
+    expect(icon().getAttribute('aria-label')).toBe('Ícone de Comida: Pizza');
+    // escolher o mesmo não mexe na data da mudança (nada a sincronizar)
+    const at = store.category('comida')!.at;
+    await pick('.op[aria-label="Pizza"]');
+    expect(store.category('comida')!.at).toBe(at);
+    await pick('.sem');
+    expect(store.category('comida')!.icon).toBeUndefined();
+    expect(icon().getAttribute('aria-label')).toBe('Ícone de Comida: Comida');
+  });
+
+  it('a categoria que a pessoa cria já nasce com o ícone recomendado para o nome', async () => {
+    await open('categorias');
+    const form = el().querySelector('app-spending-categories form')!;
+    form.querySelector<HTMLInputElement>('input')!.value = 'Veterinário';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const labels = [...el().querySelectorAll('app-spending-categories .icone')].map((b) => b.getAttribute('aria-label'));
+    expect(labels).toContain('Ícone de Veterinário: Cachorro');
+  });
+
   it('a data de início vale na hora, diz o que esconde, e o Tirar volta atrás', async () => {
     await open();
     expect(el().querySelector('.inicio .link')).toBeNull();

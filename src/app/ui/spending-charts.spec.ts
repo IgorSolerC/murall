@@ -127,7 +127,13 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     const f = render(SpendingTop, { spends: periodSpends(months, entries) });
     const lines = [...(f.nativeElement as HTMLElement).querySelectorAll('.linha')] as HTMLButtonElement[];
     expect(lines[0].textContent).toContain('Aluguel');
-    expect(norm(lines[0].textContent)).toContain('R$ 4.500,00');
+    // o título diz a moeda; a linha, só o número
+    expect(norm(f.nativeElement.querySelector('.titulo').textContent)).toContain('em R$');
+    expect(norm(lines[0].querySelector('.valor')!.textContent)).toBe('4.500,00');
+    expect(lines[0].getAttribute('aria-label')).toContain('R$');
+    expect([...lines[0].querySelectorAll('.direita .texto')].map((t) => t.textContent)).toEqual(['3 meses']);
+    const violao = lines.find((l) => l.textContent!.includes('Violão'))!;
+    expect([...violao.querySelectorAll('.direita .texto')].map((t) => t.textContent)).toEqual(['2 de 3 parcelas']);
     const picked: PartPick[] = [];
     f.componentInstance.pick.subscribe((p) => picked.push(p));
     lines[0].click();

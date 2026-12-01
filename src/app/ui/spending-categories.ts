@@ -1,18 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { ICON, IconModule } from './icons';
-import { STOCKS, STOCK_LABEL, Stock } from '../core/review';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { ICON, ICON_CHOICE, ICON_CHOICE_LABEL, IconModule } from './icons';
+import type { IconChoice } from '../core/icon-choices';
+import { STOCKS, STOCK_LABEL, Stock, isDarkStock } from '../core/review';
 import { CATEGORY_NAME_MAX, Flow, SpendingCategory, brl, moneyInput, parseMoney } from '../core/spending';
+import { categoryIconId } from '../core/spending-icons';
 import { SpendingStore } from '../core/spending-store';
 import { Confirm } from './confirm';
+import { IconChart } from './icon-chart';
 
 /**
- * A parte Categorias das configurações dos gastos: as de saída e de entrada, cada uma com a cartolina dela, o nome e,
+ * A parte Categorias das configurações dos gastos: as de saída e de entrada, cada uma com a cartolina e o ícone dela, o nome e,
  * nas saídas, o limite do mês (vazio, sem limite). Tudo vale na hora, como nos Ajustes. Apagar uma
  * categoria passa os lançamentos dela para "Outros"; os "Outros" de cada lado ficam sempre.
  */
 @Component({
   selector: 'app-spending-categories',
-  imports: [IconModule],
+  imports: [IconChart, IconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (g of groups(); track g.flow) {
@@ -32,6 +35,19 @@ import { Confirm } from './confirm';
                   }
                 </select>
               </label>
+              <button
+                #icone
+                type="button"
+                class="icone"
+                [class.escuro]="isDark(c.color)"
+                [style.--cor]="'var(--stock-' + c.color + ')'"
+                aria-haspopup="dialog"
+                [attr.aria-label]="'Ícone de ' + c.name + ': ' + labelOf[iconOf(c)]"
+                [title]="'Ícone: ' + labelOf[iconOf(c)]"
+                (click)="chooseIcon(c, icone)"
+              >
+                <lucide-icon [img]="drawing[iconOf(c)]" [size]="20" aria-hidden="true" />
+              </button>
               <label class="campo nome">
                 <span class="sr-only">Nome</span>
                 <input type="text" [maxLength]="nameMax" [value]="c.name" (change)="rename(c, $any($event.target).value, $any($event.target))" />
@@ -71,6 +87,9 @@ import { Confirm } from './confirm';
         </form>
       </section>
     }
+
+    <!-- a cartela de ícones do site, uma para todas as linhas -->
+    <app-icon-chart #cartela [row]="false" [value]="pickingIcon()" [none]="picking()?.icon ? 'O recomendado para o nome' : null" [heading]="'Ícone de ' + (picking()?.name ?? '')" (pick)="setIcon($event)" />
   `,
   styleUrl: './spending-lists.scss',
 })
@@ -92,6 +111,31 @@ export class SpendingCategories {
 
   protected fixed(id: string): boolean {
     return id === 'outros' || id === 'outras-entradas';
+  }
+
+  protected readonly iconOf = categoryIconId;
+  protected readonly isDark = isDarkStock;
+  protected readonly drawing = ICON_CHOICE;
+  protected readonly labelOf = ICON_CHOICE_LABEL;
+  private readonly chart = viewChild.required<IconChart>('cartela');
+  private readonly pickingId = signal<string | null>(null);
+  /** A categoria com a cartela aberta, como está agora. */
+  protected readonly picking = computed(() => this.store.categories().find((c) => c.id === this.pickingId()) ?? null);
+
+  /** O desenho marcado na cartela: o escolhido ou o recomendado para o nome. */
+  protected readonly pickingIcon = computed(() => (this.picking() ? categoryIconId(this.picking()!) : null));
+
+  protected chooseIcon(c: SpendingCategory, opener: HTMLElement): void {
+    this.pickingId.set(c.id);
+    this.chart().openFrom(opener);
+  }
+
+  /** O desenho escolhido; nenhum é o recomendado para o nome (nada guardado). Tocar no que já está não muda nada. */
+  protected setIcon(icon: IconChoice | null): void {
+    const c = this.picking();
+    if (!c || icon === categoryIconId(c) || (!icon && !c.icon)) return;
+    const { icon: _, ...rest } = c;
+    this.store.saveCategory(icon ? { ...rest, icon } : rest);
   }
 
   protected setColor(c: SpendingCategory, color: Stock): void {

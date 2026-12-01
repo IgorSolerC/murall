@@ -5,7 +5,7 @@
   @include gk.peca;
   container: fita / inline-size;
   display: block;
-  padding: 12px 14px 18px;
+  padding: 12px 16px 16px;
   background-color: #fdfcf8;
 }
 
@@ -39,6 +39,13 @@
     opacity: 0.7;
     font-variant-numeric: tabular-nums;
   }
+  /* as linhas mostram só o número */
+  .moeda {
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: none;
+    opacity: 0.75;
+  }
 }
 
 .filtro {
@@ -60,29 +67,94 @@
   @include gk.tinta-pequena;
 }
 
-.selo {
-  @include gk.selo(10px);
-}
-
 .linhas {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* entre um dia e outro, o picote da bobina */
-.linha.novo-dia:not(:first-child) {
-  border-top: 1.5px dashed rgb(21 21 21 / 0.2);
+/* a data ocupa a margem ao lado das linhas do dia dela; o risco entre um dia e outro atravessa as duas */
+.dia {
+  grid-column: 1;
+}
+.linha {
+  grid-column: 2;
+}
+.dia,
+.novo-dia {
+  padding-top: 5px;
+}
+.linhas:not(.por-valor) :is(.dia, .novo-dia):not(:first-child, .dia:first-child + .linha) {
+  margin-top: 5px;
+  border-top: 1px solid rgb(21 21 21 / 0.13);
+}
+.por-valor :is(.dia, .novo-dia) {
+  padding-top: 0;
 }
 
+/* o dia na margem: o número e, quieto, o dia da semana. Num dia comprido ele acompanha a rolagem */
+.data {
+  position: sticky;
+  top: 4px;
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+
+  b {
+    font-family: var(--f-label);
+    font-weight: 800;
+    font-size: 1.55rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  small {
+    font-family: var(--f-ui);
+    font-weight: 500;
+    font-size: 0.82rem;
+    line-height: 1.25;
+    color: rgb(21 21 21 / 0.66);
+  }
+  /* o dia de outro mês, que conta neste pela fatura: o mês dele, na tinta cheia */
+  .outro-mes {
+    font-weight: 600;
+    color: var(--ink);
+  }
+}
+
+/* a linha aberta é o alto da folha que abriu embaixo dela: um papel branco só, com o picote entre os dois */
+.aberta {
+  --folhinha-recuo: 0px;
+  --folhinha-pe: 0;
+  --folhinha-papel: none;
+  --folhinha-lado: 2px;
+  --folhinha-sombra: none;
+  padding-bottom: 8px;
+
+  .folha {
+    margin: 3px -8px 0;
+    border-radius: 2px;
+    background: #fffefa;
+    box-shadow: var(--papel-solto-sombra);
+  }
+  .botao {
+    width: 100%;
+    margin-inline: 0;
+    border-radius: 2px 2px 0 0;
+  }
+  app-spending-editor {
+    margin-inline: 8px;
+    border-top: 1.5px dashed rgb(21 21 21 / 0.16);
+  }
+}
+
+/* a linha inteira se toca, com uma folga dos dois lados */
 .botao {
-  display: grid;
-  grid-template-columns: 34px auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 0 9px;
-  width: 100%;
-  min-height: 38px;
-  padding: 3px 6px 3px 0;
+  display: block;
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding: 5px 8px;
   border: 0;
   border-radius: 2px;
   background: none;
@@ -100,87 +172,6 @@
   }
 }
 
-@media (pointer: coarse) {
-  .botao {
-    min-height: 44px;
-  }
-}
-
-.aberta .botao {
-  background: rgb(255 218 66 / 0.38);
-}
-
-.dia {
-  display: flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 2px;
-  font-family: var(--f-label);
-  line-height: 1;
-
-  b {
-    font-weight: 800;
-    font-size: 1rem;
-    font-variant-numeric: tabular-nums;
-  }
-  small {
-    display: none;
-  }
-  /* o mês do dia que conta neste pela fatura: escrito sempre, mesmo na fita estreita */
-  small.outro-mes {
-    display: inline;
-    margin-left: 2px;
-    font-weight: 800;
-    font-size: 0.7rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink);
-  }
-}
-
-.nome {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--f-ui);
-  font-weight: 500;
-  font-size: 0.96rem;
-  line-height: 1.2;
-}
-
-/* as marcas ficam logo depois do nome, sem empurrar o valor (só com a fita larga). Elas cortam o que não
-   cabe, então ganham uma folga em volta (sem mudar a altura da linha): o carimbo torto não perde as pontas */
-.marcas {
-  display: none;
-  align-items: center;
-  gap: 6px;
-  margin: -4px -3px;
-  padding: 4px 3px;
-}
-
-/* a categoria escrita, mais apagada que o nome e o valor (o selinho sozinho não basta: há cores parecidas) */
-.cat {
-  font-family: var(--f-label);
-  font-weight: 600;
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgb(21 21 21 / 0.62);
-  white-space: nowrap;
-}
-
-.valor {
-  @include gk.valor;
-  min-width: 82px;
-  font-size: 1.02rem;
-  text-align: right;
-
-  &.entrada {
-    color: var(--tinta-entrada);
-  }
-}
-
 /* o previsto (um mês que ainda não chegou): a tinta mais clara */
 .prevista .botao {
   color: rgb(21 21 21 / 0.7);
@@ -194,196 +185,10 @@
   color: var(--ink-2);
 }
 
-/* Com a fita larga: as marcas ao lado do nome (o canhoto da parcela, o fixo, o Pix, quanto voltou) e o
-   dia da semana na margem */
-@container fita (min-width: 420px) {
-  .botao {
-    grid-template-columns: 48px auto minmax(0, max-content) minmax(0, 1fr) auto auto;
+@container fita (max-width: 420px) {
+  .linhas {
+    grid-template-columns: 42px minmax(0, 1fr);
   }
-  .marcas {
-    display: inline-flex;
-    grid-column: 4;
-    justify-self: start;
-    min-width: 0;
-    /* nunca maior que a faixa dela: o que não cabe é cortado, sem passar por cima da categoria e do valor */
-    max-width: 100%;
-    overflow: hidden;
-  }
-  .dia small {
-    display: inline;
-    margin-left: 2px;
-    font-weight: 700;
-    font-size: 0.7rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-  }
-}
-
-/* Com a fita média (a de uma coluna da colagem): as marcas longas saem, para a categoria e o valor
-   ficarem inteiros; das pessoas, só quantas são */
-@container fita (min-width: 420px) and (max-width: 579px) {
-  /* o nome encurta (com reticências) antes das marcas, que ficam inteiras logo depois dele */
-  .botao {
-    grid-template-columns: 48px auto minmax(0, max-content) auto minmax(0, 1fr) auto auto;
-  }
-  .marcas {
-    max-width: none;
-    overflow: visible;
-  }
-  .cat {
-    grid-column: 6;
-  }
-  .valor {
-    grid-column: 7;
-  }
-  .com-nomes,
-  .voltou {
-    display: none;
-  }
-  /* (presa ao .com: a regra de base do .com-n vem depois no arquivo) */
-  .com .com-n {
-    display: inline;
-  }
-}
-
-/* Com a fita estreita (o celular): sem a categoria escrita (o selinho diz) e, das marcas, só o canhoto
-   da parcela e o fixo */
-@container fita (max-width: 419px) {
-  /* o nome encurta (com reticências) antes das marcas, que vêm logo depois dele e ficam inteiras */
-  .botao {
-    grid-template-columns: 30px auto minmax(0, max-content) auto minmax(0, 1fr) auto;
-    gap: 0 8px;
-  }
-  /* o mês da fatura embaixo do número, dentro da margem */
-  .dia:has(.outro-mes) {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 1px;
-  }
-  .dia small.outro-mes {
-    margin-left: 0;
-    font-size: 0.6rem;
-  }
-  .cat,
-  .com-nomes,
-  .parte,
-  .pix,
-  .voltou,
-  .volta {
-    display: none;
-  }
-  .marcas {
-    display: inline-flex;
-    grid-column: 4;
-    flex: none;
-    overflow: visible;
-  }
-  .valor {
-    grid-column: 6;
-    min-width: 0;
-  }
-}
-
-/* o canhoto do carnê: um tiquete picotado com a parcela */
-.canhoto {
-  padding: 2px 5px 1px;
-  border-radius: 2px;
-  background: #f1e3b5;
-  box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.18);
-  border-left: 1.5px dashed rgb(21 21 21 / 0.45);
-  font-family: var(--f-label);
-  font-weight: 800;
-  font-size: 0.74rem;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-}
-
-.pix,
-.voltou {
-  font-family: var(--f-label);
-  font-weight: 800;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-
-.voltou {
-  color: var(--tinta-entrada);
-}
-
-/* o luxo e o conforto: um carimbinho de borracha na tinta deles (o indispensável é o normal, sem carimbo) */
-.carimbo-precisava {
-  padding: 2px 4px 1px;
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-  font-family: var(--f-label);
-  font-weight: 800;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  text-transform: uppercase;
-  white-space: nowrap;
-  rotate: -2deg;
-
-  &[data-need='conforto'] {
-    color: var(--tinta-conforto);
-  }
-  &[data-need='luxo'] {
-    color: var(--tinta-luxo);
-  }
-}
-
-/* com quem foi: as cabecinhas e os outros nomes (na fita estreita, quantos são) */
-.com {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-width: 0;
-  font-family: var(--f-label);
-  font-weight: 700;
-  font-size: 0.76rem;
-  letter-spacing: 0.04em;
-  color: var(--ink-2);
-  white-space: nowrap;
-
-  lucide-icon {
-    display: inline-flex;
-    flex: none;
-    opacity: 0.8;
-  }
-}
-.com-nomes {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.com-n {
-  display: none;
-  font-variant-numeric: tabular-nums;
-}
-@container fita (max-width: 419px) {
-  .com-n {
-    display: inline;
-  }
-}
-
-/* com uma pessoa escolhida: de quanto é a parte dela */
-.parte {
-  font-family: var(--f-label);
-  font-weight: 700;
-  font-size: 0.74rem;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-
-.fixo,
-.volta {
-  display: inline-flex;
-  opacity: 0.65;
 }
 
 /* segurar o dedo numa linha abre o menu dela (ui/context-menu.ts): sem o balão do sistema e sem

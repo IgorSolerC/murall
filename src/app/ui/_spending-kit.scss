@@ -39,18 +39,19 @@
   white-space: nowrap;
 }
 
-/* O selinho da categoria: um quadradinho da cartolina dela, colado torto */
+/* A cor quase branca sumiria no papel: só ela ganha um fio por dentro, do tom dela mais escuro (`--cor`) */
+@mixin fio-do-claro {
+  box-shadow: inset 0 0 0 1px oklch(from var(--cor, var(--stock-cinza)) calc(l - 0.25) c h / clamp(0, (l - 0.93) * 100, 1));
+}
+
+/* O selinho da categoria: um quadradinho chapado da cor da cartolina dela, reto, de quinas vivas e sem borda */
 @mixin selo($tamanho: 10px) {
   flex: none;
   display: inline-block;
   width: $tamanho;
   height: $tamanho;
-  border-radius: 2px;
   background: var(--cor, var(--stock-cinza));
-  box-shadow:
-    0 0 0 1px rgb(21 21 21 / 0.28),
-    0 1px 1px rgb(0 0 0 / 0.2);
-  rotate: -6deg;
+  @include fio-do-claro;
 }
 
 /* Um botão impresso pequeno, de tinta, sem caixa (como os da pasta) */

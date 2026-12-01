@@ -12,7 +12,7 @@ import { SpendingPeopleList } from './spending-people-list';
 /** As partes da folha, uma por vez. Para crescer, uma entrada aqui e o bloco dela no template. */
 const SECTIONS = [
   { id: 'geral', label: 'Geral', hint: 'A data de início', icon: ICON.ajustar },
-  { id: 'categorias', label: 'Categorias', hint: 'Cor, nome e limite', icon: ICON.etiquetas },
+  { id: 'categorias', label: 'Categorias', hint: 'Cor, ícone, nome e limite', icon: ICON.etiquetas },
   { id: 'pessoas', label: 'Pessoas', hint: 'Com quem você gasta', icon: ICON.pessoas },
 ] as const;
 /** O primeiro dia que vale: o ano digitado algarismo a algarismo passa por 0002, 0020 e 0202. */

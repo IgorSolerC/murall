@@ -1,49 +1,54 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { ICON, IconModule } from './icons';
 import { MONTHS_SHORT } from '../core/dates';
-import { ME, NEED_LABEL, PAY_LABEL, Row, brl, monthOfDay, peopleOf, shareOf } from '../core/spending';
+import { ME, NEED_LABEL, PAY_LABEL, Row, SpendingCategory, brl, monthOfDay, peopleOf, plainMoney, shareOf } from '../core/spending';
 import { SpendingStore } from '../core/spending-store';
 import { ContextMenu, ContextMenuTrigger, MenuItem, MenuSections } from './context-menu';
 import { focusAfterRemoval } from './focus';
 import { RemoveAsking } from './remove-asking';
 import { SpendingEditor } from './spending-editor';
+import { LinePart, SpendingLine } from './spending-line';
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 /** Uma linha da fita, já com o que ela mostra. */
 interface Line {
   row: Row;
-  /** A primeira do dia (na ordem por dia): mostra o dia e abre o picote em cima. */
-  firstOfDay: boolean;
+  /** Quantas linhas a data ao lado dela acompanha: as do dia, na primeira dele (nos Maiores, só ela); 0 nas outras. */
+  span: number;
   day: number;
   weekday: string;
   /** O dia é de outro mês (conta neste pela fatura): o mês dele, curto ("nov"). */
   otherMonth?: string;
-  color: string;
-  category: string;
+  category?: SpendingCategory;
+  /** Embaixo do nome: o que ele é. */
+  left: LinePart[];
+  /** Embaixo do valor: só o valor e o pagamento. */
+  right: LinePart[];
+  /** Com quem foi, quando não é só você: os outros nomes ("Bruna, Tata"; "só Bruna" sem você). */
+  people?: string;
   /** Quanto já voltou deste gasto (reembolsos ligados). */
   back: number;
-  /** Com quem foi, quando não é só você: os outros nomes ("Bruna, Biel"; "só Bruna" sem você) e quantos são. */
-  people?: { names: string; n: number };
   /** Com pessoas nos filtros: a parte delas neste gasto ("1/3"). */
   share?: { amount: number; n: number; of: number };
 }
 
 /**
- * A fita do mês: os lançamentos como a bobina de uma máquina de somar, uma linha baixa por lançamento
- * (o dia na margem, o selinho da categoria, o nome, as marcas e o valor), para ver o mês inteiro de uma
- * vez. Por dia (o mais recente em cima, um picote entre os dias) ou os maiores primeiro. Tocar numa linha
- * abre a folhinha dela embaixo, para mudar ou apagar.
+ * A fita do mês: os lançamentos como um extrato. O dia fica na margem, uma vez só, e acompanha a rolagem
+ * enquanto o dia dele passa; ao lado, cada lançamento é uma linha de `app-spending-line`: o quadro da categoria,
+ * o nome e o valor, e embaixo as palavras quietas. Por dia (o mais recente em cima) ou os maiores primeiro.
+ * Tocar numa linha abre a folhinha dela embaixo, para mudar ou apagar.
  */
 @Component({
   selector: 'app-spending-tape',
-  imports: [ContextMenu, IconModule, SpendingEditor],
+  imports: [ContextMenu, IconModule, SpendingEditor, SpendingLine],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="cabeca">
       <h2 class="titulo" id="gf-titulo">
         {{ title() }}
         <span class="n">{{ filtered() ? rows().length + ' de ' + total() : rows().length }}</span>
+        <span class="moeda">em R$</span>
       </h2>
       @if (filtered()) {
         <button type="button" class="filtro" (click)="clearFilter.emit()" aria-label="Tirar os filtros e mostrar o mês inteiro">
@@ -58,66 +63,43 @@ interface Line {
     </header>
 
     @if (lines().length) {
-      <ol class="linhas" aria-labelledby="gf-titulo">
+      <ol class="linhas" [class.por-valor]="order() === 'valor'" aria-labelledby="gf-titulo">
+        <!-- uma lista só, por id: trocar a ordem move a linha aberta sem perder o que foi escrito nela -->
         @for (l of lines(); track l.row.entry.id) {
           @let e = l.row.entry;
-          <li class="linha" [class.novo-dia]="l.firstOfDay" [class.aberta]="open() === e.id" [class.prevista]="future()">
-            <button
-              type="button"
-              class="botao"
-              [attr.data-lancamento]="e.id"
-              [attr.aria-expanded]="open() === e.id"
-              [attr.aria-label]="label(l)"
-              (click)="toggle(e.id)"
-            >
-              <span class="dia" aria-hidden="true">
-                @if (l.firstOfDay || order() === 'valor') {
-                  <b>{{ l.day }}</b>
-                  @if (l.otherMonth) {
-                    <small class="outro-mes">{{ l.otherMonth }}</small>
-                  } @else {
-                    <small>{{ l.weekday }}</small>
-                  }
-                }
+          @if (l.span) {
+            <!-- a data já é dita em cada linha -->
+            <li class="dia" role="presentation" aria-hidden="true" [style.grid-row-end]="'span ' + l.span">
+              <span class="data">
+                <b>{{ l.day }}</b>
+                <small [class.outro-mes]="l.otherMonth">{{ l.otherMonth ?? l.weekday }}</small>
               </span>
-              <span class="selo" [style.--cor]="l.color" aria-hidden="true"></span>
-              <span class="nome" aria-hidden="true">{{ e.title }}</span>
-              <span class="marcas" aria-hidden="true">
-                @if (l.row.part; as p) {
-                  <span class="canhoto" [title]="'Parcela ' + p.n + ' de ' + p.of">{{ p.n }}/{{ p.of }}</span>
-                }
-                @if (l.row.fixed) {
-                  <lucide-icon class="fixo" [img]="RepeatIcon" [size]="13" title="Todo mês" />
-                }
-                @if (e.need === 'luxo' || e.need === 'conforto') {
-                  <span class="carimbo-precisava" [attr.data-need]="e.need">{{ needLabel[e.need] }}</span>
-                }
-                @if (l.people; as p) {
-                  <span class="com" [title]="'Com ' + p.names">
-                    <lucide-icon [img]="PeopleIcon" [size]="13" />
-                    <span class="com-nomes">{{ p.names }}</span>
-                    <span class="com-n">{{ p.n }}</span>
-                  </span>
-                }
-                @if (l.share; as s) {
-                  <span class="parte">{{ s.n }}/{{ s.of }} de {{ brl(l.row.amount) }}</span>
-                }
-                @if (e.pay === 'pix') {
-                  <span class="pix">Pix</span>
-                }
-                @if (l.back) {
-                  <span class="voltou">voltou {{ brl(l.back) }}</span>
-                }
-                @if (e.refundOf) {
-                  <lucide-icon class="volta" [img]="BackIcon" [size]="13" title="Reembolso de um gasto" />
-                }
-              </span>
-              <span class="cat" aria-hidden="true">{{ l.category }}</span>
-              <span class="valor" [class.entrada]="e.flow === 'entrada'" aria-hidden="true">{{ e.flow === 'entrada' ? '+' : '' }}{{ brl(l.share?.amount ?? l.row.amount) }}</span>
-            </button>
-            @if (open() === e.id) {
-              <app-spending-editor [row]="l.row" [month]="month()" (done)="open.set(null)" />
-            }
+            </li>
+          }
+          <li class="linha" [class.novo-dia]="l.span" [class.aberta]="open() === e.id" [class.prevista]="future()">
+            <div class="folha">
+              <button
+                type="button"
+                class="botao"
+                [attr.data-lancamento]="e.id"
+                [attr.aria-expanded]="open() === e.id"
+                [attr.aria-label]="label(l)"
+                (click)="toggle(e.id)"
+              >
+                <app-spending-line
+                  aria-hidden="true"
+                  [name]="e.title"
+                  [amount]="l.share?.amount ?? l.row.amount"
+                  [income]="e.flow === 'entrada'"
+                  [category]="l.category"
+                  [left]="l.left"
+                  [right]="l.right"
+                />
+              </button>
+              @if (open() === e.id) {
+                <app-spending-editor [row]="l.row" [month]="month()" (done)="open.set(null)" />
+              }
+            </div>
           </li>
         }
       </ol>
@@ -154,12 +136,6 @@ export class SpendingTape {
   readonly onlyPerson = output<string>();
 
   protected readonly CloseIcon = ICON.fechar;
-  protected readonly RepeatIcon = ICON.repetir;
-  protected readonly BackIcon = ICON.desfazer;
-  protected readonly PeopleIcon = ICON.pessoas;
-  protected readonly brl = brl;
-  protected readonly needLabel = NEED_LABEL;
-
   protected readonly order = signal<'dia' | 'valor'>('dia');
   protected readonly open = signal<string | null>(null);
 
@@ -178,23 +154,27 @@ export class SpendingTape {
     const persons = this.persons();
     const sharedOf = (r: Row) => (persons.length ? shareOf(r.entry, r.amount, persons) : r.amount);
     if (this.order() === 'valor') rows.sort((a, b) => sharedOf(b) - sharedOf(a));
-    let last = '';
-    return rows.map((row) => {
-      const c = this.store.category(row.entry.category);
+    const byDay = this.order() === 'dia';
+    const perDay = new Map<string, number>();
+    for (const r of rows) perDay.set(r.day, (perDay.get(r.day) ?? 0) + 1);
+    return rows.map((row, i) => {
+      const category = this.store.category(row.entry.category);
       const d = new Date(Date.UTC(+row.day.slice(0, 4), +row.day.slice(5, 7) - 1, +row.day.slice(8, 10)));
-      const first = row.day !== last;
-      last = row.day;
+      const share = this.shareIn(row, persons);
+      const back = this.refunds().get(row.entry.id) ?? 0;
+      const people = this.withWhom(row);
       return {
         row,
-        firstOfDay: this.order() === 'dia' && first,
+        span: !byDay ? 1 : rows[i - 1]?.day === row.day ? 0 : perDay.get(row.day)!,
         day: d.getUTCDate(),
         weekday: WEEKDAYS[d.getUTCDay()],
         otherMonth: row.day.slice(0, 7) !== this.month() ? MONTHS_SHORT[d.getUTCMonth()] : undefined,
-        color: `var(--stock-${c?.color ?? 'cinza'})`,
-        category: c?.name ?? 'Sem categoria',
-        back: this.refunds().get(row.entry.id) ?? 0,
-        people: this.peopleMark(row),
-        share: this.shareIn(row, persons),
+        category,
+        left: this.leftOf(row, category, people),
+        right: this.rightOf(row, share, back),
+        people,
+        back,
+        share,
       };
     });
   });
@@ -210,13 +190,32 @@ export class SpendingTape {
     return persons.length && n < people.length ? { amount: shareOf(row.entry, row.amount, persons), n, of: people.length } : undefined;
   }
 
-  /** A marca de com quem foi: os outros nomes (sem você, que é o normal); "só Bruna" quando você não estava. */
-  private peopleMark(row: Row): Line['people'] {
+  /** Embaixo do nome: a categoria, com quem foi e se precisava (o indispensável é o normal, e não se diz). */
+  private leftOf({ entry: e }: Row, category: SpendingCategory | undefined, people: string | undefined): LinePart[] {
+    const out: LinePart[] = [{ text: category?.name ?? 'Sem categoria' }];
+    if (people) out.push({ text: people, icon: ICON.pessoas });
+    if (e.need === 'luxo' || e.need === 'conforto') out.push({ text: NEED_LABEL[e.need], tone: e.need });
+    return out;
+  }
+
+  /** Embaixo do valor, só o valor e o pagamento: a parte de alguém, quanto voltou, a parcela, todo mês e o Pix. */
+  private rightOf({ entry: e, amount, part, fixed }: Row, share: Line['share'], back: number): LinePart[] {
+    const out: LinePart[] = [];
+    if (share) out.push({ text: `${share.n}/${share.of} de ${plainMoney(amount)}` });
+    if (back) out.push({ text: `Voltou ${plainMoney(back)}`, icon: ICON.desfazer, tone: 'entrada' });
+    if (part) out.push({ text: `${part.n}ª de ${part.of}` });
+    if (fixed) out.push({ text: 'Todo mês', icon: ICON.repetir });
+    if (e.pay === 'pix') out.push({ text: PAY_LABEL.pix });
+    return out;
+  }
+
+  /** Com quem foi: os outros nomes (sem você, que é o normal), "Bruna +2"; "só Bruna" quando você não estava. */
+  private withWhom(row: Row): string | undefined {
     const ids = peopleOf(row.entry);
     if (row.entry.flow !== 'saida' || (ids.length === 1 && ids[0] === ME)) return undefined;
     const others = ids.filter((id) => id !== ME).map((id) => this.store.person(id)?.name ?? 'Alguém');
     const names = others.length > 2 ? `${others[0]} +${others.length - 1}` : others.join(', ');
-    return { names: ids.includes(ME) ? names : `só ${names}`, n: ids.length };
+    return ids.includes(ME) ? names : `só ${names}`;
   }
 
   protected toggle(id: string): void {
@@ -231,7 +230,7 @@ export class SpendingTape {
       e.title,
       `${e.flow === 'entrada' ? 'entrou' : 'saiu'} ${brl(l.row.amount)}`,
       ...(l.share ? [`a parte de ${this.personName()}: ${brl(l.share.amount)}`] : []),
-      l.category,
+      l.category?.name ?? 'Sem categoria',
     ];
     if (l.row.part) parts.push(`parcela ${l.row.part.n} de ${l.row.part.of}`);
     if (l.row.fixed) parts.push('todo mês');
@@ -240,6 +239,7 @@ export class SpendingTape {
     if (e.need) parts.push(NEED_LABEL[e.need]);
     if (l.people) parts.push(`com ${peopleOf(e).map((id) => this.store.person(id)?.name ?? 'alguém').join(', ')}`);
     if (l.back) parts.push(`voltou ${brl(l.back)}`);
+    if (e.refundOf) parts.push('reembolso de um gasto');
     return parts.join(', ');
   }
 

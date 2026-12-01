@@ -1,4 +1,5 @@
 import { MONTHS_LONG, MONTHS_SHORT } from './dates';
+import { IconChoice, isIconChoice } from './icon-choices';
 import { STOCKS, Stock, isPastelStock } from './review';
 import { cleanLabel, fold } from './text';
 
@@ -77,6 +78,8 @@ export interface SpendingCategory {
   flow: Flow;
   /** A cartolina da categoria: o selo na fita e o pedaço nas réguas. */
   color: Stock;
+  /** O desenho escolhido para ela (a cartela do site). Sem nada, o automático: ver `categoryIconId`. */
+  icon?: IconChoice;
   /** O limite do mês (centavos), só nas saídas: passou, o valor fica vermelho. */
   budget?: number;
   /** Quando mudou por último (a junção entre aparelhos). */
@@ -192,6 +195,18 @@ export function money(cents: number): string {
 /** "R$ 1.234,56", com o sinal na frente quando negativo ("−R$ 12,00"). */
 export function brl(cents: number): string {
   return (cents < 0 ? '−' : '') + 'R$ ' + money(Math.abs(cents));
+}
+
+/** "1.234,56", sem o "R$": onde o título da peça já diz a moeda. */
+export function plainMoney(cents: number): string {
+  return (cents < 0 ? '−' : '') + money(Math.abs(cents));
+}
+
+/** O valor em duas partes, sem o "R$", para as listas: os reais ("1.234") e os centavos (",56"), que vêm mais leves. */
+export function moneyParts(cents: number): { whole: string; cents: string } {
+  const text = plainMoney(cents);
+  const comma = text.lastIndexOf(',');
+  return { whole: text.slice(0, comma), cents: text.slice(comma) };
 }
 
 /** "R$ 1.235": arredondado, para os gráficos. */
@@ -695,6 +710,7 @@ export function sanitizeCategory(raw: unknown): SpendingCategory | null {
   if (!name || !flow || typeof r['id'] !== 'string' || !ID_RE.test(r['id']) || !isStamp(r['at'])) return null;
   // a de sempre "Luxo/Item" virou "Item": o luxo agora é a resposta de cada gasto ao "Precisava?"
   const c: SpendingCategory = { id: r['id'], name: r['id'] === 'luxo' && name === 'Luxo/Item' ? 'Item' : name, flow, color: isStock(r['color']) ? r['color'] : 'cinza', at: r['at'] };
+  if (isIconChoice(r['icon'])) c.icon = r['icon'];
   if (flow === 'saida' && isCents(r['budget'])) c.budget = r['budget'];
   return c;
 }

@@ -303,7 +303,6 @@ interface Line {
     .tinta {
       width: 10px;
       height: 10px;
-      border-radius: 2px;
 
       &.papel {
         @include gk.selo(10px);

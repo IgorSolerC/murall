@@ -10,11 +10,11 @@
   --focus: var(--ink);
   display: grid;
   gap: 12px;
-  margin: 2px 0 10px 34px;
-  padding: 14px 14px 12px;
+  margin: 2px 0 var(--folhinha-pe, 10px) var(--folhinha-recuo, 34px);
+  padding: 14px var(--folhinha-lado, 14px) 12px;
   border-radius: 2px;
-  background: #fffefa;
-  box-shadow: var(--papel-solto-sombra);
+  background: var(--folhinha-papel, #fffefa);
+  box-shadow: var(--folhinha-sombra, var(--papel-solto-sombra));
   animation: abre var(--t-ui) var(--ease-ui);
 }
 
@@ -402,8 +402,19 @@ button.caixa {
 
 @media (max-width: 600px) {
   .folhinha {
-    margin-left: 0;
+    margin-left: var(--folhinha-recuo, 0);
   }
+  .linha-1 {
+    grid-template-columns: minmax(0, 1fr) minmax(100px, 130px);
+
+    .segs {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* aberta numa fita estreita (uma coluna da colagem, mesmo com a tela larga): o nome não se espreme ao lado do Saiu */
+@container fita (max-width: 520px) {
   .linha-1 {
     grid-template-columns: minmax(0, 1fr) minmax(100px, 130px);
 

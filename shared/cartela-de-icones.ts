@@ -264,6 +264,72 @@ export const CARTELA_DE_ICONES = [
   { id: 'itens', label: 'Lista', desenho: [['path', { d: 'M3 5h.01', key: '18ugdj' }], ['path', { d: 'M3 12h.01', key: 'nlz23k' }], ['path', { d: 'M3 19h.01', key: 'noohij' }], ['path', { d: 'M8 5h13', key: '1pao27' }], ['path', { d: 'M8 12h13', key: '1za7za' }], ['path', { d: 'M8 19h13', key: 'm83p4d' }]] },
   /** Lucide Quote. */
   { id: 'aspas', label: 'Citação', desenho: [['path', { d: 'M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z', key: 'rib7q0' }], ['path', { d: 'M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z', key: '1ymkrd' }]] },
+  /** Lucide CalendarSync. Este e os seguintes entraram com os ícones das categorias dos Gastos (1º/dez/2026). */
+  { id: 'assinatura', label: 'Assinatura', desenho: [['path', { d: 'M11 10v4h4', key: '172dkj' }], ['path', { d: 'm11 14 1.535-1.605a5 5 0 0 1 8 1.5', key: 'vu0qm5' }], ['path', { d: 'M16 2v4', key: '4m81vk' }], ['path', { d: 'm21 18-1.535 1.605a5 5 0 0 1-8-1.5', key: '1qgeyt' }], ['path', { d: 'M21 22v-4h-4', key: 'hrummi' }], ['path', { d: 'M21 8.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4.3', key: 'mctw84' }], ['path', { d: 'M3 10h4', key: '1el30a' }], ['path', { d: 'M8 2v4', key: '1cmpym' }]] },
+  /** Lucide HandCoins. */
+  { id: 'recebido', label: 'Recebido', desenho: [['path', { d: 'M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17', key: 'geh8rc' }], ['path', { d: 'm7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9', key: '1fto5m' }], ['path', { d: 'm2 16 6 6', key: '1pfhp9' }], ['circle', { cx: '16', cy: '9', r: '2.9', key: '1n0dlu' }], ['circle', { cx: '6', cy: '5', r: '3', key: '151irh' }]] },
+  /** Lucide Undo2. */
+  { id: 'devolucao', label: 'Devolução', desenho: [['path', { d: 'M9 14 4 9l5-5', key: '102s5s' }], ['path', { d: 'M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11', key: 'f3b9sd' }]] },
+  /** Lucide Banknote. */
+  { id: 'cedula', label: 'Cédula', desenho: [['rect', { width: '20', height: '12', x: '2', y: '6', rx: '2', key: '9lu3g6' }], ['circle', { cx: '12', cy: '12', r: '2', key: '1c9p78' }], ['path', { d: 'M6 12h.01M18 12h.01', key: '113zkx' }]] },
+  /** Lucide ShoppingBasket. */
+  { id: 'cesta', label: 'Cesta', desenho: [['path', { d: 'm15 11-1 9', key: '5wnq3a' }], ['path', { d: 'm19 11-4-7', key: 'cnml18' }], ['path', { d: 'M2 11h20', key: '3eubbj' }], ['path', { d: 'm3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4', key: 'yiazzp' }], ['path', { d: 'M4.5 15.5h15', key: '13mye1' }], ['path', { d: 'm5 11 4-7', key: '116ra9' }], ['path', { d: 'm9 11 1 9', key: '1ojof7' }]] },
+  /** Lucide Beer. */
+  { id: 'cerveja', label: 'Cerveja', desenho: [['path', { d: 'M17 11h1a3 3 0 0 1 0 6h-1', key: '1yp76v' }], ['path', { d: 'M9 12v6', key: '1u1cab' }], ['path', { d: 'M13 12v6', key: '1sugkk' }], ['path', { d: 'M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z', key: '1510fo' }], ['path', { d: 'M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8', key: '19jb7n' }]] },
+  /** Lucide Pizza. */
+  { id: 'pizza', label: 'Pizza', desenho: [['path', { d: 'm12 14-1 1', key: '11onhr' }], ['path', { d: 'm13.75 18.25-1.25 1.42', key: '1yisr3' }], ['path', { d: 'M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12', key: '1qtqk6' }], ['path', { d: 'M18.8 9.3a1 1 0 0 0 2.1 7.7', key: 'fbbbr2' }], ['path', { d: 'M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z', key: '1hyfdd' }]] },
+  /** Lucide Sofa. */
+  { id: 'sofa', label: 'Sofá', desenho: [['path', { d: 'M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3', key: '1dgpiv' }], ['path', { d: 'M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z', key: 'xacw8m' }], ['path', { d: 'M4 18v2', key: 'jwo5n2' }], ['path', { d: 'M20 18v2', key: '1ar1qi' }], ['path', { d: 'M12 4v9', key: 'oqhhn3' }]] },
+  /** Lucide Refrigerator. */
+  { id: 'geladeira', label: 'Geladeira', desenho: [['path', { d: 'M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6Z', key: 'fpq118' }], ['path', { d: 'M5 10h14', key: 'elsbfy' }], ['path', { d: 'M15 7v6', key: '1nx30x' }]] },
+  /** Lucide WashingMachine. */
+  { id: 'lavanderia', label: 'Lavanderia', desenho: [['path', { d: 'M3 6h3', key: '155dbl' }], ['path', { d: 'M17 6h.01', key: 'e2y6kg' }], ['rect', { width: '18', height: '20', x: '3', y: '2', rx: '2', key: 'od3kk9' }], ['circle', { cx: '12', cy: '13', r: '5', key: 'nlbqau' }], ['path', { d: 'M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5', key: '17lach' }]] },
+  /** Lucide Fuel. */
+  { id: 'combustivel', label: 'Combustível', desenho: [['path', { d: 'M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5', key: '1wtuz0' }], ['path', { d: 'M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16', key: 'e09ifn' }], ['path', { d: 'M2 21h13', key: '1x0fut' }], ['path', { d: 'M3 9h11', key: '1p7c0w' }]] },
+  /** Lucide TrainFront. */
+  { id: 'trem', label: 'Trem', desenho: [['path', { d: 'M8 3.1V7a4 4 0 0 0 8 0V3.1', key: '1v71zp' }], ['path', { d: 'm9 15-1-1', key: '1yrq24' }], ['path', { d: 'm15 15 1-1', key: '1t0d6s' }], ['path', { d: 'M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z', key: '1p0hjs' }], ['path', { d: 'm8 19-2 3', key: '13i0xs' }], ['path', { d: 'm16 19 2 3', key: 'xo31yx' }]] },
+  /** Lucide Shirt. */
+  { id: 'roupa', label: 'Roupa', desenho: [['path', { d: 'M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z', key: '1wgbhj' }]] },
+  /** Lucide Scissors. */
+  { id: 'tesoura', label: 'Tesoura', desenho: [['circle', { cx: '6', cy: '6', r: '3', key: '1lh9wr' }], ['path', { d: 'M8.12 8.12 12 12', key: '1alkpv' }], ['path', { d: 'M20 4 8.12 15.88', key: 'xgtan2' }], ['circle', { cx: '6', cy: '18', r: '3', key: 'fqmcym' }], ['path', { d: 'M14.8 14.8 20 20', key: 'ptml3r' }]] },
+  /** Lucide Sandwich. */
+  { id: 'sanduiche', label: 'Sanduíche', desenho: [['path', { d: 'm2.37 11.223 8.372-6.777a2 2 0 0 1 2.516 0l8.371 6.777', key: 'f1wd0e' }], ['path', { d: 'M21 15a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5.25', key: '1pfu07' }], ['path', { d: 'M3 15a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h9', key: '1oq9qw' }], ['path', { d: 'm6.67 15 6.13 4.6a2 2 0 0 0 2.8-.4l3.15-4.2', key: '1fnwu5' }], ['rect', { width: '20', height: '4', x: '2', y: '11', rx: '1', key: 'itshg' }]] },
+  /** Lucide Candy. */
+  { id: 'doce', label: 'Doce', desenho: [['path', { d: 'M10 7v10.9', key: '1gynux' }], ['path', { d: 'M14 6.1V17', key: '116kdf' }], ['path', { d: 'M16 7V3a1 1 0 0 1 1.707-.707 2.5 2.5 0 0 0 2.152.717 1 1 0 0 1 1.131 1.131 2.5 2.5 0 0 0 .717 2.152A1 1 0 0 1 21 8h-4', key: 'gpb6xx' }], ['path', { d: 'M16.536 7.465a5 5 0 0 0-7.072 0l-2 2a5 5 0 0 0 0 7.07 5 5 0 0 0 7.072 0l2-2a5 5 0 0 0 0-7.07', key: '1tsln4' }], ['path', { d: 'M8 17v4a1 1 0 0 1-1.707.707 2.5 2.5 0 0 0-2.152-.717 1 1 0 0 1-1.131-1.131 2.5 2.5 0 0 0-.717-2.152A1 1 0 0 1 3 16h4', key: 'qexcha' }]] },
+  /** Lucide IceCreamCone. */
+  { id: 'sorvete', label: 'Sorvete', desenho: [['path', { d: 'm7 11 4.08 10.35a1 1 0 0 0 1.84 0L17 11', key: '1v6356' }], ['path', { d: 'M17 7A5 5 0 0 0 7 7', key: '151p3v' }], ['path', { d: 'M17 7a2 2 0 0 1 0 4H7a2 2 0 0 1 0-4', key: '1sdaij' }]] },
+  /** Lucide Beef. */
+  { id: 'carne', label: 'Carne', desenho: [['path', { d: 'M16.4 13.7A6.5 6.5 0 1 0 6.28 6.6c-1.1 3.13-.78 3.9-3.18 6.08A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3', key: 'cisjcv' }], ['path', { d: 'm18.5 6 2.19 4.5a6.48 6.48 0 0 1-2.29 7.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.68-1.66L2.4 16.5', key: '5byaag' }], ['circle', { cx: '12.5', cy: '8.5', r: '2.5', key: '9738u8' }]] },
+  /** Lucide Wine. */
+  { id: 'vinho', label: 'Vinho', desenho: [['path', { d: 'M8 22h8', key: 'rmew8v' }], ['path', { d: 'M7 10h10', key: '1101jm' }], ['path', { d: 'M12 15v7', key: 't2xh3l' }], ['path', { d: 'M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z', key: '10ffi3' }]] },
+  /** Lucide SprayCan. */
+  { id: 'limpeza', label: 'Limpeza', desenho: [['path', { d: 'M3 3h.01', key: '159qn6' }], ['path', { d: 'M7 5h.01', key: '1hq22a' }], ['path', { d: 'M11 7h.01', key: '1osv80' }], ['path', { d: 'M3 7h.01', key: '1xzrh3' }], ['path', { d: 'M7 9h.01', key: '19b3jx' }], ['path', { d: 'M3 11h.01', key: '1eifu7' }], ['rect', { width: '4', height: '4', x: '15', y: '5', key: 'mri9e4' }], ['path', { d: 'm19 9 2 2v10c0 .6-.4 1-1 1h-6c-.6 0-1-.4-1-1V11l2-2', key: 'aib6hk' }], ['path', { d: 'm13 14 8-2', key: '1d7bmk' }], ['path', { d: 'm13 19 8-2', key: '1y2vml' }]] },
+  /** Lucide Bath. */
+  { id: 'banho', label: 'Banho', desenho: [['path', { d: 'M10 4 8 6', key: '1rru8s' }], ['path', { d: 'M17 19v2', key: 'ts1sot' }], ['path', { d: 'M2 12h20', key: '9i4pu4' }], ['path', { d: 'M7 19v2', key: '12npes' }], ['path', { d: 'M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5', key: '14ym8i' }]] },
+  /** Lucide Flower2. */
+  { id: 'flor', label: 'Flor', desenho: [['path', { d: 'M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1', key: '3pnvol' }], ['circle', { cx: '12', cy: '8', r: '2', key: '1822b1' }], ['path', { d: 'M12 10v12', key: '6ubwww' }], ['path', { d: 'M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5Z', key: '9hd38g' }], ['path', { d: 'M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5Z', key: 'ufn41s' }]] },
+  /** Lucide CarTaxiFront. */
+  { id: 'taxi', label: 'Táxi', desenho: [['path', { d: 'M10 2h4', key: 'n1abiw' }], ['path', { d: 'm21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8', key: '1imjwt' }], ['path', { d: 'M7 14h.01', key: '1qa3f1' }], ['path', { d: 'M17 14h.01', key: '7oqj8z' }], ['rect', { width: '18', height: '8', x: '3', y: '10', rx: '2', key: 'a7itu8' }], ['path', { d: 'M5 18v2', key: 'ppbyun' }], ['path', { d: 'M19 18v2', key: 'gy7782' }]] },
+  /** Lucide Motorbike. */
+  { id: 'moto', label: 'Moto', desenho: [['path', { d: 'm18 14-1-3', key: 'bdajw9' }], ['path', { d: 'm3 9 6 2a2 2 0 0 1 2-2h2a2 2 0 0 1 1.99 1.81', key: 'f5fotj' }], ['path', { d: 'M8 17h3a1 1 0 0 0 1-1 6 6 0 0 1 6-6 1 1 0 0 0 1-1v-.75A5 5 0 0 0 17 5', key: '3i90e2' }], ['circle', { cx: '19', cy: '17', r: '3', key: '1otbdv' }], ['circle', { cx: '5', cy: '17', r: '3', key: '1d8p0c' }]] },
+  /** Lucide Truck. */
+  { id: 'caminhao', label: 'Caminhão', desenho: [['path', { d: 'M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2', key: 'wrbu53' }], ['path', { d: 'M15 18H9', key: '1lyqi6' }], ['path', { d: 'M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14', key: 'lysw3i' }], ['circle', { cx: '17', cy: '18', r: '2', key: '332jqn' }], ['circle', { cx: '7', cy: '18', r: '2', key: '19iecd' }]] },
+  /** Lucide Ship. */
+  { id: 'barco', label: 'Barco', desenho: [['path', { d: 'M12 10.189V14', key: '1p8cqu' }], ['path', { d: 'M12 2v3', key: 'qbqxhf' }], ['path', { d: 'M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6', key: 'qpkstq' }], ['path', { d: 'M19.38 20A11.6 11.6 0 0 0 21 14l-8.188-3.639a2 2 0 0 0-1.624 0L3 14a11.6 11.6 0 0 0 2.81 7.76', key: '7tigtc' }], ['path', { d: 'M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1', key: '1924j5' }]] },
+  /** Lucide Stethoscope. */
+  { id: 'medico', label: 'Médico', desenho: [['path', { d: 'M11 2v2', key: '1539x4' }], ['path', { d: 'M5 2v2', key: '1yf1q8' }], ['path', { d: 'M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1', key: 'rb5t3r' }], ['path', { d: 'M8 15a6 6 0 0 0 12 0v-3', key: 'x18d4x' }], ['circle', { cx: '20', cy: '10', r: '2', key: 'ts1r5v' }]] },
+  /** Lucide Glasses. */
+  { id: 'oculos', label: 'Óculos', desenho: [['circle', { cx: '6', cy: '15', r: '4', key: 'vux9w4' }], ['circle', { cx: '18', cy: '15', r: '4', key: '18o8ve' }], ['path', { d: 'M14 15a2 2 0 0 0-2-2 2 2 0 0 0-2 2', key: '1ag4bs' }], ['path', { d: 'M2.5 13 5 7c.7-1.3 1.4-2 3-2', key: '1hm1gs' }], ['path', { d: 'M21.5 13 19 7c-.7-1.3-1.5-2-3-2', key: '1r31ai' }]] },
+  /** Lucide Gem. */
+  { id: 'joia', label: 'Joia', desenho: [['path', { d: 'M10.5 3 8 9l4 13 4-13-2.5-6', key: 'b3dvk1' }], ['path', { d: 'M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z', key: '7w4byz' }], ['path', { d: 'M2 9h20', key: '16fsjt' }]] },
+  /** Lucide Cigarette. */
+  { id: 'cigarro', label: 'Cigarro', desenho: [['path', { d: 'M17 12H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h14', key: '1mb5g1' }], ['path', { d: 'M18 8c0-2.5-2-2.5-2-5', key: '1il607' }], ['path', { d: 'M21 16a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1', key: '1yl5r7' }], ['path', { d: 'M22 8c0-2.5-2-2.5-2-5', key: '1gah44' }], ['path', { d: 'M7 12v4', key: 'jqww69' }]] },
+  /** Lucide HandHeart. */
+  { id: 'doacao', label: 'Doação', desenho: [['path', { d: 'M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16', key: '1v1a37' }], ['path', { d: 'm14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95', key: 'fhfbnt' }], ['path', { d: 'm2 15 6 6', key: '10dquu' }], ['path', { d: 'm7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91', key: '1x6kdw' }]] },
+  /** Lucide Church. */
+  { id: 'igreja', label: 'Igreja', desenho: [['path', { d: 'M10 9h4', key: 'u4k05v' }], ['path', { d: 'M12 7v5', key: 'ma6bk' }], ['path', { d: 'M14 21v-3a2 2 0 0 0-4 0v3', key: '1rgiei' }], ['path', { d: 'm18 9 3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9', key: 'flvdwo' }], ['path', { d: 'M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14', key: 'a5i0n2' }]] },
+  /** Lucide Scale. */
+  { id: 'balanca', label: 'Balança', desenho: [['path', { d: 'M12 3v18', key: '108xh3' }], ['path', { d: 'm19 8 3 8a5 5 0 0 1-6 0zV7', key: 'zcdpyk' }], ['path', { d: 'M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1', key: '1yorad' }], ['path', { d: 'm5 8 3 8a5 5 0 0 1-6 0zV7', key: 'eua70x' }], ['path', { d: 'M7 21h10', key: '1b0cd5' }]] },
 ] as const satisfies readonly { readonly id: string; readonly label: string; readonly desenho: readonly ElementoDoDesenho[] }[];
 
 export type IdDoIcone = (typeof CARTELA_DE_ICONES)[number]['id'];
@@ -325,11 +391,11 @@ export const GAVETAS_DE_ICONES = [
     icones: ['email', 'arroba', 'mensagem', 'telefone', 'celular', 'computador', 'wifi', 'nuvem', 'servidor', 'codigo', 'terminal', 'banco-de-dados', 'chip', 'impressora'],
   },
   { id: 'seguranca', label: 'Segurança', icones: ['chave', 'cadeado', 'escudo', 'digital', 'seguranca', 'documento', 'arquivo'] },
-  { id: 'dinheiro', label: 'Dinheiro', icones: ['moedas', 'cartao', 'carteira', 'cofrinho', 'grafico', 'recibo', 'loja', 'sacola', 'carrinho', 'maleta', 'predio'] },
+  { id: 'dinheiro', label: 'Dinheiro', icones: ['moedas', 'cartao', 'carteira', 'cofrinho', 'grafico', 'recibo', 'loja', 'sacola', 'carrinho', 'maleta', 'predio', 'assinatura', 'recebido', 'devolucao', 'cedula', 'cesta', 'balanca'] },
   { id: 'lazer', label: 'Lazer', icones: ['musica', 'filme', 'camera', 'paleta', 'jogos', 'dados', 'festa', 'bolo', 'presente', 'ingresso', 'tv', 'streaming', 'fones', 'esporte'] },
-  { id: 'casa', label: 'Casa e comida', icones: ['casa', 'ferramenta', 'energia', 'agua', 'planta', 'comida', 'cafe', 'chapeu'] },
-  { id: 'viagem', label: 'Viagem', icones: ['aviao', 'mundo', 'lugar', 'mala', 'hotel', 'praia', 'carro', 'onibus', 'bicicleta'] },
-  { id: 'gente', label: 'Gente e saúde', icones: ['pessoas', 'pessoa', 'bebe', 'cachorro', 'gato', 'saude', 'remedio', 'academia'] },
+  { id: 'casa', label: 'Casa e comida', icones: ['casa', 'ferramenta', 'energia', 'agua', 'planta', 'comida', 'cafe', 'chapeu', 'cerveja', 'pizza', 'sofa', 'geladeira', 'lavanderia', 'sanduiche', 'doce', 'sorvete', 'carne', 'vinho', 'limpeza', 'banho', 'flor'] },
+  { id: 'viagem', label: 'Viagem', icones: ['aviao', 'mundo', 'lugar', 'mala', 'hotel', 'praia', 'carro', 'onibus', 'bicicleta', 'combustivel', 'trem', 'taxi', 'moto', 'caminhao', 'barco'] },
+  { id: 'gente', label: 'Gente e saúde', icones: ['pessoas', 'pessoa', 'bebe', 'cachorro', 'gato', 'saude', 'remedio', 'academia', 'roupa', 'tesoura', 'medico', 'oculos', 'joia', 'cigarro', 'doacao', 'igreja'] },
 ] as const satisfies readonly { readonly id: string; readonly label: string; readonly icones: readonly IdDoIcone[] }[];
 
 export type IdDaGaveta = (typeof GAVETAS_DE_ICONES)[number]['id'];
@@ -461,6 +527,39 @@ export const PALAVRAS_DOS_ICONES: { readonly [id in IdDoIcone]: string } = {
   saude: 'medico hospital',
   remedio: 'farmacia pilula medicamento',
   academia: 'treino exercicio musculacao peso',
+  assinatura: 'mensalidade plano renovar recorrente todo mes',
+  recebido: 'pix ganhar renda dinheiro entrada receber',
+  devolucao: 'reembolso estorno voltou troca volta',
+  cedula: 'salario nota grana pagamento renda',
+  cesta: 'feira hortifruti mercado compras',
+  cerveja: 'bar bebida chope happy hour boteco',
+  pizza: 'lanche ifood delivery pedido fast food',
+  sofa: 'movel moveis decoracao sala',
+  geladeira: 'eletrodomestico eletrodomesticos cozinha',
+  lavanderia: 'lavar maquina roupa limpeza',
+  combustivel: 'gasolina posto etanol abastecer carro',
+  trem: 'metro transporte passagem bilhete',
+  roupa: 'roupas camiseta vestuario moda',
+  tesoura: 'cabelo barbeiro salao beleza costura',
+  sanduiche: 'lanche hamburguer lanchonete',
+  doce: 'bala chocolate sobremesa',
+  sorvete: 'acai gelato sorveteria',
+  carne: 'acougue churrasco',
+  vinho: 'taca adega bebida',
+  limpeza: 'faxina spray produto',
+  banho: 'higiene banheira cuidado',
+  flor: 'floricultura buque jardim',
+  taxi: 'corrida aplicativo transporte',
+  moto: 'motocicleta scooter transporte',
+  caminhao: 'frete mudanca entrega',
+  barco: 'navio cruzeiro balsa',
+  medico: 'consulta dentista clinica',
+  oculos: 'otica lente',
+  joia: 'anel pedra diamante',
+  cigarro: 'tabaco fumo vape',
+  doacao: 'caridade ajuda apoio',
+  igreja: 'dizimo religiao templo',
+  balanca: 'advogado justica lei contador',
 };
 
 /**

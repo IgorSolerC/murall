@@ -1,0 +1,180 @@
+@use 'spending-kit' as gk;
+
+:host {
+  --vao: 17px;
+  container: lancamento / inline-size;
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 40px;
+  padding-left: 54px;
+}
+
+/* o quadro da categoria: a cor chapada da cartolina e o desenho dela, com as quinas de leve arredondadas */
+.quadro {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 5px;
+  background: var(--cor);
+  @include gk.fio-do-claro;
+  color: var(--ink);
+
+  &.escuro {
+    color: var(--ink-claro-solido);
+  }
+  lucide-icon {
+    display: inline-flex;
+  }
+}
+
+.cima,
+.baixo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.baixo {
+  align-items: flex-start;
+  margin-top: 1px;
+}
+
+.nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--f-ui);
+  font-weight: 600;
+  font-size: 1.02rem;
+  line-height: 1.2;
+}
+
+/* o valor, com os centavos mais leves, para a grandeza se ler de relance */
+.valor {
+  @include gk.valor;
+  flex: none;
+  font-size: 1.16rem;
+  line-height: 1.1;
+  text-align: right;
+
+  &.entrada {
+    color: var(--tinta-entrada);
+  }
+  small {
+    font-weight: 600;
+    font-size: 0.8em;
+    opacity: 0.72;
+  }
+}
+
+/* as palavras do pé: uma letra e uma tinta só. O que não cabe desce uma linha, sem ser cortado */
+.pe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 1px;
+  min-width: 0;
+  font-family: var(--f-ui);
+  font-weight: 500;
+  font-size: 0.88rem;
+  line-height: 1.25;
+  color: rgb(21 21 21 / 0.66);
+
+  /* a bolinha vem antes de cada item; a do começo de uma linha fica para fora do recorte */
+  &:not(.direita) {
+    margin-left: calc(-1 * var(--vao));
+    clip-path: inset(0 0 0 var(--vao));
+  }
+}
+
+.item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding-left: var(--vao);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--vao) / 2 - 2px);
+    top: calc(50% - 1.5px);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: rgb(21 21 21 / 0.42);
+  }
+  lucide-icon {
+    flex: none;
+    display: inline-flex;
+    translate: 0 1px;
+  }
+  .texto {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &[data-tom='luxo'] {
+    color: var(--tinta-luxo);
+  }
+  &[data-tom='conforto'] {
+    color: var(--tinta-conforto);
+  }
+  &[data-tom='entrada'] {
+    color: var(--tinta-entrada);
+  }
+}
+
+.direita {
+  flex: none;
+  flex-wrap: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  .item:first-child {
+    padding-left: 0;
+
+    &::before {
+      content: none;
+    }
+  }
+}
+
+@container lancamento (max-width: 420px) {
+  .pe {
+    --vao: 14px;
+  }
+  .item {
+    gap: 4px;
+  }
+  .direita.empilha {
+    flex-direction: column;
+    align-items: flex-end;
+
+    .item {
+      padding-left: 0;
+
+      &::before {
+        content: none;
+      }
+    }
+  }
+}
+
+/* a linha apertada (o celular pequeno): o pé do valor desce, sem cortar o do nome */
+@container lancamento (max-width: 200px) {
+  .baixo {
+    flex-wrap: wrap;
+    gap: 1px 8px;
+  }
+  .direita {
+    margin-left: auto;
+  }
+}

@@ -36,25 +36,15 @@
 
 .cat {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(120px, 150px) 44px;
+  grid-template-columns: auto auto minmax(0, 1fr) minmax(120px, 150px) 44px;
   align-items: center;
   gap: 8px;
 }
 
-/* a cor: a amostra da cartolina, um quadradinho colado, com o seletor do aparelho por cima */
+/* a cor: a amostra chapada da cartolina, como os selos, com o seletor do aparelho por cima */
 .cor {
+  @include gk.selo(36px);
   position: relative;
-  display: inline-block;
-  width: 36px;
-  height: 36px;
-  border-radius: 2px;
-  background: var(--cor);
-  background-image: var(--paper-grain);
-  background-blend-mode: multiply;
-  box-shadow:
-    0 0 0 1px rgb(21 21 21 / 0.25),
-    0 1px 2px rgb(0 0 0 / 0.25);
-  rotate: -3deg;
   cursor: pointer;
 
   select {
@@ -64,6 +54,40 @@
   &:has(select:focus-visible) {
     outline: 2.5px solid var(--ink);
     outline-offset: 3px;
+  }
+}
+
+/* o ícone: o quadro da categoria como ele aparece na fita; tocar abre a cartela de ícones */
+.icone {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: var(--cor);
+  @include gk.fio-do-claro;
+  color: var(--ink);
+  cursor: pointer;
+
+  &.escuro {
+    color: var(--ink-claro-solido);
+  }
+  lucide-icon {
+    display: inline-flex;
+    transition: scale var(--t-ui) var(--ease-ui);
+  }
+  &:hover lucide-icon {
+    scale: 1.14;
+  }
+  &:focus-visible {
+    outline: 2.5px solid var(--ink);
+    outline-offset: 2px;
+  }
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -101,7 +125,7 @@
 
 /* entradas não têm limite: o nome vai até o fim */
 .grupo:last-child .cat {
-  grid-template-columns: auto minmax(0, 1fr) 44px;
+  grid-template-columns: auto auto minmax(0, 1fr) 44px;
 }
 
 /* as pessoas: o nome e o apagar; você, no lugar do apagar, "você" escrito */
@@ -151,10 +175,10 @@
 
 @media (max-width: 520px) {
   .cat {
-    grid-template-columns: auto minmax(0, 1fr) 44px;
+    grid-template-columns: auto auto minmax(0, 1fr) 44px;
   }
   .limite {
-    grid-column: 2 / 3;
+    grid-column: 3 / 4;
     grid-row: 2;
   }
 }
