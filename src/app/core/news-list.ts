@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-investir-e-resgatar',
+    id: '2026-12-01-mes-a-mes-sem-o-investido',
     version: '1.60.1',
     kind: 'ajustes',
     date: '2026-12-01',
@@ -51,6 +51,7 @@ export const NEWS: NewsEntry[] = [
       'A fita dos Gastos foi redesenhada: cada gasto tem o quadro da cor com o ícone da categoria, o nome e o valor; embaixo, a categoria, com quem foi e se precisava de um lado, e só o valor e o pagamento do outro (Voltou, a parcela, Todo mês, Pix). O dia fica na margem e acompanha a rolagem, a linha aberta vira o alto da folha, e os quadrados de cor ficaram retos e sem borda. Os Maiores gastos seguem o mesmo desenho.',
       'Cada categoria dos Gastos tem um ícone, escolhido na mesma cartela dos grupos e do Kanban. Ele já vem recomendado pelo nome, nas categorias que você tem e nas que criar: são mais de mil nomes conhecidos.',
       'Duas categorias novas nos Gastos, Investimento (uma saída) e Resgate (uma entrada). No mês a mês, o investido fica no pé da coluna, em listras verdes, e o resgate continua a faixa do que entrou nas mesmas listras, em vermelho: dá para ver quanto do que saiu foi guardado e quanto do que entrou veio do guardado.',
+      'No mês a mês dos Gastos, a legenda separa as Saídas das Entradas, e o número embaixo de cada coluna é o que foi gasto, sem o investido, que vem à parte embaixo dele: um mês em que você investiu muito não parece mais de muito gasto. O * marca esse número; passar o mouse ou tocar nele mostra o total com o investido.',
       'A cartela de ícones ganhou 33 desenhos, como assinatura, cerveja, pizza, roupa, tesoura, combustível, moto, limpeza, médico e doação.',
       'Uma palavra nova no Dicionário Japonês: デパート (loja de departamento), com as frases de exemplo, a origem e as palavras relacionadas.',
     ],

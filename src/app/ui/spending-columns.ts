@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { brl, brlShort, monthLabel, monthShort } from '../core/spending';
 import { PeriodMonth } from '../core/spending-period';
 
@@ -13,8 +13,10 @@ interface Column {
   /** Do que saiu, o investido; do que entrou, o resgate. */
   invested: number;
   redeemed: number;
-  /** O que saiu (ou, só com entradas na tela, o que entrou). */
+  /** O que saiu (ou, só com entradas na tela, o que entrou): a altura da coluna. */
   value: number;
+  /** O número embaixo dela: o que foi gasto, sem o investido (ou, só com entradas, o que entrou). */
+  shown: number;
   /** A coluna inteira. */
   height: number;
   /** Os pedaços da coluna (em % dela), de baixo para cima: o investido, depois os fixos e as parcelas. */
@@ -52,40 +54,54 @@ const ROOM = 1.3;
  * trás dela, cheio. A coluna que passa do risco verde gastou mais do que recebeu; abaixo do vermelho, foi o resgate
  * que cobriu.
  *
- * Os números ficam numa linha embaixo, alinhados, com o mês em cima: nada escrito por cima das colunas. Na vista
+ * Os números ficam numa linha embaixo, alinhados, com o mês em cima: nada escrito por cima das colunas. O número é
+ * o que foi gasto, sem o investido, que vem à parte embaixo dele (as duas somam a coluna): um mês de muito
+ * investimento não parece de muito gasto. A legenda tem duas linhas, Saídas e Entradas. Na vista
  * de vários meses, também um fio da média e o saldo de cada mês; na de um mês, a peça é pequena (`compact`).
  * Passar o mouse (ou o foco) mostra o resto; tocar abre o mês.
  */
 @Component({
   selector: 'app-spending-columns',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.pequena]': 'compact()' },
+  host: { '[class.pequena]': 'compact()', '(document:pointerdown)': 'away($event)' },
   template: `
     <h3 class="sr-only">Mês a mês</h3>
-    <p class="legenda" aria-hidden="true">
-      @if (incomes()) {
-        <span><span class="amostra entrada"></span>entrou</span>
-      } @else {
-        @if (hasInvested()) {
-          <span><span class="amostra investido"></span>investido</span>
-        }
-        @if (hasPlanned()) {
-          <span><span class="amostra marcado"></span>fixos e parcelas</span>
-        }
-        @if (hasOnce()) {
-          <span><span class="amostra kraft"></span>uma vez</span>
-        }
-        @if (hasIncome()) {
-          <span><span class="amostra entrou"></span>entrou</span>
-        }
+    <!-- a legenda em duas linhas, cada uma com o nome na margem: o que saiu e o que entrou -->
+    <div class="legenda" aria-hidden="true">
+      @if (!incomes() && (hasInvested() || hasPlanned() || hasOnce() || avg())) {
+        <p class="grupo">
+          <span class="grupo-nome">Saídas</span>
+          <span class="itens">
+            @if (hasInvested()) {
+              <span><span class="amostra investido"></span>investido</span>
+            }
+            @if (hasPlanned()) {
+              <span><span class="amostra marcado"></span>fixos e parcelas</span>
+            }
+            @if (hasOnce()) {
+              <span><span class="amostra kraft"></span>uma vez</span>
+            }
+            @if (avg()) {
+              <span><span class="amostra media-amostra"></span>média</span>
+            }
+          </span>
+        </p>
       }
-      @if (hasRedeemed()) {
-        <span><span class="amostra resgate" [class.cheia]="incomes()"></span>resgate</span>
+      @if (hasIncome()) {
+        <p class="grupo">
+          <span class="grupo-nome">Entradas</span>
+          <span class="itens">
+            <!-- só com resgate, nada entrou de verdade: a faixa é toda vermelha -->
+            @if (hasEarned()) {
+              <span><span class="amostra" [class.entrada]="incomes()" [class.entrou]="!incomes()"></span>entrou</span>
+            }
+            @if (hasRedeemed()) {
+              <span><span class="amostra resgate" [class.cheia]="incomes()"></span>resgate</span>
+            }
+          </span>
+        </p>
       }
-      @if (avg()) {
-        <span><span class="amostra media-amostra"></span>média</span>
-      }
-    </p>
+    </div>
 
     <div class="papel" [style.--n]="columns().length" (pointerleave)="hovered.set(null)">
       @if (avg(); as at) {
@@ -96,6 +112,7 @@ const ROOM = 1.3;
           type="button"
           class="coluna"
           [class.aberta]="c.month === month()"
+          [class.apontada]="hovered() === i"
           [attr.aria-label]="c.label"
           (pointerenter)="hovered.set(i)"
           (focus)="hovered.set(i)"
@@ -135,8 +152,12 @@ const ROOM = 1.3;
       }
       @if (over(); as c) {
         <span class="dica" [attr.data-ancora]="c.anchor" [style.left.%]="((c.anchor === 'inicio' ? hovered()! : c.anchor === 'fim' ? hovered()! + 1 : hovered()! + 0.5) / columns().length) * 100">
-          <!-- o que saiu está escrito embaixo de cada coluna -->
-          <b>{{ c.short }}</b> entrou {{ brl(c.income) }}
+          <!-- o que saiu está escrito embaixo de cada coluna; o que tem * deixou o investido de fora, e o total vem aqui -->
+          <b>{{ c.short }}</b>
+          @if (c.invested && !incomes()) {
+            <span class="total">* com o investido, saiu {{ brl(c.spent) }} ·</span>
+          }
+          entrou {{ brl(c.income) }}
           @if (c.redeemed) {
             · resgate {{ brl(c.redeemed) }}
           }
@@ -148,10 +169,20 @@ const ROOM = 1.3;
       }
     </div>
     <div class="pe" [style.--n]="columns().length" [class.muitos]="columns().length > 6" aria-hidden="true">
-      @for (c of columns(); track c.month) {
-        <span class="mes" [class.aberta]="c.month === month()">
+      @for (c of columns(); track c.month; let i = $index) {
+        <!-- passar o mouse (ou tocar) nos números mostra a dica da coluna: o * leva ao total com o investido -->
+        <span class="mes" [class.aberta]="c.month === month()" (pointerenter)="peek(i, $event)" (pointerleave)="unpeek($event)" (click)="tap(i)">
           <span class="mes-nome">{{ c.short }}</span>
-          <span class="valor">{{ c.value ? whole(c.value) : '—' }}</span>
+          <span class="valor">{{ c.value ? whole(c.shown) : '—' }}@if (c.invested && !incomes()) {<span class="asterisco">*</span>}</span>
+          <!-- o investido à parte, embaixo do gasto: um mês de muito investimento não parece de muito gasto. A linha
+               fica em todos os meses, para os saldos continuarem alinhados -->
+          @if (hasInvested() && !incomes()) {
+            <span class="investido-valor">
+              @if (c.invested) {
+                <span class="amostra investido"></span>{{ whole(c.invested) }}
+              }
+            </span>
+          }
           <!-- só com saídas (ou só com entradas), o saldo repetiria a coluna -->
           @if (!compact() && hasIncome() && !incomes()) {
             <small [class.negativo]="c.balance < 0" [class.positivo]="c.balance > 0">{{ c.empty ? '—' : (c.balance > 0 ? '+' : '') + brlShort(c.balance) }}</small>
@@ -170,6 +201,8 @@ const ROOM = 1.3;
       --marcado: #d8968f;
       /* o risco do que entrou: um verde mais fundo que o da tinta, para aparecer sobre o rosa queimado */
       --risco-entrou: #0a5a32;
+      /* o número do investido quando não cabe a amostra: o verde das listras, escuro para ler (5:1 no papel) */
+      --investido-numero: #2c7a48;
       /* o investido (sai, mas é bom) em listras verdes grossas e calmas; o resgate (entra, mas é ruim) nas mesmas
          listras, em vermelho: o desenho os separa do resto mesmo sem ver a cor */
       --listras-investido: #{gk.hachura(#7cc596, #a6dab8, 5px, 11px, -45deg)};
@@ -182,11 +215,33 @@ const ROOM = 1.3;
       border-top: 1.5px dashed rgb(21 21 21 / 0.16);
       container: colunas / inline-size;
     }
+    /* duas linhas, Saídas e Entradas: os nomes numa coluna na margem, as amostras quebrando dentro da sua linha */
     .legenda {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 5px 14px;
+      margin: 0 0 10px;
+    }
+    .grupo {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: center;
+      margin: 0;
+    }
+    /* o nome da linha em tinta cheia e sem caixa-alta: não se confunde com as amostras */
+    .grupo-nome {
+      font-family: var(--f-label);
+      font-weight: 800;
+      font-size: 0.8rem;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+    .itens {
       display: flex;
       flex-wrap: wrap;
       gap: 2px 14px;
-      margin: 0 0 8px;
       @include gk.eixo-nome;
 
       > span {
@@ -261,6 +316,7 @@ const ROOM = 1.3;
       cursor: pointer;
 
       &:hover,
+      &.apontada,
       &:focus-visible {
         background: rgb(21 21 21 / 0.05);
       }
@@ -389,9 +445,23 @@ const ROOM = 1.3;
 
       .valor {
         @include gk.valor;
+        position: relative;
         font-size: 0.94rem;
         letter-spacing: 0;
         color: var(--ink);
+      }
+      /* o número com *: o cursor de ajuda diz que passar o mouse mostra mais */
+      &:has(.asterisco) {
+        cursor: help;
+      }
+      /* o * do gasto que deixou o investido de fora: pendurado à direita, sem tirar o número do centro */
+      .asterisco {
+        position: absolute;
+        left: 100%;
+        top: -0.1em;
+        padding-left: 1px;
+        font-size: 0.85em;
+        color: var(--ink-2);
       }
       /* o mês aberto: o nome em tinta cheia, sublinhado (sem mancha no papel) */
       &.aberta {
@@ -403,6 +473,23 @@ const ROOM = 1.3;
         }
         .valor {
           font-weight: 800;
+        }
+      }
+      /* o investido: menor que o gasto, com a amostra das listras verdes da legenda */
+      .investido-valor {
+        @include gk.valor;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 1lh;
+        font-size: 0.78rem;
+        line-height: 1.1;
+        letter-spacing: 0;
+        color: var(--ink-2);
+
+        .amostra {
+          width: 8px;
+          height: 8px;
         }
       }
       small {
@@ -424,8 +511,30 @@ const ROOM = 1.3;
       .pe.muitos small {
         display: none;
       }
+      /* cada mês tem uns 27px: os números apertam para não encostar no vizinho, e o * entra na conta (pendurado, o da ponta sairia do papel) */
       .pe.muitos .mes .valor {
-        font-size: 0.78rem;
+        font-size: 0.72rem;
+        letter-spacing: -0.02em;
+      }
+      /* o da ponta não passa da borda do papel */
+      .pe.muitos .mes:last-child {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: unsafe end;
+      }
+      .pe.muitos .asterisco {
+        position: static;
+        padding-left: 0;
+        font-size: 0.8em;
+      }
+      /* sem lugar para a amostra: o verde do investido diz o que é (o saldo, também verde, já saiu) */
+      .pe.muitos .investido-valor {
+        font-size: 0.64rem;
+        letter-spacing: -0.02em;
+        color: var(--investido-numero);
+
+        .amostra {
+          display: none;
+        }
       }
     }
   `,
@@ -449,6 +558,8 @@ export class SpendingColumns {
   protected readonly hasPlanned = computed(() => this.months().some((m) => m.planned > 0));
   protected readonly hasOnce = computed(() => this.months().some((m) => m.spent > m.planned + m.invested));
   protected readonly hasIncome = computed(() => this.months().some((m) => m.income > 0));
+  /** Entrou algo além do resgate. */
+  protected readonly hasEarned = computed(() => this.months().some((m) => m.income > m.redeemed));
   protected readonly hasInvested = computed(() => this.months().some((m) => m.invested > 0));
   protected readonly hasRedeemed = computed(() => this.months().some((m) => m.redeemed > 0));
 
@@ -479,13 +590,14 @@ export class SpendingColumns {
         // doze meses: o mês sem o ano (o nome do período já diz os anos)
         short: ms.length > 6 ? monthShort(m.month) : monthShort(m.month, year),
         label:
-          `${monthLabel(m.month)}: saiu ${brl(m.spent)}` +
-          (m.invested ? `, investido ${brl(m.invested)}` : '') +
+          `${monthLabel(m.month)}: gastou ${brl(m.spent - m.invested)}` +
+          (m.invested ? `, investiu ${brl(m.invested)}` : '') +
           `, entrou ${brl(m.income)}` +
           (m.redeemed ? `, resgate ${brl(m.redeemed)}` : '') +
           `, saldo ${brl(m.balance)}. Abrir o mês`,
         spent: m.spent,
         value: valueOf(m),
+        shown: incomes ? m.income : m.spent - m.invested,
         income: m.income,
         balance: m.balance,
         invested: m.invested,
@@ -508,6 +620,32 @@ export class SpendingColumns {
       };
     });
   });
+
+  /** O mouse nos números de um mês: a dica da coluna dele. */
+  protected peek(i: number, e: PointerEvent): void {
+    if (e.pointerType === 'mouse') this.hovered.set(i);
+  }
+
+  protected unpeek(e: PointerEvent): void {
+    if (e.pointerType === 'mouse') this.hovered.set(null);
+  }
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** O jeito do último aperto (o click do Safari antigo não diz se foi o mouse). */
+  private pointer = 'mouse';
+
+  /** No dedo, tocar nos números mostra a dica; tocar de novo a esconde. */
+  protected tap(i: number): void {
+    this.hovered.set(this.pointer !== 'mouse' && this.hovered() === i ? null : i);
+  }
+
+  /** Tocar fora dos números deste gráfico fecha a dica que o toque abriu. */
+  protected away(e: PointerEvent): void {
+    this.pointer = e.pointerType;
+    const target = e.target instanceof Element ? e.target : null;
+    const numbers = this.host.nativeElement.querySelector('.pe');
+    if (e.pointerType !== 'mouse' && !numbers?.contains(target)) this.hovered.set(null);
+  }
 
   /** A coluna debaixo do mouse (ou do foco), se ela ainda existe: trocar de mês pode deixar menos colunas. */
   protected readonly over = computed(() => this.columns()[this.hovered() ?? -1] ?? null);
