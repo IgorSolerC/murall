@@ -10,6 +10,7 @@ import {
   convertSubjects,
   folderTree,
   foldersOfGroupMoved,
+  lookedFolder,
   prunedFolders,
   siblingNamed,
   subjectFolderId,
@@ -24,7 +25,7 @@ import {
   withFolderLook,
   withRenamedFolder,
 } from './folders';
-import { FolderLook, sameFolderLook, sanitizeFolderLook } from './folder-looks';
+import { FolderLook, FolderLookPatch, patchFolderLook, revertedFolderLook, sameFolderLook, sanitizeFolderLook } from './folder-looks';
 import { Review, isNote } from './review';
 import { ReviewStore } from './review-store';
 import { Settings } from './settings';
@@ -313,12 +314,39 @@ export class NoteFolders {
       if (f.id !== id || f.gone) return f;
       let back = f;
       if (now.name !== was.name && f.name === now.name) back = { ...back, name: was.name };
-      if (!sameFolderLook(now.look, was.look) && sameFolderLook(f.look, now.look)) {
-        const { look: _l, ...rest } = back;
-        back = was.look ? { ...rest, look: was.look } : rest;
-      }
-      return back;
+      const look = sanitizeFolderLook(revertedFolderLook(f.look, now.look, was.look), f.group);
+      return sameFolderLook(f.look, look) ? back : lookedFolder(back, look);
     });
+  }
+
+  /**
+   * O mesmo visual em várias pastas de uma vez (PLANO-ESTETICA-EM-MASSA.md, 2): só os campos de `patch`, por cima do
+   * visual de agora de cada uma, numa gravação só. As que não se mexem (desfeitas, de um grupo só de ler) ficam.
+   * Devolve quantas mudaram e o Desfazer, que volta em cada uma só os campos que ninguém mudou depois; null, se nada mudou.
+   */
+  customizeMany(ids: readonly string[], patch: FolderLookPatch): { changed: number; undo: () => void } | null {
+    const movable = this.movable();
+    const want = new Set(ids.filter((id) => movable.has(id)));
+    const was = new Map<string, FolderLook | undefined>();
+    const set = new Map<string, FolderLook | undefined>();
+    const next = this.folders.map((f) => {
+      if (!want.has(f.id) || f.gone) return f;
+      const look = sanitizeFolderLook(patchFolderLook(f.look, patch), f.group);
+      if (sameFolderLook(f.look, look)) return f;
+      was.set(f.id, f.look);
+      set.set(f.id, look);
+      return lookedFolder(f, look);
+    });
+    if (!set.size) return null;
+    this.save(next);
+    return {
+      changed: set.size,
+      undo: this.undoWith((f) => {
+        if (f.gone || !set.has(f.id)) return f;
+        const look = sanitizeFolderLook(revertedFolderLook(f.look, set.get(f.id), was.get(f.id)), f.group);
+        return sameFolderLook(f.look, look) ? f : lookedFolder(f, look);
+      }),
+    };
   }
 
   /**

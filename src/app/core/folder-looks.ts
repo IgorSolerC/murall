@@ -126,3 +126,56 @@ export function sameFolderLook(a: FolderLook | undefined, b: FolderLook | undefi
   const y = lookOf(b);
   return x.color === y.color && x.decor === y.decor && x.view === y.view && (x.stickers ?? []).join() === (y.stickers ?? []).join();
 }
+
+/** Os campos do visual de uma pasta. */
+export type FolderLookField = keyof FolderLook;
+
+/**
+ * Só o que se escolheu mudar no visual (PLANO-ESTETICA-EM-MASSA.md, 2); o campo que não vem fica como está em cada
+ * pasta. Null no enfeite: nenhum; na vista: a do grupo. A lista vazia de adesivos tira todos.
+ */
+export interface FolderLookPatch {
+  color?: FolderColor;
+  decor?: FolderDecor | null;
+  stickers?: readonly FolderSticker[];
+  view?: string | null;
+}
+
+/** O visual com a mudança por cima: só os campos dela mudam (quem grava saneia). */
+export function patchFolderLook(look: FolderLook | undefined, patch: FolderLookPatch): FolderLook {
+  const out: FolderLook = { ...look };
+  if (patch.color !== undefined) out.color = patch.color;
+  if (patch.decor !== undefined) {
+    delete out.decor;
+    if (patch.decor) out.decor = patch.decor;
+  }
+  if (patch.stickers !== undefined) {
+    delete out.stickers;
+    if (patch.stickers.length) out.stickers = [...patch.stickers];
+  }
+  if (patch.view !== undefined) {
+    delete out.view;
+    if (patch.view) out.view = patch.view;
+  }
+  return out;
+}
+
+/** O valor de um campo do visual, para comparar (o que não foi escolhido conta como o de sempre). */
+export function folderLookKey(look: FolderLook | undefined, field: FolderLookField): string {
+  const l = lookOf(look);
+  return field === 'stickers' ? (l.stickers ?? []).join() : (l[field] ?? '');
+}
+
+/**
+ * O visual `now` com os campos que `set` mudou em `was` de volta ao de antes: só os que ainda estão como `set` os
+ * deixou (o que outra pessoa ou outro aparelho mudou depois fica). O Desfazer de customizar.
+ */
+export function revertedFolderLook(now: FolderLook | undefined, set: FolderLook | undefined, was: FolderLook | undefined): FolderLook {
+  const back: FolderLookPatch = {};
+  const free = (f: FolderLookField) => folderLookKey(set, f) !== folderLookKey(was, f) && folderLookKey(now, f) === folderLookKey(set, f);
+  if (free('color')) back.color = lookOf(was).color;
+  if (free('decor')) back.decor = was?.decor ?? null;
+  if (free('stickers')) back.stickers = was?.stickers ?? [];
+  if (free('view')) back.view = was?.view ?? null;
+  return patchFolderLook(now, back);
+}

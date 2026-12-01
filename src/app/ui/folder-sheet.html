@@ -1,8 +1,8 @@
-<dialog #dialog class="sheet recortar pasta-custom" aria-labelledby="pasta-custom-titulo" (cancel)="requestClose($event)" (close)="closed()" (backdropClose)="requestClose()">
+<dialog #dialog class="sheet recortar pasta-custom" [class.varias]="!!ctx() && !one()" aria-labelledby="pasta-custom-titulo" (cancel)="requestClose($event)" (close)="closed()" (backdropClose)="requestClose()">
   <form class="folha" (submit)="save($event)" novalidate>
     <!-- a faixa no papel da pasta: muda com a cor escolhida -->
-    <header class="masthead" [attr.data-cor]="color()">
-      <h2 id="pasta-custom-titulo">Customizar pasta</h2>
+    <header class="masthead" [attr.data-cor]="mixed().has('cor') ? null : color()">
+      <h2 id="pasta-custom-titulo">{{ title() }}</h2>
       <button type="button" class="fechar" (click)="requestClose()" aria-label="Fechar">
         <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
       </button>
@@ -10,19 +10,31 @@
 
     @if (ctx(); as c) {
       <div class="body">
-        <!-- um pedaço da parede, com a pasta como ela vai ficar -->
+        <!-- um pedaço da parede, com a pasta como ela vai ficar (várias: todas, numa grade que rola) -->
         <aside class="mesa parede">
           <div class="mesa-txt">
             <p class="giz" aria-hidden="true">Na parede</p>
           </div>
-          @if (preview(); as p) {
-            <div class="previa" inert aria-hidden="true">
-              <app-folder-card [folder]="p" [info]="c.info" [units]="c.units ?? ['nota', 'notas']" />
-            </div>
+          @if (one()) {
+            @for (p of previews(); track p.id) {
+              <div class="previa" inert aria-hidden="true">
+                <app-folder-card [folder]="p" [info]="infoOf(p)" [units]="c.units ?? ['nota', 'notas']" />
+              </div>
+            }
+          } @else {
+            <!-- só as que estão à vista montam: podem ser milhares -->
+            <app-window-grid class="previas" role="img" tabindex="0" [attr.aria-label]="'As ' + items().length + ' pastas como vão ficar'" [items]="previews()" [cell]="cell" [side]="narrow()">
+              <ng-template let-p>
+                <div class="previa-mini" inert>
+                  <app-folder-card [folder]="p" [info]="infoOf(p)" [units]="c.units ?? ['nota', 'notas']" />
+                </div>
+              </ng-template>
+            </app-window-grid>
           }
         </aside>
 
         <div class="campos">
+          @if (one()) {
           <section class="bloco nome">
             <label class="pergunta" for="pasta-nome">Nome</label>
             <span class="campo-nome">
@@ -42,15 +54,19 @@
               <p class="aviso-nome" id="pasta-nome-aviso" [class.forte]="attempted()">Já existe a pasta {{ other }} aqui. Escolha outro nome.</p>
             }
           </section>
+          } @else {
+            <p class="vale-todas">O que você escolher vale para {{ items().length === 2 ? 'as duas' : 'todas as ' + items().length }}. O resto de cada uma fica como está.</p>
+          }
 
           <!-- as etiquetas da pasta, numa fileira (a do editor das anotações): cada uma diz o que está escolhido e
                abre a sua parte logo embaixo -->
           <div class="props-area">
-            <div class="props" role="group" aria-label="O visual da pasta">
+            <div class="props" role="group" [attr.aria-label]="one() ? 'O visual da pasta' : 'O visual das pastas'">
               @for (p of props(); track p.id) {
                 <button
                   type="button"
                   class="prop"
+                  [class.mexida]="canKeep(p.id)"
                   [class.vazia]="!p.filled"
                   [attr.data-prop]="p.id"
                   [attr.aria-expanded]="prop() === p.id"
@@ -58,7 +74,7 @@
                   [attr.aria-label]="p.name + ': ' + p.spoken"
                   (click)="toggleProp(p.id)"
                 >
-                  @if (p.id === 'cor') {
+                  @if (p.id === 'cor' && !mixed().has('cor')) {
                     <span class="prop-cor" [attr.data-cor]="color()" aria-hidden="true"></span>
                   } @else {
                     <lucide-icon [img]="p.icon" [size]="16" aria-hidden="true" />
@@ -74,8 +90,8 @@
                   @case ('vista') {
                     <!-- a vista do que está dentro: a do grupo primeiro, depois as do mural -->
                     <div class="vistas" role="radiogroup" aria-label="Vista do que está dentro da pasta">
-                      <label class="vista-op" [class.on]="view() === null">
-                        <input type="radio" name="pasta-vista" class="sr-only" [checked]="view() === null" (change)="pickView(null)" />
+                      <label class="vista-op" [class.on]="!mixed().has('vista') && view() === null">
+                        <input type="radio" name="pasta-vista" class="sr-only" [checked]="!mixed().has('vista') && view() === null" (change)="pickView(null)" />
                         <span class="vista-nome">Como o grupo</span>
                         @if (c.inherited) {
                           <span class="vista-dica">{{ c.inherited }}</span>
@@ -94,8 +110,8 @@
                     <!-- as onze cores de papel de pasta, cada uma como uma pastinha -->
                     <div class="cores" role="radiogroup" aria-label="Cor da pasta">
                       @for (k of colors; track k.id) {
-                        <label class="cor-op" [class.on]="color() === k.id">
-                          <input type="radio" name="pasta-cor" class="sr-only" [checked]="color() === k.id" (change)="pickColor(k.id)" [attr.aria-label]="k.label" />
+                        <label class="cor-op" [class.on]="!mixed().has('cor') && color() === k.id">
+                          <input type="radio" name="pasta-cor" class="sr-only" [checked]="!mixed().has('cor') && color() === k.id" (change)="pickColor(k.id)" [attr.aria-label]="k.label" />
                           <span class="pastinha" [attr.data-cor]="k.id" aria-hidden="true"></span>
                           <span class="cor-nome" aria-hidden="true">{{ k.label }}</span>
                         </label>
@@ -106,7 +122,9 @@
                     <!-- a cartela dos adesivos: até três, na ordem em que foram colados -->
                     <div class="cartela" role="group" aria-labelledby="pasta-cartela-txt">
                       <p class="cartela-txt" id="pasta-cartela-txt">
-                        @if (stickers().length) {
+                        @if (mixed().has('adesivos')) {
+                          Cada pasta com os seus: o primeiro que você colar troca os de todas
+                        } @else if (stickers().length) {
                           {{ stickers().length }} de {{ maxStickers }} adesivos · toque de novo para descolar
                         } @else {
                           Cole até {{ maxStickers }} adesivos, junto do enfeite: toque para colar, de novo para descolar
@@ -129,14 +147,20 @@
                           </button>
                         }
                       </div>
+                      @if (mixed().has('adesivos')) {
+                        <button type="button" class="volta" (click)="dropStickers()">
+                          <lucide-icon [img]="CloseIcon" [size]="14" aria-hidden="true" />
+                          Tirar de todas
+                        </button>
+                      }
                     </div>
                   }
                   @case ('enfeite') {
                     <!-- cada enfeite numa pasta com o nome dele, na cor escolhida; o escolhido sai do monte -->
                     <div class="enfeites" role="radiogroup" aria-label="Enfeite da pasta">
                       @for (o of decorOptions(); track o.label) {
-                        <label class="enfeite-op" [class.on]="decor() === o.id">
-                          <input type="radio" name="pasta-enfeite" class="sr-only" [checked]="decor() === o.id" (change)="pickDecor(o.id)" [attr.aria-label]="o.label" />
+                        <label class="enfeite-op" [class.on]="!mixed().has('enfeite') && decor() === o.id">
+                          <input type="radio" name="pasta-enfeite" class="sr-only" [checked]="!mixed().has('enfeite') && decor() === o.id" (change)="pickDecor(o.id)" [attr.aria-label]="o.label" />
                           <span class="enfeite-pasta" inert aria-hidden="true">
                             <app-folder-card [folder]="o.folder" [info]="optionInfo()" [units]="c.units ?? ['nota', 'notas']" />
                           </span>
@@ -145,10 +169,18 @@
                     </div>
                   }
                 }
-                <button type="button" class="parte-pronto" (click)="closeProp()">
-                  <lucide-icon [img]="DoneIcon" [size]="16" aria-hidden="true" />
-                  Pronto
-                </button>
+                <div class="parte-fim">
+                  @if (canKeep(p)) {
+                    <button type="button" class="volta" (click)="keep(p)">
+                      <lucide-icon [img]="UndoIcon" [size]="14" aria-hidden="true" />
+                      Deixar como está
+                    </button>
+                  }
+                  <button type="button" class="parte-pronto" (click)="closeProp()">
+                    <lucide-icon [img]="DoneIcon" [size]="16" aria-hidden="true" />
+                    Pronto
+                  </button>
+                </div>
               </div>
             }
           </div>
@@ -156,7 +188,7 @@
       </div>
 
       <footer class="foot">
-        <p class="dica">{{ c.note ?? '' }}</p>
+        <p class="dica">{{ one() ? (c.note ?? '') : 'As pastas ficam assim para todos que as veem.' }}</p>
         <div class="actions">
           <button type="button" class="btn-quiet cancelar" (click)="requestClose()">Cancelar</button>
           <button type="submit" class="btn-ink" appSaveKey>

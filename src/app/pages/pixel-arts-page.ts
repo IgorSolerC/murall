@@ -62,7 +62,7 @@ import { FilterCard, SubjectOption, activeFilters, removeActive } from '../ui/fi
 import { FilterChip, FilterTags } from '../ui/filter-sheet';
 import { focusAfterRemoval } from '../ui/focus';
 import { ICON, IconModule } from '../ui/icons';
-import { FOLDER_MARK, NoteSelection, copyMarkedItem, insideWords } from '../ui/note-selection';
+import { FOLDER_MARK, NoteSelection, copyMarkedItem, customizeMarkedAction, customizeMarkedItem, insideWords } from '../ui/note-selection';
 import { foldersRemovalAsk, joinMarked, markedTops, marksLabel, moveMarked, movedText } from '../core/folder-marks';
 import { Confirm } from '../ui/confirm';
 
@@ -369,10 +369,21 @@ export class PixelArtsPage {
   });
 
   /** As obras de uma pasta e das de dentro dela, na ordem da galeria: o que vai junto com a pasta marcada. */
+  private readonly itemsAt = computed(() => {
+    const out = new Map<string, PixelPiece[]>();
+    for (const x of this.gallery.pieces()) {
+      const where = this.whereIs(x.id);
+      if (!where) continue;
+      const list = out.get(where);
+      if (list) list.push(x);
+      else out.set(where, [x]);
+    }
+    return out;
+  });
   private inside(id: string): PixelPiece[] {
     const below = this.folderTree().below(id);
     return sortPieces(
-      this.gallery.pieces().filter((p) => below.has(this.whereIs(p.id) ?? '')),
+      [...below].flatMap((f) => this.itemsAt().get(f) ?? []),
       this.prefs(),
     );
   }
@@ -403,6 +414,7 @@ export class PixelArtsPage {
       { id: 'copiar', label: 'Copiar', icon: ICON.copiar, disabled: !n, hint: 'Como widgets, para colar numa anotação', run: () => void this.selection.copy() },
       { id: 'baixar', label: 'Baixar', icon: ICON.baixar, disabled: !pieces, hint: inside ?? 'Um arquivo de cada', run: () => void this.downloadMany(this.marked()) },
       { id: 'tags', label: 'Tags…', icon: ICON.etiquetas, disabled: !pieces, hint: inside, run: () => this.bulkTags.set(this.marked()) },
+      ...(folders ? [customizeMarkedAction(folders, () => this.customizeMarked())] : []),
       { id: 'apagar', label: 'Apagar', icon: ICON.apagar, disabled: !n, danger: true, run: () => void this.removeMarked() },
       { id: 'mover', label: 'Mover para pasta…', icon: ICON.guardarNaPasta, primary: true, run: () => this.moveMarked() },
     ];
@@ -1384,9 +1396,9 @@ export class PixelArtsPage {
     const live = this.folderTree().live(f.id);
     if (!live) return;
     this.folderSheet().open({
+      ...this.sheetBase(),
       folder: live,
-      info: this.folderInfo().get(f.id) ?? { notes: 0, folders: 0, peek: [] },
-      units: ['pixel art', 'pixel arts'],
+      info: this.cardInfo(live),
       clash: (name) => {
         const tree = this.folderTree();
         return siblingNamed(tree, live.group, tree.parentOf(live.id), name, live.id)?.name ?? null;
@@ -1397,9 +1409,42 @@ export class PixelArtsPage {
         this.transitions.run(() => (undo = this.folders.customize(f.id, change)));
         return undo;
       },
-      views: this.views,
-      inherited: this.views.find((v) => v.value === this.prefs().vista)?.label,
-      note: 'A pasta fica assim para todos que a veem.',
+    });
+  }
+
+  /** O que a folha Customizar mostra, com uma pasta ou com várias. */
+  private sheetBase() {
+    return { units: ['pixel art', 'pixel arts'] as const, views: this.views, inherited: this.views.find((v) => v.value === this.prefs().vista)?.label, note: 'A pasta fica assim para todos que a veem.' };
+  }
+
+  /** O que espia na pasta e a conta: o da parede, ou (a marcada noutro lugar) pelo que está dentro dela. */
+  private cardInfo(f: NoteFolder): FolderCardInfo {
+    const known = this.folderInfo().get(f.id);
+    if (known) return known;
+    const inside = this.inside(f.id);
+    return { notes: inside.length, folders: this.folderTree().kids(f.group, f.id).length, peek: inside.slice(0, 3) };
+  }
+
+  /** As pastas marcadas que se customizam, na ordem em que foram marcadas (PLANO-ESTETICA-EM-MASSA.md, 2). */
+  private readonly customizable = computed(() => this.selection.folders().flatMap((id) => this.folderTree().live(id) ?? []));
+
+  /** Customizar as pastas marcadas: várias na mesma folha, ou a de uma só, com o nome. */
+  private customizeMarked(): void {
+    const list = this.customizable();
+    if (list.length < 2) {
+      if (list.length) this.customize(list[0]);
+      return;
+    }
+    this.folderSheet().openMany({
+      ...this.sheetBase(),
+      folders: list,
+      info: (f) => this.cardInfo(f),
+      apply: (patch) => {
+        let done: ReturnType<PixelFolders['customizeMany']> = null;
+        this.transitions.run(() => (done = this.folders.customizeMany(list.map((f) => f.id), patch)));
+        const d = done as ReturnType<PixelFolders['customizeMany']>;
+        return d && { changed: d.changed, undo: () => this.transitions.run(d.undo) };
+      },
     });
   }
 
@@ -1439,7 +1484,12 @@ export class PixelArtsPage {
   private markedItems(id: string): MenuSections {
     const n = this.selection.count();
     if (!this.marking() || n < 2 || !this.selection.hasFolder(id)) return [];
-    return [[{ id: 'mover-marcadas', label: `Mover as ${n} marcadas…`, icon: ICON.guardarNaPasta, dialog: true, run: () => this.moveMarked() }, copyMarkedItem(this.selection)]];
+    return [[{ id: 'mover-marcadas', label: `Mover as ${n} marcadas…`, icon: ICON.guardarNaPasta, dialog: true, run: () => this.moveMarked() }, ...this.customizeItem(), copyMarkedItem(this.selection)]];
+  }
+
+  private customizeItem(): MenuItem[] {
+    const n = this.customizable().length;
+    return n > 1 ? [customizeMarkedItem(n, () => this.customizeMarked())] : [];
   }
 
   /** O menu do vão da parede: uma obra ou uma pasta ali. */

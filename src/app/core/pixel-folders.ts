@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { FolderTree, NoteFolder } from './folders';
 import { NoteFolders } from './note-folders';
-import type { FolderLook } from './folder-looks';
+import type { FolderLook, FolderLookPatch } from './folder-looks';
 import { PIXEL_FOLDER_GROUP, PixelPiece } from './pixel-gallery';
 import { PixelGallery } from './pixel-gallery-store';
 
@@ -88,6 +88,11 @@ export class PixelFolders {
   /** O Customizar… (PLANO-PASTAS-CUSTOMIZADAS.md): o nome e o visual, com o Desfazer; null se nada mudou. */
   customize(id: string, change: { name?: string; look: FolderLook | undefined }): (() => void) | null {
     return this.folders.customize(id, change);
+  }
+
+  /** O mesmo visual em várias pastas de uma vez (PLANO-ESTETICA-EM-MASSA.md); null se nada mudou. */
+  customizeMany(ids: readonly string[], patch: FolderLookPatch): { changed: number; undo: () => void } | null {
+    return this.folders.customizeMany(ids, patch);
   }
 
   move(id: string, parent: string | null): (() => void) | null {

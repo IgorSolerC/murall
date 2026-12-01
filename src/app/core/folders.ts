@@ -337,10 +337,14 @@ export function withRenamedFolder(folders: readonly NoteFolder[], id: string, na
 export function withFolderLook(folders: readonly NoteFolder[], id: string, look: FolderLook | undefined): NoteFolder[] {
   return folders.map((f) => {
     if (f.id !== id || f.gone) return f;
-    const clean = sanitizeFolderLook(look, f.group);
-    const { look: _was, ...rest } = f;
-    return clean ? { ...rest, look: clean } : rest;
+    return lookedFolder(f, sanitizeFolderLook(look, f.group));
   });
+}
+
+/** A pasta com este visual (undefined: a de sempre, sem o campo). */
+export function lookedFolder(f: NoteFolder, look: FolderLook | undefined): NoteFolder {
+  const { look: _was, ...rest } = f;
+  return look ? { ...rest, look } : rest;
 }
 
 /** A pasta dentro de `parent` (null: a raiz). Nunca dentro dela mesma, de uma de dentro dela ou de outro grupo. */

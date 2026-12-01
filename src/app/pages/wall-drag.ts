@@ -1,4 +1,4 @@
-import type { FolderLook } from '../core/folder-looks';
+import type { FolderLook, FolderLookPatch } from '../core/folder-looks';
 import type { NoteFolder } from '../core/folders';
 import { DragHold, DragStart, edgeSpeed } from '../ui/drag-hold';
 import { dragGroup, dragPile, scopeOf } from '../ui/drag-pile';
@@ -24,6 +24,8 @@ export interface FolderActions {
   rename(id: string, name: string): () => void;
   /** O Customizar… (PLANO-PASTAS-CUSTOMIZADAS.md): o nome e o visual; null se nada mudou ou não pode. */
   customize(id: string, change: { name?: string; look: FolderLook | undefined }): (() => void) | null;
+  /** O mesmo visual em várias pastas (PLANO-ESTETICA-EM-MASSA.md): só os campos escolhidos; null se nada mudou. */
+  customizeMany(ids: readonly string[], patch: FolderLookPatch): { changed: number; undo: () => void } | null;
   join(from: string, into: string): () => void;
   dissolve(id: string): () => void;
   contentsOf(id: string): { notes: number; folders: number };

@@ -1,6 +1,6 @@
 import { Component, provideZonelessChangeDetection, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import type { FolderLook } from '../core/folder-looks';
+import type { FolderLook, FolderLookPatch } from '../core/folder-looks';
 import type { NoteFolder } from '../core/folders';
 import { Confirm } from './confirm';
 import { ICON } from './icons';
@@ -218,5 +218,133 @@ describe('a folha Customizar (FolderSheet)', () => {
     expect(ask).toHaveBeenCalled();
     expect(el().open).toBeTrue();
     expect(applied).toEqual([]);
+  });
+
+  describe('com várias pastas (PLANO-ESTETICA-EM-MASSA.md)', () => {
+    let patches: FolderLookPatch[];
+    const A: NoteFolder = { id: 'pa0000000001', group: 'estudos', name: 'Arte', parent: null, look: { color: 'verde', stickers: ['dado'] } };
+    const B: NoteFolder = { id: 'pb0000000001', group: 'estudos', name: 'Bolos', parent: null, look: { color: 'azul', decor: 'costura' } };
+    const C: NoteFolder = { id: 'pc0000000001', group: 'estudos', name: 'Cinema', parent: null, look: { color: 'azul', decor: 'costura' } };
+    const info = { notes: 2, folders: 0, peek: [] };
+
+    async function openMany(list: NoteFolder[], done: { changed: number; undo: () => void } | null = { changed: list.length, undo: () => undone++ }): Promise<void> {
+      patches = [];
+      fixture.componentInstance.sheet().openMany({
+        folders: list,
+        info: () => info,
+        views: [{ value: 'lista', label: 'Lista', icon: ICON.completas }],
+        apply: (patch) => {
+          patches.push(patch);
+          return done;
+        },
+      });
+      await stable();
+    }
+    const label = (id: string) => q(`.prop[data-prop="${id}"] .prop-txt`).textContent!.trim();
+    const cards = () => Array.from(el().querySelectorAll<HTMLElement>('.previas app-folder-card'), (c) => `${c.getAttribute('data-cor')}/${c.getAttribute('data-enfeite')}/${c.getAttribute('data-adesivos')}`);
+    const buttonNamed = (t: string) => Array.from(el().querySelectorAll('button')).find((b) => b.textContent!.trim() === t);
+
+    it('sem o nome; o que difere diz várias, o igual aparece, e nenhuma opção nasce escolhida no que difere', async () => {
+      await openMany([A, B, C]);
+      expect(q('h2').textContent).toBe('Customizar 3 pastas');
+      expect(el().querySelector('#pasta-nome')).toBeNull();
+      expect([label('cor'), label('enfeite'), label('adesivos'), label('vista')]).toEqual(['Cor: várias', 'Enfeite: vários', 'Adesivos: vários', 'Vista']);
+      await pickProp('cor');
+      expect(el().querySelectorAll('.cor-op input:checked').length).toBe(0);
+      el().close();
+      await stable();
+      await openMany([B, C]);
+      expect([label('cor'), label('enfeite')]).toEqual(['Cor: Azul', 'Pontilhado']);
+    });
+
+    it('todas na mesa ao vivo: só o escolhido muda em cada uma', async () => {
+      await openMany([A, B]);
+      expect(cards()).toEqual(['verde/null/1', 'azul/costura/null']);
+      await pickProp('cor');
+      await radio('Rosa');
+      expect(cards()).toEqual(['rosa/null/1', 'rosa/costura/null']);
+      expect(label('cor')).toBe('Cor: Rosa');
+      await save();
+      expect(patches).toEqual([{ color: 'rosa' }]);
+      expect(TestBed.inject(Toasts).current()?.text).toBe('2 pastas customizadas.');
+    });
+
+    it('escolher o de sempre (manilha, nenhum) onde elas diferem também vale', async () => {
+      await openMany([A, B]);
+      await pickProp('cor');
+      await radio('Manilha');
+      await pickProp('enfeite');
+      await radio('Nenhum');
+      await save();
+      expect(patches).toEqual([{ color: 'manilha', decor: null }]);
+    });
+
+    it('os adesivos diferentes: o primeiro colado troca os de todas, e o Tirar de todas descola', async () => {
+      await openMany([A, B]);
+      await pickProp('adesivos');
+      await sticker('Gatinho');
+      expect(cards()).toEqual(['verde/null/1', 'azul/costura/1']);
+      expect(buttonNamed('Tirar de todas')).toBeUndefined();
+      buttonNamed('Deixar como está')!.click();
+      await stable();
+      expect(cards()).toEqual(['verde/null/1', 'azul/costura/null']);
+      buttonNamed('Tirar de todas')!.click();
+      await stable();
+      expect(cards()).toEqual(['verde/null/null', 'azul/costura/null']);
+      await save();
+      expect(patches).toEqual([{ stickers: [] }]);
+    });
+
+    it('Deixar como está volta ao que cada uma tem, e sem nada mexido salvar só fecha', async () => {
+      await openMany([A, B]);
+      await pickProp('cor');
+      await radio('Rosa');
+      buttonNamed('Deixar como está')!.click();
+      await stable();
+      expect(label('cor')).toBe('Cor: várias');
+      expect(el().querySelectorAll('.cor-op input:checked').length).toBe(0);
+      await save();
+      expect(patches).toEqual([]);
+      expect(el().open).toBeFalse();
+    });
+
+    it('onde são iguais, voltar ao mesmo valor não é mudança', async () => {
+      await openMany([B, C]);
+      await pickProp('cor');
+      await radio('Rosa');
+      await radio('Azul');
+      expect(buttonNamed('Deixar como está')).toBeUndefined();
+      await save();
+      expect(patches).toEqual([]);
+    });
+
+    it('com 2000 pastas, só as que estão à vista montam, e só delas se pergunta o conteúdo', async () => {
+      const many = Array.from({ length: 2000 }, (_, i): NoteFolder => ({ ...A, id: `pm${String(i).padStart(10, '0')}` }));
+      await openMany(many);
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+      await stable();
+      const n = cards().length;
+      expect(n).toBeGreaterThan(1);
+      expect(n).toBeLessThan(40);
+      await pickProp('cor');
+      await radio('Rosa');
+      expect(cards()).toEqual(Array(n).fill('rosa/null/1'));
+      // rolando até o fim, entram as de baixo
+      const box = q('.previas');
+      box.scrollTop = box.scrollHeight;
+      box.dispatchEvent(new Event('scroll'));
+      await stable();
+      expect(el().querySelector(`.previas app-folder-card[data-pasta="${many[1999].id}"]`)).not.toBeNull();
+      expect(cards().length).toBeLessThan(40);
+    });
+
+    it('depois de várias, a de uma só abre com o nome de novo', async () => {
+      await openMany([A, B]);
+      el().close();
+      await stable();
+      await open();
+      expect(q<HTMLInputElement>('#pasta-nome').value).toBe('Receitas');
+      expect(q('h2').textContent).toBe('Customizar pasta');
+    });
   });
 });

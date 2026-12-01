@@ -63,6 +63,75 @@ dialog.pasta-custom {
   }
 }
 
+/* ===== Várias pastas de uma vez (PLANO-ESTETICA-EM-MASSA.md): a mesa mostra todas, numa grade que rola sozinha ===== */
+.pasta-custom.varias .body {
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+
+.previas {
+  order: 1;
+  width: 100%;
+  height: min(470px, calc(100dvh - 330px));
+}
+
+/* a pasta da parede em escala, com a folga da aba e da sombra dentro da vaga */
+.previa-mini {
+  width: 144px;
+  margin-inline: auto;
+  padding-top: 14px;
+  zoom: 0.8;
+}
+
+.vale-todas {
+  margin: 0 0 16px;
+  font-family: var(--f-hand);
+  font-weight: 700;
+  font-size: 1.12rem;
+  line-height: 1.25;
+  color: rgb(21 21 21 / 0.78);
+}
+
+/* a etiqueta que vale para todas ganha o traço de marca-texto, como a linha mexida da folha das marcadas */
+.prop.mexida:not([aria-expanded='true']) .prop-txt {
+  background: linear-gradient(transparent 56%, var(--hi) 56%, var(--hi) 90%, transparent 90%);
+}
+
+.volta {
+  @include kit.volta;
+}
+
+/* o pé da parte aberta: o "Deixar como está" de um lado, o Pronto do outro */
+.parte-fim {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+
+  .volta {
+    margin: -4px auto 0 -6px;
+  }
+}
+
+.cartela > .volta {
+  margin: 6px 0 -8px;
+}
+
+@media (max-width: 600px) {
+  .pasta-custom.varias .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pasta-custom.varias .mesa {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-block: 12px;
+  }
+
+  /* no celular, as pastas numa fileira que corre para o lado: os campos ficam à vista */
+  .previas {
+    height: 124px;
+  }
+}
+
 /* o nome: o campo de papel do site */
 .campo-nome {
   @include kit.campo;

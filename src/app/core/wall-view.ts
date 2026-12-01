@@ -809,6 +809,20 @@ export abstract class WallState {
     });
   }
 
+  /** As anotações que moram direto em cada pasta (todas): perguntar por milhares de pastas não relê o mural em cada uma. */
+  private readonly notesAt = computed(() => {
+    const tree = this.folders();
+    const out = new Map<string, Review[]>();
+    for (const r of this.wall()) {
+      const where = tree.of(r);
+      if (!where) continue;
+      const list = out.get(where);
+      if (list) list.push(r);
+      else out.set(where, [r]);
+    }
+    return out;
+  });
+
   /**
    * As anotações de uma pasta e das de dentro dela, como se veem abrindo uma por uma: as direto nela, na ordem
    * da parede, depois as de cada pasta de dentro, de A a Z (PLANO-MARCAR-PASTAS.md, D8). Com `all`, também as
@@ -820,12 +834,9 @@ export abstract class WallState {
     if (!f) return [];
     const below = tree.below(id);
     const at = new Map<string, Review[]>();
-    for (const r of this.wall()) {
-      const where = tree.of(r);
-      if (!where || !below.has(where) || (!all && !this.shows(r, this.togglesOf(noteTabKey(r))))) continue;
-      const list = at.get(where);
-      if (list) list.push(r);
-      else at.set(where, [r]);
+    for (const where of below) {
+      const here = this.notesAt().get(where);
+      if (here) at.set(where, all ? here : here.filter((r) => this.shows(r, this.togglesOf(noteTabKey(r)))));
     }
     const order = this.order();
     const out: Review[] = [];

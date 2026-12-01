@@ -123,31 +123,7 @@ dialog.massa {
 
 /* "Deixar como está": discreto, a lápis */
 .volta {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 5px;
-  min-height: 44px;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 2px;
-  background: none;
-  color: rgb(21 21 21 / 0.72);
-  font-family: var(--f-hand);
-  font-weight: 700;
-  font-size: 1.02rem;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--ink);
-  }
-
-  lucide-icon {
-    display: inline-flex;
-  }
+  @include kit.volta;
 }
 
 .como,

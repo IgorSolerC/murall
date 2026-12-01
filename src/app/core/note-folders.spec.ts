@@ -98,6 +98,49 @@ describe('organizar as pastas (NoteFolders)', () => {
     });
   });
 
+  describe('customizar várias (PLANO-ESTETICA-EM-MASSA.md)', () => {
+    const live = (id: string) => folders.tree().live(id)!;
+
+    it('só os campos escolhidos, por cima do visual de cada uma, numa gravação só; o Desfazer volta cada uma', () => {
+      folders.customize('phist000001', { look: { color: 'verde', stickers: ['dado'] } });
+      folders.customize('pprog000001', { look: { decor: 'costura' } });
+      const save = spyOn(settings, 'setNotesConfig').and.callThrough();
+      const done = folders.customizeMany(['phist000001', 'pprog000001', 'nao-existe'], { color: 'azul' })!;
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(done.changed).toBe(2);
+      expect(live('phist000001').look).toEqual({ color: 'azul', stickers: ['dado'] });
+      expect(live('pprog000001').look).toEqual({ color: 'azul', decor: 'costura' });
+      done.undo();
+      expect(live('phist000001').look).toEqual({ color: 'verde', stickers: ['dado'] });
+      expect(live('pprog000001').look).toEqual({ decor: 'costura' });
+    });
+
+    it('null e a lista vazia tiram; a manilha não é guardada; nada mudou: não grava', () => {
+      folders.customize('phist000001', { look: { color: 'verde', decor: 'costura', stickers: ['dado'], view: 'lista' } });
+      expect(folders.customizeMany(['phist000001', 'pprog000001'], { color: 'manilha', decor: null, stickers: [], view: null })!.changed).toBe(1);
+      expect('look' in live('phist000001')).toBeFalse();
+      const before = settings.notesConfig().folders;
+      expect(folders.customizeMany(['phist000001', 'pprog000001'], { color: 'manilha' })).toBeNull();
+      expect(settings.notesConfig().folders).toBe(before);
+    });
+
+    it('o Desfazer volta só o campo que ninguém mudou depois; a desfeita no meio fica desfeita', () => {
+      const done = folders.customizeMany(['phist000001', 'pprog000001', 'pfunc000001'], { color: 'azul', decor: 'costura' })!;
+      folders.customize('phist000001', { look: { color: 'rosa', decor: 'costura' } });
+      folders.dissolve('pfunc000001');
+      done.undo();
+      expect(live('phist000001').look).toEqual({ color: 'rosa' });
+      expect('look' in live('pprog000001')).toBeFalse();
+      expect(folders.tree().live('pfunc000001')).toBeUndefined();
+    });
+
+    it('a de um grupo em que você só lê fica como está', () => {
+      spyOn(folders, 'movable' as never).and.returnValue(new Set(['pprog000001']) as never);
+      expect(folders.customizeMany(['phist000001', 'pprog000001'], { color: 'azul' })!.changed).toBe(1);
+      expect('look' in live('phist000001')).toBeFalse();
+    });
+  });
+
   it('tirar das pastas: a raiz do grupo', () => {
     folders.place(['n3'], null);
     expect(at('n3')).toBeNull();

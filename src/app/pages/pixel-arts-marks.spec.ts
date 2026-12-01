@@ -8,6 +8,7 @@ import { PixelGallery } from '../core/pixel-gallery-store';
 import { Settings } from '../core/settings';
 import { Confirm } from '../ui/confirm';
 import { Toasts } from '../ui/toast';
+import { customizeColor } from '../testing/folder-sheet.spec';
 import { PixelArtsPage } from './pixel-arts-page';
 
 /** Marcar pastas junto com as pixel arts (PLANO-MARCAR-PASTAS.md, rodada 4). */
@@ -103,6 +104,26 @@ describe('marcar pastas na galeria de pixel arts', () => {
     expect(tree.parentOf('pbich000001')).toBe('pjogo000001');
     expect(gallery.get('pb')!.folder).toBe('pjogo000001');
     expect(TestBed.inject(Toasts).current()!.text).toBe('1 pasta e 1 pixel art guardadas em Jogos.');
+  });
+
+  it('o Customizar… da tira muda o visual de todas de uma vez, e o Desfazer volta; com uma só, a folha de sempre', async () => {
+    tap(folderButton('pbich000001'));
+    await settle();
+    expect(trayButton('customizar').title).toContain('vista da pasta');
+    tap(folderButton('pjogo000001'));
+    await settle();
+    expect(trayButton('customizar').title).toContain('das 2 pastas');
+    trayButton('customizar').click();
+    await settle();
+    expect(host.querySelector('dialog.pasta-custom h2')!.textContent).toBe('Customizar 2 pastas');
+    await customizeColor(host, 'Lilás', settle);
+    const looks = () => ['pbich000001', 'pjogo000001'].map((id) => TestBed.inject(NoteFolders).tree().live(id)!.look?.color);
+    expect(looks()).toEqual(['lilas', 'lilas']);
+    // as marcas ficam: dá para mexer de novo
+    expect(page.selection.folders().length).toBe(2);
+    TestBed.inject(Toasts).current()!.action!.run();
+    await settle();
+    expect(looks()).toEqual([undefined, undefined]);
   });
 
   it('Apagar com a pasta marcada pergunta; Apagar tudo leva as de dentro, e o Desfazer volta', async () => {

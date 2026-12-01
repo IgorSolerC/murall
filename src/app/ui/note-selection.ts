@@ -467,6 +467,16 @@ export function copyMarkedItem(sel: { count(): number; copy(): Promise<void> }):
   return { id: 'copiar-marcadas', label: `Copiar as ${sel.count()} marcadas`, icon: ICON.camadas, keys: COPY_KEY, ariaKeys: COPY_KEY === '⌘C' ? 'Meta+C' : 'Control+C', run: () => void sel.copy() };
 }
 
+/** "Customizar as N pastas…", no menu de uma pasta marcada com outras (PLANO-ESTETICA-EM-MASSA.md). */
+export function customizeMarkedItem(n: number, run: () => void): MenuItem {
+  return { id: 'customizar-marcadas', label: `Customizar as ${n} pastas…`, icon: ICON.paleta, dialog: true, hint: 'A cor, o enfeite, os adesivos e a vista de todas', run };
+}
+
+/** O Customizar da tira, com pastas marcadas. */
+export function customizeMarkedAction(n: number, run: () => void): { id: string; label: string; icon: typeof ICON.paleta; hint: string; run: () => void } {
+  return { id: 'customizar', label: 'Customizar…', icon: ICON.paleta, hint: n === 1 ? 'A cor, o enfeite, os adesivos e a vista da pasta' : `A cor, o enfeite, os adesivos e a vista das ${n} pastas`, run };
+}
+
 /** O que, tocado no vão da página, não é o vão: os botões, os campos, as pastas, as etiquetas. */
 const INTERACTIVE = 'button, a[href], input, select, textarea, label, summary, [contenteditable="true"], [role="button"], [role="tab"], app-folder-card';
 

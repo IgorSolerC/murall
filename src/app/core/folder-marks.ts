@@ -19,10 +19,15 @@ export interface Marked {
  */
 export function markedTops(tree: Pick<FolderTree, 'below'> & { live(id: string): unknown }, marked: Marked, folderOf: (item: string) => string | null): { folders: string[]; items: string[] } {
   const live = marked.folders.filter((id) => !!tree.live(id));
-  // dentro de outra marcada: a pasta que está em `below` de outra (ela mesma não conta)
-  const inside = (id: string) => live.some((other) => other !== id && tree.below(other).has(id));
-  const folders = [...new Set(live.filter((id) => !inside(id)))];
-  const covered = new Set(folders.flatMap((id) => [...tree.below(id)]));
+  // dentro de outra marcada: a pasta que está em `below` de outra (ela mesma não conta). Numa passada só: a que já
+  // apareceu dentro de outra não é olhada de novo (as marcadas podem ser milhares)
+  const inner = new Set<string>();
+  for (const id of live) {
+    if (inner.has(id)) continue;
+    for (const x of tree.below(id)) if (x !== id) inner.add(x);
+  }
+  const folders = [...new Set(live.filter((id) => !inner.has(id)))];
+  const covered = new Set([...folders, ...inner]);
   const items = [...new Set(marked.items.filter((id) => !covered.has(folderOf(id) ?? '')))];
   return { folders, items };
 }

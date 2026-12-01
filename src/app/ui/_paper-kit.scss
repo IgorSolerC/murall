@@ -15,6 +15,35 @@
   box-shadow: var(--shadow-card);
 }
 
+/* "Deixar como está": discreto, a lápis (a folha das marcadas, a das pastas e a das cartolinas) */
+@mixin volta {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 5px;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: rgb(21 21 21 / 0.72);
+  font-family: var(--f-hand);
+  font-weight: 700;
+  font-size: 1.02rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  lucide-icon {
+    display: inline-flex;
+  }
+}
+
 /* A cartela dos filtros: a folha presa embaixo da pasta (a das resenhas, ui/filter-sheet.ts, e a das
    anotações e do Kanban, ui/filter-card.ts), no papel de ficha com a fibra, o mesmo da `folha` */
 @mixin cartela {

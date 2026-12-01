@@ -57,7 +57,7 @@ import { WishActions } from '../ui/wish-actions';
 import { WishNote } from '../ui/wish-note';
 import { WishTags } from '../ui/wish-tags';
 import { reducedMotion } from '../core/motion';
-import { FOLDER_MARK, NoteSelection, copyMarkedItem, insideWords } from '../ui/note-selection';
+import { FOLDER_MARK, NoteSelection, copyMarkedItem, customizeMarkedAction, customizeMarkedItem, insideWords } from '../ui/note-selection';
 import { SelectionTray, TrayAction } from '../ui/selection-tray';
 import { foldersRemovalAsk, joinMarked, markedTops, marksLabel, moveMarked, movedText } from '../core/folder-marks';
 import { notesAsText } from '../core/note-copy';
@@ -1534,9 +1534,9 @@ export class WishlistPage {
     const live = this.folderTree().live(f.id);
     if (!live) return;
     this.folderSheet().open({
+      ...this.sheetBase(),
       folder: live,
-      info: this.folderInfo().get(f.id) ?? { notes: 0, folders: 0, peek: [] },
-      units: ['recorte', 'recortes'],
+      info: this.cardInfo(live),
       clash: (name) => {
         const tree = this.folderTree();
         return siblingNamed(tree, live.group, tree.parentOf(live.id), name, live.id)?.name ?? null;
@@ -1547,9 +1547,42 @@ export class WishlistPage {
         this.transitions.run(() => (undo = this.folders.customize(f.id, change)));
         return undo;
       },
-      views: this.views,
-      inherited: this.views.find((v) => v.value === this.prefs().vista)?.label,
-      note: 'A pasta fica assim para todos que a veem.',
+    });
+  }
+
+  /** O que a folha Customizar mostra, com uma pasta ou com várias. */
+  private sheetBase() {
+    return { units: ['recorte', 'recortes'] as const, views: this.views, inherited: this.views.find((v) => v.value === this.prefs().vista)?.label, note: 'A pasta fica assim para todos que a veem.' };
+  }
+
+  /** O que espia na pasta e a conta: o da parede, ou (a marcada noutro lugar) pelo que está dentro dela. */
+  private cardInfo(f: NoteFolder): FolderInfo {
+    const known = this.folderInfo().get(f.id);
+    if (known) return known;
+    const inside = this.inside(f.id);
+    return { notes: inside.length, folders: this.folderTree().kids(f.group, f.id).length, peek: inside.slice(0, 3) };
+  }
+
+  /** As pastas marcadas que se customizam, na ordem em que foram marcadas (PLANO-ESTETICA-EM-MASSA.md, 2). */
+  private readonly customizable = computed(() => this.selection.folders().flatMap((id) => this.folderTree().live(id) ?? []));
+
+  /** Customizar as pastas marcadas: várias na mesma folha, ou a de uma só, com o nome. */
+  private customizeMarked(): void {
+    const list = this.customizable();
+    if (list.length < 2) {
+      if (list.length) this.customize(list[0]);
+      return;
+    }
+    this.folderSheet().openMany({
+      ...this.sheetBase(),
+      folders: list,
+      info: (f) => this.cardInfo(f),
+      apply: (patch) => {
+        let done: ReturnType<WishFolders['customizeMany']> = null;
+        this.transitions.run(() => (done = this.folders.customizeMany(list.map((f) => f.id), patch)));
+        const d = done as ReturnType<WishFolders['customizeMany']>;
+        return d && { changed: d.changed, undo: () => this.transitions.run(d.undo) };
+      },
     });
   }
 
@@ -1563,7 +1596,7 @@ export class WishlistPage {
   private markedItems(id: string, folder: boolean): MenuSections {
     const n = this.selection.count();
     if (!this.marking() || n < 2 || !(folder ? this.selection.hasFolder(id) : this.selection.has(id))) return [];
-    return [[{ id: 'mover-marcados', label: `Mover os ${n} marcados…`, icon: ICON.guardarNaPasta, dialog: true, run: () => this.moveMarked() }, { ...copyMarkedItem(this.selection), label: `Copiar os ${n} marcados` }]];
+    return [[{ id: 'mover-marcados', label: `Mover os ${n} marcados…`, icon: ICON.guardarNaPasta, dialog: true, run: () => this.moveMarked() }, ...(folder && this.customizable().length > 1 ? [customizeMarkedItem(this.customizable().length, () => this.customizeMarked())] : []), { ...copyMarkedItem(this.selection), label: `Copiar os ${n} marcados` }]];
   }
 
   /** O menu do vão da parede: pôr um recorte ou criar uma pasta ali. */
@@ -1590,10 +1623,21 @@ export class WishlistPage {
     return new Set(this.folderTree().all.flatMap((f) => (f.group === group && !f.gone ? [f.id] : [])));
   });
   /** Os recortes de uma pasta e das de dentro dela, na ordem da parede: o que vai junto com a pasta marcada. */
+  private readonly itemsAt = computed(() => {
+    const out = new Map<string, Wish[]>();
+    for (const x of this.mural.wishes()) {
+      const where = this.whereIs(x.id);
+      if (!where) continue;
+      const list = out.get(where);
+      if (list) list.push(x);
+      else out.set(where, [x]);
+    }
+    return out;
+  });
   private inside(id: string): Wish[] {
     const below = this.folderTree().below(id);
     return sortWishes(
-      this.mural.wishes().filter((w) => below.has(this.whereIs(w.id) ?? '')),
+      [...below].flatMap((f) => this.itemsAt().get(f) ?? []),
       this.prefs(),
     );
   }
@@ -1613,6 +1657,7 @@ export class WishlistPage {
     return [
       { id: 'todas', label: 'Marcar todos', icon: ICON.marcado, disabled: all, hint: 'Os à mostra agora', run: () => this.selection.add(shown) },
       { id: 'copiar', label: 'Copiar', icon: ICON.copiar, disabled: !n, hint: 'O nome e a descrição de cada um', run: () => void this.selection.copy() },
+      ...(this.customizable().length ? [customizeMarkedAction(this.customizable().length, () => this.customizeMarked())] : []),
       { id: 'tirar', label: 'Tirar da wishlist', icon: ICON.apagar, disabled: !n, danger: true, run: () => void this.removeMarked() },
       { id: 'mover', label: 'Mover para pasta…', icon: ICON.guardarNaPasta, primary: true, run: () => this.moveMarked() },
     ];

@@ -8,6 +8,7 @@ import { ReviewStore } from '../core/review-store';
 import { WISHLIST_PREFS_KEY } from '../core/wishlist-view';
 import { WishFolders } from '../core/wish-folders';
 import { Toasts } from '../ui/toast';
+import { customizeColor } from '../testing/folder-sheet.spec';
 import { Confirm } from '../ui/confirm';
 import { WishlistPage } from './wishlist-page';
 
@@ -134,6 +135,21 @@ describe('marcar recortes e pastas na Wishlist', () => {
     must.click();
     await settle();
     expect(['w1', 'w2', 'w3'].map((id) => relevanceOf(store.getWish(id)!))).toEqual(['must', 'must', 'must']);
+  });
+
+  it('o Customizar… da tira: a cor vale para as duas; sem pasta marcada, a tira não o tem', async () => {
+    tap(cover('w1'));
+    await settle();
+    expect(trayButton('customizar')).toBeNull();
+    const other = folders.create('jogos', null, 'Indie')!.id;
+    await settle();
+    tap(folderButton(coop));
+    tap(folderButton(other));
+    await settle();
+    trayButton('customizar').click();
+    await settle();
+    await customizeColor(host, 'Verde', settle);
+    expect([coop, other].map((id) => folders.tree().live(id)!.look)).toEqual([{ color: 'verde' }, { color: 'verde' }]);
   });
 
   it('Tirar da wishlist com a pasta marcada pergunta; Apagar tudo tira os de dentro, e o Desfazer volta', async () => {

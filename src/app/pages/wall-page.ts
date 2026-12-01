@@ -19,6 +19,7 @@ import { WallView } from '../core/wall-view';
 import { SelectionFlow } from '../ui/selection-flow';
 import { BulkEditSheet } from '../ui/bulk-edit-sheet';
 import { Pin } from '../ui/pin';
+import { customizeMarkedAction } from '../ui/note-selection';
 import { SelectionTray, TrayAction } from '../ui/selection-tray';
 import { WallToolbar } from '../ui/wall-toolbar';
 import { WallAccess, WallBoard } from './wall-board';
@@ -124,6 +125,8 @@ export class WallPage {
           run: () => this.board()?.moveMarked(),
         });
       }
+      const looks = this.board()?.customizable().length;
+      if (looks) out.push(customizeMarkedAction(looks, () => this.board()?.customizeMarked()));
       out.push(this.flow.editAction(this.markedFolders().length ? 'Também as de dentro das pastas: grupo, pasta, tags…' : 'Grupo, pasta, tags, quem vê, cartolina…'));
     } else {
       if (n) out.push(this.flow.editAction('Quem vê e a cartolina', false));

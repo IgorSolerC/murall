@@ -25,7 +25,7 @@ import { MarksMoved, joinMarked, markedTops, marksLabel, moveMarked, movedText }
 import { FolderMoveSheet } from '../ui/folder-move-sheet';
 import { FolderSheet, FolderSheetView } from '../ui/folder-sheet';
 import { lookKey } from '../core/category-looks';
-import { NoteSelection, copyMarkedItem } from '../ui/note-selection';
+import { NoteSelection, copyMarkedItem, customizeMarkedItem } from '../ui/note-selection';
 import { Pin } from '../ui/pin';
 import { SearchHighlight } from '../ui/search-highlight';
 import { SectionHead } from '../ui/section-head';
@@ -401,8 +401,9 @@ export class WallBoard {
     const live = this.view.folders().live(f.id);
     if (!fa || !live) return;
     this.folderSheet().open({
+      ...this.sheetBase(),
       folder: live,
-      info: this.info(f.id) ?? { notes: 0, folders: 0, peek: [] },
+      info: this.cardInfo(live),
       clash: (name) => {
         const tree = this.view.folders();
         return siblingNamed(tree, live.group, tree.parentOf(live.id), name, live.id)?.name ?? null;
@@ -413,9 +414,46 @@ export class WallBoard {
         this.motion.run(() => (undo = fa.customize(f.id, change)));
         return undo;
       },
-      views: NOTE_VIEWS,
-      inherited: NOTE_VIEWS.find((v) => v.value === this.view.groupLevelDensity())?.label,
-      note: 'A pasta fica assim para todos que a veem.',
+    });
+  }
+
+  /** O que a folha Customizar mostra, com uma pasta ou com várias. */
+  private sheetBase() {
+    return { views: NOTE_VIEWS, inherited: NOTE_VIEWS.find((v) => v.value === this.view.groupLevelDensity())?.label, note: 'A pasta fica assim para todos que a veem.' };
+  }
+
+  /** O que espia na pasta e a conta: o da parede, ou (a marcada noutro lugar) pelo que está dentro dela. */
+  private cardInfo(f: NoteFolder): FolderInfo {
+    const known = this.info(f.id);
+    if (known) return known;
+    const inside = this.view.folderNotes(f.id, true);
+    return { notes: inside.length, folders: this.view.folders().kids(f.group, f.id).length, peek: inside.slice(0, 3) };
+  }
+
+  /** As pastas marcadas que se customizam, na ordem em que foram marcadas (PLANO-ESTETICA-EM-MASSA.md, 2). */
+  readonly customizable = computed(() => this.markedFolders().filter((f) => !!this.folderActions()?.movable().has(f.id)));
+
+  /** Customizar as pastas marcadas: várias na mesma folha, ou a de uma só, com o nome. */
+  customizeMarked(): void {
+    const fa = this.folderActions();
+    const list = this.customizable();
+    if (!fa) return;
+    if (list.length < 2) {
+      if (list.length) this.customize(list[0]);
+      return;
+    }
+    this.folderSheet().openMany({
+      ...this.sheetBase(),
+      // (de grupos diferentes, não há uma vista só do grupo para dizer)
+      ...(new Set(list.map((f) => f.group)).size > 1 ? { inherited: undefined } : {}),
+      folders: list,
+      info: (f) => this.cardInfo(f),
+      apply: (patch) => {
+        let done: ReturnType<FolderActions['customizeMany']> = null;
+        this.motion.run(() => (done = fa.customizeMany(list.map((f) => f.id), patch)));
+        const d = done as ReturnType<FolderActions['customizeMany']>;
+        return d && { changed: d.changed, undo: () => this.motion.run(d.undo) };
+      },
     });
   }
 
@@ -484,6 +522,7 @@ export class WallBoard {
       hint: one ? undefined : 'Estão em grupos diferentes: a pasta é de um grupo',
       run: () => this.moveMarked(),
     });
+    if (folder && this.customizable().length > 1) items.push(customizeMarkedItem(this.customizable().length, () => this.customizeMarked()));
     if (folder) items.push(copyMarkedItem(sel));
     return [items];
   }

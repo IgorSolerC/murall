@@ -13,6 +13,7 @@ import { WallView } from '../core/wall-view';
 import { SelectionTray } from '../ui/selection-tray';
 import { Toasts } from '../ui/toast';
 import { WallToolbar } from '../ui/wall-toolbar';
+import { customizeColor } from '../testing/folder-sheet.spec';
 import { WallAccess, WallBoard } from './wall-board';
 
 /**
@@ -336,6 +337,41 @@ describe('marcar pastas junto com as anotações (no seu mural)', () => {
     await settle();
     const items = Array.from(el.querySelectorAll('.menu-contexto:popover-open .escolha .nome')).map((n) => n.textContent!.trim());
     expect(items.slice(0, 3)).toEqual(['Mover as 2 marcadas…', 'Copiar as 2 marcadas', 'Abrir']);
+  });
+
+  it('o menu de uma pasta marcada, com outra pasta marcada, customiza as duas (PLANO-ESTETICA-EM-MASSA.md)', async () => {
+    await mount();
+    tap(folderButton('pvazi000001'), { ctrl: true });
+    tap(folderButton('phist000001'), { ctrl: true });
+    tap(await card('nm000001'), { ctrl: true });
+    await settle(2);
+    const b = folderButton('pvazi000001');
+    const r = b.getBoundingClientRect();
+    b.dispatchEvent(new MouseEvent('contextmenu', { clientX: r.left + 10, clientY: r.top + 10, bubbles: true, cancelable: true }));
+    await settle();
+    const items = Array.from(el.querySelectorAll<HTMLButtonElement>('.menu-contexto:popover-open .escolha'));
+    const name = (i: Element) => i.querySelector('.nome')!.textContent!.trim();
+    expect(items.map(name).slice(0, 4)).toEqual(['Mover as 3 marcadas…', 'Customizar as 2 pastas…', 'Copiar as 3 marcadas', 'Abrir']);
+    items[1].click();
+    await settle();
+    // na mesa, as duas com a conta de cada
+    expect(Array.from(el.querySelectorAll('dialog.pasta-custom .previas app-folder-card'), (c) => c.getAttribute('data-pasta'))).toEqual(['pvazi000001', 'phist000001']);
+    await customizeColor(el, 'Azul', settle);
+    const look = (id: string) => TestBed.inject(NoteFolders).tree().live(id)!.look;
+    expect([look('pvazi000001'), look('phist000001'), look('pprog000001'), look('pmodr000001')]).toEqual([{ color: 'azul' }, { color: 'azul' }, undefined, undefined]);
+    TestBed.inject(Toasts).current()!.action!.run();
+    await settle();
+    expect([look('pvazi000001'), look('phist000001')]).toEqual([undefined, undefined]);
+  });
+
+  it('com só uma pasta marcada, o Customizar das marcadas abre a folha dela, com o nome', async () => {
+    await mount();
+    tap(folderButton('phist000001'), { ctrl: true });
+    await settle(2);
+    board.customizeMarked();
+    await settle();
+    expect(el.querySelector<HTMLInputElement>('dialog.pasta-custom #pasta-nome')!.value).toBe('História');
+    el.querySelector<HTMLDialogElement>('dialog.pasta-custom')!.close();
   });
 
   it('sem as mudanças de pasta (a visita), Ctrl+clique na pasta abre ela, como sempre', async () => {
