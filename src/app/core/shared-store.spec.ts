@@ -1780,6 +1780,142 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       expect(ana.store.get('nota-1')).toBeUndefined();
     });
 
+    describe('duas abas e várias pessoas ao mesmo tempo', () => {
+      const KEY = 'meu-mural:compartilhadas:v1';
+      /** A outra aba ouve o que a primeira gravou (o aviso do navegador). */
+      const hear = (tab: Person, before: string | null) => tab.data.listeners.forEach((l) => l(KEY, before));
+
+      it('apagar numa aba com a outra no meio da descida: a página que chega depois não a traz de volta', async () => {
+        const { ana } = await sharedNote();
+        const outra = person('ana', ana.data);
+        TestBed.tick();
+        cloud.notes.get('nota-1')!.versao++;
+        const real = cloud.handle.bind(cloud);
+        let done = false;
+        spyOn(cloud, 'handle').and.callFake(async (url: string, init?: RequestInit) => {
+          const res = await real(url, init);
+          if (url.includes('/detalhes') && !done) {
+            done = true;
+            const before = ana.data.map.get(KEY) ?? null;
+            await ana.shared.remove({ apagar: ['nota-1'] }).sent;
+            // a nuvem já confirmou: não há mais lápide, só a falta dela
+            hear(outra, before);
+          }
+          return res;
+        });
+        await outra.shared.sync();
+        TestBed.tick();
+        expect(done).toBeTrue();
+        expect(outra.shared.get('nota-1')).toBeUndefined();
+        expect(outra.store.get('nota-1')).toBeUndefined();
+      });
+
+      it('a edição que a outra aba fez na que esta acabou de apagar fica guardada', async () => {
+        const { ana } = await sharedNote();
+        const outra = person('ana', ana.data);
+        TestBed.tick();
+        cloud.offline = true;
+        const before = ana.data.map.get(KEY) ?? null;
+        await ana.shared.remove({ apagar: ['nota-1'] }).sent;
+        const gone = ana.data.map.get(KEY)!;
+        // a outra aba escreve sem ter ouvido (a gravação dela vem por cima, e a junção das duas chega aqui)
+        outra.edit('nota-1', { text: 'escrito na outra aba' });
+        ana.data.map.set(KEY, gone);
+        hear(outra, before);
+        TestBed.tick();
+        expect(outra.store.get('nota-1')).toBeUndefined();
+        expect(outra.store.versions().some((v) => v.ficha.text === 'escrito na outra aba')).toBeTrue();
+      });
+
+      it('trocar o papel de alguém no meio da descida: a página de antes não desfaz', async () => {
+        const { ana } = await sharedNote();
+        const real = cloud.handle.bind(cloud);
+        cloud.notes.get('nota-1')!.versao++;
+        let done = false;
+        spyOn(cloud, 'handle').and.callFake(async (url: string, init?: RequestInit) => {
+          const res = await real(url, init);
+          if (url.includes('/detalhes') && !done) {
+            done = true;
+            await ana.shared.removeMember('nota-1', USERS['bia'].codigo);
+          }
+          return res;
+        });
+        await ana.shared.sync();
+        expect(ana.shared.get('nota-1')!.membros.map((m) => m.nome)).toEqual(['Cris']);
+      });
+
+      it('apagada sem rede, restaurada e compartilhada de novo: a remoção de antes não a leva', async () => {
+        const { ana } = await sharedNote();
+        const kept = ana.store.get('nota-1')!;
+        cloud.offline = true;
+        await ana.shared.remove({ apagar: ['nota-1'] }).sent;
+        TestBed.tick();
+        ana.store.restore(kept);
+        TestBed.tick();
+        cloud.offline = false;
+        await ana.shared.share(ana.store.get('nota-1')!, []);
+        await sync(ana);
+        expect(cloud.notes.has('nota-1')).toBeTrue();
+        expect(ana.store.get('nota-1')).toBeDefined();
+        expect(ana.shared.unsent()).toBeFalse();
+      });
+
+      it('outra pessoa apaga muitas: somem juntas, com uma gravação e um aviso só; a edição que não subiu fica guardada', async () => {
+        const ana = person('ana');
+        for (let i = 0; i < 20; i++) ana.store.add(note(`nota-${i}`, `t ${i}`));
+        TestBed.tick();
+        for (let i = 0; i < 20; i++) await ana.shared.share(ana.store.get(`nota-${i}`)!, [{ codigo: USERS['bia'].codigo, papel: 'editor' }]);
+        const bia = person('bia');
+        await sync(bia);
+        bia.edit('nota-3', { text: 'quase perdi' });
+        await ana.shared.remove({ apagar: Array.from({ length: 19 }, (_, i) => `nota-${i}`) }).sent;
+        const write = spyOn(bia.data, 'setItem').and.callThrough();
+        await bia.shared.sync();
+        expect(write.calls.all().filter((c) => c.args[0] === KEY).length).toBeLessThanOrEqual(2);
+        TestBed.tick();
+        expect(bia.store.reviews().map((r) => r.id)).toEqual(['nota-19']);
+        expect(bia.shared.notice()).toEqual(jasmine.objectContaining({ tipo: 'saiu', n: 19 }));
+        expect(bia.store.versions().some((v) => v.ficha.text === 'quase perdi')).toBeTrue();
+      });
+
+      it('outra aba grava enquanto um lote sobe: as edições não sobem de novo iguais', async () => {
+        const { ana } = await sharedNote();
+        ana.store.add(note('nota-2', 'outra'));
+        TestBed.tick();
+        await ana.shared.share(ana.store.get('nota-2')!, []);
+        ana.edit('nota-1', { text: 'um' });
+        ana.edit('nota-2', { text: 'dois' });
+        const real = cloud.handle.bind(cloud);
+        spyOn(cloud, 'handle').and.callFake(async (url: string, init?: RequestInit) => {
+          const res = await real(url, init);
+          if (url.endsWith('/lote')) hear(ana, ana.data.map.get(KEY) ?? null);
+          return res;
+        });
+        cloud.puts = 0;
+        await sync(ana);
+        expect(cloud.puts).toBe(2);
+        expect(ana.shared.unsent()).toBeFalse();
+      });
+
+      it('duas pessoas apagam e editam em massa ao mesmo tempo: quem apagou leva, e a edição da outra fica guardada', async () => {
+        const ana = person('ana');
+        for (let i = 0; i < 6; i++) ana.store.add(note(`nota-${i}`, `t ${i}`));
+        TestBed.tick();
+        for (let i = 0; i < 6; i++) await ana.shared.share(ana.store.get(`nota-${i}`)!, [{ codigo: USERS['bia'].codigo, papel: 'editor' }]);
+        const bia = person('bia');
+        await sync(bia);
+        for (let i = 0; i < 6; i++) bia.edit(`nota-${i}`, { text: `da Bia ${i}` });
+        await Promise.all([bia.shared.sync(), ana.shared.remove({ apagar: ['nota-0', 'nota-1', 'nota-2'] }).sent]);
+        await sync(ana, bia);
+        expect([...cloud.notes.keys()].sort()).toEqual(['nota-3', 'nota-4', 'nota-5']);
+        for (const p of [ana, bia]) {
+          expect(p.store.reviews().map((r) => r.id).sort()).toEqual(['nota-3', 'nota-4', 'nota-5']);
+          for (const i of [3, 4, 5]) expect(p.text(`nota-${i}`)).toBe(`da Bia ${i}`);
+        }
+        expect(ana.shared.unsent() || bia.shared.unsent()).toBeFalse();
+      });
+    });
+
     it('apagada daqui enquanto subia para a nuvem: não volta, e sai de lá também', async () => {
       const ana = person('ana');
       ana.store.add(note('nota-9', 'subindo'));

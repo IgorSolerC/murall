@@ -240,7 +240,7 @@ export class App {
         } else if (n.tipo === 'escolhido') {
           this.toasts.show(`${n.por} já tinha escolhido uma versão de “${n.titulo}”: ficou a dela`, undefined, 9000);
         } else {
-          this.toasts.show(`“${n.titulo}” não está mais compartilhada com você`, undefined, 7000);
+          this.toasts.show(n.n > 1 ? `${n.n} anotações não estão mais compartilhadas com você` : `“${n.titulo}” não está mais compartilhada com você`, undefined, 7000);
         }
       });
     });

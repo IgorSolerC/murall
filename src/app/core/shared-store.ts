@@ -112,7 +112,8 @@ export interface SharedEntry {
 export type SharedNotice =
   | { tipo: 'conflito'; id: string; titulo: string }
   | { tipo: 'escolhido'; id: string; titulo: string; por: string }
-  | { tipo: 'saiu'; id: string; titulo: string };
+  /** `n`: quantas saíram juntas (um amigo apagou uma pasta inteira, você saiu do grupo). */
+  | { tipo: 'saiu'; id: string; titulo: string; n: number };
 
 /**
  * O lugar de uma anotação compartilhada no mural de quem está aqui (fixada no topo, o grupo, o assunto
@@ -343,6 +344,8 @@ export class SharedStore implements SharedSink {
   /** Quantas anotações novas faltam chegar de cada grupo (a chave dele), para o grupo vazio não dizer que não tem nada. */
   readonly arriving = signal<ReadonlyMap<string, number>>(new Map());
   private lastPull = 0;
+  /** A versão de cada uma quando a conferida de agora começou (ver `integrateDetail`). */
+  private pullStart: ReadonlyMap<string, number> = new Map();
   /** Dentro de `batch`: as mudanças esperam o fim para avisar, gravar e ir para o mural. */
   private batching: { entries: Map<string, SharedEntry> | null; unsaved: boolean; settle: boolean } | null = null;
   /** Os conflitos que já abriram o aviso neste aparelho (não avisa duas vezes do mesmo). */
@@ -1075,7 +1078,8 @@ export class SharedStore implements SharedSink {
   /** Baixa a lista e as anotações que mudaram. */
   private async pull(): Promise<void> {
     const since = this.removals;
-    const hadAtStart = new Set(this.entries().keys());
+    this.pullStart = new Map([...this.entries()].map(([id, e]) => [id, e.versao]));
+    const hadAtStart = this.pullStart;
     const res = await this.account.request<{ notas?: unknown; cortada?: unknown }>('/v1/eu/notas');
     // uma resposta sem a lista (a página de um wi-fi de hotel, com 200) não diz que elas saíram: tirar
     // todas daqui levaria junto o lugar delas, e elas voltariam no grupo de antes
@@ -1099,7 +1103,7 @@ export class SharedStore implements SharedSink {
     for (const id of [...index.keys()]) if (gone(id)) index.delete(id);
     // as que saíram: a pessoa saiu (ou foi tirada), ou o dono apagou (a lista cortada no teto da nuvem não diz
     // isso: as que ficaram de fora continuam, com o que já se tinha)
-    if (res.cortada !== true) for (const e of [...this.entries().values()]) if (!index.has(e.id)) this.drop(e.id, true);
+    if (res.cortada !== true) this.dropMany([...this.entries().keys()].filter((id) => !index.has(id)));
     const todo = new Map([...index].filter(([id, v]) => this.entries().get(id)?.versao !== v).map(([id]) => [id, groupOf.get(id) ?? null] as const));
     const before = new Set(this.entries().keys());
     await this.pullDetails(todo, gone);
@@ -1267,7 +1271,8 @@ export class SharedStore implements SharedSink {
     const now = this.entries().get(e.id);
     if (!now) return;
     // o que mudou aqui enquanto subia continua esperando (já partindo do que subiu)
-    const changedMeanwhile = now.local !== e.local;
+    // (o conteúdo, e não o objeto: acompanhar outra aba que gravou no meio os refaz, e tudo subiria de novo igual)
+    const changedMeanwhile = now.local !== e.local && !(now.local && sameShared(now.local, sent, !!now.grupo));
     this.put({
       ...now,
       ...meta(detail),
@@ -1340,6 +1345,8 @@ export class SharedStore implements SharedSink {
       if (fromPull || !this.goneAt.has(d.id)) this.adopt(d, {});
       return;
     }
+    // a página pedida antes não passa por cima do que chegou aqui no meio, mais novo (um papel trocado, o grupo mudado)
+    if (fromPull && d.versao < e.versao && e.versao !== this.pullStart.get(d.id)) return;
     let { local, outra, resolver } = e;
     // virou leitor: a edição que esperava não sobe mais (fica guardada)
     if (local && !canWrite(d.papel)) {
@@ -1380,6 +1387,8 @@ export class SharedStore implements SharedSink {
 
   /** Uma anotação nova aqui (acabou de ser compartilhada, daqui ou com a pessoa). */
   private adopt(d: SharedDetail, extra: { pessoal?: Personal; local?: Review | null }): SharedEntry {
+    // (a que estava saindo e foi compartilhada de novo: vale a vontade de agora, e o pedido de apagar não vai)
+    this.leaving.delete(d.id);
     const pessoal = extra.pessoal ?? this.arrival(d);
     const entry = entryOf({
       ...meta(d),
@@ -1419,6 +1428,14 @@ export class SharedStore implements SharedSink {
     return p;
   }
 
+  /** A nuvem disse que estas saíram: somem juntas, com uma gravação e um aviso só. */
+  private dropMany(ids: readonly string[]): void {
+    const theirs = ids.map((id) => this.entries().get(id)).filter((e) => e && e.papel !== 'dono');
+    this.batch(() => ids.forEach((id) => this.drop(id, true)));
+    const last = theirs.at(-1);
+    if (last) this.notice.set({ tipo: 'saiu', id: last.id, titulo: last.view.game.name, n: theirs.length, at: Date.now() });
+  }
+
   /** Tira a anotação daqui. `quiet` falso: foi a pessoa que pediu; verdadeiro: a nuvem disse que saiu. */
   private drop(id: string, fromCloud = false): void {
     const e = this.entries().get(id);
@@ -1433,7 +1450,7 @@ export class SharedStore implements SharedSink {
     const next = this.draft();
     next.delete(id);
     this.keep(next);
-    if (fromCloud && e.papel !== 'dono') this.notice.set({ tipo: 'saiu', id, titulo: e.view.game.name, at: Date.now() });
+    if (fromCloud && e.papel !== 'dono') this.notice.set({ tipo: 'saiu', id, titulo: e.view.game.name, n: 1, at: Date.now() });
   }
 
   private put(e: Omit<SharedEntry, 'view'> | SharedEntry): void {
@@ -1462,6 +1479,7 @@ export class SharedStore implements SharedSink {
   /** Lê as compartilhadas da conta (de novo, se `force`, quando outra aba gravou). */
   private loadFor(account: string | null, force = false, all: Stored = this.readAll()): void {
     if (!force && account === this.loadedFor) return;
+    const sameAccount = account === this.loadedFor;
     this.loadedFor = account;
     this.leaving = new Map();
     if (!account) {
@@ -1476,8 +1494,12 @@ export class SharedStore implements SharedSink {
     const next = new Map<string, SharedEntry>();
     let moved = false;
     for (const { migrated, ...read } of list) {
-      // (a que está saindo: outra aba gravou a lista de antes)
-      if (this.leaving.has(read.id)) continue;
+      // a que está saindo (outra aba gravou a lista de antes): não volta; a edição que a lápide não tem fica guardada
+      const going = this.leaving.get(read.id);
+      if (going) {
+        if (read.local && read.local.updatedAt !== going.entry.local?.updatedAt) this.store.keepVersions([withPersonal(read.local, read.pessoal)], 'compartilhada', false);
+        continue;
+      }
       let e: SharedEntry = read;
       if (migrated) {
         // o grupo de antes vira o desta pessoa, e vai para os outros aparelhos dela; um lugar com o
@@ -1496,6 +1518,15 @@ export class SharedStore implements SharedSink {
       }
       const was = before.get(e.id);
       next.set(e.id, was && sameView(was.view, e.view) ? { ...e, view: was.view } : e);
+    }
+    // a que outra aba tirou (apagou, voltou a ser comum): a página que esta já tinha pedido não a traz de volta
+    if (sameAccount) {
+      for (const [id, e] of before) {
+        if (next.has(id)) continue;
+        this.goneAt.set(id, ++this.removals);
+        // (com uma edição daqui que a outra aba não conhecia: ela fica guardada)
+        if (e.local && e.local.updatedAt !== this.leaving.get(id)?.entry.local?.updatedAt) this.store.keepVersions([withPersonal(e.local, e.pessoal)], 'compartilhada', false);
+      }
     }
     this.entries.set(next);
     if (moved || list.some((e) => e.migrated)) this.persist();
