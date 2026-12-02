@@ -126,17 +126,62 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(q('header.head .fecha')?.getAttribute('aria-label')).toBe('Fechar');
   });
 
-  it('o papel da cartolina fica só na faixa: a folha é creme lisa nas claras e nas escuras, e o nome é menor que o do editor', async () => {
+  it('o papel da cartolina fica só na fita do nome: a folha é creme lisa nas claras e nas escuras, e o nome é menor que o do editor', async () => {
     for (const stock of ['amarelo', 'branco', 'lilas-escuro'] as const) {
       fixture.componentInstance.open(note(`n-${stock}`, 'Mercado', { stock, paper: 'linho', pattern: 'estrelas' }));
       await settle();
       const ficha = q('article.ficha')!;
       expect(getComputedStyle(ficha).backgroundImage).withContext(stock).toBe('none');
-      expect(getComputedStyle(q('header.faixa-nome')!).backgroundImage).withContext(stock).not.toBe('none');
+      // na ★ Final, a barra é da folha e a cartolina vai na fita da capa (e na fita pequena da barra)
+      expect(getComputedStyle(q('header.faixa-nome')!).backgroundColor).withContext(stock).toBe('rgba(0, 0, 0, 0)');
+      expect(getComputedStyle(q('.capa .capa-nome')!).backgroundImage).withContext(stock).not.toBe('none');
+      expect(getComputedStyle(q('header.faixa-nome .mini-nome')!).backgroundImage).withContext(stock).not.toBe('none');
     }
-    const size = parseFloat(getComputedStyle(q('header.faixa-nome .title')!).fontSize);
+    // a capa no tamanho da ★ Final (1,9rem na escala dos títulos), a fita pequena da barra bem menor
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    expect(size).toBeLessThan(1.9 * rem);
+    const escala = parseFloat(getComputedStyle(q('article.ficha')!).getPropertyValue('--titulo-escala')) || 1;
+    expect(parseFloat(getComputedStyle(q('.capa .capa-nome')!).fontSize)).toBeCloseTo(1.9 * rem * escala, 0);
+    expect(parseFloat(getComputedStyle(q('header.faixa-nome .mini-nome')!).fontSize)).toBeLessThan(1.4 * rem);
+  });
+
+  it('a capa da ★ Final: o nome em dois andares pelo ":", e a barra mostra a fita pequena e o tópico só depois que a capa passa', async () => {
+    const corpo = ['Começo', '# Primeiro', ...Array<string>(40).fill('Linha de texto'), '## Segundo', ...Array<string>(60).fill('Mais texto')].join('\n\n');
+    fixture.componentInstance.open(note('n-capa', 'Viagem a Kyoto: roteiro de 4 dias', { text: corpo }));
+    await settle();
+    expect(words(q('.capa .capa-nome'))).toBe('Viagem a Kyoto');
+    expect(words(q('.capa .capa-sub'))).toBe('roteiro de 4 dias');
+    // o título diz o nome inteiro uma vez só (a fita pequena e o tópico são desenho), para o leitor de tela
+    expect(words(q('#leitura-titulo'))).toBe('Viagem a Kyoto: roteiro de 4 dias');
+    expect(q('.capa-nome')!.getAttribute('aria-hidden')).toBe('true');
+    const faixa = q('header.faixa-nome')!;
+    expect(faixa.classList).not.toContain('rolou');
+    // rolar: a capa passa e a barra ganha a fita pequena com o tópico em que se está
+    const body = q('.body')!;
+    const rola = async (top: number) => {
+      body.scrollTop = top;
+      body.dispatchEvent(new Event('scroll'));
+      await new Promise((r) => requestAnimationFrame(r));
+      await settle();
+    };
+    await rola(q('.capa')!.offsetHeight + 40);
+    expect(faixa.classList).toContain('rolou');
+    expect(q('.mini-nome')!.dataset['texto']).toBe('Viagem a Kyoto');
+    expect(q('.mini-secao')?.dataset['texto']).toBe('Primeiro');
+    await rola(body.scrollHeight);
+    expect(q('.mini-secao')?.dataset['texto']).toBe('Segundo');
+    // de volta ao alto, a barra fica só com os botões
+    await rola(0);
+    expect(faixa.classList).not.toContain('rolou');
+    expect(q('.mini-secao')).toBeNull();
+  });
+
+  it('a capa sem subtítulo: dois-pontos no fim do nome, longe do começo ou sem nada depois deixam o nome inteiro', async () => {
+    for (const nome of ['Hora: 10h', 'Uma lista de coisas para lembrar antes de sair: pão e leite', 'Mercado']) {
+      fixture.componentInstance.open(note('n-' + nome.length, nome));
+      await settle();
+      expect(words(q('.capa .capa-nome'))).withContext(nome).toBe(nome);
+      expect(q('.capa .capa-sub')).withContext(nome).toBeNull();
+    }
   });
 
   it('a análise privada mostra só o cadeado antes da data, sem a frase comprida', async () => {
@@ -288,10 +333,11 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(qa('app-reader-details .gomos i').map((i) => i.classList.contains('acesa'))).toEqual([true, false]);
   });
 
-  it('a finalizada leva o carimbo na faixa, ao lado do nome', async () => {
+  it('a finalizada leva o carimbo na capa, ao lado do nome (e não na barra)', async () => {
     fixture.componentInstance.open(note('n-mercado', 'Mercado', { doneAt: '2026-01-02T10:00:00.000Z' }));
     await settle();
-    expect(q('header.head.feita .carimbo app-done-stamp')).not.toBeNull();
+    expect(q('.capa.com-carimbo .carimbo app-done-stamp')).not.toBeNull();
+    expect(q('header.head .carimbo')).toBeNull();
     await openDetails();
     expect(words(det('data'))).toContain('finalizada em 2 de janeiro de 2026');
   });

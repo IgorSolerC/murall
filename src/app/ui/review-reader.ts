@@ -23,6 +23,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { BackdropClose } from './backdrop-close';
+import { nomeEmDois, topicoNaLinha, topicosDe } from './leitura-topicos';
 import { ROOM, Room } from './room';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
@@ -230,16 +231,28 @@ interface Handover {
           @if (!lendo()) {<app-pin class="pin" [color]="pin().pinColor" />}
           <!-- a faixa da cartolina é a orelha da ficha de fichário: o nome vai escrito nela, a pincel, e
                o resto da folha fica para o que se lê -->
-          <header class="head faixa-nome" [class.feita]="note() && !!doneOf(r) && lendo()" [class.com-volta]="!!backTo()" [style]="headPaper()">
+          <header class="head faixa-nome" [class.feita]="note() && !!doneOf(r) && lendo() && !comCapa()" [class.com-volta]="!!backTo()" [class.com-capa]="comCapa()" [class.rolou]="comCapa() && rolou()" [style]="headPaper()">
             <!-- veio por um link de outra anotação: o caminho de volta, na ponta da faixa -->
             @if (backTo(); as from) {
               <button type="button" class="icon-btn voltar-elo" (click)="back()" [attr.aria-label]="'Voltar para “' + from.game.name + '”'" [title]="'Voltar para “' + from.game.name + '”'">
                 <lucide-icon [img]="BackIcon" [size]="22" aria-hidden="true" />
               </button>
             }
-            <h2 #nomeFicha [id]="'leitura-titulo' + sufixo()" class="title" [title]="r.game.name" [class.longo]="r.game.name.length > 44" tabindex="-1">{{ r.game.name }}</h2>
-            <!-- finalizada: o carimbo redondo batido na emenda da faixa com a folha -->
-            @if (note() && doneOf(r) && lendo()) {
+            <!-- na leitura maximizada (★ Final, PLANO-LEITURA-FINAL.md, rodada 6), a faixa é só a barra dos botões: o nome
+                 grande fica na capa, no alto da folha, e aqui aparece a fita pequena com o tópico em que se está, só
+                 depois que a capa passou. O nome inteiro continua no título, para o leitor de tela; a fita e o tópico se
+                 desenham pelo CSS (data-texto), para o título dizer o nome uma vez só -->
+            @if (comCapa()) {
+              <h2 #nomeFicha [id]="'leitura-titulo' + sufixo()" class="title mini" [title]="r.game.name" tabindex="-1">
+                <span class="sr-only">{{ r.game.name }}</span>
+                <span class="mini-nome" aria-hidden="true" [attr.data-texto]="partesDoNome().nome"></span>
+                @if (secao()) {<span class="mini-secao" aria-hidden="true" [attr.data-texto]="secao()"></span>}
+              </h2>
+            } @else {
+              <h2 #nomeFicha [id]="'leitura-titulo' + sufixo()" class="title" [title]="r.game.name" [class.longo]="r.game.name.length > 44" tabindex="-1">{{ r.game.name }}</h2>
+            }
+            <!-- finalizada: o carimbo redondo batido na emenda da faixa com a folha (com a capa, ele vai com ela) -->
+            @if (note() && doneOf(r) && lendo() && !comCapa()) {
               <span class="carimbo"><app-done-stamp size="big" [at]="doneOf(r)!" [hit]="stampedNow()" /></span>
             }
             <!-- o jeito de ver a ficha, pequeno, antes do X: só a cartolina (como fica no mural). A
@@ -273,7 +286,18 @@ interface Handover {
             }
           </header>
 
-          <div #corpo class="body" appLuz (scroll)="watchSelection()">
+          <div #corpo class="body" appLuz (scroll)="watchSelection(); leituraRolou()">
+            <!-- a capa (rodada 6): o nome na fita grande, o subtítulo (o que vem depois do ":") embaixo, e o carimbo da
+                 finalizada; rola junto com o texto, e nada muda de tamanho (a fita pequena só aparece por cima) -->
+            @if (comCapa()) {
+              <div class="capa" [class.com-carimbo]="note() && !!doneOf(r)">
+                <span class="capa-nome" aria-hidden="true">{{ partesDoNome().nome }}</span>
+                @if (partesDoNome().sub; as sub) {<span class="capa-sub" aria-hidden="true">{{ sub }}</span>}
+                @if (note() && doneOf(r)) {
+                  <span class="carimbo"><app-done-stamp size="big" [at]="doneOf(r)!" [hit]="stampedNow()" /></span>
+                }
+              </div>
+            }
             <!-- na leitura, o aviso, as vezes, a resenha (a capa, as notas) e o texto; os dados da anotação ficam nos
                  Detalhes (PLANO-LEITURA-UNIFICADA.md) -->
             @if (lendo()) {
@@ -2396,6 +2420,45 @@ export class ReviewReader implements Room {
   protected readonly vista = signal<ReaderView>('leitura');
   /** A leitura de sempre, com tudo: a data, as notas, as reações, os comentários e o pé. */
   protected readonly lendo = computed(() => this.vista() === 'leitura');
+
+  // ===== A capa e a fita pequena (★ Final, PLANO-LEITURA-FINAL.md, rodada 6) =====
+  /** Na leitura maximizada, o nome vai na capa, no alto da folha; o canvas, que enche a folha, fica com a faixa de sempre. */
+  protected readonly comCapa = computed(() => this.lendo() && !!this.review() && !this.canvasBoard());
+  /** O nome em dois andares: a fita e o subtítulo (o que vem depois do ":"). */
+  protected readonly partesDoNome = computed(() => nomeEmDois(this.review()?.game.name ?? ''));
+  /** A capa já passou por cima da folha: a fita pequena aparece na barra. */
+  protected readonly rolou = signal(false);
+  /** O tópico (H1, H2 ou H3 do texto) que passa pela linha de leitura, um terço da folha abaixo do alto. */
+  protected readonly secao = signal('');
+  private quadroDaLeitura = 0;
+  /** A folha rolou: mede no próximo quadro (uma vez por quadro, por mais que role). */
+  protected leituraRolou(): void {
+    if (!this.comCapa() || this.quadroDaLeitura) return;
+    this.quadroDaLeitura = requestAnimationFrame(() => {
+      this.quadroDaLeitura = 0;
+      this.medeLeitura();
+    });
+  }
+  private medeLeitura(): void {
+    const body = this.bodyRef()?.nativeElement;
+    if (!body || !this.comCapa()) return;
+    const alto = body.getBoundingClientRect().top;
+    const nome = body.querySelector<HTMLElement>(':scope > .capa > .capa-nome');
+    this.rolou.set(!!nome && nome.getBoundingClientRect().bottom <= alto);
+    const text = this.textEl()?.nativeElement;
+    this.secao.set((text && topicoNaLinha(topicosDe(text), alto + body.clientHeight / 3)?.textContent?.trim()) || '');
+  }
+  /** Outra anotação, ou a volta para a leitura: a barra começa sem a fita pequena e mede de novo. */
+  private readonly capaDeNovo = effect(() => {
+    this.review();
+    if (!this.comCapa()) return;
+    untracked(() => {
+      this.rolou.set(false);
+      this.secao.set('');
+      this.leituraRolou();
+    });
+  });
+  private readonly paraDeMedir = inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.quadroDaLeitura));
   /** Só a cartolina: o zoom da ficha do mural, medido para ela caber inteira na tela (ver fitCard). */
   protected readonly cardZoom = signal(1);
   /** O desenho e a cor dos grupos na ficha do mural: os seus, nas suas; nas dos outros, os de sempre. */

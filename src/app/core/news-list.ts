@@ -27,11 +27,11 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-02-miolo-da-leitura',
+    id: '2026-12-02-capa-da-leitura',
     version: '1.62.1',
     kind: 'ajustes',
     date: '2026-12-02',
-    title: 'Finalizar para você também pelas AIs, o código no texto de cantos redondos, o card que abre na hora, a divisória fina, os links tracejados, o balão de fala e o miolo da leitura',
+    title: 'Finalizar para você também pelas AIs, o código no texto de cantos redondos, o card que abre na hora, a divisória fina, os links tracejados, o balão de fala, o miolo e a capa da leitura',
     melhorias: [
       'As AIs ligadas pela API e pelo MCP também finalizam e abrem de novo só para você, numa anotação dos grupos compartilhados em que você é dono ou gestor, e veem quais você finalizou só para você; sem dizer, finalizam para todos, como antes.',
       'O código no meio do texto ficou de cantos redondos, sem as pontas cortadas em diagonal: na leitura, nas fichas, nos widgets, no editor e nos menus da régua.',
@@ -40,6 +40,7 @@ export const NEWS: NewsEntry[] = [
       'Tudo o que se clica no texto (os links para anotações, para fora e para lembretes) e nos Detalhes ganhou um tracejado na cor do próprio texto, no lugar do risco azul, em qualquer cartolina.',
       'Um jeito novo de card, a Fala, para conversas: um balão sem desenho, do tamanho do que diz, escrito "Nome: o que disse" (> [!fala|lilas]- Mio: おはよう). O nome de quem fala fica pequeno em cima do balão, só quando muda quem fala, e o que tem dentro (o Romaji, a tradução) abre com um clique, como em todo card. Também na ficha, no editor e no PDF.',
       'A leitura da anotação ficou mais arejada sem pauta: os números e os pontos das listas ficam na margem, com o texto alinhado ao título; o título junta com o que abre (o ar fica todo em cima); o terceiro título virou um rótulo pequeno e cinza de seção; e os cards voltaram ao papel claro de sempre, com a faixa do título mais justa e sem o fio branco entre dois seguidos. Com a pauta, tudo continua nas linhas.',
+      'A anotação maximizada (e a análise) abre com uma capa no alto da folha: o nome numa fita grande da cor da cartolina e, quando o nome tem dois-pontos ("Conversa 38: Sufixo de coisa…"), o que vem depois vira um subtítulo embaixo. Rolando, a capa passa e a barra de cima mostra o nome numa fita pequena e o título em que você está.',
     ],
   },
   {

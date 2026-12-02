@@ -128,9 +128,9 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(innerWidth).toBeGreaterThan(600);
     expect(parseFloat(getComputedStyle(q('.text')!).fontSize)).toBeCloseTo(1.14 * rem * nota, 1);
     expect(parseFloat(getComputedStyle(q('.text')!).lineHeight)).toBeCloseTo(1.8 * rem, 1);
-    // a faixa fina, com os botões do mesmo tamanho, inteiros dentro dela
+    // a faixa fina (a barra da ★ Final, de 54px, com o nome na capa), com os botões do mesmo tamanho, inteiros nela
     const faixa = q('.faixa-nome')!.getBoundingClientRect();
-    expect(faixa.height).toBeLessThanOrEqual(48);
+    expect(faixa.height).toBeLessThanOrEqual(54);
     for (const b of qa('.faixa-nome .icon-btn')) {
       const r = b.getBoundingClientRect();
       expect(r.height).toBeCloseTo(44, 0);
@@ -165,13 +165,14 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(dialog().getBoundingClientRect().width).toBeCloseTo(Math.min(room, 52 * rem + esq + dir), 0);
       // o trilho cabe na tela, de pé na beirada direita
       if (innerWidth >= 900) expect(q('.trilho')!.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth);
-      // o nome começa onde começa a letra (a margem e a folga de 8px do texto)
-      expect(parseFloat(getComputedStyle(q('.faixa-nome')!).paddingLeft)).toBeCloseTo(esq + 8, 0);
-      // a nota curta: a folha tem a altura do texto (e do pé), longe da tela inteira
+      // a letra da fita pequena da barra começa onde começa a letra do texto (a fita tem 1,1rem de borda)
+      expect(parseFloat(getComputedStyle(q('.faixa-nome')!).paddingLeft)).toBeCloseTo(esq - 1.1 * rem, 0);
+      // a nota curta: a folha tem a altura da capa, do texto e do pé, longe da tela inteira
       const faixa = q('.faixa-nome')!.getBoundingClientRect().height;
       const pe = q('.foot')!.getBoundingClientRect().height;
+      const capa = text().top - q('.body')!.getBoundingClientRect().top;
       // (de 900px, a folha curta fica alta o bastante para o trilho de pé)
-      const natural = faixa + 28 + text().height + 36 + pe;
+      const natural = faixa + capa + text().height + 36 + pe;
       expect(sheet().height).toBeCloseTo(innerWidth >= 900 ? Math.max(natural, Math.min(340, innerHeight - 24)) : natural, 0);
       expect(q('.body')!.scrollHeight).toBeLessThanOrEqual(q('.body')!.clientHeight);
 

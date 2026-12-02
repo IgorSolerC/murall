@@ -1548,6 +1548,208 @@ dialog.reader.lendo.ao-lado {
   font-size: calc(1.32rem * var(--titulo-escala, 1));
 }
 
+/* ===== A capa e a fita pequena (★ Final, PLANO-LEITURA-FINAL.md, rodada 6) =====
+   O nome sai da faixa e vai para a capa, no alto da folha: uma fita-crepe na cor da cartolina, o subtítulo (o que
+   vem depois do ":") embaixo, e o carimbo da finalizada ao lado. A capa rola com o texto; quando ela passa, a barra
+   de cima (só os botões, no papel da folha) mostra a fita pequena com o tópico em que se está. Só opacidade e um
+   deslize de 6px: nada muda de tamanho, então nada pula. Os tamanhos são os da Final na escala de títulos padrão
+   (1,16): quem aumenta ou diminui a escala nos Ajustes muda a capa junto. */
+@mixin fita-do-nome {
+  display: inline-block;
+  font-family: var(--f-titulo-leitura);
+  font-weight: var(--w-titulo-leitura);
+  color: #151515;
+  background-color: color-mix(in srgb, var(--stock) 62%, rgb(232 220 186));
+  background-image: var(--paper-grain);
+  background-blend-mode: multiply;
+  clip-path: polygon(0 6%, 8px 28%, 1px 50%, 9px 74%, 0 96%, 100% 100%, calc(100% - 6px) 72%, 100% 48%, calc(100% - 9px) 24%, 100% 2%);
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+}
+
+.ficha:is([data-cor$='-escuro'], [data-cor='preto']) :is(.capa-nome, .mini-nome) {
+  color: var(--ink-claro-solido);
+}
+
+/* a barra: no papel da folha, com a tinta do texto (nas cartolinas escuras também: a folha é creme), e um fio só
+   depois que a capa passou */
+.lendo .par > article > .faixa-nome.com-capa {
+  --ink: #151515;
+  --ink-2: rgb(21 21 21 / 0.78);
+  --focus: var(--hi);
+  color: var(--ink);
+  background: transparent;
+  align-items: center;
+  flex-wrap: nowrap;
+  min-height: 54px;
+  padding-left: calc(var(--margem-esq) - 1.1rem);
+  box-shadow: 0 1px 0 rgb(21 21 21 / 0);
+  transition: box-shadow 0.2s;
+}
+
+.lendo .par > article > .faixa-nome.com-capa.com-volta {
+  padding-left: max(4px, calc(var(--margem-esq) - 40px));
+}
+
+.lendo .faixa-nome.com-capa .icon-btn {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+.lendo .faixa-nome.com-capa .icon-btn:is(:hover, :focus-visible, .ligado) {
+  opacity: 1;
+}
+
+.lendo .par > article > .faixa-nome.com-capa.rolou {
+  box-shadow: 0 1px 0 rgb(21 21 21 / 0.08);
+}
+
+.lendo .faixa-nome .title.mini {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px 0;
+  opacity: 0;
+  translate: 0 6px;
+  pointer-events: none;
+  transition: opacity 0.2s ease-out, translate 0.2s ease-out;
+}
+
+/* com o foco do teclado no título (ele o recebe ao abrir), a fita aparece mesmo no alto, para o foco se ver */
+.lendo .faixa-nome.rolou .title.mini,
+.lendo .faixa-nome .title.mini:focus-visible {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.mini-nome {
+  @include fita-do-nome;
+  flex: none;
+  max-width: 60%;
+  font-size: calc(1.1rem * var(--titulo-escala, 1));
+  line-height: 1.15;
+  padding: 0.2rem 1.1rem 0.14rem;
+  rotate: -0.8deg;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-secao {
+  min-width: 0;
+  font: 600 0.92rem/1.2 var(--f-ui);
+  color: rgb(21 21 21 / 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-nome::before {
+  content: attr(data-texto);
+}
+
+.mini-secao::after {
+  content: attr(data-texto);
+}
+
+.mini-secao::before {
+  content: '›';
+  margin-right: 0.55rem;
+  color: rgb(21 21 21 / 0.35);
+  font-weight: 700;
+}
+
+/* a capa no alto da folha: a letra do nome começa onde começa a letra do texto (a fita tem 1,6rem de borda) */
+.lendo .body:has(> .capa) {
+  padding-top: 6px;
+}
+
+.capa {
+  position: relative;
+  margin: 0 0 0.6rem -1.6rem;
+}
+
+.capa-nome {
+  @include fita-do-nome;
+  max-width: 100%;
+  font-size: calc(1.9rem * var(--titulo-escala, 1));
+  line-height: 1.12;
+  padding: 0.42rem 1.6rem 0.3rem;
+  rotate: -1.2deg;
+  overflow-wrap: anywhere;
+}
+
+.capa.com-carimbo .capa-nome {
+  max-width: calc(100% - 90px);
+}
+
+.capa-sub {
+  display: block;
+  max-width: 40rem;
+  margin: 0.7rem 0 0 1.6rem;
+  font: 600 calc(1.12rem * var(--titulo-escala, 1)) / 1.25 var(--f-titulo-leitura);
+  color: rgb(21 21 21 / 0.62);
+  text-wrap: pretty;
+}
+
+/* o carimbo da finalizada, batido ao lado da fita */
+.lendo .capa .carimbo {
+  right: 0;
+  top: -8px;
+  bottom: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lendo .faixa-nome .title.mini {
+    transition: opacity 0.2s;
+    translate: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .lendo .par > article > .faixa-nome.com-capa {
+    min-height: 48px;
+    padding-left: 0;
+  }
+
+  .lendo .faixa-nome .title.mini {
+    display: flex;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+  }
+
+  .mini-nome {
+    max-width: 100%;
+    font-size: calc(0.95rem * var(--titulo-escala, 1));
+  }
+
+  .mini-secao {
+    display: none;
+  }
+
+  .capa {
+    margin-left: -0.4rem;
+  }
+
+  .capa-nome {
+    font-size: calc(1.51rem * var(--titulo-escala, 1));
+  }
+
+  .capa-sub {
+    font-size: calc(0.93rem * var(--titulo-escala, 1));
+    margin-left: 0.4rem;
+  }
+
+  .lendo .capa .carimbo app-done-stamp {
+    --tam: 64px;
+  }
+
+  .capa.com-carimbo .capa-nome {
+    max-width: calc(100% - 70px);
+  }
+}
+
 @media (max-width: 600px) {
   /* no celular, a folha é a largura da tela, presa no alto: desce só até onde vai o texto (o
      comprido, até o pé da tela) */

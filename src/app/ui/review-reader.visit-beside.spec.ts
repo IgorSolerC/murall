@@ -126,6 +126,9 @@ describe('O lado a lado na visita (ReviewReader, PLANO-LADO-A-LADO.md)', () => {
     await settle();
     await pick('Mapa da viagem');
     expect(beside()!.querySelector('.canvas-leitura app-free-board')).withContext('o quadro dela').not.toBeNull();
+    // o quadro livre não tem capa: o nome fica na faixa, como sempre
+    expect(beside()!.querySelector('.capa')).withContext('sem capa no canvas').toBeNull();
+    expect(beside()!.querySelector('.faixa-nome .title.mini')).toBeNull();
     expect([...beside()!.querySelectorAll('.foot button')].some((b) => b.textContent?.includes('Abrir o canvas'))).toBeFalse();
     expect(beside()!.querySelector('.foot')?.textContent).toContain('Anotação de Ana');
   });

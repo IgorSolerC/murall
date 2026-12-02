@@ -2680,6 +2680,17 @@ The open note (reader), the Markdown and Visual editors, the conflict sheet, the
 - **No pin on the open note**: the maximized reader drops every `app-pin` (sheet, details, comments, dictionary side); the small reader keeps them.
 - **Ruling is a personal choice**: Ajustes → "Pauta no editor" and "Pauta na leitura" (`Settings.rulingEditor` / `rulingReader`, `pautaEditor` / `pautaLeitura` in `mural-de-jogos:config:v1`, per device like Jeito de escrever, off by default). Each sheet just toggles a `pautada` class (`vis-pautada` on the Visual sheet); the line-based pieces (line snapping, the bar on the ruling) stay measured in lines, so they keep working when it is on.
 
+## A capa da leitura (★ Final, 2026-12-02)
+
+The maximized reader (notes and reviews, not the canvas) opens like the lab's ★ Final (PLANO-LEITURA-FINAL.md, round 6): the name is not on the header anymore but on a **cover at the top of the sheet**, and the header is just the bar of buttons, on the sheet's paper.
+
+- **The cover** (`.capa` in review-reader): the name on a torn tape of the cartolina's colour (`fita-do-nome`: the stock mixed 62% with kraft, the paper grain, a ragged clip-path, rotated −1.2°), 1.9rem × the title scale (35px at the default 1.16), its letters starting where the text's letters start (the tape has 1.6rem of border and the cover pulls back by that). Dark stocks get the light ink on the tape; the sheet stays cream.
+- **The subtitle** comes from the name itself (`nomeEmDois` in `ui/leitura-topicos.ts`): when the first ":" is within the first 28 characters and more than 6 follow, the part before it is the tape and the rest a subtitle in the title font at 1.12rem, 62% ink, hyphens that do not break. "Hora: 10h" stays whole.
+- **The finished stamp** moves to the cover's right (the tape stops 90px before it); the header never carries it with the cover.
+- **The small bar**: once the cover's tape has scrolled under the header (`rolou`, measured in a rAF on scroll), the header fades in a small tape with the name (1.1rem × scale) and, after a "›", the topic you are in: the last H1–H3 of the text (outside cards and pasted widgets, `topicosDe`) above the reading line at one third of the screen (`topicoNaLinha`), in the UI font at 62% ink, plus a hairline under the bar. On the phone the topic is hidden and the tape fills the bar.
+- **Accessibility**: the h2 keeps the full name once (an sr-only span); the cover, the small tape and the topic are `aria-hidden`, and the tape and the topic are drawn from `data-texto` by CSS so the title's text is never doubled.
+- Same with and without ruling: the cover sits above the text, outside the ruled box.
+
 ## Finalizar para você ou para todos (2026-12-02)
 
 In a shared note with more than one person who writes (the owner, editors and managers; never a reader), finishing can be personal (PLANO-FINALIZAR-PARA-MIM.md).
