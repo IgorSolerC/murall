@@ -197,12 +197,11 @@ describe('o texto formatado na leitura', () => {
     expect(getComputedStyle(fechado.querySelector('summary')!).listStyleType).toBe('none');
   });
 
-  it('selecionar o título do card que fecha não o abre nem fecha (arrastar, toque duplo e triplo); um toque só abre', async () => {
+  it('o título do card que fecha abre na hora com um toque; arrastar por cima não abre, e o toque duplo e o triplo não fecham de novo', async () => {
     const el = await render('> [!dica]- ごはんは何ですか？\n> dentro');
     const details = el.querySelector<HTMLDetailsElement>('details.cartao')!;
     const summary = details.querySelector<HTMLElement>('summary')!;
     const title = summary.querySelector<HTMLElement>('.cartao-titulo')!;
-    const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
     /** O mouse desce e sobe no título, e o navegador conta o toque (`detail`); `pick` é o que fica selecionado depois. */
     const press = (detail: number, pick?: () => void) => {
       summary.focus();
@@ -222,38 +221,25 @@ describe('o texto formatado na leitura', () => {
     // arrastou por cima do título: a seleção fica, o card não abre, e o foco não fica no título
     getSelection()!.removeAllRanges();
     press(1, selectTitle);
-    await wait(400);
     expect(details.open).withContext('arrastou').toBeFalse();
     expect(getSelection()!.toString()).toBe('ごはんは何ですか？');
     expect(document.activeElement).not.toBe(summary);
 
-    // o toque duplo escolhe uma palavra; o triplo, a linha: o card continua fechado
+    // um toque só abre na hora, sem esperar o segundo (pedido do dono, 02/dez)
     getSelection()!.removeAllRanges();
     press(1);
-    press(2, selectWord);
-    await wait(400);
-    expect(details.open).withContext('toque duplo').toBeFalse();
-    press(3, selectTitle);
-    await wait(400);
-    expect(details.open).withContext('toque triplo').toBeFalse();
-
-    // um toque só (com o título ainda selecionado: ele só desfaz a seleção) abre, depois do instante do segundo toque
-    getSelection()!.removeAllRanges();
-    press(1);
-    expect(details.open).toBeFalse();
-    await wait(400);
     expect(details.open).withContext('um toque').toBeTrue();
+
+    // o toque duplo escolhe uma palavra e o triplo, a linha: o primeiro toque abriu, e eles não fecham de novo
+    press(2, selectWord);
+    expect(details.open).withContext('toque duplo').toBeTrue();
+    press(3, selectTitle);
+    expect(details.open).withContext('toque triplo').toBeTrue();
+
+    // um toque no título já selecionado (ele só desfaz a seleção) fecha
     selectTitle();
     press(1);
-    await wait(400);
     expect(details.open).withContext('tocou no título selecionado').toBeFalse();
-
-    // o duplo com o segundo toque na setinha: o card fica como estava
-    getSelection()!.removeAllRanges();
-    press(1);
-    summary.querySelector('.cartao-seta')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }));
-    await wait(400);
-    expect(details.open).withContext('duplo com o segundo na setinha').toBeFalse();
 
     // o teclado abre na hora, mesmo com o título selecionado
     selectTitle();

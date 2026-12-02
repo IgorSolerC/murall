@@ -27,14 +27,15 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-02-cod-redondo',
+    id: '2026-12-02-card-na-hora',
     version: '1.62.1',
     kind: 'ajustes',
     date: '2026-12-02',
-    title: 'Finalizar para você também pelas AIs e o código no texto de cantos redondos',
+    title: 'Finalizar para você também pelas AIs, o código no texto de cantos redondos e o card que abre na hora',
     melhorias: [
       'As AIs ligadas pela API e pelo MCP também finalizam e abrem de novo só para você, numa anotação dos grupos compartilhados em que você é dono ou gestor, e veem quais você finalizou só para você; sem dizer, finalizam para todos, como antes.',
       'O código no meio do texto ficou de cantos redondos, sem as pontas cortadas em diagonal: na leitura, nas fichas, nos widgets, no editor e nos menus da régua.',
+      'O card que fecha abre e fecha no primeiro clique no título, sem esperar; o clique duplo abre o card e escolhe a palavra.',
     ],
   },
   {
