@@ -1,6 +1,6 @@
 @use '../formatado';
 
-// O modo Visual: a folha pautada do editor (a mesma do Markdown: a letra à mão, a pauta azul, o cursor
+// O modo Visual: a folha do editor (a mesma do Markdown: a letra à mão, lisa ou com a pauta azul, o cursor
 // vermelho), com o texto desenhado como a leitura (ui/_formatado.scss). Sem o encapsulamento do Angular
 // (o DOM é do ProseMirror): tudo debaixo de `.vis-folha`, e as classes próprias com `vis-`.
 
@@ -29,10 +29,6 @@
   overflow-y: auto;
   padding: 4px 10px;
   border-radius: 2px;
-  background:
-    repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 2px), rgb(64 110 190 / 0.32) calc(var(--line) - 2px) var(--line))
-      0 4px;
-  background-attachment: local;
   color: var(--ink);
   font-family: var(--f-hand);
   // a letra da folha (o recuo das descrições conta nela, mesmo num título de letra maior)
@@ -46,6 +42,9 @@
   white-space: break-spaces;
   font-variant-ligatures: none;
   font-feature-settings: 'liga' 0;
+
+  // os marcadores das listas um tom atrás do texto, como na leitura e no PDF
+  @include formatado.marcadores-claros;
 
   // ===== O desenho da leitura =====
   @include formatado.linha;
@@ -398,6 +397,14 @@
   display: inline !important;
   border: none !important;
   margin: 0 !important;
+}
+
+// com a Pauta no editor (Ajustes): a pauta azul de fichário, que anda com o texto ao rolar
+.vis-folha.vis-pautada > .ProseMirror {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 2px), rgb(64 110 190 / 0.32) calc(var(--line) - 2px) var(--line))
+      0 4px;
+  background-attachment: local;
 }
 
 // ===== Na tela inteira, e enchendo o lugar (a anotação) =====

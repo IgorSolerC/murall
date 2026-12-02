@@ -294,6 +294,46 @@ describe('Ajustes: prévias e Voltar ao padrão', () => {
     settings.writingMode.set('visual');
   });
 
+  it('a pauta: desligada de padrão no editor e na leitura; cada interruptor liga só a dele, grava, volta ao padrão e acompanha outra aba', async () => {
+    const { fixture, el } = await open('mural');
+    const settings = TestBed.inject(Settings);
+    const sw = (id: string) => el.querySelector<HTMLButtonElement>(`[role="switch"][aria-labelledby="${id}"]`)!;
+    expect(settings.rulingEditor()).toBeFalse();
+    expect(settings.rulingReader()).toBeFalse();
+    expect(sw('t-pauta-editor').getAttribute('aria-checked')).toBe('false');
+    expect(sw('t-pauta-leitura').getAttribute('aria-checked')).toBe('false');
+    // só a do editor
+    sw('t-pauta-editor').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(settings.rulingEditor()).toBeTrue();
+    expect(settings.rulingReader()).toBeFalse();
+    expect(sw('t-pauta-editor').getAttribute('aria-checked')).toBe('true');
+    let saved = JSON.parse(localStorage.getItem('mural-de-jogos:config:v1')!);
+    expect([saved.pautaEditor, saved.pautaLeitura]).toEqual([true, false]);
+    // e só a da leitura
+    sw('t-pauta-editor').click();
+    sw('t-pauta-leitura').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    saved = JSON.parse(localStorage.getItem('mural-de-jogos:config:v1')!);
+    expect([saved.pautaEditor, saved.pautaLeitura]).toEqual([false, true]);
+    expect(settings.atDefaults()).toBeFalse();
+    settings.resetPreferences();
+    expect(settings.rulingReader()).toBeFalse();
+    expect(settings.atDefaults()).toBeTrue();
+    TestBed.tick();
+    // outra aba ligou a do editor: esta acompanha
+    localStorage.setItem('mural-de-jogos:config:v1', JSON.stringify({ pautaEditor: true }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'mural-de-jogos:config:v1', storageArea: localStorage }));
+    expect(settings.rulingEditor()).toBeTrue();
+    // o que não é true (lixo, ou de antes de existir) é desligado
+    localStorage.setItem('mural-de-jogos:config:v1', JSON.stringify({ pautaEditor: 'sim', pautaLeitura: 1 }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'mural-de-jogos:config:v1', storageArea: localStorage }));
+    expect(settings.rulingEditor()).toBeFalse();
+    expect(settings.rulingReader()).toBeFalse();
+  });
+
   it('o "markdown" gravado enquanto o Visual estava em teste (o padrão de então, nunca uma escolha) abre o Visual', async () => {
     await open('mural');
     localStorage.setItem('mural-de-jogos:config:v1', JSON.stringify({ writingMode: 'markdown', ownerName: 'Igor' }));

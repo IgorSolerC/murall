@@ -469,7 +469,35 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(go).toHaveBeenCalledWith(['/extras/calendario'], { queryParams: { vista: 'dia', dia: '2026-10-20' } });
   });
 
-  it('a pauta vai de uma beirada da folha à outra: nenhum vão em branco à direita das linhas', async () => {
+  it('com a Pauta na leitura nos Ajustes, volta a folha pautada: as linhas claras, tudo em linhas inteiras e a letra 6px abaixo', async () => {
+    const settings = TestBed.inject(Settings);
+    settings.rulingReader.set(true);
+    try {
+      fixture.componentInstance.open(note('n-pautada', 'Feira', { text: ['Pão', '', 'Queijo', 'Solto', '## Logo depois', '- Leite', '  Corpo do item', '- Ovos'].join('\n') }));
+      await settle();
+      const box = q('.text[data-citavel]')!;
+      expect(box.classList).toContain('pautada');
+      const style = getComputedStyle(box);
+      const line = parseFloat(style.lineHeight);
+      // 0,2 (a do editor é 0,32); o navegador guarda a transparência em 1/255
+      expect(Number(/rgba\(64, 110, 190, ([\d.]+)\)/.exec(style.backgroundImage)?.[1])).toBeCloseTo(0.2, 2);
+      expect(style.paddingTop).toBe(style.backgroundPositionY);
+      // o texto comum desce 6px para sentar na linha (a coluna larga); o título não
+      expect(getComputedStyle(qa('.linha.paragrafo').find((e) => words(e) === 'Pão')!).top).toBe('6px');
+      expect(getComputedStyle(qa('.titulo')[0]).top).not.toBe('6px');
+      // sem os respiros da folha lisa: a linha em branco inteira, o título sem margem, o item sem afastar
+      const vazia = qa('.text .linha.paragrafo').find((e) => !e.textContent)!;
+      expect(vazia.offsetHeight / line).toBeCloseTo(1, 1);
+      expect(getComputedStyle(qa('.titulo')[0]).marginTop).toBe('0px');
+      expect(getComputedStyle(qa('.lista > li').find((e) => words(e).startsWith('Leite'))!).marginBottom).toBe('0px');
+      // e a tachinha continua fora (ela é da ficha pregada, não da pauta)
+      expect(q('app-pin')).toBeNull();
+    } finally {
+      settings.rulingReader.set(false);
+    }
+  });
+
+  it('o texto vai de uma beirada da folha à outra: nenhum vão em branco à direita das linhas', async () => {
     const longo = 'Vamos supor que vou viajar e não quero ter que lidar com meus flashcards por um mês inteiro. '.repeat(4);
     fixture.componentInstance.open(note('n-largo', 'Viagem', { text: `${longo}\n\nCurta.` }));
     await settle();
@@ -478,7 +506,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     const pad = getComputedStyle(body);
     // a largura de layout (a ficha aberta pode estar inclinada ou chegando, o que muda o retângulo na tela)
     const folha = body.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
-    // a pauta enche a largura que a folha dá (era 68ch, e sobrava um vão de ~150px à direita); a folha tem a medida
+    // o texto enche a largura que a folha dá (era 68ch, e sobrava um vão de ~150px à direita); a folha tem a medida
     // da coluna (PLANO-LEITURA-UNIFICADA.md), então o teto dela nunca deixa vão
     expect(text.offsetWidth).toBeCloseTo(folha, 0);
     // e a linha comprida quebra perto da beirada, não antes: a letra mais à direita fica no último décimo
@@ -490,35 +518,42 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect((caixa.right - maisLonge) / caixa.width).toBeLessThan(0.1);
   });
 
-  it('a pauta da leitura é mais clara que a do editor, o texto comum desce 6px na linha (o título não) e a caixinha da tarefa sobe 3px', async () => {
-    fixture.componentInstance.open(note('n-mercado', 'Mercado', { text: 'Pão\n# Feira\n- Leite\n  Corpo do item\n  ## No corpo\n  - Neto\n---\n- [ ] Lavar o carro' }));
+  it('a folha da leitura é papel liso, no ritmo do PDF: meia linha entre parágrafos, o título com mais ar em cima, os marcadores em cinza e a caixinha da tarefa 3px acima', async () => {
+    fixture.componentInstance.open(note('n-mercado', 'Mercado', { text: ['Pão', '', 'Queijo', '', '# Feira', '- Leite', '  Corpo do item', '- Ovos', 'Solto', '## Logo depois', '1. Um', '---', '- [ ] Lavar o carro'].join('\n') }));
     await settle();
     const box = q('.text[data-citavel]')!;
     const style = getComputedStyle(box);
-    // 0,2 (a do editor é 0,32); o navegador guarda a transparência em 1/255
-    const alpha = /rgba\(64, 110, 190, ([\d.]+)\)/.exec(style.backgroundImage)?.[1];
-    expect(Number(alpha)).toBeCloseTo(0.2, 2);
-    expect(style.paddingTop).toBe(style.backgroundPositionY);
-
-    // quanto cada linha desceu: onde ela aparece, menos onde apareceria sem a descida (o lugar dela no
-    // texto não muda, só se vê)
-    const lines: [string, string][] = [
-      ['.linha.paragrafo', 'Pão'],
-      ['.titulo', 'Feira'],
-      ['.lista > li', 'Leite'],
-      ['.corpo .linha.paragrafo', 'Corpo'],
-      ['.corpo .titulo', 'No corpo'],
-      ['.corpo .lista > li', 'Neto'],
-    ];
-    const tops = () => lines.map(([selector, text]) => qa(selector).find((e) => words(e).startsWith(text))!.getBoundingClientRect().top);
-    const shown = tops();
-    box.style.setProperty('--texto-desce', '0px');
-    const still = tops();
-    box.style.removeProperty('--texto-desce');
-    // o texto comum desce 6px (a letra maior da tela cheia de antes); o título não; e dentro do item o corpo desce só uma vez
-    expect(shown.map((t, i) => Math.round(t - still[i]))).toEqual([6, 0, 6, 6, 0, 6]);
-
-    // a caixinha da tarefa: desce com o texto, e sobe 3px para ficar no meio das letras
+    const line = parseFloat(style.lineHeight);
+    // sem pauta: nenhum risco no fundo, e o texto no lugar dele (nada desce para sentar numa linha)
+    expect(style.backgroundImage).toBe('none');
+    // e sem tachinha: a folha aberta é um documento, não a ficha pregada no mural
+    expect(q('app-pin')).toBeNull();
+    const pao = qa('.linha.paragrafo').find((e) => words(e) === 'Pão')!;
+    expect(getComputedStyle(pao).top).toBe('0px');
+    // a linha em branco entre parágrafos é meia linha; a de antes do título, inteira (abre a seção). A altura
+    // de layout: a folha pode estar chegando, numa escala
+    const vazias = qa('.text .linha.paragrafo').filter((e) => !e.textContent);
+    expect(vazias.length).toBe(2);
+    expect(vazias[0].offsetHeight / line).toBeCloseTo(0.5, 1);
+    expect(vazias[1].offsetHeight / line).toBeCloseTo(1, 1);
+    // o título sem linha em branco antes ganha mais ar em cima que embaixo
+    const logo = qa('.titulo').find((e) => words(e) === 'Logo depois')!;
+    const cima = parseFloat(getComputedStyle(logo).marginTop);
+    const baixo = parseFloat(getComputedStyle(logo).marginBottom);
+    expect(cima / line).toBeCloseTo(0.6, 2);
+    expect(baixo).toBeGreaterThan(0);
+    expect(cima).toBeGreaterThan(baixo * 3);
+    // o item com algo embaixo se afasta do próximo
+    const leite = qa('.lista > li').find((e) => words(e).startsWith('Leite'))!;
+    expect(parseFloat(getComputedStyle(leite).marginBottom) / line).toBeCloseTo(0.3, 2);
+    // os marcadores um tom atrás do texto: o número em cinza, o ponto mais claro (da tinta do texto)
+    // (o color-mix sai como color(srgb r g b / a))
+    const alfa = (c: string) => Number(/(?:\/|,)\s*([\d.]+)\)$/.exec(c)?.[1] ?? 1);
+    const numero = getComputedStyle(q('.numerada > li')!, '::before').color;
+    const ponto = getComputedStyle(leite, '::before').color;
+    expect(alfa(numero)).toBeCloseTo(0.55, 2);
+    expect(alfa(ponto)).toBeCloseTo(0.42, 2);
+    // a caixinha da tarefa sobe 3px para ficar no meio das letras
     const caixa = () => q('.tarefas input, .tarefas .caixa')!.getBoundingClientRect().top;
     const raised = caixa();
     box.style.setProperty('--caixa-sobe', '0px');

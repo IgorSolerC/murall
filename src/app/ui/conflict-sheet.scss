@@ -1,4 +1,5 @@
 @use 'sheet';
+@use 'formatado';
 @use 'paper-kit' as kit;
 @use 'divisorias';
 
@@ -465,7 +466,7 @@ mark,
 
 .texto-formatado {
   --line: 1.76rem;
-  --texto-desce: 5px;
+  @include formatado.folha-lisa;
   --cod-pauta-alfa: 20%;
   --caixa-sobe: 3px;
   padding: 6px 8px;
@@ -474,7 +475,10 @@ mark,
   font-family: var(--f-hand);
   font-size: 1.12rem;
   line-height: var(--line);
-  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 2px), rgb(64 110 190 / 0.2) calc(var(--line) - 2px) var(--line)) 0 6px;
+}
+/* com a Pauta na leitura (Ajustes), como a leitura */
+.texto-formatado.pautada {
+  @include formatado.folha-pautada(0.2, 5px, 6px);
 }
 
 .iguais {

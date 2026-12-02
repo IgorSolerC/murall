@@ -1,4 +1,5 @@
 @use 'sheet';
+@use 'formatado';
 @use 'paper-kit' as kit;
 @use 'a11y';
 
@@ -177,22 +178,25 @@ dialog.wfolha {
   line-height: var(--line);
 }
 
-/* aberta: a folha pautada da leitura */
+/* aberta: a folha da leitura, lisa (ui/_formatado.scss, folha-lisa); com a Pauta na leitura (Ajustes), pautada */
 .folha-aberta {
   --line: 1.75rem;
-  /* o código na linha fica da cor desta pauta (ui/_formatado.scss) */
+  @include formatado.folha-lisa;
+  /* o código na linha fica da cor de uma pauta (ui/_formatado.scss) */
   --cod-pauta-alfa: 32%;
   width: 100%;
   padding: 0 14px;
   border-radius: 2px;
-  background:
-    repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 2px), rgb(64 110 190 / 0.32) calc(var(--line) - 2px) var(--line)),
-    var(--paper);
+  background: var(--paper);
   box-shadow: var(--shadow-card);
   color: var(--ink);
   font-family: var(--f-hand);
   font-size: 1.14rem;
   line-height: var(--line);
+}
+
+.folha-aberta.pautada {
+  @include formatado.folha-pautada(0.32);
 }
 
 /* sem o que ele precisa: o desenho do jeito escolhido, apagado, e o que falta */

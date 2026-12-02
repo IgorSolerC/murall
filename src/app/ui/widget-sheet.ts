@@ -6,6 +6,7 @@ import { NoteLinks, resolveNote } from '../core/note-links';
 import { cap, profileOf } from '../core/kinds';
 import { Review, isCanvas, isNote } from '../core/review';
 import { ReviewStore } from '../core/review-store';
+import { Settings } from '../core/settings';
 import { DAY_MS } from '../core/dates';
 import { WIDGETS, WIDGET_SIZES, WidgetDef, WidgetField, WidgetSize, WidgetValues, fieldsFor, widgetDef, widgetLines } from '../core/widgets';
 import { BackdropClose } from './backdrop-close';
@@ -104,6 +105,8 @@ export class WidgetSheet {
   protected readonly pixelDraft = computed<Pick<DraftTarget, 'origin' | 'title'>>(() => ({ origin: { kind: 'widget' }, title: this.values()['caption']?.trim() ?? '' }));
   private readonly injector = inject(Injector);
   private readonly store = inject(ReviewStore);
+  /** Os ajustes: a Pauta na leitura, no molde. */
+  protected readonly settings = inject(Settings);
 
   protected readonly sizes = WIDGET_SIZES;
   protected readonly CloseIcon = ICON.fechar;

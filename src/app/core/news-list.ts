@@ -27,15 +27,17 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-02-boletim-e-yasan',
+    id: '2026-12-02-folha-sem-pauta',
     version: '1.61.2',
     kind: 'ajustes',
     date: '2026-12-02',
-    title: 'O boletim do treino de japonês com a leitura e todas as tentativas',
+    title: 'As anotações no papel liso, sem pauta, e o boletim do treino de japonês com todas as tentativas',
     melhorias: [
       'No fim do treino do dicionário, a palavra que você respondeu pela leitura aparece em kana, com o kanji embaixo.',
       'Quando as erradas voltam até acertar, o fim do treino mostra cada tentativa, uma embaixo da outra, com um X nas erradas e um check na certa; no Escrever à mão, o desenho certo fecha embaixo.',
       'Uma palavra nova no Dicionário Japonês: 〜屋さん (a loja e quem trabalha nela, do jeito gentil, como em パン屋さん), com as frases de exemplo, a origem e as palavras relacionadas.',
+      'A anotação e a resenha abertas para ler e o editor de texto ficam no papel liso, sem as linhas azuis, com o espaço entre parágrafos, títulos e listas como no PDF. Os números e os pontos das listas ficam em cinza, e a nota aberta não tem mais a tachinha.',
+      'Nos Ajustes (Mural), a pauta virou escolha sua: Pauta no editor e Pauta na leitura, cada uma liga sozinha.',
     ],
   },
   {

@@ -697,6 +697,42 @@
             </div>
           </fieldset>
 
+          <!-- a pauta azul de fichário por trás do texto: no editor e na leitura, cada uma sozinha; por aparelho -->
+          <div class="linha">
+            <div class="linha-texto">
+              <p class="linha-titulo" id="t-pauta-editor">Pauta no editor</p>
+              <p class="linha-desc" id="d-pauta-editor">As linhas azuis de caderno por trás do texto enquanto você escreve, no Visual e no Markdown. Desligada, a folha é lisa.</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              class="interruptor"
+              aria-labelledby="t-pauta-editor"
+              aria-describedby="d-pauta-editor"
+              [attr.aria-checked]="settings.rulingEditor()"
+              (click)="settings.rulingEditor.set(!settings.rulingEditor())"
+            >
+              <span class="bolinha"></span>
+            </button>
+          </div>
+          <div class="linha">
+            <div class="linha-texto">
+              <p class="linha-titulo" id="t-pauta-leitura">Pauta na leitura</p>
+              <p class="linha-desc" id="d-pauta-leitura">As mesmas linhas na anotação e na resenha abertas para ler. Desligada, o texto fica no papel liso, como no PDF.</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              class="interruptor"
+              aria-labelledby="t-pauta-leitura"
+              aria-describedby="d-pauta-leitura"
+              [attr.aria-checked]="settings.rulingReader()"
+              (click)="settings.rulingReader.set(!settings.rulingReader())"
+            >
+              <span class="bolinha"></span>
+            </button>
+          </div>
+
           <!-- o tema dos blocos de código sem tema próprio (o bloco escolhe o dele no menu Código); a amostra é o bloco de verdade -->
           <fieldset class="linha larga">
             <legend class="linha-titulo">Tema do código</legend>

@@ -122,7 +122,7 @@ export class ConflictSheet {
   private readonly account = inject(CloudAccount);
   private readonly store = inject(ReviewStore);
   private readonly kanban = inject(KanbanStore);
-  private readonly settings = inject(Settings);
+  protected readonly settings = inject(Settings);
   private readonly queue = inject(ConflictQueue);
   private readonly groupFolders = inject(GroupFolders);
   private readonly toasts = inject(Toasts);

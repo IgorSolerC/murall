@@ -225,7 +225,7 @@ interface Handover {
              fica guardada, escondida, com o lugar onde se lia) -->
         <div class="par">
         <article class="ficha cartolina" [class.e-canvas]="!!canvasBoard() && lendo()" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock">
-          <app-pin class="pin" [color]="pin().pinColor" />
+          @if (!lendo()) {<app-pin class="pin" [color]="pin().pinColor" />}
           <!-- a faixa da cartolina é a orelha da ficha de fichário: o nome vai escrito nela, a pincel, e
                o resto da folha fica para o que se lê -->
           <header class="head faixa-nome" [class.feita]="note() && !!r.doneAt && lendo()" [class.com-volta]="!!backTo()" [style]="headPaper()">
@@ -418,11 +418,11 @@ interface Handover {
               <p class="no-text">O quadro deste canvas ainda não chegou.</p>
             } @else if (r.text.trim()) {
               @if (masked()) {
-                <div class="text"><app-rabisco [text]="text()" /><span class="sr-only">Texto escondido</span></div>
+                <div class="text" [class.pautada]="settings.rulingReader()"><app-rabisco [text]="text()" /><span class="sr-only">Texto escondido</span></div>
               } @else {
                 <!-- com a formatação do editor; as tarefas se marcam aqui mesmo, na sua ficha. As feitas viram
                      uma conta, como no mural, e tocar nela mostra a sequência -->
-                <div #textoFicha class="text" data-citavel><app-rich-text [text]="r.text" [fold]="true" [foldKey]="r.id" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
+                <div #textoFicha class="text" [class.pautada]="settings.rulingReader()" data-citavel><app-rich-text [text]="r.text" [fold]="true" [foldKey]="r.id" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
               }
             } @else if (!note()) {
               <!-- a anotação pode ser só o título: sem aviso de texto em branco -->
@@ -521,7 +521,6 @@ interface Handover {
         <!-- a folha ao lado (PLANO-LEITURA-UNIFICADA.md, D6): os Detalhes da anotação, do trilho -->
         @if (lendo() && detailsOpen() && details(); as dt) {
           <aside [id]="'leitura-detalhes' + sufixo()" class="ficha cartolina lado detalhes-lado" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" [attr.aria-labelledby]="'detalhes-titulo' + sufixo()">
-            <app-pin class="pin" [color]="pin().pinColor" />
             <header class="head" [style]="headPaper()">
               <button type="button" class="btn-quiet volta-ficha" (click)="toggleDetails(false)">
                 <lucide-icon [img]="BackIcon" [size]="18" aria-hidden="true" />
@@ -554,7 +553,6 @@ interface Handover {
           @if (commentTarget(); as ct) {
             @if (commentsOpen()) {
               <aside [id]="'leitura-comentarios' + sufixo()" class="ficha cartolina lado" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" aria-labelledby="comentarios-titulo">
-                <app-pin class="pin" [color]="pin().pinColor" />
                 <header class="head" [style]="headPaper()">
                   <!-- em tela estreita a folha cobre a ficha: o caminho de volta fica à esquerda, escrito -->
                   <button type="button" class="btn-quiet volta-ficha" (click)="toggleComments(false)">
@@ -712,7 +710,6 @@ interface Handover {
              e a mesma peça da página, com o estado só dela; sozinho (a primeira saiu), o trilho com o Ao lado -->
         <div class="par">
           <article class="ficha cartolina dicionario-lado" style="--stock: var(--stock-rosa-escuro)" data-cor="rosa-escuro">
-            <app-pin class="pin" color="#f4f4f0" />
             <header class="head faixa-nome">
               <h2 [id]="'leitura-titulo' + sufixo()" class="title" tabindex="-1"><span class="selo-dic" lang="ja" aria-hidden="true">辞</span>Dicionário Japonês</h2>
               <button type="button" class="icon-btn fecha" (click)="closeOwn()" [attr.aria-label]="dictionaryAlone() ? 'Fechar' : 'Fechar só esta'" [attr.title]="dictionaryAlone() ? null : 'Fechar só esta'">
@@ -1124,7 +1121,8 @@ export class ReviewReader implements Room {
   private readonly ladoB = viewChild<ReviewReader>('ladoB');
 
   protected readonly side = inject(SideBySide);
-  private readonly settings = inject(Settings);
+  /** Os ajustes (a pauta da leitura, no molde). */
+  protected readonly settings = inject(Settings);
   protected readonly CloseIcon = ICON.fechar;
   protected readonly CheckedIcon = ICON.marcado;
   protected readonly UncheckedIcon = ICON.desmarcado;

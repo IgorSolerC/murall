@@ -107,9 +107,9 @@
                   @if ((s.key === 'a' ? t.a : t.b); as body) {
                     <div class="folha" [attr.tabindex]="0" [attr.aria-label]="'Texto de ' + s.spoken">
                       @if (s.key === 'a') {
-                        <div #textoA class="texto-formatado"><app-rich-text [text]="body" [anchors]="true" [links]="links()" /></div>
+                        <div #textoA class="texto-formatado" [class.pautada]="settings.rulingReader()"><app-rich-text [text]="body" [anchors]="true" [links]="links()" /></div>
                       } @else {
-                        <div #textoB class="texto-formatado"><app-rich-text [text]="body" [anchors]="true" [links]="links()" /></div>
+                        <div #textoB class="texto-formatado" [class.pautada]="settings.rulingReader()"><app-rich-text [text]="body" [anchors]="true" [links]="links()" /></div>
                       }
                     </div>
                   } @else {
@@ -224,7 +224,7 @@
       <div class="ficha-previa"><app-review-card [review]="c.review" [compact]="true" [preview]="true" /></div>
     }
     @case ('rich') {
-      <div class="folha curta"><div class="texto-formatado"><app-rich-text [text]="c.text" [links]="links()" /></div></div>
+      <div class="folha curta"><div class="texto-formatado" [class.pautada]="settings.rulingReader()"><app-rich-text [text]="c.text" [links]="links()" /></div></div>
     }
     @case ('secret') {
       <p class="valor com-desenho"><lucide-icon [img]="SecretIcon" [size]="18" aria-hidden="true" /><span>••••{{ c.end }}</span><span class="sr-only"> (termina em {{ c.end }})</span></p>

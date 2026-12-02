@@ -105,6 +105,13 @@ interface Stored {
    * é o padrão: o `writingMode` de antes não conta (ver `readStored`).
    */
   escrita: WritingMode;
+  /**
+   * A pauta azul de fichário, por trás do texto (PLANO-SEM-PAUTA.md): no editor (o Markdown, o Visual e a tela
+   * cheia) e na leitura (a ficha aberta). Desligadas por padrão: a folha é papel liso, no ritmo do PDF. Cada
+   * uma liga sozinha, por aparelho, como o jeito de escrever.
+   */
+  pautaEditor: boolean;
+  pautaLeitura: boolean;
 }
 
 export type WritingMode = 'visual' | 'markdown';
@@ -132,6 +139,9 @@ export const PREFERENCE_DEFAULTS = {
   askNoTag: true,
   // o Visual, desde a rodada 9 (a P2: o Markdown fica a um toque, na aba do editor)
   writingMode: 'visual' as WritingMode,
+  // a folha lisa (o dono, 02/dez): a pauta é escolha de cada um
+  rulingEditor: false,
+  rulingReader: false,
 };
 
 /** As escolhas de Desempenho, pelo nome do ajuste guardado. */
@@ -192,7 +202,9 @@ function readStored(value: unknown = readRaw()): Stored {
   // só o Markdown escolhido depois que o Visual virou o padrão; o `writingMode` de antes, que todo
   // salvamento gravava como "markdown" enquanto o Visual estava em teste, não diz se a pessoa escolheu
   const escrita: WritingMode = raw.escrita === 'markdown' ? 'markdown' : 'visual';
-  return { rawgKey, tmdbKey, groupLabels, noSpoilers, scoreDisplay, ownerName, mailCount, keysAt, friendSpoilers, friendKinds, pinnedTags, pinnedTagsAt, categoryLooks, categoryLooksAt, cardLayers, noCutShadows, plainPencil, stillCards, fewCards, askNoCategory, askNoTag, notesConfig, notesConfigAt, escrita };
+  const pautaEditor = raw.pautaEditor === true;
+  const pautaLeitura = raw.pautaLeitura === true;
+  return { rawgKey, tmdbKey, groupLabels, noSpoilers, scoreDisplay, ownerName, mailCount, keysAt, friendSpoilers, friendKinds, pinnedTags, pinnedTagsAt, categoryLooks, categoryLooksAt, cardLayers, noCutShadows, plainPencil, stillCards, fewCards, askNoCategory, askNoTag, notesConfig, notesConfigAt, escrita, pautaEditor, pautaLeitura };
 }
 
 /**
@@ -264,6 +276,10 @@ export class Settings {
   });
   /** Ver `Stored.escrita`. */
   readonly writingMode = signal<WritingMode>(this.stored.escrita);
+  /** Ver `Stored.pautaEditor`. */
+  readonly rulingEditor = signal(this.stored.pautaEditor);
+  /** Ver `Stored.pautaLeitura`. */
+  readonly rulingReader = signal(this.stored.pautaLeitura);
   /** As tags com o filtro padrão Excluído (as chaves de `tagLookKey(tag, categoria)`), ver core/tag-filter.ts. */
   readonly hiddenTagKeys = computed<ReadonlySet<string>>(() => new Set(this.notesConfig().hiddenTags));
 
@@ -292,6 +308,8 @@ export class Settings {
       this.askNoCategory() === PREFERENCE_DEFAULTS.askNoCategory &&
       this.askNoTag() === PREFERENCE_DEFAULTS.askNoTag &&
       this.writingMode() === PREFERENCE_DEFAULTS.writingMode &&
+      this.rulingEditor() === PREFERENCE_DEFAULTS.rulingEditor &&
+      this.rulingReader() === PREFERENCE_DEFAULTS.rulingReader &&
       PERFORMANCE_KEYS.every((key) => this[key]() === PREFERENCE_DEFAULTS[key]),
   );
 
@@ -306,6 +324,8 @@ export class Settings {
     this.askNoCategory.set(PREFERENCE_DEFAULTS.askNoCategory);
     this.askNoTag.set(PREFERENCE_DEFAULTS.askNoTag);
     this.writingMode.set(PREFERENCE_DEFAULTS.writingMode);
+    this.rulingEditor.set(PREFERENCE_DEFAULTS.rulingEditor);
+    this.rulingReader.set(PREFERENCE_DEFAULTS.rulingReader);
     for (const key of PERFORMANCE_KEYS) this[key].set(PREFERENCE_DEFAULTS[key]);
   }
 
@@ -459,6 +479,8 @@ export class Settings {
     this.notesConfig.set(s.notesConfig);
     this.notesConfigAt.set(s.notesConfigAt);
     this.writingMode.set(s.escrita);
+    this.rulingEditor.set(s.pautaEditor);
+    this.rulingReader.set(s.pautaLeitura);
   }
 
   /** A pessoa mudou uma chave (digitou, colou ou apagou): a mudança vale como a mais nova. */
@@ -501,6 +523,8 @@ export class Settings {
       notesConfig: this.notesConfig(),
       notesConfigAt: this.notesConfigAt(),
       escrita: this.writingMode(),
+      pautaEditor: this.rulingEditor(),
+      pautaLeitura: this.rulingReader(),
     };
   }
 

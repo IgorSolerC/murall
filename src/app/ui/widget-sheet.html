@@ -42,8 +42,8 @@
                 </div>
               </div>
             } @else {
-              <!-- aberta: a folha pautada da leitura -->
-              <div class="folha-aberta">
+              <!-- aberta: a folha da leitura (pautada com a Pauta na leitura) -->
+              <div class="folha-aberta" [class.pautada]="settings.rulingReader()">
                 <ng-container *ngTemplateOutlet="vivo" />
               </div>
             }

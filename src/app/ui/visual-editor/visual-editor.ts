@@ -8,6 +8,7 @@ import {
   OnDestroy,
   OnInit,
   ViewEncapsulation,
+  computed,
   createComponent,
   effect,
   inject,
@@ -244,7 +245,7 @@ import { localPixelId } from '../../core/images';
   selector: 'app-visual-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  host: { class: 'vis-folha', '[class.vis-grande]': 'grande()', '[class.vis-encher]': 'encher()', '[class.vis-cresce]': 'cresce()' },
+  host: { class: 'vis-folha', '[class.vis-pautada]': 'pautada()', '[class.vis-grande]': 'grande()', '[class.vis-encher]': 'encher()', '[class.vis-cresce]': 'cresce()' },
   template: '',
   styleUrls: ['./visual-editor.scss', './pecas.scss', './cartoes.scss', './controles.scss'],
 })
@@ -363,6 +364,8 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
    */
   private readonly lembretes = inject(ReminderLinks);
   private readonly settings = inject(Settings);
+  /** A Pauta no editor (Ajustes): a pauta azul por trás do texto. */
+  protected readonly pautada = computed(() => this.settings.rulingEditor());
 
   private markViews() {
     return { elo: eloView((titulo) => this.eloExiste(titulo)), link: linkView((id) => this.lembreteDo(id)) };

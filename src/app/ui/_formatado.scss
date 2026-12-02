@@ -13,6 +13,48 @@
     min-height: var(--line, 1.5em);
     white-space: pre-wrap;
   }
+  /* a linha em branco entre dois parágrafos: quem não tem pauta pode dizer um respiro menor que uma linha
+     (`--linha-vazia`, a leitura); sem dizer, uma linha inteira. A de antes de um título continua inteira:
+     é ela que abre a seção. Só o parágrafo: o item de lista vazio continua da altura do marcador dele */
+  .linha.paragrafo:empty:where(:not(:has(+ .titulo))) {
+    min-height: var(--linha-vazia, var(--line, 1.5em));
+  }
+}
+
+// A folha de uma nota (a leitura e as que mostram o texto como ela: a folha do widget aberta, a nota inteira colada, a
+// folha de conflito). Lisa, no ritmo do PDF (ui/pdf-sheet.scss) na medida da letra à mão: a linha em branco entre
+// parágrafos é meia linha (a de antes de um título fica inteira, e abre a seção), o título tem mais ar em cima que
+// embaixo, o item com algo embaixo se afasta do próximo, e os marcadores das listas ficam um tom atrás do texto (o
+// número em cinza, o ponto mais claro; da tinta do texto, para valer também no papel colorido de um card). Os
+// respiros são os botões que o RichText já dá a quem não tem pauta (ui/rich-text.ts). Quem usa diz o `--line`.
+@mixin folha-lisa {
+  --linha-vazia: calc(var(--line) * 0.5);
+  --titulo-antes: calc(var(--line) * 0.6);
+  --titulo-depois: calc(var(--line) * 0.12);
+  --tarefa-respiro: calc(var(--line) * 0.12);
+  --corpo-respiro: calc(var(--line) * 0.3);
+  @include marcadores-claros;
+}
+
+// os marcadores das listas um tom atrás do texto (a folha lisa e o Visual)
+@mixin marcadores-claros {
+  --numero-tinta: color-mix(in srgb, currentColor 55%, transparent);
+  --ponto-tinta: color-mix(in srgb, currentColor 42%, transparent);
+}
+
+// A mesma folha com a pauta azul de fichário ligada nos Ajustes (Pauta na leitura): tudo em linhas inteiras dela (sem
+// os respiros da folha lisa), a letra descendo `$desce` para sentar na linha, e as linhas a partir de `$topo` (o
+// padding de cima de quem usa). `$alfa`: as da leitura são mais claras que as do editor (0,2 em vez de 0,32); `$traco`,
+// a grossura do risco. Só a imagem e o lugar dela: a cor do papel, se houver, é de quem usa
+@mixin folha-pautada($alfa: 0.2, $desce: 0px, $topo: 0px, $traco: 2px) {
+  --linha-vazia: var(--line);
+  --titulo-antes: 0px;
+  --titulo-depois: 0px;
+  --tarefa-respiro: 0px;
+  --corpo-respiro: 0px;
+  --texto-desce: #{$desce};
+  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - #{$traco}), rgb(64 110 190 / #{$alfa}) calc(var(--line) - #{$traco}) var(--line));
+  background-position: 0 #{$topo};
 }
 
 // As peças dentro da linha não esticam a linha: com a letra de outro tamanho ou de outra família (o
@@ -582,12 +624,14 @@ $elo-marca: rgb(96 150 235 / 0.3);
 // o lugar do marcador (e da caixinha): o texto do item, e o que vem embaixo dele, começam depois
 $item-lugar: 1.35em;
 
-// o ponto da lista comum, em negrito, pendurado no lugar do marcador
+// o ponto da lista comum, em negrito, pendurado no lugar do marcador. A tinta, quem usa pode clarear
+// (`--ponto-tinta`, a folha da nota, como no PDF: o marcador some atrás do texto); sem dizer, a do texto
 @mixin marcador-ponto {
   content: '•';
   position: absolute;
   left: 0.3em;
   font-weight: 700;
+  color: var(--ponto-tinta, inherit);
 }
 
 // o número do pai na frente ("1.1.") pede mais lugar: um terço de em por sinal dele (--pre-n)
@@ -595,11 +639,13 @@ $item-lugar: 1.35em;
   padding-left: calc(1.7em + var(--pre-n, 0) * 0.33em);
 }
 
-// o número, pendurado no começo do lugar dele, com os algarismos da mesma largura
+// o número, pendurado no começo do lugar dele, com os algarismos da mesma largura. A tinta, como a do
+// ponto (`--numero-tinta`)
 @mixin marcador-numero {
   position: absolute;
   left: 0;
   font-variant-numeric: tabular-nums;
+  color: var(--numero-tinta, inherit);
 }
 
 // a caixinha desenhada a caneta, sentada na linha da pauta (--caixa-sobe a sobe)

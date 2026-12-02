@@ -115,7 +115,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(q('.faixa-nome .vistas')?.getAttribute('role')).toBe('group');
   });
 
-  it('a leitura tem a faixa fina, a letra e a pauta da tela cheia de antes, e o pé fino com o trilho', async () => {
+  it('a leitura tem a faixa fina, a letra da tela cheia de antes, e o pé fino com o trilho', async () => {
     fixture.componentInstance.open(note('n-1', 'Mercado', { category: 'Casa', tags: ['Feira'], doneAt: '2026-01-02T00:00:00.000Z' }));
     await settle();
     expect(dialog().classList.contains('lendo')).toBeTrue();
@@ -154,7 +154,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(innerWidth).toBeGreaterThan(600);
       const sheet = () => q('.par > .ficha')!.getBoundingClientRect();
       const text = () => q('.body .text')!.getBoundingClientRect();
-      // a pauta a 1cm das duas beiradas
+      // o texto a 1cm das duas beiradas
       expect(text().left - sheet().left).toBeCloseTo(cm, 0);
       expect(sheet().right - text().right).toBeCloseTo(cm, 0);
       // a folha enche a tela até o teto da coluna mais as margens; de 900px, menos o lugar do trilho dos dois lados
@@ -162,7 +162,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(dialog().getBoundingClientRect().width).toBeCloseTo(Math.min(room, 52 * rem + 2 * cm), 0);
       // o trilho cabe na tela, de pé na beirada direita
       if (innerWidth >= 900) expect(q('.trilho')!.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth);
-      // o nome começa onde começa a letra (a margem e a folga de 8px da pauta)
+      // o nome começa onde começa a letra (a margem e a folga de 8px do texto)
       expect(parseFloat(getComputedStyle(q('.faixa-nome')!).paddingLeft)).toBeCloseTo(cm + 8, 0);
       // a nota curta: a folha tem a altura do texto (e do pé), longe da tela inteira
       const faixa = q('.faixa-nome')!.getBoundingClientRect().height;
@@ -346,27 +346,20 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(q('.assinatura')).not.toBeNull();
   });
   /**
-   * Onde cada linha cai: as linhas de texto (fora dos cards, que ficam em meia linha de propósito) a partir
-   * do alto da pauta, em linhas; e a altura delas, em linhas. Tudo tem de dar número inteiro.
+   * A altura de cada linha de texto (fora dos cards e dos widgets, e sem as que têm um corpo ou são a linha em
+   * branco, que têm respiro de propósito), em linhas: a folha não tem pauta, mas nenhuma peça na linha pode
+   * esticá-la (o texto de baixo pularia 1 ou 2px, e o ritmo ficaria torto).
    */
-  function ruling(): { line: number; off: { what: string; top: number; height: number }[] } {
+  function heights(): { line: number; off: { what: string; height: number }[] } {
     const box = q('.text[data-citavel]')!;
-    const s = getComputedStyle(box);
-    const line = parseFloat(s.lineHeight);
-    const top0 = box.getBoundingClientRect().top + parseFloat(s.paddingTop);
-    // a descida da letra (só se vê) fora da conta: a pauta é o lugar das linhas no layout
-    box.style.setProperty('--texto-desce', '0px');
+    const line = parseFloat(getComputedStyle(box).lineHeight);
     const off = qa('.text[data-citavel] .linha')
-      .filter((e) => !e.closest('.cartao, app-note-widget') && !e.matches('.cartao-topo'))
-      .map((e) => {
-        const r = e.getBoundingClientRect();
-        return { what: (e.textContent ?? '').trim().slice(0, 24), top: (r.top - top0) / line, height: r.height / line };
-      });
-    box.style.removeProperty('--texto-desce');
+      .filter((e) => !e.closest('.cartao, app-note-widget') && !e.matches('.cartao-topo, .paragrafo:empty') && !e.querySelector('.corpo'))
+      .map((e) => ({ what: (e.textContent ?? '').trim().slice(0, 24), height: e.getBoundingClientRect().height / line }));
     return { line, off };
   }
 
-  it('na leitura, nada tira o texto da pauta: o código, o sutil e as marcas na linha, o bloco de código e a tabela', async () => {
+  it('na leitura, nada estica a linha: o código, o sutil e as marcas na linha, o bloco de código e a tabela', async () => {
     const F = '```';
     const text = [
       '# Apple',
@@ -396,10 +389,9 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       await settle();
       for (const view of ['leitura']) {
         await wait(50);
-        const { off } = ruling();
-        expect(off.length).toBeGreaterThan(10);
+        const { off } = heights();
+        expect(off.length).toBeGreaterThan(8);
         for (const o of off) {
-          expect(Math.abs(o.top - Math.round(o.top))).withContext(`${view}: alto de "${o.what}" (${o.top.toFixed(3)} linhas)`).toBeLessThan(0.03);
           expect(Math.abs(o.height - Math.round(o.height))).withContext(`${view}: altura de "${o.what}" (${o.height.toFixed(3)} linhas)`).toBeLessThan(0.03);
         }
         // a barra da tabela fica numa linha só dela, e ocupa lugar (sem ela, a conta acima não provaria nada)

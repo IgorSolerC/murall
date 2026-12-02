@@ -118,7 +118,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
   imports: [FitTools, IconModule, NgTemplateOutlet, RichText, WidgetSheet, MarkupGuide, VisualEditor, TableLooks, TemplatePicker, CodeLangsMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // presa, a régua sai da folha para a tela: a folha deixa de ser a medida dela (ver "presa")
-  host: { '[class.presa]': 'docked() !== null', '[class.encher]': 'fill()', '[class.cresce]': 'grows()', '[class.no-alto]': 'stuck()' },
+  host: { '[class.pautada]': 'ruled()', '[class.presa]': 'docked() !== null', '[class.encher]': 'fill()', '[class.cresce]': 'grows()', '[class.no-alto]': 'stuck()' },
   template: `
     <ng-template #campo let-big="big">
       <!-- O alto da folha, como nos editores de sempre: os dois jeitos de escrever (o Visual, vendo
@@ -1657,7 +1657,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       overflow-y: auto;
     }
 
-    /* ===== O Visual (ver ui/visual-editor/): a folha dele desenha a pauta. Enquanto ele chega (a
+    /* ===== O Visual (ver ui/visual-editor/): a folha dele (lisa, ou pautada). Enquanto ele chega (a
        primeira vez), o texto pela leitura, na mesma folha, no mesmo tamanho ===== */
     .visual {
       display: flex;
@@ -1683,10 +1683,6 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       overflow-y: auto;
       padding: 4px 10px;
       border-radius: 2px;
-      background:
-        repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 2px), rgb(64 110 190 / 0.32) calc(var(--line) - 2px) var(--line))
-          0 4px;
-      background-attachment: local;
       color: var(--ink);
       font-family: var(--f-hand);
       font-size: calc(1.14rem * var(--e-texto, 1));
@@ -2431,7 +2427,14 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       }
     }
 
-    /* ===== A folha pautada (o papel, a sombra e o foco são do .papel em volta dela) ===== */
+    /* ===== A folha (o papel, a sombra e o foco são do .papel em volta dela): lisa; com a Pauta no editor
+       (Ajustes), a pauta azul de fichário, a mesma das folhas do Pra depois. Ela anda com o texto ao rolar ===== */
+    :host(.pautada) :is(textarea, .visual-chegando) {
+      background:
+        repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 2px), rgb(64 110 190 / 0.32) calc(var(--line) - 2px) var(--line))
+          0 4px;
+      background-attachment: local;
+    }
     textarea {
       --line: 1.75rem;
       field-sizing: content;
@@ -2444,11 +2447,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       border: 0;
       border-radius: 2px;
       resize: vertical;
-      background:
-        /* pauta azul de fichário, a mesma das folhas do Pra depois */
-        repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 2px), rgb(64 110 190 / 0.32) calc(var(--line) - 2px) var(--line))
-          0 4px;
-      background-attachment: local;
+      background: none;
       color: var(--ink);
       font-family: var(--f-hand);
       font-size: calc(1.14rem * var(--e-texto, 1));
@@ -3862,6 +3861,8 @@ export class RichEditor {
   // ===== Os dois jeitos de escrever: o Visual e o Markdown =====
 
   private readonly settings = inject(Settings);
+  /** A Pauta no editor (Ajustes): a pauta azul por trás do texto, no Markdown e no Visual. */
+  protected readonly ruled = computed(() => this.settings.rulingEditor());
   /**
    * Escrevendo no Visual (vendo como fica) ou no Markdown (as marcas à vista). Abre como os Ajustes
    * mandam (o "Jeito de escrever", por aparelho); trocar de aba vale só para este editor, até ele abrir
