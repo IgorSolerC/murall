@@ -27,12 +27,15 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-02-boletim-em-kana',
+    id: '2026-12-02-boletim-tentativas',
     version: '1.61.2',
     kind: 'ajustes',
     date: '2026-12-02',
-    title: 'O boletim do treino de japonês com a leitura',
-    melhorias: ['No fim do treino do dicionário, a palavra que você respondeu pela leitura aparece em kana, com o kanji embaixo.'],
+    title: 'O boletim do treino de japonês com a leitura e todas as tentativas',
+    melhorias: [
+      'No fim do treino do dicionário, a palavra que você respondeu pela leitura aparece em kana, com o kanji embaixo.',
+      'Quando as erradas voltam até acertar, o fim do treino mostra cada tentativa, uma embaixo da outra, com um X nas erradas e um check na certa; no Escrever à mão, o desenho certo fecha embaixo.',
+    ],
   },
   {
     id: '2026-12-01-treino-leitura-por-palavra',

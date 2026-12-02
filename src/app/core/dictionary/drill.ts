@@ -329,9 +329,13 @@ export function drillQueue(items: readonly DrillItem[], answers: readonly DrillA
   return back.length ? [...items, ...back] : items;
 }
 
-/** Uma palavra do treino no fim: a primeira resposta (a que conta), quantas vezes saiu e se acabou acertada. */
+/**
+ * Uma palavra do treino no fim: a primeira resposta (a que conta), todas as vezes em que saiu (na ordem), quantas
+ * foram e se acabou acertada.
+ */
 export interface DrillRound {
   first: DrillAnswer;
+  all: DrillAnswer[];
   tries: number;
   fixed: boolean;
 }
@@ -342,9 +346,10 @@ export function drillRounds(answers: readonly DrillAnswer[]): DrillRound[] {
   for (const a of answers) {
     const r = byWord.get(a.item.word.id);
     if (r) {
+      r.all.push(a);
       r.tries++;
       r.fixed = a.ok;
-    } else byWord.set(a.item.word.id, { first: a, tries: 1, fixed: a.ok });
+    } else byWord.set(a.item.word.id, { first: a, all: [a], tries: 1, fixed: a.ok });
   }
   return [...byWord.values()];
 }

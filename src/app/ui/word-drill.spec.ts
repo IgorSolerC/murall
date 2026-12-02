@@ -389,10 +389,48 @@ describe('Treino do dicionário', () => {
       await drawIn(0);
       await key('Enter');
       await key('1');
-      expect(el.querySelectorAll('.boletim .desenho-par').length).toBe(5);
+      expect(el.querySelectorAll('.boletim .gabarito .mini-quadro').length).toBe(5);
       expect(el.querySelector('.boletim .pb-meta')!.textContent).toContain('pela leitura');
       expect(el.querySelector('.boletim .pb-ja')!.textContent!.trim()).toBe('とうきょう');
       expect(el.querySelector('.boletim .pb-leitura')!.textContent!.trim()).toBe('東京');
+    });
+
+    it('as erradas voltam no Escrever: o boletim mostra cada desenho numa fileira, com o X e o check, e o certo embaixo', async () => {
+      await open(['食べる'], { ways: ['escrever'], hints: ['romaji'], wrong: 'voltam' });
+      for (const nota of ['1', '1', '2']) {
+        await drawIn(0);
+        await key('Enter');
+        await key(nota);
+      }
+      const linha = el.querySelector('.boletim .resposta-linha')!;
+      expect(linha.querySelector('.pb-meta')!.textContent).toContain('acertou na 3ª vez');
+      expect(linha.querySelector('.pb-meta')!.textContent).toContain('em cima as suas, na ordem, embaixo o certo');
+      const fileiras = [...linha.querySelectorAll('.desenhos > li')];
+      expect(fileiras.length).toBe(4);
+      expect(fileiras[3].classList).toContain('gabarito');
+      expect(fileiras.slice(0, 3).map((f) => f.querySelector('.marca')!.classList.contains('aceita'))).toEqual([false, false, true]);
+      // cada fileira tem os três quadrados, com o desenho daquela vez; o certo, os três caracteres
+      for (const f of fileiras.slice(0, 3)) expect(f.querySelectorAll('app-brush-view').length).toBe(3);
+      expect([...fileiras[3].querySelectorAll('.no-pincel')].map((c) => c.textContent!.trim()).join('')).toBe('食べる');
+      expect(fileiras[0].querySelector('.sr-only')!.textContent).toContain('1ª vez, errada');
+    });
+
+    it('as erradas voltam no Escrever: trocou para a escrita no meio, o boletim segue a última vez e cada fileira a sua', async () => {
+      kana('東京');
+      await open(['東京'], { ways: ['escrever'], hints: ['romaji'], wrong: 'voltam' });
+      await drawIn(0);
+      await key('Enter');
+      await key('1');
+      el.querySelectorAll<HTMLInputElement>('.por input')[0].click();
+      await settle(fixture);
+      await drawIn(0);
+      await key('Enter');
+      await key('2');
+      const linha = el.querySelector('.boletim .resposta-linha')!;
+      expect(linha.querySelector('.pb-ja')!.textContent!.trim()).toBe('東京');
+      expect(linha.querySelector('.pb-meta')!.textContent).not.toContain('pela leitura');
+      const fileiras = [...linha.querySelectorAll('.desenhos > li')];
+      expect(fileiras.map((f) => f.querySelectorAll('.mini-quadro').length)).toEqual([5, 2, 2]);
     });
 
     it('pela leitura no japonês → português: a palavra aparece em kana; sem kanji, nada muda e a troca não aparece', async () => {
@@ -447,7 +485,15 @@ describe('Treino do dicionário', () => {
       expect(done).toEqual([{ right: 1, total: 2 }]);
       const errou = el.querySelector('.boletim-lista .resposta-linha')!;
       expect(errou.textContent).toContain('acertou na 3ª vez');
-      expect(errou.querySelector('.escreveu')!.textContent).toContain('banana');
+      // cada vez que saiu, uma embaixo da outra, com o X nas erradas e o check na aceita
+      const vezes = [...errou.querySelectorAll('.escritas li')];
+      expect(vezes.map((v) => v.querySelector('.escrito')!.textContent!.trim())).toEqual(['banana', 'banana', 'taberu']);
+      expect(vezes.map((v) => v.querySelector('.marca')!.classList.contains('aceita'))).toEqual([false, false, true]);
+      expect(vezes[2].querySelector('.sr-only')!.textContent).toContain('3ª vez, certa');
+      // a que acertou de primeira: uma vez só, com o check
+      const acertou = el.querySelectorAll('.boletim .resposta-linha')[1];
+      expect(acertou.querySelectorAll('.escritas li').length).toBe(1);
+      expect(acertou.querySelector('.escritas .marca.aceita')).toBeTruthy();
       expect(el.querySelectorAll('.boletim .resposta-linha').length).toBe(2);
       // o Desfazer volta para a correção, e a conta do treino inteiro não vale mais
       let undone = 0;

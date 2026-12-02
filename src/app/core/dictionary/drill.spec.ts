@@ -252,6 +252,9 @@ describe('Treino do dicionário: as erradas voltam', () => {
       ['食べる', false, 'x', 3, true],
       ['テレビ', true, undefined, 1, true],
     ]);
+    // todas as vezes de cada palavra, na ordem em que saíram
+    expect(rounds.map((r) => r.all.map((x) => x.ok))).toEqual([[false, false, true], [true]]);
+    expect(rounds[0].all[0]).toBe(rounds[0].first);
   });
 
   it('a montagem guarda as erradas, e o lixo volta a uma vez só', () => {

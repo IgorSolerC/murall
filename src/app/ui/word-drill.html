@@ -310,27 +310,57 @@
                         · {{ a.fixed ? 'acertou na ' + a.tries + 'ª vez' : 'ainda não acertou' }}
                       }
                       @if (a.item.way === 'escrever') {
-                        · em cima o seu, embaixo o certo
+                        · {{ a.attempts.length > 1 ? 'em cima as suas, na ordem' : 'em cima o seu' }}, embaixo o certo
                       }
                     </p>
                     @if (a.item.way === 'escrever') {
-                      <!-- o desenho da pessoa em cima e o certo embaixo, caractere por caractere -->
-                      <div class="desenhos" role="group" [attr.aria-label]="'Seu desenho e o certo de ' + a.item.word.text">
-                        @for (c of a.chars; track $index; let i = $index) {
-                          <div class="desenho-par">
-                            <div class="mini-quadro">
-                              <app-tianzige class="grade" />
-                              <app-brush-view class="pincel" [strokes]="a.drawing?.[i] ?? NONE" [label]="'Seu ' + (i + 1) + 'º caractere'" />
+                      <!-- cada vez que saiu numa fileira, a primeira em cima, com o X ou o check; o certo fecha embaixo -->
+                      <ol class="desenhos" [attr.aria-label]="(a.attempts.length > 1 ? 'Seus desenhos' : 'Seu desenho') + ' e o certo de ' + a.item.word.text">
+                        @for (t of a.attempts; track $index; let n = $index) {
+                          <li class="tentativa">
+                            <span class="marca" [class.aceita]="t.ok">
+                              <lucide-icon [img]="t.ok ? RightIcon : WrongIcon" [size]="16" aria-hidden="true" />
+                              <span class="sr-only">{{ n + 1 }}ª vez, {{ t.ok ? 'certa' : 'errada' }}</span>
+                            </span>
+                            <div class="fileira">
+                              @for (c of t.chars; track $index; let i = $index) {
+                                <div class="mini-quadro">
+                                  <app-tianzige class="grade" />
+                                  <app-brush-view class="pincel" [strokes]="t.drawing?.[i] ?? NONE" [label]="'Seu ' + (i + 1) + 'º caractere'" />
+                                </div>
+                              }
                             </div>
-                            <div class="mini-quadro certo">
-                              <app-tianzige class="grade" />
-                              <span class="no-pincel" lang="ja" aria-hidden="true">{{ c }}</span>
-                            </div>
-                          </div>
+                          </li>
                         }
-                      </div>
+                        <li class="tentativa gabarito">
+                          <span class="marca" aria-hidden="true"></span>
+                          <span class="sr-only">O certo: {{ a.chars.join('') }}</span>
+                          <div class="fileira" aria-hidden="true">
+                            @for (c of a.chars; track $index) {
+                              <div class="mini-quadro certo">
+                                <app-tianzige class="grade" />
+                                <span class="no-pincel" lang="ja">{{ c }}</span>
+                              </div>
+                            }
+                          </div>
+                        </li>
+                      </ol>
                     } @else {
-                      <p class="escreveu">Você escreveu: <span [attr.lang]="a.item.way === 'pt-jp' ? 'ja' : null">{{ a.typed?.trim() || '(nada)' }}</span></p>
+                      <!-- o que escreveu em cada vez, uma embaixo da outra, com o X ou o check -->
+                      <div class="escreveu">
+                        Você escreveu:
+                        <ol class="escritas">
+                          @for (t of a.attempts; track $index; let n = $index) {
+                            <li>
+                              <span class="marca" [class.aceita]="t.ok">
+                                <lucide-icon [img]="t.ok ? RightIcon : WrongIcon" [size]="15" aria-hidden="true" />
+                                <span class="sr-only">{{ a.attempts.length > 1 ? n + 1 + 'ª vez, ' : '' }}{{ t.ok ? 'certa' : 'errada' }}:</span>
+                              </span>
+                              <span class="escrito" [attr.lang]="a.item.way === 'pt-jp' && t.typed?.trim() ? 'ja' : null">{{ t.typed?.trim() || '(nada)' }}</span>
+                            </li>
+                          }
+                        </ol>
+                      </div>
                     }
                   </div>
                 </li>

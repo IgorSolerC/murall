@@ -156,9 +156,21 @@ export class WordDrill {
     return !!it && !this.checked() && this.withKanji() && (it.way === 'escrever' || (it.way === 'jp-pt' && it.show !== 'falado'));
   });
 
-  /** O boletim: as erradas primeiro (é o que ensina), depois as certas, cada uma com o que a pessoa fez. */
+  /**
+   * O boletim: as erradas primeiro (é o que ensina), depois as certas, cada uma com o que a pessoa fez em cada vez que
+   * saiu (`attempts`, na ordem). A palavra, o "pela leitura" e os quadrados certos (`chars`) seguem a última vez: a
+   * pessoa pode ter trocado entre a escrita e a leitura no meio.
+   */
   protected readonly report = computed(() => {
-    const list = this.byWord().map(({ first: a, tries, fixed }) => ({ ...a, tries, fixed, chars: a.item.way === 'escrever' ? boardChars(answerText(a.item.word, a.by)) : [] }));
+    const drawn = (a: DrillAnswer) => (a.item.way === 'escrever' ? boardChars(answerText(a.item.word, a.by)) : []);
+    const list = this.byWord().map(({ first: a, all, tries, fixed }) => ({
+      ...a,
+      by: all[all.length - 1].by,
+      tries,
+      fixed,
+      chars: drawn(all[all.length - 1]),
+      attempts: all.map((t) => ({ ok: t.ok, typed: t.typed, drawing: t.drawing, chars: drawn(t) })),
+    }));
     return { wrong: list.filter((a) => !a.ok), right: list.filter((a) => a.ok) };
   });
   protected readonly HINT_SAID: Record<string, string> = { som: 'Dica: o som', romaji: 'Dica: o romaji', traducao: 'Dica: a tradução', escrito: 'Japonês escrito', falado: 'Japonês falado' };

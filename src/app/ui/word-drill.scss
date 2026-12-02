@@ -626,31 +626,82 @@ lucide-icon {
   color: var(--ink-2);
 }
 
+/* o que escreveu: com uma vez só, na mesma linha do rótulo; com várias, uma embaixo da outra */
 .escreveu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
   margin: 0;
   font-family: var(--f-hand);
   font-size: 1.05rem;
+}
 
-  span {
-    font-family: 'Klee One', var(--f-hand);
-    font-weight: 600;
+.escritas {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 }
 
-.desenhos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.escrito {
+  font-family: 'Klee One', var(--f-hand);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.desenho-par {
+/* a marca de cada vez: o X vermelho na errada, o check verde na aceita (as cores dos grupos do boletim) */
+.marca {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  color: var(--red-deep);
+
+  &.aceita {
+    color: #0d6b3c;
+  }
+  lucide-icon {
+    display: block;
+  }
+}
+
+/* os desenhos: uma fileira por vez que saiu, a primeira em cima; a fileira do certo fecha embaixo */
+.desenhos {
   display: grid;
   gap: 4px;
-  width: 64px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tentativa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &.gabarito {
+    margin-top: 2px;
+  }
+}
+
+.fileira {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 
 .mini-quadro {
   position: relative;
+  flex: none;
+  width: 64px;
   aspect-ratio: 1;
   container-type: inline-size;
   border-radius: 2px;
@@ -672,7 +723,7 @@ lucide-icon {
   .feito {
     grid-column: 2;
   }
-  .desenho-par {
+  .mini-quadro {
     width: 56px;
   }
 }
