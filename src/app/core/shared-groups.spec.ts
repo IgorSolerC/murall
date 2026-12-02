@@ -712,6 +712,39 @@ describe('grupos compartilhados: as pastas do grupo (PLANO-CONSERTO-GRUPOS.md, r
     expect((server.dados['pastas'] as { look: unknown }[])[0].look).toEqual({ color: 'rosa', view: 'lista' });
   });
 
+  it('customizar várias pastas do grupo: um documento gravado uma vez, e o que outra pessoa mexeu no meio fica (PLANO-ESTETICA-EM-MASSA.md)', async () => {
+    const pastas = [1, 2, 3].map((n) => ({ id: `pkana000000${n}`, name: `P${n}`, parent: null as string | null }));
+    const { groups, folders } = setup('editor', { nome: 'Trabalho', pastas });
+    await groups.sync();
+    const done = folders.customizeMany(pastas.map((p) => p.id), { color: 'azul' })!;
+    expect(done.changed).toBe(3);
+    // a Ana pôs um enfeite numa e renomeou outra enquanto isso (rev 2 na nuvem)
+    server = { ...server, rev: 2, dados: { ...server.dados, pastas: [{ ...pastas[0], look: { decor: 'costura' } }, { ...pastas[1], name: 'Dela' }, pastas[2]] } };
+    await groups.pushAll();
+    const now = () => (server.dados['pastas'] as { name: string; look?: unknown }[]).map((f) => [f.name, f.look]);
+    expect(now()).toEqual([
+      ['P1', { color: 'azul', decor: 'costura' }],
+      ['Dela', { color: 'azul' }],
+      ['P3', { color: 'azul' }],
+    ]);
+    // o Desfazer tira só a cor: o enfeite e o nome da Ana ficam
+    done.undo();
+    await groups.pushAll();
+    expect(now()).toEqual([
+      ['P1', { decor: 'costura' }],
+      ['Dela', undefined],
+      ['P3', undefined],
+    ]);
+  });
+
+  it('quem só lê não customiza várias pastas do grupo', async () => {
+    const { groups, folders } = setup('leitor', { nome: 'Trabalho', pastas: [{ id: 'pkana0000001', name: 'Kana', parent: null }] });
+    await groups.sync();
+    expect(folders.customizeMany(['pkana0000001'], { color: 'azul' })).toBeNull();
+    await groups.pushAll();
+    expect(puts.length).toBe(0);
+  });
+
   it('quem só lê não customiza as pastas do grupo', async () => {
     const { groups, folders } = setup('leitor', { nome: 'Trabalho', pastas: [{ id: 'pkana0000001', name: 'Kana', parent: null }] });
     await groups.sync();

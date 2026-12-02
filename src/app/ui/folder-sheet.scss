@@ -71,7 +71,8 @@ dialog.pasta-custom {
 .previas {
   order: 1;
   width: 100%;
-  height: min(470px, calc(100dvh - 330px));
+  /* (deitado, a tela é baixa: a folha rola, e a mesa fica com pelo menos uma fileira e meia) */
+  height: max(180px, min(470px, calc(100dvh - 330px)));
 }
 
 /* a pasta da parede em escala, com a folga da aba e da sombra dentro da vaga */

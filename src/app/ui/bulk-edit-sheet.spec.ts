@@ -1,4 +1,5 @@
 import { LookChange, withLookParts } from '../core/card-look';
+import { resetPace } from './pace';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BulkPatch } from '../core/note-bulk';
@@ -45,6 +46,8 @@ describe('editar as marcadas (BulkEditSheet)', () => {
   const op = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.op')].find((b) => b.textContent!.trim() === label)!;
 
   afterEach(() => {
+    // (milhares de fichas deixam o ritmo da página lento para os testes seguintes)
+    resetPace();
     el?.remove();
     localStorage.clear();
   });
@@ -163,6 +166,16 @@ describe('editar as marcadas (BulkEditSheet)', () => {
       expect(withLookParts(big, c).patternSize).toBe(withLookParts(note('ncart00006'), c).patternSize);
     });
 
+    it('a mesma estampa em todas, trocada por outra: os ajustes que diferiam não dizem mais Vários', async () => {
+      await mount([note('ncart00005', { pattern: 'vichy', patternSize: 4 }), note('ncart00006', { pattern: 'vichy', patternSize: 2 })]);
+      await open();
+      await tab('Estampa');
+      const size = () => Array.from(sheet()!.querySelectorAll('app-card-kit .ajuste .giz'), (g) => g.textContent!.trim()).find((t) => t.startsWith('Tamanho'));
+      expect(size()).toContain('Vários');
+      await pick('Pautado');
+      expect(size()).not.toContain('Vários');
+    });
+
     it('os canvas ficam de fora: a linha diz, e só com canvas ela some', async () => {
       const canvas = { ...note('ncart00004'), canvas: 'q000000001' } as Review;
       await mount([A, B, canvas]);
@@ -181,6 +194,12 @@ describe('editar as marcadas (BulkEditSheet)', () => {
       const n = sheet()!.querySelectorAll('app-mini-cartolina').length;
       expect(n).toBeGreaterThan(0);
       expect(n).toBeLessThan(120);
+      // rolando longe, a escolhida continua montada: é por ela que o Tab entra na grade
+      const grid = inSheet('app-window-grid');
+      grid.scrollTop = grid.scrollHeight;
+      grid.dispatchEvent(new Event('scroll'));
+      await tick();
+      expect(sheet()!.querySelector('.vaga[data-i="0"] .mini[tabindex="0"]')).not.toBeNull();
     });
   });
 

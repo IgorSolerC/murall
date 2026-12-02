@@ -8,6 +8,7 @@ import type { KitTab } from './card-kit';
 import { Confirm } from './confirm';
 import { ICON, IconModule } from './icons';
 import { KIT_TAB_PARTS, KitLook, LookKit, lookSummary } from './kit-look';
+import { mediaSignal } from './media';
 import { MiniCartolina } from './mini-cartolina';
 import { ReviewCard } from './review-card';
 import { SaveKey } from './save-key';
@@ -47,7 +48,7 @@ const LAYERS = LOOK_PARTS.filter((p) => p !== 'stock');
                 <app-review-card [review]="shown()" [compact]="true" [preview]="true" />
               </div>
               @if (notes().length > 1) {
-                <app-window-grid class="todas" role="group" [attr.aria-label]="'As ' + count() + ' como vão ficar'" [items]="notes()" [cell]="cell()" [style.--vaga-l.px]="cell()[0]" [style.--vaga-a.px]="cell()[1]" [side]="narrow" (keydown)="onKey($event)">
+                <app-window-grid class="todas" role="group" [attr.aria-label]="'As ' + count() + ' como vão ficar'" [items]="notes()" [cell]="cell()" [style.--vaga-l.px]="cell()[0]" [style.--vaga-a.px]="cell()[1]" [side]="narrow()" [keep]="at()" (keydown)="onKey($event)">
                   <ng-template let-r let-i="index">
                     <button
                       type="button"
@@ -86,7 +87,7 @@ const LAYERS = LOOK_PARTS.filter((p) => p !== 'stock');
                 </button>
               }
             </div>
-            <app-look-kit #kit class="estojo-todas" [scroll]="!narrow" [kit]="look" [id]="notes()[at()].id" [pinColor]="pinColor()" [mixed]="mixed()" (touched)="touch($event)" />
+            <app-look-kit #kit class="estojo-todas" [scroll]="!narrow()" [kit]="look" [id]="notes()[at()].id" [pinColor]="pinColor()" [mixed]="mixed()" (touched)="touch($event)" />
           </div>
         </div>
 
@@ -119,8 +120,9 @@ export class CardLookSheet {
   protected readonly CloseIcon = ICON.fechar;
   protected readonly ClearIcon = ICON.recomecar;
   /** O tamanho da vaga de cada miniatura: com poucas fichas, maiores (duas por fileira no computador). */
-  protected readonly cell = computed(() => (!this.narrow && this.notes().length <= 10 ? ([126, 104] as const) : ([66, 58] as const)));
-  protected readonly narrow = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 720px)').matches;
+  protected readonly cell = computed(() => (!this.narrow() && this.notes().length <= 10 ? ([126, 104] as const) : ([66, 58] as const)));
+  /** Tela estreita ou baixa (o celular, também deitado): a folha rola inteira, a parede em cima do estojo (o mesmo limite no .scss). */
+  protected readonly narrow = mediaSignal('(max-width: 720px), (max-height: 560px)');
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   protected readonly kitView = viewChild.required<LookKit>('kit');
   private readonly grid = viewChild(WindowGrid);
@@ -145,9 +147,14 @@ export class CardLookSheet {
     const settled = this.settled();
     return new Set([...this.differ()].filter((p) => !t.has(p) && !settled.has(p)));
   });
-  /** Escolhida uma estampa (ou um rabisco) onde elas diferiam, os ajustes dela são os do estojo, em todas. */
+  /**
+   * Escolhida uma estampa (ou um rabisco) onde elas diferiam, ou outra no lugar da que todas têm, os ajustes dela são
+   * os do estojo, em todas (`withLookParts` troca os ajustes junto com a camada).
+   */
   private readonly settled = computed(() => {
-    const layers = (['pattern', 'scribble'] as const).filter((l) => this.differ().has(l) && this.touched().has(l));
+    const look = this.look.look();
+    const base = this.base();
+    const layers = (['pattern', 'scribble'] as const).filter((l) => this.touched().has(l) && (this.differ().has(l) || look[l] !== base[l]));
     return new Set(layers.flatMap(adjustsOf));
   });
   /** De onde o estojo parte: o que elas têm igual (a cor, onde difere, é a da primeira, só para pintar os retalhos). */
@@ -207,6 +214,10 @@ export class CardLookSheet {
     this.touched.update((t) => new Set([...t].filter((p) => !gone.has(p))));
     // o × some: o foco vai para o estojo, na aba dela
     this.kitView().show(tab);
+    this.focusTab();
+  }
+
+  private focusTab(): void {
     setTimeout(() => this.dialog().nativeElement.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus());
   }
 
@@ -214,13 +225,15 @@ export class CardLookSheet {
   protected clearLayers(): void {
     this.look.load({ stock: this.look.stock() });
     this.touched.update((t) => new Set([...t, ...LAYERS]));
+    // o botão some: o foco vai para o estojo
+    this.focusTab();
   }
 
   /** As setas andam pelas miniaturas. */
   protected onKey(e: KeyboardEvent): void {
     const grid = this.grid();
     if (!grid) return;
-    const row = this.narrow ? 1 : grid.perRow();
+    const row = this.narrow() ? 1 : grid.perRow();
     const step = ({ ArrowRight: 1, ArrowLeft: -1, ArrowDown: row, ArrowUp: -row } as Record<string, number>)[e.key];
     const last = this.notes().length - 1;
     const to = step ? this.at() + step : e.key === 'Home' ? 0 : e.key === 'End' ? last : -1;

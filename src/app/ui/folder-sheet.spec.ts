@@ -5,6 +5,7 @@ import type { NoteFolder } from '../core/folders';
 import { Confirm } from './confirm';
 import { ICON } from './icons';
 import { FolderSheet, FolderSheetOpen } from './folder-sheet';
+import { resetPace } from './pace';
 import { Toasts } from './toast';
 
 /**
@@ -79,6 +80,8 @@ describe('a folha Customizar (FolderSheet)', () => {
     await stable();
   });
   afterEach(() => {
+    // (milhares de pastas deixam o ritmo da página lento para os testes seguintes)
+    resetPace();
     if (el()?.open) el().close();
     fixture.nativeElement.remove();
   });

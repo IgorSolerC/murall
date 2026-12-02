@@ -79,4 +79,4 @@ com 1.900 pastas e 4.000 notas: abrir 0,4 s, trocar a cor 46 ms, salvar 0,9 s (`
 
 - [x] Rodada 1 (BUILD 1207)
 - [x] Rodada 2 (BUILD 1208)
-- [ ] Rodada 3
+- [x] Rodada 3 (BUILD 1209)

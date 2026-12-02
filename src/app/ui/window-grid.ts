@@ -55,6 +55,8 @@ export class WindowGrid<T> {
   readonly cell = input.required<readonly [number, number]>();
   /** Uma fileira só, que corre para o lado. */
   readonly side = input(false);
+  /** A que fica montada mesmo fora da vista (a escolhida: é por ela que o Tab entra na grade). */
+  readonly keep = input<number | null>(null);
 
   protected readonly tpl = contentChild.required<TemplateRef<{ $implicit: T; index: number }>>(TemplateRef);
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -87,10 +89,17 @@ export class WindowGrid<T> {
     const pad = side ? 0 : Math.max(0, (this.size()[0] - Math.min(cols, items.length) * w) / 2);
     const out: { item: T; index: number; left: number; top: number }[] = [];
     if (!this.size()[0]) return out;
-    for (let index = first * cols; index < Math.min(items.length, last * cols); index++) {
+    const put = (index: number) => {
       const row = Math.floor(index / cols);
       out.push({ item: items[index], index, left: side ? row * w : pad + (index % cols) * w, top: side ? 0 : row * h });
-    }
+    };
+    const from = first * cols;
+    const to = Math.min(items.length, last * cols);
+    const keep = this.keep();
+    const kept = keep !== null && keep >= 0 && keep < items.length;
+    if (kept && keep < from) put(keep);
+    for (let index = from; index < to; index++) put(index);
+    if (kept && keep >= to) put(keep);
     return out;
   });
 

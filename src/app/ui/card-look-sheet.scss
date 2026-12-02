@@ -193,14 +193,14 @@
 }
 
 /* os dois lados rolam sozinhos: a ficha e as miniaturas ficam à vista enquanto se procura no estojo */
-@media (min-width: 721px) {
+@media (min-width: 721px) and (min-height: 560.02px) {
   .corpo {
     height: min(600px, calc(100dvh - 220px));
     min-height: 0;
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (max-height: 560px) {
   .corpo {
     display: block;
     padding: 0;
@@ -243,6 +243,13 @@
   /* no celular, o espaço é do estojo: a frase de cima já diz o que muda */
   .pe-dica {
     display: none;
+  }
+}
+
+/* deitado: a prévia não fica presa no alto (tomaria a tela inteira) */
+@media (max-height: 560px) {
+  .previa {
+    position: static;
   }
 }
 

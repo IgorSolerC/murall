@@ -25,6 +25,7 @@ import { BackdropClose } from './backdrop-close';
 import { Confirm } from './confirm';
 import { FolderCard, FolderCardInfo } from './folder-card';
 import { ICON, IconModule } from './icons';
+import { mediaSignal } from './media';
 import { SaveKey } from './save-key';
 import { Toasts } from './toast';
 import { WindowGrid } from './window-grid';
@@ -110,7 +111,7 @@ export class FolderSheet {
   protected readonly UndoIcon = ICON.desfazer;
   protected readonly nameMax = LABEL_MAX;
   /** No celular, as pastas da mesa correm para o lado. */
-  protected readonly narrow = signal(false);
+  protected readonly narrow = mediaSignal('(max-width: 600px)');
   protected readonly cell = [124, 116] as const;
   protected readonly colors = FOLDER_COLORS;
   protected readonly maxStickers = MAX_FOLDER_STICKERS;
@@ -273,7 +274,6 @@ export class FolderSheet {
     this.name.set(this.one()?.folder.name ?? '');
     this.touched.set(new Set());
     for (const p of PROPS) this.load(p);
-    this.narrow.set(matchMedia('(max-width: 600px)').matches);
     this.prop.set(null);
     this.attempted.set(false);
     this.dialog().nativeElement.showModal();
@@ -450,6 +450,6 @@ export class FolderSheet {
     const done = some ? c.apply(patch) : null;
     this.close();
     if (done) this.toasts.show(`${plural(done.changed, 'pasta customizada', 'pastas customizadas')}.`, { label: 'Desfazer', run: done.undo }, 8000);
-    else if (some) this.toasts.show('Nada mudou: as pastas já estavam assim.');
+    else if (some) this.toasts.show('Nada mudou: as pastas já estavam assim, ou foram desfeitas noutro lugar.');
   }
 }
