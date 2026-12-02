@@ -538,10 +538,13 @@ describe('a sessão de estudo (ui/study-session.ts)', () => {
       expect(verso.textContent).toContain('    recuada');
     });
 
-    it('na cartolina escura, o link é a caneta azul-céu, como na ficha do mural', async () => {
+    it('na cartolina escura, o link é tracejado na tinta clara do texto, como na ficha do mural', async () => {
       const verso = await reveal('Ver [[Lua (月)|a lua]].', { stock: 'preto' });
       expect($('.verso')!.getAttribute('data-cor')).toBe('preto');
-      expect(getComputedStyle(verso.querySelector('.elo')!).textDecorationColor).toBe('rgba(143, 211, 255, 0.85)');
+      const elo = getComputedStyle(verso.querySelector('.elo')!);
+      expect(elo.textDecorationStyle).toBe('dashed');
+      expect(elo.textDecorationColor).toBe(elo.color);
+      expect(elo.getPropertyValue('--elo-marca').trim()).toBe('rgb(143 211 255 / 0.26)');
     });
 
     it('Espaço no título do card que abre e fecha é do card: não responde a carta', async () => {

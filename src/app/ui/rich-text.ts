@@ -784,19 +784,12 @@ export const CODE_COPY = new InjectionToken<boolean>('CODE_COPY');
       @include formatado.tarefa-feita;
     }
     @include formatado.elo;
-    /* nas escuras: a caneta azul-céu, que aparece no escuro, e o marca-texto mais fraco */
+    /* nas escuras: o marca-texto azul-céu, mais fraco (o tracejado já é da tinta clara do texto) */
     :host-context(app-review-card[data-cor$='-escuro']) .elo:not(.cartao *),
     :host-context(.verso.cartolina[data-cor$='-escuro']) .elo:not(.cartao *),
     :host-context(app-review-card[data-cor='preto']) .elo:not(.cartao *),
     :host-context(.verso.cartolina[data-cor='preto']) .elo:not(.cartao *) {
-      --elo-risco: rgb(143 211 255 / 0.85);
       --elo-marca: rgb(143 211 255 / 0.26);
-    }
-    :host-context(app-review-card[data-cor$='-escuro']) .elo.quebrado:not(.cartao *),
-    :host-context(.verso.cartolina[data-cor$='-escuro']) .elo.quebrado:not(.cartao *),
-    :host-context(app-review-card[data-cor='preto']) .elo.quebrado:not(.cartao *),
-    :host-context(.verso.cartolina[data-cor='preto']) .elo.quebrado:not(.cartao *) {
-      --elo-risco: rgb(243 236 224 / 0.6);
     }
     :host-context(.cartolina[data-cor$='-escuro']) .feita .tarefa:not(.cartao *),
     :host-context(.cartolina[data-cor='preto']) .feita .tarefa:not(.cartao *),

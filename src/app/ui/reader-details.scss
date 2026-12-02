@@ -1,5 +1,6 @@
 @use 'dymo';
 @use 'kanban-kit' as kk;
+@use 'formatado';
 
 /* Os Detalhes da anotação (PLANO-LEITURA-UNIFICADA.md, D7): uma linha por dado, o desenho cinza e o nome miúdo à
    esquerda, o valor em letra de texto à direita, o secundário menor e cinza embaixo. */
@@ -89,7 +90,8 @@ dd {
   }
 }
 
-/* o que se toca: o pontilhado embaixo e o marca-texto da leitura com a mão em cima */
+/* o que se toca: o tracejado na tinta do texto, o mesmo dos links da nota (formatado.tracejado), e o marca-texto
+   da leitura com a mão em cima */
 .elo,
 .mais {
   position: relative;
@@ -99,14 +101,12 @@ dd {
   color: inherit;
   font: inherit;
   text-align: left;
-  text-decoration: underline 1px dotted rgb(21 21 21 / 0.45);
-  text-underline-offset: 4px;
+  @include formatado.tracejado;
   cursor: pointer;
   transition: background-color var(--t-ui) var(--ease-ui);
 
   &:hover {
     background: rgb(255 218 66 / 0.5);
-    text-decoration-style: solid;
   }
 
   &:focus-visible {
@@ -138,16 +138,11 @@ dd {
   text-decoration: none;
 
   .parte {
-    text-decoration: underline 1px dotted rgb(21 21 21 / 0.45);
-    text-underline-offset: 4px;
-  }
-
-  &:hover .parte {
-    text-decoration-style: solid;
+    @include formatado.tracejado;
   }
 }
 
-/* na ficha aberta pelo link, a pasta só diz onde ela está: sem o pontilhado de quem se toca */
+/* na ficha aberta pelo link, a pasta só diz onde ela está: sem o tracejado de quem se toca */
 span.caminho .parte {
   text-decoration: none;
 }

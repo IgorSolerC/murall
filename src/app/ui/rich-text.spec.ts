@@ -659,25 +659,26 @@ describe('o texto formatado na leitura', () => {
       expect(named.getAttribute('title')).toBe('Celeste');
     });
 
-    it('o risco é o sublinhado de caneta azul, que engrossa com a letra, logo abaixo da linha de base, que dá a volta nas pernas da letra', async () => {
+    it('o risco é um tracejado na tinta do próprio texto, que engrossa com a letra, logo abaixo da linha de base, e dá a volta nas pernas da letra', async () => {
       const el = await render('[[comprar um console]] e [[Vender a TV]]', { resolve, open: () => {}, create: () => {} });
+      el.style.color = 'rgb(10, 20, 30)';
       const [ok, broken] = Array.from(el.querySelectorAll<HTMLElement>('.elo'));
       const s = getComputedStyle(ok);
       // o sublinhado da letra (segue a linha de base, e não o pé da caixa da fonte, que fica longe do
-      // japonês), de 0.1em (nunca menos de 1,75px: o fio de 1,1px sumia nos cards coloridos), perto da letra, e com
-      // vão nas pernas do g, do p e do q
+      // japonês), tracejado, de 0.09em (nunca menos de 1,6px), a 0.2em da letra, e com vão nas pernas do g, do p e do q
       expect(s.textDecorationLine).toBe('underline');
-      expect(parseFloat(s.textDecorationThickness)).toBeCloseTo(Math.max(1.75, parseFloat(s.fontSize) * 0.1), 1);
-      expect(parseFloat(s.textUnderlineOffset) / parseFloat(s.fontSize)).toBeCloseTo(0.16, 2);
+      expect(s.textDecorationStyle).toBe('dashed');
+      expect(parseFloat(s.textDecorationThickness)).toBeCloseTo(Math.max(1.6, parseFloat(s.fontSize) * 0.09), 1);
+      expect(parseFloat(s.textUnderlineOffset) / parseFloat(s.fontSize)).toBeCloseTo(0.2, 2);
       expect(s.textDecorationSkipInk).toBe('auto');
-      // a tinta: o azul de caneta (mais escuro que o azul claro de antes, que sumia), e o desenho de antes no fundo saiu
-      expect(s.textDecorationColor).toBe('rgba(46, 98, 196, 0.9)');
+      // a tinta: a do texto (nada de azul próprio), e nenhum desenho no fundo
+      expect(s.textDecorationColor).toBe('rgb(10, 20, 30)');
       expect(s.backgroundImage).not.toContain('svg');
       expect(s.paddingBottom).toBe('0px');
-      // o quebrado: o tracejado a lápis, no mesmo lugar
+      // o quebrado: o mesmo tracejado, no mesmo lugar, na tinta do texto mais apagada
       const q = getComputedStyle(broken);
       expect(q.textDecorationStyle).toBe('dashed');
-      expect(q.textDecorationColor).toBe('rgba(21, 21, 21, 0.55)');
+      expect(q.textDecorationColor).toMatch(/^(rgba\(10, 20, 30, 0\.45\)|color\(srgb [\d. ]+ \/ 0\.45\))$/);
       expect(q.textUnderlineOffset).toBe(s.textUnderlineOffset);
     });
   });

@@ -139,6 +139,16 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
       expect(got).toEqual(['pasta pfranca001', 'pessoas', 'quadro q-viagens', 'baralho d-frances', 'dia 2026-12-01', 'mais']);
     });
 
+    it('o que se toca leva o tracejado na tinta do próprio texto, o mesmo dos links da nota', () => {
+      show(full);
+      for (const sel of ['[data-k="quem"] .elo', '[data-k="flashcards"] .elo', '[data-k="agenda"] .mais', '.caminho .parte']) {
+        const s = getComputedStyle(el.querySelector(sel)!);
+        expect(s.textDecorationStyle).withContext(sel).toBe('dashed');
+        expect(s.textDecorationColor).withContext(sel).toBe(s.color);
+        expect(parseFloat(s.textUnderlineOffset) / parseFloat(s.fontSize)).withContext(sel).toBeCloseTo(0.2, 2);
+      }
+    });
+
     it('quem finalizou para si: os rostos, os gomos, quantos de quantos e quem falta; ao leitor de tela, a frase inteira', () => {
       show(full);
       const line = el.querySelector<HTMLElement>('[data-k="finalizada"]')!;

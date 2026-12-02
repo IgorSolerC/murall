@@ -469,11 +469,7 @@ const EAR_GAP = 0.2;
     /* A folha é creme mesmo dentro de uma ficha escura (ou amarela): o texto volta às cores da
        leitura, e não às da ficha de fora (as do texto seguem a ficha em que ele está) */
     :host .inteira .folha ::ng-deep .formatado .elo {
-      --elo-risco: #{formatado.$elo-risco};
       --elo-marca: #{formatado.$elo-marca};
-    }
-    :host .inteira .folha ::ng-deep .formatado .elo.quebrado {
-      --elo-risco: rgb(21 21 21 / 0.55);
     }
     :host .inteira .folha ::ng-deep .formatado .marca {
       --marca-cor: rgb(255 218 66 / 0.62);
