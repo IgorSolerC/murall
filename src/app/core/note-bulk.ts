@@ -5,7 +5,7 @@ import { Importance, KanbanCard, setImportance, setWall } from './kanban';
 import { KanbanStore } from './kanban-store';
 import { sanitizeTags } from './note-labels';
 import { LookChange, withLookParts } from './card-look';
-import { Review, audienceFields, fold, isCanvas, isNote, isPinnedNote, withPin } from './review';
+import { Review, audienceFields, fold, isCanvas, isDone, isNote, isPinnedNote, withPin } from './review';
 import { ReviewStore } from './review-store';
 import { LOOK_GROUPS, SharedRole, canManage, canWrite } from './shared-notes';
 import { SharedGroupsStore } from './shared-groups-store';
@@ -15,7 +15,7 @@ import { SyncSoon } from './sync-soon';
 import { StudyStore } from './study-store';
 import { studyOnWall } from './study';
 import { KanbanDeps } from './kanban-deps';
-import { NoteDone } from './note-done';
+import { DoneBefore, NoteDone } from './note-done';
 import { plural } from './text';
 import { WallMotion } from './wall-motion';
 import { NoteFolders } from './note-folders';
@@ -345,39 +345,28 @@ export class NoteBulk {
     const want = a === 'finalizar';
     const list = ids.filter((id) => {
       const r = this.store.get(id);
-      return !!r && isNote(r) && !!r.doneAt !== want;
+      return !!r && isNote(r) && isDone(r) !== want;
     });
     if (!list.length) return;
     if (want) {
       const ok = this.deps.allowFinish(list);
       if (ok !== true && !(await ok)) return;
     }
-    const was = new Map(list.map((id) => [id, this.store.get(id)!.doneAt]));
-    this.motion.run(() => list.forEach((id) => this.noteDone.set(id, want, { quiet: true })));
-    const changed = list.filter((id) => !!this.store.get(id)?.doneAt === want);
-    if (!changed.length) return;
+    // as compartilhadas com mais gente que escreve: uma pergunta só, para quem (PLANO-FINALIZAR-PARA-MIM.md, D10)
+    const scope = await this.noteDone.scopeOf(list, want);
+    if (!scope) return;
+    const was = new Map<string, DoneBefore>();
+    this.motion.run(() =>
+      list.forEach((id) => {
+        const before = this.noteDone.set(id, want, { quiet: true, scope });
+        if (before) was.set(id, before);
+      }),
+    );
+    if (!was.size) return;
+    const mine = scope === 'mim' ? ' para você' : '';
     this.toasts.show(
-      want ? `${plural(changed.length, 'anotação finalizada', 'anotações finalizadas')}.` : `${plural(changed.length, 'anotação aberta', 'anotações abertas')} de novo.`,
-      {
-        label: 'Desfazer',
-        run: () =>
-          this.motion.run(() => {
-            for (const id of changed) {
-              const r = this.store.get(id);
-              if (!r) continue;
-              const at = was.get(id);
-              const { doneAt: _d, ...rest } = r;
-              this.store.update(
-                {
-                  ...rest,
-                  ...(at ? { doneAt: at } : {}),
-                  updatedAt: new Date().toISOString(),
-                } as Review,
-                r,
-              );
-            }
-          }),
-      },
+      want ? `${plural(was.size, 'anotação finalizada', 'anotações finalizadas')}${mine}.` : `${plural(was.size, 'anotação aberta', 'anotações abertas')} de novo${mine}.`,
+      { label: 'Desfazer', run: () => this.motion.run(() => was.forEach((before, id) => this.noteDone.putBack(id, before))) },
       8000,
     );
   }

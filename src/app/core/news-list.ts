@@ -27,6 +27,18 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-02-finalizar-para-mim',
+    version: '1.62.0',
+    kind: 'funcionalidade',
+    date: '2026-12-02',
+    title: 'Finalizar para você: nas anotações e nos grupos compartilhados, cada um finaliza a sua',
+    items: [
+      'Ao finalizar uma anotação compartilhada com mais gente que edita, o Murall pergunta: para você ou para todos. Para você, ela sai só do seu mural; quem mais edita continua vendo aberta.',
+      'Quando todos que editam finalizaram para si, ela fica finalizada para todos, sozinha.',
+      'Abrir de novo também pergunta: só para você (para os outros ela continua finalizada) ou para todos. Também na seleção de várias; no Kanban, levar para a coluna de finalizadas continua valendo para todos.',
+    ],
+  },
+  {
     id: '2026-12-02-codigo-alinhado',
     version: '1.61.2',
     kind: 'ajustes',

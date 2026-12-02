@@ -445,6 +445,7 @@ interface Person {
   reach: ApiReach;
   place: OpenPlace;
   done: SharedDone;
+  noteDone: NoteDone;
   data: MemoryData;
   edit(id: string, change: Partial<Review>): void;
   text(id: string): string | undefined;
@@ -458,9 +459,14 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
   let parent: EnvironmentInjector;
   const injectors: { destroy(): void }[] = [];
   let clock = Date.parse('2026-10-16T12:00:00.000Z');
+  /** A resposta da pergunta de escolher ("Para você" é a principal) e quantas vezes ela veio. */
+  let choice: 'confirm' | 'secondary' | null = 'confirm';
+  let asked = 0;
 
   beforeEach(() => {
     localStorage.clear();
+    choice = 'confirm';
+    asked = 0;
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     parent = TestBed.inject(EnvironmentInjector);
     cloud = new FakeNotes();
@@ -518,7 +524,7 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
         { provide: SYNC_AUTO, useValue: false },
         { provide: BrowserReset, useValue: { pending: null, request: () => undefined } },
         { provide: SYNC_STORAGE, useValue: kv() },
-        { provide: Confirm, useValue: { choose: async () => 'confirm', ask: async () => true } },
+        { provide: Confirm, useValue: { choose: async () => (asked++, choice), ask: async () => true } },
         { provide: Cloud, useValue: { ready: Promise.resolve(), config: () => ({ api: API, googleClientId: 'x.apps.googleusercontent.com' }) } },
       ],
       parent,
@@ -541,6 +547,7 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       reach: injector.get(ApiReach),
       place: injector.get(OpenPlace),
       done: injector.get(SharedDone),
+      noteDone: injector.get(NoteDone),
       data,
       edit: (id, change) => {
         later();
@@ -630,6 +637,98 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       expect(ana.shared.get('nota-1')!.conflito).toBeNull();
       expect(ana.shared.get('nota-1')!.local).toBeNull();
       expect(bia.shared.get('nota-1')!.local).toBeNull();
+    });
+
+    /** `p` clica no check (da ficha, do menu): a pergunta, se vier, responde `choice`. */
+    const check = async (p: Person, done = true) => {
+      later();
+      p.noteDone.finishAsking('nota-1', done);
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      TestBed.tick();
+    };
+
+    it('o check pergunta para quem; "Para você" finaliza só para ela, e o bilhete diz quantos faltam', async () => {
+      const { ana, bia, cris } = await sharedNote();
+      await check(bia);
+      expect(asked).toBe(1);
+      expect(isDone(bia.store.get('nota-1')!)).toBeTrue();
+      expect(isDoneForAll(bia.store.get('nota-1')!)).toBeFalse();
+      expect(bia.toasts.current()?.text).toBe('“Lista do mercado” finalizada para você. Falta 1. Ela fica em Mostrar finalizadas.');
+      await sync(bia, ana, cris);
+      // a última que faltava não é perguntada: finalizar para si já é finalizar para todos
+      await check(ana);
+      expect(asked).toBe(1);
+      expect(ana.toasts.current()?.text).toContain('Todos finalizaram “Lista do mercado”.');
+      await sync(ana, bia, cris);
+      for (const p of [ana, bia, cris]) expect(isDoneForAll(p.store.get('nota-1')!)).toBeTrue();
+    });
+
+    it('"Para todos" finaliza para todos e guarda as marcas; Cancelar não muda nada', async () => {
+      const { ana, bia } = await sharedNote();
+      choice = null;
+      await check(bia);
+      expect(isDone(bia.store.get('nota-1')!)).toBeFalse();
+      choice = 'secondary';
+      await check(bia);
+      expect(bia.toasts.current()?.text).toContain('finalizada para todos.');
+      await sync(bia, ana);
+      expect(isDoneForAll(ana.store.get('nota-1')!)).toBeTrue();
+    });
+
+    it('a leitora não é perguntada e não finaliza', async () => {
+      const { cris } = await sharedNote();
+      await check(cris);
+      expect(asked).toBe(0);
+      expect(isDone(cris.store.get('nota-1')!)).toBeFalse();
+    });
+
+    it('finalizada para todos, abrir de novo só para si: para a dona continua finalizada, e o Desfazer volta tudo', async () => {
+      const { ana, bia } = await sharedNote();
+      choice = 'secondary';
+      await check(ana);
+      await sync(ana, bia);
+      choice = 'confirm';
+      await check(bia, false);
+      expect(isDone(bia.store.get('nota-1')!)).toBeFalse();
+      expect(bia.toasts.current()?.text).toBe('“Lista do mercado” aberta de novo para você.');
+      await sync(bia, ana);
+      const seen = ana.store.get('nota-1')!;
+      expect(isDone(seen)).toBeTrue();
+      expect(isDoneForAll(seen)).toBeFalse();
+      expect(Object.keys(seen.doneBy ?? {})).toEqual([USERS['ana'].codigo]);
+      // o Desfazer: finalizada para todos de novo, no dia de antes
+      later();
+      bia.toasts.current()!.action!.run();
+      TestBed.tick();
+      await sync(bia, ana);
+      expect(isDoneForAll(ana.store.get('nota-1')!)).toBeTrue();
+      expect(isDoneForAll(bia.store.get('nota-1')!)).toBeTrue();
+    });
+
+    it('o Desfazer de "finalizar para todos" não apaga a marca de quem já tinha finalizado para si', async () => {
+      const { ana, bia } = await sharedNote();
+      await check(bia);
+      await sync(bia, ana);
+      choice = 'secondary';
+      await check(ana);
+      ana.toasts.current()!.action!.run();
+      TestBed.tick();
+      await sync(ana, bia);
+      expect(isDoneForAll(ana.store.get('nota-1')!)).toBeFalse();
+      expect(Object.keys(ana.store.get('nota-1')!.doneBy ?? {})).toEqual([USERS['bia'].codigo]);
+      expect(isDone(bia.store.get('nota-1')!)).toBeTrue();
+    });
+
+    it('abrir de novo a finalizada só para si não pergunta e não mexe na marca das outras', async () => {
+      const { ana, bia } = await sharedNote();
+      await check(ana);
+      await check(bia);
+      await sync(ana, bia);
+      // as duas: finalizada para todos; abre só para a Bia
+      await check(bia, false);
+      await sync(bia, ana);
+      expect(isDone(ana.store.get('nota-1')!)).toBeTrue();
+      expect(isDone(bia.store.get('nota-1')!)).toBeFalse();
     });
 
     it('abrir de novo para si tira só a própria marca', async () => {

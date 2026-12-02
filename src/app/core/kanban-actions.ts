@@ -3,8 +3,8 @@ import { withLook } from './card-look';
 import { KanbanBoard, belongs, cardsIn, doneChange, lookBeforeBoard, placeCard, placeCards, redressCards, removeCard } from './kanban';
 import { KanbanDeps } from './kanban-deps';
 import { KanbanStore } from './kanban-store';
-import { NoteDone } from './note-done';
-import { isDone } from './review';
+import { DoneBefore, NoteDone } from './note-done';
+import { isDoneForAll } from './review';
 import { ReviewStore } from './review-store';
 import { Toasts } from '../ui/toast';
 import { plural } from './text';
@@ -54,14 +54,15 @@ export class KanbanActions {
     // não entrou (o quadro já tem o máximo de anotações): nem finaliza, nem abre
     if (!this.kanban.get(boardId)?.cards.some((c) => c.note === note && c.column === column)) return;
     const change = doneChange(board, before?.column ?? null, column);
-    const wasDone = isDone(r);
-    // o dia em que tinha sido finalizada: o Desfazer de "aberta de novo" a finaliza nele, e não hoje
-    const wasAt = r.doneAt ?? null;
-    if (change === 'finalizar' && !wasDone) this.noteDone.set(note, true, { quiet: true });
-    else if (change === 'abrir' && wasDone) this.noteDone.set(note, false, { quiet: true });
-    else return;
+    // o quadro é de todos que o veem: andar nele finaliza (ou abre de novo) para todos, sem perguntar
+    // (PLANO-FINALIZAR-PARA-MIM.md, D9); a finalizada só para você segue aberta no quadro
+    const wasDone = isDoneForAll(r);
+    // (o Desfazer volta exatamente ao que era: o dia em que tinha sido finalizada e as marcas de quem finalizou para si)
+    let was: DoneBefore | null = null;
+    if (change === 'finalizar' && !wasDone) was = this.noteDone.set(note, true, { quiet: true });
+    else if (change === 'abrir' && wasDone) was = this.noteDone.set(note, false, { quiet: true });
     // a anotação não mudou (uma compartilhada em que a pessoa só lê): ela só andou no quadro
-    if (isDone(this.store.get(note) ?? r) === wasDone) return;
+    if (!was) return;
     const col = board.columns.find((c) => c.id === column);
     const text = change === 'finalizar' ? `“${r.game.name}” finalizada em ${col?.name ?? 'outra coluna'}` : `“${r.game.name}” aberta de novo em ${col?.name ?? 'outra coluna'}`;
     this.toasts.show(text, {
@@ -69,7 +70,7 @@ export class KanbanActions {
       run: () => {
         if (before) this.kanban.update(boardId, (b, at) => redressCards(placeCard(b, note, before.column, at, beforeIndex), [note]));
         else this.unplace(boardId, note);
-        this.undoDone(note, wasDone, wasAt);
+        this.noteDone.putBack(note, was!);
       },
     });
   }
@@ -107,8 +108,8 @@ export class KanbanActions {
           column: card?.column ?? null,
           index: card ? cardsIn(board, card.column).findIndex((c) => c.note === r!.id) : -1,
           order: card ? board.cards.indexOf(card) : Infinity,
-          done: isDone(r!),
-          doneAt: r!.doneAt ?? null,
+          done: isDoneForAll(r!),
+          before: null as DoneBefore | null,
         };
       })
       .sort((a, b) => a.order - b.order);
@@ -124,10 +125,9 @@ export class KanbanActions {
       const change = doneChange(board, w.column, column);
       const want = change === 'finalizar' && !w.done ? true : change === 'abrir' && w.done ? false : null;
       if (want === null) continue;
-      this.noteDone.set(w.note, want, { quiet: true });
       // (a compartilhada em que a pessoa só lê não muda: só anda no quadro)
-      const now = this.store.get(w.note);
-      if (!now || isDone(now) !== want) continue;
+      w.before = this.noteDone.set(w.note, want, { quiet: true });
+      if (!w.before) continue;
       if (want) finished++;
       else opened++;
     }
@@ -144,7 +144,7 @@ export class KanbanActions {
         for (const w of was) {
           if (w.column) this.kanban.update(boardId, (b, at) => redressCards(placeCard(b, w.note, w.column!, at, w.index), [w.note]));
           else this.unplace(boardId, w.note);
-          this.undoDone(w.note, w.done, w.doneAt);
+          if (w.before) this.noteDone.putBack(w.note, w.before);
         }
       },
     });
@@ -185,16 +185,5 @@ export class KanbanActions {
     const r = this.store.get(note);
     const own = r && !this.store.sharedIds().has(note) ? lookBeforeBoard(card, r) : null;
     if (r && own) this.store.update({ ...withLook(r, own), updatedAt: new Date().toISOString() }, r);
-  }
-
-  /**
-   * O check como era antes de andar (o Desfazer): aberta de novo, a anotação volta a ser finalizada no
-   * dia em que tinha sido (`doneAt`), sem carimbo; finalizada, volta a ficar aberta.
-   */
-  private undoDone(note: string, done: boolean, doneAt: string | null): void {
-    const r = this.store.get(note);
-    if (!r || isDone(r) === done) return;
-    if (done && doneAt) this.noteDone.restore(note, doneAt);
-    else this.noteDone.set(note, done, { quiet: true });
   }
 }

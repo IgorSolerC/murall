@@ -1,21 +1,42 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
 import { ICON } from '../ui/icons';
 import { KanbanDeps } from './kanban-deps';
 import { linkedOnCheckedTask } from './note-links';
-import { isDone, isNote, withDone } from './review';
+import { Review, doneCount, isDone, isDoneForAll, isNote, settledDoneAt, withDone, withDoneFor } from './review';
 import { ReviewStore } from './review-store';
+import { SharedDone } from './shared-done';
 import { WallMotion } from './wall-motion';
 import { WallView } from './wall-view';
 import { Confirm } from '../ui/confirm';
 import { Toasts } from '../ui/toast';
+import { plural } from './text';
 
 /** Sem uma ficha no mural para levar a anotação embora, ela sai sozinha depois deste tempo. */
 const FALLBACK_RELEASE = 8000;
 
 /**
+ * Para quem o check vale (PLANO-FINALIZAR-PARA-MIM.md): só para quem está aqui (numa compartilhada em que mais gente
+ * escreve) ou para todos (o check de sempre).
+ */
+export type DoneScope = 'mim' | 'todos';
+
+/** O que o check muda, como estava antes (o Desfazer volta exatamente a isto). */
+export interface DoneBefore {
+  doneAt?: string;
+  doneBy?: Record<string, string>;
+}
+
+const beforeOf = (r: Review): DoneBefore => ({ ...(r.doneAt ? { doneAt: r.doneAt } : {}), ...(r.doneBy ? { doneBy: r.doneBy } : {}) });
+const sameDone = (a: DoneBefore, b: DoneBefore) => a.doneAt === b.doneAt && JSON.stringify(a.doneBy ?? {}) === JSON.stringify(b.doneBy ?? {});
+
+/**
  * O check da anotação inteira (da ficha ou da leitura): guarda o dia em `doneAt`, o carimbo bate na
  * ficha e ela sai do mural (ver ReviewCard), a não ser com "Mostrar finalizadas". O bilhete tem
  * Desfazer, também ao abrir de novo (que devolve o dia em que tinha sido finalizada).
+ *
+ * Numa compartilhada em que mais gente escreve, o check pergunta antes "para você ou para todos?"
+ * (`scopeOf`): para você, ela fica finalizada só no seu mural, com a sua marca no `doneBy`, que todos veem; quando
+ * todos que escrevem finalizaram, ela fica finalizada para todos (PLANO-FINALIZAR-PARA-MIM.md).
  */
 @Injectable({ providedIn: 'root' })
 export class NoteDone {
@@ -25,37 +46,130 @@ export class NoteDone {
   private readonly toasts = inject(Toasts);
   private readonly confirm = inject(Confirm);
   private readonly deps = inject(KanbanDeps);
+  private readonly injector = inject(Injector);
   private readonly fallbacks = new Map<string, ReturnType<typeof setTimeout>>();
 
-  /**
-   * O check da ficha, do menu da anotação e da tira das dependências: finalizar com dependência ainda
-   * aberta (no quadro) pergunta antes, e sem o sim nada muda; abrir de novo é direto.
-   */
-  finishAsking(id: string, done: boolean): void {
-    const ok = done ? this.deps.allowFinish([id]) : true;
-    if (ok === true) this.set(id, done);
-    else void ok.then((yes) => yes && this.set(id, done));
+  /** (só as compartilhadas precisam dele: quem não compartilha nada nem o monta) */
+  private get shared(): SharedDone {
+    return this.injector.get(SharedDone);
   }
 
   /**
-   * Finaliza (com o carimbo) ou abre de novo a sua anotação. `quiet`: sem o bilhete (a leitura
-   * aberta por cima o esconderia; lá o próprio botão desfaz).
+   * O check da ficha, do menu da anotação e da tira das dependências: finalizar com dependência ainda
+   * aberta (no quadro) pergunta antes, e sem o sim nada muda; numa compartilhada com mais gente que escreve,
+   * pergunta para quem. Sem pergunta nenhuma, muda na hora.
    */
-  set(id: string, done: boolean, opts: { quiet?: boolean } = {}): void {
+  finishAsking(id: string, done: boolean): void {
+    const ok = done ? this.deps.allowFinish([id]) : true;
+    const go = () => {
+      const scope = this.scopeOf([id], done);
+      if (typeof scope === 'string') this.set(id, done, { scope });
+      else void scope.then((s) => s && this.set(id, done, { scope: s }));
+    };
+    if (ok === true) go();
+    else void ok.then((yes) => yes && go());
+  }
+
+  /**
+   * Para quem vale o check destas anotações (D5): "para todos" na hora quando nenhuma pede a pergunta; senão a
+   * pergunta, com Para você em destaque (null: Cancelar). Finalizar a que só falta você, ou abrir de novo a que só você
+   * finalizou, é "para você" sem perguntar.
+   */
+  scopeOf(ids: readonly string[], done: boolean): DoneScope | Promise<DoneScope | null> {
+    const sharedIds = this.store.sharedIds();
+    const asking = ids.filter((id) => sharedIds.has(id) && this.shared.asks(id));
+    if (!asking.length) return 'todos';
+    const me = this.shared.me()!;
+    if (asking.length === 1 && ids.length === 1) {
+      const r = this.store.get(asking[0]);
+      if (!r) return 'todos';
+      if (!done && !r.doneAt && r.doneMine) return 'mim';
+      if (!done && !r.doneAt) return 'todos';
+      const writers = this.shared.writers(r.id) ?? [];
+      if (done && doneCount(r, writers).missing.every((w) => w === me)) return 'mim';
+      const others = writers.filter((w) => w !== me).length;
+      return this.ask(done, others, 1);
+    }
+    return this.ask(done, 0, asking.length);
+  }
+
+  private async ask(done: boolean, others: number, n: number): Promise<DoneScope | null> {
+    const who = others === 1 ? 'a outra pessoa que edita' : `as outras ${others} pessoas que editam`;
+    // (no lote, `n` são as que pedem a pergunta; `others` vale só para uma anotação sozinha)
+    const many = others === 0;
+    const some = n === 1 ? 'Uma delas é compartilhada' : `${n} delas são compartilhadas`;
+    const text = done
+      ? many
+        ? `${some} com quem edita. Para você, ${n === 1 ? 'ela sai' : 'elas saem'} só do seu mural; quem edita continua vendo ${n === 1 ? 'aberta' : 'abertas'}. Quando todos finalizarem, fica finalizada para todos.`
+        : `Para você, ela sai só do seu mural; ${who} ${others === 1 ? 'continua' : 'continuam'} vendo aberta. Quando todos finalizarem, ela fica finalizada para todos.`
+      : many
+        ? `${some} com quem edita. Para você, ${n === 1 ? 'ela volta' : 'elas voltam'} só ao seu mural; para quem edita, ${n === 1 ? 'continua finalizada' : 'continuam finalizadas'}.`
+        : `Para você, ela volta só ao seu mural; para quem edita, continua finalizada. Para todos, ela volta aberta no mural de todo mundo.`;
+    const choice = await this.confirm.choose({
+      title: done ? 'Finalizar para você ou para todos?' : 'Abrir de novo para você ou para todos?',
+      text,
+      confirm: 'Para você',
+      secondary: 'Para todos',
+      cancel: 'Cancelar',
+      icon: done ? ICON.feito : ICON.recomecar,
+      tone: 'neutro',
+    });
+    return choice === 'confirm' ? 'mim' : choice === 'secondary' ? 'todos' : null;
+  }
+
+  /**
+   * Finaliza (com o carimbo) ou abre de novo a anotação, para todos (o de sempre) ou só para quem está aqui
+   * (`scope: 'mim'`). `quiet`: sem o bilhete (a leitura aberta por cima o esconderia; lá o próprio botão desfaz).
+   * Devolve o que estava antes, se mudou (para um Desfazer de fora, ver `putBack`).
+   */
+  set(id: string, done: boolean, opts: { quiet?: boolean; scope?: DoneScope } = {}): DoneBefore | null {
     const r = this.store.get(id);
-    if (!r || !isNote(r) || isDone(r) === done) return;
-    const was = r.doneAt;
-    this.store.update(withDone(r, done, new Date().toISOString()));
+    if (!r || !isNote(r)) return null;
+    // (num lote, "para você" vale só para as que pedem a pergunta; as outras, como sempre)
+    const me = opts.scope === 'mim' && this.store.sharedIds().has(id) && this.shared.asks(id) ? this.shared.me() : null;
+    const next = this.next(r, done, me, new Date().toISOString());
+    if (!next) return null;
+    const before = beforeOf(r);
+    this.store.update(next);
     // não mudou (uma compartilhada em que a pessoa só lê): nem carimbo, nem bilhete
     const now = this.store.get(id);
-    if (!now || isDone(now) !== done) return;
-    clearTimeout(this.fallbacks.get(id));
-    this.fallbacks.delete(id);
-    if (!done) {
+    if (!now || sameDone(beforeOf(now), before)) return null;
+    const left = !isDone(r) && isDone(now);
+    if (!isDone(now)) {
+      clearTimeout(this.fallbacks.get(id));
+      this.fallbacks.delete(id);
       this.view.release(id);
-      if (!opts.quiet) this.toasts.show(`“${r.game.name}” aberta de novo.`, { label: 'Desfazer', run: () => this.restore(id, was!) });
-      return;
+    } else if (left) this.stampAndLeave(id);
+    if (!opts.quiet) this.toasts.show(this.said(r, now, done, !!me, left), { label: 'Desfazer', run: () => this.motion.run(() => this.putBack(id, before)) });
+    return before;
+  }
+
+  /** A anotação como fica (null: já está assim). Ver D6 e D7 do plano. */
+  private next(r: Review, done: boolean, me: string | null, now: string): Review | null {
+    if (me) {
+      if (done) {
+        if (isDone(r)) return null;
+        const marked = withDoneFor(r, me, true, now);
+        // a última marca que faltava: finalizada para todos, no dia dela (o mesmo que o acerto daria em outro aparelho)
+        const writers = this.shared.writers(r.id);
+        const at = writers ? settledDoneAt(marked, writers) : null;
+        return at ? { ...marked, doneAt: at } : marked;
+      }
+      if (!isDone(r)) return null;
+      if (!r.doneAt) return withDoneFor(r, me, false, now);
+      // finalizada para todos e aberta só para você: quem mais escreve continua com ela finalizada (D7)
+      const by: Record<string, string> = {};
+      for (const w of this.shared.writers(r.id) ?? []) if (w !== me) by[w] = r.doneBy?.[w] ?? r.doneAt;
+      const { doneAt: _a, doneBy: _b, doneMine: _m, ...rest } = r;
+      return { ...rest, ...(Object.keys(by).length ? { doneBy: by } : {}), updatedAt: now } as Review;
     }
+    if (done) return isDoneForAll(r) ? null : withDone(r, true, now);
+    return isDone(r) ? withDone(r, false, now) : null;
+  }
+
+  /** O carimbo bate e a ficha sai do mural (sem uma ficha para levá-la, ela sai sozinha depois de um tempo). */
+  private stampAndLeave(id: string): void {
+    clearTimeout(this.fallbacks.get(id));
     this.view.stamp(id);
     this.fallbacks.set(
       id,
@@ -64,9 +178,20 @@ export class NoteDone {
         this.view.release(id);
       }, FALLBACK_RELEASE),
     );
-    if (opts.quiet) return;
-    const where = this.view.showDone() ? '' : ' Ela fica em Mostrar finalizadas.';
-    this.toasts.show(`“${r.game.name}” finalizada.${where}`, { label: 'Desfazer', run: () => this.undo(id) });
+  }
+
+  /** O bilhete (D12). */
+  private said(r: Review, now: Review, done: boolean, mine: boolean, left: boolean): string {
+    const name = `“${r.game.name}”`;
+    const where = left && !this.view.showDone() ? ' Ela fica em Mostrar finalizadas.' : '';
+    const forAll = !mine && this.store.sharedIds().has(r.id) && this.shared.asks(r.id);
+    if (!done) return mine ? `${name} aberta de novo para você.` : `${name} aberta de novo${forAll ? ' para todos' : ''}.`;
+    if (mine && now.doneAt) return `Todos finalizaram ${name}.${where}`;
+    if (mine) {
+      const missing = doneCount(now, this.shared.writers(r.id) ?? []).missing.length;
+      return `${name} finalizada para você.${missing ? ` ${missing === 1 ? 'Falta 1' : `Faltam ${missing}`}.` : ''}${where}`;
+    }
+    return `${name} finalizada${forAll ? ' para todos' : ''}.${where}`;
   }
 
   /**
@@ -95,27 +220,38 @@ export class NoteDone {
     // como no check da ficha e no Kanban: com dependência ainda aberta, pergunta antes (sem o sim, nada muda)
     const ok = this.deps.allowFinish(linked.filter((n) => !isDone(this.store.get(n.id) ?? n)).map((n) => n.id));
     if (ok !== true && !(await ok)) return;
+    // e, numa compartilhada com mais gente que escreve, para quem (uma pergunta só para todas)
+    const scope = await this.scopeOf(
+      linked.filter((n) => !isDone(this.store.get(n.id) ?? n)).map((n) => n.id),
+      true,
+    );
+    if (!scope) return;
     // as perguntas demoraram: só as que continuam abertas (e o Desfazer só reabre essas)
     const open = linked.filter((n) => !isDone(this.store.get(n.id) ?? n));
-    for (const n of open) this.set(n.id, true, linked.length > 1 ? { quiet: true } : opts);
-    if (linked.length > 1 && open.length && !opts.quiet) {
-      const text = open.length === 1 ? `“${open[0].game.name}” finalizada.` : `${open.length} anotações finalizadas.`;
-      this.toasts.show(text, { label: 'Desfazer', run: () => open.forEach((n) => this.undo(n.id)) });
+    const befores = new Map<string, DoneBefore>();
+    for (const n of open) {
+      const b = this.set(n.id, true, linked.length > 1 ? { quiet: true, scope } : { ...opts, scope });
+      if (b) befores.set(n.id, b);
+    }
+    if (linked.length > 1 && befores.size && !opts.quiet) {
+      const text = befores.size === 1 ? `“${open.find((n) => befores.has(n.id))!.game.name}” finalizada.` : `${plural(befores.size, 'anotação finalizada', 'anotações finalizadas')}.`;
+      this.toasts.show(text, { label: 'Desfazer', run: () => this.motion.run(() => befores.forEach((b, id) => this.putBack(id, b))) });
     }
   }
 
-  /** Desfazer o check: a anotação volta sem ele, para o lugar dela no mural. */
-  private undo(id: string): void {
-    this.motion.run(() => this.set(id, false, { quiet: true }));
-  }
-
   /**
-   * Desfazer o "abrir de novo": finalizada outra vez, no dia de antes, sem carimbo nem saída animada
-   * (também o Desfazer do Kanban, ver KanbanActions).
+   * O Desfazer do check: a anotação volta exatamente ao que era (finalizada no dia de antes, aberta, as marcas de
+   * quem tinha finalizado para si), sem carimbo; aberta, volta para o lugar dela no mural. Também o Desfazer do
+   * Kanban e da seleção de várias (quem chama decide se anima, com `WallMotion.run` em volta).
    */
-  restore(id: string, doneAt: string): void {
+  putBack(id: string, before: DoneBefore): void {
     const r = this.store.get(id);
-    if (!r || isDone(r)) return;
-    this.motion.run(() => this.store.update({ ...withDone(r, true, new Date().toISOString()), doneAt }));
+    if (!r || sameDone(beforeOf(r), before)) return;
+    const { doneAt: _a, doneBy: _b, doneMine: _m, ...rest } = r;
+    clearTimeout(this.fallbacks.get(id));
+    this.fallbacks.delete(id);
+    this.store.update({ ...rest, ...before, updatedAt: new Date().toISOString() } as Review);
+    const now = this.store.get(id);
+    if (now && !isDone(now)) this.view.release(id);
   }
 }

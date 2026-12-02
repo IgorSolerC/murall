@@ -223,9 +223,19 @@ build de produção; a suíte inteira uma vez; commit e push.
   3. Kanban (`kanban-actions.ts` `wasDone`, `kanban.ts:854`) usa `isDone`: passar a `isDoneForAll` no quadro do grupo (D9);
   4. com `doneMine`, `set(id, true)` sai antes (`isDone` já é true): o "para todos" compara com `isDoneForAll`.
   O espelho da API (`api-mirror.ts:96`) não vê o "para mim": Feature 5.
-- [ ] Feature 2
+- [x] Feature 2 + 4 juntas (o Kanban saiu no mesmo passo, porque os achados 1–4 acima eram dele e do `NoteDone`) —
+  `NoteDone` reescrito: `scopeOf(ids, done)` (a pergunta de D5, síncrona quando não pergunta), `set(id, done,
+  { scope })` devolve o `DoneBefore` (o `doneAt` e o `doneBy` de antes) e `putBack(id, before)` é o Desfazer de todos
+  (ficha, leitura, menu, links, seleção de várias, Kanban); `restore` saiu. Reabrir só para mim tira só a minha
+  marca; reabrir para mim a finalizada para todos deixa as marcas dos outros (D7). **D9 simplificada:** o Kanban
+  finaliza e reabre sempre para todos, sem pergunta (nem no seu quadro), e segue `isDoneForAll`. Novidades: entrada
+  de funcionalidade 1.62.0. `/code-review medium` (feito à mão): o texto do lote ("Uma delas é…") consertado.
+  Testes de ponta a ponta em shared-store.spec.ts (a pergunta, Cancelar, Para todos, a última marca sem pergunta, a
+  leitora, reabrir para mim, os dois Desfazer). **Falta conferir de perto** a pergunta na tela (fotos 2x, computador
+  e celular) junto da Feature 3. Sabido: uma finalizada só para mim não vira "para todos" direto; abre de novo e
+  finaliza para todos.
 - [ ] Feature 3
-- [ ] Feature 4
+- [x] Feature 4 (com a 2)
 - [ ] Feature 5 (opcional)
 - [ ] Fechamento
 

@@ -61,7 +61,7 @@ import { KanbanStore } from '../core/kanban-store';
 import { CalendarStore } from '../core/calendar-store';
 import { nearDayLabel, remindersOfNote, timeLabel } from '../core/calendar';
 import { KanbanDepsBadge } from './kanban-deps';
-import { NoteDone } from '../core/note-done';
+import { DoneScope, NoteDone } from '../core/note-done';
 import { NotePin } from '../core/note-pin';
 import { napWall } from '../core/wall-settle';
 import { WallState, WallView } from '../core/wall-view';
@@ -2171,18 +2171,25 @@ export class ReviewReader implements Room {
     const done = !isDone(r);
     // finalizar com dependência ainda aberta (no quadro) pergunta antes; sem o sim, nada muda
     const ok = done ? this.deps.allowFinish([r.id]) : true;
-    if (ok === true) this.applyFinish(r, done);
-    else void ok.then((yes) => yes && this.applyFinish(this.store.get(r.id) ?? r, done));
+    // numa compartilhada com mais gente que escreve, pergunta para quem (PLANO-FINALIZAR-PARA-MIM.md, D5)
+    const go = () => {
+      const now = this.store.get(r.id) ?? r;
+      const scope = this.noteDone.scopeOf([r.id], done);
+      if (typeof scope === 'string') this.applyFinish(now, done, scope);
+      else void scope.then((s) => s && this.applyFinish(this.store.get(r.id) ?? now, done, s));
+    };
+    if (ok === true) go();
+    else void ok.then((yes) => yes && go());
   }
 
-  private applyFinish(r: Review, done: boolean): void {
+  private applyFinish(r: Review, done: boolean, scope: DoneScope): void {
     if (isDone(r) === done) return;
     // mostrando as finalizadas, ela fica no mural: o carimbo bate aqui mesmo, e a leitura continua
     const stay = !done || this.view.showDone();
     // veio por um link: volta para a anotação de antes (o bilhete com Desfazer ficaria por baixo da leitura)
     const backTo = !stay && !!this.backTo();
     // a segunda que sai deixa a primeira aberta: o bilhete com Desfazer também ficaria por baixo dela
-    this.noteDone.set(r.id, done, { quiet: stay || backTo || this.aoLado() });
+    this.noteDone.set(r.id, done, { quiet: stay || backTo || this.aoLado(), scope });
     if (stay) {
       this.review.set(this.store.get(r.id) ?? r);
       this.stampedNow.set(done);
