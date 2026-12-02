@@ -501,6 +501,46 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     }
   });
 
+  it('a divisória é um traço fino que some nas pontas: na folha lisa, só a altura do traço com ar dos dois lados; com a pauta, uma linha inteira', async () => {
+    const settings = TestBed.inject(Settings);
+    const texto = ['Antes', '', '---', '', 'Depois', '## Título', '---', 'Fim'].join('\n');
+    const medir = async (id: string) => {
+      fixture.componentInstance.open(note(id, 'Divisórias', { text: texto }));
+      await settle();
+      const line = parseFloat(getComputedStyle(q('.text[data-citavel]')!).lineHeight);
+      const [solta, depoisDoTitulo] = qa('.text .divisoria');
+      const vazias = qa('.text .linha.paragrafo').filter((e) => !e.textContent);
+      const s = getComputedStyle(solta);
+      return { line, s, solta, depoisDoTitulo, vazias };
+    };
+    // a folha lisa: 8px de traço, pouco mais de meia linha de ar em cima e embaixo, um terço logo depois de um
+    // título, e as linhas em branco encostadas nela não somam mais ar
+    const lisa = await medir('n-div-lisa');
+    expect(lisa.solta.offsetHeight).toBe(8);
+    expect(parseFloat(lisa.s.marginTop) / lisa.line).toBeCloseTo(0.54, 2);
+    expect(parseFloat(lisa.s.marginBottom) / lisa.line).toBeCloseTo(0.54, 2);
+    expect(parseFloat(getComputedStyle(lisa.depoisDoTitulo).marginTop) / lisa.line).toBeCloseTo(0.33, 2);
+    expect(lisa.vazias.length).toBe(2);
+    expect(lisa.vazias.map((e) => e.offsetHeight)).toEqual([0, 0]);
+    // o traço: esmaecido, numa máscara com o degradê do próprio traço (some nas pontas)
+    expect(Number(lisa.s.opacity)).toBeCloseTo(0.34, 2);
+    expect(lisa.s.maskImage || lisa.s.getPropertyValue('-webkit-mask-image')).toContain('linearGradient');
+    el.querySelector('dialog')?.close();
+    settings.rulingReader.set(true);
+    try {
+      // com a pauta: a divisória e as linhas em branco em linhas inteiras dela, sem margem (o passo não quebra)
+      const pauta = await medir('n-div-pauta');
+      expect(pauta.solta.offsetHeight / pauta.line).toBeCloseTo(1, 1);
+      expect(pauta.s.marginTop).toBe('0px');
+      expect(pauta.s.marginBottom).toBe('0px');
+      expect(getComputedStyle(pauta.depoisDoTitulo).marginTop).toBe('0px');
+      expect(pauta.vazias.map((e) => Math.round(e.offsetHeight / pauta.line))).toEqual([1, 1]);
+    } finally {
+      settings.rulingReader.set(false);
+      TestBed.tick();
+    }
+  });
+
   it('o texto vai de uma beirada da folha à outra: nenhum vão em branco à direita das linhas', async () => {
     const longo = 'Vamos supor que vou viajar e não quero ter que lidar com meus flashcards por um mês inteiro. '.repeat(4);
     fixture.componentInstance.open(note('n-largo', 'Viagem', { text: `${longo}\n\nCurta.` }));

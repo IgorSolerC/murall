@@ -27,15 +27,16 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-02-card-na-hora',
+    id: '2026-12-02-divisoria-fina',
     version: '1.62.1',
     kind: 'ajustes',
     date: '2026-12-02',
-    title: 'Finalizar para você também pelas AIs, o código no texto de cantos redondos e o card que abre na hora',
+    title: 'Finalizar para você também pelas AIs, o código no texto de cantos redondos, o card que abre na hora e a divisória fina',
     melhorias: [
       'As AIs ligadas pela API e pelo MCP também finalizam e abrem de novo só para você, numa anotação dos grupos compartilhados em que você é dono ou gestor, e veem quais você finalizou só para você; sem dizer, finalizam para todos, como antes.',
       'O código no meio do texto ficou de cantos redondos, sem as pontas cortadas em diagonal: na leitura, nas fichas, nos widgets, no editor e nos menus da régua.',
       'O card que fecha abre e fecha no primeiro clique no título, sem esperar; o clique duplo abre o card e escolhe a palavra.',
+      'A divisória (---) virou um traço fino de caneta, quase reto, que some nas pontas; na leitura sem pauta ela não ocupa mais uma linha inteira e fica perto do que separa.',
     ],
   },
   {

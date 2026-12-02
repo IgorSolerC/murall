@@ -25,6 +25,17 @@ describe('o texto formatado na leitura', () => {
 
   afterEach(() => document.querySelectorAll('app-rich-text').forEach((e) => e.remove()));
 
+  it('a divisória, sem a folha lisa em volta (a ficha, os widgets): uma linha inteira, com o traço no meio e as linhas em branco de sempre', async () => {
+    const el = await render('Antes\n\n---\n\nDepois');
+    el.style.setProperty('--line', '20px');
+    const div = el.querySelector<HTMLElement>('.divisoria')!;
+    expect(div.offsetHeight).toBe(20);
+    expect(getComputedStyle(div).marginTop).toBe('0px');
+    expect(Number(getComputedStyle(div).opacity)).toBeCloseTo(0.34, 2);
+    const vazias = Array.from(el.querySelectorAll<HTMLElement>('.linha.paragrafo')).filter((e) => !e.textContent);
+    expect(vazias.map((e) => e.offsetHeight)).toEqual([20, 20]);
+  });
+
   it('o card: o papel do jeito, o desenho e o título (sem título, o nome do jeito) em cima, e o que tem dentro embaixo', async () => {
     const el = await render('> [!warning] Antes de **ir**\n> - [ ] passaporte\n> fim\n\n> [!pergunta]\n> vale?', null, true);
     const cards = Array.from(el.querySelectorAll<HTMLElement>('.cartao'));
