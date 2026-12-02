@@ -36,6 +36,7 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
       folder: null,
       date: { tape: null, long: 'Sem data', pinned: false, notes: [] },
       who: null,
+      finished: null,
       tasks: null,
       tags: [],
       board: null,
@@ -56,6 +57,13 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
         ],
         sub: 'privada · você é gestor',
         opens: true,
+      },
+      finished: {
+        people: [{ code: 'BIA1-0001', name: 'Bia', face: { emoji: '🦊', cor: 'rosa' } }],
+        done: 1,
+        total: 3,
+        sub: 'faltam você e Cris',
+        said: 'Finalizada por 1 de 3 pessoas: Bia. Faltam você e Cris.',
       },
       tasks: { done: 1, total: 3 },
       tags: [
@@ -89,7 +97,7 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
 
     it('com tudo: uma linha por dado, na ordem, e a pausa antes de onde mais ela está', () => {
       show(full);
-      expect(keys()).toEqual(['grupo', 'pasta', 'data', 'quem', 'tarefas', 'tags', 'kanban', 'flashcards', 'agenda']);
+      expect(keys()).toEqual(['grupo', 'pasta', 'data', 'quem', 'finalizada', 'tarefas', 'tags', 'kanban', 'flashcards', 'agenda']);
       // o grupo tingido da cor dele, sem orelha
       const group = el.querySelector<HTMLElement>('[data-k="grupo"] app-cat-label')!;
       expect(group.classList).toContain('tingido');
@@ -104,7 +112,7 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
       // as pessoas e os nomes na mesma fileira
       expect(el.querySelector('[data-k="quem"] .fileira .rostos + .elo')).not.toBeNull();
       // as pessoas: o emoji na cartolina de quem tem foto; quem não tem, a inicial
-      const faces = [...el.querySelectorAll<HTMLElement>('.rosto')];
+      const faces = [...el.querySelectorAll<HTMLElement>('[data-k="quem"] .rosto')];
       expect(faces.map((f) => f.textContent?.trim())).toEqual(['🦊', 'C']);
       expect(faces[0].dataset['cor']).toBe('rosa');
       // as tags na legenda da Wishlist, no tom do papel
@@ -129,6 +137,24 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
         el.querySelector<HTMLButtonElement>(sel)!.click();
       }
       expect(got).toEqual(['pasta pfranca001', 'pessoas', 'quadro q-viagens', 'baralho d-frances', 'dia 2026-12-01', 'mais']);
+    });
+
+    it('quem finalizou para si: os rostos, os gomos, quantos de quantos e quem falta; ao leitor de tela, a frase inteira', () => {
+      show(full);
+      const line = el.querySelector<HTMLElement>('[data-k="finalizada"]')!;
+      expect([...line.querySelectorAll('.rosto')].map((f) => f.textContent?.trim())).toEqual(['🦊']);
+      expect([...line.querySelectorAll('.gomos i')].map((i) => i.classList.contains('acesa'))).toEqual([true, false, false]);
+      expect(line.querySelector('.fileira .miudo')?.textContent?.trim()).toBe('1 de 3');
+      expect(line.querySelector('dd > .miudo')?.textContent?.trim()).toBe('faltam você e Cris');
+      expect(line.querySelector('.sr-only')?.textContent).toBe('Finalizada por 1 de 3 pessoas: Bia. Faltam você e Cris.');
+      expect(line.querySelector('.fileira')!.getAttribute('aria-hidden')).toBe('true');
+      // ninguém ainda: sem rostos, os gomos apagados
+      show({ ...full, finished: { people: [], done: 0, total: 2, sub: 'faltam você e Bia', said: 'Finalizada por 0 de 2 pessoas. Faltam você e Bia.' } });
+      expect(el.querySelector('[data-k="finalizada"] .rostos')).toBeNull();
+      expect(el.querySelectorAll('[data-k="finalizada"] .gomos i.acesa').length).toBe(0);
+      // todos: em verde, com o dia
+      show({ ...full, finished: { people: full.finished!.people, done: 3, total: 3, sub: 'todos finalizaram em 3 DEZ 2026', said: '' } });
+      expect(el.querySelector('[data-k="finalizada"] .fileira .miudo')!.classList).toContain('todas');
     });
 
     it('a sua privada não tem pessoas nem toque: o cadeado e "Só você"', () => {

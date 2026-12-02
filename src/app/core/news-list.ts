@@ -35,6 +35,7 @@ export const NEWS: NewsEntry[] = [
     items: [
       'Ao finalizar uma anotação compartilhada com mais gente que edita, o Murall pergunta: para você ou para todos. Para você, ela sai só do seu mural; quem mais edita continua vendo aberta.',
       'Quando todos que editam finalizaram para si, ela fica finalizada para todos, sozinha.',
+      'Nos Detalhes da anotação, a linha Finalizada mostra quem já finalizou (com a foto de cada um), quantos de quantos e quem falta.',
       'Abrir de novo também pergunta: só para você (para os outros ela continua finalizada) ou para todos. Também na seleção de várias; no Kanban, levar para a coluna de finalizadas continua valendo para todos.',
     ],
   },

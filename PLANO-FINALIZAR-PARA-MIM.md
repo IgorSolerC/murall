@@ -234,7 +234,11 @@ build de produção; a suíte inteira uma vez; commit e push.
   leitora, reabrir para mim, os dois Desfazer). **Falta conferir de perto** a pergunta na tela (fotos 2x, computador
   e celular) junto da Feature 3. Sabido: uma finalizada só para mim não vira "para todos" direto; abre de novo e
   finaliza para todos.
-- [ ] Feature 3
+- [x] Feature 3 — a linha Finalizada (`ReaderDetailsData.finished`; os rostos num `<ng-template #rostos>` dividido
+  com Quem vê; os gomos das Tarefas), montada em `ReviewReader.finished` (some na visita e sem a lista inteira de
+  quem escreve); "finalizada em" sai da data quando a linha já diz. Conferida na tela (dev mode, dados de exemplo),
+  no computador e no celular, junto da pergunta (no celular, "Para você" quebra em duas linhas, como todo `choose`
+  com três botões). `/code-review medium` à mão: nada. Testes: reader-details.spec.ts.
 - [x] Feature 4 (com a 2)
 - [ ] Feature 5 (opcional)
 - [ ] Fechamento

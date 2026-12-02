@@ -57,17 +57,7 @@
       <dd>
         <span class="fileira">
         @if (w.people.length) {
-          <span class="rostos" aria-hidden="true">
-            @for (p of w.people; track p.code) {
-              <span class="rosto" [attr.data-cor]="stockOf(p)" [style.--stock]="'var(--stock-' + stockOf(p) + ')'" [title]="p.name">
-                @if (p.face; as f) {
-                  {{ f.emoji }}
-                } @else {
-                  <span class="inicial">{{ initialOf(p) }}</span>
-                }
-              </span>
-            }
-          </span>
+          <ng-container *ngTemplateOutlet="rostos; context: { $implicit: w.people }" />
         }
           @if (!w.people.length) {
             <lucide-icon class="desenho" [img]="w.icon" [size]="15" aria-hidden="true" />
@@ -80,6 +70,32 @@
         </span>
         @if (w.sub) {
           <span class="miudo">{{ w.sub }}</span>
+        }
+      </dd>
+    </div>
+  }
+  @if (d.finished; as f) {
+    <div class="linha" data-k="finalizada">
+      <dt><lucide-icon [img]="I.finalizada" [size]="15" aria-hidden="true" />Finalizada</dt>
+      <dd>
+        <span class="sr-only">{{ f.said }}</span>
+        <span class="fileira" aria-hidden="true">
+          @if (f.people.length) {
+            <ng-container *ngTemplateOutlet="rostos; context: { $implicit: f.people }" />
+          }
+          @if (finishedSegments(); as segs) {
+            <span class="gomos">
+              @for (s of segs; track $index) {
+                <i [class.acesa]="s"></i>
+              }
+            </span>
+          } @else {
+            <span class="barra"><i [style.width.%]="(f.done / f.total) * 100"></i></span>
+          }
+          <span class="miudo" [class.todas]="f.done === f.total">{{ f.done }} de {{ f.total }}</span>
+        </span>
+        @if (f.sub) {
+          <span class="miudo" aria-hidden="true">{{ f.sub }}</span>
         }
       </dd>
     </div>
@@ -184,3 +200,18 @@
     </div>
   }
 </dl>
+
+<!-- os rostos das pessoas (a foto do perfil na cartolina dela, ou a inicial): Quem vê e Finalizada -->
+<ng-template #rostos let-people>
+  <span class="rostos" aria-hidden="true">
+    @for (p of people; track p.code) {
+      <span class="rosto" [attr.data-cor]="stockOf(p)" [style.--stock]="'var(--stock-' + stockOf(p) + ')'" [title]="p.name">
+        @if (p.face; as f) {
+          {{ f.emoji }}
+        } @else {
+          <span class="inicial">{{ initialOf(p) }}</span>
+        }
+      </span>
+    }
+  </span>
+</ng-template>

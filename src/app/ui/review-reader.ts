@@ -27,7 +27,7 @@ import { ROOM, Room } from './room';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
 import { NOTES, cap, g, profileOf } from '../core/kinds';
-import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneDate, isDone, SCORE_LABEL, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf } from '../core/review';
+import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneCount, doneDate, isDone, SCORE_LABEL, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SideBySide } from '../core/side-by-side';
 import { lookOf } from '../core/paper';
@@ -103,6 +103,8 @@ import { SyncConflicts } from '../core/sync-conflicts';
 import { accessSummary, namesOf } from '../core/access';
 import { DetailsPerson, ReaderDetails, ReaderDetailsData, tapeDate } from './reader-details';
 import { SharedGroupsStore } from '../core/shared-groups-store';
+import { SharedDone } from '../core/shared-done';
+import { plural } from '../core/text';
 import { canManage, canWrite, removalOf } from '../core/shared-notes';
 
 
@@ -1788,6 +1790,34 @@ export class ReviewReader implements Room {
     const sub = `${state.public ? 'pública' : 'privada'} · você é ${e.papel}`;
     return { icon: this.SharedIcon, line: namesOf(people.map((x) => x.name)) || summary.short, people, sub, opens: true };
   });
+  private readonly sharedDone = inject(SharedDone);
+  /**
+   * Quem finalizou para si, nos Detalhes (PLANO-FINALIZAR-PARA-MIM.md, D11): só numa compartilhada em que mais gente
+   * escreve (e com a lista inteira de quem escreve). Os rostos de quem finalizou, quantos de quantos e quem falta.
+   */
+  private readonly finished = computed<ReaderDetailsData['finished']>(() => {
+    const e = this.sharedEntry();
+    const writers = e ? this.sharedDone.writers(e.id) : null;
+    if (!e || !writers || writers.length < 2) return null;
+    const me = this.account.account()?.codigo ?? null;
+    const state = this.sharedGroups.accessOf(e, me);
+    // o nome de cada um (quem entrou pelo grupo também) e a foto (que vem com a anotação)
+    const names = new Map<string, string>([[e.dono.codigo, e.dono.nome], ...state.members.map((m) => [m.codigo, m.nome] as const)]);
+    const faces = new Map([e.dono, ...e.membros].flatMap((x) => (x.foto ? [[x.codigo, x.foto] as const] : [])));
+    const nameOf = (code: string) => (code === me ? 'você' : (names.get(code) ?? code));
+    const { done, missing } = doneCount(e.view, writers);
+    const people: DetailsPerson[] = done.map((code) => ({ code, name: code === me ? 'Você' : nameOf(code), face: faces.get(code) ?? null }));
+    const day = e.view.doneAt ? tapeDate(e.view.doneAt) : null;
+    const sub = day
+      ? `${missing.length ? 'finalizada para todos' : 'todos finalizaram'} em ${day}`
+      : missing.length
+        ? `${missing.length === 1 ? 'falta' : 'faltam'} ${namesOf(missing.map(nameOf))}`
+        : null;
+    const by = done.length ? `: ${namesOf(done.map(nameOf), done.length)}` : '';
+    const left = missing.length ? ` ${missing.length === 1 ? 'Falta' : 'Faltam'} ${namesOf(missing.map(nameOf), missing.length)}.` : '';
+    const said = `Finalizada por ${done.length} de ${plural(writers.length, 'pessoa', 'pessoas')}${by}.${left}${day ? ` Finalizada para todos em ${formatReviewDateLong(e.view.doneAt!.slice(0, 10))}.` : ''}`;
+    return { people, done: done.length, total: writers.length, sub, said };
+  });
   /** O que os Detalhes mostram (só nas anotações). */
   protected readonly details = computed<ReaderDetailsData | null>(() => {
     const r = this.review();
@@ -1795,7 +1825,9 @@ export class ReviewReader implements Room {
     const folder = this.folderPath();
     const notes: string[] = [];
     const doneAt = doneDate(r);
-    if (doneAt) notes.push(`finalizada${r.doneAt ? '' : ' para você'} em ${formatReviewDateLong(doneAt.slice(0, 10))}`);
+    const finished = this.finished();
+    // (a finalizada para todos de uma compartilhada com mais gente: a linha Finalizada já diz o dia)
+    if (doneAt && !(finished && r.doneAt)) notes.push(`finalizada${r.doneAt ? '' : ' para você'} em ${formatReviewDateLong(doneAt.slice(0, 10))}`);
     const b = this.board();
     const s = this.studyCard();
     return {
@@ -1803,6 +1835,7 @@ export class ReviewReader implements Room {
       folder: folder ? { id: folder.id, label: folder.label, parts: folder.parts, opens: !this.solta() } : null,
       date: { tape: tapeDate(r.completedAt), long: r.completedAt === null ? this.noDay : this.date(), pinned: this.owner() === null && r.noteRank === 'fixada', notes },
       who: this.who(),
+      finished,
       tasks: this.tasks(),
       tags: (r.tags ?? []).map((t) => ({ label: t, color: this.tagColor(t) })),
       board: b ? { id: b.id, column: b.column, color: b.color, importance: b.importance ?? null, status: b.status, deps: !!b.deps } : null,

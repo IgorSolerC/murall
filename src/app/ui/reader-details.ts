@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
 import { CategoryLook } from '../core/category-looks';
@@ -30,6 +31,12 @@ export interface ReaderDetailsData {
   date: { tape: string | null; long: string; pinned: boolean; notes: readonly string[] };
   /** Quem vê: a frase e o desenho (a sua), ou as pessoas da compartilhada. */
   who: { icon: LucideIconData; line: string; people: readonly DetailsPerson[]; sub: string | null; opens: boolean } | null;
+  /**
+   * Quem finalizou a compartilhada para si (PLANO-FINALIZAR-PARA-MIM.md, D11): só numa em que mais gente escreve. Os
+   * rostos de quem finalizou, quantos de quantos, embaixo quem falta (ou o dia em que ficou finalizada para todos), e a
+   * frase inteira para o leitor de tela.
+   */
+  finished: { people: readonly DetailsPerson[]; done: number; total: number; sub: string | null; said: string } | null;
   tasks: { done: number; total: number } | null;
   tags: readonly { label: string; color: string | null }[];
   board: { id: string; column: string; color: string | null; importance: Importance | null; status: string | null; deps: boolean } | null;
@@ -72,7 +79,7 @@ export function priorityArrow(i: Importance): { up: boolean; n: number } {
  */
 @Component({
   selector: 'app-reader-details',
-  imports: [CategoryLabel, IconModule, WishTags],
+  imports: [CategoryLabel, IconModule, NgTemplateOutlet, WishTags],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reader-details.html',
   styleUrl: './reader-details.scss',
@@ -91,6 +98,7 @@ export class ReaderDetails {
     pasta: ICON.pasta,
     data: ICON.dataDaNota,
     quem: ICON.pessoas,
+    finalizada: ICON.feito,
     tarefas: ICON.tarefas,
     tags: ICON.etiqueta,
     kanban: ICON.colunas,
@@ -109,6 +117,11 @@ export class ReaderDetails {
   protected readonly segments = computed(() => {
     const t = this.data().tasks;
     return t ? taskSegments(t.done, t.total) : null;
+  });
+  /** Os gomos de quem finalizou: os mesmos das tarefas, um por pessoa. */
+  protected readonly finishedSegments = computed(() => {
+    const f = this.data().finished;
+    return f ? taskSegments(f.done, f.total) : null;
   });
   protected readonly arrow = computed(() => {
     const i = this.data().board?.importance;
