@@ -248,7 +248,12 @@ build de produção; a suíte inteira uma vez; commit e push.
   ela), as palavras do pedido ("Finalizar “X” para você") e a Situação "Finalizada para você" na folha dos pedidos.
   Revisão à mão: nada. Testes: api/test (operacoes, espelho, pedidos, mcp), api-mirror.spec, api-requests.spec e,
   de ponta a ponta, três pessoas num grupo (shared-store.spec.ts). Novidades: ajustes 1.62.1. BUILD 1223.
-- [ ] Fechamento
+- [x] Fechamento — crítica do Impeccable (o texto da pergunta contava errado quem continua vendo aberta: agora
+  conta só quem ainda não finalizou); `/code-review high` com 5 achados, 4 consertados: o editor grava as marcas
+  da anotação viva (`liveShared`), não as de quando abriu; abrir de novo em lote "para todos" a finalizada só para
+  você abre só para você (`NoteDone.mineFor`, a mesma regra de `nextFor`); a marca refeita ganha na junção; o corpo
+  que não serve em finalizar/reabrir vale como sem corpo. O quinto (a inicial de quem entrou pelo grupo) segue o
+  Quem vê. DESIGN.md: "Finalizar para você ou para todos". Novidades sem mudança (consertos do mesmo dia).
 
 **Riscos sabidos:** um site antigo aberto (antes desta build) que grave a anotação deixa o `doneBy` de fora (o
 `sanitizeNote` de antes não o conhece) e as marcas de quem finalizou para si somem; o service worker troca o site

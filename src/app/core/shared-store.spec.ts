@@ -462,6 +462,8 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
   /** A resposta da pergunta de escolher ("Para você" é a principal) e quantas vezes ela veio. */
   let choice: 'confirm' | 'secondary' | null = 'confirm';
   let asked = 0;
+  /** O texto da última pergunta. */
+  let askedText = '';
 
   beforeEach(() => {
     localStorage.clear();
@@ -524,7 +526,7 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
         { provide: SYNC_AUTO, useValue: false },
         { provide: BrowserReset, useValue: { pending: null, request: () => undefined } },
         { provide: SYNC_STORAGE, useValue: kv() },
-        { provide: Confirm, useValue: { choose: async () => (asked++, choice), ask: async () => true } },
+        { provide: Confirm, useValue: { choose: async (o: { text: string }) => (asked++, (askedText = o.text), choice), ask: async () => true } },
         { provide: Cloud, useValue: { ready: Promise.resolve(), config: () => ({ api: API, googleClientId: 'x.apps.googleusercontent.com' }) } },
       ],
       parent,
@@ -651,6 +653,7 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       const { ana, bia, cris } = await sharedNote();
       await check(bia);
       expect(asked).toBe(1);
+      expect(askedText).toContain('a outra pessoa que ainda não finalizou continua vendo aberta');
       expect(isDone(bia.store.get('nota-1')!)).toBeTrue();
       expect(isDoneForAll(bia.store.get('nota-1')!)).toBeFalse();
       expect(bia.toasts.current()?.text).toBe('“Lista do mercado” finalizada para você. Falta 1. Ela fica em Mostrar finalizadas.');
@@ -729,6 +732,21 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       await sync(bia, ana);
       expect(isDone(ana.store.get('nota-1')!)).toBeTrue();
       expect(isDone(bia.store.get('nota-1')!)).toBeFalse();
+    });
+
+    it('abrir de novo "para todos" (o lote) a finalizada só para si tira só a própria marca', async () => {
+      const { bia } = await sharedNote();
+      finishMine(bia, 'bia');
+      later();
+      const r = bia.store.get('nota-1')!;
+      // (a marca de mais alguém que finalizou para si)
+      bia.store.update({ ...r, doneBy: { ...r.doneBy, 'DDDD-4444': '2026-10-16T12:00:00.000Z' }, updatedAt: new Date().toISOString() });
+      TestBed.tick();
+      later();
+      expect(bia.noteDone.set('nota-1', false, { quiet: true, scope: 'todos' })).not.toBeNull();
+      TestBed.tick();
+      expect(isDone(bia.store.get('nota-1')!)).toBeFalse();
+      expect(bia.store.get('nota-1')!.doneBy).toEqual({ 'DDDD-4444': '2026-10-16T12:00:00.000Z' });
     });
 
     it('abrir de novo para si tira só a própria marca', async () => {
@@ -1238,6 +1256,8 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
         // só para ela, e a marca da editora fica
         await check(bia, true);
         expect(asked).toBe(1);
+        // (a dona já finalizou para si: só a Cris continua vendo aberta)
+        expect(askedText).toContain('a outra pessoa que ainda não finalizou continua vendo aberta');
         await rounds([[bia, 'bia'], [ana, 'ana']]);
         later();
         expect(api(ana, 'nota.reabrir', 'nota-b', {}).estado).toBe('aplicado');

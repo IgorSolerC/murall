@@ -100,6 +100,9 @@ describe('finalizar para mim: a junção', () => {
     expect(mergeDoneBy({ [ANA]: t1 }, {}, { [ANA]: t1, [BIA]: t2 })).toEqual({ [BIA]: t2 });
     expect(mergeDoneBy({}, { [ANA]: t2 }, { [ANA]: t1 })).toEqual({ [ANA]: t1 });
     expect(mergeDoneBy(undefined, null, [ANA])).toEqual({});
+    // a marca refeita (abriu e finalizou de novo para si) de um lado, o outro sem mexer: fica a nova
+    expect(mergeDoneBy({ [ANA]: t1 }, { [ANA]: t2 }, { [ANA]: t1 })).toEqual({ [ANA]: t2 });
+    expect(mergeDoneBy({ [ANA]: t1 }, { [ANA]: t1 }, { [ANA]: t2 })).toEqual({ [ANA]: t2 });
   });
 
   it('duas pessoas finalizam para si ao mesmo tempo: as duas marcas ficam, sem conflito', () => {

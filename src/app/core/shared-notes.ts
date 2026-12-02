@@ -346,7 +346,10 @@ export function mergeDoneBy(o: unknown, a: unknown, b: unknown): Record<string, 
     const inA = typeof x[k] === 'string';
     const inB = typeof y[k] === 'string';
     if (k in base && (!inA || !inB)) continue;
-    out[k] = [inA ? (x[k] as string) : null, inB ? (y[k] as string) : null].filter((d): d is string => !!d).sort()[0];
+    // (as duas mantiveram a marca: a do lado que a refez, se um refez; as duas novas, a mais antiga)
+    if (k in base && x[k] !== base[k] && y[k] === base[k]) out[k] = x[k] as string;
+    else if (k in base && y[k] !== base[k] && x[k] === base[k]) out[k] = y[k] as string;
+    else out[k] = [inA ? (x[k] as string) : null, inB ? (y[k] as string) : null].filter((d): d is string => !!d).sort()[0];
   }
   return out;
 }

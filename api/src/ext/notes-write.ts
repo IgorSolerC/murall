@@ -69,8 +69,9 @@ export function notesWriteRoutes(app: Hono, deps: Deps): void {
       op === 'nota.criar' || op === 'nota.editar' || op === 'nota.acrescentar' || op === 'nota.tarefas'
         ? await readJson(c, 64_000)
         : // o `para` de finalizar e reabrir (sem corpo, para todos, como sempre)
+          // (um corpo que não serve, que antes nem se lia, continua valendo como sem corpo)
           op === 'nota.finalizar' || op === 'nota.reabrir'
-          ? await readJson(c, 1_000)
+          ? await readJson(c, 1_000).catch((): Record<string, unknown> => ({}))
           : {};
     const checked = conferirOp(op, raw);
     if (!checked.ok) throw new HttpError(400, 'pedido-invalido', `${checked.erro} (campo ${checked.campo})`);

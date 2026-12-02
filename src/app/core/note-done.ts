@@ -86,21 +86,23 @@ export class NoteDone {
       if (!done && !r.doneAt && r.doneMine) return 'mim';
       if (!done && !r.doneAt) return 'todos';
       const writers = this.shared.writers(r.id) ?? [];
-      if (done && doneCount(r, writers).missing.every((w) => w === me)) return 'mim';
-      const others = writers.filter((w) => w !== me).length;
+      const missing = doneCount(r, writers).missing;
+      if (done && missing.every((w) => w === me)) return 'mim';
+      // finalizar: quem ainda não finalizou (quem já finalizou para si não vê mais aberta); abrir de novo: todos os outros
+      const others = (done ? missing : writers).filter((w) => w !== me).length;
       return this.ask(done, others, 1);
     }
     return this.ask(done, 0, asking.length);
   }
 
   private async ask(done: boolean, others: number, n: number): Promise<DoneScope | null> {
-    const who = others === 1 ? 'a outra pessoa que edita' : `as outras ${others} pessoas que editam`;
+    const who = others === 1 ? 'a outra pessoa que ainda não finalizou' : `as outras ${others} pessoas que ainda não finalizaram`;
     // (no lote, `n` são as que pedem a pergunta; `others` vale só para uma anotação sozinha)
     const many = others === 0;
     const some = n === 1 ? 'Uma delas é compartilhada' : `${n} delas são compartilhadas`;
     const text = done
       ? many
-        ? `${some} com quem edita. Para você, ${n === 1 ? 'ela sai' : 'elas saem'} só do seu mural; quem edita continua vendo ${n === 1 ? 'aberta' : 'abertas'}. Quando todos finalizarem, fica finalizada para todos.`
+        ? `${some} com quem edita. Para você, ${n === 1 ? 'ela sai' : 'elas saem'} só do seu mural; quem ainda não finalizou continua vendo ${n === 1 ? 'aberta' : 'abertas'}. Quando todos finalizarem, fica finalizada para todos.`
         : `Para você, ela sai só do seu mural; ${who} ${others === 1 ? 'continua' : 'continuam'} vendo aberta. Quando todos finalizarem, ela fica finalizada para todos.`
       : many
         ? `${some} com quem edita. Para você, ${n === 1 ? 'ela volta' : 'elas voltam'} só ao seu mural; para quem edita, ${n === 1 ? 'continua finalizada' : 'continuam finalizadas'}.`
@@ -125,10 +127,12 @@ export class NoteDone {
   set(id: string, done: boolean, opts: { quiet?: boolean; scope?: DoneScope } = {}): DoneBefore | null {
     const r = this.store.get(id);
     if (!r || !isNote(r)) return null;
-    // (num lote, "para você" vale só para as que pedem a pergunta; as outras, como sempre)
-    const me = opts.scope === 'mim' && this.store.sharedIds().has(id) && this.shared.asks(id) ? this.shared.me() : null;
-    const next = this.next(r, done, me, new Date().toISOString());
+    // (num lote, "para você" vale só para as que pedem a pergunta; as outras, como sempre). Abrir de novo a finalizada
+    // só para você é sempre só para você, também num lote respondido "para todos": as marcas dos outros ficam
+    const scope = opts.scope ?? 'todos';
+    const next = this.nextFor(r, done, scope, new Date().toISOString());
     if (!next) return null;
+    const mine = this.mineFor(r, done, scope);
     const before = beforeOf(r);
     this.store.update(next);
     // não mudou (uma compartilhada em que a pessoa só lê): nem carimbo, nem bilhete
@@ -140,7 +144,7 @@ export class NoteDone {
       this.fallbacks.delete(id);
       this.view.release(id);
     } else if (left) this.stampAndLeave(id);
-    if (!opts.quiet) this.toasts.show(this.said(r, now, done, !!me, left), { label: 'Desfazer', run: () => this.motion.run(() => this.putBack(id, before)) });
+    if (!opts.quiet) this.toasts.show(this.said(r, now, done, mine, left), { label: 'Desfazer', run: () => this.motion.run(() => this.putBack(id, before)) });
     return before;
   }
 
@@ -150,9 +154,13 @@ export class NoteDone {
    * (nas outras é para todos), e abrir de novo a finalizada só para você é sempre só para você, como na tela.
    */
   nextFor(r: Review, done: boolean, scope: DoneScope, now: string): Review | null {
+    return this.next(r, done, this.mineFor(r, done, scope) ? this.shared.me() : null, now);
+  }
+
+  /** O check vale só para quem está aqui? "Para você" numa que pergunta, ou abrir de novo a finalizada só para você. */
+  private mineFor(r: Review, done: boolean, scope: DoneScope): boolean {
     const asks = this.store.sharedIds().has(r.id) && this.shared.asks(r.id);
-    const mine = asks && (scope === 'mim' || (!done && !r.doneAt && !!r.doneMine));
-    return this.next(r, done, mine ? this.shared.me() : null, now);
+    return asks && (scope === 'mim' || (!done && !r.doneAt && !!r.doneMine));
   }
 
   /** A anotação como fica (null: já está assim). Ver D6 e D7 do plano. */

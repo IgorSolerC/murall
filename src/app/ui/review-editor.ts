@@ -1743,6 +1743,7 @@ export class ReviewEditor {
     if (into === 'publica') audience = 'visivel';
     const now = new Date().toISOString();
     const prev = this.editing();
+    const doneNow = this.liveShared() ?? prev;
     const look = this.preview();
     const note: Review = {
       ...look,
@@ -1763,10 +1764,11 @@ export class ReviewEditor {
       text: this.text().trim(),
       completedAt: this.dateValue(),
       ...audienceFields(audience, this.liveShared() ?? prev, now),
-      // editar não desfaz o check: a finalizada continua finalizada, no mesmo dia
-      ...(prev?.doneAt ? { doneAt: prev.doneAt } : {}),
-      // (e quem finalizou só para si, numa compartilhada: a marca de cada um continua; PLANO-FINALIZAR-PARA-MIM.md)
-      ...(prev?.doneBy ? { doneBy: prev.doneBy } : {}),
+      // editar não desfaz o check: a finalizada continua finalizada, no mesmo dia (e quem finalizou só para si, numa
+      // compartilhada: a marca de cada um continua; PLANO-FINALIZAR-PARA-MIM.md). Da compartilhada, o de agora, e não
+      // o de quando o editor abriu: a marca (ou o "todos finalizaram") que chegou no meio não sai ao salvar
+      ...(doneNow?.doneAt ? { doneAt: doneNow.doneAt } : {}),
+      ...(doneNow?.doneBy ? { doneBy: doneNow.doneBy } : {}),
       createdAt: prev?.createdAt ?? now,
       updatedAt: now,
     };

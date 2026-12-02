@@ -256,8 +256,10 @@ export const BASE_KEY = 'meu-mural:nuvem:base';
  * 67: as pixel arts em arquivos (PLANO-ASEPRITE.md): o `art` da obra leva o endereço do arquivo (`murall://pixel/ID`) e o
  *     `size`. Um site da 66 não acharia desenho nenhum, jogaria a obra fora e a mandaria embora da nuvem.
  * 68: a anotação pode ser de um dia que ainda vem. Um site da 67 traria a data para hoje ao ler e enviaria assim.
+ * 69: quem finalizou só para si (`doneBy` nas anotações compartilhadas; PLANO-FINALIZAR-PARA-MIM.md). Um site da 68
+ *     limparia a anotação sem as marcas, e elas sumiriam para todos.
  */
-export const SYNC_SCHEMA = 68;
+export const SYNC_SCHEMA = 69;
 
 export { SYNC_STORAGE };
 export type { KeyValueStore };

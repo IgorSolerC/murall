@@ -287,6 +287,9 @@ export function pedidosSuite(label: string, getDb: () => Db) {
       const list = await t.body(t.json('GET', '/v1/eu/pedidos', undefined, me.token));
       expect(list.itens.find((p: { alvo: string }) => p.alvo === 'estu-1').dados).toEqual({ para: 'mim' });
       expect((await t.ai(secret, 'POST', '/ext/v1/notas/estu-1/reabrir', { para: 'ninguem' })).status).toBe(400);
+      // um corpo que não é JSON (antes nem se lia) continua valendo como sem corpo: para todos
+      const plain = await t.call('/ext/v1/notas/estu-1/reabrir', { method: 'POST', headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'text/plain' }, body: 'ok' });
+      expect(plain.status).toBe(202);
       expect((await t.body(t.ai(secret, 'DELETE', '/ext/v1/notas/trab-1'))).erro).toBe('sem-permissao');
       const del = (await t.newKey(me.token, { escopos: ['notas:apagar'] })).segredo;
       const gone = await t.body(t.ai(del, 'DELETE', '/ext/v1/notas/trab-1'));
