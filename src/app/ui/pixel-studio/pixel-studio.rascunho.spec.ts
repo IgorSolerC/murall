@@ -241,7 +241,8 @@ describe('pixel art: o rascunho do ateliê', () => {
     const held = async () => ((await navigator.locks.query()).held ?? []).map((l) => l.name);
     expect(await held()).toContain('meu-mural:rascunho:' + d.id);
     fixture.destroy();
-    await new Promise((r) => setTimeout(r, 30));
+    // soltar a trava passa por algumas promessas do navegador: numa suíte cheia, mais que 30 ms (espera até 1 s)
+    for (let i = 0; i < 50 && (await held()).includes('meu-mural:rascunho:' + d.id); i++) await new Promise((r) => setTimeout(r, 20));
     expect(await held()).not.toContain('meu-mural:rascunho:' + d.id);
   });
 

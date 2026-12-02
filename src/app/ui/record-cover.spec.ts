@@ -196,7 +196,10 @@ describe('a capa de vinil das fichas de música', () => {
       });
       let answer!: (r: Response) => void;
       const realFetch = window.fetch.bind(window);
-      const fetchSpy = spyOn(window, 'fetch').and.callFake(async (src) => {
+      // só a busca da capa (o blob: dela) fica presa; as outras da página (o /cloud.json de um serviço que ficou de
+      // outro teste) passam, senão uma delas leva a resposta da capa e o teste falha de vez em quando
+      const fetchSpy = spyOn(window, 'fetch').and.callFake(async (src, init) => {
+        if (!String(src instanceof Request ? src.url : src).startsWith('blob:')) return realFetch(src, init);
         const blob = await (await realFetch(src)).blob();
         return new Promise<Response>((res) => (answer = () => res(new Response(blob, { headers: { 'Content-Type': 'image/png' } }))));
       });
@@ -214,7 +217,13 @@ describe('a capa de vinil das fichas de música', () => {
     it('a busca da capa da nuvem que não volta desiste: a capa aparece como veio', async () => {
       const cover = await storedPixelCover();
       spyOn(CanvasRenderingContext2D.prototype, 'getImageData').and.throwError(new DOMException('tainted', 'SecurityError'));
-      spyOn(window, 'fetch').and.returnValue(new Promise(() => undefined));
+      // só a busca da capa (o blob: dela) não volta: um fetch de outra peça que pendurasse aqui seguraria para sempre
+      // o que estivesse esperando por ele (a sincronização de outro teste com a trava navigator.locks, e todas as
+      // sincronizações seguintes da suíte esperariam a trava até estourar o tempo)
+      const realFetch = window.fetch.bind(window);
+      spyOn(window, 'fetch').and.callFake((src, init) =>
+        String(src instanceof Request ? src.url : src).startsWith('blob:') ? new Promise<Response>(() => undefined) : realFetch(src, init),
+      );
       await show(album({ coverUrl: cover }));
       const img = () => el.querySelector<HTMLImageElement>('.capa img')!;
       for (let i = 0; i < 100 && img().style.opacity !== '0'; i++) await new Promise((r) => setTimeout(r, 20));

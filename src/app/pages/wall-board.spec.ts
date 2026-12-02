@@ -10,6 +10,7 @@ import { VisitView } from '../core/visit-view';
 import { Density, VISIT_KEY, WallState, WallView } from '../core/wall-view';
 import { WallMotion } from '../core/wall-motion';
 import { WallAccess, WallBoard } from './wall-board';
+import { resetPace } from '../ui/pace';
 
 /** Termina já o fechar que ainda está juntando as fichas (ver WallMotion.fold) e desenha. */
 const done = () => {
@@ -97,6 +98,9 @@ describe('o id da seção', () => {
  * aberto, a orelha do assunto; as setas andam entre as fichas e as linhas.
  */
 describe('as vistas do mural de anotações', () => {
+  // o fôlego do aparelho (ui/pace.ts) é do módulo e se mede sozinho: o que os testes de antes deixaram adiaria as
+  // miniaturas das pastas (que só montam perto da tela, por ele), e as contas daqui falhariam de vez em quando
+  beforeEach(() => resetPace());
   afterEach(() => {
     document.querySelectorAll('app-wall-board').forEach((e) => e.remove());
     localStorage.clear();

@@ -101,6 +101,9 @@ describe('as fichas do mural, só as de perto montadas (WallCardPool)', () => {
   beforeEach(() => {
     localStorage.clear();
     forgetHeights();
+    // o fôlego do aparelho (ui/pace.ts) é do módulo e se mede sozinho: o que os testes de antes deixaram (quadros
+    // "atrasados" numa suíte cheia) faria a esteira levar uma por vez, e as contas daqui falhariam de vez em quando
+    resetPace();
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
@@ -156,6 +159,10 @@ describe('as fichas do mural, só as de perto montadas (WallCardPool)', () => {
   it('a esteira segura só as fichas com o véu: a que já mostra o conteúdo e espera o forno não segura a próxima; uma por vez, segura', () => {
     // uma parede alta na tela: muitas fichas à vista de uma vez
     sheet.textContent += ' .parede-teste .lugar{width:120px} .parede-teste{width:1200px}';
+    // o relógio parado: o que se conta aqui é a regra da esteira, e não o orçamento de tempo de cada leva (numa suíte
+    // cheia, montar uma ficha passa dele, e a leva pararia na primeira)
+    const relogio = performance.now();
+    spyOn(performance, 'now').and.returnValue(relogio);
     pool.place(host, notes(60), PROPS);
     pool.settle();
     const veladas = () => host.querySelectorAll('app-review-card[data-veu]');

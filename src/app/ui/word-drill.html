@@ -73,7 +73,7 @@
 
         @if (canSwap()) {
           <!-- nas palavras com kanji: esta palavra pela escrita ou pela leitura, lembrado na marca dela (sem mostrar a palavra) -->
-          <div class="por" role="radiogroup" aria-label="Palavra pela escrita ou pela leitura">
+          <div class="por" role="radiogroup" aria-label="Esta palavra pela escrita ou pela leitura" title="A escolha fica guardada para esta palavra, nos próximos treinos">
             <label class="recorte">
               <input type="radio" name="treino-por" [checked]="by() === 'escrita'" (change)="setBy('escrita')" />
               <span class="por-glifo" lang="ja" aria-hidden="true">漢字</span>
@@ -290,9 +290,10 @@
                 <li class="resposta-linha">
                   <span class="jeito-selo mini" lang="ja" [title]="WAY_INFO[a.item.way].label" aria-hidden="true">{{ WAY_INFO[a.item.way].seal }}</span>
                   <button type="button" class="palavra-boletim" [attr.data-palavra]="a.item.word.id" [title]="'Abrir ' + a.item.word.text + ' na lousa'" (click)="openBoard(a.item.word)">
-                    <span class="pb-ja" lang="ja">{{ a.item.word.text }}</span>
+                    <!-- respondida pela leitura: o kana grande, o kanji embaixo -->
+                    <span class="pb-ja" lang="ja">{{ a.by === 'leitura' ? a.item.word.reading : a.item.word.text }}</span>
                     @if (a.item.word.reading !== a.item.word.text) {
-                      <span class="pb-leitura" lang="ja">{{ a.item.word.reading }}</span>
+                      <span class="pb-leitura" lang="ja">{{ a.by === 'leitura' ? a.item.word.text : a.item.word.reading }}</span>
                     }
                     <span class="pb-pt">{{ a.item.word.meaning }}</span>
                   </button>

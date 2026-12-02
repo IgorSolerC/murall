@@ -36,9 +36,8 @@ const JA_MATCH_SAID: Record<Exclude<JaMatch, null>, string> = {
  *
  * Nas palavras com kanji, responde-se pela escrita ou pela leitura (PLANO-TREINO-RESPOSTA.md, seção 2), cada palavra a
  * dela: a troca na folha fica na marca da palavra (core/dictionary/marks.ts), de quem treina, e vale nos próximos.
- * Com as erradas voltando (seção 3),
- * cada errada vai para o fim da fila até ser acertada, fora da conta de quantas; o placar, o fim e o carimbo contam a
- * primeira resposta de cada palavra.
+ * Com as erradas voltando (seção 3), cada errada vai para o fim da fila até ser acertada, fora da conta de quantas; o
+ * placar, o fim e o carimbo contam a primeira resposta de cada palavra.
  */
 @Component({
   selector: 'app-word-drill',
@@ -252,7 +251,7 @@ export class WordDrill {
     this.otherSide = drawn;
     this.zoomAt.set(null);
     const n = this.chars().length;
-    this.spoken.set(`${by === 'leitura' ? 'Pela leitura' : 'Pela escrita'}${n ? `: ${n === 1 ? '1 caractere' : `${n} caracteres`}` : ''}.`);
+    this.spoken.set(`${by === 'leitura' ? 'Pela leitura' : 'Pela escrita'}${n ? `: ${n === 1 ? '1 caractere' : `${n} caracteres`}` : ''}. Fica assim nos próximos treinos.`);
   }
 
   /** A pergunta é só a voz: o Japonês → português falado, ou o Escrever com a dica do som. */

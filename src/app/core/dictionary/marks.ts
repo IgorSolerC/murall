@@ -1,8 +1,8 @@
 /**
  * As marcas do dono no Dicionário Japonês (PLANO-DICIONARIO.md, 4.2): cada palavra aprendida ou não, favorita ou não,
  * e (nas com kanji) respondida pela leitura no treino ou não (PLANO-TREINO-RESPOSTA.md). A coluna `aprendida` do
- * CSV é o padrão só para as contas que estudam por aquela lista (`CSV_LEARNERS`); para
- * todo o resto, nenhuma palavra começa aprendida. A marca de cada um vale por cima. Guardadas neste navegador e, com
+ * CSV é o padrão só para as contas que estudam por aquela lista (`CSV_LEARNERS`); para todo o resto, nenhuma palavra
+ * começa aprendida. A marca de cada um vale por cima. Guardadas neste navegador e, com
  * conta, no mural privado da nuvem (`dicionario`), juntadas palavra a palavra: vale a mudada por último. Puro.
  */
 

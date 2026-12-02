@@ -58,8 +58,9 @@ const WRONG_LABEL: Record<WrongBack, string> = { 'uma-vez': 'Uma vez só', volta
  * Montar o treino do Dicionário Japonês (PLANO-TREINO-DICIONARIO.md, seção 2): a folhinha de papel de arroz com o
  * carimbo 練習, e as linhas da folha de filtros (ui/_filtro-linhas.scss): os jeitos de treinar, com quais palavras (De
  * onde × Quais, com o Escolher… na folha dos flashcards), os três filtros de escrita, as dicas do Escrever, como mostrar
- * o japonês, quantas e se as erradas voltam (PLANO-TREINO-RESPOSTA.md). Cada recorte diz quantas palavras sobrariam. No pé, quantas combinam e o Começar, com o foco: quem treina
- * sempre igual abre e aperta Enter. A montagem do último treino fica guardada neste navegador.
+ * o japonês, quantas e se as erradas voltam (PLANO-TREINO-RESPOSTA.md). Cada recorte diz quantas palavras sobrariam.
+ * No pé, quantas combinam e o Começar, com o foco: quem treina sempre igual abre e aperta Enter. A montagem do último
+ * treino fica guardada neste navegador.
  *
  * O widget Treino das anotações monta o dele na mesma folha (`start`): o pé diz Pronto e a montagem sai por `made`, sem
  * treinar nem guardar; entram a ordem das palavras e qualquer quantia, e o De onde vazio vale (as aprendidas são as de

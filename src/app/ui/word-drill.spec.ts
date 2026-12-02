@@ -391,6 +391,8 @@ describe('Treino do dicionário', () => {
       await key('1');
       expect(el.querySelectorAll('.boletim .desenho-par').length).toBe(5);
       expect(el.querySelector('.boletim .pb-meta')!.textContent).toContain('pela leitura');
+      expect(el.querySelector('.boletim .pb-ja')!.textContent!.trim()).toBe('とうきょう');
+      expect(el.querySelector('.boletim .pb-leitura')!.textContent!.trim()).toBe('東京');
     });
 
     it('pela leitura no japonês → português: a palavra aparece em kana; sem kanji, nada muda e a troca não aparece', async () => {

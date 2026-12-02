@@ -27,6 +27,14 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-02-boletim-em-kana',
+    version: '1.61.2',
+    kind: 'ajustes',
+    date: '2026-12-02',
+    title: 'O boletim do treino de japonês com a leitura',
+    melhorias: ['No fim do treino do dicionário, a palavra que você respondeu pela leitura aparece em kana, com o kanji embaixo.'],
+  },
+  {
     id: '2026-12-01-treino-leitura-por-palavra',
     version: '1.61.1',
     kind: 'ajustes',
