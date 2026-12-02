@@ -241,7 +241,7 @@ export class CanvasLink {
     const copy = await this.boards.duplicate(note.canvas!);
     if (!copy) return null;
     const now = new Date().toISOString();
-    const { doneAt: _d, noteRank: _r, publishedAt: _p, private: _v, quiet: _q, sharedBy: _s, ...rest } = note;
+    const { doneAt: _d, doneBy: _db, doneMine: _dm, noteRank: _r, publishedAt: _p, private: _v, quiet: _q, sharedBy: _s, ...rest } = note;
     const next = sanitizeReview(
       {
         ...rest,

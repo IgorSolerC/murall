@@ -34,6 +34,7 @@ import {
   scoreKeys,
   scoreOf,
   shownFinal,
+  doneDate,
 } from './review';
 import { ALL_TAB, NO_CATEGORY_TAB, NoteTab, NoteTabs, PINNED_TAB, SHARED_TAB, NO_TABS, firstStanding, hasTab, isGroupTab, noteTabKey, noteTabsOf, sameTabs, tabsToMore } from './note-tabs';
 import { NO_TAG_OUTS, TagOuts, excludeTag, hiddenByTags, outByDefault, releaseTag, showAllTags, tagIsOut } from './tag-filter';
@@ -1628,7 +1629,10 @@ function groupKeyOf(o: WallOrder): (r: Review) => [string, string] {
     case 'alteracao':
       return (r) => monthOf(r.updatedAt);
     case 'finalizacao':
-      return (r) => (r.doneAt ? monthOf(r.doneAt) : ['nao-finalizadas', 'Não finalizadas']);
+      return (r) => {
+        const at = doneDate(r);
+        return at ? monthOf(at) : ['nao-finalizadas', 'Não finalizadas'];
+      };
     case 'tarefas':
       return (r) => TASK_GROUPS[taskRank(taskCount(r))];
     case 'cor':
@@ -1730,7 +1734,7 @@ function orderOf(o: WallOrder): (a: Review, b: Review) => number {
     case 'alteracao':
       return byInstant((r) => r.updatedAt);
     case 'finalizacao':
-      return byInstant((r) => r.doneAt);
+      return byInstant((r) => doneDate(r) ?? undefined);
     case 'tarefas':
       // as seções ficam sempre na mesma ordem; dentro das por fazer, pela quantidade
       return (a, b) => {

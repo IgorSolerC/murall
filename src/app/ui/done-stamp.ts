@@ -13,6 +13,15 @@ export function doneDayLong(iso: string): string {
   return longDayFmt.format(new Date(iso));
 }
 
+/**
+ * "finalizada em 7 de outubro de 2026" (`word`: "finalizada" ou "finalizado"), ou "… para você em …" quando só quem
+ * vê a finalizou, numa compartilhada (PLANO-FINALIZAR-PARA-MIM.md); vazio se não está finalizada.
+ */
+export function doneSaid(r: { doneAt?: string; doneMine?: string }, word: string): string {
+  if (r.doneAt) return `${word} em ${doneDayLong(r.doneAt)}`;
+  return r.doneMine ? `${word} para você em ${doneDayLong(r.doneMine)}` : '';
+}
+
 /** Cada carimbo tem um id próprio para o caminho do texto em volta (o SVG mora no documento). */
 let seq = 0;
 

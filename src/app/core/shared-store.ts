@@ -314,6 +314,8 @@ export class SharedStore implements SharedSink {
   readonly groupNames = signal<ReadonlyMap<string, string>>(new Map());
   /** A anotação de grupo como o mural a vê (com o nome do grupo), uma por versão, para o mural não refazer a ficha. */
   private readonly inGroup = new Map<string, { view: Review; name: string; out: Review }>();
+  /** O "finalizada para mim" posto em cada vista (ver `mine`). */
+  private readonly mineMemo = new WeakMap<Review, { me: string; at: string; out: Review }>();
   /**
    * As anotações abertas agora na leitura ou no editor, e por quantas folhas (as duas leituras lado a lado
    * podem mostrar a mesma): conferidas mais seguido enquanto alguma está aberta.
@@ -401,7 +403,7 @@ export class SharedStore implements SharedSink {
     const me = this.meCode();
     untracked(() =>
       this.store.setShared(
-        list.map((e) => this.shown(e, names)),
+        list.map((e) => this.mine(this.shown(e, names), me)),
         // de outra pessoa: a de outro dono que você não escreveu. A que você pôs num grupo compartilhado de
         // outra pessoa passa a ser do dono do grupo, mas é a mesma anotação daqui: ela entra no lugar da daqui.
         // Contá-la como de outra pessoa dava um id novo à daqui, que subia de novo para o grupo, sem fim.
@@ -475,6 +477,20 @@ export class SharedStore implements SharedSink {
     const { subject: _s, ...rest } = e.view;
     const out = { ...rest, category: name } as Review;
     this.inGroup.set(e.id, { view: e.view, name, out });
+    return out;
+  }
+
+  /**
+   * Com o "finalizada para mim" de quem está logado (`Review.doneMine`, tirado do `doneBy`;
+   * PLANO-FINALIZAR-PARA-MIM.md, D3). A mesma anotação de antes dá o mesmo objeto (o mural não refaz a ficha).
+   */
+  private mine(r: Review, me: string | null): Review {
+    const at = me ? r.doneBy?.[me] : undefined;
+    if (!at) return r;
+    const memo = this.mineMemo.get(r);
+    if (memo && memo.me === me && memo.at === at) return memo.out;
+    const out: Review = { ...r, doneMine: at };
+    this.mineMemo.set(r, { me: me!, at, out });
     return out;
   }
 

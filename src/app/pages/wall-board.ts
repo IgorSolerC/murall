@@ -11,7 +11,7 @@ import { WallMotion } from '../core/wall-motion';
 import { pinningFor } from '../core/wall-physics';
 import { FolderInfo, WallGroup, WallState } from '../core/wall-view';
 import { NO_FOLDERS, NoteFolder, siblingNamed } from '../core/folders';
-import { type Review, isNote } from '../core/review';
+import { type Review, doneDate, isNote } from '../core/review';
 import { plural } from '../core/text';
 import { FolderCard } from '../ui/folder-card';
 import { DoneStamp } from '../ui/done-stamp';
@@ -161,7 +161,10 @@ export class WallBoard {
   protected readonly foldable = computed(() => this.labels());
   /** O dia da última anotação finalizada: o carimbo do "Tudo finalizado". */
   protected readonly lastDone = computed(() =>
-    this.view.wall().reduce<string | null>((max, r) => (r.doneAt && (!max || r.doneAt > max) ? r.doneAt : max), null),
+    this.view.wall().reduce<string | null>((max, r) => {
+      const at = doneDate(r);
+      return at && (!max || at > max) ? at : max;
+    }, null),
   );
 
   /** "do mural", "de Trabalho" com uma aba aberta, "de Scripts" numa pasta; no mural de alguém, "de Marina". */

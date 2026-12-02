@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { KINDS, KindProfile, SCORED_KINDS, isKind, isNotes, profileOf } from './kinds';
-import { Bonus, Draft, Kind, Review, Wish, originalsOf } from './review';
+import { Bonus, Draft, Kind, Review, Wish, isDone, originalsOf } from './review';
 import { ReviewStore } from './review-store';
 import { writeJson } from './storage';
 
@@ -53,7 +53,7 @@ export class Mural {
   readonly reviews = computed<Review[]>(() => originalsOf(this.wall()));
   readonly count = computed(() => this.reviews().length);
   /** Quantas fichas o mural tem à mostra: sem as anotações finalizadas, que saem dele. */
-  readonly openCount = computed(() => this.reviews().filter((r) => !r.doneAt).length);
+  readonly openCount = computed(() => this.reviews().filter((r) => !isDone(r)).length);
   /** Só as rejogadas deste mural. */
   readonly revisitCount = computed(() => this.wallCount() - this.count());
   readonly drafts = computed<Draft[]>(() => this.store.drafts().filter((d) => d.kind === this.kind()));
@@ -67,7 +67,7 @@ export class Mural {
   readonly counts = computed(() => {
     const out = Object.fromEntries(KINDS.map((k) => [k, 0])) as Record<Kind, number>;
     // a anotação finalizada saiu do mural (ver WallView.showDone): o número é o das que estão nele
-    for (const r of this.store.reviews()) if (!r.revisitOf && !r.doneAt) out[r.kind]++;
+    for (const r of this.store.reviews()) if (!r.revisitOf && !isDone(r)) out[r.kind]++;
     return out;
   });
 

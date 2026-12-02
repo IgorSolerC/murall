@@ -158,11 +158,12 @@ const PERSONAL_KEYS = ['noteRank', 'category', 'subject', 'folder', 'tags', 'org
  * de cada um só a fixada (e o grupo, que é o próprio grupo).
  */
 function withoutPersonal(r: Review, inGroup = false): Review {
+  // (o "finalizada para mim" também é de cada um: sai do `doneBy` pelo código de quem vê, ver `Review.doneMine`)
   if (inGroup) {
-    const { noteRank: _r, category: _c, subject: _s, ...kept } = r;
+    const { noteRank: _r, category: _c, subject: _s, doneMine: _m, ...kept } = r;
     return kept as Review;
   }
-  const { noteRank: _r, category: _c, subject: _s, folder: _f, tags: _t, ...rest } = r;
+  const { noteRank: _r, category: _c, subject: _s, folder: _f, tags: _t, doneMine: _m, ...rest } = r;
   return rest as Review;
 }
 
@@ -330,6 +331,37 @@ export function mergeTagSets(o: unknown, a: unknown, b: unknown): string[] {
   return out;
 }
 
+/**
+ * As marcas de quem finalizou para si (`Review.doneBy`) juntadas pessoa a pessoa, a partir de `o`, como as tags: a
+ * que um lado pôs entra, a que um lado tirou (e estava em `o`) sai, as duas puseram, fica a data mais antiga. Nunca
+ * briga (PLANO-FINALIZAR-PARA-MIM.md, D8).
+ */
+export function mergeDoneBy(o: unknown, a: unknown, b: unknown): Record<string, string> {
+  const map = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+  const base = map(o);
+  const x = map(a);
+  const y = map(b);
+  const out: Record<string, string> = {};
+  for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) {
+    const inA = typeof x[k] === 'string';
+    const inB = typeof y[k] === 'string';
+    if (k in base && (!inA || !inB)) continue;
+    out[k] = [inA ? (x[k] as string) : null, inB ? (y[k] as string) : null].filter((d): d is string => !!d).sort()[0];
+  }
+  return out;
+}
+
+/**
+ * Quem conta no "todos finalizaram" (PLANO-FINALIZAR-PARA-MIM.md, D4): os códigos de quem pode escrever nela agora,
+ * o dono e as pessoas com papel de escrever (`members`, já com o papel mais alto entre o da anotação e o do grupo:
+ * `SharedGroupsStore.accessOf`). O leitor não conta.
+ */
+export function writersOf(owner: string, members: readonly { codigo: string; papel: SharedRole }[]): string[] {
+  const out = new Set<string>([owner]);
+  for (const m of members) if (canWrite(m.papel)) out.add(m.codigo);
+  return [...out];
+}
+
 /** O que mudou dos dois lados de jeitos diferentes, nas palavras da tela. */
 export type ConflictPart = 'titulo' | 'capa' | 'texto' | 'categoria' | 'tags' | 'finalizada' | 'publico' | 'aparencia' | 'data' | 'outros';
 
@@ -366,7 +398,7 @@ export const LOOK_GROUPS: readonly (readonly string[])[] = [
 ];
 const AUDIENCE = ['private', 'quiet', 'publishedAt'] as const;
 /** Os campos que a junção trata um a um; o resto (um campo novo de um site mais novo) vai como um todo. */
-const HANDLED = new Set<string>(['id', 'kind', 'game', 'text', 'tags', 'category', 'subject', 'folder', 'doneAt', 'completedAt', 'createdAt', 'updatedAt', ...AUDIENCE, ...LOOK_GROUPS.flat()]);
+const HANDLED = new Set<string>(['id', 'kind', 'game', 'text', 'tags', 'category', 'subject', 'folder', 'doneAt', 'doneBy', 'completedAt', 'createdAt', 'updatedAt', ...AUDIENCE, ...LOOK_GROUPS.flat()]);
 
 type Obj = Record<string, unknown>;
 const pick = (o: Obj, keys: readonly string[]): Obj => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
@@ -435,6 +467,9 @@ export function mergeNote(o: Review, a: Review, b: Review, inGroup = false): Not
     const changed = done(A) !== done(O) ? A : B;
     if (done(changed)) set('doneAt', changed['doneAt']);
   }
+  // quem finalizou só para si: pessoa a pessoa, nunca briga
+  const doneBy = mergeDoneBy(O['doneBy'], A['doneBy'], B['doneBy']);
+  if (Object.keys(doneBy).length) set('doneBy', doneBy);
 
   const [dateA, dateB] = atomic('data', O['completedAt'] ?? null, A['completedAt'] ?? null, B['completedAt'] ?? null);
   set('completedAt', dateA, dateB);

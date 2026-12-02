@@ -46,6 +46,7 @@ import { ProfileStore } from './core/profile-store';
 import { SharedStore } from './core/shared-store';
 import { deleteAsk } from './core/shared-notes';
 import { SharedGroupsStore } from './core/shared-groups-store';
+import { SharedDone } from './core/shared-done';
 import { SyncConflicts, splitTarget } from './core/sync-conflicts';
 import { ConflictQueue, ConflictRef } from './core/conflict-queue';
 import { ConflictSheet } from './ui/conflict-sheet';
@@ -128,6 +129,8 @@ export class App {
   private readonly shared = inject(SharedStore);
   /** Os grupos compartilhados: sobem com o app, para as anotações deles irem para o grupo certo (PLANO-COMPARTILHAR.md). */
   private readonly sharedGroups = inject(SharedGroupsStore);
+  /** O "todos finalizaram" das compartilhadas que chega de outro aparelho (PLANO-FINALIZAR-PARA-MIM.md, D6). */
+  private readonly sharedDone = inject(SharedDone);
   /** Os conflitos da sincronização da conta (ver core/sync-conflicts.ts): o bilhete avisa quando chega um. */
   private readonly syncConflicts = inject(SyncConflicts);
   /** Tudo o que espera a pessoa escolher a versão, e a folha que abre por cima de qualquer página. */

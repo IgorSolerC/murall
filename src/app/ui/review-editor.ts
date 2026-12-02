@@ -1765,6 +1765,8 @@ export class ReviewEditor {
       ...audienceFields(audience, this.liveShared() ?? prev, now),
       // editar não desfaz o check: a finalizada continua finalizada, no mesmo dia
       ...(prev?.doneAt ? { doneAt: prev.doneAt } : {}),
+      // (e quem finalizou só para si, numa compartilhada: a marca de cada um continua; PLANO-FINALIZAR-PARA-MIM.md)
+      ...(prev?.doneBy ? { doneBy: prev.doneBy } : {}),
       createdAt: prev?.createdAt ?? now,
       updatedAt: now,
     };

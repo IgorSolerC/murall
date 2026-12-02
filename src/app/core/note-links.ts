@@ -1,4 +1,4 @@
-import { Audience, Review, Stock, isNote } from './review';
+import { Audience, Review, Stock, isDone, isNote } from './review';
 import { freshNote } from './fresh-note';
 import { LINK, SYMBOLS, lineKind, linesOf, noteLinksOf, parseInline, proseLines, replaceNoteLinks, splitLink, tasksOf } from './rich-text';
 import { continuesTable, startsTable } from './tables';
@@ -193,7 +193,7 @@ export function linkedOnCheckedTask(text: string, line: number, notes: readonly 
   const out: Review[] = [];
   for (const title of linksIn(k.rest)) {
     const n = resolveNote(notes, title);
-    if (n && n.id !== selfId && !n.doneAt && !out.includes(n)) out.push(n);
+    if (n && n.id !== selfId && !isDone(n) && !out.includes(n)) out.push(n);
   }
   return out;
 }

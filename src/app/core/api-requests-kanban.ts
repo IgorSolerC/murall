@@ -36,7 +36,7 @@ import {
   touch,
   updateColumn,
 } from './kanban';
-import { Review, fold, isCanvas, isDone, isNote, withDone } from './review';
+import { Review, fold, isCanvas, isDoneForAll, isNote, withDone } from './review';
 
 /**
  * Os pedidos do Kanban aplicados pelo site (PLANO-API.md, 9.2; rodada 8), pelas mesmas funções da
@@ -162,8 +162,8 @@ function followDone(notes: NoteBook, before: KanbanBoard, note: string, from: st
   const r = notes.get(note);
   if (!r) return undefined;
   const change = doneChange(before, from, to);
-  if (change === 'finalizar' && !isDone(r)) notes.update(withDone(r, true, now), r);
-  else if (change === 'abrir' && isDone(r)) notes.update(withDone(r, false, now), r);
+  if (change === 'finalizar' && !isDoneForAll(r)) notes.update(withDone(r, true, now), r);
+  else if (change === 'abrir' && isDoneForAll(r)) notes.update(withDone(r, false, now), r);
   else return undefined;
   return notes.get(note)?.updatedAt;
 }
@@ -212,7 +212,7 @@ export function applyKanbanRequest(book: KanbanBook, notes: NoteBook, req: { op:
       return {
         estado: 'aplicado',
         resultado: { cartao: cardV1(book, notes, b.id, note), ...(aviso ? { aviso } : {}) },
-        antes: { quadro: b.id, card: cur, index, done: isDone(r), doneAt: r.doneAt ?? null },
+        antes: { quadro: b.id, card: cur, index, done: isDoneForAll(r), doneAt: r.doneAt ?? null },
         ...(carimbo ? { carimbo, desde: r.updatedAt } : {}),
       };
     }
@@ -323,10 +323,10 @@ export function undoKanban(book: KanbanBook, notes: NoteBook, t: { op: string; a
       });
     }
     const r = notes.get(note);
-    if (r && isNote(r) && isDone(r) !== was.done) {
+    if (r && isNote(r) && isDoneForAll(r) !== was.done) {
       // finalizada de novo no dia de antes (o `antes` volta da nuvem: só uma data de verdade vale)
       const at = typeof was.doneAt === 'string' && Number.isFinite(Date.parse(was.doneAt)) ? was.doneAt : null;
-      notes.update(was.done && at ? { ...withDone(r, true, now), doneAt: at } : withDone(r, was.done, now), r);
+      notes.update(was.done && at ? { ...withDone(r, true, now), doneAt: at } : withDone(r, was.done, now, true), r);
     }
     return;
   }

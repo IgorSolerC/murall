@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { KanbanDeps } from '../core/kanban-deps';
 import { NoteDone } from '../core/note-done';
-import { Review } from '../core/review';
+import { Review, isDone } from '../core/review';
 import { pinningFor } from '../core/wall-physics';
 import { ICON, IconModule } from './icons';
 
@@ -127,7 +127,7 @@ export class KanbanDepsBadge {
 
   /** Cada dependência: se está finalizada, a cartolina dela e onde ela está. */
   protected readonly rows = computed(() =>
-    this.p().all.map((note) => ({ note, done: !!note.doneAt, stock: pinningFor(note.id, note.stock).stock, where: this.depsOf.whereOf(note, this.noteId()) })),
+    this.p().all.map((note) => ({ note, done: isDone(note), stock: pinningFor(note.id, note.stock).stock, where: this.depsOf.whereOf(note, this.noteId()) })),
   );
 
   constructor() {
@@ -187,7 +187,7 @@ export class KanbanDepsBadge {
   }
 
   protected check(note: Review): void {
-    this.noteDone.finishAsking(note.id, !note.doneAt);
+    this.noteDone.finishAsking(note.id, !isDone(note));
   }
 
   protected read(id: string): void {

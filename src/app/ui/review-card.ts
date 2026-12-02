@@ -30,6 +30,8 @@ import {
   MUSIC_FORM_LABEL,
   isPrivate,
   isCanvas,
+  isDone,
+  doneDate,
 } from '../core/review';
 import type { FreeBoard } from '../core/free-board';
 import { canvasPieces, canvasRegions } from './canvas-card';
@@ -68,7 +70,7 @@ import { NotePin } from '../core/note-pin';
 import { WallMotion } from '../core/wall-motion';
 import { WallView } from '../core/wall-view';
 import { localDay } from '../core/dates';
-import { DoneStamp, doneDayLong } from './done-stamp';
+import { DoneStamp, doneSaid } from './done-stamp';
 import { NoteTag } from './note-tag';
 import { categoryBonus } from '../core/note-labels';
 import { CategoryLook, CategoryLooks, bandColor, categoryColorHex, lookKey, tagColorHex } from '../core/category-looks';
@@ -449,13 +451,13 @@ export const CARD_TEMPLATE = `
           <button
             type="button"
             class="feito"
-            [class.marcado]="!!review().doneAt"
-            [attr.aria-label]="(review().doneAt ? 'Reabrir: ' : 'Finalizar: ') + review().game.name"
-            [title]="review().doneAt ? 'Abrir a anotação de novo' : 'Finalizar a anotação (bate o carimbo)'"
+            [class.marcado]="finished()"
+            [attr.aria-label]="(finished() ? 'Reabrir: ' : 'Finalizar: ') + review().game.name"
+            [title]="finished() ? 'Abrir a anotação de novo' : 'Finalizar a anotação (bate o carimbo)'"
             (click)="finish()"
           >
-            <lucide-icon [img]="review().doneAt ? ReopenIcon : FinishIcon" [size]="16" aria-hidden="true" />
-            <span class="acao-nome" aria-hidden="true">{{ review().doneAt ? 'Reabrir' : 'Finalizar' }}</span>
+            <lucide-icon [img]="finished() ? ReopenIcon : FinishIcon" [size]="16" aria-hidden="true" />
+            <span class="acao-nome" aria-hidden="true">{{ finished() ? 'Reabrir' : 'Finalizar' }}</span>
           </button>
         }
         <button
@@ -1888,7 +1890,9 @@ export class ReviewCard {
   private readonly motion = inject(WallMotion);
 
   /** Quando a anotação foi finalizada (o carimbo), ou null. */
-  protected readonly doneAt = computed(() => (this.note() && !this.bare() ? (this.review().doneAt ?? null) : null));
+  protected readonly doneAt = computed(() => (this.note() && !this.bare() ? doneDate(this.review()) : null));
+  /** Finalizada para quem vê (para todos, ou só para si numa compartilhada; PLANO-FINALIZAR-PARA-MIM.md). */
+  protected readonly finished = computed(() => isDone(this.review()));
   /**
    * Quem vê a ficha, em toda ficha, anotação ou resenha: o cadeado da privada (só você vê) e o olho
    * da pública (quem abre o seu mural vê, tenha ido para o Feed ou não; isso fica na leitura). O olho
@@ -1955,7 +1959,7 @@ export class ReviewCard {
     // o carimbo ainda batendo: o segundo clique (um duplo clique) não desfaz o que acabou de fazer
     if (!this.canFinish() || this.stamping()) return;
     // finalizar com dependência ainda aberta (no quadro) pergunta antes
-    this.noteDone.finishAsking(this.review().id, !this.review().doneAt);
+    this.noteDone.finishAsking(this.review().id, !this.finished());
   }
 
   /** A ficha sai do mural; o foco que estava nela passa para a vizinha (senão cairia no nada). */
@@ -2106,7 +2110,7 @@ export class ReviewCard {
   private readonly sortedAt = computed(() => {
     const r = this.review();
     const from = this.dateFrom();
-    return from === 'criacao' ? r.createdAt : from === 'alteracao' ? r.updatedAt : from === 'finalizacao' ? (r.doneAt ?? null) : null;
+    return from === 'criacao' ? r.createdAt : from === 'alteracao' ? r.updatedAt : from === 'finalizacao' ? doneDate(r) : null;
   });
   /** O dia que a linha da data mostra: o da ordem, ou a data da ficha. */
   protected readonly shownDay = computed(() => {
@@ -2179,7 +2183,7 @@ export class ReviewCard {
       const cats = [r.category ? `grupo ${r.category}` : '', this.folderName() ? `pasta ${this.folderName()}` : '', ...(r.tags ?? []).map((t) => `tag ${t}`)].filter(Boolean).join(', ');
       const when = r.completedAt === null ? NO_DAY_LABEL.toLowerCase() : formatReviewDate(r.completedAt);
       const rank = r.noteRank === 'fixada' ? 'fixado' : '';
-      const done = r.doneAt ? `finalizado em ${doneDayLong(r.doneAt)}` : '';
+      const done = doneSaid(r, 'finalizado');
       const who = this.shared.get(r.id) ? 'compartilhado' : isPrivate(r) ? 'privado' : 'público';
       return `Abrir canvas: ${[r.game.name, pieces, regions, rank, done, cats, when, who].filter(Boolean).join(', ')}`;
     }
@@ -2187,7 +2191,7 @@ export class ReviewCard {
       const cats = [r.category ? `grupo ${r.category}` : '', this.folderName() ? `pasta ${this.folderName()}` : '', ...(r.tags ?? []).map((t) => `tag ${t}`)].filter(Boolean).join(', ');
       const when = r.completedAt === null ? NO_DAY_LABEL.toLowerCase() : formatReviewDate(r.completedAt);
       const rank = r.noteRank === 'fixada' ? 'fixada' : '';
-      const done = r.doneAt ? `finalizada em ${doneDayLong(r.doneAt)}` : '';
+      const done = doneSaid(r, 'finalizada');
       const tasks = this.tasks();
       const todo = tasks ? `${tasks.done} de ${tasks.total} tarefas feitas` : '';
       const board = this.boardOnly() ? (this.studyOnly() ? 'só nos Flashcards' : 'só no Kanban') : '';

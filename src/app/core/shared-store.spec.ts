@@ -17,11 +17,12 @@ import { KanbanStore } from './kanban-store';
 import { KanbanActions } from './kanban-actions';
 import { KanbanDresser } from './kanban-dresser';
 import { NoteDone } from './note-done';
+import { SharedDone } from './shared-done';
 import { WallView } from './wall-view';
 import { WallMotion } from './wall-motion';
 import { Mural } from './mural';
 import { Toasts } from '../ui/toast';
-import { isDone } from './review';
+import { isDone, isDoneForAll, withDoneFor } from './review';
 import { categoryIcon } from '../ui/category-label';
 import { ICON, ICON_CHOICE } from '../ui/icons';
 import { BrowserReset } from './browser-reset';
@@ -443,6 +444,7 @@ interface Person {
   bulk(): NoteBulk;
   reach: ApiReach;
   place: OpenPlace;
+  done: SharedDone;
   data: MemoryData;
   edit(id: string, change: Partial<Review>): void;
   text(id: string): string | undefined;
@@ -507,6 +509,7 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
         WallMotion,
         Toasts,
         NoteDone,
+        SharedDone,
         KanbanStore,
         KanbanDresser,
         KanbanActions,
@@ -537,6 +540,7 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       bulk: () => injector.get(NoteBulk),
       reach: injector.get(ApiReach),
       place: injector.get(OpenPlace),
+      done: injector.get(SharedDone),
       data,
       edit: (id, change) => {
         later();
@@ -572,6 +576,72 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
     await sync(bia, cris);
     return { ana, bia, cris };
   }
+
+  describe('finalizar para mim (PLANO-FINALIZAR-PARA-MIM.md)', () => {
+    /** `p` finaliza (ou abre de novo) só para si. */
+    const finishMine = (p: Person, who: keyof typeof USERS, done = true) => {
+      later();
+      const r = p.store.get('nota-1')!;
+      p.store.update(withDoneFor(r, USERS[who].codigo, done, new Date().toISOString()));
+      TestBed.tick();
+    };
+
+    it('a editora finaliza para si: sai do mural dela, e para a dona continua aberta, com a marca dela', async () => {
+      const { ana, bia, cris } = await sharedNote();
+      finishMine(bia, 'bia');
+      expect(isDone(bia.store.get('nota-1')!)).toBeTrue();
+      expect(isDoneForAll(bia.store.get('nota-1')!)).toBeFalse();
+      await sync(bia, ana, cris);
+      const seen = ana.store.get('nota-1')!;
+      expect(isDone(seen)).toBeFalse();
+      expect(seen.doneBy).toEqual({ [USERS['bia'].codigo]: jasmine.any(String) });
+      expect(isDone(cris.store.get('nota-1')!)).toBeFalse();
+      // a marca não vira "finalizada para mim" de outra pessoa, nem depois de uma edição da dona
+      ana.edit('nota-1', { text: 'arroz\nfeijão\nmacarrão' });
+      await sync(ana, bia);
+      expect(isDone(ana.store.get('nota-1')!)).toBeFalse();
+      expect(isDone(bia.store.get('nota-1')!)).toBeTrue();
+      expect(bia.text('nota-1')).toBe('arroz\nfeijão\nmacarrão');
+    });
+
+    it('a leitora não conta: com a dona e a editora finalizadas para si, fica finalizada para todos', async () => {
+      const { ana, bia, cris } = await sharedNote();
+      expect(ana.done.writers('nota-1')).toEqual([USERS['ana'].codigo, USERS['bia'].codigo]);
+      expect(ana.done.asks('nota-1')).toBeTrue();
+      expect(cris.done.asks('nota-1')).toBeFalse();
+      finishMine(bia, 'bia');
+      await sync(bia, ana);
+      finishMine(ana, 'ana');
+      await sync(ana, bia, cris);
+      for (const p of [ana, bia, cris]) expect(isDoneForAll(p.store.get('nota-1')!)).withContext('todos').toBeTrue();
+    });
+
+    it('as duas finalizam para si ao mesmo tempo, sem se ver: depois de sincronizar, finalizada para todos, sem conflito', async () => {
+      const { ana, bia, cris } = await sharedNote();
+      finishMine(ana, 'ana');
+      finishMine(bia, 'bia');
+      await sync(ana, bia, cris);
+      await sync(ana, bia, cris);
+      const a = ana.store.get('nota-1')!;
+      const b = bia.store.get('nota-1')!;
+      expect(isDoneForAll(a)).toBeTrue();
+      expect(b.doneAt).toBe(a.doneAt);
+      expect(isDoneForAll(cris.store.get('nota-1')!)).toBeTrue();
+      expect(ana.shared.get('nota-1')!.conflito).toBeNull();
+      expect(ana.shared.get('nota-1')!.local).toBeNull();
+      expect(bia.shared.get('nota-1')!.local).toBeNull();
+    });
+
+    it('abrir de novo para si tira só a própria marca', async () => {
+      const { ana, bia } = await sharedNote();
+      finishMine(bia, 'bia');
+      await sync(bia, ana);
+      finishMine(bia, 'bia', false);
+      await sync(bia, ana);
+      expect(isDone(bia.store.get('nota-1')!)).toBeFalse();
+      expect(ana.store.get('nota-1')!.doneBy).toBeUndefined();
+    });
+  });
 
   describe('grupos compartilhados de ponta a ponta: nada se copia, some ou volta (17/nov)', () => {
     type Who = keyof typeof USERS;

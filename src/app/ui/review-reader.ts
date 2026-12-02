@@ -27,7 +27,7 @@ import { ROOM, Room } from './room';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
 import { NOTES, cap, g, profileOf } from '../core/kinds';
-import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, SCORE_LABEL, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf } from '../core/review';
+import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneDate, isDone, SCORE_LABEL, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SideBySide } from '../core/side-by-side';
 import { lookOf } from '../core/paper';
@@ -228,7 +228,7 @@ interface Handover {
           @if (!lendo()) {<app-pin class="pin" [color]="pin().pinColor" />}
           <!-- a faixa da cartolina é a orelha da ficha de fichário: o nome vai escrito nela, a pincel, e
                o resto da folha fica para o que se lê -->
-          <header class="head faixa-nome" [class.feita]="note() && !!r.doneAt && lendo()" [class.com-volta]="!!backTo()" [style]="headPaper()">
+          <header class="head faixa-nome" [class.feita]="note() && !!doneOf(r) && lendo()" [class.com-volta]="!!backTo()" [style]="headPaper()">
             <!-- veio por um link de outra anotação: o caminho de volta, na ponta da faixa -->
             @if (backTo(); as from) {
               <button type="button" class="icon-btn voltar-elo" (click)="back()" [attr.aria-label]="'Voltar para “' + from.game.name + '”'" [title]="'Voltar para “' + from.game.name + '”'">
@@ -237,8 +237,8 @@ interface Handover {
             }
             <h2 #nomeFicha [id]="'leitura-titulo' + sufixo()" class="title" [title]="r.game.name" [class.longo]="r.game.name.length > 44" tabindex="-1">{{ r.game.name }}</h2>
             <!-- finalizada: o carimbo redondo batido na emenda da faixa com a folha -->
-            @if (note() && r.doneAt && lendo()) {
-              <span class="carimbo"><app-done-stamp size="big" [at]="r.doneAt" [hit]="stampedNow()" /></span>
+            @if (note() && doneOf(r) && lendo()) {
+              <span class="carimbo"><app-done-stamp size="big" [at]="doneOf(r)!" [hit]="stampedNow()" /></span>
             }
             <!-- o jeito de ver a ficha, pequeno, antes do X: só a cartolina (como fica no mural). A
                  ficha aberta pelo link é a página inteira: não há para onde fechar, então não tem o X, e
@@ -304,7 +304,7 @@ interface Handover {
                  e o texto logo embaixo, que é o que importa -->
             <!-- a anotação: só a capa, se tiver (a data, o grupo, as tags e os lugares estão nos Detalhes, PLANO-LEITURA-UNIFICADA.md) -->
             @if (!note() || r.game.coverUrl) {
-            <div class="top" [class.nota]="note()" [class.com-carimbo]="note() && !!r.doneAt">
+            <div class="top" [class.nota]="note()" [class.com-carimbo]="note() && !!doneOf(r)">
               @if (!note() || r.game.coverUrl) {
               <div class="cover" [class.disco]="music()">
                 @if (music()) {
@@ -493,9 +493,9 @@ interface Handover {
             <div class="actions">
               <!-- o check da anotação inteira: finaliza (e ela sai do mural com o carimbo) ou abre de novo -->
               @if (note() && writable()) {
-                <button type="button" class="btn-quiet finalizar" [attr.aria-pressed]="!!r.doneAt" (click)="finish()">
-                  <lucide-icon [img]="r.doneAt ? ReopenIcon : CheckedIcon" [size]="19" aria-hidden="true" />
-                  <span class="nome-acao">{{ r.doneAt ? 'Abrir de novo' : 'Finalizar' }}</span>
+                <button type="button" class="btn-quiet finalizar" [attr.aria-pressed]="!!doneOf(r)" (click)="finish()">
+                  <lucide-icon [img]="doneOf(r) ? ReopenIcon : CheckedIcon" [size]="19" aria-hidden="true" />
+                  <span class="nome-acao">{{ doneOf(r) ? 'Abrir de novo' : 'Finalizar' }}</span>
                 </button>
               }
               @if (canvas()) {
@@ -1794,7 +1794,8 @@ export class ReviewReader implements Room {
     if (!r || !this.note()) return null;
     const folder = this.folderPath();
     const notes: string[] = [];
-    if (r.doneAt) notes.push(`finalizada em ${formatReviewDateLong(r.doneAt.slice(0, 10))}`);
+    const doneAt = doneDate(r);
+    if (doneAt) notes.push(`finalizada${r.doneAt ? '' : ' para você'} em ${formatReviewDateLong(doneAt.slice(0, 10))}`);
     const b = this.board();
     const s = this.studyCard();
     return {
@@ -2156,6 +2157,9 @@ export class ReviewReader implements Room {
     this.notePin.set(r.id, r.noteRank !== 'fixada', { quiet: true });
     this.review.set(this.store.get(r.id) ?? r);
   }
+  /** O dia em que ficou finalizada para quem lê (para todos, ou só para você numa compartilhada), ou null. */
+  protected readonly doneOf = doneDate;
+
   /**
    * O check da sua anotação inteira. Finalizar fecha a leitura: a ficha ganha o carimbo no mural e sai
    * dele (ver ReviewCard). Abrir de novo fica aqui, com a anotação sem o carimbo.
@@ -2164,7 +2168,7 @@ export class ReviewReader implements Room {
     if (this.blockedAside()) return;
     const r = this.review();
     if (!r || this.owner() !== null || !this.note() || !this.writable()) return;
-    const done = !r.doneAt;
+    const done = !isDone(r);
     // finalizar com dependência ainda aberta (no quadro) pergunta antes; sem o sim, nada muda
     const ok = done ? this.deps.allowFinish([r.id]) : true;
     if (ok === true) this.applyFinish(r, done);
@@ -2172,7 +2176,7 @@ export class ReviewReader implements Room {
   }
 
   private applyFinish(r: Review, done: boolean): void {
-    if (!!r.doneAt === done) return;
+    if (isDone(r) === done) return;
     // mostrando as finalizadas, ela fica no mural: o carimbo bate aqui mesmo, e a leitura continua
     const stay = !done || this.view.showDone();
     // veio por um link: volta para a anotação de antes (o bilhete com Desfazer ficaria por baixo da leitura)

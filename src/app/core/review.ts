@@ -395,6 +395,17 @@ export interface Review {
    */
   doneAt?: string;
   /**
+   * Só nas compartilhadas: quem finalizou a anotação só para si (o código da pessoa, `K7QF-M2XA`) e quando
+   * (PLANO-FINALIZAR-PARA-MIM.md). Mora no conteúdo, que todos veem: os Detalhes contam quem finalizou e quem
+   * falta. Quando todos que escrevem finalizaram, ela fica finalizada para todos (`doneAt`, ver `settledDoneAt`).
+   */
+  doneBy?: Record<string, string>;
+  /**
+   * Finalizada só para quem vê (ISO): tirado de `doneBy` pelo código de quem está logado, ao montar a
+   * compartilhada no mural (core/shared-store.ts). Nunca é gravado nem vai para a nuvem (`storedNote` tira).
+   */
+  doneMine?: string;
+  /**
    * Privada: fica só com a pessoa. Não vai no mural que os outros veem (pelo código, em Amigos, em
    * Comparar) nem vira aviso para quem segue. Fica no backup e na nuvem particular dela.
    */
@@ -480,15 +491,65 @@ export function shelfOf(r: Pick<Review, 'kind'>): Shelf {
   return isNotes(r.kind) ? 'notas' : isMusic(r.kind) ? 'musicas' : 'reviews';
 }
 
-/** A anotação foi finalizada? (ver `Review.doneAt`) */
-export function isDone(r: Pick<Review, 'doneAt'>): boolean {
+/**
+ * A anotação está finalizada para quem vê? Para todos (`doneAt`) ou só para si, numa compartilhada (`doneMine`):
+ * no seu mural as duas são a finalizada de sempre (sai do mural, o carimbo, Mostrar finalizadas).
+ */
+export function isDone(r: Pick<Review, 'doneAt' | 'doneMine'>): boolean {
+  return !!(r.doneAt || r.doneMine);
+}
+
+/** Finalizada para todos (o que é de todos segue esta: o quadro do grupo, o mural público, a API). */
+export function isDoneForAll(r: Pick<Review, 'doneAt'>): boolean {
   return !!r.doneAt;
 }
 
-/** A anotação com o check (finalizada agora) ou sem ele (aberta de novo). */
-export function withDone(r: Review, done: boolean, now: string): Review {
-  const { doneAt: _was, ...rest } = r;
-  return { ...rest, ...(done ? { doneAt: now } : {}), updatedAt: now };
+/** O dia em que ficou finalizada para quem vê (o do carimbo), ou null. */
+export function doneDate(r: Pick<Review, 'doneAt' | 'doneMine'>): string | null {
+  return r.doneAt ?? r.doneMine ?? null;
+}
+
+/**
+ * A anotação finalizada para todos (agora) ou aberta de novo para todos. Abrir de novo tira também as marcas de
+ * quem tinha finalizado para si: com todas lá, ela ficaria finalizada para todos de novo (ver `settledDoneAt`).
+ * `keepMarks`: o Desfazer de um "finalizar para todos", que volta exatamente ao que era (as marcas de antes ficam).
+ */
+export function withDone(r: Review, done: boolean, now: string, keepMarks = false): Review {
+  const { doneAt: _was, doneMine: _m, doneBy, ...rest } = r;
+  return { ...rest, ...(done ? { doneAt: now } : {}), ...(doneBy && (done || keepMarks) ? { doneBy } : {}), updatedAt: now };
+}
+
+/** A anotação com a marca de `me` (finalizada só para essa pessoa) ou sem ela. Não mexe no `doneAt`. */
+export function withDoneFor(r: Review, me: string, done: boolean, now: string): Review {
+  const { doneBy, doneMine: _m, ...rest } = r;
+  const by = { ...doneBy };
+  if (done) by[me] = now;
+  else delete by[me];
+  return { ...rest, ...(Object.keys(by).length ? { doneBy: by } : {}), ...(done ? { doneMine: now } : {}), updatedAt: now };
+}
+
+/** De quem escreve (`writers`, os códigos), quem já finalizou para si e quem falta, na ordem de `writers`. */
+export function doneCount(r: Pick<Review, 'doneBy'>, writers: readonly string[]): { done: string[]; missing: string[] } {
+  const done: string[] = [];
+  const missing: string[] = [];
+  for (const w of new Set(writers)) (r.doneBy?.[w] ? done : missing).push(w);
+  return { done, missing };
+}
+
+/**
+ * Todos que escrevem (`writers`) finalizaram para si, e ela ainda não está finalizada para todos: o dia em que fica
+ * (o da última marca). Sempre o mesmo valor, em qualquer aparelho: dois que acertem ao mesmo tempo gravam igual e a
+ * junção não briga. Null: falta alguém, ou ela já está finalizada para todos.
+ */
+export function settledDoneAt(r: Pick<Review, 'doneAt' | 'doneBy'>, writers: readonly string[]): string | null {
+  if (r.doneAt || !writers.length) return null;
+  let last = '';
+  for (const w of writers) {
+    const at = r.doneBy?.[w];
+    if (!at) return null;
+    if (at > last) last = at;
+  }
+  return last;
 }
 
 /** A ficha fica só com a pessoa? (ver `Review.private`) */
@@ -1367,6 +1428,7 @@ export function sanitizeNote(r: Record<string, any>, game: PickedGame): Review {
     // a sub-nota de antes (e o "era sub-nota" da fixada) não existe mais: vira comum
     ...(NOTE_RANKS.includes(r['noteRank']) ? { noteRank: r['noteRank'] as NoteRank } : {}),
     ...optional('doneAt', isoOr(r['doneAt'], '') || undefined),
+    ...optional('doneBy', sanitizeDoneBy(r['doneBy'])),
     ...optional('sharedBy', sanitizeSharedBy(r['sharedBy'])),
     // o canvas sai do id (ver core/canvas-id.ts), também quando um site antigo jogou o campo fora
     ...optional('canvas', boardIdOfNote(base.id) ?? undefined),
@@ -1375,17 +1437,38 @@ export function sanitizeNote(r: Record<string, any>, game: PickedGame): Review {
   };
 }
 
+/** O código de uma conta (`K7QF-M2XA`), como a nuvem manda. */
+const ACCOUNT_CODE_RE = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
+/** Quantas marcas de "finalizada para mim" uma anotação guarda (o dono e as pessoas que cabem nela e no grupo). */
+const MAX_DONE_BY = 61;
+
+/** Quem finalizou para si (só os códigos certos, com data); undefined sem nenhum. */
+function sanitizeDoneBy(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, string> = {};
+  let n = 0;
+  for (const [code, at] of Object.entries(raw as Record<string, unknown>)) {
+    if (n >= MAX_DONE_BY) break;
+    const when = isoOr(at, '');
+    if (!ACCOUNT_CODE_RE.test(code) || !when) continue;
+    out[code] = when;
+    n++;
+  }
+  return n ? out : undefined;
+}
+
 /** De quem é a anotação compartilhada no mural público de outra pessoa (só o que serve). */
 function sanitizeSharedBy(raw: unknown): { codigo: string; nome: string } | undefined {
   const p = raw as Record<string, unknown> | null;
-  const codigo = typeof p?.['codigo'] === 'string' && /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/.test(p['codigo']) ? p['codigo'] : null;
+  const codigo = typeof p?.['codigo'] === 'string' && ACCOUNT_CODE_RE.test(p['codigo']) ? p['codigo'] : null;
   const nome = typeof p?.['nome'] === 'string' ? p['nome'].replace(/\s+/g, ' ').trim().slice(0, 40) : '';
   return codigo && nome ? { codigo, nome } : undefined;
 }
 
 /** A anotação como vai para o armazenamento e o backup: sem as notas, que ela não tem. */
 export function storedNote(r: Review): Omit<Review, 'scores'> & { scores?: never } {
-  const { scores: _s, ...rest } = r;
+  // (o "finalizada para mim" é de quem vê, tirado do `doneBy` ao montar: nunca se grava)
+  const { scores: _s, doneMine: _m, ...rest } = r;
   return rest;
 }
 
