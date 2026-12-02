@@ -28,7 +28,7 @@
 これ、[誰]の傘？ → De quem é este guarda-chuva?",Do antigo たれ (tare).,2026-11-28
 10,JP0241,なる,なる,naru,tornar-se / ficar / virar,10,5,Altíssimo,N5,neutro,verbo,ações,kana,godan,75,"好きになる (passar a gostar), 〜くなる (ficar ..., com adjetivo-i), 〜になる (virar ..., com substantivo)","Um dos verbos mais usados da língua. Pede に depois de substantivo e de adjetivo-na (医者になる, 静かになる) e vem depois da forma 〜く do adjetivo-i (寒くなる: ficar frio). Para quem provoca a mudança, o verbo é する: 静かにする (fazer silêncio).","将来、医者に[なりたい]。 → No futuro, quero ser médico.
 もうすぐ寒く[なります]。 → Logo vai ficar frio.
-その歌が好きに[なった]。 → Passei a gostar dessa música.",,
+その歌が好きに[なった]。 → Passei a gostar dessa música.",,2026-12-02
 11,JP0242,来る,くる,kuru,vir,10,5,Altíssimo,N5,neutro,verbo,ações,kanji+kana,irregular,879,"来ます (kimasu, forma educada), 来ない (konai, não vir), 来た (kita, veio), 来週 (raishuu, semana que vem)","Irregular, como する: 来ます (kimasu), 来ない (konai), 来た (kita), 来て (kite). Pede に ou へ para o lugar: 日本に来る. Para ir a um lugar longe de quem fala, o verbo é 行く (iku).","明日、友だちが家に[来ます]。 → Amanhã um amigo vem aqui em casa.
 バスが[来た]！ → O ônibus chegou!
 彼はまだ[来ない]。 → Ele ainda não chegou.",,2026-11-27
@@ -332,10 +332,10 @@
 これ、どこで[買った]の？ → Onde você comprou isto?",,2026-12-01
 111,JP0259,入る,はいる,hairu,entrar,8,5,Altíssimo,N5,neutro,verbo,movimento,kanji+kana,godan,979,"入ります (forma educada), お風呂に入る (tomar banho), 入れる (pôr dentro), 入口 (iriguchi, entrada)","Pede に para o lugar onde se entra: 部屋に入る. É godan apesar de terminar em る: 入ります, 入って. Também é entrar para um grupo, como クラブに入る (entrar no clube), e お風呂に入る é tomar banho de banheira.","どうぞ、[入って]ください。 → Entre, por favor.
 大学でテニス部に[入りました]。 → Na faculdade, entrei no clube de tênis.
-毎晩お風呂に[入る]。 → Tomo banho toda noite.",,
+毎晩お風呂に[入る]。 → Tomo banho toda noite.",,2026-12-02
 112,JP0260,出る,でる,deru,sair / aparecer / participar (de) / atender (o telefone),8,5,Altíssimo,N5,neutro,verbo,movimento,kanji+kana,ichidan,819,"出ます (forma educada), 出す (tirar, mandar), 出口 (deguchi, saída), 出かける (sair, passear)","Pede を para o lugar de onde se sai: 家を出る. Com に, é aparecer ou participar: テレビに出る (aparecer na TV), 試合に出る (jogar a partida); 電話に出る é atender o telefone. O par transitivo é 出す (tirar, mandar).","毎朝八時に家を[出ます]。 → Saio de casa às oito toda manhã.
 電話に[出て]ください。 → Atenda o telefone, por favor.
-空に月が[出た]。 → A lua apareceu no céu.",,
+空に月が[出た]。 → A lua apareceu no céu.",,2026-12-02
 113,JP0267,寝る,ねる,neru,dormir / ir para a cama / deitar-se,8,5,Altíssimo,N5,neutro,verbo,cotidiano,kanji+kana,ichidan,3818,"寝ます (forma educada), 眠る (dormir, pegar no sono), 昼寝 (hirune, cochilo)","É dormir e também ir para a cama ou deitar-se; para o sono em si, 眠る (nemuru) é mais exato. É ichidan: 寝ます, 寝て.","毎晩十一時に[寝ます]。 → Vou dormir às onze toda noite.
 昨日はよく[寝た]。 → Ontem dormi bem.
 少し[寝て]もいい？ → Posso dormir um pouco?",,
@@ -739,7 +739,7 @@
 ちょっと[見せて]。 → Deixa eu ver um pouco.",,
 245,JP0269,休む,やすむ,yasumu,"descansar / faltar (à aula, ao trabalho) / tirar folga",7,4,Alto,N5,neutro,verbo,cotidiano,kanji+kana,godan,8930,"休み (descanso, folga), お休みなさい (boa noite)","Também é não ir à aula ou ao trabalho, com を para o lugar: 学校を休む (faltar à escola). O substantivo é 休み (descanso, folga); お休みなさい (boa noite) também vem de 休む.","疲れたから、少し[休みます]。 → Estou cansado, então vou descansar um pouco.
 風邪で学校を[休んだ]。 → Faltei à escola por causa de um resfriado.
-明日は会社を[休みます]。 → Amanhã vou tirar folga do trabalho.",,
+明日は会社を[休みます]。 → Amanhã vou tirar folga do trabalho.",,2026-12-02
 246,JP0271,働く,はたらく,hataraku,"trabalhar / funcionar (a cabeça, um mecanismo)",7,4,Alto,N5,neutro,verbo,trabalho,kanji+kana,godan,2134,"働き (trabalho, função), 働き者 (pessoa trabalhadora), 仕事 (trabalho, emprego)","O lugar de trabalho vem com で: 銀行で働く (trabalhar num banco). Também se diz da cabeça funcionando: 頭が働かない (a cabeça não funciona). O trabalho em si, o emprego, é 仕事 (shigoto).","父は銀行で[働いて]います。 → Meu pai trabalha num banco.
 毎日八時間[働きます]。 → Trabalho oito horas por dia.
 眠くて頭が[働かない]。 → Estou com sono e a cabeça não funciona.",,
@@ -1486,7 +1486,7 @@
 [先]日はありがとうございました。 → Obrigado pelo outro dia.",,
 492,JP0923,〜物,もの,mono,coisa de ... / coisa para ...,5,4,Alto,N5,neutro,sufixo,composição,kanji,-,386,"食べ物 (comida), 飲み物 (bebida), 買い物 (compras), 忘れ物 (objeto esquecido), 着物 (kimono)","Vai no radical do verbo e forma o nome da coisa ligada à ação: 食べ物 (comida), 飲み物 (bebida), 乗り物 (veículo). Em compostos de dois kanji, muitas vezes se lê ぶつ ou もつ: 動物 (doubutsu, animal), 荷物 (nimotsu, bagagem).","何か飲み[物]はありますか。 → Tem alguma coisa para beber?
 好きな食べ[物]は何ですか。 → Qual é a sua comida favorita?
-駅で忘れ[物]をしました。 → Esqueci uma coisa na estação.",,
+駅で忘れ[物]をしました。 → Esqueci uma coisa na estação.",,2026-12-02
 493,JP0207,去年,きょねん,kyonen,ano passado,5,4,Alto,N5,neutro,substantivo,tempo,kanji,-,2170,"昨年 (sakunen, ano passado, formal), 一昨年 (ototoshi, ano retrasado), 今年 (kotoshi, este ano), 来年 (ano que vem)","A palavra do dia a dia para o ano passado. Em texto formal e em discurso, se diz 昨年 (sakunen). O ano retrasado é 一昨年 (ototoshi).","[去年]、日本に行きました。 → Ano passado fui ao Japão.
 [去年]の夏は暑かった。 → O verão do ano passado foi quente.
 [去年]から日本語を勉強しています。 → Estudo japonês desde o ano passado.","去 (ir embora, passado) + 年 (ano).",
@@ -1819,7 +1819,7 @@
 [人間]関係は難しい。 → Relações humanas são difíceis.","人 (pessoa) + 間 (entre, espaço).",
 602,JP0842,ゲーム,ゲーム,geemu,jogo / videogame,5,4,Alto,N4,neutro,substantivo,mídia,katakana,-,606,"ゲーム機 (console), ゲームセンター (fliperama)","Cobre os videogames (ゲームをする, jogar) e os jogos em geral, de tabuleiro e de cartas. O console é ゲーム機 (geemuki).","夜はいつも[ゲーム]をする。 → À noite, sempre jogo videogame.
 この[ゲーム]、面白い！ → Este jogo é divertido!
-みんなでカード[ゲーム]をしよう。 → Vamos jogar um jogo de cartas todos juntos.",Do inglês game.,
+みんなでカード[ゲーム]をしよう。 → Vamos jogar um jogo de cartas todos juntos.",Do inglês game.,2026-12-02
 603,JP0847,メール,メール,meeru,e-mail / mensagem,5,4,Alto,N4,neutro,substantivo,tecnologia,katakana,-,409,メールアドレス (endereço de e-mail),Mandar é メールを送る ou só メールする. Também se diz Eメール ou 電子メール (denshi meeru).,"後で[メール]します。 → Mando um e-mail depois.
 [メール]を送りました。 → Enviei o e-mail.
 先生から[メール]が来た。 → Chegou um e-mail do professor.",Do inglês mail.,
@@ -2537,7 +2537,7 @@
 新しいアプリを[テスト]しています。 → Estou testando o aplicativo novo.",Do inglês test.,
 841,JP0852,レストラン,レストラン,resutoran,restaurante,4,3,Médio,N5,neutro,substantivo,lugares,katakana,-,2241,"ファミレス (famiresu, restaurante familiar), 食堂 (shokudou, refeitório, restaurante simples)","Costuma ser o restaurante de estilo ocidental ou mais arrumado. O restaurante simples, de refeição do dia a dia, é 食堂 (shokudou); o restaurante familiar, ファミレス (famiresu).","駅の近くにいい[レストラン]がある。 → Tem um bom restaurante perto da estação.
 今夜は[レストラン]で食べましょう。 → Vamos comer num restaurante hoje à noite.
-この[レストラン]は予約が必要です。 → Este restaurante precisa de reserva.",Do francês restaurant.,
+この[レストラン]は予約が必要です。 → Este restaurante precisa de reserva.",Do francês restaurant.,2026-12-02
 842,JP0853,トイレ,トイレ,toire,banheiro,4,3,Médio,N5,neutro,substantivo,lugares,katakana,-,2605,"お手洗い (otearai, banheiro, educado)","O cômodo do vaso sanitário (no Japão, o banho costuma ficar em outro cômodo, a お風呂) e também o próprio vaso. Mais educado é お手洗い (otearai).","すみません、[トイレ]はどこですか。 → Com licença, onde fica o banheiro?
 ちょっと[トイレ]に行ってくる。 → Vou rapidinho ao banheiro.
 駅の[トイレ]はきれいだった。 → O banheiro da estação estava limpo.",Encurtamento de トイレット (do inglês toilet).,2026-11-29
@@ -2708,7 +2708,7 @@
 何[週間]かかりますか。 → Quantas semanas leva?",週 (semana) + 間 (intervalo).,
 898,JP0916,〜屋,や,ya,loja de ... / quem vende ou faz ... / pessoa que é ... (jeito),4,3,Médio,N4,neutro,sufixo,composição,kanji,-,757,"本屋 (livraria), パン屋 (padaria), 花屋 (floricultura), 八百屋 (yaoya, quitanda)","Depois do que se vende, dá o nome da loja e também de quem a toca: 花屋 (floricultura, florista). Com さん, fica mais gentil: パン屋さん. Também descreve o jeito de uma pessoa: 恥ずかしがり屋 (pessoa tímida), 頑張り屋 (pessoa esforçada).","駅の前に本[屋]があります。 → Há uma livraria na frente da estação.
 パン[屋]さんで朝ごはんを買った。 → Comprei o café da manhã na padaria.
-弟は恥ずかしがり[屋]です。 → Meu irmão mais novo é tímido.",,
+弟は恥ずかしがり[屋]です。 → Meu irmão mais novo é tímido.",,2026-12-02
 899,JP0231,将来,しょうらい,shourai,futuro (de uma pessoa) / no futuro,4,3,Médio,N4,neutro,substantivo,tempo,kanji,-,986,"未来 (mirai, futuro em geral)","Fala do futuro de alguém ou de algo, a longo prazo: 将来の夢 (o sonho para o futuro). Também é advérbio: 将来、医者になりたい. Diferente de 未来 (mirai), o futuro em geral, mais distante e abstrato.","[将来]、医者になりたいです。 → No futuro, quero ser médico.
 [将来]の夢は何ですか。 → Qual é o seu sonho para o futuro?
 日本の[将来]が心配だ。 → Me preocupo com o futuro do Japão.",将 (prestes a) + 来 (vir).,
@@ -3165,7 +3165,7 @@
 昨日の[パーティー]は楽しかった。 → A festa de ontem foi divertida.",Do inglês party.,2026-11-30
 1050,JP0865,スポーツ,スポーツ,supootsu,esporte,3,3,Médio,N5,neutro,substantivo,lazer,katakana,-,1065,,"Praticar esporte é スポーツをする. Para o exercício físico em geral, a palavra é 運動 (undou).","どんな[スポーツ]が好きですか。 → De que esportes você gosta?
 週末はよく[スポーツ]をします。 → Nos fins de semana, costumo praticar esportes.
-弟は[スポーツ]が得意だ。 → Meu irmão mais novo é bom em esportes.",Do inglês sports.,
+弟は[スポーツ]が得意だ。 → Meu irmão mais novo é bom em esportes.",Do inglês sports.,2026-12-02
 1051,JP0871,ノート,ノート,nooto,caderno / anotações,3,3,Médio,N5,neutro,substantivo,escola,katakana,-,2506,"ノートパソコン (notebook, computador)","Tomar notas é ノートを取る (toru). O notebook, o computador, é ノートパソコン (nooto pasokon).","[ノート]に名前を書いてください。 → Escreva seu nome no caderno, por favor.
 授業中に[ノート]を取る。 → Tomo notas durante a aula.
 友達に[ノート]を借りた。 → Peguei o caderno emprestado de um amigo.",Encurtamento de ノートブック (do inglês notebook).,

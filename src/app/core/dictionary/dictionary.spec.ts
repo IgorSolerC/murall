@@ -243,10 +243,10 @@ sem seta nenhuma",Do inglês hero.
     expect(find('ポルトガル語').examples.length).toBe(3);
   });
 
-  it('as palavras que o dono já aprendeu (14/nov a 01/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
+  it('as palavras que o dono já aprendeu (14/nov a 02/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
     const all = dictionaryWords().words;
     const learned = all.filter((w) => w.learnedOn);
-    expect(learned.length).toBe(155);
+    expect(learned.length).toBe(164);
     const on = (text: string, meaning: string) => all.find((w) => w.text === text && w.meaning.startsWith(meaning))!;
     expect(on('です', 'é').learnedOn).toBe('2026-11-14');
     expect(on('好き', 'gostar').learnedOn).toBe('2026-11-23');
@@ -310,8 +310,11 @@ sem seta nenhuma",Do inglês hero.
     for (const text of ['青', '青い', 'アパート', 'ホテル', 'サラダ', 'プレゼント', 'ニュース', 'コンビニ', 'もの', '買う', 'デパート']) {
       expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe('2026-12-01');
     }
-    // o 〜物 de formar compostos é outro verbete, que continua por aprender
-    expect(on('〜物', 'coisa de').learnedOn).toBeNull();
+    // as de 02/dez, todas já no dicionário: o 〜物 de formar compostos (outro verbete que a もの de 01/dez)
+    // e o 〜屋, que cobre também o 〜屋さん
+    for (const text of ['〜物', '〜屋', 'なる', '休む', '出る', '入る', 'レストラン', 'ゲーム', 'スポーツ']) {
+      expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe('2026-12-02');
+    }
     const depaato = all.find((w) => w.text === 'デパート')!;
     expect(depaato.id).toBe('JP1453');
     expect(depaato.meaning).toBe('loja de departamento');
