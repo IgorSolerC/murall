@@ -290,9 +290,9 @@ interface Handover {
             <!-- a capa (rodada 6): o nome na fita grande, o subtítulo (o que vem depois do ":") embaixo, e o carimbo da
                  finalizada; rola junto com o texto, e nada muda de tamanho (a fita pequena só aparece por cima) -->
             @if (comCapa()) {
-              <div class="capa" [class.com-carimbo]="note() && !!doneOf(r)">
-                <span class="capa-nome" aria-hidden="true">{{ partesDoNome().nome }}</span>
-                @if (partesDoNome().sub; as sub) {<span class="capa-sub" aria-hidden="true">{{ sub }}</span>}
+              <div #capaFicha class="capa" [class.com-carimbo]="note() && !!doneOf(r)">
+                <span class="capa-nome" aria-hidden="true" data-voz>{{ partesDoNome().nome }}</span>
+                @if (partesDoNome().sub; as sub) {<span class="capa-sub" aria-hidden="true" data-voz>{{ sub }}</span>}
                 @if (note() && doneOf(r)) {
                   <span class="carimbo"><app-done-stamp size="big" [at]="doneOf(r)!" [hit]="stampedNow()" /></span>
                 }
@@ -1216,7 +1216,9 @@ export class ReviewReader implements Room {
   protected readonly bodyEl = computed(() => this.bodyRef()?.nativeElement ?? null);
   private readonly bodyRef = viewChild<ElementRef<HTMLElement>>('corpo');
   /** O que a voz lê: o nome da ficha e o texto desenhado (ver ui/voz-fita.ts). */
-  protected readonly voiceRoots = computed(() => [this.nameEl()?.nativeElement, this.textEl()?.nativeElement]);
+  /** A capa da leitura maximizada: com ela, a voz lê o nome dali (no título, ele fica só para o leitor de tela). */
+  private readonly capaEl = viewChild<ElementRef<HTMLElement>>('capaFicha');
+  protected readonly voiceRoots = computed(() => [(this.comCapa() ? this.capaEl() : this.nameEl())?.nativeElement, this.textEl()?.nativeElement]);
   private readonly fichaLinks = inject(FichaLinks);
   private readonly store = inject(ReviewStore);
 
@@ -2486,7 +2488,9 @@ export class ReviewReader implements Room {
     this.rolou.set(!!nome && nome.getBoundingClientRect().bottom <= caixa.top);
     this.sumLado.set(body.clientWidth >= 900);
     const text = this.textEl()?.nativeElement;
-    const novos = text ? sumarioDe(text) : [];
+    // um título só não faz sumário (o "Início" conta: a nota com um título no meio tem os dois lugares)
+    const achados = text ? sumarioDe(text) : [];
+    const novos = achados.length >= 2 ? achados : [];
     const velhos = this.topicos();
     const mudou = novos.length !== velhos.length || novos.some((t, i) => t.nome !== velhos[i].nome || t.nivel !== velhos[i].nivel || t.el !== velhos[i].el);
     if (mudou) this.topicos.set(novos);
@@ -2517,6 +2521,12 @@ export class ReviewReader implements Room {
     if (!this.sumLado() && ol && li && (li.offsetLeft < ol.scrollLeft || li.offsetLeft + li.offsetWidth > ol.scrollLeft + ol.clientWidth)) {
       ol.scrollTo({ left: li.offsetLeft - 12, behavior: 'smooth' });
     }
+    // ao lado, numa lista mais alta que a tela (muitos títulos), o tópico em que se está também fica à vista
+    const caixa = ol?.parentElement;
+    if (this.sumLado() && ol && li && caixa && caixa.scrollHeight > caixa.clientHeight) {
+      const cima = ol.offsetTop + li.offsetTop;
+      if (cima < caixa.scrollTop || cima + li.offsetHeight > caixa.scrollTop + caixa.clientHeight) caixa.scrollTo({ top: cima - caixa.clientHeight / 3, behavior: 'smooth' });
+    }
   }
   /** Um tópico do sumário: a folha rola até o título (o "Início", até o alto). */
   protected irPara(i: number): void {
@@ -2538,6 +2548,11 @@ export class ReviewReader implements Room {
     untracked(() => {
       this.rolou.set(false);
       this.escolhido = -1;
+      // o sumário da anotação de antes não fica nem um quadro na nova
+      this.topicos.set([]);
+      this.aqui.set(-1);
+      this.naTela.set(null);
+      this.faixaSum.set(null);
       this.leituraRolou();
     });
   });

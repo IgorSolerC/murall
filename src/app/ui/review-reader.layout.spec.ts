@@ -166,7 +166,9 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
         await settle();
       }
     };
-    await rola(q('.capa')!.offsetHeight + 40);
+    // até o primeiro título passar do alto (a linha de leitura muda com o tamanho da janela)
+    const primeiro = q('.text .titulo.t1')!;
+    await rola(primeiro.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop + 10);
     expect(faixa.classList).toContain('rolou');
     expect(q('.mini-nome')!.dataset['texto']).toBe('Viagem a Kyoto');
     expect(q('.mini-secao')?.dataset['texto']).toBe('Primeiro');
@@ -231,13 +233,15 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(q('.mini-secao')?.dataset['texto']).toBe('Segundo');
   });
 
-  it('sem títulos, sem sumário', async () => {
-    fixture.componentInstance.open(note('n-sem', 'Mercado'));
-    await settle();
-    await new Promise((r) => requestAnimationFrame(r));
-    await settle();
-    expect(q('.sumario')).toBeNull();
-    expect(q('.body')!.classList).not.toContain('com-sumario');
+  it('sem títulos, ou com um título só, sem sumário', async () => {
+    for (const [id, text] of [['n-sem', '- [ ] Pão'], ['n-um', '## Só este\n\nO texto.']]) {
+      fixture.componentInstance.open(note(id, 'Mercado', { text }));
+      await settle();
+      await new Promise((r) => requestAnimationFrame(r));
+      await settle();
+      expect(q('.sumario')).withContext(id).toBeNull();
+      expect(q('.body')!.classList).withContext(id).not.toContain('com-sumario');
+    }
   });
 
   it('a análise privada mostra só o cadeado antes da data, sem a frase comprida', async () => {

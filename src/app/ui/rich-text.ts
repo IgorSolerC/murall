@@ -35,6 +35,11 @@ interface Fala {
   mesma: boolean;
 }
 
+/** O parágrafo só de linhas em branco. */
+function linhaEmBranco(b: Block): boolean {
+  return b.kind === 'p' && b.lines.every((l) => l.every((s) => !s.text.trim()));
+}
+
 /** As marcas do título a partir da letra `from` (o que vem depois do nome de quem fala), cortando a que estiver no meio. */
 function spansFrom(spans: readonly Span[], from: number): Span[] {
   const out: Span[] = [];
@@ -1090,7 +1095,10 @@ export class RichText {
     const feita = this.falas.get(b);
     if (feita?.de === lista) return feita.f;
     const corte = falaSplit(b.title.map((s) => s.text).join(''));
-    const antes = i > 0 ? this.fala(lista[i - 1], i - 1, bs) : null;
+    // a linha em branco entre duas falas não acaba a conversa (é o jeito de separar os cards, como no Obsidian)
+    let j = i - 1;
+    while (j >= 0 && linhaEmBranco(lista[j])) j--;
+    const antes = j >= 0 ? this.fala(lista[j], j, bs) : null;
     const quem = corte?.quem ?? '';
     // sem nome, o balão também fica perto do de cima (não há nome para pôr em cima dele)
     const f: Fala = { quem, titulo: corte ? spansFrom(b.title, corte.fim) : b.title, primeira: !antes, mesma: !!antes && (!quem || antes.quem === quem) };

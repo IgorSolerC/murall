@@ -11,7 +11,11 @@ export function nomeEmDois(nome: string): { nome: string; sub: string | null } {
 
 /** Os tópicos do texto: os títulos H1, H2 e H3, fora dos cards e das peças coladas nele. */
 export function topicosDe(text: HTMLElement): HTMLElement[] {
-  return [...text.querySelectorAll<HTMLElement>('app-rich-text .titulo:is(.t1, .t2, .t3)')].filter((t) => !t.parentElement?.closest('.cartao, .widget, app-note-widget'));
+  // só os do texto desta anotação: os de outra mostrada dentro dele (um widget, um card ligado) ficam de fora
+  const proprio = text.querySelector('app-rich-text');
+  return [...text.querySelectorAll<HTMLElement>('app-rich-text .titulo:is(.t1, .t2, .t3)')].filter(
+    (t) => t.closest('app-rich-text') === proprio && !t.parentElement?.closest('.cartao, .widget, app-note-widget'),
+  );
 }
 
 /** Um item do sumário "Nesta nota": o nome, o nível (0 é o maior título que há no texto) e o título (null no "Início"). */

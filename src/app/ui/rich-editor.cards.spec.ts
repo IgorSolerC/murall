@@ -73,7 +73,7 @@ describe('o card no Markdown', () => {
     // a cor escolhida também em texto, e as amostras do jeito no papel que ele vai ter de verdade
     expect(fixture.nativeElement.querySelector('.menu [id$="-sec-cor"]').textContent.trim()).toBe('Cor: Azul');
     const jeitos = Array.from(fixture.nativeElement.querySelectorAll('.menu-coluna:first-child .cartao-op') as NodeListOf<HTMLElement>);
-    expect(jeitos.length).toBe(11);
+    expect(jeitos.length).toBe(12);
     expect(jeitos.every((b) => b.dataset['jeito'] === 'info')).toBeTrue();
   });
 
@@ -82,12 +82,14 @@ describe('o card no Markdown', () => {
     (fixture.nativeElement.querySelector('.menu-botao[data-menu="card"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     const jeitos = Array.from(fixture.nativeElement.querySelectorAll('.menu-coluna:first-child .cartao-op') as NodeListOf<HTMLElement>);
-    expect(jeitos.map((b) => b.dataset['jeito'])).toEqual(['nota', 'info', 'dica', 'feito', 'pergunta', 'aviso', 'perigo', 'exemplo', 'rosa', 'citacao', 'citacao']);
+    expect(jeitos.map((b) => b.dataset['jeito'])).toEqual(['nota', 'info', 'dica', 'feito', 'pergunta', 'aviso', 'perigo', 'exemplo', 'rosa', 'citacao', 'citacao', 'citacao']);
     expect(fixture.nativeElement.querySelector('.menu [id$="-sec-cor"]').textContent.trim()).toBe('Cor: Padrão');
-    // o Estudo com o desenho dele, e o Vazio, o papel sem nada
+    // o Estudo com o desenho dele, e a Fala e o Vazio, o papel sem nada
     expect(jeitos[8].querySelector('.cartao-amostra svg')).not.toBeNull();
     expect(jeitos[10].querySelector('.cartao-amostra svg')).toBeNull();
-    expect(jeitos[10].querySelector('.menu-op-nome')!.textContent!.trim()).toBe('Vazio');
+    expect(jeitos[10].querySelector('.menu-op-nome')!.textContent!.trim()).toBe('Fala');
+    expect(jeitos[11].querySelector('.cartao-amostra svg')).toBeNull();
+    expect(jeitos[11].querySelector('.menu-op-nome')!.textContent!.trim()).toBe('Vazio');
   });
 
   it('o menu Card no Vazio: as amostras da cor ficam sem desenho, menos a escolhida, com o tique', () => {

@@ -164,6 +164,13 @@ describe('o texto formatado na leitura', () => {
       expect(nome.scrollWidth).toBeLessThanOrEqual(nome.clientWidth);
     });
 
+    it('a linha em branco entre duas falas (o jeito de separar cards do Obsidian) não acaba a conversa', async () => {
+      const el = await render(['> [!fala|verde]- Kenta: oi', '', '> [!fala|verde]- Kenta: tudo bem?', '', '> [!fala|lilas]- Mio: tudo!'].join('\n'));
+      const falas = Array.from(el.querySelectorAll<HTMLElement>('.cartao.fala'));
+      expect(falas.map((f) => f.classList.contains('mesma'))).toEqual([false, true, false]);
+      expect(falas.map((f) => f.classList.contains('fala-1'))).toEqual([true, false, false]);
+    });
+
     it('a mesma pessoa de novo: o nome só para o leitor de tela, e o balão perto do de cima', async () => {
       const el = await render(conversa);
       const falas = Array.from(el.querySelectorAll<HTMLElement>('.cartao.fala'));

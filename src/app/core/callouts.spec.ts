@@ -128,6 +128,8 @@ describe('a Fala (o balão de quem fala)', () => {
   it('o título é quem fala, os dois-pontos (o ":" ou o "：" do japonês) e o que disse', () => {
     expect(falaSplit('ミオちゃん: おはよう！')).toEqual({ quem: 'ミオちゃん', fim: 7 });
     expect(falaSplit('ケンタくん：うん')).toEqual({ quem: 'ケンタくん', fim: 6 });
+    // uma hora não é alguém falando: o nome tem de ter uma letra
+    expect(falaSplit('10:30 saímos de casa')).toBeNull();
     expect(falaSplit('  Ana :  oi')).toEqual({ quem: 'Ana', fim: 9 });
     // sem os dois-pontos, ou só com eles, ninguém fala: o balão fica sem nome
     expect(falaSplit('só o que disse')).toBeNull();

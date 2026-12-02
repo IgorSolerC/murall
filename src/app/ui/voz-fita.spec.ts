@@ -478,7 +478,8 @@ describe('Ouvir a nota na ficha aberta', () => {
     expect(said()).toContain('o texto virou rabisco');
     expect(hiddenWords().slice(0, 9)).toEqual(['の', 'De', 'Posse', 'USOS', '私', 'の', 'ケーキ', 'です', 'É']);
     expect(hiddenWords().some((w) => /[。？()/]/.test(w))).toBeFalse();
-    expect(scribbles('.faixa-nome').length).toBe(3);
+    // o nome vira rabisco na capa, onde ele está à mostra
+    expect(scribbles('.capa').length).toBe(3);
     expect(scribbles('.text').length).toBeGreaterThan(10);
     expect(JSON.parse(localStorage.getItem(VOZ_KEY)!).estudo).toBeTrue();
     fake.begin();

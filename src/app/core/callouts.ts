@@ -147,7 +147,8 @@ const FALA_QUEM = /^\s*([^:：\n]{1,40}?)\s*[:：]\s*/u;
 export function falaSplit(title: string): { quem: string; fim: number } | null {
   const m = FALA_QUEM.exec(title);
   const quem = m?.[1].trim();
-  return m && quem ? { quem, fim: m[0].length } : null;
+  // o nome tem de ter uma letra: "10:30 saímos" é uma hora, não alguém falando
+  return m && quem && /\p{L}/u.test(quem) ? { quem, fim: m[0].length } : null;
 }
 
 /**

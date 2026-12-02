@@ -47,8 +47,17 @@ export function maxSpeech(lang: string, rate = 1): number {
 
 /** Fora da leitura: o que o leitor de tela ouve, o spoiler fechado, os botões, os widgets e o desenho. */
 const SKIP = `${HIDDEN}, button, input, svg, app-note-widget, details:not([open]) > :not(summary)`;
+/** O que se esconde do leitor de tela mas a voz lê (a capa da leitura: o nome já está no título, só para o leitor de tela). */
+const LE_ESCONDIDO = '[data-voz][aria-hidden="true"]';
+/** Fora da leitura: o primeiro que pula, de baixo para cima, sem contar o que a voz lê mesmo escondido. */
+function pula(el: Element): boolean {
+  for (let s = el.closest(SKIP); s; s = s.parentElement?.closest(SKIP) ?? null) {
+    if (!s.matches(LE_ESCONDIDO)) return true;
+  }
+  return false;
+}
 /** Onde uma frase acaba à força: cada linha da folha, cada célula e cada linha de código são um pedaço só. */
-const BLOCK = '.linha, th, td, pre, h1, h2, h3, h4, h5, h6, p, li';
+const BLOCK = '.linha, th, td, pre, h1, h2, h3, h4, h5, h6, p, li, [data-voz]';
 /** Sem letra nem número, não há o que falar ("---", "…", "→"). */
 export const SPEAKS = /[\p{L}\p{N}]/u;
 /** Onde partir uma frase longa, de preferência: depois de uma vírgula, ponto e vírgula, dois pontos ou a vírgula japonesa. */
@@ -80,7 +89,7 @@ function flowsOf(roots: readonly Element[]): Flow[] {
     const walk = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode() as Text | null; n; n = walk.nextNode() as Text | null) {
       const parent = n.parentElement;
-      if (!n.data || !parent || parent.closest(SKIP) || !shown(parent, memo)) continue;
+      if (!n.data || !parent || pula(parent) || !shown(parent, memo)) continue;
       const near = parent.closest(BLOCK);
       const here = near && root.contains(near) ? near : root;
       if (!flow || here !== block) {
