@@ -21,10 +21,10 @@
  * este site não conhece fica escrita como está, e o papel é o do jeito.
  */
 
-export type CalloutLook = 'nota' | 'info' | 'dica' | 'feito' | 'pergunta' | 'aviso' | 'perigo' | 'exemplo' | 'estudo' | 'citacao' | 'vazio';
+export type CalloutLook = 'nota' | 'info' | 'dica' | 'feito' | 'pergunta' | 'aviso' | 'perigo' | 'exemplo' | 'estudo' | 'citacao' | 'fala' | 'vazio';
 
-/** O papel de um card: um dos dez ou o da cartolina (a cor mora no CSS, `[data-jeito]`). O Estudo e o Vazio usam papéis que já existem. */
-export type CalloutPaper = Exclude<CalloutLook, 'estudo' | 'vazio'> | 'rosa' | 'cartolina';
+/** O papel de um card: um dos dez ou o da cartolina (a cor mora no CSS, `[data-jeito]`). O Estudo, a Fala e o Vazio usam papéis que já existem. */
+export type CalloutPaper = Exclude<CalloutLook, 'estudo' | 'fala' | 'vazio'> | 'rosa' | 'cartolina';
 
 /** "-": começa fechado; "+": começa aberto, com o título para fechar; "": sempre aberto. */
 export type CalloutFold = '' | '+' | '-';
@@ -53,6 +53,7 @@ export const CALLOUTS: readonly CalloutDef[] = [
   { look: 'exemplo', name: 'Exemplo', about: 'Lilás, para mostrar como é', aliases: ['example', 'exemplo'], paper: 'exemplo' },
   { look: 'estudo', name: 'Estudo', about: 'Rosa, com um livro, para o que se estuda', aliases: ['study', 'estudo', 'estudos', 'estudar'], paper: 'rosa' },
   { look: 'citacao', name: 'Citação', about: 'Cinza, para o que alguém disse', aliases: ['quote', 'cite', 'citacao', 'citar'], paper: 'citacao' },
+  { look: 'fala', name: 'Fala', about: 'Um balão, sem desenho: "Nome: o que disse"', aliases: ['fala', 'falas', 'balao', 'dialogo', 'speech', 'dialogue'], paper: 'citacao' },
   { look: 'vazio', name: 'Vazio', about: 'Cinza e sem desenho, para o texto sem rótulo', aliases: ['blank', 'vazio', 'empty', 'sem-icone'], paper: 'citacao' },
 ];
 
@@ -124,11 +125,29 @@ export function calloutName(type: string): string {
 }
 
 /**
- * O que aparece no lugar do título, no card escrito sem ele: o nome do jeito. O Vazio não tem nada: a
- * palavra "Vazio" em cima do texto de um card estaria mentindo, e ele fica só com o papel.
+ * O que aparece no lugar do título, no card escrito sem ele: o nome do jeito. O Vazio e a Fala não têm nada: a
+ * palavra "Vazio" (ou "Fala") em cima do texto de um card estaria mentindo, e ele fica só com o papel.
  */
 export function calloutFallbackTitle(type: string): string {
-  return calloutLook(type) === 'vazio' ? '' : calloutName(type);
+  const look = calloutLook(type);
+  return look === 'vazio' || look === 'fala' ? '' : calloutName(type);
+}
+
+/** O que a linha de cima da Fala vazia sugere, no editor: quem fala, os dois-pontos e o que disse. */
+export const FALA_DICA = 'Nome: o que disse';
+
+/** O nome de quem fala vai até 40 letras (mais que isso é a própria fala, com um ":" no meio). */
+const FALA_QUEM = /^\s*([^:：\n]{1,40}?)\s*[:：]\s*/u;
+
+/**
+ * A Fala ("> [!fala|lilas]- Mio: おはよう！"): o título é quem fala, os dois-pontos (":" ou o "：" do japonês) e o que
+ * disse. Devolve o nome e onde a fala começa no título (depois dos dois-pontos e dos espaços), ou null quando o
+ * título não diz quem fala (o balão fica sem nome).
+ */
+export function falaSplit(title: string): { quem: string; fim: number } | null {
+  const m = FALA_QUEM.exec(title);
+  const quem = m?.[1].trim();
+  return m && quem ? { quem, fim: m[0].length } : null;
 }
 
 /**

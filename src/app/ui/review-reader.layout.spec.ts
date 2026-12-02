@@ -541,6 +541,41 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     }
   });
 
+  it('a Fala: na folha lisa, os vãos da leitura do laboratório; com a pauta, o balão fechado em duas linhas e o nome numa linha dela', async () => {
+    const settings = TestBed.inject(Settings);
+    const texto = ['## O diálogo', '---', '> [!fala|lilas]- Mio: おはよう', '> [!fala|verde]- Kenta: うん', '> [!fala|verde]- Kenta: 元気？', '> [!nota] Cena', '> a', '> [!fala|lilas]- Mio: 元気！'].join('\n');
+    const medir = async (id: string) => {
+      fixture.componentInstance.open(note(id, 'Conversa', { text: texto }));
+      await settle();
+      const line = parseFloat(getComputedStyle(q('.text[data-citavel]')!).lineHeight);
+      const falas = qa('.text .cartao.fala');
+      return { line, falas, ar: falas.map((f) => getComputedStyle(f).marginTop) };
+    };
+    const lisa = await medir('n-fala-lisa');
+    // a primeira depois da divisória, a que muda de pessoa, a mesma pessoa e a que vem depois de um card
+    expect(lisa.ar).toEqual(['34.4px', '33.6px', '4.8px', '35.2px']);
+    el.querySelector('dialog')?.close();
+    settings.rulingReader.set(true);
+    try {
+      const pauta = await medir('n-fala-pauta');
+      const passo = (px: number) => px / pauta.line;
+      // o balão fechado tem as duas linhas do card, e o ar de cima (o nome) uma linha inteira
+      // (a da mesma pessoa dá o vão de dentro dela: com ele, as mesmas duas linhas)
+      for (const f of pauta.falas) {
+        const vao = f.classList.contains('mesma') ? parseFloat(getComputedStyle(f).marginTop) : 0;
+        expect(passo(f.offsetHeight + vao)).withContext(f.textContent!).toBeCloseTo(2, 1);
+      }
+      for (const i of [0, 1, 3]) expect(passo(parseFloat(pauta.ar[i]))).withContext(`fala ${i}`).toBeCloseTo(1, 2);
+      // a mesma pessoa: o vão sai de dentro do balão, então o balão de baixo começa e acaba numa linha da pauta
+      const [, kenta, deNovo] = pauta.falas;
+      // (pelo layout: a ficha pode estar chegando, inclinada ou em escala, o que muda o retângulo na tela)
+      expect(passo(deNovo.offsetTop + deNovo.offsetHeight - kenta.offsetTop - kenta.offsetHeight)).toBeCloseTo(2, 1);
+    } finally {
+      settings.rulingReader.set(false);
+      TestBed.tick();
+    }
+  });
+
   it('o texto vai de uma beirada da folha à outra: nenhum vão em branco à direita das linhas', async () => {
     const longo = 'Vamos supor que vou viajar e não quero ter que lidar com meus flashcards por um mês inteiro. '.repeat(4);
     fixture.componentInstance.open(note('n-largo', 'Viagem', { text: `${longo}\n\nCurta.` }));

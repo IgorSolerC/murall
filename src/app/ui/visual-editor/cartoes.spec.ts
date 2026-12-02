@@ -174,6 +174,24 @@ describe('o card no modo Visual', () => {
     expect(valor!.split('\n')[0]).not.toBe('> [!nota] T');
   });
 
+  it('a Fala: o balão sem desenho, "Nome: o que disse" apagado na linha vazia, e o nome de quem fala em letra de rótulo', async () => {
+    await make('> [!fala|lilas]- Mio: おはよう\n> a\n\n> [!fala]\n> b');
+    const topo = view.dom.querySelectorAll<HTMLElement>('.vis-cartao-topo');
+    expect(topo[0].hasAttribute('data-fala')).toBeTrue();
+    expect(topo[0].querySelector<HTMLElement>('.vis-cartao-icone')!.hidden).toBeTrue();
+    expect(getComputedStyle(topo[0], '::after').borderTopLeftRadius).toBe('4px');
+    const quem = topo[0].querySelector<HTMLElement>('.vis-fala-quem')!;
+    expect(quem.textContent).toBe('Mio:');
+    expect(getComputedStyle(quem).fontWeight).toBe('800');
+    expect(topo[1].querySelector('.vis-fala-quem')).toBeNull();
+    expect(topo[1].querySelector<HTMLElement>('.vis-cartao-titulo')!.dataset['vazio']).toBe('Nome: o que disse');
+    // o texto sai como entrou
+    cursor(0);
+    view.dispatch(view.state.tr.insertText('！'));
+    expect(valor!.split('\n')[0]).toBe('> [!fala|lilas]- Mio: おはよう！');
+    expect(view.dom.querySelector('.vis-fala-quem')!.textContent).toBe('Mio:');
+  });
+
   it('o Vazio: sem desenho, o título onde o desenho estaria; sem título, "Título (opcional)" apagado; e o botão só com o nome', async () => {
     await make('> [!nota] T\n> a\n\n> [!blank]\n> b');
     const topo = view.dom.querySelectorAll<HTMLElement>('.vis-cartao-topo');

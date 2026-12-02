@@ -111,6 +111,21 @@ $r-folha: 10px;
       var(--c-papel);
   }
 
+  // a Fala (core/callouts.ts): o balão com o bico no canto de cima da esquerda, como na leitura. Aqui ela continua da
+  // largura da folha (as linhas se pintam uma a uma), e se une aos cards seguidos como todos (as regras de baixo)
+  > .vis-cartao-topo[data-fala]::after {
+    border-top-left-radius: 4px;
+    border-top-right-radius: 16px;
+  }
+  > .vis-cartao-topo.vis-cartao-fim[data-fala]::after {
+    border-radius: 4px 16px 16px 16px;
+  }
+  // quem fala (o título até os dois-pontos): na letra de rótulo do nome em cima do balão da leitura
+  .vis-fala-quem {
+    font: 800 0.74em var(--f-label);
+    letter-spacing: 0.06em;
+  }
+
   // os cards seguidos se unem num bloco só: os cantos de dentro retos, e entre dois do mesmo papel um fio claro
   > .vis-cartao-pe:has(+ .vis-cartao-topo) {
     border-bottom-left-radius: 0;

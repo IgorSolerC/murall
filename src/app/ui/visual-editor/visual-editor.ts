@@ -35,7 +35,7 @@ import { apagarPeloBeforeinput, enterPeloBeforeinput } from './entrada';
 import { atalhos } from './input-rules';
 import { apagarParaFrente, apagarParaTras, codigo, divisoria, enter, estilo, marca, teclas } from './keymap';
 import { ItemView, desenhoDasListas, escritor, linhaNoItem, lista, marcarTarefa } from './listas';
-import { CartaoView, acaoCartao, cartoes, estadoCartao } from './cartoes';
+import { CartaoView, acaoCartao, cartoes, estadoCartao, falas } from './cartoes';
 import { CodigoView, acaoCodigo, estadoCodigo, realceDoCodigo, textoDoCodigo } from './codigos';
 import { Lugar, WidgetView, depoisDaPeca, envio, lugarDoCursor, marcaEnvio, pecas, poeBlocoNoLugar, poeNoLugar, tiraEm, tiraEnvio } from './pecas';
 import { TabelaView, acaoTabela, alcasDaTabela, celulaEm, colarNaCelula, cursorNaCelula, edicaoDaTabela, estadoTabela, posDaCelula, protegeTabela, sliceNaCelula, tabelaEm, tabelaVazia, tabelasRetas, tiraTabela } from './tabela';
@@ -884,6 +884,7 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
       this.vazia(),
       desenhoDasListas((doc) => this.escrever(doc)),
       cartoes(),
+      falas(),
       realceDoCodigo(),
     ];
   }

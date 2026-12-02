@@ -1,8 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
-import { calloutFallbackTitle, calloutPaper } from '../core/callouts';
-import { Block, blockLine, foldDone, hasFormatting, linesOf, parseRich, reminderLinkId, snapshotDone } from '../core/rich-text';
+import { calloutFallbackTitle, calloutLook, calloutPaper, falaSplit } from '../core/callouts';
+import { Block, Span, blockLine, foldDone, hasFormatting, linesOf, parseRich, reminderLinkId, snapshotDone } from '../core/rich-text';
 import { ReminderLinkInfo, reminderLinkTitle } from '../core/reminder-links';
 import { NoteLinks } from '../core/note-links';
 import { ShownDone } from '../core/shown-done';
@@ -27,6 +27,26 @@ import { ZoomKnob } from './zoom-knob';
  */
 export const CODE_COPY = new InjectionToken<boolean>('CODE_COPY');
 
+/** A Fala, como ela aparece: ver `RichText.fala`. */
+interface Fala {
+  quem: string;
+  titulo: Span[];
+  primeira: boolean;
+  mesma: boolean;
+}
+
+/** As marcas do título a partir da letra `from` (o que vem depois do nome de quem fala), cortando a que estiver no meio. */
+function spansFrom(spans: readonly Span[], from: number): Span[] {
+  const out: Span[] = [];
+  let at = 0;
+  for (const s of spans) {
+    const end = at + s.text.length;
+    if (end > from) out.push(at >= from ? s : { ...s, text: s.text.slice(from - at) });
+    at = end;
+  }
+  return out;
+}
+
 /**
  * O texto da ficha na leitura, com a formatação do editor (ver core/rich-text.ts): negrito, itálico,
  * listas e checklists. Quem desenha é o Angular, nunca HTML vindo do texto. Sem nenhuma marca, o
@@ -37,10 +57,10 @@ export const CODE_COPY = new InjectionToken<boolean>('CODE_COPY');
  * Quem não tem pauta (a cartolina do mural) dá também o respiro em volta dos títulos e entre as
  * tarefas (`--titulo-antes`, `--titulo-depois`, `--tarefa-respiro`).
  *
- * Os links "[[título]]" só valem com `links` (nas anotações, ver core/note-links.ts): a caneta azul
- * sublinhada, que abre a outra anotação; tracejado, o que aponta para uma anotação que não existe.
+ * Os links "[[título]]" só valem com `links` (nas anotações, ver core/note-links.ts): tracejados na tinta do
+ * texto, abrem a outra anotação; mais apagado, o que aponta para uma anotação que não existe.
  * Sem `links` (as resenhas), os colchetes ficam como foram escritos. O link para um lembrete do
- * Calendário ("[texto](murall://lembrete/ID)") tem a mesma caneta, com o desenho do calendário (ou o
+ * Calendário ("[texto](murall://lembrete/ID)") tem o mesmo tracejado, com o desenho do calendário (ou o
  * ícone do lembrete) depois, e abre o dia dele no Calendário (com `links.openReminder`); tracejado, o
  * lembrete que não está lá.
  *
@@ -49,7 +69,8 @@ export const CODE_COPY = new InjectionToken<boolean>('CODE_COPY');
  * O card ("> [!aviso] Título", ver core/callouts.ts) é um papel colorido colado no texto, com a beirada
  * de baixo rasgada: o desenho do jeito e o título a pincel em cima,
  * e o que tem dentro como o resto do texto. O que fecha ("[!aviso]-") é um <details>: tocar no título
- * abre e fecha (só ele age, a ficha embaixo não abre).
+ * abre e fecha (só ele age, a ficha embaixo não abre). A Fala ("> [!fala|lilas]- Mio: おはよう") é um balão sem
+ * desenho, do tamanho do que diz, com o nome de quem fala pequeno em cima (só quando muda quem fala).
  *
  * O que vem embaixo de um item, recuado (a descrição, a foto, outra lista), fica no alinhamento do
  * texto dele, e o próximo item vem logo embaixo (a linha em branco só se foi escrita). Na tarefa feita, é riscado
@@ -169,10 +190,12 @@ export const CODE_COPY = new InjectionToken<boolean>('CODE_COPY');
             <!-- o card: o papel do jeito dele, com o desenho e o título (sem título, o nome do jeito) em
                  cima e o que tem dentro embaixo; o que fecha abre e fecha pelo título. O Vazio sem título
                  não tem linha de cima: é só o papel (o que fecha fica com a setinha, para ter onde tocar) -->
+            <!-- a Fala é um balão (core/callouts.ts): o nome de quem fala em cima dele, só quando muda quem fala -->
+            @let f = fala(b, $index, bs);
             @if (b.fold) {
-              <details class="cartao" [attr.data-jeito]="cardPaper(b.type, b.color)" [open]="b.fold === '+'">
+              <details class="cartao" [class.fala]="!!f" [class.mesma]="!!f?.mesma" [class.fala-1]="!!f?.primeira" [attr.data-jeito]="cardPaper(b.type, b.color)" [open]="b.fold === '+'">
                 <summary class="linha cartao-topo tocavel" [attr.data-l]="at(b)" (pointerdown)="foldPress()" (click)="foldClick($event)">
-                  <ng-container *ngTemplateOutlet="cartaoTopo; context: { $implicit: b }" />
+                  <ng-container *ngTemplateOutlet="cartaoTopo; context: { $implicit: b, f: f }" />
                   <span class="cartao-seta" aria-hidden="true"><lucide-icon [img]="ChevronIcon" [size]="16" /></span>
                 </summary>
                 @if (b.body.length) {
@@ -180,9 +203,9 @@ export const CODE_COPY = new InjectionToken<boolean>('CODE_COPY');
                 }
               </details>
             } @else {
-              <div class="cartao" role="note" [attr.data-jeito]="cardPaper(b.type, b.color)" [attr.aria-label]="cardTitle(b) || null" [attr.data-l]="cardHasTop(b) ? null : at(b)">
+              <div class="cartao" [class.fala]="!!f" [class.mesma]="!!f?.mesma" [class.fala-1]="!!f?.primeira" role="note" [attr.data-jeito]="cardPaper(b.type, b.color)" [attr.aria-label]="cardTitle(b) || null" [attr.data-l]="cardHasTop(b) ? null : at(b)">
                 @if (cardHasTop(b)) {
-                  <div class="linha cartao-topo" [attr.data-l]="at(b)"><ng-container *ngTemplateOutlet="cartaoTopo; context: { $implicit: b }" /></div>
+                  <div class="linha cartao-topo" [attr.data-l]="at(b)"><ng-container *ngTemplateOutlet="cartaoTopo; context: { $implicit: b, f: f }" /></div>
                 }
                 @if (b.body.length) {
                   <div class="cartao-corpo"><ng-container *ngTemplateOutlet="blocos; context: { $implicit: b.body }" /></div>
@@ -227,11 +250,15 @@ export const CODE_COPY = new InjectionToken<boolean>('CODE_COPY');
     </ng-template>
     <!-- a linha de cima do card: o desenho do jeito (o Vazio não tem) e o título escrito (com as marcas), ou
          o nome do jeito; no Vazio que fecha sem título, só o nome para o leitor de tela (a setinha é o toque) -->
-    <ng-template #cartaoTopo let-b>
+    <ng-template #cartaoTopo let-b let-f="f">
       @if (cardIcon(b.type); as icone) {
         <span class="cartao-icone" aria-hidden="true"><lucide-icon [img]="icone" [size]="18" /></span>
       }
-      @if (b.title.length) {
+      @if (f?.quem) {
+        <!-- quem fala: em cima do balão; quando é a mesma pessoa da fala de cima, só para o leitor de tela -->
+        <span class="fala-quem" [class.sr-only]="f.mesma">{{ f.quem }}<span class="sr-only">: </span></span>
+        <span class="cartao-titulo">@for (s of f.titulo; track $index) {<ng-container *ngTemplateOutlet="span; context: { $implicit: s }" />}</span>
+      } @else if (b.title.length) {
         <span class="cartao-titulo">@for (s of b.title; track $index) {<ng-container *ngTemplateOutlet="span; context: { $implicit: s }" />}</span>
       } @else if (cardName(b.type); as nome) {
         <span class="cartao-titulo">{{ nome }}</span>
@@ -623,7 +650,7 @@ export const CODE_COPY = new InjectionToken<boolean>('CODE_COPY');
       border-bottom-right-radius: 0;
     }
     @each $p in formatado.$cartao-papeis {
-      .cartao[data-jeito='#{$p}'] + .cartao[data-jeito='#{$p}']::before {
+      .cartao[data-jeito='#{$p}']:not(.fala) + .cartao[data-jeito='#{$p}']:not(.fala)::before {
         @include formatado.cartao-fio-claro;
         left: formatado.$cartao-lado;
         right: formatado.$cartao-lado;
@@ -665,6 +692,104 @@ export const CODE_COPY = new InjectionToken<boolean>('CODE_COPY');
       .cartao-seta {
         transition: none;
       }
+    }
+
+    /* ===== A Fala (core/callouts.ts; PLANO-LEITURA-FINAL.md, a ★ Final do dono): um balão sem sombra, do tamanho
+       do que diz (até a beirada da direita), começando junto do texto, com o canto de cima da esquerda fechado
+       (o bico) e o nome de quem fala pequeno em cima dele, na tinta do papel dele. Não se une aos cards vizinhos.
+       As distâncias são da folha (ui/_formatado.scss: na pauta, linhas inteiras; sem ela, as do laboratório) ===== */
+    .cartao.fala {
+      width: fit-content;
+      max-width: 100%;
+      box-sizing: border-box;
+      border-radius: 4px 16px 16px 16px;
+      box-shadow: none;
+      /* o ar de cima é o lugar do nome */
+      margin-top: var(--fala-ar, 1.9rem);
+    }
+    /* a fala logo depois de outro card (ou antes dele) não se une a ele: ela fica com os cantos do balão */
+    .cartao + .cartao.fala {
+      border-top-left-radius: 4px;
+      border-top-right-radius: 16px;
+    }
+    .cartao.fala:has(+ .cartao) {
+      border-bottom-left-radius: 16px;
+      border-bottom-right-radius: 16px;
+    }
+    .cartao.fala > .cartao-corpo {
+      border-radius: 4px 12px 12px 12px;
+      box-shadow: none;
+    }
+    .cartao.fala > .cartao-topo {
+      padding-top: var(--fala-topo-cima, 0.45rem);
+      padding-bottom: var(--fala-topo-baixo, 0.5rem);
+      /* o texto da fala mais para dentro que o título de um card (sem desenho na frente, ele ficaria no canto) */
+      padding-inline: 0.85rem;
+    }
+    .fala .cartao-titulo {
+      flex: 0 1 auto;
+      min-width: 0;
+      font-size: 1em;
+    }
+    .fala .cartao-seta {
+      margin-left: 0.15em;
+      opacity: 0.35;
+    }
+    @media (hover: hover) {
+      .fala > summary.cartao-topo:hover .cartao-seta {
+        opacity: 0.8;
+      }
+    }
+    /* a mesma pessoa de novo (ou o balão sem nome): perto do de cima. Na pauta, o vão sai de dentro do balão, que
+       continua com as duas linhas dele */
+    .cartao.fala.mesma {
+      margin-top: var(--fala-ar-mesma, 0.3rem);
+    }
+    .cartao.fala.mesma > .cartao-topo {
+      padding-top: calc(var(--fala-topo-cima, 0.45rem) - var(--fala-encosta, 0px));
+    }
+    /* a primeira da conversa (depois de um título ou da divisória), e a que vem depois de um card que não é fala */
+    .cartao.fala.fala-1 {
+      margin-top: var(--fala-ar-1, 1.7rem);
+    }
+    .divisoria + .cartao.fala.fala-1 {
+      margin-top: var(--fala-ar-divisoria, var(--fala-ar-1, 1.7rem));
+    }
+    .cartao:not(.fala) + .cartao.fala {
+      margin-top: var(--fala-ar-card, 2.1rem);
+    }
+    .cartao.fala + .cartao:not(.fala) {
+      margin-top: var(--fala-depois, 1.1rem);
+    }
+    /* o card de antes e o de depois de uma fala ficam com os cantos dele (não se unem ao balão) */
+    .cartao.fala + .cartao:not(.fala) {
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+    }
+    .cartao:not(.fala):has(+ .cartao.fala) {
+      border-bottom-left-radius: 10px;
+      border-bottom-right-radius: 10px;
+    }
+    .fala-quem {
+      position: absolute;
+      left: 0.45rem;
+      bottom: calc(100% + 0.22rem);
+      /* passa por cima da largura do balão curto ("うん" embaixo de "ケンタくん"); o teto só segura um nome
+         comprido no celular */
+      max-width: min(22rem, calc(100vw - 3rem));
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font: 800 0.74rem/1.25 var(--f-label);
+      letter-spacing: 0.06em;
+      color: var(--c-tinta);
+    }
+    /* nas escuras: o nome fica na cartolina, fora do balão, então vai na tinta clara dela */
+    :host-context(app-review-card[data-cor$='-escuro']) .fala-quem:not(.cartao-corpo *),
+    :host-context(.verso.cartolina[data-cor$='-escuro']) .fala-quem:not(.cartao-corpo *),
+    :host-context(app-review-card[data-cor='preto']) .fala-quem:not(.cartao-corpo *),
+    :host-context(.verso.cartolina[data-cor='preto']) .fala-quem:not(.cartao-corpo *) {
+      color: rgb(243 236 224 / 0.86);
     }
 
     .lista {
@@ -933,6 +1058,27 @@ export class RichText {
   protected cardName(type: string): string {
     return calloutFallbackTitle(type);
   }
+  /**
+   * A Fala (o jeito `fala`, core/callouts.ts): quem fala (o título até os dois-pontos), o que disse (o resto do título,
+   * com as marcas) e se é a mesma pessoa da fala logo acima (o nome não se repete) ou a primeira de uma conversa.
+   * Guardada por bloco e pela lista em que ele está (a mesma fala numa lista com as tarefas feitas recolhidas tem
+   * outro bloco antes dela): o mesmo texto não se divide de novo a cada desenho.
+   */
+  protected fala(b: Block, i: number, bs: unknown): Fala | null {
+    if (b.kind !== 'callout' || calloutLook(b.type) !== 'fala') return null;
+    const lista = this.asBlocks(bs);
+    const feita = this.falas.get(b);
+    if (feita?.de === lista) return feita.f;
+    const corte = falaSplit(b.title.map((s) => s.text).join(''));
+    const antes = i > 0 ? this.fala(lista[i - 1], i - 1, bs) : null;
+    const quem = corte?.quem ?? '';
+    // sem nome, o balão também fica perto do de cima (não há nome para pôr em cima dele)
+    const f: Fala = { quem, titulo: corte ? spansFrom(b.title, corte.fim) : b.title, primeira: !antes, mesma: !!antes && (!quem || antes.quem === quem) };
+    this.falas.set(b, { de: lista, f });
+    return f;
+  }
+  private readonly falas = new WeakMap<Block, { de: readonly Block[]; f: Fala }>();
+
   /** O card sempre aberto tem linha de cima: com título escrito ou com o nome do jeito (sem ela, o Vazio é só o papel, e a âncora da linha fica nele). */
   protected cardHasTop(b: Block): boolean {
     return b.kind === 'callout' && (b.title.length > 0 || !!calloutFallbackTitle(b.type));

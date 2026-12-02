@@ -588,10 +588,11 @@ export function noteShownTitle(n: Pick<FbNote, 'k' | 'ic' | 'txt'>, plain: (s: s
   return plain(noteParts(n.txt).title).trim() || noteFallbackTitle(n);
 }
 
-/** O card do texto tem desenho na faixa? O escolhido, nenhum ('') ou, nos cards de antes, o do jeito (o Vazio não tem). */
+/** O card do texto tem desenho na faixa? O escolhido, nenhum ('') ou, nos cards de antes, o do jeito (o Vazio e a Fala não têm). */
 export function noteHasIcon(n: Pick<FbNote, 'k' | 'ic'>): boolean {
   if (n.ic !== undefined) return n.ic !== '';
-  return noteLook(n) !== 'vazio';
+  const look = noteLook(n);
+  return look !== 'vazio' && look !== 'fala';
 }
 
 /**

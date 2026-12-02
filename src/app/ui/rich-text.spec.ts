@@ -139,6 +139,73 @@ describe('o texto formatado na leitura', () => {
     expect(card.hasAttribute('aria-label')).toBeFalse();
   });
 
+  describe('a Fala', () => {
+    const conversa = ['> [!fala|lilas]- Mio: おはよう！', '> Ohayou!', '> [!fala|verde]- Kenta: **うん**、おはよう', '> [!fala|verde]- Kenta: 元気？', '> [!fala|lilas] Mio：元気！'].join('\n');
+
+    it('um balão sem desenho e sem a palavra "Fala": quem fala pequeno em cima, e o que disse dentro, com as marcas', async () => {
+      const el = await render(conversa);
+      const falas = Array.from(el.querySelectorAll<HTMLElement>('.cartao.fala'));
+      expect(falas.length).toBe(4);
+      expect(el.querySelector('.cartao-icone')).toBeNull();
+      expect(falas.map((f) => f.querySelector('.fala-quem')!.textContent)).toEqual(['Mio: ', 'Kenta: ', 'Kenta: ', 'Mio: ']);
+      expect(falas.map((f) => f.querySelector('.cartao-titulo')!.textContent!.trim())).toEqual(['おはよう！', 'うん、おはよう', '元気？', '元気！']);
+      expect(falas[1].querySelector('.cartao-titulo .enf.negrito')?.textContent).toBe('うん');
+      // o nome fica em cima do balão, fora dele, na tinta do papel
+      const quem = falas[0].querySelector<HTMLElement>('.fala-quem')!;
+      expect(quem.getBoundingClientRect().bottom).toBeLessThanOrEqual(falas[0].getBoundingClientRect().top);
+      expect(getComputedStyle(quem).color).toBe(getComputedStyle(falas[0].querySelector('.cartao-titulo')!).color);
+      // o leitor de tela lê "Mio: おはよう！" (os dois-pontos escondidos da vista)
+      expect(getComputedStyle(quem.querySelector('.sr-only')!).position).toBe('absolute');
+    });
+
+    it('o nome inteiro, mesmo em cima de um balão mais estreito que ele', async () => {
+      const curto = (await render('> [!fala|verde]- ケンタくんのお父さん: うん')).querySelector<HTMLElement>('.cartao.fala')!;
+      const nome = curto.querySelector<HTMLElement>('.fala-quem')!;
+      expect(nome.offsetWidth).toBeGreaterThan(curto.offsetWidth);
+      expect(nome.scrollWidth).toBeLessThanOrEqual(nome.clientWidth);
+    });
+
+    it('a mesma pessoa de novo: o nome só para o leitor de tela, e o balão perto do de cima', async () => {
+      const el = await render(conversa);
+      const falas = Array.from(el.querySelectorAll<HTMLElement>('.cartao.fala'));
+      expect(falas.map((f) => f.classList.contains('mesma'))).toEqual([false, false, true, false]);
+      expect(falas.map((f) => f.classList.contains('fala-1'))).toEqual([true, false, false, false]);
+      expect(falas[2].querySelector('.fala-quem')!.classList).toContain('sr-only');
+      expect(getComputedStyle(falas[2]).marginTop).toBe('4.8px');
+      // a primeira e a que muda de pessoa com o ar do nome em cima (os números da ficha, no laboratório)
+      expect(getComputedStyle(falas[0]).marginTop).toBe('27.2px');
+      expect(getComputedStyle(falas[1]).marginTop).toBe('30.4px');
+    });
+
+    it('do tamanho do que diz, com o bico no canto de cima da esquerda, sem sombra, sem se unir ao card vizinho', async () => {
+      const el = await render(['> [!nota] Cena', '> a', '> [!fala|lilas]- Mio: oi', '> [!fala|lilas]- ' + 'palavra '.repeat(80), '> [!nota] Depois', '> b'].join('\n'));
+      el.style.width = '600px';
+      const [cena, curta, longa, depois] = Array.from(el.querySelectorAll<HTMLElement>('.cartao'));
+      expect(curta.offsetWidth).toBeLessThan(300);
+      expect(longa.offsetWidth).toBe(600);
+      const s = getComputedStyle(curta);
+      expect([s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomLeftRadius]).toEqual(['4px', '16px', '16px']);
+      expect(s.boxShadow).toBe('none');
+      // sem nome escrito, o balão não diz quem fala e fica perto do de cima
+      expect(longa.querySelector('.fala-quem')).toBeNull();
+      expect(longa.classList).toContain('mesma');
+      // os cards em volta ficam com os cantos deles e com ar
+      expect(getComputedStyle(cena).borderBottomLeftRadius).toBe('10px');
+      expect(getComputedStyle(depois).borderTopLeftRadius).toBe('10px');
+      expect(getComputedStyle(curta).marginTop).toBe('33.6px');
+      expect(getComputedStyle(depois).marginTop).toBe('17.6px');
+    });
+
+    it('a fala fechada abre com o toque, e mostra o que tem dentro', async () => {
+      const el = await render('> [!fala]- Mio: おはよう\n> Ohayou');
+      const d = el.querySelector<HTMLDetailsElement>('details.cartao.fala')!;
+      expect(d.open).toBeFalse();
+      d.querySelector<HTMLElement>('summary')!.click();
+      expect(d.open).toBeTrue();
+      expect(d.querySelector('.cartao-corpo')!.textContent!.trim()).toBe('Ohayou');
+    });
+  });
+
   it('o Vazio com um título só de marcas, sem letra nenhuma, continua com a linha de cima', async () => {
     const el = await render('> [!vazio] ****\n> x');
     expect(el.querySelector('.cartao-topo')).not.toBeNull();

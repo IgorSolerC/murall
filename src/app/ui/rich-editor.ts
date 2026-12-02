@@ -453,7 +453,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
                     <p class="menu-secao" [id]="areaId + '-sec-jeito'" aria-hidden="true">Jeito</p>
                     @for (d of cardLooks; track d.look) {
                       <button type="button" role="menuitemradio" tabindex="-1" class="menu-op cartao-op" [attr.data-jeito]="cardPaperOf(d.look, cd.cor)" [attr.aria-checked]="cd.jeito === d.look" [title]="d.about" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, { jeito: d.look })">
-                        <span class="cartao-amostra" aria-hidden="true">@if (cardIconOf(d.look); as desenho) {<lucide-icon [img]="desenho" [size]="15" />}</span>
+                        <span class="cartao-amostra" [class.fala]="d.look === 'fala'" aria-hidden="true">@if (cardIconOf(d.look); as desenho) {<lucide-icon [img]="desenho" [size]="15" />}</span>
                         <span class="menu-op-nome">{{ d.name }}</span>
                         @if (cd.jeito === d.look) {
                           <lucide-icon class="marcado" [img]="ChosenIcon" [size]="16" aria-hidden="true" />
@@ -2188,6 +2188,10 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     .cartao-op:nth-child(odd) .cartao-amostra {
       rotate: 2deg;
+    }
+    /* a Fala não tem desenho: a amostra é o balão dela (o bico em cima, à esquerda) */
+    .cartao-amostra.fala {
+      border-radius: 1px 8px 8px 8px;
     }
     .menu-grupo {
       display: grid;

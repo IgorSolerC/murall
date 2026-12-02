@@ -39,6 +39,11 @@
   --divisoria-ar: calc(var(--line) * 0.54);
   --divisoria-ar-titulo: calc(var(--line) * 0.33);
   --divisoria-vazia: 0px;
+  /* a Fala com os vãos da leitura do laboratório (a ficha fica com os dela, um pouco menores) */
+  --fala-ar: 2.1rem;
+  --fala-ar-1: 1.9rem;
+  --fala-ar-divisoria: 2.15rem;
+  --fala-ar-card: 2.2rem;
   @include marcadores-claros;
 }
 
@@ -63,6 +68,17 @@
   --divisoria-ar: 0px;
   --divisoria-ar-titulo: 0px;
   --divisoria-vazia: var(--line);
+  /* a Fala (ui/rich-text.ts) no passo da pauta: o balão fechado tem as duas linhas do card, o nome de quem fala
+     ocupa a linha de cima dele, e o vão entre as falas da mesma pessoa sai de dentro do balão */
+  --fala-topo-cima: calc(var(--line) * #{$cartao-topo-cima});
+  --fala-topo-baixo: calc(var(--line) * #{$cartao-topo-baixo});
+  --fala-ar: var(--line);
+  --fala-ar-1: var(--line);
+  --fala-ar-divisoria: var(--line);
+  --fala-ar-card: var(--line);
+  --fala-depois: var(--line);
+  --fala-ar-mesma: 0.3rem;
+  --fala-encosta: 0.3rem;
   --texto-desce: #{$desce};
   background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - #{$traco}), rgb(64 110 190 / #{$alfa}) calc(var(--line) - #{$traco}) var(--line));
   background-position: 0 #{$topo};

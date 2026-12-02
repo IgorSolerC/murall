@@ -1,4 +1,4 @@
-import { CALLOUTS, CALLOUT_CARTOLINA, CALLOUT_PAPERS, calloutColorName, calloutColorWord, calloutDef, calloutFallbackTitle, calloutHead, calloutLook, calloutName, calloutPaper } from './callouts';
+import { CALLOUTS, CALLOUT_CARTOLINA, CALLOUT_PAPERS, calloutColorName, calloutColorWord, calloutDef, calloutFallbackTitle, calloutHead, calloutLook, calloutName, calloutPaper, falaSplit } from './callouts';
 import { LinhaDoc, docToText, posicaoNoDoc, posicaoNoTexto, textToDoc } from './rich-doc';
 import { Block, checkCount, copyText, hasFormatting, hasSpoiler, hasTouchableWidget, parseRich, plainText, proseLines, tasksOf, toggleCheck } from './rich-text';
 
@@ -115,6 +115,34 @@ describe('o Estudo e o Vazio', () => {
   });
 });
 
+describe('a Fala (o balão de quem fala)', () => {
+  it('tem os nomes daqui e os de fora, o papel cinza da Citação e nenhum nome no lugar do título', () => {
+    for (const s of ['fala', 'Falas', 'BALÃO', 'dialogo', 'speech', 'dialogue']) expect(calloutLook(s)).withContext(s).toBe('fala');
+    expect(calloutName('fala')).toBe('Fala');
+    expect(calloutPaper('fala', '')).toBe('citacao');
+    expect(calloutPaper('fala', 'lilas')).toBe('exemplo');
+    expect(calloutFallbackTitle('fala')).toBe('');
+    expect(CALLOUTS.map((d) => d.look)).toContain('fala');
+  });
+
+  it('o título é quem fala, os dois-pontos (o ":" ou o "：" do japonês) e o que disse', () => {
+    expect(falaSplit('ミオちゃん: おはよう！')).toEqual({ quem: 'ミオちゃん', fim: 7 });
+    expect(falaSplit('ケンタくん：うん')).toEqual({ quem: 'ケンタくん', fim: 6 });
+    expect(falaSplit('  Ana :  oi')).toEqual({ quem: 'Ana', fim: 9 });
+    // sem os dois-pontos, ou só com eles, ninguém fala: o balão fica sem nome
+    expect(falaSplit('só o que disse')).toBeNull();
+    expect(falaSplit(': oi')).toBeNull();
+    expect(falaSplit('')).toBeNull();
+    // um "nome" de mais de 40 letras é a própria fala com um ":" no meio
+    expect(falaSplit('a'.repeat(41) + ': b')).toBeNull();
+    expect(falaSplit('a'.repeat(40) + ': b')?.quem).toBe('a'.repeat(40));
+  });
+
+  it('o escrito volta igual byte a byte', () => {
+    for (const t of ['> [!fala|lilas]- Mio: おはよう\n> a', '> [!speech] Ana: oi', '> [!fala]']) expect(docToText(textToDoc(t)).texto).toBe(t);
+  });
+});
+
 describe('a cor própria do card', () => {
   it('vem depois da barra, com o fechar e o título como sempre; sem ela, o card é o de antes', () => {
     const b = card('> [!aviso|azul]- Antes\n> x');
@@ -153,8 +181,8 @@ describe('a cor própria do card', () => {
     expect(calloutColorWord('wide-1')).toBe('');
     expect(calloutColorWord('')).toBe('');
     for (const c of [...CALLOUT_PAPERS, CALLOUT_CARTOLINA]) expect(calloutColorWord(c.word)).toBe(c.word);
-    // uma cor para cada jeito, na ordem deles; só o Vazio, o último, repete a da Citação
-    expect(CALLOUTS.map((c) => c.paper)).toEqual([...CALLOUT_PAPERS.map((c) => c.paper), 'citacao']);
+    // uma cor para cada jeito, na ordem deles; só a Fala e o Vazio, os últimos, repetem a da Citação
+    expect(CALLOUTS.map((c) => c.paper)).toEqual([...CALLOUT_PAPERS.map((c) => c.paper), 'citacao', 'citacao']);
     expect(calloutPaper('aviso', 'rosa')).toBe('rosa');
     expect(calloutHead('aviso', '', 'T', 'rosa')).toBe('> [!aviso|rosa] T');
     expect(calloutColorName('rosa')).toBe('Rosa');

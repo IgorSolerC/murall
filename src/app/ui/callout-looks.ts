@@ -5,7 +5,7 @@ import { ICON, ICON_CHOICE, iconChoiceOf } from './icons';
 
 /**
  * O desenho de cada jeito do card (ver core/callouts.ts), do acervo de ícones: o mesmo na leitura, no
- * modo Visual, no menu do card e no PDF. O Vazio não tem nenhum (null): o título fica onde o desenho
+ * modo Visual, no menu do card e no PDF. O Vazio e a Fala não têm nenhum (null): o título fica onde o desenho
  * estaria. A cor de cada um mora no CSS (`[data-jeito]`, ui/_formatado.scss).
  */
 export const CALLOUT_ICON: Readonly<Record<CalloutLook, LucideIconData | null>> = {
@@ -19,6 +19,8 @@ export const CALLOUT_ICON: Readonly<Record<CalloutLook, LucideIconData | null>> 
   exemplo: ICON.lista,
   estudo: ICON.livros,
   citacao: ICON.aspas,
+  // a Fala nunca tem desenho: o balão é o desenho dela (o dono, 02/dez)
+  fala: null,
   vazio: null,
 };
 

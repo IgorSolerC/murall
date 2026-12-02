@@ -373,6 +373,59 @@
   .cartao:not(app-note-widget *)::after {
     content: none;
   }
+  // a Fala (core/callouts.ts): o balão do tamanho do que diz, com o bico no canto de cima da esquerda, o nome de
+  // quem fala pequeno em cima (só quando muda quem fala) e sem se unir aos cards vizinhos, como na tela. O nome
+  // mora dentro da caixa do balão, numa faixa sem papel em cima dele (o papel é o ::before): assim, quando o balão
+  // pula de página, o nome vai junto
+  $fala-nome: 1.3em;
+  .cartao.fala:not(app-note-widget *) {
+    isolation: isolate;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0.3em 0 0;
+    background: none;
+  }
+  .cartao.fala:not(app-note-widget *)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: 3px 12px 12px 12px;
+    background: var(--c-papel);
+  }
+  .cartao.fala:not(.mesma):not(app-note-widget *) {
+    margin-top: 0.45em;
+    padding-top: $fala-nome;
+  }
+  .cartao.fala:not(.mesma):not(app-note-widget *)::before {
+    top: $fala-nome;
+  }
+  .cartao.fala:not(app-note-widget *) + .cartao:not(.fala) {
+    margin-top: 0.9em;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+  }
+  .cartao:not(.fala):not(app-note-widget *):has(+ .cartao.fala) {
+    margin-bottom: 0.45em;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+  }
+  .cartao.fala > .cartao-topo:not(app-note-widget *) {
+    padding-top: 0.4em;
+    padding-bottom: 0.4em;
+    font-weight: 500;
+  }
+  .cartao.fala > .cartao-corpo:not(app-note-widget *) {
+    border-radius: 3px 9px 9px 9px;
+  }
+  .fala-quem:not(app-note-widget *) {
+    top: 0.2em;
+    bottom: auto;
+    left: 0.35em;
+    font: 650 0.72em/1.2 var(--pdf-letra);
+    letter-spacing: 0.03em;
+  }
   .cartao-topo:not(app-note-widget *) {
     gap: 0.5em;
     padding: 0.5em calc(1em - #{$moldura}) 0.45em;

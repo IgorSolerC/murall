@@ -2,7 +2,7 @@ import { Mapping } from 'prosemirror-transform';
 import { Node as PMNode } from 'prosemirror-model';
 import { Command, EditorState, Plugin, PluginKey, TextSelection, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView, NodeView } from 'prosemirror-view';
-import { CALLOUT_CARTOLINA, CALLOUT_CARTOLINA_SHORT, CALLOUT_DEFAULT_COLOR_NAME, CALLOUT_PAPERS, CALLOUTS, CalloutFold, CalloutLook, calloutColorWord, calloutFallbackTitle, calloutLook, calloutPaper, DEFAULT_CALLOUT, NEW_CALLOUT_COLOR } from '../../core/callouts';
+import { CALLOUT_CARTOLINA, CALLOUT_CARTOLINA_SHORT, CALLOUT_DEFAULT_COLOR_NAME, CALLOUT_PAPERS, CALLOUTS, CalloutFold, CalloutLook, calloutColorWord, calloutFallbackTitle, calloutLook, calloutPaper, DEFAULT_CALLOUT, FALA_DICA, NEW_CALLOUT_COLOR, falaSplit } from '../../core/callouts';
 import { calloutIcon } from '../callout-looks';
 import { ICON } from '../icons';
 import { schema } from './schema';
@@ -192,6 +192,38 @@ export function cartoes(): Plugin {
   });
 }
 
+// ===== A Fala =====
+
+/**
+ * Na Fala (o jeito `fala`), o nome de quem fala e os dois-pontos do começo do título ("Mio:") com a letra de etiqueta,
+ * como o nome que a leitura põe em cima do balão: o texto continua o mesmo, só a cara muda. Refeito a cada mudança
+ * do texto, só nas linhas de cima (as de dentro não contam).
+ */
+function nomesDasFalas(doc: PMNode): DecorationSet {
+  const decos: Decoration[] = [];
+  doc.forEach((n, pos) => {
+    if (n.type !== TOPO || calloutLook(n.attrs['tipo']) !== 'fala') return;
+    // o que não é letra conta um (o tamanho dele no documento), para o lugar de cada letra bater com o do texto
+    const texto = n.textBetween(0, n.content.size, undefined, '￼');
+    const corte = falaSplit(texto);
+    if (corte) decos.push(Decoration.inline(pos + 1, pos + 1 + texto.slice(0, corte.fim).trimEnd().length, { class: 'vis-fala-quem' }));
+  });
+  return DecorationSet.create(doc, decos);
+}
+
+/** O plugin do nome das falas (ver `nomesDasFalas`). */
+export function falas(): Plugin {
+  const chave = new PluginKey<DecorationSet>('vis-falas');
+  return new Plugin<DecorationSet>({
+    key: chave,
+    state: {
+      init: (_c, state) => nomesDasFalas(state.doc),
+      apply: (tr, velho) => (tr.docChanged ? nomesDasFalas(tr.doc) : velho),
+    },
+    props: { decorations: (state) => chave.getState(state) },
+  });
+}
+
 /** A linha de cima do card onde está o cursor (de baixo para cima, só pelo card dele), ou null. */
 function topoDoCursor(state: EditorState): { pos: number; node: PMNode } | null {
   const doc = state.doc;
@@ -325,7 +357,10 @@ export class CartaoView implements NodeView {
     this.dom.dataset['jeito'] = calloutPaper(this.tipo, a['cor']);
     this.dom.dataset['dobra'] = a['dobra'] || '';
     this.dom.classList.toggle('vazio', !this.node.content.size);
-    this.contentDOM.dataset['vazio'] = calloutFallbackTitle(this.tipo) || 'Título (opcional)';
+    const fala = calloutLook(this.tipo) === 'fala';
+    // a Fala: o balão (os cantos, ver cartoes.scss) e, vazia, a sugestão de como se escreve
+    this.dom.toggleAttribute('data-fala', fala);
+    this.contentDOM.dataset['vazio'] = fala ? FALA_DICA : calloutFallbackTitle(this.tipo) || 'Título (opcional)';
     this.seta.hidden = !a['dobra'];
     this.seta.title = a['dobra'] === '-' ? 'Começa fechado na leitura' : 'Fecha na leitura';
     this.desenhaControles();
