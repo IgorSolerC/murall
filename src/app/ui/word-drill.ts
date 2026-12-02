@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, untracked, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Word, spokenOf } from '../core/dictionary/dictionary';
-import { AnswerBy, BrushStroke, DrillAnswer, DrillItem, DrillSetup, JaMatch, WAY_INFO, answerText, checkJa, checkPt, drawDrill, drillScore, readable, redrawDrill } from '../core/dictionary/drill';
+import { AnswerBy, BrushStroke, DrillAnswer, DrillItem, DrillSetup, JaMatch, WAY_INFO, answerText, checkJa, checkPt, drawDrill, drillQueue, drillRounds, drillScore, readable, redrawDrill } from '../core/dictionary/drill';
 import { romajiToKana } from '../core/dictionary/kana';
 import { BOUNCE_MS, reducedMotion } from '../core/motion';
 import { Voz } from '../core/voz';
@@ -34,7 +34,9 @@ const JA_MATCH_SAID: Record<Exclude<JaMatch, null>, string> = {
  * resposta mostra o fim, com o que já foi feito.
  *
  * Nas palavras com kanji, responde-se pela escrita ou pela leitura (PLANO-TREINO-RESPOSTA.md, seção 2): começa como a
- * montagem diz, e a troca na folha vale desta palavra em diante, só neste treino.
+ * montagem diz, e a troca na folha vale desta palavra em diante, só neste treino. Com as erradas voltando (seção 3),
+ * cada errada vai para o fim da fila até ser acertada, fora da conta de quantas; o placar, o fim e o carimbo contam a
+ * primeira resposta de cada palavra.
  */
 @Component({
   selector: 'app-word-drill',
@@ -111,10 +113,26 @@ export class WordDrill {
   /** Quando os botões do pé trocaram (o clique duplo não cai no botão que acabou de surgir; ver `BOUNCE_MS`). */
   private swappedAt = 0;
 
+  /** As erradas voltam no fim até a pessoa acertar. */
+  protected readonly wrongBack = computed(() => this.setup().wrong === 'voltam');
+  /** A fila: as sorteadas e, com as erradas voltando, as erradas de novo no fim. */
+  protected readonly queue = computed(() => drillQueue(this.items(), this.answers(), this.setup().wrong));
+  /** Cada palavra do treino: a primeira resposta, quantas vezes saiu e se acabou acertada. */
+  private readonly byWord = computed(() => drillRounds(this.answers()));
   /** A palavra da vez (null: acabou). */
-  protected readonly item = computed(() => (this.finished() ? null : (this.items()[this.answers().length] ?? null)));
-  protected readonly position = computed(() => `${Math.min(this.answers().length + 1, this.items().length)} de ${this.items().length}`);
-  protected readonly score = computed(() => drillScore(this.answers()));
+  protected readonly item = computed(() => (this.finished() ? null : (this.queue()[this.answers().length] ?? null)));
+  /** Passou das sorteadas: as erradas de volta (no celular, só "falta 1"). */
+  protected readonly correcting = computed(() => this.answers().length >= this.items().length);
+  /** Onde está: "3 de 20" nas sorteadas; depois, quantas erradas faltam acertar. */
+  protected readonly position = computed(() => {
+    const n = this.items().length;
+    const at = this.answers().length;
+    if (at < n) return `${at + 1} de ${n}`;
+    const left = this.queue().length - at;
+    return left === 1 ? 'falta 1' : `faltam ${left}`;
+  });
+  /** A conta: a primeira resposta de cada palavra (corrigir depois não vira acerto). */
+  protected readonly score = computed(() => drillScore(this.byWord().map((r) => r.first)));
   /** A palavra da vez tem kanji (com outra leitura): responde-se pela escrita ou pela leitura. */
   protected readonly withKanji = computed(() => {
     const it = this.item();
@@ -135,7 +153,7 @@ export class WordDrill {
 
   /** O boletim: as erradas primeiro (é o que ensina), depois as certas, cada uma com o que a pessoa fez. */
   protected readonly report = computed(() => {
-    const list = this.answers().map((a) => ({ ...a, chars: a.item.way === 'escrever' ? boardChars(answerText(a.item.word, a.by)) : [] }));
+    const list = this.byWord().map(({ first: a, tries, fixed }) => ({ ...a, tries, fixed, chars: a.item.way === 'escrever' ? boardChars(answerText(a.item.word, a.by)) : [] }));
     return { wrong: list.filter((a) => !a.ok), right: list.filter((a) => a.ok) };
   });
   protected readonly HINT_SAID: Record<string, string> = { som: 'Dica: o som', romaji: 'Dica: o romaji', traducao: 'Dica: a tradução', escrito: 'Japonês escrito', falado: 'Japonês falado' };
@@ -310,12 +328,12 @@ export class WordDrill {
     const by = this.withKanji() ? { by: this.by() } : {};
     const answer: DrillAnswer = it.way === 'escrever' ? { item: it, ok, drawing: this.drawings(), ...by } : { item: it, ok, typed: this.typed(), ...by };
     this.answers.update((list) => [...list, answer]);
-    if (this.answers().length >= this.items().length) {
+    if (this.answers().length >= this.queue().length) {
       this.finished.set(true);
       if (!this.retrying) this.completed.emit({ right: this.score().right, total: this.score().total });
     }
     this.arrive();
-    if (!this.finished()) this.spoken.set(ok ? 'Acertou.' : 'Errou.');
+    if (!this.finished()) this.spoken.set(ok ? 'Acertou.' : this.wrongBack() ? 'Errou. Ela volta no fim.' : 'Errou.');
   }
 
   /** Desfazer: a última resposta volta, com o que se tinha escrito, para conferir de novo. */
@@ -323,7 +341,7 @@ export class WordDrill {
     const list = this.answers();
     const last = list.at(-1);
     if (!last) return;
-    if (this.finished() && !this.retrying && list.length >= this.items().length) this.uncompleted.emit();
+    if (this.finished() && !this.retrying && list.length >= this.queue().length) this.uncompleted.emit();
     this.answers.set(list.slice(0, -1));
     // a resposta volta como foi dada (pela escrita ou pela leitura), com os quadrados dela
     if (last.by) this.by.set(last.by);

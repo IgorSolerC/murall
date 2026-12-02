@@ -21,6 +21,19 @@ lucide-icon {
   font-variant-numeric: tabular-nums;
 }
 
+/* "Treino · Correção · falta 1": no celular, só "falta 1" à vista (o resto fica para o leitor de tela), como o nome do
+   baralho na mesa dos Flashcards */
+@media (max-width: 640px) {
+  .so-largo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .papel {
   @include kit.botao-papel;
 }

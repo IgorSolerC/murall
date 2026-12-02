@@ -5,7 +5,11 @@
       <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
     </button>
     <h2 id="treino-dic-titulo" class="baralho">
-      {{ heading() || 'Treino' }}@if (item()) {<span class="onde"> · {{ position() }}</span>}
+      @if (item() && correcting()) {
+        <span class="so-largo">{{ heading() || 'Treino' }} · Correção · </span><span class="onde">{{ position() }}</span>
+      } @else {
+        {{ heading() || 'Treino' }}@if (item()) {<span class="onde"> · {{ position() }}</span>}
+      }
     </h2>
     @if (answers().length) {
       <ul class="montes placar" aria-label="No treino">
@@ -227,7 +231,7 @@
       } @else {
         <button type="button" class="errei" aria-keyshortcuts="1" (click)="press($event, 'errei')">
           <span class="resposta"><lucide-icon [img]="WrongIcon" [size]="20" aria-hidden="true" />Errei</span>
-          <span class="volta"><span class="tecla" aria-hidden="true">1</span></span>
+          <span class="volta">@if (wrongBack()) {volta no fim}<span class="tecla" aria-hidden="true">1</span></span>
         </button>
         <button type="button" class="acertei" aria-keyshortcuts="2" (click)="press($event, 'acertei')">
           <span class="resposta"><lucide-icon [img]="RightIcon" [size]="20" aria-hidden="true" />Acertei</span>
@@ -240,7 +244,7 @@
     <div class="mesa">
       <section class="folha boletim" aria-labelledby="fim-titulo">
         <header class="boletim-cab">
-          <h3 id="fim-titulo">{{ answers().length < items().length ? 'Treino parado.' : 'Treino completo.' }}</h3>
+          <h3 id="fim-titulo">{{ answers().length < queue().length ? 'Treino parado.' : 'Treino completo.' }}</h3>
           <p class="boletim-conta">
             Acertou <strong>{{ score().right }}</strong> de {{ score().total }}
             @if (score().total) {
@@ -300,6 +304,9 @@
                       }
                       @if (a.by === 'leitura') {
                         · pela leitura
+                      }
+                      @if (!a.ok && (a.tries > 1 || wrongBack())) {
+                        · {{ a.fixed ? 'acertou na ' + a.tries + 'ª vez' : 'ainda não acertou' }}
                       }
                       @if (a.item.way === 'escrever') {
                         · em cima o seu, embaixo o certo

@@ -27,13 +27,13 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-01-treino-pela-leitura',
+    id: '2026-12-01-treino-erradas-voltam',
     version: '1.61.1',
     kind: 'ajustes',
     date: '2026-12-01',
-    title: 'A Visão geral dos Gastos, o Guardado repensado, a estética de várias pastas e cartolinas de uma vez e o treino de japonês pela leitura',
+    title: 'A Visão geral dos Gastos, o Guardado repensado, a estética de várias pastas e cartolinas de uma vez e o treino de japonês pela leitura e até acertar',
     melhorias: [
-      'No treino do dicionário de japonês, as palavras com kanji podem ir pela leitura: escrever かわいい no lugar de 可愛い, e ler o japonês em kana. Escolha ao montar o treino (também no widget Treino), ou troque no meio, na própria folha.',
+      'No treino do dicionário de japonês, duas escolhas novas ao montar (também no widget Treino): as palavras com kanji pela leitura, escrevendo かわいい no lugar de 可愛い e lendo o japonês em kana (dá para trocar no meio, na própria folha); e as que você errar voltando no fim até acertar, sem contar no número de palavras.',
       'No Editar das marcadas, as cores da cartolina deram lugar ao “Editar as cartolinas…”: o estojo inteiro (cor, papel, estampa, rabisco, estrago, manchas e decorações) para todas de uma vez, com cada uma mudando ao vivo. Vale nos murais, no Kanban e nos Flashcards, e só muda o que você escolher.',
       'Marque várias pastas e customize todas de uma vez, nas anotações, na Wishlist e nas pixel arts: a cor, o enfeite, os adesivos e a vista. Só muda o que você escolher; o resto de cada pasta fica como está.',
       'Nos Gastos, as abas de 3, 6 e 12 meses viraram uma só, a Visão geral. Toque no nome do período para abrir o planner e escolher qualquer intervalo: arraste de um mês a outro, toque no primeiro e no último, ou use os prontos (3, 6 e 12 meses, este ano, tudo).',

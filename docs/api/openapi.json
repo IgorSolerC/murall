@@ -2804,6 +2804,14 @@
                     ],
                     "description": "Treino: nas palavras com kanji, responder pela escrita (可愛い, o padrão) ou pela leitura em kana (かわいい): o que se escreve à mão, o japonês que aparece e a resposta. Quem treina ainda troca durante o treino."
                   },
+                  "erradas": {
+                    "type": "string",
+                    "enum": [
+                      "uma-vez",
+                      "voltam"
+                    ],
+                    "description": "Treino: as que a pessoa erra aparecem uma-vez (o padrão) ou voltam no fim, de novo e de novo, até ela acertar (fora da conta de quantas; o resultado conta a primeira resposta de cada uma)."
+                  },
                   "lista": {
                     "type": "string",
                     "enum": [

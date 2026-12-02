@@ -166,6 +166,19 @@ describe('Treino do dicionário', () => {
       expect(line('Palavras com kanji')).toBeFalsy();
     });
 
+    it('as que errar: uma vez só de começo, e o Voltam até acertar fica guardado', async () => {
+      await open(['pt-jp']);
+      expect(line('As que errar')).toBeTruthy();
+      expect(radio('dt-erradas', 0).checked).toBeTrue();
+      radio('dt-erradas', 1).click();
+      await settle(fixture);
+      expect(line('As que errar')!.textContent).toContain('volta no fim até você acertar');
+      comecar().click();
+      await settle(fixture);
+      expect(started!.setup.wrong).toBe('voltam');
+      expect(readSetup().wrong).toBe('voltam');
+    });
+
     it('cancelar a lista sem nenhuma escolhida volta ao Todas', async () => {
       learn('食べる');
       await open(['pt-jp']);
@@ -398,6 +411,67 @@ describe('Treino do dicionário', () => {
       expect(said()).toBe('Bateu com o romaji');
       expect(el.querySelector('.certa-ja')!.textContent!.trim()).toBe('かわいい');
       expect(el.querySelector('.certa-kanji')!.textContent).toContain('可愛い');
+    });
+
+    it('as erradas voltam: no fim da fila até acertar, fora da conta; o placar e o fim contam a primeira resposta', async () => {
+      await open(['食べる', 'テレビ'], { ways: ['pt-jp'], order: 'lista', wrong: 'voltam' });
+      const done: { right: number; total: number }[] = [];
+      fixture.componentInstance.completed.subscribe((r) => done.push(r));
+      const heading = () => el.querySelector('.baralho')!.textContent!.replace(/\s+/g, ' ');
+      expect(heading()).toContain('1 de 2');
+      await type('banana');
+      expect(el.querySelector('.errei .volta')!.textContent).toContain('volta no fim');
+      await key('1');
+      expect(heading()).toContain('2 de 2');
+      await type('terebi');
+      await key('2');
+      // a errada voltou: fora da conta de quantas
+      expect(heading()).toContain('Correção · falta 1');
+      expect(el.querySelector('.em-pt')!.textContent).toContain('comer');
+      await type('banana');
+      await key('1');
+      expect(heading()).toContain('Correção · falta 1');
+      // o placar não muda na correção
+      expect(el.querySelector('[data-monte="erros"]')!.textContent).toContain('1');
+      expect(el.querySelector('[data-monte="acertos"]')!.textContent).toContain('1');
+      await type('taberu');
+      await key('2');
+      expect(el.querySelector('.boletim h3')!.textContent).toContain('Treino completo.');
+      expect(el.querySelector('.boletim-conta')!.textContent!.replace(/\s+/g, ' ')).toContain('Acertou 1 de 2');
+      expect(done).toEqual([{ right: 1, total: 2 }]);
+      const errou = el.querySelector('.boletim-lista .resposta-linha')!;
+      expect(errou.textContent).toContain('acertou na 3ª vez');
+      expect(errou.querySelector('.escreveu')!.textContent).toContain('banana');
+      expect(el.querySelectorAll('.boletim .resposta-linha').length).toBe(2);
+      // o Desfazer volta para a correção, e a conta do treino inteiro não vale mais
+      let undone = 0;
+      fixture.componentInstance.uncompleted.subscribe(() => undone++);
+      await key('z');
+      expect(undone).toBe(1);
+      expect(heading()).toContain('Correção · falta 1');
+      expect(el.querySelector<HTMLInputElement>('.campo input')!.value).toBe('taberu');
+    });
+
+    it('as erradas voltam: parar na correção é o fim parado, sem carimbo, e diz que ainda não acertou', async () => {
+      await open(['食べる'], { ways: ['pt-jp'], wrong: 'voltam' });
+      const done: unknown[] = [];
+      fixture.componentInstance.completed.subscribe((r) => done.push(r));
+      await type('banana');
+      await key('1');
+      el.querySelector<HTMLButtonElement>('.parar')!.click();
+      await settle(fixture);
+      expect(el.querySelector('.boletim h3')!.textContent).toContain('Treino parado.');
+      expect(el.querySelector('.boletim .pb-meta')!.textContent).toContain('ainda não acertou');
+      expect(done).toEqual([]);
+    });
+
+    it('uma vez só (o de sempre): a errada não volta, e o Errei não diz nada', async () => {
+      await open(['食べる'], { ways: ['pt-jp'] });
+      await type('banana');
+      expect(el.querySelector('.errei .volta')!.textContent).not.toContain('volta');
+      await key('1');
+      expect(el.querySelector('.boletim h3')!.textContent).toContain('Treino completo.');
+      expect(el.querySelector('.boletim .pb-meta')!.textContent).not.toContain('acertou');
     });
 
     it('Escrever com a dica do som: a voz diz a palavra ao chegar', async () => {

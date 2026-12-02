@@ -1,4 +1,4 @@
-import { DE_ONDE, DICAS, ESCRITAS, FORMAS_DE_TREINAR, MOSTRAR, Ordem, PRECISA, RESPONDER, Responder, textoDoTreino, treinavel } from '../../../../contrato/api-v1/widgets-dicionario';
+import { DE_ONDE, DICAS, ERRADAS, ESCRITAS, Erradas, FORMAS_DE_TREINAR, MOSTRAR, Ordem, PRECISA, RESPONDER, Responder, textoDoTreino, treinavel } from '../../../../contrato/api-v1/widgets-dicionario';
 import { seededRandom } from '../fsrs';
 import { readJson, writeJson } from '../storage';
 import { fold } from '../text';
@@ -34,6 +34,10 @@ export type JpShow = (typeof JP_SHOWS)[number];
 export const ANSWER_BY = RESPONDER;
 export type AnswerBy = Responder;
 
+/** As que se erram: uma vez só, ou de volta no fim até acertar. */
+export const WRONG_BACK = ERRADAS;
+export type WrongBack = Erradas;
+
 /** De onde vêm as palavras. */
 export const DRILL_SOURCES = DE_ONDE;
 export type DrillSource = (typeof DRILL_SOURCES)[number];
@@ -65,6 +69,8 @@ export interface DrillSetup {
   order?: Ordem;
   /** Nas palavras com kanji, pela escrita (o de sempre) ou pela leitura. */
   by?: AnswerBy;
+  /** As erradas, uma vez só (o de sempre) ou de volta no fim até acertar. */
+  wrong?: WrongBack;
 }
 
 export const DEFAULT_SETUP: DrillSetup = {
@@ -77,6 +83,7 @@ export const DEFAULT_SETUP: DrillSetup = {
   show: ['escrito', 'falado'],
   size: 20,
   by: 'escrita',
+  wrong: 'uma-vez',
 };
 
 /** Um teto de leitura das escolhidas, só contra lixo (o dicionário tem por volta de 1.500 palavras). */
@@ -113,6 +120,7 @@ export function sanitizeSetup(raw: unknown): DrillSetup {
     show: listOf(r['show'], JP_SHOWS, [...DEFAULT_SETUP.show]),
     size: oneOf(r['size'], DRILL_SIZES, DEFAULT_SETUP.size),
     by: oneOf(r['by'], ANSWER_BY, 'escrita'),
+    wrong: oneOf(r['wrong'], WRONG_BACK, 'uma-vez'),
   };
 }
 
@@ -314,6 +322,36 @@ export interface DrillAnswer {
   drawing?: BrushStroke[][];
   /** Respondida pela leitura (só nas palavras com kanji): os quadrados certos são os dela. */
   by?: AnswerBy;
+}
+
+/**
+ * A fila do treino: as sorteadas e, com as erradas voltando, uma volta no fim por resposta errada, na ordem em que se
+ * errou (errada de novo, volta de novo). Calculada das respostas: o Desfazer não precisa de mais nada.
+ */
+export function drillQueue(items: readonly DrillItem[], answers: readonly DrillAnswer[], wrong: WrongBack = 'uma-vez'): readonly DrillItem[] {
+  if (wrong !== 'voltam') return items;
+  const back = answers.filter((a) => !a.ok).map((a) => a.item);
+  return back.length ? [...items, ...back] : items;
+}
+
+/** Uma palavra do treino no fim: a primeira resposta (a que conta), quantas vezes saiu e se acabou acertada. */
+export interface DrillRound {
+  first: DrillAnswer;
+  tries: number;
+  fixed: boolean;
+}
+
+/** As respostas por palavra, na ordem em que saíram pela primeira vez. */
+export function drillRounds(answers: readonly DrillAnswer[]): DrillRound[] {
+  const byWord = new Map<string, DrillRound>();
+  for (const a of answers) {
+    const r = byWord.get(a.item.word.id);
+    if (r) {
+      r.tries++;
+      r.fixed = a.ok;
+    } else byWord.set(a.item.word.id, { first: a, tries: 1, fixed: a.ok });
+  }
+  return [...byWord.values()];
 }
 
 /** As contas do fim: acertos no total e por jeito (só os jeitos que saíram). */

@@ -189,6 +189,22 @@
         </div>
       </fieldset>
 
+      <fieldset class="linha">
+        <legend class="sr-only">As que errar</legend>
+        <div class="linha-texto" aria-hidden="true">
+          <p class="linha-titulo">As que errar</p>
+          <p class="linha-desc">{{ wrong() === 'voltam' ? 'Cada errada volta no fim até você acertar, fora da conta de quantas.' : 'Aparecem uma vez só, como as outras.' }}</p>
+        </div>
+        <div class="recortes" role="radiogroup" aria-label="As que errar">
+          @for (v of WRONG; track v) {
+            <label class="recorte">
+              <input type="radio" name="dt-erradas" [checked]="wrong() === v" (change)="patch({ wrong: v })" />
+              <span class="recorte-nome">{{ WRONG_LABEL[v] }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
       @if (making() && setup().pick === 'escolher') {
         <fieldset class="linha">
           <legend class="sr-only">Ordem</legend>

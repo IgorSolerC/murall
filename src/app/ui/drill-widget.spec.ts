@@ -76,7 +76,7 @@ describe('widget Treino', () => {
       for (const args of [
         ['treinar: escrever, jp-pt', `palavras: 行く#${word('行く').id}, 来る#${word('来る').id}`, 'dicas: som', 'mostrar: falado', 'quantas: 12', 'ordem: lista'],
         ['treinar: pt-jp', 'de: favoritas', 'escrita: com kanji, sem katakana', 'quantas: 20'],
-        ['treinar: escrever', 'de: aprendidas', 'responder: leitura'],
+        ['treinar: escrever', 'de: aprendidas', 'responder: leitura', 'erradas: voltam'],
       ]) {
         const t = leTreino(args);
         expect(escreveTreino(withSetup(t, setupOf(t, words), words))).toEqual(args);
@@ -94,6 +94,16 @@ describe('widget Treino', () => {
       expect(detailsSaid(leTreino(['palavras: 可愛い', 'responder: leitura']))).toEqual(['pela leitura']);
       // um título que se leria como a opção vai com o nome dele
       expect(escreveTreino({ ...leTreino(['palavras: 可愛い']), titulo: 'Responder: leitura' })![0]).toBe('título: Responder: leitura');
+    });
+
+    it('as erradas voltam: escreve-se só quando voltam, lê-se com outros nomes, e a peça diz', () => {
+      expect(leTreino(['de: todas', 'erradas: até acertar']).erradas).toBe('voltam');
+      expect(leTreino(['de: todas', 'as que errar: repetir']).erradas).toBe('voltam');
+      expect(leTreino(['de: todas', 'erradas: uma vez']).erradas).toBe('uma-vez');
+      expect(leTreino(['de: todas', 'erradas: talvez']).erradas).toBe('uma-vez');
+      expect(escreveTreino(leTreino(['de: todas', 'erradas: uma vez']))).toEqual(['treinar: escrever', 'de: todas']);
+      expect(setupOf(leTreino(['palavras: 来る', 'erradas: voltam']), words).wrong).toBe('voltam');
+      expect(detailsSaid(leTreino(['palavras: 来る', 'erradas: voltam']))).toEqual(['as erradas voltam']);
     });
 
     it('o que se diz dele', () => {

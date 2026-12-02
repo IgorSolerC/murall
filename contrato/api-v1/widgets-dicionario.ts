@@ -242,6 +242,20 @@ export const RESPONDER = ['escrita', 'leitura'] as const;
 export type Responder = (typeof RESPONDER)[number];
 const RESPONDER_NOMES: Readonly<Record<string, Responder>> = { escrita: 'escrita', kanji: 'escrita', leitura: 'leitura', kana: 'leitura', hiragana: 'leitura' };
 
+/** As que se erram: uma vez só (o de sempre), ou voltam no fim até a pessoa acertar, fora da conta de quantas. */
+export const ERRADAS = ['uma-vez', 'voltam'] as const;
+export type Erradas = (typeof ERRADAS)[number];
+const ERRADAS_NOMES: Readonly<Record<string, Erradas>> = {
+  'uma-vez': 'uma-vez',
+  'uma vez': 'uma-vez',
+  'uma vez so': 'uma-vez',
+  voltam: 'voltam',
+  volta: 'voltam',
+  'ate acertar': 'voltam',
+  'voltam ate acertar': 'voltam',
+  repetir: 'voltam',
+};
+
 /** A lista das palavras na folha do treino: atrás de um toque, à mostra, ou nenhuma (para não dar cola). */
 export const LISTAS = ['fechada', 'aberta', 'sem'] as const;
 export type Lista = (typeof LISTAS)[number];
@@ -268,6 +282,8 @@ export interface TreinoNoTexto {
   ordem: Ordem;
   /** Nas palavras com kanji, pela escrita ou pela leitura. */
   responder: Responder;
+  /** As erradas, uma vez só ou de volta até acertar. */
+  erradas: Erradas;
   lista: Lista;
   jeito: JeitoDoTreino;
 }
@@ -285,6 +301,7 @@ export function treinoPadrao(): TreinoNoTexto {
     quantas: 0,
     ordem: 'sorteio',
     responder: 'escrita',
+    erradas: 'uma-vez',
     lista: 'fechada',
     jeito: 'folha',
   };
@@ -316,6 +333,8 @@ const NOMES_DO_TREINO = {
   responder: 'responder',
   'responder por': 'responder',
   'responder pela': 'responder',
+  erradas: 'erradas',
+  'as que errar': 'erradas',
   lista: 'lista',
 } as const;
 
@@ -378,6 +397,9 @@ export function leTreino(args: readonly string[]): TreinoNoTexto {
       case 'responder':
         t.responder = valorDe(RESPONDER_NOMES, v) ?? 'escrita';
         break;
+      case 'erradas':
+        t.erradas = valorDe(ERRADAS_NOMES, v) ?? 'uma-vez';
+        break;
       case 'lista':
         t.lista = listaDoTreino(v) ?? 'fechada';
         break;
@@ -418,6 +440,7 @@ export function escreveTreino(t: TreinoNoTexto): string[] | null {
   if (t.ordem === 'lista' && palavras) out.push('ordem: lista');
   // as palavras escolhidas sem kanji nenhum não mudam com a leitura, mas quem escreve não sabe: vai sempre que é a leitura
   if (t.responder === 'leitura' && t.escrita.kanji !== 'sem') out.push('responder: leitura');
+  if (t.erradas === 'voltam') out.push('erradas: voltam');
   if (t.lista !== 'fechada' && t.jeito === 'folha') out.push(`lista: ${t.lista}`);
   if (t.jeito !== 'folha') out.push(t.jeito);
   return out;

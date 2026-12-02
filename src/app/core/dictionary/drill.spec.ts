@@ -8,6 +8,8 @@ import {
   checkPt,
   drawDrill,
   drillPool,
+  drillQueue,
+  drillRounds,
   drillScore,
   drillText,
   needCounts,
@@ -229,6 +231,39 @@ describe('Treino do dicionário: pela escrita ou pela leitura', () => {
     expect(DEFAULT_SETUP.by).toBe('escrita');
     expect(sanitizeSetup({ by: 'leitura' }).by).toBe('leitura');
     expect(sanitizeSetup({ by: 'kana' }).by).toBe('escrita');
+  });
+});
+
+describe('Treino do dicionário: as erradas voltam', () => {
+  const a = { word: taberu, way: 'pt-jp' as const };
+  const b = { word: terebi, way: 'pt-jp' as const };
+
+  it('uma vez só, a fila são as sorteadas; voltando, cada errada vai para o fim, de novo a cada erro', () => {
+    const items = [a, b];
+    const wrongA = { item: a, ok: false };
+    expect(drillQueue(items, [wrongA], 'uma-vez')).toBe(items);
+    expect(drillQueue(items, [], 'voltam')).toBe(items);
+    expect(drillQueue(items, [wrongA, { item: b, ok: true }], 'voltam')).toEqual([a, b, a]);
+    expect(drillQueue(items, [wrongA, { item: b, ok: false }, { item: a, ok: false }], 'voltam')).toEqual([a, b, a, b, a]);
+  });
+
+  it('por palavra: a primeira resposta é a que conta, quantas vezes saiu e se acabou acertada', () => {
+    const rounds = drillRounds([
+      { item: a, ok: false, typed: 'x' },
+      { item: b, ok: true },
+      { item: a, ok: false },
+      { item: a, ok: true },
+    ]);
+    expect(rounds.map((r) => [r.first.item.word.text, r.first.ok, r.first.typed, r.tries, r.fixed])).toEqual([
+      ['食べる', false, 'x', 3, true],
+      ['テレビ', true, undefined, 1, true],
+    ]);
+  });
+
+  it('a montagem guarda as erradas, e o lixo volta a uma vez só', () => {
+    expect(DEFAULT_SETUP.wrong).toBe('uma-vez');
+    expect(sanitizeSetup({ wrong: 'voltam' }).wrong).toBe('voltam');
+    expect(sanitizeSetup({ wrong: 'sempre' }).wrong).toBe('uma-vez');
   });
 });
 

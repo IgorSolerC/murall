@@ -20,6 +20,7 @@ import {
   PALAVRAS_DO_TREINO_MAX,
   PALAVRAS_MAX,
   PARTES,
+  ERRADAS,
   QUANTAS_MAX,
   RESPONDER,
   TITULO_DO_TREINO_MAX,
@@ -313,11 +314,13 @@ export function montarWidget(raw: unknown): Conferido<WidgetMontadoV1> {
   if (!ordem) return erro('ordem', `Um destes: ${ORDENS.join(', ')}.`);
   const responder = um('responder', RESPONDER, 'escrita');
   if (!responder) return erro('responder', `Um destes: ${RESPONDER.join(', ')}.`);
+  const erradas = um('erradas', ERRADAS, 'uma-vez');
+  if (!erradas) return erro('erradas', `Um destes: ${ERRADAS.join(', ')}.`);
   const lista = um('lista', LISTAS, 'fechada');
   if (!lista) return erro('lista', `Um destes: ${LISTAS.join(', ')}.`);
   const jeito = um('jeito', JEITOS_DO_TREINO, 'folha');
   if (!jeito) return erro('jeito', `Um destes: ${JEITOS_DO_TREINO.join(', ')}.`);
-  const args = escreveTreino({ ...t, ordem, responder, lista, jeito, palavras: escritasDeVolta });
+  const args = escreveTreino({ ...t, ordem, responder, erradas, lista, jeito, palavras: escritasDeVolta });
   if (!args) return erro('palavras', 'Diga as palavras do treino, ou de onde elas vêm (de).');
   return { ok: true, valor: { linha: marca('treino', args), palavras, nao_achadas, nao_se_treinam } };
 }
