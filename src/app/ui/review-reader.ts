@@ -23,7 +23,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { BackdropClose } from './backdrop-close';
-import { nomeEmDois, topicoNaLinha, topicosDe } from './leitura-topicos';
+import { nomeEmDois, ondeSeEsta, sumarioDe, Topico } from './leitura-topicos';
 import { ROOM, Room } from './room';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
@@ -286,7 +286,7 @@ interface Handover {
             }
           </header>
 
-          <div #corpo class="body" appLuz (scroll)="watchSelection(); leituraRolou()">
+          <div #corpo class="body" appLuz [class.com-sumario]="comCapa() && topicos().length > 0" [class.sum-lado]="sumLado()" (scroll)="watchSelection(); leituraRolou()" (wheel)="soltaEscolhido()" (touchstart)="soltaEscolhido()" (keydown)="soltaEscolhido()">
             <!-- a capa (rodada 6): o nome na fita grande, o subtítulo (o que vem depois do ":") embaixo, e o carimbo da
                  finalizada; rola junto com o texto, e nada muda de tamanho (a fita pequena só aparece por cima) -->
             @if (comCapa()) {
@@ -297,6 +297,23 @@ interface Handover {
                   <span class="carimbo"><app-done-stamp size="big" [at]="doneOf(r)!" [hit]="stampedNow()" /></span>
                 }
               </div>
+              <!-- o sumário (rodada 7): os títulos do texto; o traço marca o tópico em que se está e a faixa, os que estão
+                   na tela. Ao lado do texto numa folha larga (parado no alto enquanto rola); na estreita, fichas no alto -->
+              @if (topicos().length) {
+                <nav class="sumario" aria-label="Nesta nota">
+                  <div class="sum-dentro">
+                    <p class="sum-rotulo" aria-hidden="true">Nesta nota</p>
+                    <div class="sum-tela" aria-hidden="true" [class.vista]="!!faixaSum()" [style.translate]="'0 ' + (faixaSum()?.y ?? 0) + 'px'" [style.height.px]="faixaSum()?.h ?? 0"></div>
+                    <ol>
+                      @for (t of topicos(); track $index) {
+                        <li [attr.data-nivel]="t.nivel" [class.aqui]="aqui() === $index" [class.na-tela]="naTelaTem($index)">
+                          <button type="button" (click)="irPara($index)" [attr.aria-current]="aqui() === $index ? 'location' : null">{{ t.nome }}</button>
+                        </li>
+                      }
+                    </ol>
+                  </div>
+                </nav>
+              }
             }
             <!-- na leitura, o aviso, as vezes, a resenha (a capa, as notas) e o texto; os dados da anotação ficam nos
                  Detalhes (PLANO-LEITURA-UNIFICADA.md) -->
@@ -2421,17 +2438,35 @@ export class ReviewReader implements Room {
   /** A leitura de sempre, com tudo: a data, as notas, as reações, os comentários e o pé. */
   protected readonly lendo = computed(() => this.vista() === 'leitura');
 
-  // ===== A capa e a fita pequena (★ Final, PLANO-LEITURA-FINAL.md, rodada 6) =====
+  // ===== A capa, a fita pequena e o sumário (★ Final, PLANO-LEITURA-FINAL.md, rodadas 6 e 7) =====
   /** Na leitura maximizada, o nome vai na capa, no alto da folha; o canvas, que enche a folha, fica com a faixa de sempre. */
   protected readonly comCapa = computed(() => this.lendo() && !!this.review() && !this.canvasBoard());
   /** O nome em dois andares: a fita e o subtítulo (o que vem depois do ":"). */
   protected readonly partesDoNome = computed(() => nomeEmDois(this.review()?.game.name ?? ''));
   /** A capa já passou por cima da folha: a fita pequena aparece na barra. */
   protected readonly rolou = signal(false);
-  /** O tópico (H1, H2 ou H3 do texto) que passa pela linha de leitura, um terço da folha abaixo do alto. */
-  protected readonly secao = signal('');
+  /** O sumário "Nesta nota": os H1, H2 e H3 do texto (fora dos cards), com o "Início" quando há texto antes. */
+  protected readonly topicos = signal<Topico[]>([]);
+  /** O tópico em que se está (o índice em `topicos`) e os que estão na tela, do primeiro ao último. */
+  protected readonly aqui = signal(-1);
+  private readonly naTela = signal<[number, number] | null>(null);
+  /** O sumário ao lado do texto, numa folha larga; na estreita (o celular, duas lado a lado), fichas no alto. */
+  protected readonly sumLado = signal(true);
+  /** A faixa atrás dos tópicos que estão na tela: onde começa e a altura, medidas nos itens. */
+  protected readonly faixaSum = signal<{ y: number; h: number } | null>(null);
+  /** O nome do tópico em que se está, para a fita pequena da barra (nada antes do primeiro título). */
+  protected readonly secao = computed(() => {
+    const t = this.topicos()[this.aqui()];
+    return t?.el ? t.nome : '';
+  });
+  /** O tópico escolhido no sumário: fica marcado enquanto a folha rola até ele, até a pessoa mexer na rolagem. */
+  private escolhido = -1;
   private quadroDaLeitura = 0;
-  /** A folha rolou: mede no próximo quadro (uma vez por quadro, por mais que role). */
+  protected naTelaTem(i: number): boolean {
+    const tela = this.naTela();
+    return !!tela && i >= tela[0] && i <= tela[1];
+  }
+  /** A folha rolou (ou o texto mudou, ou a tela): mede no próximo quadro, uma vez por quadro. */
   protected leituraRolou(): void {
     if (!this.comCapa() || this.quadroDaLeitura) return;
     this.quadroDaLeitura = requestAnimationFrame(() => {
@@ -2439,14 +2474,62 @@ export class ReviewReader implements Room {
       this.medeLeitura();
     });
   }
+  /** A pessoa mexeu na rolagem: o tópico escolhido deixa de mandar. */
+  protected soltaEscolhido(): void {
+    this.escolhido = -1;
+  }
   private medeLeitura(): void {
     const body = this.bodyRef()?.nativeElement;
     if (!body || !this.comCapa()) return;
-    const alto = body.getBoundingClientRect().top;
+    const caixa = body.getBoundingClientRect();
     const nome = body.querySelector<HTMLElement>(':scope > .capa > .capa-nome');
-    this.rolou.set(!!nome && nome.getBoundingClientRect().bottom <= alto);
+    this.rolou.set(!!nome && nome.getBoundingClientRect().bottom <= caixa.top);
+    this.sumLado.set(body.clientWidth >= 900);
     const text = this.textEl()?.nativeElement;
-    this.secao.set((text && topicoNaLinha(topicosDe(text), alto + body.clientHeight / 3)?.textContent?.trim()) || '');
+    const novos = text ? sumarioDe(text) : [];
+    const velhos = this.topicos();
+    const mudou = novos.length !== velhos.length || novos.some((t, i) => t.nome !== velhos[i].nome || t.nivel !== velhos[i].nivel || t.el !== velhos[i].el);
+    if (mudou) this.topicos.set(novos);
+    if (!novos.length) {
+      this.aqui.set(-1);
+      this.naTela.set(null);
+      this.faixaSum.set(null);
+      return;
+    }
+    const fim = body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
+    const onde = ondeSeEsta(novos.map((t) => t.el?.getBoundingClientRect().top ?? -Infinity), caixa, fim);
+    this.aqui.set(this.escolhido >= 0 && this.escolhido < novos.length ? this.escolhido : onde.aqui);
+    this.naTela.set(onde.naTela);
+    // a faixa e as fichas do alto se medem nos itens, que só existem depois do desenho: com a lista nova, mais um quadro
+    if (mudou) this.leituraRolou();
+    else this.medeSumario(body);
+  }
+  private medeSumario(body: HTMLElement): void {
+    const lis = [...body.querySelectorAll<HTMLElement>(':scope > .sumario li')];
+    const tela = this.naTela();
+    const a = tela ? lis[tela[0]] : undefined;
+    const z = tela ? lis[tela[1]] : undefined;
+    // os itens se medem na lista (ela é a referência deles); a faixa, na caixa do sumário, onde a lista começa depois do rótulo
+    const ol = body.querySelector<HTMLElement>(':scope > .sumario ol');
+    this.faixaSum.set(a && z && ol ? { y: ol.offsetTop + a.offsetTop, h: z.offsetTop + z.offsetHeight - a.offsetTop } : null);
+    // nas fichas do alto, a do tópico em que se está fica à vista
+    const li = lis[this.aqui()];
+    if (!this.sumLado() && ol && li && (li.offsetLeft < ol.scrollLeft || li.offsetLeft + li.offsetWidth > ol.scrollLeft + ol.clientWidth)) {
+      ol.scrollTo({ left: li.offsetLeft - 12, behavior: 'smooth' });
+    }
+  }
+  /** Um tópico do sumário: a folha rola até o título (o "Início", até o alto). */
+  protected irPara(i: number): void {
+    const body = this.bodyRef()?.nativeElement;
+    const t = this.topicos()[i];
+    if (!body || !t) return;
+    this.escolhido = i;
+    this.aqui.set(i);
+    // nas fichas do alto, o título para logo abaixo delas
+    const fichas = this.sumLado() ? 0 : (body.querySelector<HTMLElement>(':scope > .sumario')?.offsetHeight ?? 0);
+    const top = t.el ? t.el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - fichas - 12 : 0;
+    body.scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    this.leituraRolou();
   }
   /** Outra anotação, ou a volta para a leitura: a barra começa sem a fita pequena e mede de novo. */
   private readonly capaDeNovo = effect(() => {
@@ -2454,8 +2537,24 @@ export class ReviewReader implements Room {
     if (!this.comCapa()) return;
     untracked(() => {
       this.rolou.set(false);
-      this.secao.set('');
+      this.escolhido = -1;
       this.leituraRolou();
+    });
+  });
+  /** O texto mudou (uma tarefa marcada, um card aberto, uma imagem que chegou) ou a folha mudou de tamanho: mede de novo. */
+  private readonly vigiaLeitura = effect((onCleanup) => {
+    const body = this.bodyRef()?.nativeElement;
+    const text = this.textEl()?.nativeElement;
+    if (!body || !text || !this.comCapa()) return;
+    const mede = () => this.leituraRolou();
+    const mudou = new MutationObserver(mede);
+    mudou.observe(text, { childList: true, subtree: true, characterData: true });
+    const tamanho = new ResizeObserver(mede);
+    tamanho.observe(body);
+    tamanho.observe(text);
+    onCleanup(() => {
+      mudou.disconnect();
+      tamanho.disconnect();
     });
   });
   private readonly paraDeMedir = inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.quadroDaLeitura));

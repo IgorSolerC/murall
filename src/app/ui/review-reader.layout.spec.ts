@@ -160,8 +160,11 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     const rola = async (top: number) => {
       body.scrollTop = top;
       body.dispatchEvent(new Event('scroll'));
-      await new Promise((r) => requestAnimationFrame(r));
-      await settle();
+      // a medida e, com a lista nova, a da faixa do sumário: dois quadros
+      for (let i = 0; i < 2; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        await settle();
+      }
     };
     await rola(q('.capa')!.offsetHeight + 40);
     expect(faixa.classList).toContain('rolou');
@@ -182,6 +185,59 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
       expect(words(q('.capa .capa-nome'))).withContext(nome).toBe(nome);
       expect(q('.capa .capa-sub')).withContext(nome).toBeNull();
     }
+  });
+
+  it('o sumário "Nesta nota": os títulos do texto (os dos cards não), marca onde se está, e clicar leva ao título', async () => {
+    const frase = 'Uma linha de texto comprida o bastante para a folha rolar.';
+    const corpo = ['Começo', '# Primeiro', ...Array<string>(30).fill(frase), '> [!info]- Card', '> ## No card', '## Segundo', ...Array<string>(40).fill(frase), '## Terceiro', ...Array<string>(40).fill(frase)].join('\n\n');
+    fixture.componentInstance.open(note('n-sum', 'Roteiro', { text: corpo }));
+    const quadros = async () => {
+      for (let i = 0; i < 3; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        await settle();
+      }
+    };
+    await settle();
+    await quadros();
+    const nav = q('.body > nav.sumario')!;
+    expect(nav).not.toBeNull();
+    expect(nav.getAttribute('aria-label')).toBe('Nesta nota');
+    const itens = () => qa('.sumario li');
+    expect(itens().map((li) => words(li))).toEqual(['Início', 'Primeiro', 'Segundo', 'Terceiro']);
+    expect(itens().map((li) => li.dataset['nivel'])).toEqual(['0', '0', '1', '1']);
+    expect(q('.sumario li.aqui')).toBe(itens()[0]);
+    // numa folha larga, ao lado do texto, sem tirar o texto do lugar: a vaga tem altura zero e a lista fica à direita
+    const body = q('.body')!;
+    if (body.clientWidth >= 900) {
+      expect(body.classList).toContain('sum-lado');
+      expect(nav.getBoundingClientRect().height).toBe(0);
+      expect(q('.sum-dentro')!.getBoundingClientRect().left).toBeGreaterThan(q('.body .text')!.getBoundingClientRect().right);
+    }
+    // clicar em "Segundo": a folha rola até o título e ele fica marcado
+    const segundo = itens()[2].querySelector('button')!;
+    segundo.click();
+    await new Promise((r) => setTimeout(r, 900));
+    await quadros();
+    expect(itens()[2].classList).toContain('aqui');
+    expect(segundo.getAttribute('aria-current')).toBe('location');
+    const titulo = qa('.text .titulo').find((t) => words(t) === 'Segundo')!;
+    const alto = titulo.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    // (o título para 12px abaixo do alto, ou das fichas paradas no alto numa folha estreita, a não ser que a folha acabe antes)
+    const fim = body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
+    const fichas = body.classList.contains('sum-lado') ? 0 : nav.offsetHeight;
+    expect(alto).withContext('abaixo das fichas').toBeGreaterThanOrEqual(fichas);
+    expect(fim || alto < fichas + body.clientHeight / 3).withContext(`a ${alto}px do alto`).toBeTrue();
+    // a fita pequena da barra diz o mesmo tópico
+    expect(q('.mini-secao')?.dataset['texto']).toBe('Segundo');
+  });
+
+  it('sem títulos, sem sumário', async () => {
+    fixture.componentInstance.open(note('n-sem', 'Mercado'));
+    await settle();
+    await new Promise((r) => requestAnimationFrame(r));
+    await settle();
+    expect(q('.sumario')).toBeNull();
+    expect(q('.body')!.classList).not.toContain('com-sumario');
   });
 
   it('a análise privada mostra só o cadeado antes da data, sem a frase comprida', async () => {

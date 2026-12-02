@@ -1,4 +1,4 @@
-import { nomeEmDois, topicoNaLinha, topicosDe } from './leitura-topicos';
+import { nomeEmDois, ondeSeEsta, sumarioDe, topicosDe } from './leitura-topicos';
 
 describe('A capa e os tópicos da leitura (leitura-topicos)', () => {
   it('o nome em dois andares só quando os dois-pontos vêm cedo e sobra um subtítulo de verdade', () => {
@@ -22,11 +22,31 @@ describe('A capa e os tópicos da leitura (leitura-topicos)', () => {
     expect(topicosDe(text).map((t) => t.textContent)).toEqual(['Um', 'Três']);
   });
 
-  it('o tópico em que se está é o último que passou da linha de leitura', () => {
-    const at = (top: number) => ({ getBoundingClientRect: () => ({ top }) }) as HTMLElement;
-    const ts = [at(-300), at(-20), at(400)];
-    expect(topicoNaLinha(ts, 100)).toBe(ts[1]);
-    expect(topicoNaLinha(ts, -400)).toBeNull();
-    expect(topicoNaLinha(ts, 500)).toBe(ts[2]);
+  it('o sumário: "Início" só com texto antes do primeiro título, e os níveis contados do maior que há', () => {
+    const text = document.createElement('div');
+    text.innerHTML = `<app-rich-text>
+      <p class="linha">Antes</p>
+      <div class="titulo t2">Dois</div>
+      <div class="titulo t3">Três</div>
+    </app-rich-text>`;
+    expect(sumarioDe(text).map((t) => [t.nome, t.nivel, !!t.el])).toEqual([
+      ['Início', 0, false],
+      ['Dois', 0, true],
+      ['Três', 1, true],
+    ]);
+    text.querySelector('p')!.remove();
+    expect(sumarioDe(text).map((t) => t.nome)).toEqual(['Dois', 'Três']);
+    text.innerHTML = '<app-rich-text><p>Sem títulos</p></app-rich-text>';
+    expect(sumarioDe(text)).toEqual([]);
+  });
+
+  it('onde se está: o último que passou da linha de leitura (um terço, até 220px), e a faixa dos que estão na tela', () => {
+    const caixa = { top: 0, bottom: 900, height: 900 };
+    // a linha de leitura fica a 220px (um terço de 900 passaria disso)
+    expect(ondeSeEsta([-Infinity, 100, 250, 1200], caixa, false)).toEqual({ aqui: 1, naTela: [0, 2] });
+    // nada passou ainda: o primeiro
+    expect(ondeSeEsta([400, 800], caixa, false)).toEqual({ aqui: 0, naTela: [0, 1] });
+    // a que já saiu por cima não conta como na tela
+    expect(ondeSeEsta([-900, -500, 600, 700], caixa, true)).toEqual({ aqui: 1, naTela: [1, 3] });
   });
 });

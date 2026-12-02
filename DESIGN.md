@@ -2680,7 +2680,7 @@ The open note (reader), the Markdown and Visual editors, the conflict sheet, the
 - **No pin on the open note**: the maximized reader drops every `app-pin` (sheet, details, comments, dictionary side); the small reader keeps them.
 - **Ruling is a personal choice**: Ajustes → "Pauta no editor" and "Pauta na leitura" (`Settings.rulingEditor` / `rulingReader`, `pautaEditor` / `pautaLeitura` in `mural-de-jogos:config:v1`, per device like Jeito de escrever, off by default). Each sheet just toggles a `pautada` class (`vis-pautada` on the Visual sheet); the line-based pieces (line snapping, the bar on the ruling) stay measured in lines, so they keep working when it is on.
 
-## A capa da leitura (★ Final, 2026-12-02)
+## A capa e o sumário da leitura (★ Final, 2026-12-02)
 
 The maximized reader (notes and reviews, not the canvas) opens like the lab's ★ Final (PLANO-LEITURA-FINAL.md, round 6): the name is not on the header anymore but on a **cover at the top of the sheet**, and the header is just the bar of buttons, on the sheet's paper.
 
@@ -2690,6 +2690,7 @@ The maximized reader (notes and reviews, not the canvas) opens like the lab's �
 - **The small bar**: once the cover's tape has scrolled under the header (`rolou`, measured in a rAF on scroll), the header fades in a small tape with the name (1.1rem × scale) and, after a "›", the topic you are in: the last H1–H3 of the text (outside cards and pasted widgets, `topicosDe`) above the reading line at one third of the screen (`topicoNaLinha`), in the UI font at 62% ink, plus a hairline under the bar. On the phone the topic is hidden and the tape fills the bar.
 - **Accessibility**: the h2 keeps the full name once (an sr-only span); the cover, the small tape and the topic are `aria-hidden`, and the tape and the topic are drawn from `data-texto` by CSS so the title's text is never doubled.
 - Same with and without ruling: the cover sits above the text, outside the ruled box.
+- **The table of contents "Nesta nota"** (round 7, `sumarioDe` and `ondeSeEsta` in `ui/leitura-topicos.ts`): the H1–H3 of the text outside cards, levels counted from the biggest one present, with "Início" first when there is text before the first title. On a wide body (≥ 900px) it sits beside the text: the text column gives up 10.6rem plus a 2.6rem gap (the sheet keeps its width), and the list hangs in that margin from a zero-height sticky slot right after the cover, so nothing in the text moves. A 3px ink tick marks the topic you are in (the last one above the reading line, a third of the body and at most 220px down; the same one the small bar shows), and a band in the stock's colour at 24% slides and stretches behind every topic on screen. Labels in the UI font, 0.92/0.87/0.84rem at 50% ink (78% on screen, full ink where you are). Clicking scrolls the title to 12px under the top (smooth unless reduced motion) and keeps it marked until you touch the scroll. On a narrow body (the phone, two notes side by side, a small window) it becomes sticky chips across the top of the sheet, on the sheet's paper with a hairline, the current one at 40% of the stock, scrolled into view. It is re-measured on scroll, on any change of the text (MutationObserver) and on resize.
 
 ## Finalizar para você ou para todos (2026-12-02)
 
