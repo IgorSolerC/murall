@@ -61,6 +61,11 @@ function note(id: string, name: string, extra: Partial<Review> = {}): Review {
   return review(id, name, { kind: 'anotacoes', scores: { final: 0 }, text: '- [ ] Pão\n- [x] Leite', ...extra });
 }
 
+/** O ritmo da folha, em px: o passo de onde sai todo o ar (na folha lisa, a linha do texto é uma fração dele). */
+function ritmoDe(el: Element): number {
+  return parseFloat(getComputedStyle(el).getPropertyValue('--ritmo')) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+}
+
 describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
   let fixture: ComponentFixture<ReviewReader>;
   let el: HTMLElement;
@@ -613,7 +618,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     const medir = async (id: string) => {
       fixture.componentInstance.open(note(id, 'Divisórias', { text: texto }));
       await settle();
-      const line = parseFloat(getComputedStyle(q('.text[data-citavel]')!).lineHeight);
+      const line = ritmoDe(q('.text[data-citavel]')!);
       const [solta, depoisDoTitulo] = qa('.text .divisoria');
       const vazias = qa('.text .linha.paragrafo').filter((e) => !e.textContent);
       const s = getComputedStyle(solta);
@@ -692,7 +697,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
       const [a, b] = qa('.text .cartao');
       return {
         box,
-        line: parseFloat(getComputedStyle(box).lineHeight),
+        line: ritmoDe(box),
         font: parseFloat(getComputedStyle(box).fontSize),
         t2: qa('.titulo').find((e) => words(e) === 'Antes de ir')!,
         t3: qa('.titulo').find((e) => words(e) === 'Onde comer')!,
@@ -782,7 +787,10 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     await settle();
     const box = q('.text[data-citavel]')!;
     const style = getComputedStyle(box);
-    const line = parseFloat(style.lineHeight);
+    const line = ritmoDe(box);
+    // a linha do texto mais junta que o ritmo (o dono, 02/dez), e de um parágrafo ao outro a mesma distância de antes:
+    // a linha e o respiro somam 1,39 do ritmo
+    expect(parseFloat(style.lineHeight) / line).toBeCloseTo(0.8, 2);
     // o código na linha não desce para a pauta que não há: um tico acima, alinhado com o texto
     expect(getComputedStyle(q('.text code.cod')!).top).toBe('-1px');
     // sem pauta: nenhum risco no fundo, e o texto no lugar dele (nada desce para sentar numa linha)
@@ -791,11 +799,15 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(q('app-pin')).toBeNull();
     const pao = qa('.linha.paragrafo').find((e) => words(e) === 'Pão')!;
     expect(getComputedStyle(pao).top).toBe('0px');
-    // a linha em branco entre parágrafos é um respiro (0,7rem na linha de 1,8rem); a de antes do título some, e o
-    // ar dela vai para cima do título. A altura de layout: a folha pode estar chegando, numa escala
+    // a linha em branco entre parágrafos é um respiro (1,06rem no ritmo de 1,8rem: o 0,7rem de antes mais o que a linha
+    // do texto encolheu); a de antes do título some, e o ar dela vai para cima do título. A altura de layout: a folha
+    // pode estar chegando, numa escala
     const vazias = qa('.text .linha.paragrafo').filter((e) => !e.textContent);
     expect(vazias.length).toBe(2);
-    expect(vazias[0].offsetHeight / line).toBeCloseTo(0.39, 1);
+    expect(vazias[0].offsetHeight / line).toBeCloseTo(0.59, 1);
+    // de "Pão" a "Queijo", a mesma distância de antes da linha mais junta (1,39 do ritmo)
+    const queijo = qa('.linha.paragrafo').find((e) => words(e) === 'Queijo')!;
+    expect((queijo.offsetTop - pao.offsetTop) / line).toBeCloseTo(1.39, 1);
     expect(vazias[1].offsetHeight).toBe(0);
     const feira = qa('.titulo').find((e) => words(e) === 'Feira')!;
     expect(parseFloat(getComputedStyle(feira).marginTop) / line).toBeCloseTo(1.17, 2);

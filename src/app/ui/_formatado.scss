@@ -25,32 +25,42 @@
   }
 }
 
+// a fração do ritmo que a linha do texto ocupa na folha lisa (ver folha-lisa)
+$linha-lisa: 0.8;
+
 // A folha de uma nota (a leitura e as que mostram o texto como ela: a folha do widget aberta, a nota inteira colada, a
 // folha de conflito). Lisa, no ritmo do PDF (ui/pdf-sheet.scss) na medida da letra à mão: a linha em branco entre
 // parágrafos é meia linha (a de antes de um título fica inteira, e abre a seção), o título tem mais ar em cima que
 // embaixo, o item com algo embaixo se afasta do próximo, e os marcadores das listas ficam um tom atrás do texto (o
 // número em cinza, o ponto mais claro; da tinta do texto, para valer também no papel colorido de um card). Os
-// respiros são os botões que o RichText já dá a quem não tem pauta (ui/rich-text.ts). Quem usa diz o `--line`.
+// respiros são os botões que o RichText já dá a quem não tem pauta (ui/rich-text.ts). Quem usa diz o `--ritmo`.
+
 @mixin folha-lisa {
+  /* a linha do texto mais junta que o ritmo da folha (o dono, 02/dez: "o espaço entre 2 linhas com texto menor, mas o
+     da linha vazia o mesmo"): quem usa diz o `--ritmo` (o passo de antes, que a pauta continua usando inteiro), a letra
+     anda em `--line`, uma fração dele, e todo o ar da folha (a linha em branco, os títulos, a divisória, os itens) se
+     mede no ritmo, do mesmo tamanho de antes. A linha em branco cresce o que a linha encolheu: de um parágrafo ao
+     outro, a mesma distância (1,39 do ritmo) */
+  --line: calc(var(--ritmo) * #{$linha-lisa});
   /* o ritmo da ★ Final do laboratório (PLANO-LEITURA-FINAL.md, medido na linha de 1,8rem dela): a linha em branco
      é um respiro de 0,7rem, a de antes de um título some e o ar dele vai para cima do título (2,1rem; o terceiro,
      de carimbo, 1,7rem), e embaixo do título fica pouco (0,35rem; o terceiro, 0,5rem), para ele grudar no que abre.
      Os títulos na altura da letra deles, sem ocupar uma linha inteira */
-  --linha-vazia: calc(var(--line) * 0.39);
+  --linha-vazia: calc(var(--ritmo) * #{1.39 - $linha-lisa});
   --linha-vazia-titulo: 0px;
-  --titulo-antes: calc(var(--line) * 1.17);
-  --titulo-antes-vazia: calc(var(--line) * 1.17);
-  --titulo-depois: calc(var(--line) * 0.19);
-  --t3-antes: calc(var(--line) * 0.94);
-  --t3-antes-vazia: calc(var(--line) * 0.94);
-  --t3-depois: calc(var(--line) * 0.28);
+  --titulo-antes: calc(var(--ritmo) * 1.17);
+  --titulo-antes-vazia: calc(var(--ritmo) * 1.17);
+  --titulo-depois: calc(var(--ritmo) * 0.19);
+  --t3-antes: calc(var(--ritmo) * 0.94);
+  --t3-antes-vazia: calc(var(--ritmo) * 0.94);
+  --t3-depois: calc(var(--ritmo) * 0.28);
   --titulo-linha: 1.2;
   --t1-linha: 1.15;
   --t3-linha: 1.4;
   --titulo-min: 0px;
-  --tarefa-respiro: calc(var(--line) * 0.12);
-  --item-respiro: calc(var(--line) * 0.07);
-  --corpo-respiro: calc(var(--line) * 0.25);
+  --tarefa-respiro: calc(var(--ritmo) * 0.12);
+  --item-respiro: calc(var(--ritmo) * 0.07);
+  --corpo-respiro: calc(var(--ritmo) * 0.25);
   /* o card com a faixa justa e a folha clara com o ar da Final (sem pauta, ele não precisa de linhas inteiras), e
      um respiro curto depois dele */
   --cartao-topo-cima: 0.55rem;
@@ -63,8 +73,8 @@
   /* a divisória não ocupa uma linha inteira: só a altura do traço, com o mesmo ar em cima e embaixo (menos
      logo depois de um título), e a linha em branco encostada nela não soma mais ar */
   --divisoria-altura: 8px;
-  --divisoria-ar: calc(var(--line) * 0.54);
-  --divisoria-ar-titulo: calc(var(--line) * 0.33);
+  --divisoria-ar: calc(var(--ritmo) * 0.54);
+  --divisoria-ar-titulo: calc(var(--ritmo) * 0.33);
   --divisoria-vazia: 0px;
   /* a Fala com os vãos da leitura do laboratório (a ficha fica com os dela, um pouco menores) */
   --fala-ar: 2.1rem;
@@ -85,6 +95,8 @@
 // padding de cima de quem usa). `$alfa`: as da leitura são mais claras que as do editor (0,2 em vez de 0,32); `$traco`,
 // a grossura do risco. Só a imagem e o lugar dela: a cor do papel, se houver, é de quem usa
 @mixin folha-pautada($alfa: 0.2, $desce: 0px, $topo: 0px, $traco: 2px) {
+  /* com a pauta, a linha do texto é a da pauta, o ritmo inteiro */
+  --line: var(--ritmo);
   --linha-vazia: var(--line);
   --linha-vazia-titulo: var(--line);
   --titulo-antes: 0px;

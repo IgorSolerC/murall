@@ -436,7 +436,7 @@ app-judge-label {
    1,76rem; no celular, 1,06rem em 1,66rem): a ficha aberta também serve para ver muito de uma vez. O texto vai
    de uma beirada da folha à outra (o dono pediu o texto na folha inteira, 18/nov). */
 .text {
-  --line: 1.76rem;
+  --ritmo: 1.76rem;
   @include formatado.folha-lisa;
   /* o código na linha fica da cor de uma pauta clara (ui/_formatado.scss) */
   --cod-pauta-alfa: 20%;
@@ -495,7 +495,7 @@ app-judge-label {
   }
 
   .text {
-    --line: 1.66rem;
+    --ritmo: 1.66rem;
     font-size: calc(1.06rem * var(--e-texto, 1));
   }
 
@@ -1499,7 +1499,7 @@ dialog.reader.lendo.ao-lado {
 /* a coluna larga, na letra e na linha da ★ Final (1,14rem em 1,8rem; no celular, a da leitura: ver abaixo), com as
    listas penduradas na margem */
 .lendo .text {
-  --line: 1.8rem;
+  --ritmo: 1.8rem;
   --lista-pendura: 1;
   /* os dois primeiros títulos maiores, como na Final (1,9 e 1,55rem com o texto de 1,14rem) */
   --t1-mais: 1.14;
@@ -1962,7 +1962,7 @@ dialog.reader.lendo.ao-lado {
   /* a tela estreita não ganha coluna larga: a letra fica a da leitura, e as listas na coluna (sem margem para
      pendurar) */
   .lendo .text {
-    --line: 1.66rem;
+    --ritmo: 1.66rem;
     --lista-pendura: 0;
     --t1-mais: 1;
     --t2-mais: 1;

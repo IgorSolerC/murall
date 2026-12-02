@@ -2680,6 +2680,10 @@ The open note (reader), the Markdown and Visual editors, the conflict sheet, the
 - **No pin on the open note**: the maximized reader drops every `app-pin` (sheet, details, comments, dictionary side); the small reader keeps them.
 - **Ruling is a personal choice**: Ajustes → "Pauta no editor" and "Pauta na leitura" (`Settings.rulingEditor` / `rulingReader`, `pautaEditor` / `pautaLeitura` in `mural-de-jogos:config:v1`, per device like Jeito de escrever, off by default). Each sheet just toggles a `pautada` class (`vis-pautada` on the Visual sheet); the line-based pieces (line snapping, the bar on the ruling) stay measured in lines, so they keep working when it is on.
 
+## A linha do texto e o ritmo da folha lisa (2026-12-02)
+
+The owner asked for the lines of text closer together while the gap a blank line leaves stays the same. On the plain reading sheet (`folha-lisa` in `ui/_formatado.scss`: the reader, the open widget sheet, the conflict sheet), the user sets `--ritmo` (the old line step: 1.76rem, 1.8rem maximized, 1.66rem on the phone, 1.75rem in the widget sheet) and the text's `--line` is `$linha-lisa` (0.8) of it. All the air (the blank line, titles, divider, list items) is measured in `--ritmo`, unchanged; the blank line grows by what the line lost, so one paragraph to the next is still 1.39 × the rhythm. With the ruling (`folha-pautada`), `--line` is the whole `--ritmo` again: the text sits on the rules as before.
+
 ## A capa e o sumário da leitura (★ Final, 2026-12-02)
 
 The maximized reader (notes and reviews, not the canvas) opens like the lab's ★ Final (PLANO-LEITURA-FINAL.md, round 6): the name is not on the header anymore but on a **cover at the top of the sheet**, and the header is just the bar of buttons, on the sheet's paper.

@@ -465,7 +465,7 @@ mark,
 }
 
 .texto-formatado {
-  --line: 1.76rem;
+  --ritmo: 1.76rem;
   @include formatado.folha-lisa;
   --cod-pauta-alfa: 20%;
   --caixa-sobe: 3px;
@@ -610,7 +610,7 @@ mark,
   }
 
   .texto-formatado {
-    --line: 1.66rem;
+    --ritmo: 1.66rem;
     font-size: 1.06rem;
   }
 }
