@@ -2110,11 +2110,5 @@ app-review-reader .text [data-jeito='cartolina']:not(app-review-card *) {
   --cod-pauta-tinta: color-mix(in srgb, #1a2b4c var(--cod-pauta-alfa), #1a2b4c);
 }
 
-/* e a peça desce até a linha da pauta, para as duas virarem uma coisa só, sem o fio de papel entre elas. Um
-   comprimento puro, dito nas folhas pautadas (a leitura, o Visual, a folha do widget): o truque de antes, o alfa
-   vezes zero mais 2px, dava calc(0% + 2px), e a porcentagem num top de peça na linha vale auto (não descia nada) */
-app-review-reader .text,
-.vis-folha > .ProseMirror,
-app-widget-sheet .folha-aberta {
-  --cod-desce: 2px;
-}
+/* e a peça desce até a linha da pauta (o --cod-desce), dito em cada folha pautada, junto da pauta dela: a leitura
+   (review-reader.scss), o Visual (visual-editor.scss) e a folha do widget (widget-sheet.scss) */

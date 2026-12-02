@@ -473,7 +473,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     const settings = TestBed.inject(Settings);
     settings.rulingReader.set(true);
     try {
-      fixture.componentInstance.open(note('n-pautada', 'Feira', { text: ['Pão', '', 'Queijo', 'Solto', '## Logo depois', '- Leite', '  Corpo do item', '- Ovos'].join('\n') }));
+      fixture.componentInstance.open(note('n-pautada', 'Feira', { text: ['Pão', '', 'Queijo', 'Solto `cod`', '## Logo depois', '- Leite', '  Corpo do item', '- Ovos'].join('\n') }));
       await settle();
       const box = q('.text[data-citavel]')!;
       expect(box.classList).toContain('pautada');
@@ -490,10 +490,14 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
       expect(vazia.offsetHeight / line).toBeCloseTo(1, 1);
       expect(getComputedStyle(qa('.titulo')[0]).marginTop).toBe('0px');
       expect(getComputedStyle(qa('.lista > li').find((e) => words(e).startsWith('Leite'))!).marginBottom).toBe('0px');
+      // o código na linha desce até a linha da pauta
+      expect(getComputedStyle(q('.text code.cod')!).top).toBe('2px');
       // e a tachinha continua fora (ela é da ficha pregada, não da pauta)
       expect(q('app-pin')).toBeNull();
     } finally {
       settings.rulingReader.set(false);
+      // o ajuste se grava num efeito: sem rodá-lo, o ligado ficava guardado para os testes seguintes
+      TestBed.tick();
     }
   });
 
@@ -519,11 +523,13 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
   });
 
   it('a folha da leitura é papel liso, no ritmo do PDF: meia linha entre parágrafos, o título com mais ar em cima, os marcadores em cinza e a caixinha da tarefa 3px acima', async () => {
-    fixture.componentInstance.open(note('n-mercado', 'Mercado', { text: ['Pão', '', 'Queijo', '', '# Feira', '- Leite', '  Corpo do item', '- Ovos', 'Solto', '## Logo depois', '1. Um', '---', '- [ ] Lavar o carro'].join('\n') }));
+    fixture.componentInstance.open(note('n-mercado', 'Mercado', { text: ['Pão', '', 'Queijo', '', '# Feira', '- Leite', '  Corpo do item', '- Ovos', 'Solto `cod`', '## Logo depois', '1. Um', '---', '- [ ] Lavar o carro'].join('\n') }));
     await settle();
     const box = q('.text[data-citavel]')!;
     const style = getComputedStyle(box);
     const line = parseFloat(style.lineHeight);
+    // o código na linha não desce para a pauta que não há: um tico acima, alinhado com o texto
+    expect(getComputedStyle(q('.text code.cod')!).top).toBe('-1px');
     // sem pauta: nenhum risco no fundo, e o texto no lugar dele (nada desce para sentar numa linha)
     expect(style.backgroundImage).toBe('none');
     // e sem tachinha: a folha aberta é um documento, não a ficha pregada no mural

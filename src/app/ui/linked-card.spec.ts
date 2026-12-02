@@ -480,6 +480,8 @@ describe('a nota colada no texto (o widget Nota)', () => {
         expect(getComputedStyle(folha()).backgroundImage).toContain('repeating-linear-gradient');
       } finally {
         settings.rulingReader.set(false);
+        // o ajuste se grava num efeito: sem rodá-lo, o ligado ficava guardado para os testes seguintes
+        TestBed.tick();
         fixture.destroy();
         el.remove();
       }

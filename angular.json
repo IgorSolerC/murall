@@ -138,7 +138,8 @@
               "node_modules/@fontsource/caveat/latin-700.css",
               "node_modules/@fontsource-variable/fraunces/wght.css",
               "src/styles.scss"
-            ]
+            ],
+            "karmaConfig": "karma.conf.js"
           }
         }
       }

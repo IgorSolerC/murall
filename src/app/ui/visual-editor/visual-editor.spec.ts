@@ -5,7 +5,7 @@ import { EditorView } from 'prosemirror-view';
 import { textToDoc } from '../../core/rich-doc';
 import { Review } from '../../core/review';
 import { Block, parseInline, parseRich } from '../../core/rich-text';
-import { SETTINGS_KEY } from '../../core/settings';
+import { SETTINGS_KEY, Settings } from '../../core/settings';
 import { linguaDe } from './schema';
 import { VisualEditor } from './visual-editor';
 import { EstadoVisual, PedidoLink } from './visual-api';
@@ -1478,8 +1478,8 @@ describe('o modo Visual do texto', () => {
       for (const sel of ['code.cod', 'span.sutil', 'strong.negrito', 'mark.marca']) {
         const el = pm.querySelector<HTMLElement>(sel);
         expect(el).withContext(sel).not.toBeNull();
-        // o código encolhe o tanto que desce até a pauta, em cima e embaixo (os 2px do --cod-desce)
-        const encolhe = sel === 'code.cod' ? 4 : 0;
+        // o código encolhe o tanto que sobe (na folha lisa, 1px acima: --cod-desce -1px), em cima e embaixo
+        const encolhe = sel === 'code.cod' ? 2 : 0;
         expect(parseFloat(getComputedStyle(el!).lineHeight)).withContext(sel).toBeCloseTo(parseFloat(getComputedStyle(el!).fontSize) - encolhe, 1);
       }
       const line = parseFloat(getComputedStyle(pm).lineHeight);
@@ -1488,7 +1488,7 @@ describe('o modo Visual do texto', () => {
     });
 
     // o cursor é pintado pelo parágrafo: com uma camada própria (a máscara, o position), a fita o cobria
-    it('o código na linha não pinta numa camada por cima do cursor, e desce até a pauta do mesmo jeito', async () => {
+    it('o código na linha não pinta numa camada por cima do cursor, e fica alinhado com o texto (ou desce até a pauta, com ela) do mesmo jeito', async () => {
       await make('Antes `codigo` depois');
       const cod = folha().querySelector<HTMLElement>('code.cod')!;
       const cs = getComputedStyle(cod);
@@ -1498,8 +1498,21 @@ describe('o modo Visual do texto', () => {
       expect(cs.zIndex).toBe('auto');
       // as pontas cortadas e o meio, no fundo
       expect(cs.backgroundImage.match(/linear-gradient/g)?.length).toBe(3);
-      // os 2px da pauta (--cod-desce), pela linha de base
-      expect(cs.verticalAlign).toBe('-2px');
+      // na folha lisa, um tico acima, alinhado com o texto (--cod-desce -1px), pela linha de base
+      expect(cs.verticalAlign).toBe('1px');
+      // com a Pauta no editor, desce os 2px até a linha dela, e encolhe esse tanto em cima e embaixo
+      const settings = TestBed.inject(Settings);
+      settings.rulingEditor.set(true);
+      try {
+        fixture.detectChanges();
+        const pautado = getComputedStyle(cod);
+        expect(pautado.verticalAlign).toBe('-2px');
+        expect(parseFloat(pautado.lineHeight)).toBeCloseTo(parseFloat(pautado.fontSize) - 4, 1);
+      } finally {
+        settings.rulingEditor.set(false);
+        // o ajuste se grava num efeito: sem rodá-lo, o ligado ficava guardado para os testes seguintes
+        TestBed.tick();
+      }
     });
 
     // descer pela linha de base mexia na linha onde a letra é maior que a pauta (o título crescia 0,83px)
@@ -1509,10 +1522,10 @@ describe('o modo Visual do texto', () => {
       const pm = folha();
       const blocos = () => [...pm.querySelectorAll<HTMLElement>(':scope > *, td, th')];
       const altos = () => blocos().map((el) => el.getBoundingClientRect().height);
-      // a régua: a peça como era, da altura da letra e sem descer pela linha de base (o `top` de antes só
-      // mudava o que se via, não a linha)
+      // a régua: a linha como se a peça não estivesse lá (sem altura própria, na linha de base). A de antes, da
+      // altura da letra, já esticava o título da tela cheia em 0,27px: a peça um tico acima, na folha lisa, não
       const sem = document.createElement('style');
-      sem.textContent = '.vis-folha > .ProseMirror .cod.cod.cod { vertical-align: baseline; line-height: 1; }';
+      sem.textContent = '.vis-folha > .ProseMirror .cod.cod.cod { vertical-align: baseline; line-height: 0; }';
       const confere = (quando: string) => {
         const com = altos();
         document.head.appendChild(sem);

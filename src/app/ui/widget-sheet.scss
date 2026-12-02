@@ -197,6 +197,10 @@ dialog.wfolha {
 
 .folha-aberta.pautada {
   @include formatado.folha-pautada(0.32);
+  /* o código na linha desce até a linha da pauta, para as duas virarem uma coisa só, sem o fio de papel entre elas.
+     Um comprimento puro: o truque de antes, o alfa vezes zero mais 2px, dava calc(0% + 2px), e a porcentagem num
+     top de peça na linha vale auto. Só com a pauta: na folha lisa a peça fica um tico acima, alinhada com o texto */
+  --cod-desce: 2px;
 }
 
 /* sem o que ele precisa: o desenho do jeito escolhido, apagado, e o que falta */

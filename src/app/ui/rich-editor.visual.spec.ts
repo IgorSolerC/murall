@@ -102,6 +102,8 @@ describe('o editor com o Visual', () => {
     expect(getComputedStyle(folha()).backgroundImage).toContain('repeating-linear-gradient');
     expect(getComputedStyle(area()).backgroundImage).toContain('repeating-linear-gradient');
     settings.rulingEditor.set(false);
+    // o ajuste se grava num efeito: sem rodá-lo, o ligado ficava guardado para os testes seguintes
+    TestBed.tick();
     await settle();
     expect(getComputedStyle(folha()).backgroundImage).toBe('none');
   });

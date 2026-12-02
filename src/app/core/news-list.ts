@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-02-folha-sem-pauta',
+    id: '2026-12-02-codigo-alinhado',
     version: '1.61.2',
     kind: 'ajustes',
     date: '2026-12-02',
@@ -38,6 +38,7 @@ export const NEWS: NewsEntry[] = [
       'Uma palavra nova no Dicionário Japonês: 〜屋さん (a loja e quem trabalha nela, do jeito gentil, como em パン屋さん), com as frases de exemplo, a origem e as palavras relacionadas.',
       'A anotação e a resenha abertas para ler e o editor de texto ficam no papel liso, sem as linhas azuis, com o espaço entre parágrafos, títulos e listas como no PDF. Os números e os pontos das listas ficam em cinza, e a nota aberta não tem mais a tachinha.',
       'Nos Ajustes (Mural), a pauta virou escolha sua: Pauta no editor e Pauta na leitura, cada uma liga sozinha.',
+      'No papel liso, o código no meio da frase fica alinhado com o texto, sem descer para uma linha que não está lá; com a pauta ligada, ele continua sentado na linha.',
     ],
   },
   {

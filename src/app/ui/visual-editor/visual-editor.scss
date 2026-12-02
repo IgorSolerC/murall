@@ -405,6 +405,8 @@
     repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 2px), rgb(64 110 190 / 0.32) calc(var(--line) - 2px) var(--line))
       0 4px;
   background-attachment: local;
+  // o código na linha desce até a linha da pauta (na folha lisa, um tico acima, alinhado com o texto)
+  --cod-desce: 2px;
 }
 
 // ===== Na tela inteira, e enchendo o lugar (a anotação) =====
