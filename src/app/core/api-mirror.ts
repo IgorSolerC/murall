@@ -94,6 +94,8 @@ export function notaV1(r: Review, card: CardView | null, boardOnly: ReadonlySet<
     tags: [...(r.tags ?? [])],
     data: r.completedAt ?? null,
     finalizada_em: r.doneAt ?? null,
+    // (só numa compartilhada em que mais gente edita: o "para mim" de quem está logado, tirado do `doneBy`)
+    finalizada_para_mim: r.doneMine ?? null,
     fixada: r.noteRank === 'fixada',
     visibilidade: shownToOthers(r, boardOnly) ? 'publica' : 'privada',
     capa: r.game.coverUrl ?? null,

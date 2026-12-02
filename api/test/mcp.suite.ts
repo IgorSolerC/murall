@@ -142,6 +142,8 @@ export function mcpSuite(label: string, getDb: () => Db) {
       expect(again.structuredContent.pedido.id).toBe(r.structuredContent.pedido.id);
       expect((await t.tool('marcar_tarefas', { id: 'trab-1', marcar: ['ata'] })).structuredContent.pedido.op).toBe('nota.tarefas');
       expect((await t.tool('finalizar_nota', { id: 'trab-1' })).structuredContent.pedido.op).toBe('nota.finalizar');
+      const mine = await t.tool('reabrir_nota', { id: 'trab-1', para: 'mim' });
+      expect([mine.structuredContent.pedido.op, mine.structuredContent.nota.finalizada_para_mim]).toEqual(['nota.reabrir', null]);
       const bad = await t.tool('editar_nota', { id: 'trab-1', versao: '2020-01-01T00:00:00.000Z', titulo: 'x' });
       expect(bad.isError).toBe(true);
       expect(bad.content[0].text).toContain('versao-velha');
@@ -150,7 +152,7 @@ export function mcpSuite(label: string, getDb: () => Db) {
       expect(novo.isError).toBe(true);
       expect(novo.content[0].text).toContain('grupo-novo');
       const pedidos = await t.tool('ver_pedidos');
-      expect(pedidos.structuredContent.itens.length).toBe(3);
+      expect(pedidos.structuredContent.itens.length).toBe(4);
       expect((await t.tool('ver_pedidos', { id: r.structuredContent.pedido.id })).structuredContent.pedido.id).toBe(r.structuredContent.pedido.id);
     });
 

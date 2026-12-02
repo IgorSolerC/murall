@@ -125,7 +125,16 @@ export interface TarefasV1 {
   novas: string[];
 }
 
-export type DadosDaOp = CriarNotaV1 | EditarNotaV1 | AcrescentarV1 | TarefasV1 | Record<string, never>;
+/**
+ * Finalizar ou abrir de novo (PLANO-FINALIZAR-PARA-MIM.md, Feature 5): `para: 'mim'` vale só para a pessoa da chave,
+ * numa nota compartilhada em que mais gente edita (nas outras é o de sempre, para todos). Sem dizer, para todos: o
+ * pedido de antes, sem o campo, continua igual.
+ */
+export interface FinalizarV1 {
+  para?: 'mim';
+}
+
+export type DadosDaOp = CriarNotaV1 | EditarNotaV1 | AcrescentarV1 | TarefasV1 | FinalizarV1 | Record<string, never>;
 
 export const TITULO_MAX = 200;
 export const TEXTO_MAX = 20_000;
@@ -285,6 +294,13 @@ export function conferirOp(op: OpNota, raw: unknown): Conferido<DadosDaOp> {
       if (!marcar.length && !desmarcar.length && !novas.length) return falha('tarefas', 'Nada para fazer: mande marcar, desmarcar ou novas.');
       return { ok: true, dados: { marcar, desmarcar, novas } };
     }
+    case 'nota.finalizar':
+    case 'nota.reabrir': {
+      const para = r['para'] ?? 'todos';
+      if (para !== 'mim' && para !== 'todos') return falha('para', 'para é mim ou todos.');
+      // (para todos é o pedido de sempre, sem o campo: a mesma chave de idempotência dá o mesmo pedido)
+      return { ok: true, dados: para === 'mim' ? { para } : {} };
+    }
     default:
       return { ok: true, dados: {} };
   }
@@ -396,9 +412,13 @@ export function aplicarNaNotaV1(nota: NotaV1, op: OpNota, dados: DadosDaOp, agor
       return r.ok ? { ...nota, texto: r.texto, tarefas: contarTarefas(r.texto) } : nota;
     }
     case 'nota.finalizar':
+      // para você: a sua marca (o Murall decide ao aplicar: numa nota que só você edita, ou na última marca que
+      // faltava, ela fica finalizada para todos)
+      if ((dados as FinalizarV1).para === 'mim') return nota.finalizada_em ? nota : { ...nota, finalizada_para_mim: nota.finalizada_para_mim ?? agora };
       return { ...nota, finalizada_em: nota.finalizada_em ?? agora };
     case 'nota.reabrir':
-      return { ...nota, finalizada_em: null };
+      // para você ou para todos, ela volta aberta para você
+      return { ...nota, finalizada_em: null, finalizada_para_mim: null };
     case 'nota.fixar':
       return { ...nota, fixada: true };
     case 'nota.desafixar':
@@ -450,6 +470,7 @@ export function notaDoPedido(id: string, d: CriarNotaV1, agora: string, pastas?:
     tags: d.tags ?? [],
     data: d.data ?? null,
     finalizada_em: null,
+    finalizada_para_mim: null,
     fixada: d.fixada === true,
     visibilidade: d.visibilidade ?? 'privada',
     capa: d.capa ?? null,

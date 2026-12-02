@@ -22,8 +22,13 @@ export interface NotaV1 {
   tags: string[];
   /** A data da anotação: `AAAA`, `AAAA-MM` ou `AAAA-MM-DD`. */
   data: string | null;
-  /** Quando foi finalizada (ISO); null = aberta. */
+  /** Quando foi finalizada para todos (ISO); null = aberta (ou finalizada só para você, ver abaixo). */
   finalizada_em: string | null;
+  /**
+   * Numa nota compartilhada em que mais gente edita: quando você a finalizou só para você (ISO). Ela sai só do seu
+   * mural; quando todos que editam finalizarem, ela fica finalizada para todos (`finalizada_em`). null = não finalizou.
+   */
+  finalizada_para_mim: string | null;
   fixada: boolean;
   visibilidade: VisibilidadeV1;
   capa: string | null;
@@ -57,7 +62,11 @@ export interface PastaV1 {
  * A nota como o espelho guarda: a pasta só pelo id. O nome e o caminho moram no contexto (uma linha só), e
  * a API monta `pasta` e `assunto` ao responder: renomear ou mover uma pasta não regrava nenhuma nota.
  */
-export type NotaNoEspelhoV1 = Omit<NotaV1, 'pasta' | 'assunto'> & { pasta_id: string | null };
+export type NotaNoEspelhoV1 = Omit<NotaV1, 'pasta' | 'assunto' | 'finalizada_para_mim'> & {
+  pasta_id: string | null;
+  /** Só quando há (a nota sem ele, que é quase toda, fica no espelho como era, sem mandar de novo). */
+  finalizada_para_mim?: string;
+};
 
 /** A nota na lista: o texto vira um resumo, a não ser que se peça inteiro. */
 export interface NotaResumoV1 extends Omit<NotaV1, 'texto'> {
@@ -187,7 +196,7 @@ export function caminhoDaPasta(indice: IndiceDasPastas, guardada: string | null)
 
 /** A nota do espelho como a v1 mostra: a pasta e o assunto montados pelo contexto (a de antes das pastas passa como está). */
 export function notaDoEspelho(raw: NotaNoEspelhoV1 | NotaV1, indice: IndiceDasPastas): NotaV1 {
-  if (!('pasta_id' in raw)) return { ...raw, pasta: raw.pasta ?? null } as NotaV1;
+  if (!('pasta_id' in raw)) return { ...raw, pasta: raw.pasta ?? null, finalizada_para_mim: raw.finalizada_para_mim ?? null } as NotaV1;
   const { pasta_id, ...rest } = raw;
   const caminho = caminhoDaPasta(indice, pasta_id);
   const pasta = caminho?.length ? { id: pastaViva(indice, pasta_id), caminho } : null;
@@ -202,6 +211,7 @@ export function notaDoEspelho(raw: NotaNoEspelhoV1 | NotaV1, indice: IndiceDasPa
     tags: rest.tags,
     data: rest.data,
     finalizada_em: rest.finalizada_em,
+    finalizada_para_mim: rest.finalizada_para_mim ?? null,
     fixada: rest.fixada,
     visibilidade: rest.visibilidade,
     capa: rest.capa,
@@ -228,6 +238,7 @@ export function notaParaOEspelho(n: NotaV1, guardada: string | null = n.pasta?.i
     tags: rest.tags,
     data: rest.data,
     finalizada_em: rest.finalizada_em,
+    ...(rest.finalizada_para_mim ? { finalizada_para_mim: rest.finalizada_para_mim } : {}),
     fixada: rest.fixada,
     visibilidade: rest.visibilidade,
     capa: rest.capa,

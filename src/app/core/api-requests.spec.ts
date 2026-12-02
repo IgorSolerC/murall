@@ -264,6 +264,15 @@ describe('os pedidos da API: aplicar nas Anotações', () => {
     expect(store.get('r0002')!.noteRank).toBeUndefined();
   });
 
+  it('para: mim numa nota que não é compartilhada é o de sempre (para todos); um para estranho falha', () => {
+    expect(apply('nota.finalizar', 'r0001', { para: 'mim' }).estado).toBe('aplicado');
+    expect(store.get('r0001')!.doneAt).toBe(NOW);
+    expect(store.get('r0001')!.doneBy).toBeUndefined();
+    apply('nota.reabrir', 'r0001', { para: 'mim' });
+    expect(store.get('r0001')!.doneAt).toBeUndefined();
+    expect(apply('nota.finalizar', 'r0001', { para: 'eu' }).estado).toBe('falhou');
+  });
+
   it('apagar: sai do mural e fica em Versões guardadas (motivo api)', () => {
     const out = apply('nota.apagar', 'r0002');
     expect(out.estado).toBe('aplicado');
@@ -549,6 +558,9 @@ describe('os pedidos da API: em palavras e o que muda', () => {
     expect(requestWords('nota.tarefas', { marcar: ['a', 'b'], novas: ['c'] }, 'A')).toBe('Marcar 2 tarefas e acrescentar 1 tarefa em “A”');
     expect(requestWords('nota.acrescentar', { texto: 'x', onde: 'inicio' }, 'A', true)).toBe('acrescentou um trecho no começo de “A”');
     expect(requestWords('nota.apagar', {}, 'A')).toBe('Apagar “A”');
+    expect(requestWords('nota.finalizar', {}, 'A')).toBe('Finalizar “A”');
+    expect(requestWords('nota.finalizar', { para: 'mim' }, 'A')).toBe('Finalizar “A” para você');
+    expect(requestWords('nota.reabrir', { para: 'mim' }, 'A', true)).toBe('abriu de novo “A” para você');
   });
 
   it('o que espera e o que entrou, numa frase', () => {
@@ -588,7 +600,7 @@ describe('os pedidos da API: em palavras e o que muda', () => {
 
   it('os campos que mudam; na nota nova, os que vêm preenchidos', () => {
     const n: NotaV1 = {
-      id: 'r1', titulo: 'A', texto: '', grupo: 'Trabalho', pasta: null, assunto: null, tags: [], data: '2026-10-27', finalizada_em: null, fixada: false,
+      id: 'r1', titulo: 'A', texto: '', grupo: 'Trabalho', pasta: null, assunto: null, tags: [], data: '2026-10-27', finalizada_em: null, finalizada_para_mim: null, fixada: false,
       visibilidade: 'privada', capa: null, tarefas: { feitas: 0, total: 0 }, kanban: null, criada_em: NOW, versao: NOW,
     };
     expect(fieldChanges(n, { ...n, titulo: 'B', grupo: null, fixada: true })).toEqual([
@@ -597,6 +609,7 @@ describe('os pedidos da API: em palavras e o que muda', () => {
       { label: 'No topo', before: null, after: 'Fixada' },
     ]);
     expect(fieldChanges(null, { ...n, tags: ['x', 'y'] }).map((f) => f.label)).toEqual(['Grupo', 'Tags', 'Data']);
+    expect(fieldChanges(n, { ...n, finalizada_para_mim: NOW })).toEqual([{ label: 'Situação', before: 'Aberta', after: 'Finalizada para você' }]);
   });
 
   it('dá para desfazer só o que entrou e mudou algo', () => {

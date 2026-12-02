@@ -240,7 +240,14 @@ build de produção; a suíte inteira uma vez; commit e push.
   no computador e no celular, junto da pergunta (no celular, "Para você" quebra em duas linhas, como todo `choose`
   com três botões). `/code-review medium` à mão: nada. Testes: reader-details.spec.ts.
 - [x] Feature 4 (com a 2)
-- [ ] Feature 5 (opcional)
+- [x] Feature 5 (o dono quis) — `finalizar_nota` e `reabrir_nota` com `para: 'mim' | 'todos'` (contrato/api-v1:
+  `FinalizarV1`, `conferirOp`; o pedido "para todos" continua `{}`), a nota v1 com `finalizada_para_mim` (no espelho
+  só quando há: as notas sem a marca não são mandadas de novo; a API conferindo a forma em domain/mirror.ts), o
+  "como vai ficar" (`aplicarNaNotaV1`), `listar_notas` com `finalizadas` contando as duas, o guia e docs/api. No site,
+  o pedido aplica por `NoteDone.nextFor` (o mesmo cálculo do check; a finalizada só para a pessoa sempre abre só para
+  ela), as palavras do pedido ("Finalizar “X” para você") e a Situação "Finalizada para você" na folha dos pedidos.
+  Revisão à mão: nada. Testes: api/test (operacoes, espelho, pedidos, mcp), api-mirror.spec, api-requests.spec e,
+  de ponta a ponta, três pessoas num grupo (shared-store.spec.ts). Novidades: ajustes 1.62.1. BUILD 1223.
 - [ ] Fechamento
 
 **Riscos sabidos:** um site antigo aberto (antes desta build) que grave a anotação deixa o `doneBy` de fora (o

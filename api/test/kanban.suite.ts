@@ -71,6 +71,7 @@ export function nota(id: string, extra: Partial<NotaV1> = {}): NotaV1 {
     tags: [],
     data: null,
     finalizada_em: null,
+    finalizada_para_mim: null,
     fixada: false,
     visibilidade: 'privada',
     capa: null,

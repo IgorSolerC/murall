@@ -144,6 +144,17 @@ export class NoteDone {
     return before;
   }
 
+  /**
+   * A anotação finalizada ou aberta de novo, sem gravar nem bilhete (null: já está assim): o mesmo cálculo do check,
+   * para os pedidos da API (core/api-requests.ts). "Para você" só vale numa compartilhada em que mais gente escreve
+   * (nas outras é para todos), e abrir de novo a finalizada só para você é sempre só para você, como na tela.
+   */
+  nextFor(r: Review, done: boolean, scope: DoneScope, now: string): Review | null {
+    const asks = this.store.sharedIds().has(r.id) && this.shared.asks(r.id);
+    const mine = asks && (scope === 'mim' || (!done && !r.doneAt && !!r.doneMine));
+    return this.next(r, done, mine ? this.shared.me() : null, now);
+  }
+
   /** A anotação como fica (null: já está assim). Ver D6 e D7 do plano. */
   private next(r: Review, done: boolean, me: string | null, now: string): Review | null {
     if (me) {

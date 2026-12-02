@@ -129,7 +129,8 @@ export function extRoutes(app: Hono, deps: Deps): void {
       where.push("EXISTS (SELECT 1 FROM json_each(dados, '$.tags') WHERE lower(value) = lower(?))");
       params.push(tag.replace(/^#+/, ''));
     }
-    if (done !== null) where.push(`json_extract(dados, '$.finalizada_em') IS ${done ? 'NOT ' : ''}NULL`);
+    // finalizada no mural da pessoa: para todos, ou só para ela (PLANO-FINALIZAR-PARA-MIM.md)
+    if (done !== null) where.push(`${done ? '' : 'NOT '}(json_extract(dados, '$.finalizada_em') IS NOT NULL OR json_extract(dados, '$.finalizada_para_mim') IS NOT NULL)`);
     if (pinned !== null) where.push(`json_extract(dados, '$.fixada') = ${pinned ? 1 : 0}`);
     const since = q('mudou_depois_de');
     if (since) {
@@ -171,7 +172,7 @@ export function extRoutes(app: Hono, deps: Deps): void {
         (!subject || (n.assunto !== null && lower(n.assunto) === lower(subject))) &&
         (!folderWanted || inFolder(n)) &&
         (tagWanted === null || n.tags.some((t) => lower(t) === tagWanted)) &&
-        (done === null || (n.finalizada_em !== null) === done) &&
+        (done === null || (n.finalizada_em !== null || n.finalizada_para_mim !== null) === done) &&
         (pinned === null || n.fixada === pinned) &&
         (sinceIso === null || n.versao > sinceIso) &&
         (!text || dobra(`${n.titulo}\n${n.texto}`).includes(dobra(text)));

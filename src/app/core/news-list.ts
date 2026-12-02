@@ -27,6 +27,16 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-02-finalizar-para-mim-api',
+    version: '1.62.1',
+    kind: 'ajustes',
+    date: '2026-12-02',
+    title: 'Finalizar para você também pelas AIs',
+    melhorias: [
+      'As AIs ligadas pela API e pelo MCP também finalizam e abrem de novo só para você, numa anotação dos grupos compartilhados em que você é dono ou gestor, e veem quais você finalizou só para você; sem dizer, finalizam para todos, como antes.',
+    ],
+  },
+  {
     id: '2026-12-02-finalizar-para-mim',
     version: '1.62.0',
     kind: 'funcionalidade',

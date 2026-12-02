@@ -64,13 +64,15 @@ O servidor nunca abre o mural da pessoa. Toda escrita (criar, editar, acrescenta
 
 ## As notas
 
-Campos: \`titulo\` (até 200 letras), \`texto\` (até 20 mil), \`grupo\` (até 32), \`pasta\`, \`tags\` (até 12, de até 32), \`data\` (AAAA, AAAA-MM ou AAAA-MM-DD), \`capa\` (https), \`visibilidade\` (\`privada\` ou \`publica\`; só com a permissão publicar), \`fixada\`, \`finalizada_em\`, \`tarefas\` (contadas do texto), \`kanban\`, \`criada_em\`, \`versao\`.
+Campos: \`titulo\` (até 200 letras), \`texto\` (até 20 mil), \`grupo\` (até 32), \`pasta\`, \`tags\` (até 12, de até 32), \`data\` (AAAA, AAAA-MM ou AAAA-MM-DD), \`capa\` (https), \`visibilidade\` (\`privada\` ou \`publica\`; só com a permissão publicar), \`fixada\`, \`finalizada_em\` (finalizada para todos), \`finalizada_para_mim\`, \`tarefas\` (contadas do texto), \`kanban\`, \`criada_em\`, \`versao\`.
 
 As pastas organizam cada grupo por dentro, e uma pasta pode ter outras dentro. Na nota, \`pasta\` é \`{id, caminho}\` (\`caminho\`: da pasta de cima até a dela; null, solta na raiz do grupo). Ao criar e editar, mande \`pasta\` como o caminho no grupo (\`"Programação/Funcional"\`; as que faltam o Murall cria) ou o id de uma pasta de \`ver_contexto\` (cada grupo traz \`pastas\`, com o id, o nome e a de cima). Mudar o grupo sem dizer a pasta tira a nota da pasta. Para listar, \`pasta\` pega também as de dentro. O \`assunto\` de antes continua (é a pasta de cima), mas prefira \`pasta\`.
 
 Uma nota nova nasce privada. Um grupo que não existe é recusado (422 \`grupo-novo\`, com os grupos que existem), a não ser com \`criar_grupo: true\`.
 
 **Grupos compartilhados.** Um grupo pode ser dividido com outras pessoas. A API vê e mexe nas notas de um grupo compartilhado só quando a pessoa é **dona ou gestora** dele: aí todas elas aparecem como as outras (em \`ver_contexto\`, nas listas, no Kanban e nos Estudos), também as que outras pessoas escreveram e as privadas do grupo (que todos que estão nele veem no Murall), e o que você muda vale para todos do grupo. Os grupos em que ela só edita ou lê não aparecem, e um pedido que põe uma nota num deles falha. A nota de um grupo compartilhado não se apaga pela API (a pessoa apaga no Murall). As notas compartilhadas soltas (uma nota dividida sozinha, fora de um grupo) também não aparecem.
+
+**Finalizar para você ou para todos.** Numa nota compartilhada em que mais gente edita, cada pessoa pode finalizá-la só para si: ela sai só do mural dela (\`finalizada_para_mim\`), e quem mais edita continua vendo aberta. Quando todos que editam finalizarem, ela fica finalizada para todos (\`finalizada_em\`). \`finalizar_nota\` e \`reabrir_nota\` finalizam e abrem para todos; com \`para: "mim"\`, só para a pessoa (nas outras notas, \`para\` não muda nada). Na dúvida, pergunte a ela: no Murall, a pergunta é "Para você ou para todos?". \`listar_notas\` com \`finalizadas\` conta as duas.
 
 ## O Kanban
 

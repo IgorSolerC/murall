@@ -30,6 +30,7 @@ function nota(id: string, extra: Partial<NotaV1> = {}): NotaV1 {
     tags: [],
     data: null,
     finalizada_em: null,
+    finalizada_para_mim: null,
     fixada: false,
     visibilidade: 'privada',
     capa: null,
@@ -177,6 +178,22 @@ export function espelhoSuite(label: string, getDb: () => Db) {
       const ctx = { ...CONTEXTO, grupos: [{ nome: 'Japonês', notas: 1, pastas: [{ id: 'nao-e-pasta', nome: 'A', pai: null, notas: 1 }], assuntos: [], tags: [] }] };
       const res2 = await t.mirror(me.token, { rev, poe: [{ tipo: 'contexto', id: 'notas', hash: 'ab'.repeat(8), dados: ctx }] });
       expect((await t.body(res2)).mensagem).toBe('O contexto das Anotações não tem a forma da v1 (grupos[0].pastas).');
+    });
+
+    it('a finalizada só para você entra no espelho e conta no filtro de finalizadas; a nota sem ela, igual a antes', async () => {
+      const t = await setup();
+      const { secret, me, rev } = await t.ready();
+      const mine = nota('minha', { grupo: 'Trabalho', finalizada_para_mim: '2026-10-06T10:00:00.000Z', versao: '2026-10-06T10:00:00.000Z' });
+      expect((await t.mirror(me.token, { rev, poe: [t.item(mine)] })).status).toBe(200);
+      expect((await t.body(t.ext(secret, '/ext/v1/notas/minha'))).nota).toEqual(mine);
+      const row = await t.db.first<{ dados: string }>("SELECT dados FROM api_espelho WHERE usuario_id = ? AND id = 'trab-1'", [me.id]);
+      expect(JSON.parse(row!.dados), 'sem a marca, o campo nem vai para o espelho').not.toHaveProperty('finalizada_para_mim');
+      expect((await t.body(t.ext(secret, '/ext/v1/notas/trab-1'))).nota.finalizada_para_mim).toBeNull();
+      expect(await t.ids(secret, '?finalizadas=sim')).toEqual(['minha', 'trab-2']);
+      expect(await t.ids(secret, '?grupo=Trabalho&finalizadas=nao')).toEqual(['trab-1']);
+      const bad = await t.mirror(me.token, { rev, poe: [t.item({ ...mine, finalizada_para_mim: 'ontem' })] });
+      expect(bad.status).toBe(400);
+      expect((await t.body(bad)).mensagem).toContain('finalizada_para_mim');
     });
 
     it('um campo a mais não entra no espelho', async () => {

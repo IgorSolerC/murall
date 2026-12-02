@@ -177,6 +177,8 @@ function checkNota(n: Record<string, unknown>): NotaNoEspelhoV1 | NotaV1 {
     ['tags', strList(n['tags'], 12, 32)],
     ['data', n['data'] === null || (typeof n['data'] === 'string' && /^\d{4}(-\d{2}(-\d{2})?)?$/.test(n['data']))],
     ['finalizada_em', n['finalizada_em'] === null || isIso(n['finalizada_em'])],
+    // (o site de antes da Feature 5 não manda; o de agora, só quando há)
+    ['finalizada_para_mim', n['finalizada_para_mim'] === undefined || n['finalizada_para_mim'] === null || isIso(n['finalizada_para_mim'])],
     ['fixada', typeof n['fixada'] === 'boolean'],
     ['visibilidade', n['visibilidade'] === 'privada' || n['visibilidade'] === 'publica'],
     ['capa', isStrOrNull(n['capa'], 2_000)],
@@ -198,6 +200,7 @@ function checkNota(n: Record<string, unknown>): NotaNoEspelhoV1 | NotaV1 {
     tags: v.tags,
     data: v.data,
     finalizada_em: v.finalizada_em,
+    ...(typeof v.finalizada_para_mim === 'string' ? { finalizada_para_mim: v.finalizada_para_mim } : {}),
     fixada: v.fixada,
     visibilidade: v.visibilidade,
     capa: v.capa,

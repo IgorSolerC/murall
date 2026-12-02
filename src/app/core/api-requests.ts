@@ -22,6 +22,7 @@ import {
   type CriarNotaV1,
   type EditarNotaV1,
   type EstadoDoPedido,
+  type FinalizarV1,
   type OpNota,
   type TarefasV1,
 } from '../../../contrato/api-v1/operacoes';
@@ -52,7 +53,8 @@ import { DataKey, LocalData } from './local-data';
 import { commonPairs } from './merge3';
 import { cleanCategory, cleanNewCategory, cleanSubject, sanitizeTags } from './note-labels';
 import { relinkAfterRename } from './note-links';
-import { Kind, PickedGame, Review, audienceFields, formatReviewDateLong, isNote, sanitizeReview, storedNote, todayISO, withDone, withPin } from './review';
+import { Kind, PickedGame, Review, audienceFields, formatReviewDateLong, isDone, isDoneForAll, isNote, sanitizeReview, storedNote, todayISO, withDone, withPin } from './review';
+import { NoteDone, type DoneScope } from './note-done';
 import { ReviewStore } from './review-store';
 
 /**
@@ -153,6 +155,11 @@ export interface ApplyContext {
   hidden?: ReadonlySet<string>;
   /** O grupo é um compartilhado em que a conta não é dono nem gestor: nenhuma nota vai para ele por um pedido. */
   closes?(group: string): boolean;
+  /**
+   * A anotação finalizada ou aberta de novo, para quem (`NoteDone.nextFor`, o mesmo cálculo do check da tela); null:
+   * já está assim. Sem dizer, para todos.
+   */
+  done?(r: Review, done: boolean, scope: DoneScope, now: string): Review | null;
 }
 
 /** O porquê de um pedido não pôr a nota num grupo compartilhado em que a conta não é dono nem gestor. */
@@ -227,6 +234,9 @@ function withFields(r: Review, c: CamposDaNota, notes: readonly Review[], now: s
   }
   return { next, aviso };
 }
+
+/** Finalizar ou abrir de novo para todos (o de sempre), sem o `NoteDone` (null: já está assim). */
+const doneForAll: NonNullable<ApplyContext['done']> = (r, done, _scope, now) => (done ? (isDoneForAll(r) ? null : withDone(r, true, now)) : isDone(r) ? withDone(r, false, now) : null);
 
 const failed = (erro: string, nota?: NotaV1) => ({ estado: 'falhou' as const, resultado: nota ? { erro, nota } : { erro } });
 
@@ -349,10 +359,13 @@ export function applyNoteRequest(
       return r.texto === before.text ? same() : save({ ...before, text: r.texto });
     }
     case 'nota.finalizar':
-      // sem a pergunta das notas ligadas (não há tela para responder)
-      return before.doneAt ? same() : save(withDone(before, true, now));
-    case 'nota.reabrir':
-      return before.doneAt ? save(withDone(before, false, now)) : same();
+    case 'nota.reabrir': {
+      // sem a pergunta das notas ligadas (não há tela para responder); para quem, o `para` do pedido
+      // (PLANO-FINALIZAR-PARA-MIM.md, Feature 5), pelo mesmo cálculo do check da tela
+      const scope = (checked.dados as FinalizarV1).para === 'mim' ? 'mim' : 'todos';
+      const next = (ctx.done ?? doneForAll)(before, op === 'nota.finalizar', scope, now);
+      return next ? save(next) : same();
+    }
     case 'nota.fixar':
     case 'nota.desafixar': {
       const pin = op === 'nota.fixar';
@@ -450,9 +463,9 @@ export function requestWords(op: string, dados: unknown, title: string, past = f
       return past ? said : said.charAt(0).toUpperCase() + said.slice(1);
     }
     case 'nota.finalizar':
-      return `${v('Finalizar', 'finalizou')} ${t}`;
+      return `${v('Finalizar', 'finalizou')} ${t}${d['para'] === 'mim' ? ' para você' : ''}`;
     case 'nota.reabrir':
-      return `${v('Abrir de novo', 'abriu de novo')} ${t}`;
+      return `${v('Abrir de novo', 'abriu de novo')} ${t}${d['para'] === 'mim' ? ' para você' : ''}`;
     case 'nota.fixar':
       return `${v('Fixar', 'fixou')} ${t} no topo`;
     case 'nota.desafixar':
@@ -524,7 +537,7 @@ export function fieldChanges(before: NotaV1 | null, after: NotaV1): FieldChange[
     ['Data', (n) => (n.data ? formatReviewDateLong(n.data) : null)],
     ['Quem vê', (n) => (n.visibilidade === 'publica' ? 'Pública' : 'Privada')],
     ['No topo', (n) => (n.fixada ? 'Fixada' : null)],
-    ['Situação', (n) => (n.finalizada_em ? 'Finalizada' : 'Aberta')],
+    ['Situação', (n) => (n.finalizada_em ? 'Finalizada' : n.finalizada_para_mim ? 'Finalizada para você' : 'Aberta')],
     ['Capa', (n) => (n.capa ? 'Com capa' : null)],
   ];
   const out: FieldChange[] = [];
@@ -752,6 +765,7 @@ export class ApiRequests {
               folder: (category, pasta) => this.folders.forRequest(category, pasta),
               hidden: this.reach.hidden(),
               closes: (g) => this.reach.closes(g),
+              done: (r, done, scope, at) => this.injector.get(NoteDone).nextFor(r, done, scope, at),
             })
           : isKanbanOp(req.op)
             ? applyKanbanRequest(this.kanban, this.book, req, now)

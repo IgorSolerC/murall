@@ -61,6 +61,7 @@ describe('o espelho da API: a nota e o contexto em v1', () => {
       tags: ['prova', 'Sexta'],
       data: '2026-10-01',
       finalizada_em: '2026-10-05T10:00:00.000Z',
+      finalizada_para_mim: null,
       fixada: true,
       visibilidade: 'publica',
       capa: 'https://exemplo.com/capa.jpg',
@@ -70,13 +71,19 @@ describe('o espelho da API: a nota e o contexto em v1', () => {
       versao: '2026-10-02T10:00:00.000Z',
     });
     // a ordem dos campos é a da v1 (a impressão depende dela)
-    expect(Object.keys(v)).toEqual(['id', 'titulo', 'texto', 'grupo', 'pasta', 'assunto', 'tags', 'data', 'finalizada_em', 'fixada', 'visibilidade', 'capa', 'tarefas', 'kanban', 'criada_em', 'versao']);
+    expect(Object.keys(v)).toEqual(['id', 'titulo', 'texto', 'grupo', 'pasta', 'assunto', 'tags', 'data', 'finalizada_em', 'finalizada_para_mim', 'fixada', 'visibilidade', 'capa', 'tarefas', 'kanban', 'criada_em', 'versao']);
     // no espelho, a pasta vai só pelo id (o caminho mora no contexto), no lugar dela
     const stored = notaParaOEspelho(v);
     expect(Object.keys(stored)).toEqual(['id', 'titulo', 'texto', 'grupo', 'pasta_id', 'tags', 'data', 'finalizada_em', 'fixada', 'visibilidade', 'capa', 'tarefas', 'kanban', 'criada_em', 'versao']);
     expect(stored.pasta_id).toBe('pfuncional01');
     // e a API devolve o mesmo, montando o caminho pelo contexto
     expect(notaDoEspelho(stored, indiceDasPastas(contextoV1([r], tree, [])))).toEqual(v);
+    // finalizada só para quem está logado (PLANO-FINALIZAR-PARA-MIM.md): vai no espelho só quando há, no lugar dela
+    const mine = notaV1({ ...r, doneAt: undefined, doneMine: '2026-10-06T10:00:00.000Z' }, null, new Set(), tree);
+    expect([mine.finalizada_em, mine.finalizada_para_mim]).toEqual([null, '2026-10-06T10:00:00.000Z']);
+    const minePut = notaParaOEspelho(mine);
+    expect(Object.keys(minePut).slice(7, 9)).toEqual(['finalizada_em', 'finalizada_para_mim']);
+    expect(notaDoEspelho(minePut, indiceDasPastas(contextoV1([r], tree, [])))).toEqual(mine);
   });
 
   it('desfazer ou juntar uma pasta muda só o contexto: as notas dela vão ao espelho iguais, e a API as mostra na viva', async () => {

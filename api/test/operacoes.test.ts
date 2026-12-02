@@ -40,6 +40,30 @@ describe('as operações nas notas', () => {
     expect(conferirOp('nota.fixar', { qualquer: 1 })).toEqual({ ok: true, dados: {} });
   });
 
+  it('finalizar e reabrir: para mim ou para todos (o de sempre, sem o campo)', () => {
+    expect(conferirOp('nota.finalizar', {})).toEqual({ ok: true, dados: {} });
+    expect(conferirOp('nota.finalizar', { para: 'todos' }), 'para todos é o pedido de sempre').toEqual({ ok: true, dados: {} });
+    expect(conferirOp('nota.finalizar', { para: 'mim' })).toEqual({ ok: true, dados: { para: 'mim' } });
+    expect(conferirOp('nota.reabrir', { para: 'mim' })).toEqual({ ok: true, dados: { para: 'mim' } });
+    expect(conferirOp('nota.reabrir', { para: 'eu' })).toEqual(expect.objectContaining({ ok: false, campo: 'para' }));
+    expect(conferirOp('nota.fixar', { para: 'mim' }), 'fixar não tem para').toEqual({ ok: true, dados: {} });
+  });
+
+  it('finalizar só para mim, como vai ficar: a marca dela, sem mexer na de todos', () => {
+    const n = notaDoPedido('r1', { titulo: 'A' }, '2026-10-01T00:00:00.000Z');
+    expect(n.finalizada_para_mim).toBeNull();
+    const mine = aplicarNaNotaV1(n, 'nota.finalizar', { para: 'mim' }, '2026-10-02T00:00:00.000Z') as NotaV1;
+    expect([mine.finalizada_em, mine.finalizada_para_mim]).toEqual([null, '2026-10-02T00:00:00.000Z']);
+    expect((aplicarNaNotaV1(mine, 'nota.finalizar', { para: 'mim' }, '2026-10-03T00:00:00.000Z') as NotaV1).finalizada_para_mim, 'de novo não muda o dia').toBe('2026-10-02T00:00:00.000Z');
+    const all = aplicarNaNotaV1(mine, 'nota.finalizar', {}, '2026-10-04T00:00:00.000Z') as NotaV1;
+    expect([all.finalizada_em, all.finalizada_para_mim]).toEqual(['2026-10-04T00:00:00.000Z', '2026-10-02T00:00:00.000Z']);
+    expect(aplicarNaNotaV1(all, 'nota.finalizar', { para: 'mim' }, 'x'), 'já finalizada para todos: nada muda').toEqual(all);
+    for (const dados of [{}, { para: 'mim' as const }]) {
+      const open = aplicarNaNotaV1(all, 'nota.reabrir', dados, 'x') as NotaV1;
+      expect([open.finalizada_em, open.finalizada_para_mim], 'aberta de novo para ela').toEqual([null, null]);
+    }
+  });
+
   it('a nota como vai ficar (o que a API mostra por cima)', () => {
     const n = notaDoPedido('r1', { titulo: 'A', texto: '- [ ] a' }, '2026-10-01T00:00:00.000Z');
     expect(n.visibilidade).toBe('privada');

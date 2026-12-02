@@ -61,6 +61,12 @@ const idem: Esquema = {
   description: 'Opcional. Um texto seu (até 100 letras, sem espaço) que identifica este pedido: repetir a chamada com o mesmo valor não cria outro pedido.',
   pattern: '^[\\x21-\\x7e]{1,100}$',
 };
+/** Para quem vale finalizar ou abrir de novo (PLANO-FINALIZAR-PARA-MIM.md). */
+const PARA: Esquema = {
+  type: 'string',
+  enum: ['mim', 'todos'],
+  description: 'Numa nota compartilhada em que mais gente edita: mim (só para a pessoa) ou todos (o padrão). Nas outras notas é sempre para todos.',
+};
 const rotulo = (o: string): Esquema => ({ type: ['string', 'null'], maxLength: 32, description: o });
 
 /** Os campos de uma nota que se escrevem (a forma que `conferirOp` confere de novo). */
@@ -1231,7 +1237,7 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
       pasta: { type: 'string', description: 'Só as desta pasta e das de dentro dela: o caminho no grupo ("Programação/Funcional", sem ligar para caixa e acento) ou o id.' },
       assunto: { type: 'string', description: 'Obsoleto: use pasta. Só as da pasta de cima com este nome (e das de dentro).' },
       tag: { type: 'string', description: 'Só as com esta tag.' },
-      finalizadas: { type: 'boolean', description: 'true: só as finalizadas; false: só as abertas.' },
+      finalizadas: { type: 'boolean', description: 'true: só as finalizadas (também as finalizadas só para a pessoa); false: só as abertas no mural dela.' },
       fixadas: { type: 'boolean', description: 'true: só as fixadas no topo.' },
       q: { type: 'string', description: 'Texto a buscar no título e no texto.' },
       mudou_depois_de: { type: 'string', description: 'Só as que mudaram depois desta hora (ISO).' },
@@ -1356,20 +1362,32 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
   },
   ...(
     [
-      ['finalizar_nota', 'Finalizar uma nota', 'Finaliza a nota (ela sai do mural e vai para as finalizadas).', 'finalizar'],
-      ['reabrir_nota', 'Abrir de novo', 'Abre de novo uma nota finalizada.', 'reabrir'],
-      ['fixar_nota', 'Fixar no topo', 'Fixa a nota no topo do mural.', 'fixar'],
-      ['desafixar_nota', 'Desafixar', 'Tira a nota do topo do mural.', 'desafixar'],
+      [
+        'finalizar_nota',
+        'Finalizar uma nota',
+        'Finaliza a nota (ela sai do mural e vai para as finalizadas). Numa nota compartilhada em que mais gente edita, para: "mim" finaliza só para a pessoa (finalizada_para_mim); quando todos que editam finalizarem, ela fica finalizada para todos. Sem dizer, para todos.',
+        'finalizar',
+        true,
+      ],
+      [
+        'reabrir_nota',
+        'Abrir de novo',
+        'Abre de novo uma nota finalizada. Numa nota compartilhada em que mais gente edita, para: "mim" abre só para a pessoa (para quem mais edita, continua finalizada). A finalizada só para a pessoa sempre abre só para ela.',
+        'reabrir',
+        true,
+      ],
+      ['fixar_nota', 'Fixar no topo', 'Fixa a nota no topo do mural.', 'fixar', false],
+      ['desafixar_nota', 'Desafixar', 'Tira a nota do topo do mural.', 'desafixar', false],
     ] as const
   ).map(
-    ([nome, titulo, descricao, acao]): Ferramenta => ({
+    ([nome, titulo, descricao, acao, comPara]): Ferramenta => ({
       nome,
       titulo,
       descricao,
       escopo: 'notas:editar',
       somenteLeitura: false,
       destrutiva: false,
-      entrada: obj({ id: id('a nota'), chave_idempotencia: idem }, ['id']),
+      entrada: obj({ id: id('a nota'), ...(comPara ? { para: PARA } : {}), chave_idempotencia: idem }, ['id']),
       metodo: 'POST',
       caminho: `/ext/v1/notas/:id/${acao}`,
     }),

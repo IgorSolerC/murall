@@ -65,7 +65,13 @@ export function notesWriteRoutes(app: Hono, deps: Deps): void {
     const me = await authenticateKey(deps, c.req.header('Authorization'));
     requireScope(me, ESCOPO_DA_OP[op]);
     const idem = readIdem(c.req.header('Idempotency-Key'));
-    const raw = op === 'nota.criar' || op === 'nota.editar' || op === 'nota.acrescentar' || op === 'nota.tarefas' ? await readJson(c, 64_000) : {};
+    const raw =
+      op === 'nota.criar' || op === 'nota.editar' || op === 'nota.acrescentar' || op === 'nota.tarefas'
+        ? await readJson(c, 64_000)
+        : // o `para` de finalizar e reabrir (sem corpo, para todos, como sempre)
+          op === 'nota.finalizar' || op === 'nota.reabrir'
+          ? await readJson(c, 1_000)
+          : {};
     const checked = conferirOp(op, raw);
     if (!checked.ok) throw new HttpError(400, 'pedido-invalido', `${checked.erro} (campo ${checked.campo})`);
     const fields = checked.dados as CamposDaNota;

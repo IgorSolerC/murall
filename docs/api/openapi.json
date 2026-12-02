@@ -123,7 +123,7 @@
             "name": "finalizadas",
             "in": "query",
             "required": false,
-            "description": "true: só as finalizadas; false: só as abertas.",
+            "description": "true: só as finalizadas (também as finalizadas só para a pessoa); false: só as abertas no mural dela.",
             "schema": {
               "type": "boolean"
             }
@@ -806,7 +806,7 @@
       "post": {
         "operationId": "finalizar_nota",
         "summary": "Finalizar uma nota",
-        "description": "Finaliza a nota (ela sai do mural e vai para as finalizadas). Permissão: notas:editar.",
+        "description": "Finaliza a nota (ela sai do mural e vai para as finalizadas). Numa nota compartilhada em que mais gente edita, para: \"mim\" finaliza só para a pessoa (finalizada_para_mim); quando todos que editam finalizarem, ela fica finalizada para todos. Sem dizer, para todos. Permissão: notas:editar.",
         "parameters": [
           {
             "name": "id",
@@ -829,6 +829,27 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "para": {
+                    "type": "string",
+                    "enum": [
+                      "mim",
+                      "todos"
+                    ],
+                    "description": "Numa nota compartilhada em que mais gente edita: mim (só para a pessoa) ou todos (o padrão). Nas outras notas é sempre para todos."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "O pedido guardado e a nota como vai ficar (ela entra quando o Murall estiver aberto)."
@@ -843,7 +864,7 @@
       "post": {
         "operationId": "reabrir_nota",
         "summary": "Abrir de novo",
-        "description": "Abre de novo uma nota finalizada. Permissão: notas:editar.",
+        "description": "Abre de novo uma nota finalizada. Numa nota compartilhada em que mais gente edita, para: \"mim\" abre só para a pessoa (para quem mais edita, continua finalizada). A finalizada só para a pessoa sempre abre só para ela. Permissão: notas:editar.",
         "parameters": [
           {
             "name": "id",
@@ -866,6 +887,27 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "para": {
+                    "type": "string",
+                    "enum": [
+                      "mim",
+                      "todos"
+                    ],
+                    "description": "Numa nota compartilhada em que mais gente edita: mim (só para a pessoa) ou todos (o padrão). Nas outras notas é sempre para todos."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "O pedido guardado e a nota como vai ficar (ela entra quando o Murall estiver aberto)."

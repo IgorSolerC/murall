@@ -1106,6 +1106,7 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
           v1: (r) => ({ id: r.id, titulo: r.game.name, texto: r.text, versao: r.updatedAt }) as unknown as NotaV1,
           hidden: p.reach.hidden(),
           closes: (g) => p.reach.closes(g),
+          done: (r, done, scope, at) => p.noteDone.nextFor(r, done, scope, at),
         });
         if (out.carimbo) stamps.set(`${alvo}@${out.carimbo}`, out.desde ?? null);
         return out as typeof out & { resultado: { nota?: { texto: string; versao: string }; erro?: string } };
@@ -1196,6 +1197,73 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
         expect(bia.store.get('nota-b')!.game.name).toBe('Fixada');
         expect(bia.text('nota-b')).toBe('da Bia\num');
         expect(bia.store.get('nota-b')!.noteRank).toBeUndefined();
+      });
+
+      it('finalizar e reabrir com para: mim (PLANO-FINALIZAR-PARA-MIM.md, Feature 5): vale só para a dona, como o check da tela', async () => {
+        cloud.group('gJapones0001', 'ana', { bia: 'editor', cris: 'editor' });
+        const ana = person('ana');
+        const bia = person('bia');
+        const cris = person('cris');
+        const all: [Person, Who][] = [[ana, 'ana'], [bia, 'bia'], [cris, 'cris']];
+        await rounds(all, 1);
+        bia.store.add(note('nota-b', 'da Bia', { category: 'Japones', ...now() }));
+        bia.store.add(note('nota-s', 'sem para', { category: 'Japones', ...now() }));
+        TestBed.tick();
+        // (os grupos aqui vêm à mão, por `seeGroups`; no app, o `pull` marca que chegaram)
+        for (const p of [ana, bia, cris]) p.groups.synced.set(true);
+        await rounds([[bia, 'bia'], [ana, 'ana'], [cris, 'cris']]);
+        expect(ana.done.asks('nota-b')).toBeTrue();
+        const isMine = (p: Person) => [isDone(p.store.get('nota-b')!), isDoneForAll(p.store.get('nota-b')!)];
+        const check = async (p: Person, done: boolean) => {
+          later();
+          p.noteDone.finishAsking('nota-b', done);
+          for (let i = 0; i < 5; i++) await Promise.resolve();
+          TestBed.tick();
+        };
+
+        // a dona finaliza só para si pelo pedido; de novo, nada muda; sem o para, o de sempre (para todos)
+        later();
+        expect(api(ana, 'nota.finalizar', 'nota-b', { para: 'mim' }).estado).toBe('aplicado');
+        expect(isMine(ana)).withContext('só para a dona').toEqual([true, false]);
+        later();
+        expect(api(ana, 'nota.finalizar', 'nota-b', { para: 'mim' }).antes).withContext('de novo: nada muda').toBeNull();
+        later();
+        expect(api(ana, 'nota.finalizar', 'nota-s', {}).estado).toBe('aplicado');
+        TestBed.tick();
+        await rounds(all);
+        expect(isMine(bia)).withContext('para a editora, aberta').toEqual([false, false]);
+        expect(isDoneForAll(bia.store.get('nota-s')!)).toBeTrue();
+
+        // a editora finaliza para si pelo check; a dona abre de novo sem dizer o para: a finalizada só para ela abre
+        // só para ela, e a marca da editora fica
+        await check(bia, true);
+        expect(asked).toBe(1);
+        await rounds([[bia, 'bia'], [ana, 'ana']]);
+        later();
+        expect(api(ana, 'nota.reabrir', 'nota-b', {}).estado).toBe('aplicado');
+        expect(isMine(ana)).toEqual([false, false]);
+        TestBed.tick();
+        await rounds([[ana, 'ana'], [bia, 'bia']]);
+        expect(isMine(bia)).withContext('a marca da editora ficou').toEqual([true, false]);
+        expect(Object.keys(bia.store.get('nota-b')!.doneBy ?? {})).toEqual([USERS['bia'].codigo]);
+
+        // a dona de novo para si, e a última que faltava pelo check (sem pergunta): finalizada para todos
+        later();
+        api(ana, 'nota.finalizar', 'nota-b', { para: 'mim' });
+        TestBed.tick();
+        await rounds([[ana, 'ana'], [cris, 'cris']]);
+        await check(cris, true);
+        expect(asked).withContext('a última não é perguntada').toBe(1);
+        await rounds([[cris, 'cris'], [ana, 'ana'], [bia, 'bia']]);
+        for (const p of [ana, bia, cris]) expect(isMine(p)).withContext('para todos').toEqual([true, true]);
+
+        // abrir de novo só para a dona: para quem mais edita continua finalizada
+        later();
+        expect(api(ana, 'nota.reabrir', 'nota-b', { para: 'mim' }).estado).toBe('aplicado');
+        expect(isMine(ana)).toEqual([false, false]);
+        TestBed.tick();
+        await rounds(all);
+        for (const p of [bia, cris]) expect(isMine(p)).toEqual([true, false]);
       });
 
       it('a editora não alcança as do grupo, nem as que ela mesma escreveu: o grupo fica fechado para a chave dela', async () => {

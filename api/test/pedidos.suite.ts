@@ -29,6 +29,7 @@ function nota(id: string, extra: Partial<NotaV1> = {}): NotaV1 {
     tags: [],
     data: null,
     finalizada_em: null,
+    finalizada_para_mim: null,
     fixada: false,
     visibilidade: 'privada',
     capa: null,
@@ -280,6 +281,12 @@ export function pedidosSuite(label: string, getDb: () => Db) {
       const { secret, me } = await t.ready({ aprovacao: 'nunca' });
       expect((await t.body(t.ai(secret, 'POST', '/ext/v1/notas/trab-1/finalizar'))).nota.finalizada_em).toBe(new Date(NOW.getTime() + 5_000).toISOString());
       expect((await t.body(t.ai(secret, 'POST', '/ext/v1/notas/trab-1/fixar'))).nota.fixada).toBe(true);
+      // para mim (PLANO-FINALIZAR-PARA-MIM.md, Feature 5): o pedido leva o para; a nota mostra a marca dela
+      const mine = await t.body(t.ai(secret, 'POST', '/ext/v1/notas/estu-1/finalizar', { para: 'mim' }));
+      expect([mine.nota.finalizada_em, mine.nota.finalizada_para_mim]).toEqual([null, new Date(NOW.getTime() + 5_000).toISOString()]);
+      const list = await t.body(t.json('GET', '/v1/eu/pedidos', undefined, me.token));
+      expect(list.itens.find((p: { alvo: string }) => p.alvo === 'estu-1').dados).toEqual({ para: 'mim' });
+      expect((await t.ai(secret, 'POST', '/ext/v1/notas/estu-1/reabrir', { para: 'ninguem' })).status).toBe(400);
       expect((await t.body(t.ai(secret, 'DELETE', '/ext/v1/notas/trab-1'))).erro).toBe('sem-permissao');
       const del = (await t.newKey(me.token, { escopos: ['notas:apagar'] })).segredo;
       const gone = await t.body(t.ai(del, 'DELETE', '/ext/v1/notas/trab-1'));
