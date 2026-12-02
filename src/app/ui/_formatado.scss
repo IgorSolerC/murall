@@ -19,6 +19,10 @@
   .linha.paragrafo:empty:where(:not(:has(+ .titulo))) {
     min-height: var(--linha-vazia, var(--line, 1.5em));
   }
+  /* a de antes de um título também pode sumir (a folha lisa: o ar mora na margem do título, ver `titulos`) */
+  .linha.paragrafo:empty:where(:has(+ .titulo)) {
+    min-height: var(--linha-vazia-titulo, var(--line, 1.5em));
+  }
 }
 
 // A folha de uma nota (a leitura e as que mostram o texto como ela: a folha do widget aberta, a nota inteira colada, a
@@ -28,11 +32,34 @@
 // número em cinza, o ponto mais claro; da tinta do texto, para valer também no papel colorido de um card). Os
 // respiros são os botões que o RichText já dá a quem não tem pauta (ui/rich-text.ts). Quem usa diz o `--line`.
 @mixin folha-lisa {
-  --linha-vazia: calc(var(--line) * 0.5);
-  --titulo-antes: calc(var(--line) * 0.6);
-  --titulo-depois: calc(var(--line) * 0.12);
+  /* o ritmo da ★ Final do laboratório (PLANO-LEITURA-FINAL.md, medido na linha de 1,8rem dela): a linha em branco
+     é um respiro de 0,7rem, a de antes de um título some e o ar dele vai para cima do título (2,1rem; o terceiro,
+     de carimbo, 1,7rem), e embaixo do título fica pouco (0,35rem; o terceiro, 0,5rem), para ele grudar no que abre.
+     Os títulos na altura da letra deles, sem ocupar uma linha inteira */
+  --linha-vazia: calc(var(--line) * 0.39);
+  --linha-vazia-titulo: 0px;
+  --titulo-antes: calc(var(--line) * 1.17);
+  --titulo-antes-vazia: calc(var(--line) * 1.17);
+  --titulo-depois: calc(var(--line) * 0.19);
+  --t3-antes: calc(var(--line) * 0.94);
+  --t3-antes-vazia: calc(var(--line) * 0.94);
+  --t3-depois: calc(var(--line) * 0.28);
+  --titulo-linha: 1.2;
+  --t1-linha: 1.15;
+  --t3-linha: 1.4;
+  --titulo-min: 0px;
   --tarefa-respiro: calc(var(--line) * 0.12);
-  --corpo-respiro: calc(var(--line) * 0.3);
+  --item-respiro: calc(var(--line) * 0.07);
+  --corpo-respiro: calc(var(--line) * 0.25);
+  /* o card com a faixa justa e a folha clara com o ar da Final (sem pauta, ele não precisa de linhas inteiras), e
+     um respiro curto depois dele */
+  --cartao-topo-cima: 0.55rem;
+  --cartao-topo-baixo: 0.5rem;
+  --cartao-topo-lado: 0.9rem;
+  --cartao-miolo-cima: 0.55rem;
+  --cartao-miolo-baixo: 0.7rem;
+  --cartao-miolo-lado: 1rem;
+  --cartao-depois: 0.4rem;
   /* a divisória não ocupa uma linha inteira: só a altura do traço, com o mesmo ar em cima e embaixo (menos
      logo depois de um título), e a linha em branco encostada nela não soma mais ar */
   --divisoria-altura: 8px;
@@ -59,10 +86,28 @@
 // a grossura do risco. Só a imagem e o lugar dela: a cor do papel, se houver, é de quem usa
 @mixin folha-pautada($alfa: 0.2, $desce: 0px, $topo: 0px, $traco: 2px) {
   --linha-vazia: var(--line);
+  --linha-vazia-titulo: var(--line);
   --titulo-antes: 0px;
+  --titulo-antes-vazia: 0px;
   --titulo-depois: 0px;
+  --t3-antes: 0px;
+  --t3-antes-vazia: 0px;
+  --t3-depois: 0px;
+  --titulo-linha: var(--line);
+  --t1-linha: var(--line);
+  --t3-linha: var(--line);
+  --titulo-min: var(--line);
   --tarefa-respiro: 0px;
+  --item-respiro: 0px;
   --corpo-respiro: 0px;
+  /* o card volta às linhas da pauta (sem valor, vale o de reserva de quem desenha) */
+  --cartao-topo-cima: initial;
+  --cartao-topo-baixo: initial;
+  --cartao-topo-lado: initial;
+  --cartao-miolo-cima: initial;
+  --cartao-miolo-baixo: initial;
+  --cartao-miolo-lado: initial;
+  --cartao-depois: 0px;
   /* a divisória volta a ser uma linha inteira da pauta, com o traço no meio dela */
   --divisoria-altura: var(--line);
   --divisoria-ar: 0px;
@@ -451,7 +496,9 @@ $cod-canto: 0.3em;
   .titulo {
     font-family: var(--f-titulo-texto);
     font-weight: var(--w-titulo-texto);
-    line-height: var(--line, 1.5em);
+    /* uma linha da pauta; a folha lisa diz menos (`--titulo-linha`, `--titulo-min`) */
+    min-height: var(--titulo-min, var(--line, 1.5em));
+    line-height: var(--titulo-linha, var(--line, 1.5em));
     overflow-wrap: anywhere;
   }
   /* o respiro em volta do título: quem usa diz quanto (a cartolina do mural, que não tem pauta);
@@ -463,18 +510,39 @@ $cod-canto: 0.3em;
   .titulo:where(:not(:last-child, :has(+ .linha:empty))) {
     margin-bottom: var(--titulo-depois, 0);
   }
+  /* depois de uma linha em branco: sem dizer, nenhum (a linha já é o respiro); a folha lisa some com ela e
+     põe o ar aqui */
+  .titulo:where(.linha:empty + *) {
+    margin-top: var(--titulo-antes-vazia, 0);
+  }
+  /* o terceiro, de carimbo, com respiros próprios (menos que os outros: ele divide, não abre) */
+  .t3:where(:not(:first-child, .linha:empty + *)) {
+    margin-top: var(--t3-antes, var(--titulo-antes, 0));
+  }
+  .t3:where(.linha:empty + *) {
+    margin-top: var(--t3-antes-vazia, var(--titulo-antes-vazia, 0));
+  }
+  .t3:where(:not(:last-child, :has(+ .linha:empty))) {
+    margin-bottom: var(--t3-depois, var(--titulo-depois, 0));
+  }
+  /* quem tem folha grande pode pedir os dois primeiros maiores (`--t1-mais`, `--t2-mais`: a leitura maximizada) */
   .t1 {
-    font-size: calc(1.32em * var(--e-titulo-texto));
+    font-size: calc(1.32em * var(--e-titulo-texto) * var(--t1-mais, 1));
+    line-height: var(--t1-linha, var(--titulo-linha, var(--line, 1.5em)));
   }
   .t2 {
-    font-size: calc(1.12em * var(--e-titulo-texto));
+    font-size: calc(1.12em * var(--e-titulo-texto) * var(--t2-mais, 1));
   }
+  /* o terceiro é o rótulo de uma seção, não mais um título: pequeno, espaçado e um tom atrás do texto (a ★ Final;
+     da tinta do texto, para valer no papel de um card e na cartolina escura) */
   .t3 {
     font-family: var(--f-label);
     font-weight: 800;
-    font-size: 0.86em;
-    letter-spacing: 0.08em;
+    font-size: 0.75em;
+    line-height: var(--t3-linha, var(--titulo-linha, var(--line, 1.5em)));
+    letter-spacing: 0.12em;
     text-transform: uppercase;
+    color: color-mix(in srgb, currentColor 62%, transparent);
   }
 }
 
@@ -997,19 +1065,9 @@ $cartao-miolo-cima: 0.35;
   @return calc(#{$linha} * #{1 - $cartao-miolo-cima} - #{$cartao-moldura});
 }
 
-// Os cards seguidos (sem linha em branco entre eles) se unem num bloco só: os cantos de dentro retos, e só a
-// troca de cor separa um do outro. Entre dois do mesmo papel, um fio claro, para ainda se ver onde um acaba.
-// `$papeis` são os papéis que um card pode ter ([data-jeito], src/styles.scss)
-$cartao-papeis: nota, info, dica, feito, pergunta, aviso, perigo, exemplo, citacao, rosa, cartolina;
-@mixin cartao-fio-claro {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  height: 1px;
-  background: rgb(255 255 255 / 0.7);
-  pointer-events: none;
-}
+// Os cards seguidos (sem linha em branco entre eles) se unem num bloco só: os cantos de dentro retos, e a troca de
+// cor e a folha clara de cada um separam um do outro (sem o fio claro entre os do mesmo papel: o dono não gostou
+// dele, PLANO-LEITURA-FINAL.md)
 
 // a linha de cima: o desenho do jeito e o título, na tinta dele (uma linha da pauta). A letra é a do
 // título da cartolina (o papel "título da anotação no mural", styles.scss, PLANO-FONTES.md)

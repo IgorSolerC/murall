@@ -88,7 +88,7 @@ describe('o texto formatado na leitura', () => {
     expect(semTopo.querySelector<HTMLElement>('.cartao-corpo')!.getBoundingClientRect().top - semTopo.getBoundingClientRect().top).toBe(5);
   });
 
-  it('os cards seguidos se unem num bloco só: os cantos de dentro retos, e entre dois do mesmo papel um fio claro', async () => {
+  it('os cards seguidos se unem num bloco só: os cantos de dentro retos, sem fio claro entre eles (a ★ Final)', async () => {
     const el = await render('> [!dica]- A\n> a\n> [!dica]- B\n> b\n> [!nota]- C\n> c\n\n> [!nota]- D\n> d');
     const [a, b, c, d] = Array.from(el.querySelectorAll<HTMLElement>('.cartao'));
     const css = (e: HTMLElement) => getComputedStyle(e);
@@ -101,9 +101,8 @@ describe('o texto formatado na leitura', () => {
     expect(css(b).borderBottomRightRadius).toBe('0px');
     expect(css(c).borderTopLeftRadius).toBe('0px');
     expect(css(c).borderBottomLeftRadius).toBe('10px');
-    // o fio claro só entre os dois de mesmo papel; entre papéis diferentes, a troca de cor basta
-    expect(getComputedStyle(b, '::before').content).not.toBe('none');
-    expect(getComputedStyle(b, '::before').backgroundColor).toBe('rgba(255, 255, 255, 0.7)');
+    // sem o fio claro, nem entre dois do mesmo papel: a folha clara de cada um já separa (o dono não gostou dele)
+    expect(getComputedStyle(b, '::before').content).toBe('none');
     expect(getComputedStyle(c, '::before').content).toBe('none');
     // depois da linha em branco, outro card, solto
     expect(css(d).borderTopLeftRadius).toBe('10px');

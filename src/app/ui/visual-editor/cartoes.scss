@@ -126,7 +126,7 @@ $r-folha: 10px;
     letter-spacing: 0.06em;
   }
 
-  // os cards seguidos se unem num bloco só: os cantos de dentro retos, e entre dois do mesmo papel um fio claro
+  // os cards seguidos se unem num bloco só: os cantos de dentro retos (sem fio claro entre eles: ui/_formatado.scss)
   > .vis-cartao-pe:has(+ .vis-cartao-topo) {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
@@ -138,13 +138,6 @@ $r-folha: 10px;
   > :is(.vis-cartao-pe, .vis-cartao-topo.vis-cartao-fim) + .vis-cartao-topo::after {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
-  }
-  @each $p in formatado.$cartao-papeis {
-    > :is(.vis-cartao-pe, .vis-cartao-topo.vis-cartao-fim)[data-jeito='#{$p}'] + .vis-cartao-topo[data-jeito='#{$p}']::before {
-      @include formatado.cartao-fio-claro;
-      left: calc(var(--c-lado) - var(--c-fora));
-      right: 0;
-    }
   }
 
   .vis-cartao-icone {

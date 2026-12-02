@@ -4,11 +4,11 @@ import { RichText } from './rich-text';
 import { CALLOUT_CARTOLINA, CALLOUT_PAPERS } from '../core/callouts';
 
 /**
- * Na anotação aberta (a folha creme da leitura), a parte de fora do card (a faixa do título e a moldura) tem a cor
- * forte, perto da cartolina da mesma cor; o miolo claro fica o mesmo. Nas cartolinas (a ficha do mural, a colada
- * no texto), nada muda. O pedido do dono em 25/nov/2026 (src/styles.scss, `--c-fundo`).
+ * Na anotação aberta (a folha creme da leitura), o card tem o papel pastel de sempre, o mesmo do mural: a cor forte
+ * que ela usou de 25/nov até a ★ Final (02/dez, PLANO-LEITURA-FINAL.md) saiu. Ela continua existindo (`--c-forte`,
+ * src/styles.scss) para o card do texto do canvas.
  */
-describe('o card mais forte na anotação aberta', () => {
+describe('o card na anotação aberta é o do mural (a cor forte saiu)', () => {
   /** As palavras de cor de todos os papéis, com a da cartolina. */
   const CORES = [...CALLOUT_PAPERS, CALLOUT_CARTOLINA].map((c) => c.word);
 
@@ -70,7 +70,7 @@ describe('o card mais forte na anotação aberta', () => {
   /** As cores de cada card, lidas agora (o mesmo texto vai depois para outro lugar). */
   const ler = (cards: HTMLElement[]) => cards.map((c) => ({ fundo: fundo(c), miolo: miolo(c), tinta: tinta(c) }));
 
-  it('aberta, a faixa e a moldura ficam mais fortes que no mural, o miolo fica o mesmo e o título se lê', async () => {
+  it('aberta, a faixa, a moldura, o miolo e o título têm as cores do mural, e o título se lê', async () => {
     const { fora, texto } = leitor();
     const cards = await render(fora, texto, CORES);
     expect(cards.length).toBe(CORES.length);
@@ -80,24 +80,23 @@ describe('o card mais forte na anotação aberta', () => {
     const comuns = ler(cards);
     abertos.forEach((aberto, i) => {
       const cor = CORES[i];
-      const comum = comuns[i];
-      expect(aberto.fundo).withContext(cor).not.toBe(comum.fundo);
-      expect(saturacao(rgb(aberto.fundo))).withContext(cor).toBeGreaterThan(saturacao(rgb(comum.fundo)));
-      // mais contraste com a folha creme do que antes
-      expect(contraste(aberto.fundo, 'rgb(255, 253, 248)')).withContext(cor).toBeGreaterThan(contraste(comum.fundo, 'rgb(255, 253, 248)'));
-      expect(aberto.miolo).withContext(cor).toBe(comum.miolo);
+      expect(aberto).withContext(cor).toEqual(comuns[i]);
       expect(contraste(aberto.tinta, aberto.fundo)).withContext(cor).toBeGreaterThanOrEqual(4.5);
     });
   });
 
-  it('a cor da cartolina pega a forte da cartolina da ficha aberta', async () => {
+  it('a cor forte continua guardada no card, para quem a pedir (o canvas)', async () => {
     const { fora, texto } = leitor('azul');
-    const [card] = await render(fora, texto, ['cartolina']);
-    expect(fundo(card)).toBe('rgb(182, 223, 250)');
-    // escura, a mesma cor (o papel do card é claro também numa cartolina escura)
-    texto.closest('article')!.setAttribute('data-cor', 'azul-escuro');
-    expect(fundo(card)).toBe('rgb(182, 223, 250)');
+    const [card] = await render(fora, texto, ['laranja']);
+    const forte = getComputedStyle(card).getPropertyValue('--c-forte').trim();
+    expect(forte).not.toBe('');
+    expect(saturacao(rgb(getComputedStyle(card).backgroundColor))).toBeLessThan(saturacao(rgb(forte.startsWith('#') ? hex(forte) : forte)));
   });
+
+  function hex(h: string): string {
+    const n = parseInt(h.slice(1), 16);
+    return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`;
+  }
 
   it('nas cartolinas nada muda: no mural, e na ficha colada no texto da anotação aberta', async () => {
     const fora = mural();

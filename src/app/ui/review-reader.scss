@@ -1405,7 +1405,11 @@ dialog.reader.lendo {
   --medida: 52rem;
   /* o papel entre a beirada da folha e a pauta, nos dois lados */
   --margem: 1cm;
-  width: min(calc(100vw - 48px), calc(var(--medida) + 2 * var(--margem)));
+  /* o texto da ★ Final: à esquerda, a margem larga em que as listas ficam penduradas; à direita, 1cm ou 3rem. A
+     folha soma as duas à coluna, que fica com a medida inteira */
+  --margem-esq: 5.4rem;
+  --margem-dir: max(var(--margem), 3rem);
+  width: min(calc(100vw - 48px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir)));
   max-width: none;
   max-height: none;
 }
@@ -1413,14 +1417,14 @@ dialog.reader.lendo {
 /* de 900px, o trilho sai pela beirada direita: a folha deixa o lugar dele (98px) dos dois lados, para ficar no meio */
 @media (min-width: 900px) {
   dialog.reader.lendo {
-    width: min(calc(100vw - 2 * 122px), calc(var(--medida) + 2 * var(--margem)));
+    width: min(calc(100vw - 2 * 122px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir)));
   }
 }
 
 /* com a folha ao lado (os Detalhes, os comentários), a leitura ganha a largura dela */
 @media (min-width: 1180px) {
   dialog.reader.lendo.com-lado:not(.dupla, .ao-lado) {
-    width: min(calc(100vw - 2 * 122px), calc(var(--medida) + 2 * var(--margem) + var(--lado-w)));
+    width: min(calc(100vw - 2 * 122px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir) + var(--lado-w)));
   }
 
   /* duas abertas dividem a largura (cada trilho deita no pé da sua), também com uma delas na cartolina */
@@ -1486,19 +1490,23 @@ dialog.reader.lendo.ao-lado {
   }
 }
 
-/* sem a vaga fixa da barra de rolagem: ela só aparece no texto comprido, na beirada da direita, e o
-   curto fica com 1cm exato dos dois lados */
+/* sem a vaga fixa da barra de rolagem: ela só aparece no texto comprido, na beirada da direita. À esquerda, a margem
+   da ★ Final: é nela que os números e os pontos das listas ficam pendurados (ver .lendo .text) */
 .lendo .body {
-  padding: 28px var(--margem) 36px;
+  padding: 28px var(--margem-dir) 36px var(--margem-esq);
 }
 
-/* a coluna larga, e a letra um pouco maior que a da leitura, com a linha na mesma proporção (no celular, a da
-   leitura: ver abaixo) */
+/* a coluna larga, na letra e na linha da ★ Final (1,14rem em 1,8rem; no celular, a da leitura: ver abaixo), com as
+   listas penduradas na margem */
 .lendo .text {
-  --line: 1.95rem;
+  --line: 1.8rem;
+  --lista-pendura: 1;
+  /* os dois primeiros títulos maiores, como na Final (1,9 e 1,55rem com o texto de 1,14rem) */
+  --t1-mais: 1.14;
+  --t2-mais: 1.09;
   width: 100%;
   max-width: var(--medida);
-  font-size: calc(1.24rem * var(--e-texto, 1));
+  font-size: calc(1.14rem * var(--e-texto, 1));
 }
 
 /* com a pauta, a letra maior senta 1px mais para baixo */
@@ -1525,11 +1533,11 @@ dialog.reader.lendo.ao-lado {
 /* o nome começa onde começa a letra do texto (a margem, mais a folga de 8px do texto); com a seta de
    volta dos links na frente, ela fica na margem, rente à beirada, e o nome perto da letra do texto */
 .lendo .par > article > .faixa-nome {
-  padding-left: calc(var(--margem) + 8px);
+  padding-left: calc(var(--margem-esq) + 8px);
 }
 
 .lendo .par > article > .faixa-nome.com-volta {
-  padding-left: max(4px, calc(var(--margem) - 40px));
+  padding-left: max(4px, calc(var(--margem-esq) - 40px));
 }
 
 .lendo .faixa-nome .title {
@@ -1567,9 +1575,13 @@ dialog.reader.lendo.ao-lado {
     padding: calc(7px + env(safe-area-inset-top)) 8px 7px 24px;
   }
 
-  /* a tela estreita não ganha coluna larga: a letra fica a da leitura */
+  /* a tela estreita não ganha coluna larga: a letra fica a da leitura, e as listas na coluna (sem margem para
+     pendurar) */
   .lendo .text {
     --line: 1.66rem;
+    --lista-pendura: 0;
+    --t1-mais: 1;
+    --t2-mais: 1;
     font-size: calc(1.06rem * var(--e-texto, 1));
   }
 

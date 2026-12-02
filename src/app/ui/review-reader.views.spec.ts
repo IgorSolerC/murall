@@ -115,7 +115,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(q('.faixa-nome .vistas')?.getAttribute('role')).toBe('group');
   });
 
-  it('a leitura tem a faixa fina, a letra da tela cheia de antes, e o pé fino com o trilho', async () => {
+  it('a leitura tem a faixa fina, a letra da ★ Final, e o pé fino com o trilho', async () => {
     fixture.componentInstance.open(note('n-1', 'Mercado', { category: 'Casa', tags: ['Feira'], doneAt: '2026-01-02T00:00:00.000Z' }));
     await settle();
     expect(dialog().classList.contains('lendo')).toBeTrue();
@@ -126,8 +126,8 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const nota = 0.94;
     expect(innerWidth).toBeGreaterThan(600);
-    expect(parseFloat(getComputedStyle(q('.text')!).fontSize)).toBeCloseTo(1.24 * rem * nota, 1);
-    expect(parseFloat(getComputedStyle(q('.text')!).lineHeight)).toBeCloseTo(1.95 * rem, 1);
+    expect(parseFloat(getComputedStyle(q('.text')!).fontSize)).toBeCloseTo(1.14 * rem * nota, 1);
+    expect(parseFloat(getComputedStyle(q('.text')!).lineHeight)).toBeCloseTo(1.8 * rem, 1);
     // a faixa fina, com os botões do mesmo tamanho, inteiros dentro dela
     const faixa = q('.faixa-nome')!.getBoundingClientRect();
     expect(faixa.height).toBeLessThanOrEqual(48);
@@ -143,7 +143,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(q('.foot')!.getBoundingClientRect().height).toBeLessThanOrEqual(innerWidth >= 900 ? 48 : 56);
   });
 
-  it('a folha é a coluna do texto com 1cm de papel de cada lado (deixando o lugar do trilho), e só da altura dele', async () => {
+  it('a folha é a coluna do texto com a margem larga da ★ Final à esquerda e 3rem à direita (deixando o lugar do trilho), e só da altura dele', async () => {
     const cm = 96 / 2.54;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const wide = document.head.appendChild(document.createElement('style'));
@@ -154,16 +154,19 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(innerWidth).toBeGreaterThan(600);
       const sheet = () => q('.par > .ficha')!.getBoundingClientRect();
       const text = () => q('.body .text')!.getBoundingClientRect();
-      // o texto a 1cm das duas beiradas
-      expect(text().left - sheet().left).toBeCloseTo(cm, 0);
-      expect(sheet().right - text().right).toBeCloseTo(cm, 0);
+      // o texto a 5,4rem da beirada da esquerda (a margem em que as listas ficam penduradas) e a 3rem da direita
+      // (o maior entre 1cm e 3rem)
+      const esq = 5.4 * rem;
+      const dir = Math.max(cm, 3 * rem);
+      expect(text().left - sheet().left).toBeCloseTo(esq, 0);
+      expect(sheet().right - text().right).toBeCloseTo(dir, 0);
       // a folha enche a tela até o teto da coluna mais as margens; de 900px, menos o lugar do trilho dos dois lados
       const room = innerWidth >= 900 ? innerWidth - 244 : innerWidth - 48;
-      expect(dialog().getBoundingClientRect().width).toBeCloseTo(Math.min(room, 52 * rem + 2 * cm), 0);
+      expect(dialog().getBoundingClientRect().width).toBeCloseTo(Math.min(room, 52 * rem + esq + dir), 0);
       // o trilho cabe na tela, de pé na beirada direita
       if (innerWidth >= 900) expect(q('.trilho')!.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth);
       // o nome começa onde começa a letra (a margem e a folga de 8px do texto)
-      expect(parseFloat(getComputedStyle(q('.faixa-nome')!).paddingLeft)).toBeCloseTo(cm + 8, 0);
+      expect(parseFloat(getComputedStyle(q('.faixa-nome')!).paddingLeft)).toBeCloseTo(esq + 8, 0);
       // a nota curta: a folha tem a altura do texto (e do pé), longe da tela inteira
       const faixa = q('.faixa-nome')!.getBoundingClientRect().height;
       const pe = q('.foot')!.getBoundingClientRect().height;
@@ -172,11 +175,11 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(sheet().height).toBeCloseTo(innerWidth >= 900 ? Math.max(natural, Math.min(340, innerHeight - 24)) : natural, 0);
       expect(q('.body')!.scrollHeight).toBeLessThanOrEqual(q('.body')!.clientHeight);
 
-      // numa tela larga, a folha não cresce além da coluna: as margens continuam de 1cm
+      // numa tela larga, a folha não cresce além da coluna: as margens continuam as mesmas
       wide.textContent = 'dialog.reader.lendo { --medida: 20rem !important; }';
       await settle();
-      expect(text().left - sheet().left).toBeCloseTo(cm, 0);
-      expect(sheet().right - text().right).toBeCloseTo(cm, 0);
+      expect(text().left - sheet().left).toBeCloseTo(esq, 0);
+      expect(sheet().right - text().right).toBeCloseTo(dir, 0);
       expect(text().width).toBeCloseTo(20 * rem, 0);
     } finally {
       wide.remove();
@@ -190,8 +193,9 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     const arrow = q('.faixa-nome .voltar-elo')!.getBoundingClientRect();
     const title = q('#leitura-titulo')!.getBoundingClientRect();
     const letter = q('.body .text')!.getBoundingClientRect().left + 8;
+    // a seta na margem da esquerda (antes da letra do texto), e o nome perto da letra
     expect(arrow.left - sheet.left).toBeGreaterThanOrEqual(0);
-    expect(arrow.left - sheet.left).toBeLessThanOrEqual(8);
+    expect(arrow.right).toBeLessThanOrEqual(letter);
     expect(Math.abs(title.left - letter)).toBeLessThanOrEqual(8);
   });
 
@@ -346,15 +350,15 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(q('.assinatura')).not.toBeNull();
   });
   /**
-   * A altura de cada linha de texto (fora dos cards e dos widgets, e sem as que têm um corpo ou são a linha em
-   * branco, que têm respiro de propósito), em linhas: a folha não tem pauta, mas nenhuma peça na linha pode
-   * esticá-la (o texto de baixo pularia 1 ou 2px, e o ritmo ficaria torto).
+   * A altura de cada linha de texto (fora dos cards e dos widgets, e sem as que têm um corpo, a linha em branco e
+   * os títulos, que na folha lisa têm a altura da letra deles: a ★ Final), em linhas: a folha não tem pauta, mas
+   * nenhuma peça na linha pode esticá-la (o texto de baixo pularia 1 ou 2px, e o ritmo ficaria torto).
    */
   function heights(): { line: number; off: { what: string; height: number }[] } {
     const box = q('.text[data-citavel]')!;
     const line = parseFloat(getComputedStyle(box).lineHeight);
     const off = qa('.text[data-citavel] .linha')
-      .filter((e) => !e.closest('.cartao, app-note-widget') && !e.matches('.cartao-topo, .paragrafo:empty') && !e.querySelector('.corpo'))
+      .filter((e) => !e.closest('.cartao, app-note-widget') && !e.matches('.cartao-topo, .paragrafo:empty, .titulo') && !e.querySelector('.corpo'))
       .map((e) => ({ what: (e.textContent ?? '').trim().slice(0, 24), height: e.getBoundingClientRect().height / line }));
     return { line, off };
   }
@@ -390,7 +394,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       for (const view of ['leitura']) {
         await wait(50);
         const { off } = heights();
-        expect(off.length).toBeGreaterThan(8);
+        expect(off.length).toBeGreaterThanOrEqual(8);
         for (const o of off) {
           expect(Math.abs(o.height - Math.round(o.height))).withContext(`${view}: altura de "${o.what}" (${o.height.toFixed(3)} linhas)`).toBeLessThan(0.03);
         }

@@ -629,18 +629,26 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
       /* a linha do título tem a altura de uma linha mesmo sem letras (o Vazio sem título que fecha, só com a
          setinha): a folga vem por fora dela, e a faixa fica sempre com duas linhas da pauta */
       box-sizing: content-box;
-      padding: calc(var(--line, 1.5em) * #{formatado.$cartao-topo-cima}) calc(#{formatado.$cartao-lado} - #{formatado.$cartao-moldura})
-        calc(var(--line, 1.5em) * #{formatado.$cartao-topo-baixo});
+      /* (a folha lisa diz as folgas dela: --cartao-topo-*, ui/_formatado.scss) */
+      padding: var(--cartao-topo-cima, calc(var(--line, 1.5em) * #{formatado.$cartao-topo-cima}))
+        var(--cartao-topo-lado, calc(#{formatado.$cartao-lado} - #{formatado.$cartao-moldura}))
+        var(--cartao-topo-baixo, calc(var(--line, 1.5em) * #{formatado.$cartao-topo-baixo}));
     }
     .cartao-corpo {
       @include formatado.cartao-miolo;
-      padding: calc(var(--line, 1.5em) * #{formatado.$cartao-miolo-cima}) calc(#{formatado.$cartao-lado} - #{formatado.$cartao-moldura})
-        formatado.cartao-miolo-baixo(var(--line, 1.5em));
+      padding: var(--cartao-miolo-cima, calc(var(--line, 1.5em) * #{formatado.$cartao-miolo-cima}))
+        var(--cartao-miolo-lado, calc(#{formatado.$cartao-lado} - #{formatado.$cartao-moldura}))
+        var(--cartao-miolo-baixo, #{formatado.cartao-miolo-baixo(var(--line, 1.5em))});
     }
     .cartao:not(:has(> .cartao-topo)) > .cartao-corpo {
-      padding-top: calc(var(--line, 1.5em) * #{formatado.$cartao-miolo-cima} - #{formatado.$cartao-moldura});
+      padding-top: calc(var(--cartao-miolo-cima, calc(var(--line, 1.5em) * #{formatado.$cartao-miolo-cima})) - #{formatado.$cartao-moldura});
     }
-    /* os cards seguidos se unem num bloco só: os cantos de dentro retos, e entre dois do mesmo papel um fio claro */
+    /* o que vem logo depois de um card (não outro card, nem um título, que tem o ar dele): o respiro que quem usa
+       pedir (a folha lisa) */
+    :where(.cartao + :not(.cartao, .titulo, .divisoria)) {
+      margin-top: var(--cartao-depois, 0px);
+    }
+    /* os cards seguidos se unem num bloco só: os cantos de dentro retos (ui/_formatado.scss) */
     .cartao + .cartao {
       border-top-left-radius: 0;
       border-top-right-radius: 0;
@@ -648,13 +656,6 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
     .cartao:has(+ .cartao) {
       border-bottom-left-radius: 0;
       border-bottom-right-radius: 0;
-    }
-    @each $p in formatado.$cartao-papeis {
-      .cartao[data-jeito='#{$p}']:not(.fala) + .cartao[data-jeito='#{$p}']:not(.fala)::before {
-        @include formatado.cartao-fio-claro;
-        left: formatado.$cartao-lado;
-        right: formatado.$cartao-lado;
-      }
     }
     .cartao-titulo {
       @include formatado.cartao-titulo;
@@ -797,6 +798,21 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
       padding: 0;
       list-style: none;
     }
+    /* pendurada (a ★ Final; quem usa diz, com --lista-pendura: 1, a leitura maximizada, onde a folha tem margem):
+       a lista de fora recua o lugar do marcador dela, e o texto do item fica na beirada do texto, embaixo do título */
+    :host > .lista {
+      margin-left: calc(var(--lista-pendura, 0) * #{formatado.$item-lugar} * -1);
+    }
+    :host > .lista.numerada {
+      margin-left: calc(var(--lista-pendura, 0) * (1.7em + var(--pre-n, 0) * 0.33em) * -1);
+    }
+    /* o widget colado no texto (a Nota, com o texto de outra anotação) não pendura nem aumenta os títulos: a folha
+       dele não tem a margem da leitura */
+    .widget {
+      --lista-pendura: 0;
+      --t1-mais: 1;
+      --t2-mais: 1;
+    }
     /* o que vem embaixo do item: no alinhamento do texto dele; o respiro antes do próximo item só
        quando quem usa pede (o PDF): aqui, a linha em branco só aparece se foi escrita */
     .corpo {
@@ -812,6 +828,10 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
        pauta para seguir); sem dizer, nenhum, e cada tarefa fica na linha dela */
     .tarefas > li + li {
       margin-top: var(--tarefa-respiro, 0);
+    }
+    /* e entre dois itens das outras listas (a folha lisa: um fio de ar, como na Final) */
+    .lista:not(.tarefas) > li + li {
+      margin-top: var(--item-respiro, 0);
     }
     /* a tarefa feita risca o que vem embaixo dela: o texto a lápis, como o dela, e a foto ou o vídeo
        com o risco de caneta (ver ui/glued-media.ts, --riscado) */

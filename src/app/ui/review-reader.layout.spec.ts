@@ -576,6 +576,80 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     }
   });
 
+  it('o miolo da ★ Final: as listas penduradas na margem, o terceiro título um rótulo cinza, o card justo e pastel; com a pauta, tudo volta às linhas inteiras', async () => {
+    const settings = TestBed.inject(Settings);
+    const texto = ['## Antes de ir', '- Um', '- Dois', '', '### Onde comer', '> [!dica] Dica', '> dentro', '> [!dica] Outra', '> mais', 'Depois', '1. Primeiro'].join('\n');
+    const medir = async (id: string) => {
+      fixture.componentInstance.open(note(id, 'Miolo', { text: texto }));
+      await settle();
+      const box = q('.text[data-citavel]')!;
+      const [a, b] = qa('.text .cartao');
+      return {
+        box,
+        line: parseFloat(getComputedStyle(box).lineHeight),
+        font: parseFloat(getComputedStyle(box).fontSize),
+        t2: qa('.titulo').find((e) => words(e) === 'Antes de ir')!,
+        t3: qa('.titulo').find((e) => words(e) === 'Onde comer')!,
+        lista: q('.text app-rich-text > .lista:not(.numerada)')!,
+        numerada: q('.text app-rich-text > .lista.numerada')!,
+        a,
+        b,
+        depois: qa('.linha.paragrafo').find((e) => words(e) === 'Depois')!,
+      };
+    };
+    const lisa = await medir('n-miolo-lisa');
+    // a lista recua o lugar do marcador: o texto do item na beirada do texto, embaixo do título (no celular, sem
+    // margem para pendurar, ela fica na coluna)
+    const estreita = matchMedia('(max-width: 600px)').matches;
+    const recuo = (l: HTMLElement) => parseFloat(getComputedStyle(l).marginLeft) + parseFloat(getComputedStyle(l.querySelector('li')!).paddingLeft);
+    if (estreita) {
+      expect(getComputedStyle(lisa.lista).marginLeft).toBe('0px');
+    } else {
+      expect(recuo(lisa.lista)).toBeCloseTo(0, 1);
+      expect(recuo(lisa.numerada)).toBeCloseTo(0, 1);
+      // e os dois primeiros títulos maiores, como na Final
+      expect(getComputedStyle(lisa.box).getPropertyValue('--t2-mais').trim()).toBe('1.09');
+    }
+    // o terceiro: pequeno, espaçado, a 62% da tinta do texto, na altura da letra
+    const t3 = getComputedStyle(lisa.t3);
+    expect(parseFloat(t3.fontSize) / lisa.font).toBeCloseTo(0.75, 2);
+    expect(parseFloat(t3.letterSpacing) / parseFloat(t3.fontSize)).toBeCloseTo(0.12, 2);
+    expect(t3.color).toMatch(/[/,] 0\.62\)$/);
+    expect(parseFloat(t3.marginTop) / lisa.line).toBeCloseTo(0.94, 2);
+    expect(lisa.t3.offsetHeight).toBeLessThan(lisa.line);
+    // o card: a faixa justa (0,55 / 0,5rem) e a folha clara (1 / 0,7rem), sem fio entre os dois seguidos
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const topo = getComputedStyle(lisa.a.querySelector('.cartao-topo')!);
+    const corpo = getComputedStyle(lisa.a.querySelector('.cartao-corpo')!);
+    expect(parseFloat(topo.paddingTop) / rem).toBeCloseTo(0.55, 2);
+    expect(parseFloat(topo.paddingBottom) / rem).toBeCloseTo(0.5, 2);
+    expect(parseFloat(corpo.paddingLeft) / rem).toBeCloseTo(1, 2);
+    expect(parseFloat(corpo.paddingBottom) / rem).toBeCloseTo(0.7, 2);
+    expect(getComputedStyle(lisa.b, '::before').content).toBe('none');
+    // e um respiro curto depois dele
+    expect(parseFloat(getComputedStyle(lisa.depois).marginTop) / rem).toBeCloseTo(0.4, 2);
+    el.querySelector('dialog')?.close();
+    settings.rulingReader.set(true);
+    try {
+      const pauta = await medir('n-miolo-pauta');
+      // com a pauta, os títulos e os cards em linhas inteiras dela, sem margem (o passo não quebra)
+      for (const t of [pauta.t2, pauta.t3]) {
+        expect(getComputedStyle(t).marginTop).withContext(words(t)).toBe('0px');
+        expect(t.offsetHeight / pauta.line).withContext(words(t)).toBeCloseTo(1, 1);
+      }
+      expect(getComputedStyle(pauta.depois).marginTop).toBe('0px');
+      for (const c of [pauta.a, pauta.b]) {
+        const h = c.offsetHeight / pauta.line;
+        expect(Math.abs(h - Math.round(h))).toBeLessThan(0.05);
+      }
+      // e a lista continua pendurada (ela não muda o passo)
+      if (!estreita) expect(recuo(pauta.lista)).toBeCloseTo(0, 1);
+    } finally {
+      settings.rulingReader.set(false);
+      TestBed.tick();
+    }
+  });
+
   it('o texto vai de uma beirada da folha à outra: nenhum vão em branco à direita das linhas', async () => {
     const longo = 'Vamos supor que vou viajar e não quero ter que lidar com meus flashcards por um mês inteiro. '.repeat(4);
     fixture.componentInstance.open(note('n-largo', 'Viagem', { text: `${longo}\n\nCurta.` }));
@@ -597,7 +671,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect((caixa.right - maisLonge) / caixa.width).toBeLessThan(0.1);
   });
 
-  it('a folha da leitura é papel liso, no ritmo do PDF: meia linha entre parágrafos, o título com mais ar em cima, os marcadores em cinza e a caixinha da tarefa 3px acima', async () => {
+  it('a folha da leitura é papel liso, no ritmo da ★ Final: um respiro entre parágrafos, o ar do título todo em cima, os marcadores em cinza e a caixinha da tarefa 3px acima', async () => {
     fixture.componentInstance.open(note('n-mercado', 'Mercado', { text: ['Pão', '', 'Queijo', '', '# Feira', '- Leite', '  Corpo do item', '- Ovos', 'Solto `cod`', '## Logo depois', '1. Um', '---', '- [ ] Lavar o carro'].join('\n') }));
     await settle();
     const box = q('.text[data-citavel]')!;
@@ -611,22 +685,28 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(q('app-pin')).toBeNull();
     const pao = qa('.linha.paragrafo').find((e) => words(e) === 'Pão')!;
     expect(getComputedStyle(pao).top).toBe('0px');
-    // a linha em branco entre parágrafos é meia linha; a de antes do título, inteira (abre a seção). A altura
-    // de layout: a folha pode estar chegando, numa escala
+    // a linha em branco entre parágrafos é um respiro (0,7rem na linha de 1,8rem); a de antes do título some, e o
+    // ar dela vai para cima do título. A altura de layout: a folha pode estar chegando, numa escala
     const vazias = qa('.text .linha.paragrafo').filter((e) => !e.textContent);
     expect(vazias.length).toBe(2);
-    expect(vazias[0].offsetHeight / line).toBeCloseTo(0.5, 1);
-    expect(vazias[1].offsetHeight / line).toBeCloseTo(1, 1);
-    // o título sem linha em branco antes ganha mais ar em cima que embaixo
+    expect(vazias[0].offsetHeight / line).toBeCloseTo(0.39, 1);
+    expect(vazias[1].offsetHeight).toBe(0);
+    const feira = qa('.titulo').find((e) => words(e) === 'Feira')!;
+    expect(parseFloat(getComputedStyle(feira).marginTop) / line).toBeCloseTo(1.17, 2);
+    // o título sem linha em branco antes: o mesmo ar em cima, e pouco embaixo, para grudar no que ele abre
     const logo = qa('.titulo').find((e) => words(e) === 'Logo depois')!;
     const cima = parseFloat(getComputedStyle(logo).marginTop);
     const baixo = parseFloat(getComputedStyle(logo).marginBottom);
-    expect(cima / line).toBeCloseTo(0.6, 2);
-    expect(baixo).toBeGreaterThan(0);
+    expect(cima / line).toBeCloseTo(1.17, 2);
+    expect(baixo / line).toBeCloseTo(0.19, 2);
     expect(cima).toBeGreaterThan(baixo * 3);
-    // o item com algo embaixo se afasta do próximo
+    // na altura da letra dele, sem ocupar uma linha inteira
+    expect(parseFloat(getComputedStyle(logo).lineHeight) / parseFloat(getComputedStyle(logo).fontSize)).toBeCloseTo(1.2, 2);
+    // o item com algo embaixo se afasta do próximo, e entre dois itens um fio de ar
     const leite = qa('.lista > li').find((e) => words(e).startsWith('Leite'))!;
-    expect(parseFloat(getComputedStyle(leite).marginBottom) / line).toBeCloseTo(0.3, 2);
+    expect(parseFloat(getComputedStyle(leite).marginBottom) / line).toBeCloseTo(0.25, 2);
+    const ovos = qa('.lista > li').find((e) => words(e) === 'Ovos')!;
+    expect(parseFloat(getComputedStyle(ovos).marginTop) / line).toBeCloseTo(0.07, 2);
     // os marcadores um tom atrás do texto: o número em cinza, o ponto mais claro (da tinta do texto)
     // (o color-mix sai como color(srgb r g b / a))
     const alfa = (c: string) => Number(/(?:\/|,)\s*([\d.]+)\)$/.exec(c)?.[1] ?? 1);
