@@ -260,8 +260,10 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(q('.sumario')).toBeNull();
     // ao lado, a capa (e o carimbo nela) vai até a mesma beirada e o texto começa à mesma distância dela; nas fichas do
     // alto, o texto desce o que elas ocupam
-    if (lado) expect(com).toEqual(medida());
-    else expect(com.capa).toBe(medida().capa);
+    // (um pixel de arredondamento)
+    const sem = medida();
+    expect(Math.abs(com.capa - sem.capa)).toBeLessThanOrEqual(1);
+    if (lado) expect(Math.abs(com.alto - sem.alto)).toBeLessThanOrEqual(1);
   });
 
   it('sem títulos, ou com um título só, sem sumário', async () => {

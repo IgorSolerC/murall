@@ -1496,6 +1496,15 @@ dialog.reader.lendo.ao-lado {
   padding: 28px var(--margem-dir) 36px var(--margem-esq);
 }
 
+/* sem o sumário ao lado, a folha simétrica (o dono, 02/dez: "espaço até demais na esquerda"): a margem larga da esquerda
+   e a da direita viram a média das duas, 4,2rem de cada lado. A soma é a mesma, então a folha e a coluna do texto ficam
+   do mesmo tamanho, e os números das listas ainda cabem pendurados na margem. Com o sumário ao lado, a da esquerda
+   continua larga e a da direita é a coluna dele */
+.lendo .par > article:not(:has(.body.com-sumario.sum-lado)) {
+  --margem-esq: calc((5.4rem + max(var(--margem), 3rem)) / 2);
+  --margem-dir: var(--margem-esq);
+}
+
 /* a coluna larga, na letra e na linha da ★ Final (1,14rem em 1,8rem; no celular, a da leitura: ver abaixo), com as
    listas penduradas na margem */
 .lendo .text {

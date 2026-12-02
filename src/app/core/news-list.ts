@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-02-capa-parada',
+    id: '2026-12-02-folha-simetrica',
     version: '1.62.1',
     kind: 'ajustes',
     date: '2026-12-02',
@@ -43,6 +43,7 @@ export const NEWS: NewsEntry[] = [
       'A anotação maximizada (e a análise) abre com uma capa no alto da folha: o nome numa fita grande da cor da cartolina e, quando o nome tem dois-pontos ("Conversa 38: Sufixo de coisa…"), o que vem depois vira um subtítulo embaixo. Rolando, a capa passa e a barra de cima mostra o nome numa fita pequena e o título em que você está.',
       'Na anotação maximizada com títulos, o "Nesta nota" fica à direita do texto: a lista dos títulos, com um traço no que você está lendo e uma faixa nos que estão na tela; clicar leva ao título. No celular e com duas lado a lado, os títulos viram fichas paradas no alto da folha.',
       'Na leitura sem pauta, as linhas de um mesmo parágrafo ficaram mais juntas; o espaço que uma linha vazia deixa entre os parágrafos continua o mesmo. Com a pauta, o texto segue nas linhas dela.',
+      'Na anotação maximizada sem o "Nesta nota" ao lado, as margens da folha ficaram iguais dos dois lados: sai o espaço a mais da esquerda e entra na direita.',
     ],
     correcoes: [
       'Duas falas separadas por uma linha em branco continuam a mesma conversa (a mesma pessoa de novo não repete o nome), e uma fala que começa com uma hora ("10:30 saímos") não vira o nome de quem fala.',

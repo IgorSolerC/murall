@@ -145,7 +145,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(q('.foot')!.getBoundingClientRect().height).toBeLessThanOrEqual(innerWidth >= 900 ? 48 : 56);
   });
 
-  it('a folha é a coluna do texto com a margem larga da ★ Final à esquerda e 3rem à direita (deixando o lugar do trilho), e só da altura dele', async () => {
+  it('a folha é a coluna do texto com as margens da ★ Final, iguais dos dois lados sem o sumário ao lado (deixando o lugar do trilho), e só da altura dele', async () => {
     const cm = 96 / 2.54;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const wide = document.head.appendChild(document.createElement('style'));
@@ -156,15 +156,17 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(innerWidth).toBeGreaterThan(600);
       const sheet = () => q('.par > .ficha')!.getBoundingClientRect();
       const text = () => q('.body .text')!.getBoundingClientRect();
-      // o texto a 5,4rem da beirada da esquerda (a margem em que as listas ficam penduradas) e a 3rem da direita
-      // (o maior entre 1cm e 3rem)
-      const esq = 5.4 * rem;
-      const dir = Math.max(cm, 3 * rem);
+      // sem o sumário ao lado (a nota sem títulos), a folha simétrica: a margem larga da ★ Final (5,4rem, em que as
+      // listas ficam penduradas) e a da direita (o maior entre 1cm e 3rem) viram a média das duas, dos dois lados
+      const largas = 5.4 * rem + Math.max(cm, 3 * rem);
+      const esq = largas / 2;
+      const dir = largas / 2;
       expect(text().left - sheet().left).toBeCloseTo(esq, 0);
       expect(sheet().right - text().right).toBeCloseTo(dir, 0);
-      // a folha enche a tela até o teto da coluna mais as margens; de 900px, menos o lugar do trilho dos dois lados
+      // a folha enche a tela até o teto da coluna mais as margens (a soma das duas é a mesma com e sem o sumário); de
+      // 900px, menos o lugar do trilho dos dois lados
       const room = innerWidth >= 900 ? innerWidth - 244 : innerWidth - 48;
-      expect(dialog().getBoundingClientRect().width).toBeCloseTo(Math.min(room, 52 * rem + esq + dir), 0);
+      expect(dialog().getBoundingClientRect().width).toBeCloseTo(Math.min(room, 52 * rem + largas), 0);
       // o trilho cabe na tela, de pé na beirada direita
       if (innerWidth >= 900) expect(q('.trilho')!.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth);
       // a letra da fita pequena da barra começa onde começa a letra do texto (a fita tem 1,1rem de borda)
