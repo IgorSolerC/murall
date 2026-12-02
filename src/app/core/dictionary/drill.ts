@@ -1,4 +1,4 @@
-import { DE_ONDE, DICAS, ERRADAS, ESCRITAS, Erradas, FORMAS_DE_TREINAR, MOSTRAR, Ordem, PRECISA, RESPONDER, Responder, textoDoTreino, treinavel } from '../../../../contrato/api-v1/widgets-dicionario';
+import { DE_ONDE, DICAS, ERRADAS, ESCRITAS, Erradas, FORMAS_DE_TREINAR, MOSTRAR, Ordem, PRECISA, textoDoTreino, treinavel } from '../../../../contrato/api-v1/widgets-dicionario';
 import { seededRandom } from '../fsrs';
 import { readJson, writeJson } from '../storage';
 import { fold } from '../text';
@@ -30,9 +30,8 @@ export type WriteHint = (typeof WRITE_HINTS)[number];
 export const JP_SHOWS = MOSTRAR;
 export type JpShow = (typeof JP_SHOWS)[number];
 
-/** Nas palavras com kanji, por onde se responde: a escrita (可愛い) ou a leitura (かわいい). */
-export const ANSWER_BY = RESPONDER;
-export type AnswerBy = Responder;
+/** Nas palavras com kanji, por onde se responde: a escrita (可愛い) ou a leitura (かわいい); cada palavra, a dela. */
+export type AnswerBy = 'escrita' | 'leitura';
 
 /** As que se erram: uma vez só, ou de volta no fim até acertar. */
 export const WRONG_BACK = ERRADAS;
@@ -67,8 +66,6 @@ export interface DrillSetup {
   size: DrillSize;
   /** Sorteadas (o de sempre), ou na ordem em que as palavras vêm (só o widget Treino escolhe). */
   order?: Ordem;
-  /** Nas palavras com kanji, pela escrita (o de sempre) ou pela leitura. */
-  by?: AnswerBy;
   /** As erradas, uma vez só (o de sempre) ou de volta no fim até acertar. */
   wrong?: WrongBack;
 }
@@ -82,7 +79,6 @@ export const DEFAULT_SETUP: DrillSetup = {
   hints: ['som', 'romaji', 'traducao'],
   show: ['escrito', 'falado'],
   size: 20,
-  by: 'escrita',
   wrong: 'uma-vez',
 };
 
@@ -119,7 +115,6 @@ export function sanitizeSetup(raw: unknown): DrillSetup {
     hints: listOf(r['hints'], WRITE_HINTS, [...DEFAULT_SETUP.hints]),
     show: listOf(r['show'], JP_SHOWS, [...DEFAULT_SETUP.show]),
     size: oneOf(r['size'], DRILL_SIZES, DEFAULT_SETUP.size),
-    by: oneOf(r['by'], ANSWER_BY, 'escrita'),
     wrong: oneOf(r['wrong'], WRONG_BACK, 'uma-vez'),
   };
 }

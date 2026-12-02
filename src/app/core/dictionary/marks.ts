@@ -1,6 +1,7 @@
 /**
- * As marcas do dono no Dicionário Japonês (PLANO-DICIONARIO.md, 4.2): cada palavra aprendida ou não, e favorita ou
- * não. A coluna `aprendida` do CSV é o padrão só para as contas que estudam por aquela lista (`CSV_LEARNERS`); para
+ * As marcas do dono no Dicionário Japonês (PLANO-DICIONARIO.md, 4.2): cada palavra aprendida ou não, favorita ou não,
+ * e (nas com kanji) respondida pela leitura no treino ou não (PLANO-TREINO-RESPOSTA.md). A coluna `aprendida` do
+ * CSV é o padrão só para as contas que estudam por aquela lista (`CSV_LEARNERS`); para
  * todo o resto, nenhuma palavra começa aprendida. A marca de cada um vale por cima. Guardadas neste navegador e, com
  * conta, no mural privado da nuvem (`dicionario`), juntadas palavra a palavra: vale a mudada por último. Puro.
  */
@@ -13,6 +14,8 @@ export interface WordMark {
   /** O dia (AAAA-MM-DD) em que o dono marcou como aprendida. */
   learnedOn?: string;
   favorite?: boolean;
+  /** No treino, esta palavra com kanji se responde pela leitura (かわいい, e não 可愛い): a pessoa a aprendeu assim. */
+  kana?: boolean;
   /** Quando a marca mudou por último (ISO): a junção fica com a mais nova. */
   at: string;
 }
@@ -37,6 +40,7 @@ function sanitizeMark(raw: unknown): WordMark | null {
   if (typeof r['learned'] === 'boolean') m.learned = r['learned'];
   if (m.learned && typeof r['learnedOn'] === 'string' && MARK_DAY_RE.test(r['learnedOn'])) m.learnedOn = r['learnedOn'];
   if (r['favorite'] === true) m.favorite = true;
+  if (r['kana'] === true) m.kana = true;
   return m;
 }
 
@@ -70,11 +74,12 @@ export function mergeDictMarks(here: DictMarksState, there: DictMarksState): Dic
 }
 
 /**
- * A marca diz alguma coisa: aprendida ou não pelo dono, ou favorita. A que voltou ao que o CSV diz fica guardada (a
+ * A marca diz alguma coisa: aprendida ou não pelo dono, favorita, ou pela leitura no treino. A que voltou ao que o
+ * CSV diz fica guardada (a
  * junção precisa dela para ganhar da de antes, de outro aparelho), mas não conta como palavra marcada.
  */
 export function markSays(m: WordMark): boolean {
-  return m.learned !== undefined || !!m.favorite;
+  return m.learned !== undefined || !!m.favorite || !!m.kana;
 }
 
 /** O que vai para a nuvem: null sem nenhuma marca (o mural de antes do dicionário fica com a mesma impressão). */
@@ -112,10 +117,11 @@ export function learnedDay(w: MarkedWord, m: WordMark | undefined, csv: boolean)
 }
 
 /** A marca nova de uma palavra, mudando só o que vem em `patch`, mais nova que a de antes. */
-export function withMark(prev: WordMark | undefined, id: string, patch: Pick<WordMark, 'learned' | 'learnedOn' | 'favorite'>, at: string): WordMark {
+export function withMark(prev: WordMark | undefined, id: string, patch: Partial<Pick<WordMark, 'learned' | 'learnedOn' | 'favorite' | 'kana'>>, at: string): WordMark {
   const next: WordMark = { ...(prev ?? { id }), ...patch, id, at };
   if (!next.learned) delete next.learnedOn;
   if (!next.favorite) delete next.favorite;
+  if (!next.kana) delete next.kana;
   if (next.learned === undefined) delete next.learned;
   return next;
 }

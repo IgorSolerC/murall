@@ -72,7 +72,7 @@
         }
 
         @if (canSwap()) {
-          <!-- nas palavras com kanji: responder pela escrita ou pela leitura, desta em diante (sem mostrar a palavra) -->
+          <!-- nas palavras com kanji: esta palavra pela escrita ou pela leitura, lembrado na marca dela (sem mostrar a palavra) -->
           <div class="por" role="radiogroup" aria-label="Palavra pela escrita ou pela leitura">
             <label class="recorte">
               <input type="radio" name="treino-por" [checked]="by() === 'escrita'" (change)="setBy('escrita')" />

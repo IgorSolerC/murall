@@ -2796,14 +2796,6 @@
                     ],
                     "description": "Treino com palavras: sorteio (o padrão) ou lista (na ordem em que vieram)."
                   },
-                  "responder": {
-                    "type": "string",
-                    "enum": [
-                      "escrita",
-                      "leitura"
-                    ],
-                    "description": "Treino: nas palavras com kanji, responder pela escrita (可愛い, o padrão) ou pela leitura em kana (かわいい): o que se escreve à mão, o japonês que aparece e a resposta. Quem treina ainda troca durante o treino."
-                  },
                   "erradas": {
                     "type": "string",
                     "enum": [

@@ -145,25 +145,6 @@
         </fieldset>
       }
 
-      @if (setup().needs.kanji !== 'sem') {
-        <fieldset class="linha">
-          <legend class="sr-only">Palavras com kanji</legend>
-          <div class="linha-texto" aria-hidden="true">
-            <p class="linha-titulo">Palavras com kanji</p>
-            <p class="linha-desc">Responder com o kanji, ou só com a leitura em kana.</p>
-          </div>
-          <div class="recortes" role="radiogroup" aria-label="Palavras com kanji">
-            @for (b of BY; track b) {
-              <label class="recorte">
-                <input type="radio" name="dt-por" [checked]="by() === b" (change)="patch({ by: b })" />
-                <span class="recorte-nome">{{ BY_LABEL[b] }}</span>
-                <span class="exemplo" lang="ja" aria-hidden="true">{{ b === 'escrita' ? '可愛い' : 'かわいい' }}</span>
-              </label>
-            }
-          </div>
-        </fieldset>
-      }
-
       <fieldset class="linha">
         <legend class="sr-only">Quantas palavras</legend>
         <div class="linha-texto" aria-hidden="true">

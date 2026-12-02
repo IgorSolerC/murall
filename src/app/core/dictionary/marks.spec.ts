@@ -1,7 +1,8 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { CloudAccount } from '../cloud-account';
+import { marcasV1 } from '../api-mirror';
 import { TestBed } from '@angular/core/testing';
-import { DictMarksState, dictMarksToSync, isLearned, learnedDay, mergeDictMarks, sanitizeDictMarks } from './marks';
+import { DictMarksState, dictMarksToSync, isLearned, learnedDay, markSays, mergeDictMarks, sanitizeDictMarks, withMark } from './marks';
 import { DICT_MARKS_KEY, DictionaryMarks } from './marks-store';
 
 const T1 = '2026-11-23T10:00:00.000Z';
@@ -30,6 +31,19 @@ describe('Dicionário Japonês: as marcas (aprendida, favorita)', () => {
     const d: DictMarksState = { marks: [{ id: 'JP9', learned: true, at: T1 }] };
     expect(mergeDictMarks(c, d)).toEqual(mergeDictMarks(d, c));
     expect(dictMarksToSync({ marks: [] })).toBeNull();
+  });
+
+  it('pela leitura no treino: lida de fora só quando é true, some quando desliga, e conta como marca', () => {
+    expect(sanitizeDictMarks({ marks: [{ id: 'JP1', kana: true, at: T1 }, { id: 'JP2', kana: 'sim', at: T1 }] })).toEqual({ marks: [{ id: 'JP1', kana: true, at: T1 }, { id: 'JP2', at: T1 }] });
+    const on = withMark({ id: 'JP1', learned: true, learnedOn: '2026-11-20', at: T1 }, 'JP1', { kana: true }, T2);
+    expect(on).toEqual({ id: 'JP1', learned: true, learnedOn: '2026-11-20', kana: true, at: T2 });
+    expect(withMark(on, 'JP1', { kana: false }, T2)).toEqual({ id: 'JP1', learned: true, learnedOn: '2026-11-20', at: T2 });
+    // a aprendida e a favorita não apagam a leitura
+    expect(withMark(on, 'JP1', { favorite: true }, T2).kana).toBeTrue();
+    expect(markSays({ id: 'JP1', kana: true, at: T1 })).toBeTrue();
+    // o espelho da API não leva a leitura: a que só tem ela fica de fora
+    const state = signal<DictMarksState>({ marks: [{ id: 'JP1', kana: true, at: T1 }, { id: 'JP2', favorite: true, kana: true, at: T1 }] });
+    expect(marcasV1({ state, csvApplies: signal(false) }).marcas).toEqual([{ id: 'JP2', favorita: true }]);
   });
 
   it('a marca do dono vale por cima do CSV', () => {
@@ -77,6 +91,25 @@ describe('Dicionário Japonês: o guardador das marcas', () => {
     marks.setFavorite('JP0242', false);
     expect(marks.learned(kuru)).toBeTrue();
     expect(marks.favorite('JP0242')).toBeFalse();
+  });
+
+  it('pela leitura: guarda na marca da palavra, sem mexer na aprendida, e conta como palavra marcada', () => {
+    const marks = TestBed.inject(DictionaryMarks);
+    const kuru = { id: 'JP0242', learnedOn: null };
+    marks.setLearned(kuru, true);
+    marks.setKana('JP0242', true);
+    expect(marks.kana('JP0242')).toBeTrue();
+    expect(marks.learned(kuru)).toBeTrue();
+    expect(marks.count()).toBe(1);
+    marks.setLearned(kuru, false);
+    expect(marks.kana('JP0242')).toBeTrue();
+    marks.setKana('JP0242', false);
+    expect(marks.kana('JP0242')).toBeFalse();
+    // a 来る, sem nada marcado, não conta mais; a outra, só pela leitura, conta
+    marks.setKana('JP0999', true);
+    expect(marks.count()).toBe(1);
+    TestBed.tick();
+    expect(JSON.parse(localStorage.getItem(DICT_MARKS_KEY)!).marks.find((m: { id: string }) => m.id === 'JP0999').kana).toBeTrue();
   });
 
   it('voltar ao que o CSV diz apaga a escolha, e o dia do CSV volta', () => {

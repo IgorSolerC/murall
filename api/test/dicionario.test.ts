@@ -84,9 +84,7 @@ describe('o Dicionário na API', () => {
     expect(monta({ tipo: 'treino', de: 'aprendidas', com: ['kanji'], sem_escrita: ['katakana'], treinar: ['pt-jp'], quantas: 20 }).linha).toBe('{{treino: treinar: pt-jp | de: aprendidas | escrita: com kanji, sem katakana | quantas: 20}}');
     expect(monta({ tipo: 'treino', titulo: 'a | b }} c', palavras: ['来る'] }).linha).toContain('a \\| b c');
     expect(monta({ tipo: 'treino', titulo: 'Verbos {N5}', palavras: ['来る'] }).linha).toContain('{{treino: Verbos N5 |');
-    expect(monta({ tipo: 'treino', palavras: ['来る'], responder: 'leitura' }).linha).toBe(`{{treino: treinar: escrever | palavras: 来る#${kuru.id} | responder: leitura}}`);
     expect(monta({ tipo: 'treino', palavras: ['来る'], erradas: 'voltam' }).linha).toBe(`{{treino: treinar: escrever | palavras: 来る#${kuru.id} | erradas: voltam}}`);
-    expect(monta({ tipo: 'treino', palavras: ['来る'], responder: 'escrita' }).linha).toBe(`{{treino: treinar: escrever | palavras: 来る#${kuru.id}}}`);
   });
 
   it('recusa dizendo o campo', () => {
@@ -105,7 +103,6 @@ describe('o Dicionário na API', () => {
     expect(campo({ tipo: 'treino', palavras: ['来る'], treinar: ['voar'] })).toBe('treinar');
     expect(campo({ tipo: 'treino', palavras: ['来る'], quantas: 1.5 })).toBe('quantas');
     expect(campo({ tipo: 'treino', palavras: ['〜ます'] })).toBe('palavras');
-    expect(campo({ tipo: 'treino', palavras: ['来る'], responder: 'kanji' })).toBe('responder');
     expect(campo({ tipo: 'treino', palavras: ['来る'], erradas: 'sempre' })).toBe('erradas');
   });
 

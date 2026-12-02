@@ -16,7 +16,6 @@ import type { QuadroV1 } from '../../../contrato/api-v1/kanban';
 import { CONTEXTO_NOTAS, ESPELHO_POR_ENVIO, notaParaOEspelho, type ContextoNotasV1, type GrupoV1, type IndiceDasPastas, type NotaNoEspelhoV1, type PastaNoIndiceV1, type NotaV1, type PastaDesfeitaV1, type PastaV1, type TipoDoEspelho } from '../../../contrato/api-v1/notas';
 import { MARCAS_DO_DICIONARIO, type MarcasDoDicionarioV1 } from '../../../contrato/api-v1/dicionario-marcas';
 import { DictionaryMarks } from './dictionary/marks-store';
-import { markSays } from './dictionary/marks';
 import { calendarMirror } from './api-mirror-calendar';
 import { muralsMirror } from './api-mirror-murals';
 import { kanbanMirror } from './api-mirror-kanban';
@@ -241,7 +240,8 @@ export function marcasV1(marks: Pick<DictionaryMarks, 'state' | 'csvApplies'>): 
     lista: marks.csvApplies(),
     marcas: marks
       .state()
-      .marks.filter(markSays)
+      // (a leitura no treino é só do site: a que só tem ela não vai, e trocá-la não regrava o espelho)
+      .marks.filter((m) => m.learned !== undefined || !!m.favorite)
       .map((m) => ({
         id: m.id,
         ...(m.learned !== undefined ? { aprendida: m.learned } : {}),

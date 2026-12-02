@@ -147,23 +147,10 @@ describe('Treino do dicionário', () => {
       expect(readSetup().chosen.length).toBe(2);
     });
 
-    it('as palavras com kanji: pela escrita de começo, a leitura fica guardada, e a linha some quando kanji não pode', async () => {
+    it('a escrita ou a leitura não se escolhe na montagem: é de cada palavra, na mesa', async () => {
       await open(['escrever']);
-      const por = () => el.querySelectorAll<HTMLInputElement>('input[name="dt-por"]');
-      expect(line('Palavras com kanji')).toBeTruthy();
-      expect(por()[0].checked).toBeTrue();
-      expect(por()[1].closest('label')!.textContent).toContain('かわいい');
-      por()[1].click();
-      await settle(fixture);
-      comecar().click();
-      await settle(fixture);
-      expect(started!.setup.by).toBe('leitura');
-      expect(readSetup().by).toBe('leitura');
-      await open(['escrever']);
-      expect(por()[1].checked).toBeTrue();
-      radio('dt-kanji', 2).click();
-      await settle(fixture);
       expect(line('Palavras com kanji')).toBeFalsy();
+      expect(el.querySelector('input[name="dt-por"]')).toBeNull();
     });
 
     it('as que errar: uma vez só de começo, e o Voltam até acertar fica guardado', async () => {
@@ -346,8 +333,16 @@ describe('Treino do dicionário', () => {
       expect(el.querySelector('dialog')!.open).toBeTrue();
     });
 
-    it('pela leitura: os quadrados são os da leitura, e a troca no meio do treino guarda o desenho de cada lado', async () => {
-      await open(['東京', '可愛い'], { ways: ['escrever'], hints: ['romaji'], order: 'lista', by: 'leitura' });
+    /** As palavras que a pessoa responde pela leitura (a marca dela, como se tivesse trocado num treino de antes). */
+    function kana(...texts: string[]): void {
+      const marks = TestBed.inject(DictionaryMarks);
+      for (const t of texts) marks.setKana(word(t).id, true);
+    }
+
+    it('pela leitura: cada palavra a dela; trocar fica na marca da palavra e guarda o desenho de cada lado', async () => {
+      kana('東京');
+      await open(['東京', '可愛い'], { ways: ['escrever'], hints: ['romaji'], order: 'lista' });
+      const marks = TestBed.inject(DictionaryMarks);
       const comp = fixture.componentInstance as unknown as { drawings(): unknown[][] };
       const por = () => el.querySelectorAll<HTMLInputElement>('.por input');
       expect(el.querySelectorAll('.quadro canvas').length).toBe(5);
@@ -360,9 +355,11 @@ describe('Treino do dicionário', () => {
       await settle(fixture);
       expect(el.querySelectorAll('.quadro canvas').length).toBe(2);
       expect(comp.drawings().map((d) => d.length)).toEqual([0, 0]);
+      expect(marks.kana(word('東京').id)).toBeFalse();
       await drawIn(1);
       por()[1].click();
       await settle(fixture);
+      expect(marks.kana(word('東京').id)).toBeTrue();
       expect(comp.drawings().map((d) => d.length)).toEqual([1, 0, 0, 0, 0]);
       // conferido pela leitura: os certos são os da leitura, com a escrita em kanji embaixo
       await key('Enter');
@@ -371,19 +368,24 @@ describe('Treino do dicionário', () => {
       expect(el.querySelector('.certa-ja')!.textContent!.trim()).toBe('とうきょう');
       expect(el.querySelector('.certa-kanji')!.textContent).toContain('東京');
       await key('1');
-      // a troca vale para as próximas: a segunda já vem pela leitura
-      expect(el.querySelectorAll('.quadro canvas').length).toBe(4);
-      por()[0].click();
-      await settle(fixture);
+      // a escolha é de cada palavra: a segunda, sem marca, vem pela escrita
       expect(el.querySelectorAll('.quadro canvas').length).toBe(3);
+      expect(por()[0].checked).toBeTrue();
+      por()[1].click();
+      await settle(fixture);
+      expect(el.querySelectorAll('.quadro canvas').length).toBe(4);
+      expect(marks.kana(word('可愛い').id)).toBeTrue();
       // o Desfazer volta a de antes como foi respondida, pela leitura
+      marks.setKana(word('東京').id, false);
       await key('z');
+      expect(marks.kana(word('東京').id)).toBeTrue();
       expect(por()[1].checked).toBeTrue();
       expect(comp.drawings().map((d) => d.length)).toEqual([1, 0, 0, 0, 0]);
     });
 
     it('pela leitura no boletim: os quadrados certos da leitura, e diz que foi por ela', async () => {
-      await open(['東京'], { ways: ['escrever'], hints: ['romaji'], by: 'leitura' });
+      kana('東京');
+      await open(['東京'], { ways: ['escrever'], hints: ['romaji'] });
       await drawIn(0);
       await key('Enter');
       await key('1');
@@ -392,7 +394,8 @@ describe('Treino do dicionário', () => {
     });
 
     it('pela leitura no japonês → português: a palavra aparece em kana; sem kanji, nada muda e a troca não aparece', async () => {
-      await open(['可愛い', 'テレビ'], { ways: ['jp-pt'], show: ['escrito'], order: 'lista', by: 'leitura' });
+      kana('可愛い');
+      await open(['可愛い', 'テレビ'], { ways: ['jp-pt'], show: ['escrito'], order: 'lista' });
       expect(el.querySelector('.em-ja')!.textContent!.trim()).toBe('かわいい');
       el.querySelectorAll<HTMLInputElement>('.por input')[0].click();
       await settle(fixture);
@@ -404,7 +407,8 @@ describe('Treino do dicionário', () => {
     });
 
     it('pela leitura no português → japonês: o kana e o kanji batem, e a resposta vem em kana', async () => {
-      await open(['可愛い'], { ways: ['pt-jp'], by: 'leitura' });
+      kana('可愛い');
+      await open(['可愛い'], { ways: ['pt-jp'] });
       expect(el.querySelector('.por')).toBeNull();
       expect(el.querySelector<HTMLInputElement>('.campo input')!.placeholder).toContain('かな ou romaji');
       await type('kawaii');

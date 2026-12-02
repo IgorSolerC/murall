@@ -62,6 +62,16 @@ export class DictionaryMarks {
     return this.change(w.id, { learned, learnedOn: learned ? localDay(new Date()) : undefined, favorite: this.favorite(w.id) });
   }
 
+  /** No treino, a palavra com kanji vai pela leitura (true) ou pela escrita. */
+  kana(id: string): boolean {
+    return !!this.get(id)?.kana;
+  }
+
+  /** Responder a palavra pela leitura no treino, ou pela escrita; lembrado na marca dela (e na nuvem, com conta). */
+  setKana(id: string, kana: boolean): void {
+    if (this.kana(id) !== kana) this.change(id, { kana });
+  }
+
   /** Liga ou desliga a favorita e devolve como desfazer. */
   setFavorite(id: string, favorite: boolean): () => void {
     const m = this.get(id);
@@ -74,7 +84,7 @@ export class DictionaryMarks {
     if (JSON.stringify(next) !== JSON.stringify(this.state())) this.state.set(next);
   }
 
-  private change(id: string, patch: Pick<WordMark, 'learned' | 'learnedOn' | 'favorite'>): () => void {
+  private change(id: string, patch: Partial<Pick<WordMark, 'learned' | 'learnedOn' | 'favorite' | 'kana'>>): () => void {
     const before = this.get(id);
     const after = withMark(before, id, patch, stampAfter(before?.at));
     this.put(after);

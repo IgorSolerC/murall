@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Word, spokenOf } from '../core/dictionary/dictionary';
 import { AnswerBy, BrushStroke, DrillAnswer, DrillItem, DrillSetup, JaMatch, WAY_INFO, answerText, checkJa, checkPt, drawDrill, drillQueue, drillRounds, drillScore, readable, redrawDrill } from '../core/dictionary/drill';
 import { romajiToKana } from '../core/dictionary/kana';
+import { DictionaryMarks } from '../core/dictionary/marks-store';
 import { BOUNCE_MS, reducedMotion } from '../core/motion';
 import { Voz } from '../core/voz';
 import { loadKleeOne } from './font-sheet';
@@ -33,8 +34,9 @@ const JA_MATCH_SAID: Record<Exclude<JaMatch, null>, string> = {
  * palavra de antes com o que se tinha escrito. O treino não guarda nada: some ao fechar. Parar depois de alguma
  * resposta mostra o fim, com o que já foi feito.
  *
- * Nas palavras com kanji, responde-se pela escrita ou pela leitura (PLANO-TREINO-RESPOSTA.md, seção 2): começa como a
- * montagem diz, e a troca na folha vale desta palavra em diante, só neste treino. Com as erradas voltando (seção 3),
+ * Nas palavras com kanji, responde-se pela escrita ou pela leitura (PLANO-TREINO-RESPOSTA.md, seção 2), cada palavra a
+ * dela: a troca na folha fica na marca da palavra (core/dictionary/marks.ts), de quem treina, e vale nos próximos.
+ * Com as erradas voltando (seção 3),
  * cada errada vai para o fim da fila até ser acertada, fora da conta de quantas; o placar, o fim e o carimbo contam a
  * primeira resposta de cada palavra.
  */
@@ -81,8 +83,12 @@ export class WordDrill {
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  /** Nas palavras com kanji, pela escrita ou pela leitura: o da montagem, até a pessoa trocar na folha. */
-  protected readonly by = linkedSignal<AnswerBy>(() => this.setup().by ?? 'escrita');
+  private readonly marks = inject(DictionaryMarks);
+  /** A palavra da vez pela escrita ou pela leitura: a marca dela, de quem treina (sem marca, pela escrita). */
+  protected readonly by = computed<AnswerBy>(() => {
+    const it = this.item();
+    return it && this.marks.kana(it.word.id) ? 'leitura' : 'escrita';
+  });
   /** O que se desenhou do outro lado (escrita ou leitura) da palavra da vez: trocar e voltar não perde nada. */
   private otherSide: BrushStroke[][] | null = null;
 
@@ -236,11 +242,12 @@ export class WordDrill {
     this.focusLater(it.way === 'escrever' ? '.mostrar' : '.campo input');
   }
 
-  /** Pela escrita ou pela leitura, desta palavra em diante: o desenho do outro lado fica guardado para quem voltar. */
+  /** Esta palavra pela escrita ou pela leitura, daqui em diante (na marca dela); o desenho do outro lado fica guardado. */
   protected setBy(by: AnswerBy): void {
-    if (by === this.by()) return;
+    const it = this.item();
+    if (!it || by === this.by()) return;
     const drawn = this.drawings();
-    this.by.set(by);
+    this.marks.setKana(it.word.id, by === 'leitura');
     this.drawings.set(this.chars().map((_, i) => this.otherSide?.[i] ?? []));
     this.otherSide = drawn;
     this.zoomAt.set(null);
@@ -344,7 +351,7 @@ export class WordDrill {
     if (this.finished() && !this.retrying && list.length >= this.queue().length) this.uncompleted.emit();
     this.answers.set(list.slice(0, -1));
     // a resposta volta como foi dada (pela escrita ou pela leitura), com os quadrados dela
-    if (last.by) this.by.set(last.by);
+    if (last.by) this.marks.setKana(last.item.word.id, last.by === 'leitura');
     this.finished.set(false);
     this.arrive(last.typed ?? '', last.drawing ?? []);
     this.spoken.set('Resposta desfeita');

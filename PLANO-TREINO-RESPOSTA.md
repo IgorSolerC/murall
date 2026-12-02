@@ -22,7 +22,7 @@ Planejado inteiro antes de mexer em código. Só começa quando o outro chat (es
 |---|---|
 | Reaproveitar | as linhas e os recortes da folha de montar (`_filtro-linhas`); "Escrita/Leitura", os nomes e a forma da lousa; o "volta" escrito a lápis no Errei, que os Flashcards já têm (`_mesa.scss`); `boardChars`, `checkJa`, o boletim |
 | Uma fonte só | a gramática em `contrato/api-v1/widgets-dicionario.ts` (site, API e MCP); as regras puras em `core/dictionary/drill.ts` |
-| Compartilhados | o widget é só texto: junta e sincroniza como qualquer linha; o treino e o resultado são de quem treina. Nada novo na nuvem nem no navegador (a montagem ganha dois campos na chave que já sai no logout) |
+| Compartilhados | o widget é só texto: junta e sincroniza como qualquer linha; o treino e o resultado são de quem treina. Nada novo na nuvem nem no navegador: a montagem ganha um campo e a marca de cada palavra outro (`kana`), nas chaves que já saem no logout e na parte `dicionario` que já sincroniza, palavra a palavra |
 | Todos os lugares | seção 5 |
 | Performance | as conversas são puras e O(respostas); nada roda por card do mural; a fila é calculada das respostas, sem cópia guardada |
 | Impeccable | este plano; crítica no fim, com fotos no computador e no celular |
@@ -30,9 +30,12 @@ Planejado inteiro antes de mexer em código. Só começa quando o outro chat (es
 
 ## 2. Pela escrita ou pela leitura
 
-**Na folha de montar**, uma linha depois de Como mostrar, **Palavras com kanji**, dois recortes (um só marcado):
-`Escrita 可愛い` · `Leitura かわいい` (o exemplo na Klee One, como na lousa). Some quando o filtro diz que kanji não pode
-ter. O que cada jeito faz com ela:
+**Corrigido pelo dono depois da rodada 1**: a escolha é **de cada palavra, durante o treino**, e não do treino inteiro
+na montagem ("não são todas as palavras que quero como kanji e não são todas que quero como hiragana"). A linha
+Palavras com kanji e o `responder:` do widget saíram (o `responder:` já escrito é lido e esquecido, sem virar título).
+A escolha fica na **marca da palavra** (`kana`, junto de aprendida e favorita, em core/dictionary/marks.ts): é de quem
+treina, sincroniza com a conta e vale nos próximos treinos (o dono escolheu "lembrar por palavra"). Sem marca, pela
+escrita. O espelho da API não leva a leitura. O que cada lado faz:
 
 | Jeito | Escrita (hoje) | Leitura |
 |---|---|---|
@@ -44,8 +47,7 @@ ter. O que cada jeito faz com ela:
 A conferência digitada não fica mais dura: quem treina sem teclado japonês responde em romaji hoje, e continua.
 
 **Durante o treino**, na folha da pergunta de uma palavra com kanji, antes de conferir, os dois recortes pequenos
-`漢字 Escrita` · `かな Leitura`. Trocar vale desta palavra em diante, só neste treino (não regrava a montagem, e quem lê
-um widget não mexe nele). Não mostram a palavra: dariam a resposta. O que se desenhou de um lado fica guardado se a
+`漢字 Escrita` · `かな Leitura`. Trocar vale para esta palavra, agora e nos próximos treinos (na marca dela). Não mostram a palavra: dariam a resposta. O que se desenhou de um lado fica guardado se a
 pessoa voltar. Aparecem no Escrever e no Japonês → português escrito, onde mudam a pergunta.
 
 **No boletim e no Desfazer**, cada resposta lembra por qual das duas foi dada: os quadrados certos são os dela.
@@ -70,12 +72,11 @@ Palavra sem kanji nunca muda (`テレビ` continua em katakana; 消しゴム na 
 
 ## 4. Como se escreve no widget
 
-    {{treino: … | responder: leitura | erradas: voltam}}
+    {{treino: … | erradas: voltam}}
 
-- `responder:` `escrita` (também kanji) ou `leitura` (também kana, hiragana); `erradas:` `uma vez` ou `voltam`
-  (também "até acertar", "repetir"). O padrão não se escreve. A `responder` não se escreve quando não muda nada.
-- `montar_widget_do_dicionario` ganha `responder` e `erradas`; guia, ferramentas, openapi e testes da API juntos.
-- A peça diz, só quando não é o de sempre: "pela leitura", "as erradas voltam".
+- `erradas:` `uma vez` ou `voltam` (também "até acertar", "repetir"). O padrão não se escreve.
+- `montar_widget_do_dicionario` ganha `erradas`; guia, ferramentas, openapi e testes da API juntos.
+- A peça diz, só quando não é o de sempre: "as erradas voltam".
 
 ## 5. Onde aparece (conferir todos)
 
@@ -85,9 +86,10 @@ widget (montar, reabrir sem perder nada) · API e MCP · celular.
 
 ## 6. As rodadas
 
-1. **Pela leitura** (seção 2 e o `responder`): testes, `/code-review medium`, fotos, build, Novidades (M3), commit e push.
-2. **As erradas voltam** (seção 3 e o `erradas`): o mesmo.
-3. **Fechamento**: crítica do Impeccable, `/code-review high`, DESIGN.md, a suíte inteira, commit e push.
+1. **Pela leitura** (seção 2): feito na BUILD 1210, para o treino inteiro.
+2. **As erradas voltam** (seção 3 e o `erradas`): feito na BUILD 1211.
+3. **A leitura por palavra** (a correção do dono na seção 2): BUILD 1212.
+4. **Fechamento**: crítica do Impeccable, `/code-review high`, DESIGN.md, a suíte inteira, commit e push.
 </content>
 </invoke>
 <invoke name="Bash">

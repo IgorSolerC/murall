@@ -226,12 +226,6 @@ describe('Treino do dicionário: pela escrita ou pela leitura', () => {
       .flatMap((w) => [...answerText(w, 'leitura')].filter((c) => !STROKES[c]).map((c) => `${w.text}: ${c}`));
     expect(missing).toEqual([]);
   });
-
-  it('a montagem guarda por onde, e o lixo volta à escrita', () => {
-    expect(DEFAULT_SETUP.by).toBe('escrita');
-    expect(sanitizeSetup({ by: 'leitura' }).by).toBe('leitura');
-    expect(sanitizeSetup({ by: 'kana' }).by).toBe('escrita');
-  });
 });
 
 describe('Treino do dicionário: as erradas voltam', () => {
