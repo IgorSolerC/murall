@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-02-boletim-tentativas',
+    id: '2026-12-02-boletim-e-yasan',
     version: '1.61.2',
     kind: 'ajustes',
     date: '2026-12-02',
@@ -35,6 +35,7 @@ export const NEWS: NewsEntry[] = [
     melhorias: [
       'No fim do treino do dicionário, a palavra que você respondeu pela leitura aparece em kana, com o kanji embaixo.',
       'Quando as erradas voltam até acertar, o fim do treino mostra cada tentativa, uma embaixo da outra, com um X nas erradas e um check na certa; no Escrever à mão, o desenho certo fecha embaixo.',
+      'Uma palavra nova no Dicionário Japonês: 〜屋さん (a loja e quem trabalha nela, do jeito gentil, como em パン屋さん), com as frases de exemplo, a origem e as palavras relacionadas.',
     ],
   },
   {

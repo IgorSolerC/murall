@@ -995,6 +995,7 @@ export const LINHAS_DO_DICIONARIO: readonly (readonly [string, string, string, s
   ["JP1427","それでも","それでも","soredemo","mesmo assim / ainda assim","N3","conjunção","gramática","4","Médio",""],
   ["JP1444","〜出す","だす","dasu","começar (de repente) a","N4","auxiliar","gramática","4","Médio",""],
   ["JP1445","〜続ける","つづける","tsuzukeru","continuar a (fazer)","N4","auxiliar","gramática","4","Médio",""],
+  ["JP1454","〜屋さん","やさん","yasan","loja de ... / quem vende ou faz ...","-","sufixo","composição","4","Médio","2026-12-02"],
   ["JP0804","どういたしまして","どういたしまして","dou itashimashite","de nada","N5","expressão","cumprimentos","4","Baixo",""],
   ["JP0879","サービス","サービス","saabisu","serviço / atendimento / cortesia (de graça)","N4","substantivo","trabalho","3","Alto",""],
   ["JP0376","殺す","ころす","korosu","matar / conter (a respiração, a voz)","N3","verbo","vida","3","Alto",""],

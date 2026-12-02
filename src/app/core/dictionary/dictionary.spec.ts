@@ -212,10 +212,10 @@ sem seta nenhuma",Do inglês hero.
     expect([...classes].filter((c) => !(c in CLASS_FAMILIES))).toEqual([]);
   });
 
-  it('lê a lista inteira do dono: 1453 palavras, todas com id único', () => {
+  it('lê a lista inteira do dono: 1454 palavras, todas com id único', () => {
     const all = dictionaryWords().words;
-    expect(all.length).toBe(1453);
-    expect(new Set(all.map((w) => w.id)).size).toBe(1453);
+    expect(all.length).toBe(1454);
+    expect(new Set(all.map((w) => w.id)).size).toBe(1454);
     expect(all.every((w) => w.text && w.reading && w.meaning)).toBeTrue();
   });
 
@@ -246,7 +246,7 @@ sem seta nenhuma",Do inglês hero.
   it('as palavras que o dono já aprendeu (14/nov a 02/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
     const all = dictionaryWords().words;
     const learned = all.filter((w) => w.learnedOn);
-    expect(learned.length).toBe(164);
+    expect(learned.length).toBe(165);
     const on = (text: string, meaning: string) => all.find((w) => w.text === text && w.meaning.startsWith(meaning))!;
     expect(on('です', 'é').learnedOn).toBe('2026-11-14');
     expect(on('好き', 'gostar').learnedOn).toBe('2026-11-23');
@@ -310,11 +310,16 @@ sem seta nenhuma",Do inglês hero.
     for (const text of ['青', '青い', 'アパート', 'ホテル', 'サラダ', 'プレゼント', 'ニュース', 'コンビニ', 'もの', '買う', 'デパート']) {
       expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe('2026-12-01');
     }
-    // as de 02/dez, todas já no dicionário: o 〜物 de formar compostos (outro verbete que a もの de 01/dez)
-    // e o 〜屋, que cobre também o 〜屋さん
-    for (const text of ['〜物', '〜屋', 'なる', '休む', '出る', '入る', 'レストラン', 'ゲーム', 'スポーツ']) {
+    // as de 02/dez: nove que já estavam (o 〜物 de formar compostos é outro verbete que a もの de 01/dez)
+    // e o 〜屋さん, que entrou no fim do bloco dele (importância 4, frequência 3), como o 〜屋
+    for (const text of ['〜物', '〜屋', '〜屋さん', 'なる', '休む', '出る', '入る', 'レストラン', 'ゲーム', 'スポーツ']) {
       expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe('2026-12-02');
     }
+    const yasan = all.find((w) => w.text === '〜屋さん')!;
+    expect(yasan.id).toBe('JP1454');
+    expect(yasan.reading).toBe('やさん');
+    expect(yasan.examples.length).toBe(3);
+    expect(all.filter((w) => w.importance === yasan.importance && w.frequency === yasan.frequency).at(-1)).toBe(yasan);
     const depaato = all.find((w) => w.text === 'デパート')!;
     expect(depaato.id).toBe('JP1453');
     expect(depaato.meaning).toBe('loja de departamento');
