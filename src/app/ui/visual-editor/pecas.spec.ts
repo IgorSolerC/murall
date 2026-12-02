@@ -274,6 +274,10 @@ describe('os widgets no modo Visual', () => {
 
     it('o widget que não abriu: o tracejado dele em tinta cheia, sem a linha em volta; um .quebrado lá dentro (o link da Nota) não conta', async () => {
       await make('a\n{{audio: https://exemplo.invalid/a.mp3 | simples | A}}\n{{contador: 25/12/2030 | Natal}}\nb');
+      // o som que não abre: o erro do <audio> chega na hora, sem esperar a rede dizer que o endereço não existe
+      // (no Windows, às vezes mais que a espera do `ate`, e o teste caía metade das vezes)
+      const som = await ate(() => pecas()[0].querySelector<HTMLAudioElement>('app-audio-track audio'));
+      som.dispatchEvent(new Event('error'));
       const falha = await ate(() => pecas()[0].querySelector<HTMLElement>('app-audio-track .falha'));
       seleciona(1);
       expect(getComputedStyle(pecas()[0], '::after').display).toBe('none');

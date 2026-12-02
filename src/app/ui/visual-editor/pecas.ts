@@ -82,6 +82,8 @@ export class WidgetView implements NodeView {
   private readonly host: HTMLElement;
   /** Selecionada, acompanha o tamanho do widget (a foto que chega, a folha que muda de largura). */
   private medida: ResizeObserver | null = null;
+  /** A medida pedida pelo `medida` para o próximo quadro (uma só, por mais avisos que cheguem nele). */
+  private medidaPedida = 0;
   private readonly controles: HTMLElement;
   /** O widget que os botões mostram (refeitos só quando ele muda). */
   private feitos = '';
@@ -289,7 +291,10 @@ export class WidgetView implements NodeView {
     });
     if (!this.medida && typeof ResizeObserver !== 'undefined') {
       // o widget e a folha (a folha mais estreita prende a linha mais para dentro, mesmo sem o widget mudar)
-      this.medida = new ResizeObserver(() => this.selecionada && this.mede());
+      // mede no quadro seguinte, não dentro do aviso: medir mexe nos botões (`--controles-max`), que podem quebrar
+      // em duas fileiras e mudar a altura da folha observada no mesmo quadro, e o navegador acusava o laço
+      // ("ResizeObserver loop completed with undelivered notifications")
+      this.medida = new ResizeObserver(() => this.medeLogo());
       this.medida.observe(this.host);
       this.medida.observe(this.view.dom);
     }
@@ -301,6 +306,17 @@ export class WidgetView implements NodeView {
     if (!this.escrevendo) this.poeEditavel(false);
     this.medida?.disconnect();
     this.medida = null;
+    cancelAnimationFrame(this.medidaPedida);
+    this.medidaPedida = 0;
+  }
+
+  /** A medida do próximo quadro, se a peça ainda estiver selecionada. */
+  private medeLogo(): void {
+    if (this.medidaPedida) return;
+    this.medidaPedida = requestAnimationFrame(() => {
+      this.medidaPedida = 0;
+      if (this.selecionada) this.mede();
+    });
   }
 
   /** A linha de recorte da seleção (ver visual-editor.scss) em volta do que o widget desenha, dentro da folha. */
@@ -339,6 +355,7 @@ export class WidgetView implements NodeView {
 
   destroy(): void {
     this.medida?.disconnect();
+    cancelAnimationFrame(this.medidaPedida);
     this.ctx.appRef.detachView(this.ref.hostView);
     this.ref.destroy();
   }
