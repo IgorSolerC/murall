@@ -23,6 +23,7 @@ export function setupOf(t: TreinoNoTexto, words: readonly Word[]): DrillSetup {
     show: [...t.mostrar],
     size: t.quantas,
     order: t.ordem,
+    by: t.responder,
   };
 }
 
@@ -40,6 +41,7 @@ export function withSetup(t: TreinoNoTexto, s: DrillSetup, words: readonly Word[
     mostrar: [...s.show],
     quantas: s.size,
     ordem: s.order ?? 'sorteio',
+    responder: s.by ?? 'escrita',
   };
 }
 
@@ -84,6 +86,7 @@ export function detailsSaid(t: TreinoNoTexto): string[] {
   if (t.treinar.includes('escrever') && t.dicas.length < 3) out.push(`dica: ${any(t.dicas.map((d) => HINT_SAID[d]))}`);
   if (t.treinar.includes('jp-pt') && t.mostrar.length < 2) out.push(`japonês ${any(t.mostrar.map((m) => SHOW_SAID[m]))}`);
   if (t.ordem === 'lista' && t.palavras.length) out.push('na ordem da lista');
+  if (t.responder === 'leitura' && t.escrita.kanji !== 'sem') out.push('pela leitura');
   return out;
 }
 

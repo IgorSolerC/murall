@@ -239,6 +239,58 @@ lucide-icon {
   line-height: 1.3;
 }
 
+/* nas palavras com kanji, a escrita ou a leitura: os recortes da folha de montar (o escolhido, o adesivo de tinta) */
+.por {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+
+  .recorte {
+    @include kit.segmento;
+    & {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 8px 13px 6px;
+    }
+  }
+}
+
+.por-glifo {
+  font-family: 'Klee One', var(--f-carta-palavra);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.recorte-nome {
+  @include kit.seg-nome;
+}
+
+/* pela leitura, a escrita em kanji fica embaixo, pequena */
+.certa-kanji {
+  margin: 0;
+  font-family: var(--f-label);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+
+  span {
+    margin-left: 4px;
+    font-family: 'Klee One', var(--f-carta-palavra);
+    font-weight: 600;
+    font-size: 1.3rem;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--ink);
+  }
+}
+
 /* as teclas impressas dentro da folha (o R da voz) seguem a tinta da folha */
 .folha .tecla {
   margin-left: 4px;

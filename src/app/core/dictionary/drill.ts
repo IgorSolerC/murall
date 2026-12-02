@@ -1,4 +1,4 @@
-import { DE_ONDE, DICAS, ESCRITAS, FORMAS_DE_TREINAR, MOSTRAR, Ordem, PRECISA, textoDoTreino, treinavel } from '../../../../contrato/api-v1/widgets-dicionario';
+import { DE_ONDE, DICAS, ESCRITAS, FORMAS_DE_TREINAR, MOSTRAR, Ordem, PRECISA, RESPONDER, Responder, textoDoTreino, treinavel } from '../../../../contrato/api-v1/widgets-dicionario';
 import { seededRandom } from '../fsrs';
 import { readJson, writeJson } from '../storage';
 import { fold } from '../text';
@@ -30,6 +30,10 @@ export type WriteHint = (typeof WRITE_HINTS)[number];
 export const JP_SHOWS = MOSTRAR;
 export type JpShow = (typeof JP_SHOWS)[number];
 
+/** Nas palavras com kanji, por onde se responde: a escrita (可愛い) ou a leitura (かわいい). */
+export const ANSWER_BY = RESPONDER;
+export type AnswerBy = Responder;
+
 /** De onde vêm as palavras. */
 export const DRILL_SOURCES = DE_ONDE;
 export type DrillSource = (typeof DRILL_SOURCES)[number];
@@ -59,6 +63,8 @@ export interface DrillSetup {
   size: DrillSize;
   /** Sorteadas (o de sempre), ou na ordem em que as palavras vêm (só o widget Treino escolhe). */
   order?: Ordem;
+  /** Nas palavras com kanji, pela escrita (o de sempre) ou pela leitura. */
+  by?: AnswerBy;
 }
 
 export const DEFAULT_SETUP: DrillSetup = {
@@ -70,6 +76,7 @@ export const DEFAULT_SETUP: DrillSetup = {
   hints: ['som', 'romaji', 'traducao'],
   show: ['escrito', 'falado'],
   size: 20,
+  by: 'escrita',
 };
 
 /** Um teto de leitura das escolhidas, só contra lixo (o dicionário tem por volta de 1.500 palavras). */
@@ -105,6 +112,7 @@ export function sanitizeSetup(raw: unknown): DrillSetup {
     hints: listOf(r['hints'], WRITE_HINTS, [...DEFAULT_SETUP.hints]),
     show: listOf(r['show'], JP_SHOWS, [...DEFAULT_SETUP.show]),
     size: oneOf(r['size'], DRILL_SIZES, DEFAULT_SETUP.size),
+    by: oneOf(r['by'], ANSWER_BY, 'escrita'),
   };
 }
 
@@ -128,6 +136,19 @@ export function writeSetup(setup: DrillSetup): void {
  */
 export function drillText(w: Word): string {
   return textoDoTreino(w.text);
+}
+
+/** A palavra muda com a leitura: tem kanji (可愛い → かわいい). As outras são sempre como estão (テレビ). */
+export function readable(w: Word): boolean {
+  return hasKanji(drillText(w));
+}
+
+/**
+ * Como a palavra se responde: a escrita (o de sempre) ou, pela leitura e com kanji, a leitura sem o ？ do fim
+ * (可愛い → かわいい, 消しゴム → けしゴム).
+ */
+export function answerText(w: Word, by: AnswerBy = 'escrita'): string {
+  return by === 'leitura' && readable(w) ? textoDoTreino(w.reading) : drillText(w);
 }
 
 /**
@@ -291,6 +312,8 @@ export interface DrillAnswer {
   typed?: string;
   /** Os traços de cada quadrado (o Escrever à mão). */
   drawing?: BrushStroke[][];
+  /** Respondida pela leitura (só nas palavras com kanji): os quadrados certos são os dela. */
+  by?: AnswerBy;
 }
 
 /** As contas do fim: acertos no total e por jeito (só os jeitos que saíram). */

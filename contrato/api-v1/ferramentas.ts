@@ -6,7 +6,7 @@
  */
 
 import { ESTADOS } from './operacoes';
-import { COBRIR, DE_ONDE, DICAS, ESCRITAS, FORMAS_DE_TREINAR, JEITOS_DA_PALAVRA, JEITOS_DO_TREINO, LISTAS, MOSTRAR, ORDENS, PALAVRAS_DO_TREINO_MAX, PALAVRAS_MAX, PARTES, QUANTAS_MAX, TITULO_DO_TREINO_MAX } from './widgets-dicionario';
+import { COBRIR, DE_ONDE, DICAS, ESCRITAS, FORMAS_DE_TREINAR, JEITOS_DA_PALAVRA, JEITOS_DO_TREINO, LISTAS, MOSTRAR, ORDENS, PALAVRAS_DO_TREINO_MAX, PALAVRAS_MAX, PARTES, QUANTAS_MAX, RESPONDER, TITULO_DO_TREINO_MAX } from './widgets-dicionario';
 
 /** O subconjunto de JSON Schema que o contrato usa (seção 13.1). */
 export interface Esquema {
@@ -512,6 +512,7 @@ export const FERRAMENTAS_DO_DICIONARIO: readonly Ferramenta[] = [
         mostrar: varios(MOSTRAR, 'Treino com jp-pt: como o japonês aparece. Sem dizer, os dois.'),
         quantas: { type: 'integer', minimum: 0, maximum: QUANTAS_MAX, description: 'Treino: quantas palavras de cada vez (0, o padrão: todas).' },
         ordem: { type: 'string', enum: ORDENS, description: 'Treino com palavras: sorteio (o padrão) ou lista (na ordem em que vieram).' },
+        responder: { type: 'string', enum: RESPONDER, description: 'Treino: nas palavras com kanji, responder pela escrita (可愛い, o padrão) ou pela leitura em kana (かわいい): o que se escreve à mão, o japonês que aparece e a resposta. Quem treina ainda troca durante o treino.' },
         lista: { type: 'string', enum: LISTAS, description: 'Treino na folha: a lista das palavras fechada (abre com um toque, o padrão), aberta, ou sem (para não dar cola).' },
       },
       ['tipo'],

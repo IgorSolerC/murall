@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, OnInit, afterNextRender
 import { PALAVRAS_DO_TREINO_MAX, QUANTAS_MAX } from '../../../contrato/api-v1/widgets-dicionario';
 import { Word } from '../core/dictionary/dictionary';
 import {
+  ANSWER_BY,
+  AnswerBy,
   DRILL_SIZES,
   DRILL_SOURCES,
   DRILL_WAYS,
@@ -50,12 +52,14 @@ const SCRIPT_INFO: Record<Script, { label: string; glyph: string }> = {
 const NEED_LABEL: Record<Need, string> = { precisa: 'Precisa ter', tanto: 'Tanto faz', sem: 'Não pode ter' };
 const HINT_LABEL: Record<WriteHint, string> = { som: 'Som', romaji: 'Romaji', traducao: 'Tradução' };
 const SHOW_LABEL: Record<JpShow, string> = { escrito: 'Escrito', falado: 'Falado' };
+const BY_LABEL: Record<AnswerBy, string> = { escrita: 'Pela escrita', leitura: 'Pela leitura' };
 
 /**
  * Montar o treino do Dicionário Japonês (PLANO-TREINO-DICIONARIO.md, seção 2): a folhinha de papel de arroz com o
  * carimbo 練習, e as linhas da folha de filtros (ui/_filtro-linhas.scss): os jeitos de treinar, com quais palavras (De
  * onde × Quais, com o Escolher… na folha dos flashcards), os três filtros de escrita, as dicas do Escrever, como mostrar
- * o japonês e quantas. Cada recorte diz quantas palavras sobrariam. No pé, quantas combinam e o Começar, com o foco:
+ * o japonês, as palavras com kanji pela escrita ou pela leitura (PLANO-TREINO-RESPOSTA.md) e quantas. Cada recorte diz
+ * quantas palavras sobrariam. No pé, quantas combinam e o Começar, com o foco:
  * quem treina sempre igual abre e aperta Enter. A montagem do último treino fica guardada neste navegador.
  *
  * O widget Treino das anotações monta o dele na mesma folha (`start`): o pé diz Pronto e a montagem sai por `made`, sem
@@ -97,6 +101,8 @@ export class WordDrillSetup implements OnInit {
   protected readonly SHOWS = JP_SHOWS;
   protected readonly SHOW_LABEL = SHOW_LABEL;
   protected readonly SIZES = DRILL_SIZES;
+  protected readonly BY = ANSWER_BY;
+  protected readonly BY_LABEL = BY_LABEL;
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly startBtn = viewChild<ElementRef<HTMLButtonElement>>('comecar');
@@ -105,6 +111,8 @@ export class WordDrillSetup implements OnInit {
   /** A montagem (a do último treino, lida ao abrir). */
   protected readonly setup = linkedSignal<DrillSetup>(() => this.start() ?? readSetup());
   protected readonly making = computed(() => !!this.start());
+  /** Nas palavras com kanji, pela escrita ou pela leitura. */
+  protected readonly by = computed(() => this.setup().by ?? 'escrita');
   protected readonly QUANTAS_MAX = QUANTAS_MAX;
   protected readonly MAX_WORDS = PALAVRAS_DO_TREINO_MAX;
   protected readonly Infinity = Infinity;
@@ -213,7 +221,7 @@ export class WordDrillSetup implements OnInit {
     return null;
   }
 
-  private patch(p: Partial<DrillSetup>): void {
+  protected patch(p: Partial<DrillSetup>): void {
     this.setup.update((s) => ({ ...s, ...p }));
   }
 

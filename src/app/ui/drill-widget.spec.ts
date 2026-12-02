@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { escreveTreino, leTreino } from '../../../contrato/api-v1/widgets-dicionario';
 import { DEFAULT_SETUP, DRILL_SETUP_KEY, DrillSetup } from '../core/dictionary/drill';
 import { DRILL_RESULTS_KEY, DrillResults, RESULTS_MAX, drillKey, mergeResults, sanitizeResults } from '../core/dictionary/drill-results';
-import { drillIdentity, poolOf, setupOf, withSetup, wordsSaid } from '../core/dictionary/drill-widget';
+import { detailsSaid, drillIdentity, poolOf, setupOf, withSetup, wordsSaid } from '../core/dictionary/drill-widget';
 import { NO_MARK_LOOKUP } from '../core/dictionary/dictionary';
 import { DICT_MARKS_KEY, DictionaryMarks } from '../core/dictionary/marks-store';
 import { dictionaryWords } from '../core/dictionary/words';
@@ -76,10 +76,24 @@ describe('widget Treino', () => {
       for (const args of [
         ['treinar: escrever, jp-pt', `palavras: 行く#${word('行く').id}, 来る#${word('来る').id}`, 'dicas: som', 'mostrar: falado', 'quantas: 12', 'ordem: lista'],
         ['treinar: pt-jp', 'de: favoritas', 'escrita: com kanji, sem katakana', 'quantas: 20'],
+        ['treinar: escrever', 'de: aprendidas', 'responder: leitura'],
       ]) {
         const t = leTreino(args);
         expect(escreveTreino(withSetup(t, setupOf(t, words), words))).toEqual(args);
       }
+    });
+
+    it('pela leitura: escreve-se só quando muda alguma coisa, lê-se com outros nomes, e a peça diz', () => {
+      expect(leTreino(['de: todas', 'responder: kana']).responder).toBe('leitura');
+      expect(leTreino(['de: todas', 'responder: hiragana']).responder).toBe('leitura');
+      expect(leTreino(['de: todas', 'responder: voar']).responder).toBe('escrita');
+      expect(escreveTreino(leTreino(['de: todas', 'responder: escrita']))).toEqual(['treinar: escrever', 'de: todas']);
+      // sem kanji nenhum, a leitura não muda nada
+      expect(escreveTreino(leTreino(['de: todas', 'escrita: sem kanji', 'responder: leitura']))).toEqual(['treinar: escrever', 'de: todas', 'escrita: sem kanji']);
+      expect(setupOf(leTreino(['palavras: 可愛い', 'responder: leitura']), words).by).toBe('leitura');
+      expect(detailsSaid(leTreino(['palavras: 可愛い', 'responder: leitura']))).toEqual(['pela leitura']);
+      // um título que se leria como a opção vai com o nome dele
+      expect(escreveTreino({ ...leTreino(['palavras: 可愛い']), titulo: 'Responder: leitura' })![0]).toBe('título: Responder: leitura');
     });
 
     it('o que se diz dele', () => {
@@ -263,6 +277,18 @@ describe('widget Treino', () => {
       ok().click();
       expect(made!.source).toBe('aprendidas');
       expect(made!.pick).toBe('todas');
+    });
+
+    it('na folha do widget: as palavras com kanji pela leitura, e a linha some quando kanji não pode', async () => {
+      await make({ ...DEFAULT_SETUP, source: 'todas', pick: 'todas', size: 0 });
+      const por = () => el.querySelectorAll<HTMLInputElement>('input[name="dt-por"]');
+      expect(por()[0].checked).toBeTrue();
+      por()[1].click();
+      await settle(setup);
+      ok().click();
+      expect(made!.by).toBe('leitura');
+      await make({ ...DEFAULT_SETUP, source: 'todas', pick: 'todas', size: 0, needs: { kanji: 'sem', hiragana: 'tanto', katakana: 'tanto' } });
+      expect(por().length).toBe(0);
     });
 
     it('o campo da folha do widget lê e devolve os parâmetros, e diz o que treina', async () => {

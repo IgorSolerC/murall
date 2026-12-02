@@ -1,6 +1,7 @@
 import { MarkLookup, Word } from './dictionary';
 import {
   DEFAULT_SETUP,
+  answerText,
   DRILL_SETUP_KEY,
   DrillSetup,
   checkJa,
@@ -202,6 +203,32 @@ describe('Treino do dicionário: a conferência', () => {
     expect(checkPt(sese, 'tornar se')).toBe('tornar-se');
     expect(checkPt(terebi, 'rádio')).toBeNull();
     expect(checkPt(terebi, '  ')).toBeNull();
+  });
+});
+
+describe('Treino do dicionário: pela escrita ou pela leitura', () => {
+  it('só as palavras com kanji mudam; a leitura sai sem o ？, e o katakana dela fica', () => {
+    expect(answerText(taberu)).toBe('食べる');
+    expect(answerText(taberu, 'escrita')).toBe('食べる');
+    expect(answerText(taberu, 'leitura')).toBe('たべる');
+    expect(answerText(terebi, 'leitura')).toBe('テレビ');
+    expect(answerText(hontou, 'leitura')).toBe('ほんとう');
+    const keshigomu = word({ text: '消しゴム', reading: 'けしゴム', romaji: 'keshigomu', meaning: 'borracha' });
+    expect(answerText(keshigomu, 'leitura')).toBe('けしゴム');
+  });
+
+  it('no dicionário de verdade, toda leitura de palavra que se treina tem os traços de cada caractere', async () => {
+    const { STROKES } = await import('./strokes');
+    const missing = dictionaryWords()
+      .words.filter(trainable)
+      .flatMap((w) => [...answerText(w, 'leitura')].filter((c) => !STROKES[c]).map((c) => `${w.text}: ${c}`));
+    expect(missing).toEqual([]);
+  });
+
+  it('a montagem guarda por onde, e o lixo volta à escrita', () => {
+    expect(DEFAULT_SETUP.by).toBe('escrita');
+    expect(sanitizeSetup({ by: 'leitura' }).by).toBe('leitura');
+    expect(sanitizeSetup({ by: 'kana' }).by).toBe('escrita');
   });
 });
 

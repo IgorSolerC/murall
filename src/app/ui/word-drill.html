@@ -62,9 +62,25 @@
                 <p class="miudo">Ouça a palavra <span class="tecla" aria-hidden="true">R</span></p>
               </div>
             } @else {
-              <p class="em-ja" lang="ja">{{ it.word.text }}</p>
+              <p class="em-ja" lang="ja">{{ asked() }}</p>
             }
           }
+        }
+
+        @if (canSwap()) {
+          <!-- nas palavras com kanji: responder pela escrita ou pela leitura, desta em diante (sem mostrar a palavra) -->
+          <div class="por" role="radiogroup" aria-label="Palavra pela escrita ou pela leitura">
+            <label class="recorte">
+              <input type="radio" name="treino-por" [checked]="by() === 'escrita'" (change)="setBy('escrita')" />
+              <span class="por-glifo" lang="ja" aria-hidden="true">漢字</span>
+              <span class="recorte-nome">Escrita</span>
+            </label>
+            <label class="recorte">
+              <input type="radio" name="treino-por" [checked]="by() === 'leitura'" (change)="setBy('leitura')" />
+              <span class="por-glifo" lang="ja" aria-hidden="true">かな</span>
+              <span class="recorte-nome">Leitura</span>
+            </label>
+          </div>
         }
 
         @if (it.way === 'escrever') {
@@ -155,7 +171,7 @@
               autocapitalize="off"
               spellcheck="false"
               [attr.lang]="it.way === 'pt-jp' ? 'ja' : 'pt-BR'"
-              [placeholder]="it.way === 'pt-jp' ? 'Em japonês: かな, 漢字 ou romaji' : 'Em português'"
+              [placeholder]="it.way === 'pt-jp' ? (by() === 'leitura' ? 'Em japonês: かな ou romaji' : 'Em japonês: かな, 漢字 ou romaji') : 'Em português'"
               [value]="typed()"
               [readOnly]="checked()"
               (input)="typed.set($any($event.target).value)"
@@ -179,7 +195,9 @@
             }
             <div class="certa-palavra">
               <p class="certa-ja" lang="ja">
-                @if (withKanji()) {
+                @if (byReading()) {
+                  {{ asked() }}
+                } @else if (withKanji()) {
                   <ruby>{{ it.word.text }}<rp>(</rp><rt>{{ it.word.reading }}</rt><rp>)</rp></ruby>
                 } @else {
                   {{ it.word.text }}
@@ -187,6 +205,9 @@
               </p>
               <app-word-voice [word]="it.word" />
             </div>
+            @if (byReading()) {
+              <p class="certa-kanji">Em kanji <span lang="ja">{{ it.word.text }}</span></p>
+            }
             <p class="certa-romaji">{{ it.word.romaji }}</p>
             @if (it.way === 'jp-pt' || (it.way === 'escrever' && it.hint !== 'traducao')) {
               <p class="certa-pt">{{ it.word.meaning }}</p>
@@ -276,6 +297,9 @@
                       {{ WAY_INFO[a.item.way].label }}
                       @if (a.item.hint ?? a.item.show; as h) {
                         · {{ HINT_SAID[h] }}
+                      }
+                      @if (a.by === 'leitura') {
+                        · pela leitura
                       }
                       @if (a.item.way === 'escrever') {
                         · em cima o seu, embaixo o certo

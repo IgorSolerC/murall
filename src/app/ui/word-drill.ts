@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, untracked, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Word, spokenOf } from '../core/dictionary/dictionary';
-import { BrushStroke, DrillAnswer, DrillItem, DrillSetup, JaMatch, WAY_INFO, checkJa, checkPt, drawDrill, drillScore, drillText, redrawDrill } from '../core/dictionary/drill';
-import { hasKanji, romajiToKana } from '../core/dictionary/kana';
+import { AnswerBy, BrushStroke, DrillAnswer, DrillItem, DrillSetup, JaMatch, WAY_INFO, answerText, checkJa, checkPt, drawDrill, drillScore, readable, redrawDrill } from '../core/dictionary/drill';
+import { romajiToKana } from '../core/dictionary/kana';
 import { BOUNCE_MS, reducedMotion } from '../core/motion';
 import { Voz } from '../core/voz';
 import { loadKleeOne } from './font-sheet';
@@ -32,6 +32,9 @@ const JA_MATCH_SAID: Record<Exclude<JaMatch, null>, string> = {
  * aparece e o site diz se bateu, mas quem decide é ela (Errei 1, Acertei 2; Enter, o sugerido). Desfazer (Z) volta a
  * palavra de antes com o que se tinha escrito. O treino não guarda nada: some ao fechar. Parar depois de alguma
  * resposta mostra o fim, com o que já foi feito.
+ *
+ * Nas palavras com kanji, responde-se pela escrita ou pela leitura (PLANO-TREINO-RESPOSTA.md, seção 2): começa como a
+ * montagem diz, e a troca na folha vale desta palavra em diante, só neste treino.
  */
 @Component({
   selector: 'app-word-drill',
@@ -76,6 +79,11 @@ export class WordDrill {
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
+  /** Nas palavras com kanji, pela escrita ou pela leitura: o da montagem, até a pessoa trocar na folha. */
+  protected readonly by = linkedSignal<AnswerBy>(() => this.setup().by ?? 'escrita');
+  /** O que se desenhou do outro lado (escrita ou leitura) da palavra da vez: trocar e voltar não perde nada. */
+  private otherSide: BrushStroke[][] | null = null;
+
   /** As palavras sorteadas, na ordem do treino. */
   protected readonly items = signal<DrillItem[]>([]);
   protected readonly answers = signal<DrillAnswer[]>([]);
@@ -107,23 +115,33 @@ export class WordDrill {
   protected readonly item = computed(() => (this.finished() ? null : (this.items()[this.answers().length] ?? null)));
   protected readonly position = computed(() => `${Math.min(this.answers().length + 1, this.items().length)} de ${this.items().length}`);
   protected readonly score = computed(() => drillScore(this.answers()));
+  /** A palavra da vez tem kanji (com outra leitura): responde-se pela escrita ou pela leitura. */
   protected readonly withKanji = computed(() => {
     const it = this.item();
-    return !!it && hasKanji(it.word.text) && it.word.reading !== it.word.text;
+    return !!it && readable(it.word) && it.word.reading !== it.word.text;
+  });
+  /** A palavra da vez como se responde (可愛い, ou かわいい pela leitura). */
+  protected readonly asked = computed(() => {
+    const it = this.item();
+    return it ? answerText(it.word, this.by()) : '';
+  });
+  /** Pela leitura agora, numa palavra que muda com ela. */
+  protected readonly byReading = computed(() => this.by() === 'leitura' && this.withKanji());
+  /** A troca entre escrita e leitura aparece antes de conferir, onde muda a pergunta: o Escrever e o japonês escrito. */
+  protected readonly canSwap = computed(() => {
+    const it = this.item();
+    return !!it && !this.checked() && this.withKanji() && (it.way === 'escrever' || (it.way === 'jp-pt' && it.show !== 'falado'));
   });
 
   /** O boletim: as erradas primeiro (é o que ensina), depois as certas, cada uma com o que a pessoa fez. */
   protected readonly report = computed(() => {
-    const list = this.answers().map((a) => ({ ...a, chars: a.item.way === 'escrever' ? boardChars(drillText(a.item.word)) : [] }));
+    const list = this.answers().map((a) => ({ ...a, chars: a.item.way === 'escrever' ? boardChars(answerText(a.item.word, a.by)) : [] }));
     return { wrong: list.filter((a) => !a.ok), right: list.filter((a) => a.ok) };
   });
   protected readonly HINT_SAID: Record<string, string> = { som: 'Dica: o som', romaji: 'Dica: o romaji', traducao: 'Dica: a tradução', escrito: 'Japonês escrito', falado: 'Japonês falado' };
 
   /** Os caracteres da palavra da vez, cada um no seu quadrado (o Escrever à mão). */
-  protected readonly chars = computed(() => {
-    const it = this.item();
-    return it?.way === 'escrever' ? boardChars(drillText(it.word)) : [];
-  });
+  protected readonly chars = computed(() => (this.item()?.way === 'escrever' ? boardChars(this.asked()) : []));
   /** Já traçou alguma coisa em algum quadrado. */
   protected readonly anyDrawn = computed(() => this.drawings().some((d) => d.length > 0));
 
@@ -183,6 +201,7 @@ export class WordDrill {
   /** A palavra da vez chega: o campo limpo, a voz quando a pergunta é falada, o foco no campo. */
   private arrive(typed = '', drawing: BrushStroke[][] = []): void {
     this.voz.hushTitle();
+    this.otherSide = null;
     this.typed.set(typed);
     this.checked.set(false);
     this.replayAt.set(-1);
@@ -197,6 +216,18 @@ export class WordDrill {
     }
     if (this.spokenQuestion(it)) this.say(it.word);
     this.focusLater(it.way === 'escrever' ? '.mostrar' : '.campo input');
+  }
+
+  /** Pela escrita ou pela leitura, desta palavra em diante: o desenho do outro lado fica guardado para quem voltar. */
+  protected setBy(by: AnswerBy): void {
+    if (by === this.by()) return;
+    const drawn = this.drawings();
+    this.by.set(by);
+    this.drawings.set(this.chars().map((_, i) => this.otherSide?.[i] ?? []));
+    this.otherSide = drawn;
+    this.zoomAt.set(null);
+    const n = this.chars().length;
+    this.spoken.set(`${by === 'leitura' ? 'Pela leitura' : 'Pela escrita'}${n ? `: ${n === 1 ? '1 caractere' : `${n} caracteres`}` : ''}.`);
   }
 
   /** A pergunta é só a voz: o Japonês → português falado, ou o Escrever com a dica do som. */
@@ -276,7 +307,8 @@ export class WordDrill {
   protected answer(ok: boolean): void {
     const it = this.item();
     if (!it || !this.checked()) return;
-    const answer: DrillAnswer = it.way === 'escrever' ? { item: it, ok, drawing: this.drawings() } : { item: it, ok, typed: this.typed() };
+    const by = this.withKanji() ? { by: this.by() } : {};
+    const answer: DrillAnswer = it.way === 'escrever' ? { item: it, ok, drawing: this.drawings(), ...by } : { item: it, ok, typed: this.typed(), ...by };
     this.answers.update((list) => [...list, answer]);
     if (this.answers().length >= this.items().length) {
       this.finished.set(true);
@@ -293,6 +325,8 @@ export class WordDrill {
     if (!last) return;
     if (this.finished() && !this.retrying && list.length >= this.items().length) this.uncompleted.emit();
     this.answers.set(list.slice(0, -1));
+    // a resposta volta como foi dada (pela escrita ou pela leitura), com os quadrados dela
+    if (last.by) this.by.set(last.by);
     this.finished.set(false);
     this.arrive(last.typed ?? '', last.drawing ?? []);
     this.spoken.set('Resposta desfeita');
@@ -351,7 +385,8 @@ export class WordDrill {
   }
 
   protected onKey(e: KeyboardEvent): void {
-    const inField = e.target instanceof HTMLElement && !!e.target.closest('input, textarea');
+    // (os recortes da escrita e da leitura são rádios: não são campo)
+    const inField = e.target instanceof HTMLElement && !!e.target.closest('input:not([type="radio"]), textarea');
     const key = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (inField && !this.checked()) return;
@@ -368,7 +403,7 @@ export class WordDrill {
       e.preventDefault();
       return;
     }
-    if (this.zoomAt() !== null && (key === 'arrowleft' || key === 'arrowright') && !onButton) {
+    if (this.zoomAt() !== null && (key === 'arrowleft' || key === 'arrowright') && !onButton && !(e.target instanceof HTMLInputElement)) {
       e.preventDefault();
       this.zoomStep(key === 'arrowleft' ? -1 : 1);
     } else if (key === 'z') {
