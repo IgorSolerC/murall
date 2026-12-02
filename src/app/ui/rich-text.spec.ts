@@ -973,7 +973,7 @@ describe('o código na leitura', () => {
     expect(btn.getAttribute('aria-label')).toBe('Código copiado');
   });
 
-  it('o código na linha: a fita no tom da própria letra, com as pontas cortadas, na Cascadia Mono', async () => {
+  it('o código na linha: a fita no tom da própria letra, de cantos redondos, na Cascadia Mono', async () => {
     const el = await render('a senha `tejo-2026` e mais');
     el.style.color = 'rgb(200, 10, 20)';
     const cod = el.querySelector<HTMLElement>('code.cod')!;
@@ -983,7 +983,10 @@ describe('o código na leitura', () => {
     expect(s.color).toBe('rgb(200, 10, 20)');
     expect(s.backgroundColor).toMatch(/0\.13\)$/);
     expect(s.backgroundColor).toMatch(/0\.78\d* 0\.03\d* 0\.07\d*/);
-    expect(s.maskImage || s.getPropertyValue('-webkit-mask-image')).toContain('linear-gradient');
+    // os cantos redondos, sem as pontas cortadas em diagonal (saíram em 02/dez)
+    expect(s.maskImage || s.getPropertyValue('-webkit-mask-image')).toBe('none');
+    expect(parseFloat(s.borderTopLeftRadius)).toBeGreaterThan(2);
+    expect(s.borderBottomRightRadius).toBe(s.borderTopLeftRadius);
   });
 
   it('o código na linha copia com um clique: um botão com a mão, só as letras, e o bilhete diz que copiou', async () => {
@@ -1083,11 +1086,12 @@ describe('o código na leitura', () => {
     expect(subiu).toBeTrue();
   });
 
-  it('o código com marca-texto ou sutil: a letra continua longe das pontas cortadas, e o sutil só diminui', async () => {
+  it('o código com marca-texto ou sutil: o mesmo respiro e os mesmos cantos da fita, e o sutil só diminui', async () => {
     const el = await render('`comum` e ==`grifado`== e ((`baixo`))');
     const [comum, grifado, baixo] = [...el.querySelectorAll<HTMLElement>('code.cod')].map((c) => getComputedStyle(c));
     expect(grifado.paddingLeft).toBe(comum.paddingLeft);
     expect(grifado.paddingRight).toBe(comum.paddingRight);
+    expect(grifado.borderTopLeftRadius).toBe(comum.borderTopLeftRadius);
     expect(grifado.backgroundImage).toContain('linear-gradient');
     expect(grifado.backgroundColor).toBe(comum.backgroundColor);
     expect(parseFloat(baixo.fontSize)).toBeLessThan(parseFloat(comum.fontSize));

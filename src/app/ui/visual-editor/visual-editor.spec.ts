@@ -1496,8 +1496,9 @@ describe('o modo Visual do texto', () => {
       expect(cs.getPropertyValue('mask-image')).toBe('none');
       expect(cs.getPropertyValue('-webkit-mask-image')).toBe('none');
       expect(cs.zIndex).toBe('auto');
-      // as pontas cortadas e o meio, no fundo
-      expect(cs.backgroundImage.match(/linear-gradient/g)?.length).toBe(3);
+      // os cantos redondos, sem nenhum corte desenhado no fundo (as pontas em diagonal saíram em 02/dez)
+      expect(cs.backgroundImage).toBe('none');
+      expect(parseFloat(cs.borderTopLeftRadius)).toBeGreaterThan(2);
       // na folha lisa, um tico acima, alinhado com o texto (--cod-desce -1px), pela linha de base
       expect(cs.verticalAlign).toBe('1px');
       // com a Pauta no editor, desce os 2px até a linha dela, e encolhe esse tanto em cima e embaixo

@@ -27,13 +27,14 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-02-finalizar-para-mim-api',
+    id: '2026-12-02-cod-redondo',
     version: '1.62.1',
     kind: 'ajustes',
     date: '2026-12-02',
-    title: 'Finalizar para você também pelas AIs',
+    title: 'Finalizar para você também pelas AIs e o código no texto de cantos redondos',
     melhorias: [
       'As AIs ligadas pela API e pelo MCP também finalizam e abrem de novo só para você, numa anotação dos grupos compartilhados em que você é dono ou gestor, e veem quais você finalizou só para você; sem dizer, finalizam para todos, como antes.',
+      'O código no meio do texto ficou de cantos redondos, sem as pontas cortadas em diagonal: na leitura, nas fichas, nos widgets, no editor e nos menus da régua.',
     ],
   },
   {

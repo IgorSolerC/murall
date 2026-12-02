@@ -231,9 +231,6 @@
   /* a passada de marca-texto do ligado (as seções do índice, os botões ligados da régua do texto): mais
      grossa no começo, a ponta chanfrada; usada como máscara do amarelo */
   --marca-passada: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M1 3.2C24 1.6 58 1.2 99 2.4L97 8.6C62 7.4 30 7.8 3 9.4Z'/%3E%3C/svg%3E");
-  /* o corte em diagonal das duas pontas do código na linha, como máscara (o desenho mora em
-     cod-cortes, ui/_formatado.scss, o mesmo do fundo do código no Visual) */
-  --cod-mascara: #{formatado.cod-cortes(#000)};
   /* a fibra que a cartolina usa: a procedural até a foto carregar (body.has-paper-texture) */
   --grao-img: var(--paper-grain);
   /* a fibra das claras, sempre: uma ficha clara colada numa escura volta a ela (a escura troca a
