@@ -1715,6 +1715,19 @@ dialog.reader.lendo.ao-lado {
   height: 0;
 }
 
+/* ao lado, a vaga de altura zero não conta como mais uma peça da folha: devolve o vão da grade (24px, ui/_sheet.scss),
+   e o texto fica no mesmo lugar com e sem sumário. E a capa continua da largura da folha inteira, por cima da coluna
+   do sumário: o carimbo fica na ponta da direita, onde estaria sem ele (o dono, 02/dez: nada se mexe quando o
+   sumário chega). Na grade, a margem negativa de uma peça de altura zero não puxa nada: quem sobe é a peça de baixo */
+.sum-lado > .sumario + * {
+  margin-top: -24px;
+}
+
+/* a capa vai até onde a folha iria sem o sumário: a margem a mais dele, de volta */
+.lendo .body.com-sumario.sum-lado > .capa {
+  margin-right: calc(var(--margem-dir) - var(--margem) - 10.6rem - 2.6rem);
+}
+
 .sum-lado > .sumario .sum-dentro {
   position: absolute;
   top: 0;

@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-02-linhas-juntas',
+    id: '2026-12-02-capa-parada',
     version: '1.62.1',
     kind: 'ajustes',
     date: '2026-12-02',
@@ -47,6 +47,7 @@ export const NEWS: NewsEntry[] = [
     correcoes: [
       'Duas falas separadas por uma linha em branco continuam a mesma conversa (a mesma pessoa de novo não repete o nome), e uma fala que começa com uma hora ("10:30 saímos") não vira o nome de quem fala.',
       'Ouvir a nota maximizada volta a ler o nome antes do texto (agora na capa, com o marca-texto e o rabisco do modo estudo nela).',
+      'A anotação maximizada não pula mais quando o "Nesta nota" aparece: o carimbo de finalizada fica na ponta da direita e o texto no mesmo lugar desde o primeiro instante, e rolar a folha ficou leve de novo.',
     ],
   },
   {

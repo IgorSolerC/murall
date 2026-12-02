@@ -286,7 +286,7 @@ interface Handover {
             }
           </header>
 
-          <div #corpo class="body" appLuz [class.com-sumario]="comCapa() && topicos().length > 0" [class.sum-lado]="sumLado()" (scroll)="watchSelection(); leituraRolou()" (wheel)="soltaEscolhido()" (touchstart)="soltaEscolhido()" (keydown)="soltaEscolhido()">
+          <div #corpo class="body" appLuz [class.com-sumario]="comCapa() && topicos().length > 0" [class.sum-lado]="sumLado()">
             <!-- a capa (rodada 6): o nome na fita grande, o subtítulo (o que vem depois do ":") embaixo, e o carimbo da
                  finalizada; rola junto com o texto, e nada muda de tamanho (a fita pequena só aparece por cima) -->
             @if (comCapa()) {
@@ -2464,12 +2464,15 @@ export class ReviewReader implements Room {
   /** O tópico escolhido no sumário: fica marcado enquanto a folha rola até ele, até a pessoa mexer na rolagem. */
   private escolhido = -1;
   private quadroDaLeitura = 0;
+  /** Os títulos precisam ser lidos de novo (o texto mudou, a folha mudou de tamanho, outra anotação); ao rolar, não:
+   * só as posições, para a rolagem ficar leve. */
+  private refazTopicos = true;
   protected naTelaTem(i: number): boolean {
     const tela = this.naTela();
     return !!tela && i >= tela[0] && i <= tela[1];
   }
   /** A folha rolou (ou o texto mudou, ou a tela): mede no próximo quadro, uma vez por quadro. */
-  protected leituraRolou(): void {
+  private leituraRolou(): void {
     if (!this.comCapa() || this.quadroDaLeitura) return;
     this.quadroDaLeitura = requestAnimationFrame(() => {
       this.quadroDaLeitura = 0;
@@ -2477,7 +2480,7 @@ export class ReviewReader implements Room {
     });
   }
   /** A pessoa mexeu na rolagem: o tópico escolhido deixa de mandar. */
-  protected soltaEscolhido(): void {
+  private soltaEscolhido(): void {
     this.escolhido = -1;
   }
   private medeLeitura(): void {
@@ -2486,14 +2489,19 @@ export class ReviewReader implements Room {
     const caixa = body.getBoundingClientRect();
     const nome = body.querySelector<HTMLElement>(':scope > .capa > .capa-nome');
     this.rolou.set(!!nome && nome.getBoundingClientRect().bottom <= caixa.top);
-    this.sumLado.set(body.clientWidth >= 900);
-    const text = this.textEl()?.nativeElement;
-    // um título só não faz sumário (o "Início" conta: a nota com um título no meio tem os dois lugares)
-    const achados = text ? sumarioDe(text) : [];
-    const novos = achados.length >= 2 ? achados : [];
     const velhos = this.topicos();
-    const mudou = novos.length !== velhos.length || novos.some((t, i) => t.nome !== velhos[i].nome || t.nivel !== velhos[i].nivel || t.el !== velhos[i].el);
-    if (mudou) this.topicos.set(novos);
+    let novos = velhos;
+    let mudou = false;
+    if (this.refazTopicos) {
+      this.refazTopicos = false;
+      this.sumLado.set(body.clientWidth >= 900);
+      const text = this.textEl()?.nativeElement;
+      // um título só não faz sumário (o "Início" conta: a nota com um título no meio tem os dois lugares)
+      const achados = text ? sumarioDe(text) : [];
+      novos = achados.length >= 2 ? achados : [];
+      mudou = novos.length !== velhos.length || novos.some((t, i) => t.nome !== velhos[i].nome || t.nivel !== velhos[i].nivel || t.el !== velhos[i].el);
+      if (mudou) this.topicos.set(novos);
+    }
     if (!novos.length) {
       this.aqui.set(-1);
       this.naTela.set(null);
@@ -2503,9 +2511,11 @@ export class ReviewReader implements Room {
     const fim = body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
     const onde = ondeSeEsta(novos.map((t) => t.el?.getBoundingClientRect().top ?? -Infinity), caixa, fim);
     this.aqui.set(this.escolhido >= 0 && this.escolhido < novos.length ? this.escolhido : onde.aqui);
-    this.naTela.set(onde.naTela);
-    // a faixa e as fichas do alto se medem nos itens, que só existem depois do desenho: com a lista nova, mais um quadro
-    if (mudou) this.leituraRolou();
+    const tela = this.naTela();
+    if (!onde.naTela || !tela || tela[0] !== onde.naTela[0] || tela[1] !== onde.naTela[1]) this.naTela.set(onde.naTela);
+    // a faixa e as fichas do alto se medem nos itens, que só existem depois do desenho: com a lista nova, logo depois
+    // do desenho (antes de a tela mostrar)
+    if (mudou) afterNextRender({ read: () => this.medeSumario(body) }, { injector: this.injector });
     else this.medeSumario(body);
   }
   private medeSumario(body: HTMLElement): void {
@@ -2515,7 +2525,9 @@ export class ReviewReader implements Room {
     const z = tela ? lis[tela[1]] : undefined;
     // os itens se medem na lista (ela é a referência deles); a faixa, na caixa do sumário, onde a lista começa depois do rótulo
     const ol = body.querySelector<HTMLElement>(':scope > .sumario ol');
-    this.faixaSum.set(a && z && ol ? { y: ol.offsetTop + a.offsetTop, h: z.offsetTop + z.offsetHeight - a.offsetTop } : null);
+    const faixa = a && z && ol ? { y: ol.offsetTop + a.offsetTop, h: z.offsetTop + z.offsetHeight - a.offsetTop } : null;
+    const antes = this.faixaSum();
+    if (faixa?.y !== antes?.y || faixa?.h !== antes?.h) this.faixaSum.set(faixa);
     // nas fichas do alto, a do tópico em que se está fica à vista
     const li = lis[this.aqui()];
     if (!this.sumLado() && ol && li && (li.offsetLeft < ol.scrollLeft || li.offsetLeft + li.offsetWidth > ol.scrollLeft + ol.clientWidth)) {
@@ -2553,7 +2565,10 @@ export class ReviewReader implements Room {
       this.aqui.set(-1);
       this.naTela.set(null);
       this.faixaSum.set(null);
-      this.leituraRolou();
+      this.refazTopicos = true;
+      // a primeira medida logo depois do desenho, antes de a tela mostrar: a folha já abre com o sumário e a coluna dele,
+      // sem o texto pular quando ele chega (o dono, 02/dez)
+      afterNextRender({ read: () => this.medeLeitura() }, { injector: this.injector });
     });
   });
   /** O texto mudou (uma tarefa marcada, um card aberto, uma imagem que chegou) ou a folha mudou de tamanho: mede de novo. */
@@ -2561,7 +2576,10 @@ export class ReviewReader implements Room {
     const body = this.bodyRef()?.nativeElement;
     const text = this.textEl()?.nativeElement;
     if (!body || !text || !this.comCapa()) return;
-    const mede = () => this.leituraRolou();
+    const mede = () => {
+      this.refazTopicos = true;
+      this.leituraRolou();
+    };
     const mudou = new MutationObserver(mede);
     mudou.observe(text, { childList: true, subtree: true, characterData: true });
     const tamanho = new ResizeObserver(mede);
@@ -2570,6 +2588,29 @@ export class ReviewReader implements Room {
     onCleanup(() => {
       mudou.disconnect();
       tamanho.disconnect();
+    });
+  });
+  /** A rolagem da folha, fora do Angular e sem segurar o navegador (passiva): a seleção, a medida da leitura e a mão
+   * que mexe na rolagem (a roda, o dedo, as teclas) soltando o tópico escolhido. Um ouvinte de roda no molde não é
+   * passivo, e o navegador esperava por ele antes de rolar. */
+  private readonly ouveRolagem = effect((onCleanup) => {
+    const body = this.bodyRef()?.nativeElement;
+    if (!body) return;
+    const rolou = () => {
+      this.watchSelection();
+      this.leituraRolou();
+    };
+    const solta = () => this.soltaEscolhido();
+    const passiva = { passive: true };
+    body.addEventListener('scroll', rolou, passiva);
+    body.addEventListener('wheel', solta, passiva);
+    body.addEventListener('touchstart', solta, passiva);
+    body.addEventListener('keydown', solta, passiva);
+    onCleanup(() => {
+      body.removeEventListener('scroll', rolou);
+      body.removeEventListener('wheel', solta);
+      body.removeEventListener('touchstart', solta);
+      body.removeEventListener('keydown', solta);
     });
   });
   private readonly paraDeMedir = inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.quadroDaLeitura));

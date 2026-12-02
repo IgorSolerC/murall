@@ -238,6 +238,32 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(q('.mini-secao')?.dataset['texto']).toBe('Segundo');
   });
 
+  it('o sumário já vem no primeiro desenho, e nada se mexe por ele: a capa, o carimbo e o alto do texto no mesmo lugar sem ele', async () => {
+    const corpo = ['Começo', '# Primeiro', 'Texto', '## Segundo', 'Mais'].join('\n\n');
+    // sem esperar quadro nenhum: o sumário e a coluna dele já estão lá quando a tela mostra a folha
+    fixture.componentInstance.open(note('n-com', 'Mercado', { text: corpo, doneAt: '2026-11-01T12:00:00.000Z' }));
+    TestBed.tick();
+    expect(qa('.sumario li').length).toBe(3);
+    expect(q('.body')!.classList).toContain('com-sumario');
+    const medida = () => {
+      // da beirada de dentro da folha (sem a barra de rolar, que só a nota mais longa tem)
+      const body = q('.body')!;
+      const capa = q('.capa')!.getBoundingClientRect();
+      const text = q('.text')!.getBoundingClientRect();
+      return { capa: Math.round(body.getBoundingClientRect().left + body.clientWidth - capa.right), alto: Math.round(text.top - capa.bottom) };
+    };
+    await settle();
+    const com = medida();
+    const lado = q('.body')!.classList.contains('sum-lado');
+    fixture.componentInstance.open(note('n-sem-titulos', 'Mercado', { text: 'Começo\n\nTexto', doneAt: '2026-11-01T12:00:00.000Z' }));
+    await settle();
+    expect(q('.sumario')).toBeNull();
+    // ao lado, a capa (e o carimbo nela) vai até a mesma beirada e o texto começa à mesma distância dela; nas fichas do
+    // alto, o texto desce o que elas ocupam
+    if (lado) expect(com).toEqual(medida());
+    else expect(com.capa).toBe(medida().capa);
+  });
+
   it('sem títulos, ou com um título só, sem sumário', async () => {
     for (const [id, text] of [['n-sem', '- [ ] Pão'], ['n-um', '## Só este\n\nO texto.']]) {
       fixture.componentInstance.open(note(id, 'Mercado', { text }));
