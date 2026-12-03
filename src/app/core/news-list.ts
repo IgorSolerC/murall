@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-03-texto-mais-limpo',
+    id: '2026-12-03-texto-mais-limpo-2',
     version: '1.64.1',
     kind: 'ajustes',
     date: '2026-12-03',
@@ -35,7 +35,7 @@ export const NEWS: NewsEntry[] = [
     melhorias: [
       'O bloco de código virou um card simples de cantos redondos, com mais respiro em volta das letras; os temas escuros continuam, e sem tema ele é claro, também na anotação no escuro.',
       'O código no meio da frase ficou cinza (antes azul na folha pautada) e um pouco mais folgado.',
-      'Entre os itens de uma lista há um pouco mais de ar que entre duas linhas de texto (menos que a linha em branco).',
+      'Entre os itens de uma lista há um pouco mais de ar que entre duas linhas de texto (menos que a linha em branco), e o mesmo ar entre a lista e o texto antes e depois dela.',
       'Os títulos maiores (# e ##) ganharam um fio fino embaixo, separando os assuntos.',
     ],
   },

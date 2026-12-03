@@ -853,6 +853,8 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(parseFloat(getComputedStyle(leite).marginBottom) / line).toBeCloseTo(0.25, 2);
     const ovos = qa('.lista > li').find((e) => words(e) === 'Ovos')!;
     expect(parseFloat(getComputedStyle(ovos).marginTop) / line).toBeCloseTo(0.22, 2);
+    // o mesmo ar entre a linha de texto e a lista
+    expect(parseFloat(getComputedStyle(ovos.parentElement!.nextElementSibling!).marginTop) / line).toBeCloseTo(0.22, 2);
     // os marcadores um tom atrás do texto: o número em cinza, o ponto mais claro (da tinta do texto)
     // (o color-mix sai como color(srgb r g b / a))
     const alfa = (c: string) => Number(/(?:\/|,)\s*([\d.]+)\)$/.exec(c)?.[1] ?? 1);

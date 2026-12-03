@@ -838,6 +838,11 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
     .lista:not(.tarefas) > li + li {
       margin-top: var(--item-respiro, 0);
     }
+    /* e o mesmo ar entre uma linha de texto e a lista que vem antes ou depois dela */
+    .linha.paragrafo:not(:empty) + .lista:not(.tarefas),
+    .lista:not(.tarefas) + .linha.paragrafo:not(:empty) {
+      margin-top: var(--item-respiro, 0);
+    }
     /* a tarefa feita risca o que vem embaixo dela: o texto a lápis, como o dela, e a foto ou o vídeo
        com o risco de caneta (ver ui/glued-media.ts, --riscado) */
     .feita > .corpo {
