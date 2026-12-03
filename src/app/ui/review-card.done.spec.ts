@@ -44,6 +44,16 @@ describe('a conta das feitas na ficha do mural', () => {
     fixture?.destroy();
   });
 
+  it('o título da finalizada é apagado na tinta, sem camada própria (no hover, o Chrome perdia as letras da primeira linha)', async () => {
+    await show({ ...note('pão'), doneAt: '2026-12-02T10:00:00.000Z' }, true);
+    expect(el.classList).toContain('feita');
+    const title = getComputedStyle(el.querySelector('.title')!);
+    expect(title.opacity).toBe('1');
+    expect(title.textDecorationLine).toBe('line-through');
+    // a tinta com 72%: o mesmo apagado de antes
+    expect(title.color).toMatch(/0\.72\)$/);
+  });
+
   for (const checkable of [true, false]) {
     it(checkable ? 'no seu mural' : 'no mural de outra pessoa (sem marcar tarefas)', async () => {
       await show(note('- [ ] pão\n- [x] leite\n- [x] café'), checkable);

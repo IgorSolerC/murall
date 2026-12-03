@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-03-copiar-com-marcas',
+    id: '2026-12-03-titulo-da-finalizada',
     version: '1.63.1',
     kind: 'ajustes',
     date: '2026-12-03',
@@ -37,6 +37,7 @@ export const NEWS: NewsEntry[] = [
       'Marcando anotações, recortes ou pixel arts, o toque numa pasta entra nela, e as marcas continuam lá; para marcar a pasta, Ctrl ou Shift + clique.',
       'Copiar uma anotação (pelo menu ou com Ctrl+C nas marcadas) leva as marcas que todo mundo entende: o # dos títulos, o - e o 1. das listas, o - [ ] e o - [x] das tarefas, o código entre crases e o ** do negrito. As outras (marca-texto, riscado, itálico) continuam saindo.',
     ],
+    correcoes: ['Na cartolina finalizada de cantos recortados, a primeira linha do título sumia (ficava só o risco) ao passar o mouse.'],
   },
   {
     id: '2026-12-03-tamanho-da-leitura',

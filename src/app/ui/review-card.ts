@@ -1615,10 +1615,13 @@ export const CARD_STYLES = `
       margin-right: 0;
     }
     /* a finalizada tem o título riscado em todo jeito de ficha (na visão geral, no lugar do carimbo) */
+    /* (o apagado na tinta e no risco, e não num opacity: o opacity fazia do título uma camada só dele, que, com o
+       recorte do papel por cima (data-queima) e o filtro da sombra que a recortada ganha no hover, o Chrome
+       desenhava sem as letras da primeira linha, só com o risco; o dono, 03/dez) */
     :host(.feita) .title {
+      color: color-mix(in srgb, var(--ink) 72%, transparent);
       text-decoration: line-through 2px;
-      text-decoration-color: color-mix(in srgb, var(--ink) 55%, transparent);
-      opacity: 0.72;
+      text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent);
     }
     /* as tags numa fileira só, no pé da ficha: as que não cabem ficam no +N */
     :host(.geral) .categorias {
