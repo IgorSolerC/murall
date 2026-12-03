@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { Cloud } from '../core/cloud-config';
 import { CloudAccount } from '../core/cloud-account';
 import { LocalData } from '../core/local-data';
+import { Settings } from '../core/settings';
 import { Review, sanitizeReview } from '../core/review';
 import { SHARED_AUTO } from '../core/shared-store';
 import { CARD_ZOOM_MAX, CARD_ZOOM_MIN, ReviewReader, cardZoomFor } from './review-reader';
@@ -107,7 +108,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     await settle();
     const buttons = qa('.faixa-nome button');
     // o tamanho do texto (o A−, o número e o A+) vem antes, no grupo dele
-    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Diminuir o texto', 'Texto em 100%: voltar a 100%', 'Aumentar o texto', 'Ver só a cartolina', 'Fechar']);
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Diminuir o texto', 'Texto em 100%: voltar a 100%', 'Aumentar o texto', 'Ler no escuro', 'Ver só a cartolina', 'Fechar']);
     expect(band('.ver-cartolina').title).toBe('Ver só a cartolina');
     expect(q('.ler-tela-cheia')).toBeNull();
     // menor que o X: só muda o jeito de ver
@@ -245,6 +246,52 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     band('[aria-label="Diminuir o texto"]').click();
     await settle();
     expect(num().textContent!.trim()).toBe('60%');
+  });
+
+  it('a lua da barra põe a folha no escuro (papel grafite, tinta creme, o card escurecido), guardado por aparelho', async () => {
+    fixture.componentInstance.open(note('n-e', 'Mercado', { text: '> [!dica] Lembrete\n> leite\n\n' + LONG }));
+    await settle();
+    const ficha = q('.par > .ficha')!;
+    const tema = () => band('.tema');
+    const luz = (cor: string) => {
+      const [r, g, b] = cor.match(/[\d.]+/g)!.map(Number);
+      return (r + g + b) / 3;
+    };
+    expect(tema().getAttribute('aria-pressed')).toBe('false');
+    expect(tema().getAttribute('aria-label')).toBe('Ler no escuro');
+    expect(ficha.classList).not.toContain('leitura-escura');
+    expect(luz(getComputedStyle(ficha).backgroundColor)).toBeGreaterThan(200);
+    tema().click();
+    await settle();
+    expect(tema().getAttribute('aria-pressed')).toBe('true');
+    expect(ficha.classList).toContain('leitura-escura');
+    expect(luz(getComputedStyle(ficha).backgroundColor)).toBeLessThan(40);
+    expect(luz(getComputedStyle(q('.body > .text')!).color)).toBeGreaterThan(200);
+    // o card no matiz do jeito, escuro, com o texto claro
+    const cartao = q('.body .cartao')!;
+    expect(luz(getComputedStyle(cartao).backgroundColor)).toBeLessThan(90);
+    expect(luz(getComputedStyle(cartao).color)).toBeGreaterThan(200);
+    // a barra: os desenhos na tinta creme
+    expect(luz(getComputedStyle(tema()).color)).toBeGreaterThan(200);
+    expect(JSON.parse(localStorage.getItem('mural-de-jogos:config:v1')!).leituraEscura).toBeTrue();
+    tema().click();
+    await settle();
+    expect(ficha.classList).not.toContain('leitura-escura');
+    expect(JSON.parse(localStorage.getItem('mural-de-jogos:config:v1')!).leituraEscura).toBeFalse();
+  });
+
+  it('só a maximizada fica no escuro: a ficha que não está sendo lida continua no papel', async () => {
+    TestBed.inject(Settings).readerDark.set(true);
+    try {
+      fixture.componentInstance.open(note('n-e2', 'Mercado', { text: LONG }));
+      await settle();
+      expect(q('.par > .ficha')!.classList).toContain('leitura-escura');
+      band('.ver-cartolina').click();
+      await settle();
+      expect(q('.par > .ficha')?.classList.contains('leitura-escura') ?? false).toBeFalse();
+    } finally {
+      TestBed.inject(Settings).readerDark.set(false);
+    }
   });
 
   it('o texto comprido vai até a tela (menos 24px em cima e embaixo) e rola por dentro', async () => {
@@ -388,7 +435,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     fixture.componentInstance.openLoose(review('r-hades', 'Hades'), 'Ana', [], 'ANA', false);
     await settle();
     expect(q('.faixa-nome .ver-cartolina')).toBeNull();
-    expect(qa('.faixa-nome button').map((b) => b.getAttribute('aria-label'))).toEqual(['Diminuir o texto', 'Texto em 100%: voltar a 100%', 'Aumentar o texto', 'Minimizar: ver como fica no mural']);
+    expect(qa('.faixa-nome button').map((b) => b.getAttribute('aria-label'))).toEqual(['Diminuir o texto', 'Texto em 100%: voltar a 100%', 'Aumentar o texto', 'Ler no escuro', 'Minimizar: ver como fica no mural']);
     expect(q('.assinatura')).not.toBeNull();
     const esc = new Event('cancel', { cancelable: true });
     dialog().dispatchEvent(esc);

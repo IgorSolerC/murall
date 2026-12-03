@@ -227,7 +227,7 @@ interface Handover {
         <!-- a ficha e, puxada de baixo dela pela orelha, a folha de comentários (só a cartolina: a dupla
              fica guardada, escondida, com o lugar onde se lia) -->
         <div class="par">
-        <article class="ficha cartolina" [class.e-canvas]="!!canvasBoard() && lendo()" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock">
+        <article class="ficha cartolina" [class.leitura-escura]="escura()" [class.e-canvas]="!!canvasBoard() && lendo()" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock">
           @if (!lendo()) {<app-pin class="pin" [color]="pin().pinColor" />}
           <!-- a faixa da cartolina é a orelha da ficha de fichário: o nome vai escrito nela, a pincel, e
                o resto da folha fica para o que se lê -->
@@ -273,6 +273,13 @@ interface Handover {
                   <lucide-icon [img]="ZoomInIcon" [size]="16" aria-hidden="true" />
                 </button>
               </div>
+            }
+            <!-- claro ou escuro: a folha da maximizada no escuro (a grafite com a tinta creme), por aparelho. O desenho é o do
+                 tema que vem: a lua no claro, o sol no escuro -->
+            @if (comCapa()) {
+              <button type="button" class="icon-btn vista-btn tema" [attr.aria-pressed]="settings.readerDark()" aria-label="Ler no escuro" title="Ler no escuro" (click)="settings.readerDark.set(!settings.readerDark())">
+                <lucide-icon [img]="settings.readerDark() ? SunIcon : MoonIcon" [size]="16" aria-hidden="true" />
+              </button>
             }
             <!-- ouvir a nota em voz alta (PLANO-VOZ.md): o menu das três línguas abre sempre; a fita vai ao pé
                  da folha. Sem texto, ou com o texto escondido, ou num navegador sem voz, não aparece -->
@@ -1189,6 +1196,11 @@ export class ReviewReader implements Room {
   protected readonly ZoomOutIcon = ICON.afastar;
   /** O zoom do texto na ficha aberta (null em 100%: nada a mais no estilo). */
   protected readonly textZoom = computed(() => (this.comCapa() && this.settings.readerZoom() !== 1 ? this.settings.readerZoom() : null));
+
+  /** A folha no escuro: só na maximizada (a ficha aberta pequena e o canvas ficam no papel de sempre). */
+  protected readonly escura = computed(() => this.comCapa() && this.settings.readerDark());
+  protected readonly MoonIcon = ICON.lua;
+  protected readonly SunIcon = ICON.sol;
 
   protected readonly zoomPct = computed(() => Math.round(this.settings.readerZoom() * 100));
 

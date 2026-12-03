@@ -2314,3 +2314,78 @@ dialog.reader.lado-primeiro {
     background: rgb(0 0 0 / 0.06);
   }
 }
+
+/* ===== A leitura no escuro (o botão da lua na barra da maximizada; core/settings.ts, leituraEscura) =====
+   O caderno à noite: a folha vira papel grafite quente (nunca o preto puro, que cansa com a letra clara) e a tinta,
+   creme. Tudo pelas variáveis que o texto já lê (--paper, --ink, --ink-2), as mesmas que a cartolina escura troca; o
+   que está dentro do texto (o marca-texto, o card, o código, o link) se acerta em src/styles.scss, pelo .leitura-escura. A
+   faixa do nome continua na cor da cartolina: uma fita colorida no papel escuro. */
+.lendo .par > .ficha.leitura-escura {
+  --paper: #1f1d1b;
+  --papel-ficha: #1f1d1b;
+  --ink: #ece6db;
+  --ink-2: rgb(236 230 219 / 0.74);
+  --ink-suave: rgb(236 230 219 / 0.6);
+  --pen: #ff7a68;
+  --focus: var(--hi);
+  /* a pauta, num azul mais claro (no grafite, o de sempre sumia) */
+  --pauta-rgb: 128 164 228;
+  color-scheme: dark;
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5), 0 18px 48px -12px rgb(0 0 0 / 0.6);
+}
+
+.lendo .par > .ficha.leitura-escura > .faixa-nome.com-capa {
+  --ink: #ece6db;
+  --ink-2: rgb(236 230 219 / 0.74);
+}
+
+.lendo .par > .ficha.leitura-escura > .faixa-nome.com-capa.rolou {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+.leitura-escura :is(.capa-sub, .mini-secao) {
+  color: var(--ink-suave);
+}
+
+.leitura-escura .mini-secao::before {
+  color: rgb(236 230 219 / 0.35);
+}
+
+.leitura-escura :is(.sum-rotulo, .sumario li button) {
+  color: var(--ink-suave);
+}
+
+.leitura-escura .sumario li:is(.na-tela, .aqui) button,
+.leitura-escura .sumario li button:hover {
+  color: var(--ink);
+}
+
+.leitura-escura .sumario li button:focus-visible {
+  outline-color: var(--ink);
+}
+
+.leitura-escura .sumario li button::before {
+  background: var(--ink);
+}
+
+.leitura-escura .body.com-sumario:not(.sum-lado) > .sumario {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+.leitura-escura .body.com-sumario:not(.sum-lado) > .sumario li button {
+  background: rgb(255 255 255 / 0.06);
+}
+
+/* o botão de tinta (o Editar, o Escolher a versão) é tinta com a letra amarela; no escuro, a tinta vira o amarelo e a letra, o preto */
+.leitura-escura .btn-ink:not(.danger) {
+  background: var(--hi);
+  color: #151515;
+}
+
+/* a troca de tema, sem piscar: o papel e a tinta passam juntos */
+@media (prefers-reduced-motion: no-preference) {
+  .lendo .par > .ficha {
+    transition: background-color 0.25s ease-out, color 0.25s ease-out;
+  }
+}

@@ -117,6 +117,11 @@ interface Stored {
    * os cards e a pauta, sem a barra nem os botões. Por aparelho, como a pauta: cada tela pede o seu.
    */
   tamanhoLeitura: number;
+  /**
+   * A ficha aberta maximizada no escuro (o botão da lua na barra dela): a folha grafite e a tinta creme. Por
+   * aparelho, como o tamanho: a tela do celular à noite não é a do computador de dia.
+   */
+  leituraEscura: boolean;
 }
 
 /** Os degraus do tamanho da leitura: de 60% a 170%, de 10 em 10. */
@@ -220,7 +225,8 @@ function readStored(value: unknown = readRaw()): Stored {
   const pautaEditor = raw.pautaEditor === true;
   const pautaLeitura = raw.pautaLeitura === true;
   const tamanhoLeitura = readerZoomOf(raw.tamanhoLeitura);
-  return { rawgKey, tmdbKey, groupLabels, noSpoilers, scoreDisplay, ownerName, mailCount, keysAt, friendSpoilers, friendKinds, pinnedTags, pinnedTagsAt, categoryLooks, categoryLooksAt, cardLayers, noCutShadows, plainPencil, stillCards, fewCards, askNoCategory, askNoTag, notesConfig, notesConfigAt, escrita, pautaEditor, pautaLeitura, tamanhoLeitura };
+  const leituraEscura = raw.leituraEscura === true;
+  return { rawgKey, tmdbKey, groupLabels, noSpoilers, scoreDisplay, ownerName, mailCount, keysAt, friendSpoilers, friendKinds, pinnedTags, pinnedTagsAt, categoryLooks, categoryLooksAt, cardLayers, noCutShadows, plainPencil, stillCards, fewCards, askNoCategory, askNoTag, notesConfig, notesConfigAt, escrita, pautaEditor, pautaLeitura, tamanhoLeitura, leituraEscura };
 }
 
 /**
@@ -298,6 +304,8 @@ export class Settings {
   readonly rulingReader = signal(this.stored.pautaLeitura);
   /** Ver `Stored.tamanhoLeitura`. Para mudar, `zoomReader` (fica nos degraus). Fora do "Voltar ao padrão": não aparece nos Ajustes, e volta a 100% no número da barra. */
   readonly readerZoom = signal(this.stored.tamanhoLeitura);
+  /** Ver `Stored.leituraEscura`. Fora do "Voltar ao padrão", como o tamanho: se troca na barra da ficha. */
+  readonly readerDark = signal(this.stored.leituraEscura);
   /** As tags com o filtro padrão Excluído (as chaves de `tagLookKey(tag, categoria)`), ver core/tag-filter.ts. */
   readonly hiddenTagKeys = computed<ReadonlySet<string>>(() => new Set(this.notesConfig().hiddenTags));
 
@@ -500,6 +508,7 @@ export class Settings {
     this.rulingEditor.set(s.pautaEditor);
     this.rulingReader.set(s.pautaLeitura);
     this.readerZoom.set(s.tamanhoLeitura);
+    this.readerDark.set(s.leituraEscura);
   }
 
   /** Um degrau a mais (1), a menos (-1) ou de volta a 100% (0) no tamanho da leitura. */
@@ -550,6 +559,7 @@ export class Settings {
       pautaEditor: this.rulingEditor(),
       pautaLeitura: this.rulingReader(),
       tamanhoLeitura: this.readerZoom(),
+      leituraEscura: this.readerDark(),
     };
   }
 

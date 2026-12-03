@@ -137,7 +137,7 @@ $linha-lisa: 0.8;
   --fala-ar-mesma: 0.3rem;
   --fala-encosta: 0.3rem;
   --texto-desce: #{$desce};
-  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - #{$traco}), rgb(64 110 190 / #{$alfa}) calc(var(--line) - #{$traco}) var(--line));
+  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - #{$traco}), rgb(var(--pauta-rgb, 64 110 190) / #{$alfa}) calc(var(--line) - #{$traco}) var(--line));
   background-position: 0 #{$topo};
 }
 
@@ -203,35 +203,41 @@ $cod-temas: (
   'xcode': (fundo: #1f1f24, faixa: #27272d, tinta: #dfdfe0, pal: #ff7ab2, txt: #ff8170, num: #d9c97c, fun: #67b7a4, tip: #dabaff, atr: #5dd8ff, com: #8a97a3, met: #fd8f3f, eti: #a3a3a8, ctl: #ff7ab2, del: #ff8170, add: #84d97c, sel: #515b70, cursor: #ffffff, peso: 700),
 );
 
-// o tema de `$seletor` (o elemento com `data-tema`): só as variáveis, que o papel e as tintas leem por herança
+// as cores de um tema (só as variáveis, que o papel e as tintas leem por herança): quem usa diz onde
+@mixin codigo-tema($tema) {
+  $c: map.get($cod-temas, $tema);
+  --cod-fundo: #{map.get($c, fundo)};
+  --cod-faixa: #{map.get($c, faixa)};
+  --cod-furo: rgb(255 255 255 / 0.14);
+  --cod-picote: rgb(255 255 255 / 0.24);
+  --cod-beira: rgb(255 255 255 / 0.1);
+  --cod-tinta: #{map.get($c, tinta)};
+  --cod-etiqueta: #{map.get($c, eti)};
+  --cod-rolo: rgb(255 255 255 / 0.4);
+  --cod-rolo-forte: rgb(255 255 255 / 0.62);
+  --cod-selecao: #{map.get($c, sel)};
+  --cod-cursor: #{map.get($c, cursor)};
+  --tk-pal: #{map.get($c, pal)};
+  --tk-ctl: #{map.get($c, ctl)};
+  --tk-pal-peso: #{map.get($c, peso)};
+  --tk-txt: #{map.get($c, txt)};
+  --tk-num: #{map.get($c, num)};
+  --tk-fun: #{map.get($c, fun)};
+  --tk-tip: #{map.get($c, tip)};
+  --tk-atr: #{map.get($c, atr)};
+  --tk-com: #{map.get($c, com)};
+  --tk-met: #{map.get($c, met)};
+  --tk-del: #{map.get($c, del)};
+  --tk-del-fundo: rgb(255 90 90 / 0.1);
+  --tk-add: #{map.get($c, add)};
+  --tk-add-fundo: rgb(90 220 120 / 0.13);
+}
+
+// o tema de `$seletor` (o elemento com `data-tema`)
 @mixin codigo-temas($seletor) {
   @each $tema, $c in $cod-temas {
     #{$seletor}[data-tema='#{$tema}'] {
-      --cod-fundo: #{map.get($c, fundo)};
-      --cod-faixa: #{map.get($c, faixa)};
-      --cod-furo: rgb(255 255 255 / 0.14);
-      --cod-picote: rgb(255 255 255 / 0.24);
-      --cod-beira: rgb(255 255 255 / 0.1);
-      --cod-tinta: #{map.get($c, tinta)};
-      --cod-etiqueta: #{map.get($c, eti)};
-      --cod-rolo: rgb(255 255 255 / 0.4);
-      --cod-rolo-forte: rgb(255 255 255 / 0.62);
-      --cod-selecao: #{map.get($c, sel)};
-      --cod-cursor: #{map.get($c, cursor)};
-      --tk-pal: #{map.get($c, pal)};
-      --tk-ctl: #{map.get($c, ctl)};
-      --tk-pal-peso: #{map.get($c, peso)};
-      --tk-txt: #{map.get($c, txt)};
-      --tk-num: #{map.get($c, num)};
-      --tk-fun: #{map.get($c, fun)};
-      --tk-tip: #{map.get($c, tip)};
-      --tk-atr: #{map.get($c, atr)};
-      --tk-com: #{map.get($c, com)};
-      --tk-met: #{map.get($c, met)};
-      --tk-del: #{map.get($c, del)};
-      --tk-del-fundo: rgb(255 90 90 / 0.1);
-      --tk-add: #{map.get($c, add)};
-      --tk-add-fundo: rgb(90 220 120 / 0.13);
+      @include codigo-tema($tema);
     }
     #{$seletor}[data-tema='#{$tema}'] ::selection {
       background: #{map.get($c, sel)};

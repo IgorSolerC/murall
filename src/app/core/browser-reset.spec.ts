@@ -81,6 +81,13 @@ describe('limpar o navegador (sair da conta)', () => {
     expect(localStorage.getItem('mural-de-jogos:config:v1')).toBeNull();
   });
 
+  it('a leitura no escuro (a lua da barra da maximizada) sai na limpeza', async () => {
+    signedInBrowser();
+    localStorage.setItem('mural-de-jogos:config:v1', JSON.stringify({ leituraEscura: true }));
+    await wipeBrowser();
+    expect(localStorage.getItem('mural-de-jogos:config:v1')).toBeNull();
+  });
+
   it('a vista do ateliê da pixel art sai na limpeza', async () => {
     signedInBrowser();
     await wipeBrowser();

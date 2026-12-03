@@ -27,6 +27,18 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-03-leitura-no-escuro',
+    version: '1.64.0',
+    kind: 'funcionalidade',
+    date: '2026-12-03',
+    title: 'A anotação aberta no escuro',
+    items: [
+      'Na barra da anotação aberta, o botão da lua põe a folha no escuro: papel grafite e letra creme, para ler à noite sem a tela clara no rosto. O do sol volta ao claro.',
+      'O marca-texto, os cards, o código, os links, o sumário e a pauta acompanham: os cards ficam na cor deles, escurecida, e o bloco de código sem tema escolhido vem no escuro do VS Code.',
+      'Fica guardado neste aparelho, como o tamanho do texto: o celular pode ler no escuro e o computador no claro.',
+    ],
+  },
+  {
     id: '2026-12-03-titulo-da-finalizada',
     version: '1.63.1',
     kind: 'ajustes',

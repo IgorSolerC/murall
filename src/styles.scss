@@ -2100,3 +2100,70 @@ img.revelada {
 
 /* e a peça desce até a linha da pauta (o --cod-desce), dito em cada folha pautada, junto da pauta dela: a leitura
    (review-reader.scss), o Visual (visual-editor.scss) e a folha do widget (widget-sheet.scss) */
+
+/* ===== A leitura no escuro (a maximizada, ui/review-reader.scss: o botão da lua) =====
+   O que está escrito na folha, na tinta clara, como nas cartolinas escuras (ver ui/rich-text.ts), e também dentro dos
+   cards, que no escuro escurecem junto. Só o texto da própria folha: a peça colada nele (o widget, a Nota com a
+   cartolina dela) é papel claro e fica como sempre (to (app-note-widget), e a tinta escura de volta embaixo). O
+   :scope com as duas classes passa à frente das regras de sempre do texto, que são do componente. */
+@scope (.leitura-escura) to (app-note-widget) {
+  :scope.cartolina.leitura-escura {
+    .marca {
+      --marca-cor: rgb(255 218 66 / 0.32);
+    }
+    .spoiler {
+      --tarja: #f1f1ec;
+    }
+    .spoiler:not(.revelado):hover {
+      --tarja: #cfcfc8;
+    }
+    .spoiler.revelado {
+      --tarja: rgb(241 241 236 / 0.14);
+    }
+    .fala-quem {
+      color: rgb(243 236 224 / 0.86);
+    }
+    .elo {
+      --elo-marca: rgb(143 211 255 / 0.26);
+    }
+    :is(.feita .tarefa, .feita > .corpo .linha) {
+      text-decoration-color: rgb(243 236 224 / 0.5);
+    }
+    /* o card no matiz do jeito, escurecido, e a folha de dentro um tom acima do grafite; o título e o desenho no
+       pastel do jeito, que no escuro é a tinta que lê */
+    .cartao {
+      --c-tinta: var(--c-papel);
+      color: var(--ink);
+      background: color-mix(in srgb, var(--c-papel) 24%, #262320);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+    }
+    .cartao-corpo {
+      background: color-mix(in srgb, var(--c-papel) 7%, #1b1917);
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+    }
+    /* o bloco no Papel vem no escuro do VS Code, para não ser a única folha clara da página (quem escolheu um tema
+       fica com ele) */
+    .codigo-peca:not([data-tema]) {
+      @include formatado.codigo-tema('vscode');
+    }
+    .codigo-peca:not([data-tema]) ::selection {
+      background: #264f78;
+      color: #ffffff;
+    }
+    /* o código na linha, na folha pautada: a cor da pauta escura e a letra azul-clara */
+    .cod {
+      --cod-pauta: color-mix(in srgb, rgb(128 164 228) var(--cod-pauta-alfa), var(--papel-ficha));
+      --cod-pauta-tinta: #c9d8f5;
+    }
+  }
+}
+.leitura-escura app-note-widget {
+  --ink: #151515;
+  --ink-2: rgb(21 21 21 / 0.78);
+  --paper: #f7f4ec;
+  --papel-ficha: #fbf9f2;
+  --pauta-rgb: 64 110 190;
+  --focus: var(--hi);
+  color-scheme: light;
+  color: var(--ink);
+}
