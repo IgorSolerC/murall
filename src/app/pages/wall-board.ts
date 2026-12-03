@@ -849,7 +849,6 @@ export class WallBoard {
         markable: 'app-folder-card[data-pasta]',
         idOf: (el) => el.getAttribute('data-pasta'),
         live: computed(() => (notes() && this.owner() === null && this.folderActions() ? (this.folderActions()?.movable() ?? NO_IDS) : NO_IDS)),
-        open: (id) => this.enter(id),
         inside: (id) => this.view.folderNotes(id, true).map((r) => r.id),
       },
       // outro mural (as anotações, as análises, o de outra pessoa): a busca, o filtro e a aba não desmarcam

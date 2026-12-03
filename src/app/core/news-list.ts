@@ -27,12 +27,15 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-03-x-fino',
+    id: '2026-12-03-pasta-marcando',
     version: '1.63.1',
     kind: 'ajustes',
     date: '2026-12-03',
-    title: 'O X da anotação aberta, fino como os outros botões',
-    melhorias: ['O X que fecha a anotação aberta ficou com o traço fino dos outros botões da barra.'],
+    title: 'O X da anotação aberta, fino como os outros botões, e a pasta que abre com o toque enquanto você marca',
+    melhorias: [
+      'O X que fecha a anotação aberta ficou com o traço fino dos outros botões da barra.',
+      'Marcando anotações, recortes ou pixel arts, o toque numa pasta entra nela, e as marcas continuam lá; para marcar a pasta, Ctrl ou Shift + clique.',
+    ],
   },
   {
     id: '2026-12-03-tamanho-da-leitura',

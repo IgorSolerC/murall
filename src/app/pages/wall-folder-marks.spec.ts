@@ -18,7 +18,7 @@ import { WallAccess, WallBoard } from './wall-board';
 
 /**
  * Marcar pastas junto com as anotações (PLANO-MARCAR-PASTAS.md, rodada 1), no seu mural: Ctrl/Shift+clique e o toque
- * marcando marcam a pasta com o tracejado e o número das fichas, dois toques abrem, o Ctrl+C leva o que está dentro.
+ * marcando marcam a pasta com o tracejado e o número das fichas, o toque simples entra nela, o Ctrl+C leva o que está dentro.
  */
 
 const ACCESS: WallAccess = { landingId: null, picking: false, picked: new Map(), masked: false, secret: new Set(), reactCode: null, checkable: true, looks: {} };
@@ -141,26 +141,24 @@ describe('marcar pastas junto com as anotações (no seu mural)', () => {
     expect(board.selection.ids()).toEqual(['nm000001']);
   });
 
-  it('marcando, um toque na pasta marca; dois toques abrem ela e a marca fica como estava', async () => {
+  it('marcando, o toque simples na pasta entra nela (as marcas ficam); com Ctrl ou Shift, marca', async () => {
     await mount();
     tap(await card('nm000001'), { ctrl: true });
-    tap(folderButton('pprog000001'));
+    tap(folderButton('pprog000001'), { ctrl: true });
     await settle(2);
     expect(board.selection.folders()).toEqual(['pprog000001']);
-    // os dois toques: o primeiro marca, o segundo (detail 2) volta a marca e abre
     tap(folderButton('phist000001'));
-    tap(folderButton('phist000001'), { detail: 2 });
     await settle();
     expect(TestBed.inject(WallView).openFolder()).toBe('phist000001');
     expect(board.selection.folders()).toEqual(['pprog000001']);
+    expect(board.selection.ids()).toEqual(['nm000001']);
     expect(board.selection.marking()).toBeTrue();
   });
 
-  it('dois toques na única marcada abrem ela e a deixam marcada (o primeiro não a perde)', async () => {
+  it('o toque simples na única pasta marcada entra nela e a deixa marcada', async () => {
     await mount();
     tap(folderButton('pprog000001'), { ctrl: true });
     tap(folderButton('pprog000001'));
-    tap(folderButton('pprog000001'), { detail: 2 });
     await settle();
     expect(TestBed.inject(WallView).openFolder()).toBe('pprog000001');
     expect(board.selection.folders()).toEqual(['pprog000001']);

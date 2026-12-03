@@ -71,11 +71,11 @@ describe('marcar pastas na galeria de pixel arts', () => {
     expect(page.selection.folders()).toEqual(['pbich000001']);
     expect(page.selection.ids()).toEqual(['pb']);
     expect(host.querySelector('app-selection-tray .fora')!.textContent!.trim()).toBe('1 pasta e 1 pixel art');
-    // dois toques abrem a pasta; as marcas ficam (D4)
+    // o toque simples entra na pasta, sem marcá-la; as marcas ficam (D4)
     tap(folderButton('pjogo000001'), false);
-    tap(folderButton('pjogo000001'), false, 2);
     await settle();
     expect(page.selection.count()).toBe(2);
+    expect(page.selection.folders()).toEqual(['pbich000001']);
   });
 
   it('o Copiar leva as de dentro das pastas marcadas', async () => {

@@ -357,7 +357,6 @@ export class PixelArtsPage {
       markable: 'app-folder-card[data-pasta]',
       idOf: (el) => el.getAttribute('data-pasta'),
       live: this.folders.live,
-      open: (id) => this.enterFolder(id),
       inside: (id) => this.inside(id).map((p) => p.id),
     },
     // o Ctrl+C das marcadas: as linhas dos widgets, para colar numa anotação (com as de dentro das pastas marcadas)

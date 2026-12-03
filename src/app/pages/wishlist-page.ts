@@ -1025,7 +1025,6 @@ export class WishlistPage {
         markable: 'app-folder-card[data-pasta]',
         idOf: (el) => el.getAttribute('data-pasta'),
         live: this.liveFolders,
-        open: (id) => this.enterFolder(id),
         inside: (id) => this.inside(id).map((w) => w.id),
       },
       // o Ctrl+C: o nome e a descrição de cada um, como as anotações

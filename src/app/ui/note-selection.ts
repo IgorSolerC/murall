@@ -26,8 +26,6 @@ export interface FolderMarks {
   idOf: (el: Element) => string | null;
   /** As pastas que dá para marcar agora, pelo id (as vivas, que você pode mexer). */
   live: () => ReadonlySet<string>;
-  /** Marcando, dois toques numa pasta abrem ela (o toque sozinho marca). */
-  open: (id: string) => void;
   /**
    * As fichas de dentro de uma pasta (todas, também as das pastas de dentro dela, na ordem da parede): o que a
    * cópia leva de uma pasta marcada.
@@ -115,11 +113,6 @@ export class NoteSelection<T = Review> {
   private anchor: string | null = null;
   /** O modo foi ligado pelo botão Marcar: desmarcar a última não sai dele. */
   private sticky = false;
-  /**
-   * A pasta do último toque que marcou ou desmarcou: o segundo toque de dois (o duplo clique) nela abre a pasta,
-   * mesmo que o primeiro tenha desmarcado a última e saído do modo.
-   */
-  private lastFolderTap: string | null = null;
 
   constructor(private readonly cfg: NoteSelectionConfig<T>) {
     this.store = cfg.store ?? {
@@ -264,7 +257,6 @@ export class NoteSelection<T = Review> {
     if (this.marking()) this.marking.set(false);
     else if (!this.cfg.keep?.()) this.clear();
     this.anchor = null;
-    this.lastFolderTap = null;
   }
 
   /**
@@ -273,8 +265,7 @@ export class NoteSelection<T = Review> {
    */
   private target(e: MouseEvent): string | null {
     const keyed = e.ctrlKey || e.metaKey || e.shiftKey;
-    const second = e.detail === 2 && this.lastFolderTap !== null;
-    if (e.altKey || e.button !== 0 || !this.cfg.on() || !(keyed || this.marking() || second)) return null;
+    if (e.altKey || e.button !== 0 || !this.cfg.on() || !(keyed || this.marking())) return null;
     const t = e.target instanceof Element ? e.target : null;
     if (!t || t.closest(`.${MENU_CLASS}`)) return null;
     // Ctrl ou Shift+clique num link do texto continua abrindo o link (numa aba ou janela nova)
@@ -286,8 +277,9 @@ export class NoteSelection<T = Review> {
       if (!this.cfg.host.contains(folderBox) || t.closest('input')) return null;
       const id = folders.idOf(folderBox);
       if (!id || !folders.live().has(id)) return null;
-      // (fora do modo, só o segundo toque na pasta que o primeiro desmarcou)
-      return keyed || this.marking() || this.lastFolderTap === FOLDER_MARK + id ? FOLDER_MARK + id : null;
+      // a pasta só se marca com Ctrl ou Shift: o toque simples, mesmo marcando, é o de sempre e entra nela (o dono,
+      // 03/dez); as marcas ficam, para marcar mais lá dentro
+      return keyed ? FOLDER_MARK + id : null;
     }
     if (!keyed && !this.marking()) return null;
     const box = t.closest(this.cfg.markable);
@@ -322,23 +314,10 @@ export class NoteSelection<T = Review> {
 
   private click(e: MouseEvent): void {
     const key = this.target(e);
-    if (!key) {
-      // (um toque que não marca: o próximo duplo clique é outro)
-      this.lastFolderTap = null;
-      return;
-    }
+    if (!key) return;
     // (depois de arrastar, a página engole o clique antes de chegar aqui)
     e.preventDefault();
     e.stopImmediatePropagation();
-    const folder = folderOfMark(key);
-    // marcando, dois toques numa pasta abrem ela: o segundo volta a marca do primeiro como estava
-    if (folder !== null && e.detail === 2 && key === this.lastFolderTap && !(e.ctrlKey || e.metaKey || e.shiftKey)) {
-      this.lastFolderTap = null;
-      this.toggleKey(key);
-      this.cfg.folders?.open(folder);
-      return;
-    }
-    this.lastFolderTap = folder !== null && !e.shiftKey ? key : null;
     const from = this.anchor ?? this.keys().at(-1) ?? null;
     if (e.shiftKey && from && from !== key) {
       const range = this.between(from, key);
