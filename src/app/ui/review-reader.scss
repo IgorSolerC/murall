@@ -2280,6 +2280,10 @@ dialog.reader.lado-primeiro {
   display: flex;
   flex: none;
   align-items: flex-start;
+  /* centrado na barra como o grupo dos jeitos de ver (a caixa dele tem 32px, esta 38px): os desenhos descem os 3px
+     da diferença, e a barra não cresce (o que sobra em cima falta embaixo) */
+  margin-top: 3px;
+  margin-bottom: -3px;
   margin-left: auto;
 
   & + .ouvir,

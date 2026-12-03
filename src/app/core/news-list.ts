@@ -27,13 +27,21 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-03-x-fino',
+    version: '1.63.1',
+    kind: 'ajustes',
+    date: '2026-12-03',
+    title: 'O X da anotação aberta, fino como os outros botões',
+    melhorias: ['O X que fecha a anotação aberta ficou com o traço fino dos outros botões da barra.'],
+  },
+  {
     id: '2026-12-03-tamanho-da-leitura',
     version: '1.63.0',
     kind: 'funcionalidade',
     date: '2026-12-03',
     title: 'O tamanho do texto na anotação aberta',
     items: [
-      'Na barra da anotação aberta, os botões de lupa aumentam e diminuem o que se lê, de 80% a 160%: o texto, os widgets, os cards, as imagens e a pauta crescem juntos, como um zoom; a barra e os botões ficam do tamanho de sempre.',
+      'Na barra da anotação aberta, os botões de lupa aumentam e diminuem o que se lê, de 60% a 170%: o texto, os widgets, os cards, as imagens e a pauta crescem juntos, como um zoom; a barra e os botões ficam do tamanho de sempre.',
       'O número entre eles mostra o tamanho de agora e volta a 100% num clique. A linha que estava no alto da folha continua lá.',
       'Fica guardado neste aparelho: numa tela grande dá para ler maior, e numa pequena, menor, sem mudar a outra.',
     ],

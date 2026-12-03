@@ -119,8 +119,8 @@ interface Stored {
   tamanhoLeitura: number;
 }
 
-/** Os degraus do tamanho da leitura: de 80% a 160%, de 10 em 10. */
-export const READER_ZOOM = { min: 0.8, max: 1.6, step: 0.1 } as const;
+/** Os degraus do tamanho da leitura: de 60% a 170%, de 10 em 10. */
+export const READER_ZOOM = { min: 0.6, max: 1.7, step: 0.1 } as const;
 
 /** O tamanho da leitura dentro dos degraus (o que não for número volta a 100%). */
 export function readerZoomOf(value: unknown): number {

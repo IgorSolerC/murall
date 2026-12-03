@@ -113,6 +113,8 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     // menor que o X: só muda o jeito de ver
     expect(band('.ver-cartolina').querySelector('svg')!.getAttribute('width')).toBe('16');
     expect(band('.fecha').querySelector('svg')!.getAttribute('width')).toBe('22');
+    // o traço do X tem a finura dos de 16px: 2 × 16/22 no desenho de 22
+    expect(Number(band('.fecha').querySelector('svg')!.getAttribute('stroke-width'))).toBeCloseTo((2 * 16) / 22, 2);
     expect(q('.faixa-nome .vistas')?.getAttribute('role')).toBe('group');
   });
 
@@ -215,6 +217,9 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     const num = () => band('.tamanho-num');
     expect(num().textContent!.trim()).toBe('100%');
     expect(num().getAttribute('aria-disabled')).toBe('true');
+    // os desenhos na mesma altura dos de sempre da barra
+    const alto = (b: HTMLElement) => b.querySelector('svg')!.getBoundingClientRect().top;
+    expect(alto(band('[aria-label="Aumentar o texto"]'))).toBeCloseTo(alto(band('.ver-cartolina')), 0);
     band('[aria-label="Aumentar o texto"]').click();
     band('[aria-label="Aumentar o texto"]').click();
     await settle();
@@ -231,15 +236,15 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     await settle();
     expect(num().textContent!.trim()).toBe('100%');
     expect(text.style.zoom).toBe('');
-    // nos degraus: de 80% a 160%, e o botão da ponta se apaga
-    for (let i = 0; i < 4; i++) band('[aria-label="Diminuir o texto"]').click();
+    // nos degraus: de 60% a 170%, e o botão da ponta se apaga
+    for (let i = 0; i < 6; i++) band('[aria-label="Diminuir o texto"]').click();
     await settle();
-    expect(num().textContent!.trim()).toBe('80%');
+    expect(num().textContent!.trim()).toBe('60%');
     expect(band('[aria-label="Diminuir o texto"]').getAttribute('aria-disabled')).toBe('true');
-    // no limite o botão continua focável (quem usa o teclado não perde o foco), e o clique não passa de 80%
+    // no limite o botão continua focável (quem usa o teclado não perde o foco), e o clique não passa de 60%
     band('[aria-label="Diminuir o texto"]').click();
     await settle();
-    expect(num().textContent!.trim()).toBe('80%');
+    expect(num().textContent!.trim()).toBe('60%');
   });
 
   it('o texto comprido vai até a tela (menos 24px em cima e embaixo) e rola por dentro', async () => {

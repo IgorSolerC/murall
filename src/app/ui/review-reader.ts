@@ -296,7 +296,8 @@ interface Handover {
               <!-- com duas abertas, o X de cada uma fecha só ela, e a outra fica sozinha (PLANO-LADO-A-LADO.md, D2) -->
               @let rotulo = split() ? 'Fechar só esta' : 'Fechar';
               <button type="button" class="icon-btn fecha" (click)="closeOwn()" [attr.aria-label]="rotulo" [attr.title]="split() ? rotulo : null">
-                <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
+                <!-- o traço da mesma finura dos desenhos de 16px da barra (o 2 do Lucide é na escala do desenho) -->
+                <lucide-icon [img]="CloseIcon" [size]="22" [strokeWidth]="X_TRACO" aria-hidden="true" />
               </button>
             }
           </header>
@@ -1182,6 +1183,8 @@ export class ReviewReader implements Room {
   /** Os ajustes (a pauta da leitura, no molde). */
   protected readonly settings = inject(Settings);
   protected readonly READER_ZOOM = READER_ZOOM;
+  /** O traço do X (22px) da mesma finura dos botões de 16px da barra: 2 × 16/22. */
+  protected readonly X_TRACO = (2 * 16) / 22;
   protected readonly ZoomInIcon = ICON.aproximar;
   protected readonly ZoomOutIcon = ICON.afastar;
   /** O zoom do texto na ficha aberta (null em 100%: nada a mais no estilo). */
