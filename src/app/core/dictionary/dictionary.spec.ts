@@ -212,10 +212,10 @@ sem seta nenhuma",Do inglês hero.
     expect([...classes].filter((c) => !(c in CLASS_FAMILIES))).toEqual([]);
   });
 
-  it('lê a lista inteira do dono: 1454 palavras, todas com id único', () => {
+  it('lê a lista inteira do dono: 1458 palavras, todas com id único', () => {
     const all = dictionaryWords().words;
-    expect(all.length).toBe(1454);
-    expect(new Set(all.map((w) => w.id)).size).toBe(1454);
+    expect(all.length).toBe(1458);
+    expect(new Set(all.map((w) => w.id)).size).toBe(1458);
     expect(all.every((w) => w.text && w.reading && w.meaning)).toBeTrue();
   });
 
@@ -243,10 +243,10 @@ sem seta nenhuma",Do inglês hero.
     expect(find('ポルトガル語').examples.length).toBe(3);
   });
 
-  it('as palavras que o dono já aprendeu (14/nov a 02/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
+  it('as palavras que o dono já aprendeu (14/nov a 06/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
     const all = dictionaryWords().words;
     const learned = all.filter((w) => w.learnedOn);
-    expect(learned.length).toBe(165);
+    expect(learned.length).toBe(190);
     const on = (text: string, meaning: string) => all.find((w) => w.text === text && w.meaning.startsWith(meaning))!;
     expect(on('です', 'é').learnedOn).toBe('2026-11-14');
     expect(on('好き', 'gostar').learnedOn).toBe('2026-11-23');
@@ -304,7 +304,8 @@ sem seta nenhuma",Do inglês hero.
     expect(na.id).toBe('JP1452');
     expect(na.learnedOn).toBe('2026-11-30');
     expect(na.examples.length).toBe(3);
-    expect(all.filter((w) => w.importance === na.importance && w.frequency === na.frequency).at(-1)).toBe(na);
+    // no fim do bloco dela, antes do 〜くない e do 〜かった (04 e 05/dez)
+    expect(all.filter((w) => w.importance === na.importance && w.frequency === na.frequency).slice(-3).map((w) => w.text)).toEqual(['な', '〜くない', '〜かった']);
     expect(on('な', '"não faça!"').learnedOn).toBeNull();
     // as de 01/dez: dez que já estavam (物 é o verbete もの) e デパート, que entrou no fim do bloco dela (importância 3, frequência 3)
     for (const text of ['青', '青い', 'アパート', 'ホテル', 'サラダ', 'プレゼント', 'ニュース', 'コンビニ', 'もの', '買う', 'デパート']) {
@@ -325,11 +326,40 @@ sem seta nenhuma",Do inglês hero.
     expect(depaato.meaning).toBe('loja de departamento');
     expect(depaato.examples.length).toBe(3);
     expect(all.filter((w) => w.importance === depaato.importance && w.frequency === depaato.frequency).at(-1)).toBe(depaato);
+    // as de 03/dez, todas já no dicionário (a マンガ da tabela é o 漫画, a ほしい é o 欲しい)
+    for (const text of ['欲しい', '先生', 'あれ', 'あの', 'あそこ', 'どれ', 'まだ', '漫画', 'スマホ']) {
+      expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe('2026-12-03');
+    }
+    // as de 04 a 06/dez, que o dono adiantou: as que já estavam ganham o dia, e entram as três terminações
+    // dos adjetivos-i (〜くない, 〜かった, 〜くなかった, cada uma no fim do bloco dela) e a ミルク
+    const dias: Record<string, string[]> = {
+      '2026-12-04': ['本当', 'よく', 'できる', 'あまり', 'ドラマ', 'サッカー', '〜くない'],
+      '2026-12-05': ['じゃあ', 'ちょっと', 'ミルク', '〜かった'],
+      '2026-12-06': ['作る', 'とても', 'ジュース', 'どの', '〜くなかった'],
+    };
+    for (const [dia, texts] of Object.entries(dias)) {
+      for (const text of texts) expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe(dia);
+    }
+    const ends = (text: string, id: string) => {
+      const w = all.find((x) => x.text === text)!;
+      expect(w.id).withContext(text).toBe(id);
+      expect(w.examples.length).withContext(text).toBe(3);
+      return w;
+    };
+    const kunai = ends('〜くない', 'JP1456');
+    const katta = ends('〜かった', 'JP1457');
+    const kunakatta = ends('〜くなかった', 'JP1458');
+    const miruku = ends('ミルク', 'JP1455');
+    const blockOf = (w: { importance: number; frequency: number }) => all.filter((x) => x.importance === w.importance && x.frequency === w.frequency);
+    expect(blockOf(kunai).slice(-2)).toEqual([kunai, katta]);
+    expect(blockOf(kunakatta).at(-1)).toBe(kunakatta);
+    expect(kunai.reading).toBe('くない');
+    expect(miruku.meaning).toContain('leite');
     const ichigo = all.find((w) => w.text === 'いちご')!;
     expect(ichigo.meaning).toBe('morango');
     expect(ichigo.examples.length).toBe(3);
-    const block = all.filter((w) => w.importance === ichigo.importance && w.frequency === ichigo.frequency);
-    expect(block.at(-1)).toBe(ichigo);
+    // a ミルク entrou no fim do bloco da いちご (importância 2, frequência 3)
+    expect(blockOf(ichigo).slice(-2)).toEqual([ichigo, miruku]);
     // as prioridades seguem uma por uma, sem buraco nem repetição
     expect(all.map((w) => w.order)).toEqual(all.map((_, i) => i + 1));
   });

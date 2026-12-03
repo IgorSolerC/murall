@@ -27,6 +27,16 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-03-dicionario-adjetivos',
+    version: '1.62.2',
+    kind: 'ajustes',
+    date: '2026-12-03',
+    title: 'O Dicionário Japonês com o negativo e o passado dos adjetivos, e a ミルク',
+    melhorias: [
+      'Quatro palavras novas no Dicionário Japonês: as terminações dos adjetivos-i 〜くない (não é), 〜かった (era) e 〜くなかった (não era), e ミルク (leite), com as frases de exemplo, a origem e as palavras relacionadas.',
+    ],
+  },
+  {
     id: '2026-12-02-folha-simetrica',
     version: '1.62.1',
     kind: 'ajustes',
