@@ -23,17 +23,17 @@
 }
 @media (hover: hover) {
   .cod.copia:not(.marca):hover {
-    background: color-mix(in srgb, currentColor 10%, var(--cod-pauta, color-mix(in srgb, currentColor 13%, transparent)));
+    background: color-mix(in srgb, currentColor 10%, color-mix(in srgb, currentColor 13%, transparent));
   }
 }
 .cod.copia:active:not(.marca) {
-  background: color-mix(in srgb, currentColor 16%, var(--cod-pauta, color-mix(in srgb, currentColor 13%, transparent)));
+  background: color-mix(in srgb, currentColor 16%, color-mix(in srgb, currentColor 13%, transparent));
 }
 .cod.copia:focus-visible {
   outline: none;
   background:
     linear-gradient(currentColor 0 0) bottom / 100% 2px no-repeat,
-    color-mix(in srgb, currentColor 10%, var(--cod-pauta, color-mix(in srgb, currentColor 13%, transparent)));
+    color-mix(in srgb, currentColor 10%, color-mix(in srgb, currentColor 13%, transparent));
 }
 @media (prefers-reduced-motion: reduce) {
   .cod.copia {
@@ -44,9 +44,9 @@
    marca-texto soma à fita, com o respiro da fita (não o do marca-texto) e os cantos dela; o sutil diminui a
    letra do código, não a troca pela dele */
 .cod.marca {
-  padding-inline: 0.42em;
+  padding-inline: formatado.$cod-lado;
   border-radius: formatado.$cod-canto;
-  background: linear-gradient(var(--marca-cor), var(--marca-cor)) no-repeat 0 52% / 100% 0.7em, var(--cod-pauta, color-mix(in srgb, currentColor 13%, transparent));
+  background: linear-gradient(var(--marca-cor), var(--marca-cor)) no-repeat 0 52% / 100% 0.7em, color-mix(in srgb, currentColor 13%, transparent);
 }
 .cod.sutil:not(.linha) {
   font-size: 0.66em;
@@ -61,7 +61,6 @@
   contain: inline-size;
   isolation: isolate;
   margin-left: calc(var(--recuo, 0) * 0.27em);
-  filter: drop-shadow(0 1px 0.5px rgb(0 0 0 / 0.16)) drop-shadow(0 3px 3px rgb(0 0 0 / 0.08));
 }
 .codigo-peca::before {
   content: '';
@@ -74,7 +73,7 @@
   margin-left: formatado.$cod-margem;
   /* desde a primeira linha (a linguagem fica no canto dela); à direita, a largura do canto quando a primeira
      linha chega embaixo dele (ui/code-paper.ts) */
-  padding: 0 max(0.9em, var(--cod-reserva, 0px)) 0 formatado.$cod-vao;
+  padding: formatado.$cod-respiro max(0.9em, var(--cod-reserva, 0px)) formatado.$cod-respiro formatado.$cod-vao;
   overflow-x: auto;
   overflow-y: hidden;
   white-space: pre;
@@ -99,7 +98,7 @@
   & {
     position: absolute;
     z-index: 2;
-    top: calc((var(--line, 1.5em) - 22px) / 2);
+    top: calc(#{formatado.$cod-respiro} + (var(--line, 1.5em) - 22px) / 2);
     right: 8px;
     gap: 4px;
     min-height: 22px;
@@ -153,7 +152,7 @@
     max-width: calc(30% + 8px + 26px + 8px);
     padding-left: 1.8em;
     padding-right: calc(8px + 26px + 8px);
-    background: linear-gradient(to right, transparent, var(--cod-faixa, #e8f1e0) 1.4em);
+    background: linear-gradient(to right, transparent, var(--cod-fundo, #{formatado.$cod-fundo}) 1.4em);
   }
 }
 @media (pointer: coarse) {
@@ -162,7 +161,7 @@
     height: 26px;
     min-width: 26px;
     justify-content: center;
-    top: calc((var(--line, 1.5em) - 26px) / 2);
+    top: calc(#{formatado.$cod-respiro} + (var(--line, 1.5em) - 26px) / 2);
     padding: 0 9px 0 8px;
   }
   @media (hover: none) {

@@ -293,9 +293,10 @@ describe('o modo Visual do texto', () => {
         const pre = fixture.nativeElement.querySelector('pre.codigo') as HTMLElement;
         const code = pre.querySelector('code')!;
         const line = parseFloat(getComputedStyle(pre).lineHeight);
-        expect(getComputedStyle(pre).paddingTop).toBe('0px');
-        expect(pre.getBoundingClientRect().height).toBeCloseTo(line * 2, 0);
-        expect(code.getBoundingClientRect().top).toBeCloseTo(pre.getBoundingClientRect().top, 0);
+        // meia linha de respiro em cima e embaixo: o bloco fecha linhas inteiras
+        expect(parseFloat(getComputedStyle(pre).paddingTop)).toBeCloseTo(line / 2, 0);
+        expect(pre.getBoundingClientRect().height).toBeCloseTo(line * 3, 0);
+        expect(code.getBoundingClientRect().top).toBeCloseTo(pre.getBoundingClientRect().top + line / 2, 0);
         const lingua = pre.querySelector<HTMLElement>('.codigo-lingua')!;
         expect(pre.getBoundingClientRect().right - lingua.getBoundingClientRect().right).toBeLessThan(20);
         (view.dom as HTMLElement).focus();
@@ -304,7 +305,7 @@ describe('o modo Visual do texto', () => {
         const c = controles.getBoundingClientRect();
         const p = pre.getBoundingClientRect();
         expect(getComputedStyle(controles).display).toBe('flex');
-        expect(c.top + c.height / 2).toBeCloseTo(p.top + line / 2, 0);
+        expect(c.top + c.height / 2).toBeCloseTo(p.top + line, 0); // no meio da primeira linha, depois da meia linha de respiro
         expect(p.right - c.right).toBeLessThan(12);
         expect(c.left).toBeGreaterThan(p.left + p.width / 2);
       });
@@ -1413,7 +1414,7 @@ describe('o modo Visual do texto', () => {
         const larga = [...pm.querySelectorAll<HTMLElement>('.tabela-rolo')].find((t) => t.scrollWidth > t.clientWidth)!;
         expect(code.scrollWidth).toBeGreaterThan(code.clientWidth);
         expect(code.offsetHeight - code.clientHeight).toBe(0);
-        expect(getComputedStyle(code.parentElement!).paddingBottom).toBe('0px');
+        expect(getComputedStyle(code.parentElement!).paddingBottom).toBe(getComputedStyle(code.parentElement!).paddingTop);
         expect(code.parentElement!.querySelector('.codigo-rolo')).not.toBeNull();
         expect(larga.offsetHeight - larga.clientHeight).toBeGreaterThan(5);
         expect(parseFloat(getComputedStyle(larga).getPropertyValue('--sobra-barra'))).toBeGreaterThan(0);

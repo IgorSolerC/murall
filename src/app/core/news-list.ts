@@ -27,6 +27,19 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-03-texto-mais-limpo',
+    version: '1.64.1',
+    kind: 'ajustes',
+    date: '2026-12-03',
+    title: 'O bloco de código num card simples, o código na linha cinza, listas com mais ar e títulos com um fio',
+    melhorias: [
+      'O bloco de código virou um card simples de cantos redondos, com mais respiro em volta das letras; os temas escuros continuam, e sem tema ele é claro, também na anotação no escuro.',
+      'O código no meio da frase ficou cinza (antes azul na folha pautada) e um pouco mais folgado.',
+      'Entre os itens de uma lista há um pouco mais de ar que entre duas linhas de texto (menos que a linha em branco).',
+      'Os títulos maiores (# e ##) ganharam um fio fino embaixo, separando os assuntos.',
+    ],
+  },
+  {
     id: '2026-12-03-leitura-no-escuro',
     version: '1.64.0',
     kind: 'funcionalidade',
@@ -34,7 +47,7 @@ export const NEWS: NewsEntry[] = [
     title: 'A anotação aberta no escuro',
     items: [
       'Na barra da anotação aberta, o botão da lua põe a folha no escuro: papel grafite e letra creme, para ler à noite sem a tela clara no rosto. O do sol volta ao claro.',
-      'O marca-texto, os cards, o código, os links, o sumário e a pauta acompanham: os cards ficam na cor deles, escurecida, e o bloco de código sem tema escolhido vem no escuro do VS Code.',
+      'O marca-texto, os cards, o código, os links, o sumário e a pauta acompanham: os cards ficam na cor deles, escurecida, e o bloco de código sem tema escolhido fica claro.',
       'Fica guardado neste aparelho, como o tamanho do texto: o celular pode ler no escuro e o computador no claro.',
     ],
   },

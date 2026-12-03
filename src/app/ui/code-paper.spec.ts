@@ -33,7 +33,7 @@ describe('a barra fina do bloco de código', () => {
     const s = getComputedStyle(pre(p));
     expect(s.scrollbarWidth).toBe('none');
     expect(pre(p).offsetHeight - pre(p).clientHeight).toBe(0);
-    expect(p.getBoundingClientRect().height).toBeCloseTo(48, 0);
+    expect(p.getBoundingClientRect().height).toBeCloseTo(72, 0);
   });
 
   it('com o que rolar, a barra existe no pé da última linha, da tira até a beirada, escondida até o mouse', async () => {
@@ -46,7 +46,7 @@ describe('a barra fina do bloco de código', () => {
     const pr = p.getBoundingClientRect();
     const rr = r.getBoundingClientRect();
     expect(rr.bottom).toBeCloseTo(pr.bottom, 0);
-    expect(rr.left).toBeGreaterThan(pr.left + 16);
+    expect(rr.left).toBeGreaterThanOrEqual(pr.left + 16);
     expect(getComputedStyle(polegar(p)).height).toBe('4px');
     expect(r.getAttribute('aria-hidden')).toBe('true');
   });

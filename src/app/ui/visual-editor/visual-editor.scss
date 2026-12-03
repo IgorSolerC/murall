@@ -20,8 +20,6 @@
 
 .vis-folha > .ProseMirror {
   --line: 1.75rem;
-  /* o código na linha fica da cor desta pauta (ui/_formatado.scss) */
-  --cod-pauta-alfa: 32%;
   position: relative;
   flex: 1 0 auto;
   min-height: calc(var(--line) * var(--linhas, 6) + 8px);
@@ -96,7 +94,7 @@
     text-indent: 0;
     margin-left: calc(var(--vis-corpo, 0) * var(--vis-letra) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));
     // embaixo, a sobra da barra de rolar do <code> (ui/bar-on-ruling.ts): com ela, o papel fecha linhas inteiras
-    padding: 0 0 0 (formatado.$cod-margem + formatado.$cod-vao);
+    padding: formatado.$cod-respiro 0 formatado.$cod-respiro (formatado.$cod-margem + formatado.$cod-vao);
     white-space: pre;
   }
   > pre.codigo > code {

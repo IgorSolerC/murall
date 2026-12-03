@@ -182,8 +182,6 @@ dialog.wfolha {
 .folha-aberta {
   --ritmo: 1.75rem;
   @include formatado.folha-lisa;
-  /* o código na linha fica da cor de uma pauta (ui/_formatado.scss) */
-  --cod-pauta-alfa: 32%;
   width: 100%;
   padding: 0 14px;
   border-radius: 2px;

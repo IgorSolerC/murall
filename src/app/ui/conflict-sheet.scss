@@ -467,7 +467,6 @@ mark,
 .texto-formatado {
   --ritmo: 1.76rem;
   @include formatado.folha-lisa;
-  --cod-pauta-alfa: 20%;
   --caixa-sobe: 3px;
   padding: 6px 8px;
   white-space: pre-wrap;

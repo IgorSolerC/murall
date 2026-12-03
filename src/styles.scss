@@ -2090,14 +2090,6 @@ img.revelada {
 
 /* (o card do texto do canvas usa a cor forte também: ver free-board-piece.scss e text-sheet.scss) */
 
-/* O código na linha numa folha pautada (a folha diz o --cod-pauta-alfa da linha dela; ver ui/_formatado.scss):
-   o fundo é a cor da linha no papel, opaca, e a letra é azul-marinho. Sem pauta, as duas ficam inválidas (o alfa
-   não existe) e valem as de sempre */
-.cod {
-  --cod-pauta: color-mix(in srgb, rgb(64 110 190) var(--cod-pauta-alfa), var(--papel-ficha));
-  --cod-pauta-tinta: color-mix(in srgb, #1a2b4c var(--cod-pauta-alfa), #1a2b4c);
-}
-
 /* e a peça desce até a linha da pauta (o --cod-desce), dito em cada folha pautada, junto da pauta dela: a leitura
    (review-reader.scss), o Visual (visual-editor.scss) e a folha do widget (widget-sheet.scss) */
 
@@ -2140,20 +2132,6 @@ img.revelada {
     .cartao-corpo {
       background: color-mix(in srgb, var(--c-papel) 7%, #1b1917);
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
-    }
-    /* o bloco no Papel vem no escuro do VS Code, para não ser a única folha clara da página (quem escolheu um tema
-       fica com ele) */
-    .codigo-peca:not([data-tema]) {
-      @include formatado.codigo-tema('vscode');
-    }
-    .codigo-peca:not([data-tema]) ::selection {
-      background: #264f78;
-      color: #ffffff;
-    }
-    /* o código na linha, na folha pautada: a cor da pauta escura e a letra azul-clara */
-    .cod {
-      --cod-pauta: color-mix(in srgb, rgb(128 164 228) var(--cod-pauta-alfa), var(--papel-ficha));
-      --cod-pauta-tinta: #c9d8f5;
     }
   }
 }

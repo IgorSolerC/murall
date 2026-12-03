@@ -59,7 +59,9 @@ $linha-lisa: 0.8;
   --t3-linha: 1.4;
   --titulo-min: 0px;
   --tarefa-respiro: calc(var(--ritmo) * 0.12);
-  --item-respiro: calc(var(--ritmo) * 0.07);
+  /* entre dois itens de lista, mais ar que entre duas linhas e menos que a linha em branco (o dono, 03/dez) */
+  --item-respiro: calc(var(--ritmo) * 0.22);
+  --titulo-fio-vao: calc(var(--ritmo) * 0.14);
   --corpo-respiro: calc(var(--ritmo) * 0.25);
   /* o card com a faixa justa e a folha clara com o ar da Final (sem pauta, ele não precisa de linhas inteiras), e
      um respiro curto depois dele */
@@ -111,6 +113,7 @@ $linha-lisa: 0.8;
   --titulo-min: var(--line);
   --tarefa-respiro: 0px;
   --item-respiro: 0px;
+  --titulo-fio-vao: 0px;
   --corpo-respiro: 0px;
   /* o card volta às linhas da pauta (sem valor, vale o de reserva de quem desenha) */
   --cartao-topo-cima: initial;
@@ -275,21 +278,21 @@ $cod-temas: (
   --tk-add-fundo: initial;
 }
 
-// a tira dos furos e o vão até as letras (em rem: a etiqueta, fora do bloco na leitura, usa as mesmas)
-$cod-margem: 1.05rem;
-$cod-vao: 0.7rem;
+// a margem (era a tira dos furos) e o vão até as letras (em rem: a etiqueta, fora do bloco na leitura, usa as mesmas)
+$cod-margem: 0rem;
+$cod-vao: 1rem;
 
 // o recorte de fita do código na linha (e das amostras dele nos menus da régua): o fundo é a própria letra
 // bem diluída, sem nenhuma cor escrita, e a letra é a da frase, com o contraste dela; por isso a peça
 // acompanha sozinha toda cartolina. Os cantos arredondados (as pontas cortadas em diagonal saíram, a pedido do
 // dono em 02/dez: "quero simplificar"); cada pedaço de uma quebra de linha tem os seus (box-decoration-break).
 $cod-canto: 0.3em;
+$cod-lado: 0.5em;
 @mixin cod-recorte {
-  padding-inline: 0.42em;
+  padding: 0.08em $cod-lado;
   border-radius: $cod-canto;
-  /* numa folha pautada, a cor da linha e a letra azul-marinho (as variáveis moram em src/styles.scss) */
-  background: var(--cod-pauta, color-mix(in srgb, currentColor 13%, transparent));
-  color: var(--cod-pauta-tinta, inherit);
+  /* cinza da própria letra também na folha pautada (o azul da pauta saiu a pedido do dono, 03/dez) */
+  background: color-mix(in srgb, currentColor 13%, transparent);
   font-family: var(--f-codigo);
   font-weight: 400;
   font-variant-ligatures: none;
@@ -382,22 +385,15 @@ $cod-canto: 0.3em;
   }
 }
 
-// O papel do formulário, nas linhas da pauta: cada linha de código cai numa linha da pauta, como o texto à
-// mão, desde a primeira (a linguagem fica no canto dela, ver `codigo-lingua` e ui/code-paper.ts). As faixas
-// verdes ficam atrás de uma linha de código sim, uma não, a primeira com faixa (a beirada de cada uma na linha
-// da pauta); na tira da esquerda, o picote em pé e os furos do trator, um no meio de cada linha, com o anel
-// verde em volta.
-// O fio verde fino em volta é a beirada do papel na cartolina.
+// O papel do bloco: um card simples, de cantos redondos, como o card do texto (o dono, 03/dez: o formulário
+// contínuo com os furos saiu). O fundo e a beirada são do tema; sem tema, o claro simples.
+$cod-fundo: #f4f3f0;
+// o respiro de cima e de baixo: meia linha cada, e o bloco continua fechando linhas inteiras da pauta
+$cod-respiro: calc(var(--line, 1.5em) / 2);
 @mixin codigo-papel {
-  background:
-    repeating-linear-gradient(to bottom, var(--cod-picote, rgb(47 107 58 / 0.42)) 0 2px, transparent 2px 5px) #{$cod-margem} 0 / 1px 100% no-repeat,
-    radial-gradient(circle, transparent 3.2px, var(--cod-furo, rgb(47 107 58 / 0.3)) 3.5px 4.3px, transparent 4.7px) 0 0 / #{$cod-margem} var(--line, 1.5em) repeat-y,
-    repeating-linear-gradient(to bottom, var(--cod-faixa, #e8f1e0) 0 var(--line, 1.5em), transparent var(--line, 1.5em) calc(var(--line, 1.5em) * 2)) #{$cod-margem} 0 / calc(100% - #{$cod-margem}) 100% no-repeat,
-    var(--cod-fundo, #fbfcf6);
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1px var(--cod-beira, rgb(47 107 58 / 0.16));
-  -webkit-mask: radial-gradient(circle at calc(#{$cod-margem} / 2) 50%, #0000 3.1px, #000 3.7px) 0 0 / 100% var(--line, 1.5em) repeat-y;
-  mask: radial-gradient(circle at calc(#{$cod-margem} / 2) 50%, #0000 3.1px, #000 3.7px) 0 0 / 100% var(--line, 1.5em) repeat-y;
+  background: var(--cod-fundo, #{$cod-fundo});
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--cod-beira, rgb(0 0 0 / 0.08));
 }
 
 // a linguagem, impressa miúda no canto direito da primeira linha de código (na tinta verde do papel), sobre
@@ -409,14 +405,14 @@ $cod-canto: 0.3em;
   // por cima das letras (quem rola é uma camada própria na leitura, pela máscara do vão)
   z-index: 1;
   // (um tico para dentro: o fio da beirada do papel continua à vista)
-  top: 1px;
+  top: $cod-respiro;
   right: 1px;
   padding-right: 0.9rem;
   /* a palavra escrita à mão comprida não cobre a linha: corta em reticências */
   max-width: 45%;
   overflow: hidden;
   padding-left: 2.6em;
-  background: linear-gradient(to right, transparent, var(--cod-faixa, #e8f1e0) 2.2em);
+  background: linear-gradient(to right, transparent, var(--cod-fundo, #{$cod-fundo}) 2.2em);
   color: var(--cod-etiqueta, #2f6b3a);
   font-family: var(--f-label);
   font-weight: 800;
@@ -550,6 +546,12 @@ $cod-canto: 0.3em;
   }
   .t2 {
     font-size: calc(1.12em * var(--e-titulo-texto) * var(--t2-mais, 1));
+  }
+  /* os dois primeiros abrem um assunto: um fio fino embaixo, da largura da folha, na tinta do texto (o dono,
+     03/dez). Desenhado no fundo, sem caixa: na pauta ele cai na linha dela e não mexe no passo */
+  :is(.t1, .t2) {
+    padding-bottom: var(--titulo-fio-vao, 0px);
+    background: linear-gradient(color-mix(in srgb, currentColor 22%, transparent) 0 0) left bottom / 100% 1px no-repeat;
   }
   /* o terceiro é o rótulo de uma seção, não mais um título: pequeno, espaçado e um tom atrás do texto (a ★ Final;
      da tinta do texto, para valer no papel de um card e na cartolina escura) */

@@ -288,11 +288,11 @@
 .vis-folha > .ProseMirror > pre.codigo > .vis-codigo-controles {
   position: absolute;
   z-index: 3;
-  top: 1px;
+  top: calc(var(--line) / 2);
   right: 1px;
   height: calc(var(--line) - 1px);
   padding: 0 8px 0 1.6rem;
-  background: linear-gradient(to right, transparent, var(--cod-faixa, #e8f1e0) 1.4rem);
+  background: linear-gradient(to right, transparent, var(--cod-fundo, #{formatado.$cod-fundo}) 1.4rem);
   justify-content: flex-end;
   // o toque no papel entre os dois chega ao bloco
   pointer-events: none;

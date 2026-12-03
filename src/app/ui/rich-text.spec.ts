@@ -934,6 +934,26 @@ describe('o texto do link de lembrete partido para o desenho', () => {
   });
 });
 
+describe('os títulos que abrem um assunto e o código na linha', () => {
+  afterEach(() => document.querySelectorAll('app-rich-text').forEach((e) => e.remove()));
+
+  it('o # e o ## com um fio fino embaixo (o ### não); o código na linha cinza, mesmo na folha pautada', async () => {
+    TestBed.configureTestingModule({ imports: [RichText], providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(RichText);
+    fixture.componentRef.setInput('text', ['# Um', '## Dois', '### Três', 'linha com `x` nela'].join('\n'));
+    document.body.appendChild(fixture.nativeElement);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    for (const t of ['.t1', '.t2']) expect(getComputedStyle(el.querySelector(t)!).backgroundImage).withContext(t).toContain('linear-gradient');
+    expect(getComputedStyle(el.querySelector('.t3')!).backgroundImage).toBe('none');
+    el.style.setProperty('--cod-pauta-alfa', '20%');
+    const cod = getComputedStyle(el.querySelector('.cod')!);
+    const [r, g, b] = cod.backgroundColor.match(/[\d.]+/g)!.map(Number);
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).withContext(cod.backgroundColor).toBeLessThan(4);
+    expect(parseFloat(cod.paddingLeft)).toBeGreaterThan(parseFloat(cod.fontSize) * 0.45);
+  });
+});
+
 describe('o código na leitura', () => {
   async function render(text: string): Promise<HTMLElement> {
     TestBed.configureTestingModule({ imports: [RichText], providers: [provideZonelessChangeDetection()] });
@@ -945,16 +965,24 @@ describe('o código na leitura', () => {
   }
   afterEach(() => document.querySelectorAll('app-rich-text').forEach((e) => e.remove()));
 
-  it('o bloco: a folha de formulário (os furos no papel de baixo), a linguagem impressa, as cores e o Copiar', async () => {
+  it('o bloco: um card simples com respiro, a linguagem impressa, as cores e o Copiar', async () => {
     const { loadCodeHighlight } = await import('../core/code-highlight');
     await loadCodeHighlight();
     const el = await render('```js\nconst a = 1 // um\n```');
     const peca = el.querySelector<HTMLElement>('.codigo-peca')!;
     expect(peca.getAttribute('aria-label')).toBe('Código em JavaScript');
     expect(peca.querySelector('.codigo-lingua')!.textContent!.trim()).toBe('JavaScript');
+    // um card simples de cantos redondos, sem os furos do formulário, com meia linha de respiro em cima e embaixo
     const papel = getComputedStyle(peca, '::before');
-    expect(papel.backgroundColor).toBe('rgb(251, 252, 246)');
-    expect(papel.maskImage).toContain('radial-gradient');
+    expect(papel.backgroundColor).toBe('rgb(244, 243, 240)');
+    expect(papel.backgroundImage).toBe('none');
+    expect(papel.maskImage).toBe('none');
+    expect(papel.borderRadius).toBe('8px');
+    expect(getComputedStyle(peca).filter).toBe('none');
+    const rola = getComputedStyle(peca.querySelector<HTMLElement>('pre.codigo')!);
+    expect(parseFloat(rola.paddingTop)).toBeCloseTo(parseFloat(rola.lineHeight) / 2, 0);
+    expect(rola.paddingBottom).toBe(rola.paddingTop);
+    expect(parseFloat(rola.paddingLeft)).toBe(16);
     const pre = peca.querySelector<HTMLElement>('pre.codigo')!;
     expect(getComputedStyle(pre).fontFamily).toContain('Cascadia Mono');
     expect(getComputedStyle(pre).whiteSpace).toBe('pre');
@@ -963,21 +991,19 @@ describe('o código na leitura', () => {
     expect(pre.querySelector('.tk-pal')!.textContent).toBe('const');
     expect(getComputedStyle(pre.querySelector('.tk-pal')!).color).toBe('rgb(91, 45, 142)');
     expect(pre.querySelector('.tk-com')!.textContent).toBe('// um');
-    // o bloco ocupa só a linha dele: sem a linha do cabeçalho (a linguagem fica no canto dela)
+    // a linha dele e meia linha de respiro em cima e embaixo: sem a linha do cabeçalho (a linguagem fica no canto)
     const line = parseFloat(getComputedStyle(pre).lineHeight);
-    expect(pre.getBoundingClientRect().height).toBeCloseTo(line, 0);
+    expect(pre.getBoundingClientRect().height).toBeCloseTo(line * 2, 0);
   });
 
-  it('o papel começa no código: N linhas são N linhas da pauta, a primeira com a faixa', async () => {
+  it('o papel fecha linhas da pauta: N linhas de código e uma de respiro', async () => {
     const el = await render('```js\na\nb\nc\n```');
     const peca = el.querySelector<HTMLElement>('.codigo-peca')!;
     const pre = peca.querySelector<HTMLElement>('pre.codigo')!;
     const line = parseFloat(getComputedStyle(pre).lineHeight);
-    expect(peca.getBoundingClientRect().height).toBeCloseTo(line * 3, 0);
+    expect(peca.getBoundingClientRect().height).toBeCloseTo(line * 4, 0);
     expect(pre.getBoundingClientRect().top).toBeCloseTo(peca.getBoundingClientRect().top, 0);
-    expect(getComputedStyle(pre).paddingTop).toBe('0px');
-    // as faixas começam no alto do papel (antes, uma linha abaixo, depois do cabeçalho)
-    expect(getComputedStyle(peca, '::before').backgroundPosition.split(',')[2].trim()).toMatch(/ 0px$/);
+    expect(parseFloat(getComputedStyle(pre).paddingTop)).toBeCloseTo(line / 2, 0);
   });
 
   it('a linguagem no canto direito da primeira linha, sobre o esmaecido da faixa, e o Copiar no mesmo canto', async () => {
@@ -991,14 +1017,14 @@ describe('o código na leitura', () => {
     const copiar = peca.querySelector<HTMLElement>('.codigo-copiar')!;
     const p = peca.getBoundingClientRect();
     const l = lingua.getBoundingClientRect();
-    // um tico para dentro: o fio da beirada do papel continua à vista
-    expect(l.top - p.top).toBeCloseTo(1, 0);
+    // na primeira linha de código, depois do respiro de cima
+    expect(l.top - p.top).toBeCloseTo(line / 2, 0);
     expect(l.height).toBeCloseTo(line - 1, 0);
     expect(p.right - l.right).toBeLessThan(20);
     expect(getComputedStyle(lingua).backgroundImage).toContain('linear-gradient');
     const c = copiar.getBoundingClientRect();
     expect(c.top).toBeGreaterThanOrEqual(p.top - 1);
-    expect(c.bottom).toBeLessThanOrEqual(p.top + line + 1);
+    expect(c.bottom).toBeLessThanOrEqual(p.top + line * 1.5 + 1);
     expect(p.right - c.right).toBeLessThan(20);
     expect(lingua.hasAttribute('data-canto')).toBeTrue();
     expect(copiar.hasAttribute('data-canto')).toBeTrue();
@@ -1234,7 +1260,7 @@ describe('os temas do bloco de código', () => {
   it('sem tema, o papel de sempre, sem marca nenhuma', async () => {
     const el = await peca('```js\nlet a\n```');
     expect(el.hasAttribute('data-tema')).toBeFalse();
-    expect(getComputedStyle(el, '::before').backgroundColor).toBe('rgb(251, 252, 246)');
+    expect(getComputedStyle(el, '::before').backgroundColor).toBe('rgb(244, 243, 240)');
     expect(getComputedStyle(el.querySelector('.codigo')!).color).toBe('rgb(27, 25, 22)');
   });
 
