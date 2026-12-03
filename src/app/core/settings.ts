@@ -112,6 +112,21 @@ interface Stored {
    */
   pautaEditor: boolean;
   pautaLeitura: boolean;
+  /**
+   * O tamanho do que se lê na ficha aberta (o A− e o A+ da barra dela): um zoom do texto inteiro, com os widgets,
+   * os cards e a pauta, sem a barra nem os botões. Por aparelho, como a pauta: cada tela pede o seu.
+   */
+  tamanhoLeitura: number;
+}
+
+/** Os degraus do tamanho da leitura: de 80% a 160%, de 10 em 10. */
+export const READER_ZOOM = { min: 0.8, max: 1.6, step: 0.1 } as const;
+
+/** O tamanho da leitura dentro dos degraus (o que não for número volta a 100%). */
+export function readerZoomOf(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 1;
+  const degrau = Math.round(value / READER_ZOOM.step) * READER_ZOOM.step;
+  return Math.round(Math.min(READER_ZOOM.max, Math.max(READER_ZOOM.min, degrau)) * 100) / 100;
 }
 
 export type WritingMode = 'visual' | 'markdown';
@@ -142,6 +157,7 @@ export const PREFERENCE_DEFAULTS = {
   // a folha lisa (o dono, 02/dez): a pauta é escolha de cada um
   rulingEditor: false,
   rulingReader: false,
+  readerZoom: 1,
 };
 
 /** As escolhas de Desempenho, pelo nome do ajuste guardado. */
@@ -204,7 +220,8 @@ function readStored(value: unknown = readRaw()): Stored {
   const escrita: WritingMode = raw.escrita === 'markdown' ? 'markdown' : 'visual';
   const pautaEditor = raw.pautaEditor === true;
   const pautaLeitura = raw.pautaLeitura === true;
-  return { rawgKey, tmdbKey, groupLabels, noSpoilers, scoreDisplay, ownerName, mailCount, keysAt, friendSpoilers, friendKinds, pinnedTags, pinnedTagsAt, categoryLooks, categoryLooksAt, cardLayers, noCutShadows, plainPencil, stillCards, fewCards, askNoCategory, askNoTag, notesConfig, notesConfigAt, escrita, pautaEditor, pautaLeitura };
+  const tamanhoLeitura = readerZoomOf(raw.tamanhoLeitura);
+  return { rawgKey, tmdbKey, groupLabels, noSpoilers, scoreDisplay, ownerName, mailCount, keysAt, friendSpoilers, friendKinds, pinnedTags, pinnedTagsAt, categoryLooks, categoryLooksAt, cardLayers, noCutShadows, plainPencil, stillCards, fewCards, askNoCategory, askNoTag, notesConfig, notesConfigAt, escrita, pautaEditor, pautaLeitura, tamanhoLeitura };
 }
 
 /**
@@ -280,6 +297,8 @@ export class Settings {
   readonly rulingEditor = signal(this.stored.pautaEditor);
   /** Ver `Stored.pautaLeitura`. */
   readonly rulingReader = signal(this.stored.pautaLeitura);
+  /** Ver `Stored.tamanhoLeitura`. Para mudar, `zoomReader` (fica nos degraus). */
+  readonly readerZoom = signal(this.stored.tamanhoLeitura);
   /** As tags com o filtro padrão Excluído (as chaves de `tagLookKey(tag, categoria)`), ver core/tag-filter.ts. */
   readonly hiddenTagKeys = computed<ReadonlySet<string>>(() => new Set(this.notesConfig().hiddenTags));
 
@@ -310,6 +329,7 @@ export class Settings {
       this.writingMode() === PREFERENCE_DEFAULTS.writingMode &&
       this.rulingEditor() === PREFERENCE_DEFAULTS.rulingEditor &&
       this.rulingReader() === PREFERENCE_DEFAULTS.rulingReader &&
+      this.readerZoom() === PREFERENCE_DEFAULTS.readerZoom &&
       PERFORMANCE_KEYS.every((key) => this[key]() === PREFERENCE_DEFAULTS[key]),
   );
 
@@ -326,6 +346,7 @@ export class Settings {
     this.writingMode.set(PREFERENCE_DEFAULTS.writingMode);
     this.rulingEditor.set(PREFERENCE_DEFAULTS.rulingEditor);
     this.rulingReader.set(PREFERENCE_DEFAULTS.rulingReader);
+    this.readerZoom.set(PREFERENCE_DEFAULTS.readerZoom);
     for (const key of PERFORMANCE_KEYS) this[key].set(PREFERENCE_DEFAULTS[key]);
   }
 
@@ -481,6 +502,12 @@ export class Settings {
     this.writingMode.set(s.escrita);
     this.rulingEditor.set(s.pautaEditor);
     this.rulingReader.set(s.pautaLeitura);
+    this.readerZoom.set(s.tamanhoLeitura);
+  }
+
+  /** Um degrau a mais (1), a menos (-1) ou de volta a 100% (0) no tamanho da leitura. */
+  zoomReader(passo: -1 | 0 | 1): void {
+    this.readerZoom.set(passo === 0 ? 1 : readerZoomOf(this.readerZoom() + passo * READER_ZOOM.step));
   }
 
   /** A pessoa mudou uma chave (digitou, colou ou apagou): a mudança vale como a mais nova. */
@@ -525,6 +552,7 @@ export class Settings {
       escrita: this.writingMode(),
       pautaEditor: this.rulingEditor(),
       pautaLeitura: this.rulingReader(),
+      tamanhoLeitura: this.readerZoom(),
     };
   }
 

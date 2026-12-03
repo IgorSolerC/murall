@@ -2273,3 +2273,40 @@ dialog.reader.lado-primeiro {
   padding-left: 0;
   padding-right: 28px;
 }
+
+/* o tamanho do texto (o A−, o número e o A+): os botões de sempre da barra, juntos, antes do ouvir; é o grupo quem
+   empurra o resto para a direita */
+.tamanho {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  margin-left: auto;
+
+  & + .ouvir,
+  & + .vistas {
+    margin-left: 0;
+  }
+
+  .vista-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+}
+
+/* o número do meio: o tamanho de agora, que volta a 100% num clique; em 100% fica apagado */
+.tamanho-num {
+  min-width: 3.1em;
+  height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: 600 0.98rem/1 var(--f-label);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgb(0 0 0 / 0.06);
+  }
+}

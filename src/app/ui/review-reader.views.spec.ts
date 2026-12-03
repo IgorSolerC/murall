@@ -106,7 +106,8 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     fixture.componentInstance.open(note('n-1', 'Mercado'));
     await settle();
     const buttons = qa('.faixa-nome button');
-    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Ver só a cartolina', 'Fechar']);
+    // o tamanho do texto (o A−, o número e o A+) vem antes, no grupo dele
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Diminuir o texto', 'Texto em 100%: voltar a 100%', 'Aumentar o texto', 'Ver só a cartolina', 'Fechar']);
     expect(band('.ver-cartolina').title).toBe('Ver só a cartolina');
     expect(q('.ler-tela-cheia')).toBeNull();
     // menor que o X: só muda o jeito de ver
@@ -202,6 +203,39 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(arrow.left - sheet.left).toBeGreaterThanOrEqual(0);
     expect(arrow.right).toBeLessThanOrEqual(letter);
     expect(Math.abs(title.left - letter)).toBeLessThanOrEqual(8);
+  });
+
+  it('o A+ e o A− mudam o tamanho do texto inteiro (um zoom), sem mexer na barra, e o número volta a 100%', async () => {
+    fixture.componentInstance.open(note('n-z', 'Mercado', { text: LONG }));
+    await settle();
+    const text = q('.body > .text')!;
+    const largura = text.getBoundingClientRect().width;
+    const altura = text.getBoundingClientRect().height;
+    const botao = band('.ver-cartolina').getBoundingClientRect().height;
+    const num = () => band('.tamanho-num');
+    expect(num().textContent!.trim()).toBe('100%');
+    expect(num().disabled).toBeTrue();
+    band('[aria-label="Aumentar o texto"]').click();
+    band('[aria-label="Aumentar o texto"]').click();
+    await settle();
+    expect(num().textContent!.trim()).toBe('120%');
+    expect(getComputedStyle(text).zoom).toBe('1.2');
+    // a coluna continua da mesma largura na tela (o texto quebra de novo), e cresce para baixo
+    expect(Math.abs(text.getBoundingClientRect().width - largura)).toBeLessThan(2);
+    expect(text.getBoundingClientRect().height).toBeGreaterThan(altura * 1.1);
+    // a barra fica do tamanho de sempre
+    expect(band('.ver-cartolina').getBoundingClientRect().height).toBe(botao);
+    // por aparelho, nos Ajustes guardados
+    expect(JSON.parse(localStorage.getItem('mural-de-jogos:config:v1')!).tamanhoLeitura).toBe(1.2);
+    num().click();
+    await settle();
+    expect(num().textContent!.trim()).toBe('100%');
+    expect(text.style.zoom).toBe('');
+    // nos degraus: de 80% a 160%, e o botão da ponta se apaga
+    for (let i = 0; i < 4; i++) band('[aria-label="Diminuir o texto"]').click();
+    await settle();
+    expect(num().textContent!.trim()).toBe('80%');
+    expect(band('[aria-label="Diminuir o texto"]').disabled).toBeTrue();
   });
 
   it('o texto comprido vai até a tela (menos 24px em cima e embaixo) e rola por dentro', async () => {
@@ -345,7 +379,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     fixture.componentInstance.openLoose(review('r-hades', 'Hades'), 'Ana', [], 'ANA', false);
     await settle();
     expect(q('.faixa-nome .ver-cartolina')).toBeNull();
-    expect(qa('.faixa-nome button').map((b) => b.getAttribute('aria-label'))).toEqual(['Minimizar: ver como fica no mural']);
+    expect(qa('.faixa-nome button').map((b) => b.getAttribute('aria-label'))).toEqual(['Diminuir o texto', 'Texto em 100%: voltar a 100%', 'Aumentar o texto', 'Minimizar: ver como fica no mural']);
     expect(q('.assinatura')).not.toBeNull();
     const esc = new Event('cancel', { cancelable: true });
     dialog().dispatchEvent(esc);

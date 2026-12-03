@@ -34,7 +34,7 @@ import { SideBySide } from '../core/side-by-side';
 import { lookOf } from '../core/paper';
 import { paperVars } from '../core/paper-art';
 import { pinningFor } from '../core/wall-physics';
-import { Settings } from '../core/settings';
+import { READER_ZOOM, Settings } from '../core/settings';
 import { scramble } from '../core/spoiler';
 import { Rabisco } from './rabisco';
 import { Boletim } from './boletim';
@@ -259,6 +259,21 @@ interface Handover {
                  ficha aberta pelo link é a página inteira: não há para onde fechar, então não tem o X, e
                  o botão é o minimizar dela (a página mostra a ficha pregada no mural de quem
                  escreveu), no mesmo lugar e do mesmo jeito que o "só a cartolina" -->
+            <!-- o tamanho do que se lê (o A− e o A+): um zoom do texto inteiro, com os widgets, os cards e a pauta; a barra
+                 e os botões ficam do tamanho de sempre. O número do meio volta a 100%. Por aparelho (core/settings.ts) -->
+            @if (comCapa() && r.text.trim() && !masked()) {
+              @let zoom = settings.readerZoom();
+              @let pct = zoomPct();
+              <div class="tamanho" role="group" aria-label="Tamanho do texto">
+                <button type="button" class="icon-btn vista-btn" aria-label="Diminuir o texto" title="Diminuir o texto" [disabled]="zoom <= READER_ZOOM.min" (click)="zoomText(-1)">
+                  <lucide-icon [img]="ZoomOutIcon" [size]="16" aria-hidden="true" />
+                </button>
+                <button type="button" class="vista-btn tamanho-num" [attr.aria-label]="'Texto em ' + pct + '%: voltar a 100%'" title="Voltar a 100%" [disabled]="zoom === 1" (click)="zoomText(0)">{{ pct }}%</button>
+                <button type="button" class="icon-btn vista-btn" aria-label="Aumentar o texto" title="Aumentar o texto" [disabled]="zoom >= READER_ZOOM.max" (click)="zoomText(1)">
+                  <lucide-icon [img]="ZoomInIcon" [size]="16" aria-hidden="true" />
+                </button>
+              </div>
+            }
             <!-- ouvir a nota em voz alta (PLANO-VOZ.md): o menu das três línguas abre sempre; a fita vai ao pé
                  da folha. Sem texto, ou com o texto escondido, ou num navegador sem voz, não aparece -->
             @if (voz.speaks() && r.text.trim() && !masked() && vista() !== 'cartolina') {
@@ -461,11 +476,11 @@ interface Handover {
               <p class="no-text">O quadro deste canvas ainda não chegou.</p>
             } @else if (r.text.trim()) {
               @if (masked()) {
-                <div class="text" [class.pautada]="settings.rulingReader()"><app-rabisco [text]="text()" /><span class="sr-only">Texto escondido</span></div>
+                <div class="text" [class.pautada]="settings.rulingReader()" [style.zoom]="textZoom()"><app-rabisco [text]="text()" /><span class="sr-only">Texto escondido</span></div>
               } @else {
                 <!-- com a formatação do editor; as tarefas se marcam aqui mesmo, na sua ficha. As feitas viram
                      uma conta, como no mural, e tocar nela mostra a sequência -->
-                <div #textoFicha class="text" [class.pautada]="settings.rulingReader()" data-citavel><app-rich-text [text]="r.text" [fold]="true" [foldKey]="r.id" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
+                <div #textoFicha class="text" [class.pautada]="settings.rulingReader()" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [fold]="true" [foldKey]="r.id" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
               }
             } @else if (!note()) {
               <!-- a anotação pode ser só o título: sem aviso de texto em branco -->
@@ -1166,6 +1181,20 @@ export class ReviewReader implements Room {
   protected readonly side = inject(SideBySide);
   /** Os ajustes (a pauta da leitura, no molde). */
   protected readonly settings = inject(Settings);
+  protected readonly READER_ZOOM = READER_ZOOM;
+  protected readonly ZoomInIcon = ICON.aproximar;
+  protected readonly ZoomOutIcon = ICON.afastar;
+  /** O zoom do texto na ficha aberta (null em 100%: nada a mais no estilo). */
+  protected readonly textZoom = computed(() => (this.comCapa() && this.settings.readerZoom() !== 1 ? this.settings.readerZoom() : null));
+
+  protected readonly zoomPct = computed(() => Math.round(this.settings.readerZoom() * 100));
+
+  /** Muda o tamanho do texto sem perder onde se lia: a linha que estava no alto da folha continua lá. */
+  protected zoomText(passo: -1 | 0 | 1): void {
+    const place = this.readingPlace();
+    this.settings.zoomReader(passo);
+    afterNextRender(() => this.restorePlace(place), { injector: this.injector });
+  }
   protected readonly CloseIcon = ICON.fechar;
   protected readonly CheckedIcon = ICON.marcado;
   protected readonly UncheckedIcon = ICON.desmarcado;
@@ -2715,7 +2744,7 @@ export class ReviewReader implements Room {
     const scale = this.sheetScale(body);
     const box = block.getBoundingClientRect();
     const at = (box.top - body.getBoundingClientRect().top) / scale;
-    const line = parseFloat(getComputedStyle(block).lineHeight);
+    const line = parseFloat(getComputedStyle(block).lineHeight) * ((block as { currentCSSZoom?: number }).currentCSSZoom ?? 1);
     const lines = place.passed * (box.height / scale);
     const passed = line > 0 ? Math.round(lines / line) * line : lines;
     body.scrollTop += at + passed - place.offset;
