@@ -1025,31 +1025,43 @@ export const SPOILER_PLAIN = '[spoiler]';
 
 /**
  * O texto para copiar e colar fora do site: como `plainText`, mas cada widget vira a marca dele em
- * palavras ("{imagem: https://…}", "{contador: 3 dias e 4h faltantes}", ver `widgetCopy`).
+ * palavras ("{imagem: https://…}", "{contador: 3 dias e 4h faltantes}", ver `widgetCopy`). Com `marks`
+ * (copiar a anotação, o Ctrl+C das marcadas), ficam as marcas que todo mundo lê e quase todo site entende
+ * (o dono, 03/dez): o "#" dos títulos, o "-" e o "1." das listas, o "- [ ]" das tarefas, o código entre crases
+ * e o "**" do negrito, com o que vem embaixo de um item recuado.
  */
-export function copyText(text: string, ctx: CopyContext): string {
+export function copyText(text: string, ctx: CopyContext, marks = false): string {
   // o link de lembrete leva a data dele junto ("Ir à reunião (02/11/2026, 9h)"): fora daqui, o link não abre nada
   const reminder = ctx.reminderDate ? (id: string) => ctx.reminderDate!(id) : undefined;
-  return textOf(text, (name, args) => widgetCopy(name, args, ctx), 'mark', reminder);
+  return textOf(text, (name, args) => widgetCopy(name, args, ctx), 'mark', reminder, marks);
 }
 
 /**
  * `spoiler`: o que fazer com o trecho escondido. 'hide' põe `SPOILER_PLAIN` no lugar (o que é lido sem
  * o bloco preto não pode contar o segredo); 'mark' deixa o texto entre "||", como se escreve no
  * Discord (a cópia). `reminder`: a data de um lembrete pelo id (a cópia a põe depois do texto do link;
- * null, só o texto).
+ * null, só o texto). `marks`: mantém as marcas simples (ver `copyText`).
  */
-function textOf(text: string, widget: (name: string, args: readonly string[]) => string, spoiler: 'hide' | 'mark', reminder?: (id: string) => string | null): string {
+function textOf(text: string, widget: (name: string, args: readonly string[]) => string, spoiler: 'hide' | 'mark', reminder?: (id: string) => string | null, marks = false): string {
   const shown = (s: Span) => {
     const id = reminder && reminderLinkId(s.href);
     const when = id ? reminder!(id) : null;
-    return when ? `${s.text} (${when})` : s.text;
+    const t = when ? `${s.text} (${when})` : s.text;
+    return marks && s.code ? `\`${t}\`` : t;
   };
   const join = (spans: readonly Span[]) => {
     let out = '';
     for (let i = 0; i < spans.length; i++) {
       const s = spans[i];
       if (!s.spoiler) {
+        // os pedaços seguidos em negrito (um itálico no meio) num "**" só, com os espaços das pontas por fora
+        if (marks && s.bold && !s.code && s.text.trim()) {
+          let bold = shown(s);
+          while (spans[i + 1]?.bold && !spans[i + 1].code && !spans[i + 1].spoiler) bold += shown(spans[++i]);
+          const [, before, core, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(bold)!;
+          out += `${before}**${core}**${after}`;
+          continue;
+        }
         out += shown(s);
         continue;
       }
@@ -1060,8 +1072,10 @@ function textOf(text: string, widget: (name: string, args: readonly string[]) =>
     }
     return out;
   };
-  const out: string[] = [];
-  const read = (blocks: readonly Block[]) => {
+  const lines: string[] = [];
+  const read = (blocks: readonly Block[], pad = '') => {
+    // (o recuo do que vem embaixo de um item, com as marcas; sem elas, `pad` é vazio e tudo fica rente, como antes)
+    const out = { push: (...xs: string[]) => lines.push(...xs.flatMap((x) => (pad ? x.split('\n').map((l) => (l ? pad + l : l)) : [x]))) };
     for (const b of blocks) {
       switch (b.kind) {
         case 'p':
@@ -1070,10 +1084,10 @@ function textOf(text: string, widget: (name: string, args: readonly string[]) =>
           out.push(...b.lines.map(join));
           break;
         case 'h':
-          out.push(join(b.spans));
+          out.push((marks ? '#'.repeat(b.level) + ' ' : '') + join(b.spans));
           break;
         case 'code':
-          out.push(b.text);
+          out.push(marks ? '```' + (b.lang ?? '') + '\n' + b.text + '\n```' : b.text);
           break;
         case 'table':
           out.push([b.head, ...b.rows].map((r) => r.map(join).filter(Boolean).join(' · ')).join('\n'));
@@ -1089,20 +1103,21 @@ function textOf(text: string, widget: (name: string, args: readonly string[]) =>
           // o título (ou o nome do jeito; o Vazio não tem) numa linha, e o que tem dentro embaixo dele
           const title = b.title.length ? join(b.title) : calloutFallbackTitle(b.type);
           if (title) out.push(title);
-          read(b.body);
+          read(b.body, pad);
           break;
         }
         default:
-          // o que vem embaixo do item, logo depois dele
-          for (const it of b.items) {
-            out.push(join(it.spans));
-            if (it.body) read(it.body);
-          }
+          // o que vem embaixo do item, logo depois dele (com as marcas, recuado até o texto do item)
+          b.items.forEach((it, i) => {
+            const mark = !marks ? '' : b.kind === 'ul' ? '- ' : b.kind === 'check' ? (it.done ? '- [x] ' : '- [ ] ') : `${b.pre ?? ''}${b.start + i}. `;
+            out.push(mark + join(it.spans));
+            if (it.body) read(it.body, pad + ' '.repeat(mark.length));
+          });
       }
     }
   };
   read(parseRich(text));
-  return out.join('\n');
+  return lines.join('\n');
 }
 
 /**

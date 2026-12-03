@@ -83,7 +83,7 @@ describe('marcar anotações para copiar (NoteSelection, no mural)', () => {
     ctrlClick(row('rsel0001').querySelector('.hit')!);
     key('c', true);
     await new Promise((r) => setTimeout(r));
-    expect(copied).toEqual(['1.\nTÍTULO: Trabalho\nDESCRIÇÃO: Relatório\n\n2.\nTÍTULO: Mercado\nDESCRIÇÃO: Pão e café']);
+    expect(copied).toEqual(['1.\nTÍTULO: Trabalho\nDESCRIÇÃO: - [ ] Relatório\n\n2.\nTÍTULO: Mercado\nDESCRIÇÃO: Pão e café']);
     expect(TestBed.inject(Toasts).current()?.text).toBe('Copiei o texto das 2 anotações.');
   });
 

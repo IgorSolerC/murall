@@ -23,7 +23,7 @@ export function notesAsText(notes: readonly Pick<Review, 'game' | 'text' | 'canv
   return notes
     .map((n, i) => {
       // o canvas: o que está escrito no quadro dele, em lista (PLANO-CANVAS.md, 3.4)
-      const text = (n.canvas ? (ctx.canvasText?.(n.canvas) ?? '') : copyText(n.text ?? '', ctx)).trim();
+      const text = (n.canvas ? (ctx.canvasText?.(n.canvas) ?? '') : copyText(n.text ?? '', ctx, true)).trim();
       const number = notes.length > 1 ? `${i + 1}.\n` : '';
       return `${number}TÍTULO: ${n.game.name.trim()}\nDESCRIÇÃO:${text ? ` ${text}` : ''}`;
     })

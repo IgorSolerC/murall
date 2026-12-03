@@ -60,7 +60,7 @@ describe('o link de lembrete no markdown (core/rich-text.ts)', () => {
     expect(copyText(text, ctx)).toBe('Ir para a reunião (02/11/2026, 9h)\nRação');
     // sem quem diga a data, só o texto
     expect(copyText(text, { now: 0 })).toBe('Ir para a reunião\nRação');
-    expect(notesAsText([{ game: { name: 'Para amanhã' } as never, text }], ctx)).toBe('TÍTULO: Para amanhã\nDESCRIÇÃO: Ir para a reunião (02/11/2026, 9h)\nRação');
+    expect(notesAsText([{ game: { name: 'Para amanhã' } as never, text }], ctx)).toBe('TÍTULO: Para amanhã\nDESCRIÇÃO: - [ ] Ir para a reunião (02/11/2026, 9h)\n- [ ] Ração');
   });
 
   it('o Visual lê e escreve o link sem mudar um byte (o tradutor)', () => {

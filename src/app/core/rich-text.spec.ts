@@ -67,6 +67,45 @@ describe('texto com formatação', () => {
     expect(copyText('Gostei. ||O pai **volta**|| no fim.', { now: 0 })).toBe('Gostei. ||O pai volta|| no fim.');
   });
 
+  it('a cópia da anotação (marks) mantém as marcas simples: títulos, listas, tarefas, código e negrito', () => {
+    const text = [
+      '# Viagem',
+      '## Malas',
+      '### Leve',
+      'O **mais importante** e o *resto*, com `npm i` no meio.',
+      '- Passaporte',
+      '  - Cópia',
+      '* Carregador',
+      '1. Sair cedo',
+      '2. Pegar o **trem** _das nove_',
+      '- [ ] Comprar pão',
+      '- [x] Leite',
+      '```ts',
+      'const a = 1;',
+      '```',
+      '==marca== e ~~risco~~ saem',
+    ].join('\n');
+    expect(copyText(text, { now: 0 }, true).split('\n')).toEqual([
+      '# Viagem',
+      '## Malas',
+      '### Leve',
+      'O **mais importante** e o resto, com `npm i` no meio.',
+      '- Passaporte',
+      '  - Cópia',
+      '- Carregador',
+      '1. Sair cedo',
+      '2. Pegar o **trem** das nove',
+      '- [ ] Comprar pão',
+      '- [x] Leite',
+      '```ts',
+      'const a = 1;',
+      '```',
+      'marca e risco saem',
+    ]);
+    // sem marks (a cópia de sempre, o Visual), nada muda
+    expect(copyText('# Viagem\n- **Pão**', { now: 0 })).toBe('Viagem\nPão');
+  });
+
   it('marca solta ou separada do texto fica como foi escrita', () => {
     expect(parseInline('2 * 3 * 4')).toEqual([{ text: '2 * 3 * 4' }]);
     expect(parseInline('**sem fechar')).toEqual([{ text: '**sem fechar' }]);

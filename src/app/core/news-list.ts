@@ -27,14 +27,15 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-03-pasta-marcando',
+    id: '2026-12-03-copiar-com-marcas',
     version: '1.63.1',
     kind: 'ajustes',
     date: '2026-12-03',
-    title: 'O X da anotação aberta, fino como os outros botões, e a pasta que abre com o toque enquanto você marca',
+    title: 'O X da anotação aberta, fino como os outros botões, a pasta que abre com o toque enquanto você marca, e a cópia com os títulos e as listas',
     melhorias: [
       'O X que fecha a anotação aberta ficou com o traço fino dos outros botões da barra.',
       'Marcando anotações, recortes ou pixel arts, o toque numa pasta entra nela, e as marcas continuam lá; para marcar a pasta, Ctrl ou Shift + clique.',
+      'Copiar uma anotação (pelo menu ou com Ctrl+C nas marcadas) leva as marcas que todo mundo entende: o # dos títulos, o - e o 1. das listas, o - [ ] e o - [x] das tarefas, o código entre crases e o ** do negrito. As outras (marca-texto, riscado, itálico) continuam saindo.',
     ],
   },
   {

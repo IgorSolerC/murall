@@ -17,8 +17,8 @@ describe('o texto das anotações marcadas (Ctrl+C no mural)', () => {
     expect(notesAsText([])).toBe('');
   });
 
-  it('o texto sai sem as marcas de formatação, uma linha por item', () => {
-    expect(notesAsText([note('Compras', '# Mercado\n- [x] **Pão**\n- [ ] Café')])).toBe('TÍTULO: Compras\nDESCRIÇÃO: Mercado\nPão\nCafé');
+  it('o texto sai com as marcas simples (título, tarefa, negrito) e sem as outras, uma linha por item', () => {
+    expect(notesAsText([note('Compras', '# Mercado\n- [x] **Pão**\n- [ ] Café ==já==')])).toBe('TÍTULO: Compras\nDESCRIÇÃO: # Mercado\n- [x] **Pão**\n- [ ] Café já');
   });
 
   it('sem texto, a DESCRIÇÃO fica vazia', () => {
