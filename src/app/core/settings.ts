@@ -157,7 +157,6 @@ export const PREFERENCE_DEFAULTS = {
   // a folha lisa (o dono, 02/dez): a pauta é escolha de cada um
   rulingEditor: false,
   rulingReader: false,
-  readerZoom: 1,
 };
 
 /** As escolhas de Desempenho, pelo nome do ajuste guardado. */
@@ -297,7 +296,7 @@ export class Settings {
   readonly rulingEditor = signal(this.stored.pautaEditor);
   /** Ver `Stored.pautaLeitura`. */
   readonly rulingReader = signal(this.stored.pautaLeitura);
-  /** Ver `Stored.tamanhoLeitura`. Para mudar, `zoomReader` (fica nos degraus). */
+  /** Ver `Stored.tamanhoLeitura`. Para mudar, `zoomReader` (fica nos degraus). Fora do "Voltar ao padrão": não aparece nos Ajustes, e volta a 100% no número da barra. */
   readonly readerZoom = signal(this.stored.tamanhoLeitura);
   /** As tags com o filtro padrão Excluído (as chaves de `tagLookKey(tag, categoria)`), ver core/tag-filter.ts. */
   readonly hiddenTagKeys = computed<ReadonlySet<string>>(() => new Set(this.notesConfig().hiddenTags));
@@ -329,7 +328,6 @@ export class Settings {
       this.writingMode() === PREFERENCE_DEFAULTS.writingMode &&
       this.rulingEditor() === PREFERENCE_DEFAULTS.rulingEditor &&
       this.rulingReader() === PREFERENCE_DEFAULTS.rulingReader &&
-      this.readerZoom() === PREFERENCE_DEFAULTS.readerZoom &&
       PERFORMANCE_KEYS.every((key) => this[key]() === PREFERENCE_DEFAULTS[key]),
   );
 
@@ -346,7 +344,6 @@ export class Settings {
     this.writingMode.set(PREFERENCE_DEFAULTS.writingMode);
     this.rulingEditor.set(PREFERENCE_DEFAULTS.rulingEditor);
     this.rulingReader.set(PREFERENCE_DEFAULTS.rulingReader);
-    this.readerZoom.set(PREFERENCE_DEFAULTS.readerZoom);
     for (const key of PERFORMANCE_KEYS) this[key].set(PREFERENCE_DEFAULTS[key]);
   }
 

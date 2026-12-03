@@ -265,11 +265,11 @@ interface Handover {
               @let zoom = settings.readerZoom();
               @let pct = zoomPct();
               <div class="tamanho" role="group" aria-label="Tamanho do texto">
-                <button type="button" class="icon-btn vista-btn" aria-label="Diminuir o texto" title="Diminuir o texto" [disabled]="zoom <= READER_ZOOM.min" (click)="zoomText(-1)">
+                <button type="button" class="icon-btn vista-btn" aria-label="Diminuir o texto" title="Diminuir o texto" [attr.aria-disabled]="zoom <= READER_ZOOM.min" (click)="zoomText(-1)">
                   <lucide-icon [img]="ZoomOutIcon" [size]="16" aria-hidden="true" />
                 </button>
-                <button type="button" class="vista-btn tamanho-num" [attr.aria-label]="'Texto em ' + pct + '%: voltar a 100%'" title="Voltar a 100%" [disabled]="zoom === 1" (click)="zoomText(0)">{{ pct }}%</button>
-                <button type="button" class="icon-btn vista-btn" aria-label="Aumentar o texto" title="Aumentar o texto" [disabled]="zoom >= READER_ZOOM.max" (click)="zoomText(1)">
+                <button type="button" class="vista-btn tamanho-num" [attr.aria-label]="'Texto em ' + pct + '%: voltar a 100%'" title="Voltar a 100%" [attr.aria-disabled]="zoom === 1" (click)="zoomText(0)">{{ pct }}%</button>
+                <button type="button" class="icon-btn vista-btn" aria-label="Aumentar o texto" title="Aumentar o texto" [attr.aria-disabled]="zoom >= READER_ZOOM.max" (click)="zoomText(1)">
                   <lucide-icon [img]="ZoomInIcon" [size]="16" aria-hidden="true" />
                 </button>
               </div>
@@ -1189,12 +1189,24 @@ export class ReviewReader implements Room {
 
   protected readonly zoomPct = computed(() => Math.round(this.settings.readerZoom() * 100));
 
-  /** Muda o tamanho do texto sem perder onde se lia: a linha que estava no alto da folha continua lá. */
+  /** O A−, o 100% e o A+ (o lugar de leitura fica pelo `guardaLugar`). */
   protected zoomText(passo: -1 | 0 | 1): void {
-    const place = this.readingPlace();
     this.settings.zoomReader(passo);
-    afterNextRender(() => this.restorePlace(place), { injector: this.injector });
   }
+
+  private zoomVisto = this.settings.readerZoom();
+  /**
+   * O tamanho mudou (aqui ou na outra anotação aberta ao lado, que usa o mesmo): a linha que estava no alto da folha
+   * continua lá. O effect roda antes de a folha se desenhar de novo, então ainda mede o lugar no tamanho de antes.
+   */
+  private readonly guardaLugar = effect(() => {
+    const zoom = this.settings.readerZoom();
+    if (zoom === this.zoomVisto) return;
+    this.zoomVisto = zoom;
+    if (!untracked(this.comCapa)) return;
+    const place = untracked(() => this.readingPlace());
+    afterNextRender(() => this.restorePlace(place), { injector: this.injector });
+  });
   protected readonly CloseIcon = ICON.fechar;
   protected readonly CheckedIcon = ICON.marcado;
   protected readonly UncheckedIcon = ICON.desmarcado;

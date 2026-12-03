@@ -74,6 +74,13 @@ describe('limpar o navegador (sair da conta)', () => {
     localStorage.setItem('outro-site:coisa', 'fica');
   }
 
+  it('o tamanho do texto na leitura (o A− e o A+) sai na limpeza', async () => {
+    signedInBrowser();
+    localStorage.setItem('mural-de-jogos:config:v1', JSON.stringify({ tamanhoLeitura: 1.4 }));
+    await wipeBrowser();
+    expect(localStorage.getItem('mural-de-jogos:config:v1')).toBeNull();
+  });
+
   it('a vista do ateliê da pixel art sai na limpeza', async () => {
     signedInBrowser();
     await wipeBrowser();

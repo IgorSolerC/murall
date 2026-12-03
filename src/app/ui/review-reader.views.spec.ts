@@ -214,7 +214,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     const botao = band('.ver-cartolina').getBoundingClientRect().height;
     const num = () => band('.tamanho-num');
     expect(num().textContent!.trim()).toBe('100%');
-    expect(num().disabled).toBeTrue();
+    expect(num().getAttribute('aria-disabled')).toBe('true');
     band('[aria-label="Aumentar o texto"]').click();
     band('[aria-label="Aumentar o texto"]').click();
     await settle();
@@ -235,7 +235,11 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     for (let i = 0; i < 4; i++) band('[aria-label="Diminuir o texto"]').click();
     await settle();
     expect(num().textContent!.trim()).toBe('80%');
-    expect(band('[aria-label="Diminuir o texto"]').disabled).toBeTrue();
+    expect(band('[aria-label="Diminuir o texto"]').getAttribute('aria-disabled')).toBe('true');
+    // no limite o botão continua focável (quem usa o teclado não perde o foco), e o clique não passa de 80%
+    band('[aria-label="Diminuir o texto"]').click();
+    await settle();
+    expect(num().textContent!.trim()).toBe('80%');
   });
 
   it('o texto comprido vai até a tela (menos 24px em cima e embaixo) e rola por dentro', async () => {

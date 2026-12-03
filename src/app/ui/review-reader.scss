@@ -2287,7 +2287,7 @@ dialog.reader.lado-primeiro {
     margin-left: 0;
   }
 
-  .vista-btn:disabled {
+  .vista-btn[aria-disabled='true'] {
     opacity: 0.3;
     cursor: default;
   }
@@ -2306,7 +2306,7 @@ dialog.reader.lado-primeiro {
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 
-  &:hover:not(:disabled) {
+  &:hover:not([aria-disabled='true']) {
     background: rgb(0 0 0 / 0.06);
   }
 }
