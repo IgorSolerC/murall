@@ -1793,7 +1793,7 @@ export class ReviewCard {
   readonly review = input.required<Review>();
   private readonly jpFont = effect(() => {
     const r = this.review();
-    loadZenMaruGothicIfNeeded(r.game.name, r.text, r.category, ...(r.tags ?? []));
+    loadZenMaruGothicIfNeeded(r.game.name, r.category, ...(r.tags ?? []));
   });
   /**
    * A ficha pregada no quadro do Kanban (ver ui/kanban-note.ts): sem a orelha da categoria, que lá

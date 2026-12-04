@@ -603,9 +603,9 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(luz(getComputedStyle(aside).backgroundColor)).toBeLessThan(50);
       expect(luz(getComputedStyle(aside.querySelector('#comentarios-titulo')!).color)).toBeGreaterThan(200);
       expect(luz(getComputedStyle(aside.querySelector('.comentario .texto')!).color)).toBeGreaterThan(200);
-      expect(luz(getComputedStyle(aside.querySelector('.chamada')!).backgroundColor)).toBeLessThan(65);
+      expect(luz(getComputedStyle(aside.querySelector('.abrir')!).backgroundColor)).toBeLessThan(65);
       // abrir o campo de comentário e conferir que o botão ativo da régua (amarelo) mantém tinta escura legível
-      aside.querySelector<HTMLButtonElement>('.chamada')!.click();
+      aside.querySelector<HTMLButtonElement>('.abrir')!.click();
       await settle();
       const abaAtiva = aside.querySelector<HTMLButtonElement>('app-rich-editor .ferramenta[aria-pressed="true"]');
       if (abaAtiva) expect(luz(getComputedStyle(abaAtiva).color)).toBeLessThan(60);

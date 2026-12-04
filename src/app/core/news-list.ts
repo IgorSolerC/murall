@@ -27,6 +27,23 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-04-leitura-escura-e-zen-maru',
+    version: '1.64.2',
+    kind: 'ajustes',
+    date: '2026-12-04',
+    title: 'Leitura no escuro refinada, Detalhes e Comentários no novo visual, cards independentes e Zen Maru Gothic para japonês',
+    melhorias: [
+      'Os painéis laterais de Detalhes e Comentários da leitura maximizada ganharam o visual limpo da folha atual e acompanham o tema escuro, com divisória mais sutil.',
+      'Os cards e balões de Fala no escuro passaram a usar tons fosco-esfumaçados mais calmos, o marca-texto ficou azul-petróleo e o índice "Nesta nota" acompanha a cor da cartolina.',
+      'Cards em sequência agora ficam independentes, com cantos arredondados e um pequeno respiro entre eles (na leitura, no Visual e no PDF), e os balões de Fala ganharam peso mais leve e mais respiro abaixo dos títulos.',
+      'Os títulos maiores (# e ##) ganharam mais respiro abaixo do fio na folha lisa (claro e escuro), preservando o alinhamento quando a pauta está ligada.',
+      'Símbolos japoneses nas anotações (títulos, H1, H2, H3, texto, cards e falas) passaram a usar a fonte Zen Maru Gothic, carregada sob demanda.',
+    ],
+    correcoes: [
+      'Na leitura no escuro, o menu "Mais", o botão de copiar código, o carimbo de finalizada, os widgets transparentes (contador, áudio, pixel art e imagens) e os adesivos das análises agora mantêm contraste legível.',
+    ],
+  },
+  {
     id: '2026-12-03-texto-mais-limpo-2',
     version: '1.64.1',
     kind: 'ajustes',

@@ -846,7 +846,7 @@ interface Handover {
 
     </dialog>
   `,
-  styleUrl: './review-reader.scss',
+  styleUrls: ['./review-reader.scss', './review-reader-escuro.scss'],
 })
 export class ReviewReader implements Room {
   readonly edit = output<string>();

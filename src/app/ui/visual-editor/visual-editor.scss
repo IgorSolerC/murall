@@ -319,16 +319,16 @@
     content: attr(data-placeholder);
     float: left;
     height: 0;
-    color: rgb(21 21 21 / 0.7);
+    color: color-mix(in srgb, var(--ink) 56%, transparent);
     pointer-events: none;
   }
 
   // o spoiler, na escrita: quem escreve precisa ler o que escreve. Uma tarja translúcida com listras
-  // finas de caneta preta por cima do texto legível (na leitura, a tarja é preta e esconde)
+  // finas de caneta por cima do texto legível (na leitura, a tarja esconde)
   .vis-spoiler {
     background:
-      repeating-linear-gradient(-45deg, rgb(21 21 21 / 0.2) 0 1.5px, transparent 1.5px 5px) no-repeat 0 56% / 100% 1.08em,
-      linear-gradient(rgb(21 21 21 / 0.07), rgb(21 21 21 / 0.07)) no-repeat 0 56% / 100% 1.08em;
+      repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ink) 22%, transparent) 0 1.5px, transparent 1.5px 5px) no-repeat 0 56% / 100% 1.08em,
+      linear-gradient(color-mix(in srgb, var(--ink) 9%, transparent), color-mix(in srgb, var(--ink) 9%, transparent)) no-repeat 0 56% / 100% 1.08em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
     padding: 0 0.12em;

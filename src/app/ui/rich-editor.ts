@@ -2332,7 +2332,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       outline: none;
 
       &::placeholder {
-        color: rgb(21 21 21 / 0.66);
+        color: color-mix(in srgb, var(--ink) 66%, transparent);
       }
       &:focus-visible {
         border-bottom-width: 3px;
@@ -2425,7 +2425,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     .elos-vazio {
       padding: 6px 10px;
       font-style: italic;
-      color: rgb(21 21 21 / 0.66);
+      color: color-mix(in srgb, var(--ink) 66%, transparent);
     }
     @media (max-width: 559px) {
       .elo-op {
@@ -2462,7 +2462,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       outline: none;
 
       &::placeholder {
-        color: rgb(21 21 21 / 0.7);
+        color: color-mix(in srgb, var(--ink) 56%, transparent);
       }
     }
 
