@@ -944,12 +944,18 @@ describe('os títulos que abrem um assunto e o código na linha', () => {
   it('o # e o ## com um fio fino embaixo (o ### não); o código na linha cinza, mesmo na folha pautada', async () => {
     TestBed.configureTestingModule({ imports: [RichText], providers: [provideZonelessChangeDetection()] });
     const fixture = TestBed.createComponent(RichText);
-    fixture.componentRef.setInput('text', ['# Um', '## Dois', '### Três', 'linha com `x` nela'].join('\n'));
+    fixture.componentRef.setInput('text', ['# Um', '## Dois', '### Três', '---', 'linha com `x` nela'].join('\n'));
     document.body.appendChild(fixture.nativeElement);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
-    for (const t of ['.t1', '.t2']) expect(getComputedStyle(el.querySelector(t)!).backgroundImage).withContext(t).toContain('linear-gradient');
-    expect(getComputedStyle(el.querySelector('.t3')!).backgroundImage).toBe('none');
+    const divMask = getComputedStyle(el.querySelector('.divisoria')!).maskImage;
+    for (const t of ['.t1', '.t2']) {
+      const after = getComputedStyle(el.querySelector(t)!, '::after');
+      expect(after.content).withContext(t).toBe('""');
+      expect(after.maskImage).withContext(t).toBe(divMask);
+      expect(after.opacity).withContext(t).toBe(getComputedStyle(el.querySelector('.divisoria')!).opacity);
+    }
+    expect(getComputedStyle(el.querySelector('.t3')!, '::after').content).toBe('none');
     el.style.setProperty('--cod-pauta-alfa', '20%');
     const cod = getComputedStyle(el.querySelector('.cod')!);
     const [r, g, b] = cod.backgroundColor.match(/[\d.]+/g)!.map(Number);

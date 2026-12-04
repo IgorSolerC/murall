@@ -1,6 +1,6 @@
 import { BUILD } from './build';
 import { parseBackupSnapshot } from './backup-file';
-import { buildOf, migrateReview } from './migrations';
+import { buildOf, migrateReview, stripHeaderRulesText } from './migrations';
 import { MAX_MARKS, PAPERS, DAMAGES, sanitizeDecors, sanitizeStains } from './paper';
 import { paperArt } from './paper-art';
 import { sanitizeReview } from './review';
@@ -88,6 +88,61 @@ describe('conversões das fichas de builds antigas', () => {
     expect([old.paper, old.paperSeed, old.damage]).toEqual(['desbotado', 5, undefined]);
     const [fresh] = parseBackupSnapshot(backup(BUILD)).reviews;
     expect([fresh.paper, fresh.damage]).toEqual([undefined, undefined]);
+  });
+
+  it('tira o "---" diretamente abaixo de # e ## (inclusive em card), sem mexer em ###, blocos de código ou divisórias soltas', () => {
+    const input = [
+      '# Título 1',
+      '---',
+      'texto',
+      '## Título 2',
+      '---',
+      '### Título 3',
+      '---',
+      'parágrafo',
+      '---',
+      '## Com linha vazia',
+      '',
+      '---',
+      '> ## Dentro do card',
+      '> ---',
+      '> corpo',
+      '```python',
+      '# comentário',
+      '---',
+      '```',
+      '## No fim',
+      '---',
+    ].join('\n');
+    const expected = [
+      '# Título 1',
+      'texto',
+      '## Título 2',
+      '### Título 3',
+      '---',
+      'parágrafo',
+      '---',
+      '## Com linha vazia',
+      '',
+      '---',
+      '> ## Dentro do card',
+      '> corpo',
+      '```python',
+      '# comentário',
+      '---',
+      '```',
+      '## No fim',
+    ].join('\n');
+    expect(stripHeaderRulesText(input)).toBe(expected);
+    // idempotente: passar duas vezes dá o mesmo
+    expect(stripHeaderRulesText(expected)).toBe(expected);
+    // CRLF também converte
+    expect(stripHeaderRulesText('## O Diálogo\r\n---\r\nlinha')).toBe('## O Diálogo\r\nlinha');
+    // na ficha: build antiga converte, build atual mantém
+    const oldNote = sanitizeReview({ ...base, kind: 'anotacoes', text: '## O Diálogo\n---\noi' }, 1248)!;
+    expect(oldNote.text).toBe('## O Diálogo\noi');
+    const freshNote = sanitizeReview({ ...base, kind: 'anotacoes', text: '## O Diálogo\n---\noi' }, BUILD)!;
+    expect(freshNote.text).toBe('## O Diálogo\n---\noi');
   });
 });
 

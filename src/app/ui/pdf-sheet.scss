@@ -314,6 +314,14 @@
   .t2:not(app-note-widget *) {
     font-size: 1.32em;
   }
+  :is(.t1, .t2):not(app-note-widget *)::after {
+    bottom: 0;
+    height: 1px;
+    background: var(--pdf-fio);
+    opacity: 1;
+    -webkit-mask: none;
+    mask: none;
+  }
   // o terceiro do PDF segue um título na tinta do texto (o rótulo cinza de seção é da tela: ui/_formatado.scss)
   .t3:not(app-note-widget *) {
     font-size: 1.12em;

@@ -7,6 +7,7 @@ import { Router, provideRouter } from '@angular/router';
 import { Cloud } from '../core/cloud-config';
 import { CloudAccount } from '../core/cloud-account';
 import { LocalData } from '../core/local-data';
+import { BUILD } from '../core/build';
 import { Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SHARED_AUTO } from '../core/shared-store';
@@ -54,7 +55,7 @@ function review(id: string, name: string, extra: Partial<Review> = {}): Review {
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...extra,
-  })!;
+  }, BUILD)!;
 }
 
 function note(id: string, name: string, extra: Partial<Review> = {}): Review {

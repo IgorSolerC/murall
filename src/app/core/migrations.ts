@@ -62,9 +62,63 @@ function markLists(raw: Raw): Raw {
   return out;
 }
 
+const HEADER_H12 = /^([ \t]*>[ \t]?)?#{1,2}[ \t]+\S/;
+const HEADER_RULE = /^([ \t]*>[ \t]?)?[ \t]*---[ \t]*$/;
+const OPEN_FENCE = /^\s*(`{3,}(?=[^`]*$)|~{3,})/;
+const CLOSE_FENCE = /^\s*(`{3,}|~{3,})\s*$/;
+
+/**
+ * Tira a divisória "---" escrita diretamente abaixo de um título "#" ou "##" (inclusive dentro de
+ * card "> "): antes do traço automático nos títulos (build 1245), as pessoas usavam "---" para
+ * simular a linha do título. Blocos de código cercados por ``` ou ~~~ ficam intocados.
+ */
+export function stripHeaderRulesText(text: string): string {
+  if (!text.includes('---')) return text;
+  const lines = text.split('\n');
+  let fence: { ch: string; len: number } | null = null;
+  let changed = false;
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
+    if (fence) {
+      const c = CLOSE_FENCE.exec(line);
+      if (c && c[1][0] === fence.ch && c[1].length >= fence.len) fence = null;
+      out.push(raw);
+      continue;
+    }
+    const f = OPEN_FENCE.exec(line);
+    if (f) {
+      fence = { ch: f[1][0], len: f[1].length };
+      out.push(raw);
+      continue;
+    }
+    if (i > 0) {
+      const prevRaw = lines[i - 1];
+      const prev = prevRaw.endsWith('\r') ? prevRaw.slice(0, -1) : prevRaw;
+      const hm = HEADER_H12.exec(prev);
+      const rm = hm ? HEADER_RULE.exec(line) : null;
+      if (hm && rm && !!hm[1] === !!rm[1]) {
+        changed = true;
+        continue;
+      }
+    }
+    out.push(raw);
+  }
+  return changed ? out.join('\n') : text;
+}
+
+function stripHeaderRules(raw: Raw): Raw {
+  const text = raw['text'];
+  if (typeof text !== 'string' || !text.includes('---')) return raw;
+  const next = stripHeaderRulesText(text);
+  return next === text ? raw : { ...raw, text: next };
+}
+
 const MIGRATIONS: readonly Migration[] = [
   { build: 301, what: 'Desbotada no sol e Carregou pela metade saem dos estragos e viram papéis', review: agedPaper },
   { build: 301, what: 'A mancha e a decoração viram listas, de até três', review: markLists },
+  { build: 1249, what: 'Tira a divisória "---" logo abaixo de # e ## (os títulos já têm o próprio traço)', review: stripHeaderRules },
 ];
 
 /** A build que gravou um backup (ou o mural da nuvem); 0 quando ele é de antes do campo. */
