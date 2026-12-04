@@ -16,8 +16,8 @@
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr);
   column-gap: 14px;
-  padding: 10px 0;
-  border-top: 1px dashed rgb(21 21 21 / 0.16);
+  padding: 12px 0;
+  border-top: 1px dashed color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .linha:first-child {
@@ -110,7 +110,7 @@ dd {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--focus, var(--ink));
     outline-offset: 2px;
     border-radius: 2px;
   }
@@ -192,6 +192,7 @@ span.caminho .parte {
   margin-left: -6px;
   border-radius: 50%;
   background: var(--stock);
+  color: #151515;
   box-shadow: 0 0 0 2px var(--paper);
   font-size: 0.92rem;
   line-height: 1;
@@ -363,5 +364,97 @@ span.caminho .parte {
 @media (max-width: 600px) {
   .linha {
     grid-template-columns: 96px minmax(0, 1fr);
+  }
+}
+
+/* ===== Leitura escura: tintas semânticas legíveis sobre o papel grafite ===== */
+:host-context(.leitura-escura) {
+  .elo:hover,
+  .mais:hover {
+    background: rgb(255 218 66 / 0.18);
+  }
+
+  .fita {
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.14),
+      0 2px 4px rgb(0 0 0 / 0.45);
+  }
+
+  .gomos,
+  .barra {
+    box-shadow: inset 0 0 0 1.5px rgb(116 214 154 / 0.45);
+  }
+
+  .gomos i {
+    background: rgb(116 214 154 / 0.16);
+  }
+
+  .gomos i.acesa,
+  .barra i {
+    background: #74d69a;
+  }
+
+  .todas {
+    color: #8fe3ad;
+  }
+
+  .coluna,
+  .com-desenho {
+    --col-cor: #a69f95;
+
+    &[data-cor='rosa'] {
+      --col-cor: #f282bb;
+    }
+    &[data-cor='amarelo'] {
+      --col-cor: #e6bf4c;
+    }
+    &[data-cor='verde'] {
+      --col-cor: #86cf50;
+    }
+    &[data-cor='laranja'] {
+      --col-cor: #f59b4c;
+    }
+    &[data-cor='azul'] {
+      --col-cor: #6bb6f5;
+    }
+    &[data-cor='lilas'] {
+      --col-cor: #b892f5;
+    }
+    &[data-cor='vermelho'] {
+      --col-cor: #f2746b;
+    }
+    &[data-cor='branco'] {
+      --col-cor: #b0a99f;
+    }
+  }
+
+  .prioridade {
+    &[data-imp='critico'] {
+      --imp: #ff7e76;
+    }
+    &[data-imp='importante'] {
+      --imp: #ffad66;
+    }
+    &[data-imp='medio'] {
+      --imp: #f0ca5c;
+    }
+    &[data-imp='baixo'] {
+      --imp: #8cc0ff;
+    }
+    &[data-imp='baixissimo'] {
+      --imp: #b8b2a6;
+    }
+  }
+
+  .nivel {
+    &[data-nivel='nova'] {
+      --nivel: #8cc0ff;
+    }
+    &[data-nivel='aprendendo'] {
+      --nivel: #ffad66;
+    }
+    &[data-nivel='dominada'] {
+      --nivel: #74d69a;
+    }
   }
 }

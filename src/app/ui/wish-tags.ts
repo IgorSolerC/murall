@@ -85,6 +85,9 @@ import type { PIXEL_TAG_SPACE } from '../core/pixel-gallery';
     :host(.tom-papel) .sem-cor::before {
       background: #d6d0c4;
     }
+    :host-context(.leitura-escura) .sem-cor::before {
+      background: rgb(236 230 219 / 0.24);
+    }
   `,
 })
 export class WishTags {

@@ -692,7 +692,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     };
     const lisa = await medir('n-fala-lisa');
     // a primeira depois da divisória, a que muda de pessoa, a mesma pessoa e a que vem depois de um card
-    expect(lisa.ar).toEqual(['34.4px', '33.6px', '4.8px', '35.2px']);
+    expect(lisa.ar).toEqual(['38.4px', '36.8px', '4.8px', '39.2px']);
     el.querySelector('dialog')?.close();
     settings.rulingReader.set(true);
     try {
@@ -839,13 +839,13 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(vazias[1].offsetHeight).toBe(0);
     const feira = qa('.titulo').find((e) => words(e) === 'Feira')!;
     expect(parseFloat(getComputedStyle(feira).marginTop) / line).toBeCloseTo(1.17, 2);
-    // o título sem linha em branco antes: o mesmo ar em cima, e pouco embaixo, para grudar no que ele abre
+    // o título sem linha em branco antes: o mesmo ar em cima, e respiro generoso embaixo da linha automática (claro e escuro)
     const logo = qa('.titulo').find((e) => words(e) === 'Logo depois')!;
     const cima = parseFloat(getComputedStyle(logo).marginTop);
     const baixo = parseFloat(getComputedStyle(logo).marginBottom);
     expect(cima / line).toBeCloseTo(1.17, 2);
-    expect(baixo / line).toBeCloseTo(0.19, 2);
-    expect(cima).toBeGreaterThan(baixo * 3);
+    expect(baixo / line).toBeCloseTo(0.85, 2);
+    expect(cima).toBeGreaterThan(baixo);
     // na altura da letra dele, sem ocupar uma linha inteira
     expect(parseFloat(getComputedStyle(logo).lineHeight) / parseFloat(getComputedStyle(logo).fontSize)).toBeCloseTo(1.2, 2);
     // o item com algo embaixo se afasta do próximo, e entre dois itens um fio de ar

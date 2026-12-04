@@ -68,7 +68,8 @@
               "node_modules/@fontsource-variable/fraunces/wght.css",
               "src/styles.scss",
               { "input": "src/klee-one.scss", "bundleName": "klee-one", "inject": false },
-              { "input": "src/yuji-syuku.scss", "bundleName": "yuji-syuku", "inject": false }
+              { "input": "src/yuji-syuku.scss", "bundleName": "yuji-syuku", "inject": false },
+              { "input": "src/zen-maru-gothic.scss", "bundleName": "zen-maru-gothic", "inject": false }
             ]
           },
           "configurations": {

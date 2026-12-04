@@ -136,7 +136,7 @@
   opacity: 0;
 }
 .codigo-copiar:focus-visible {
-  outline: 2.5px solid var(--ink, #151515);
+  outline: 2.5px solid var(--focus, #151515);
   outline-offset: 2px;
 }
 @media (hover: none) {

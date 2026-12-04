@@ -43,6 +43,7 @@ import { CoverSleeve } from './cover-sleeve';
 import { RecordCover } from './record-cover';
 import { Skulls } from './difficulty';
 import { JudgeLabel } from './judge-label';
+import { loadZenMaruGothicIfNeeded } from './font-sheet';
 import { Luz } from './luz';
 import { Pin } from './pin';
 import { MoreItem, MoreMenu } from './more-menu';
@@ -253,7 +254,7 @@ interface Handover {
             }
             <!-- finalizada: o carimbo redondo batido na emenda da faixa com a folha (com a capa, ele vai com ela) -->
             @if (note() && doneOf(r) && lendo() && !comCapa()) {
-              <span class="carimbo"><app-done-stamp size="big" [at]="doneOf(r)!" [hit]="stampedNow()" /></span>
+              <span class="carimbo"><app-done-stamp size="big" [at]="doneOf(r)!" [hit]="stampedNow()" [dark]="escura()" /></span>
             }
             <!-- o jeito de ver a ficha, pequeno, antes do X: só a cartolina (como fica no mural). A
                  ficha aberta pelo link é a página inteira: não há para onde fechar, então não tem o X, e
@@ -277,7 +278,7 @@ interface Handover {
             <!-- claro ou escuro: a folha da maximizada no escuro (a grafite com a tinta creme), por aparelho. O desenho é o do
                  tema que vem: a lua no claro, o sol no escuro -->
             @if (comCapa()) {
-              <button type="button" class="icon-btn vista-btn tema" [attr.aria-pressed]="settings.readerDark()" aria-label="Ler no escuro" title="Ler no escuro" (click)="settings.readerDark.set(!settings.readerDark())">
+              <button type="button" class="icon-btn vista-btn tema" [attr.aria-pressed]="settings.readerDark()" aria-label="Ler no escuro" [title]="settings.readerDark() ? 'Ler no claro' : 'Ler no escuro'" (click)="settings.readerDark.set(!settings.readerDark())">
                 <lucide-icon [img]="settings.readerDark() ? SunIcon : MoonIcon" [size]="16" aria-hidden="true" />
               </button>
             }
@@ -317,7 +318,7 @@ interface Handover {
                 <span class="capa-nome" aria-hidden="true" data-voz>{{ partesDoNome().nome }}</span>
                 @if (partesDoNome().sub; as sub) {<span class="capa-sub" aria-hidden="true" data-voz>{{ sub }}</span>}
                 @if (note() && doneOf(r)) {
-                  <span class="carimbo"><app-done-stamp size="big" [at]="doneOf(r)!" [hit]="stampedNow()" /></span>
+                  <span class="carimbo"><app-done-stamp size="big" [at]="doneOf(r)!" [hit]="stampedNow()" [dark]="escura()" /></span>
                 }
               </div>
               <!-- o sumário (rodada 7): os títulos do texto; o traço marca o tópico em que se está e a faixa, os que estão
@@ -586,8 +587,8 @@ interface Handover {
 
         <!-- a folha ao lado (PLANO-LEITURA-UNIFICADA.md, D6): os Detalhes da anotação, do trilho -->
         @if (lendo() && detailsOpen() && details(); as dt) {
-          <aside [id]="'leitura-detalhes' + sufixo()" class="ficha cartolina lado detalhes-lado" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" [attr.aria-labelledby]="'detalhes-titulo' + sufixo()">
-            <header class="head" [style]="headPaper()">
+          <aside [id]="'leitura-detalhes' + sufixo()" class="ficha cartolina lado detalhes-lado" [class.com-capa]="comCapa()" [class.leitura-escura]="escura()" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" [attr.aria-labelledby]="'detalhes-titulo' + sufixo()">
+            <header class="head" [style]="comCapa() ? null : headPaper()">
               <button type="button" class="btn-quiet volta-ficha" (click)="toggleDetails(false)">
                 <lucide-icon [img]="BackIcon" [size]="18" aria-hidden="true" />
                 Voltar para a ficha
@@ -618,8 +619,8 @@ interface Handover {
         @if (lendo() && commentable()) {
           @if (commentTarget(); as ct) {
             @if (commentsOpen()) {
-              <aside [id]="'leitura-comentarios' + sufixo()" class="ficha cartolina lado" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" aria-labelledby="comentarios-titulo">
-                <header class="head" [style]="headPaper()">
+              <aside [id]="'leitura-comentarios' + sufixo()" class="ficha cartolina lado comentarios-lado" [class.com-capa]="comCapa()" [class.leitura-escura]="escura()" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" aria-labelledby="comentarios-titulo">
+                <header class="head" [style]="comCapa() ? null : headPaper()">
                   <!-- em tela estreita a folha cobre a ficha: o caminho de volta fica à esquerda, escrito -->
                   <button type="button" class="btn-quiet volta-ficha" (click)="toggleComments(false)">
                     <lucide-icon [img]="BackIcon" [size]="18" aria-hidden="true" />
@@ -1199,6 +1200,10 @@ export class ReviewReader implements Room {
 
   /** A folha no escuro: só na maximizada (a ficha aberta pequena e o canvas ficam no papel de sempre). */
   protected readonly escura = computed(() => this.comCapa() && this.settings.readerDark());
+  private readonly jpFont = effect(() => {
+    const r = this.review();
+    if (r) loadZenMaruGothicIfNeeded(r.game.name, r.text, r.category, ...(r.tags ?? []));
+  });
   protected readonly MoonIcon = ICON.lua;
   protected readonly SunIcon = ICON.sol;
 

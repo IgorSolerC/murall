@@ -82,7 +82,7 @@ export interface MoreItem {
       gap: 6px;
     }
     .mais[aria-expanded='true'] {
-      background: rgb(21 21 21 / 0.1);
+      background: color-mix(in srgb, currentColor 11%, transparent);
     }
 
     /* O bilhete: a folhinha de bloco do "Outro jeito de pregar", aberta para cima */
@@ -158,6 +158,34 @@ export interface MoreItem {
       font-family: var(--f-marker);
       font-size: 1.1rem;
       line-height: 1.1;
+    }
+
+    /* na leitura escura: o bilhete vira papel grafite com tinta creme, mantendo o mesmo recorte serrilhado */
+    :host-context(.leitura-escura) .bilhete {
+      background: #2a2724;
+      color: #ece6db;
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+      filter: drop-shadow(0 12px 18px rgb(0 0 0 / 0.65));
+    }
+    :host-context(.leitura-escura) .item {
+      color: #ece6db;
+    }
+    :host-context(.leitura-escura) .item:hover,
+    :host-context(.leitura-escura) .item:focus-visible {
+      background: rgb(255 255 255 / 0.08);
+    }
+    :host-context(.leitura-escura) .item:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--hi);
+    }
+    :host-context(.leitura-escura) .item.perigo {
+      color: #ff8078;
+    }
+    :host-context(.leitura-escura) .item.perigo:hover,
+    :host-context(.leitura-escura) .item.perigo:focus-visible {
+      background: rgb(255 128 120 / 0.12);
+    }
+    :host-context(.leitura-escura) .item:not(.perigo) + .item.perigo::before {
+      border-top-color: rgb(236 230 219 / 0.22);
     }
 
     @media (max-width: 420px) {

@@ -88,20 +88,24 @@ describe('o texto formatado na leitura', () => {
     expect(semTopo.querySelector<HTMLElement>('.cartao-corpo')!.getBoundingClientRect().top - semTopo.getBoundingClientRect().top).toBe(5);
   });
 
-  it('os cards seguidos se unem num bloco só: os cantos de dentro retos, sem fio claro entre eles (a ★ Final)', async () => {
+  it('os cards seguidos ficam independentes, com cantos arredondados e um pequeno vão entre eles', async () => {
     const el = await render('> [!dica]- A\n> a\n> [!dica]- B\n> b\n> [!nota]- C\n> c\n\n> [!nota]- D\n> d');
     const [a, b, c, d] = Array.from(el.querySelectorAll<HTMLElement>('.cartao'));
     const css = (e: HTMLElement) => getComputedStyle(e);
-    // colados, sem vão
-    expect(b.getBoundingClientRect().top).toBe(a.getBoundingClientRect().bottom);
-    expect(c.getBoundingClientRect().top).toBe(b.getBoundingClientRect().bottom);
+    // cada card mantém os 4 cantos arredondados e um vão curto entre seguidos (menor que o da linha em branco)
+    const vaoAB = b.getBoundingClientRect().top - a.getBoundingClientRect().bottom;
+    const vaoBC = c.getBoundingClientRect().top - b.getBoundingClientRect().bottom;
+    const vaoCD = d.getBoundingClientRect().top - c.getBoundingClientRect().bottom;
+    expect(vaoAB).toBeGreaterThan(0);
+    expect(vaoBC).toBeGreaterThan(0);
+    expect(vaoAB).toBeLessThan(vaoCD);
     expect(css(a).borderTopLeftRadius).toBe('10px');
-    expect(css(a).borderBottomLeftRadius).toBe('0px');
-    expect(css(b).borderTopRightRadius).toBe('0px');
-    expect(css(b).borderBottomRightRadius).toBe('0px');
-    expect(css(c).borderTopLeftRadius).toBe('0px');
+    expect(css(a).borderBottomLeftRadius).toBe('10px');
+    expect(css(b).borderTopRightRadius).toBe('10px');
+    expect(css(b).borderBottomRightRadius).toBe('10px');
+    expect(css(c).borderTopLeftRadius).toBe('10px');
     expect(css(c).borderBottomLeftRadius).toBe('10px');
-    // sem o fio claro, nem entre dois do mesmo papel: a folha clara de cada um já separa (o dono não gostou dele)
+    // sem o fio claro entre eles
     expect(getComputedStyle(b, '::before').content).toBe('none');
     expect(getComputedStyle(c, '::before').content).toBe('none');
     // depois da linha em branco, outro card, solto

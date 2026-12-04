@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
 import { calloutFallbackTitle, calloutLook, calloutPaper, falaSplit } from '../core/callouts';
 import { Block, Span, blockLine, foldDone, hasFormatting, linesOf, parseRich, reminderLinkId, snapshotDone } from '../core/rich-text';
@@ -19,6 +19,7 @@ import { NoteWidget } from './note-widget';
 import { PieceLift } from './piece-lift';
 import { ROOM } from './room';
 import { ZoomKnob } from './zoom-knob';
+import { loadZenMaruGothicIfNeeded } from './font-sheet';
 
 /**
  * Se o código na linha copia com um clique em tudo o que está dentro de quem dá (o padrão é sim). A ficha do
@@ -653,14 +654,9 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
     :where(.cartao + :not(.cartao, .titulo, .divisoria)) {
       margin-top: var(--cartao-depois, 0px);
     }
-    /* os cards seguidos se unem num bloco só: os cantos de dentro retos (ui/_formatado.scss) */
-    .cartao + .cartao {
-      border-top-left-radius: 0;
-      border-top-right-radius: 0;
-    }
-    .cartao:has(+ .cartao) {
-      border-bottom-left-radius: 0;
-      border-bottom-right-radius: 0;
+    /* cards em sequência continuam independentes, com um respiro curto entre eles (sem virar um bloco só) */
+    .cartao:not(.fala) + .cartao:not(.fala) {
+      margin-top: var(--cartao-entre, 0.35rem);
     }
     .cartao-titulo {
       @include formatado.cartao-titulo;
@@ -713,15 +709,6 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
       /* o ar de cima é o lugar do nome */
       margin-top: var(--fala-ar, 1.9rem);
     }
-    /* a fala logo depois de outro card (ou antes dele) não se une a ele: ela fica com os cantos do balão */
-    .cartao + .cartao.fala {
-      border-top-left-radius: 4px;
-      border-top-right-radius: 16px;
-    }
-    .cartao.fala:has(+ .cartao) {
-      border-bottom-left-radius: 16px;
-      border-bottom-right-radius: 16px;
-    }
     .cartao.fala > .cartao-corpo {
       border-radius: 4px 12px 12px 12px;
       box-shadow: none;
@@ -730,16 +717,17 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
       padding-top: var(--fala-topo-cima, 0.45rem);
       padding-bottom: var(--fala-topo-baixo, 0.5rem);
       /* o texto da fala mais para dentro que o título de um card (sem desenho na frente, ele ficaria no canto) */
-      padding-inline: 0.85rem;
+      padding-inline: var(--fala-topo-lado, 0.85rem);
     }
     .fala .cartao-titulo {
       flex: 0 1 auto;
       min-width: 0;
       font-size: 1em;
+      font-weight: 500;
     }
     .fala .cartao-seta {
-      margin-left: 0.15em;
-      opacity: 0.35;
+      margin-left: 0.35em;
+      opacity: 0.42;
     }
     @media (hover: hover) {
       .fala > summary.cartao-topo:hover .cartao-seta {
@@ -767,19 +755,10 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
     .cartao.fala + .cartao:not(.fala) {
       margin-top: var(--fala-depois, 1.1rem);
     }
-    /* o card de antes e o de depois de uma fala ficam com os cantos dele (não se unem ao balão) */
-    .cartao.fala + .cartao:not(.fala) {
-      border-top-left-radius: 10px;
-      border-top-right-radius: 10px;
-    }
-    .cartao:not(.fala):has(+ .cartao.fala) {
-      border-bottom-left-radius: 10px;
-      border-bottom-right-radius: 10px;
-    }
     .fala-quem {
       position: absolute;
-      left: 0.45rem;
-      bottom: calc(100% + 0.22rem);
+      left: var(--fala-quem-lado, 0.45rem);
+      bottom: calc(100% + var(--fala-quem-vao, 0.22rem));
       /* passa por cima da largura do balão curto ("うん" embaixo de "ケンタくん"); o teto só segura um nome
          comprido no celular */
       max-width: min(22rem, calc(100vw - 3rem));
@@ -1130,6 +1109,7 @@ export class RichText {
   }
 
   protected readonly formatted = computed(() => hasFormatting(this.text()));
+  private readonly jpFont = effect(() => loadZenMaruGothicIfNeeded(this.text()));
   // contadas como no texto formatado (o "\r" sozinho também quebra a linha, ver core/rich-text.ts)
   protected readonly plainLines = computed(() => linesOf(this.text()));
   private readonly doneThen = linkedSignal({ source: this.text, computation: snapshotDone });

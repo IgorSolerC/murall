@@ -944,9 +944,9 @@ describe('A leitura e os comentários (ReviewReader)', () => {
       fixture.componentInstance.openLoose(review('r-hades', 'Hades'), 'Ana', [], ANA, false);
       await settle();
       const buttons = [...el.querySelectorAll<HTMLButtonElement>('.faixa-nome button')];
-      expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Diminuir o texto', 'Texto em 100%: voltar a 100%', 'Aumentar o texto', 'Minimizar: ver como fica no mural']);
+      expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Diminuir o texto', 'Texto em 100%: voltar a 100%', 'Aumentar o texto', 'Ler no escuro', 'Minimizar: ver como fica no mural']);
       // do mesmo jeito que o "só a cartolina" do mural: no grupo, com o desenho de 16px
-      for (const b of buttons.filter((x) => !x.closest('.tamanho'))) {
+      for (const b of buttons.filter((x) => !x.closest('.tamanho') && !x.classList.contains('tema'))) {
         expect(b.parentElement?.classList.contains('vistas')).toBeTrue();
         expect(b.classList.contains('vista-btn')).toBeTrue();
         expect(b.querySelector('svg')!.getAttribute('width')).toBe('16');

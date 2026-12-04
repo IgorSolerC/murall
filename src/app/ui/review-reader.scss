@@ -697,15 +697,15 @@ app-judge-label {
     @include et.cor-na-mao(var(--etiqueta-lilas));
   }
 
-  /* acesa: a folha dela está aberta */
+  /* acesa: a folha dela está aberta (tinta fixa, para o escuro não pintar creme sobre o amarelo da cartolina) */
   &[aria-pressed='true'] {
     background: var(--stock);
-    color: var(--ink);
+    color: #151515;
   }
 }
 
 .ficha:is([data-cor$='-escuro'], [data-cor='preto']) .etq-trilho[aria-pressed='true'] {
-  background: var(--paper);
+  background: #f7f4ec;
   color: var(--stock);
 }
 
@@ -847,7 +847,7 @@ app-judge-label {
   line-height: 1.1;
 }
 
-.ficha:is([data-cor$='-escuro'], [data-cor='preto']) .lado-titulo {
+.ficha:not(.com-capa):is([data-cor$='-escuro'], [data-cor='preto']) .lado-titulo {
   color: var(--ink-claro-solido);
 }
 
@@ -856,7 +856,45 @@ app-judge-label {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 8px 22px 22px;
+  padding: 12px 22px 22px;
+  scrollbar-color: color-mix(in srgb, var(--ink) 32%, transparent) transparent;
+}
+
+/* ★ Final nas folhas laterais (Detalhes e Comentários): o topo sai da faixa de cartolina cheia e entra no papel
+   calmo da leitura maximizada, na mesma altura da barra (54px), com um filete vertical na cor da nota */
+.lendo .par > .lado.com-capa > .head {
+  --ink: #151515;
+  --ink-2: rgb(21 21 21 / 0.72);
+  --focus: var(--hi);
+  color: var(--ink);
+  background: transparent;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 10px 22px 10px 10px;
+  box-shadow: inset 0 -1px 0 rgb(21 21 21 / 0.08);
+}
+
+.lado.com-capa .lado-titulo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  color: var(--ink);
+  font-size: calc(1.42rem * var(--titulo-escala, 1));
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 4px;
+    height: 1.05em;
+    border-radius: 2px;
+    background: var(--sum-cor, var(--stock));
+  }
+}
+
+.lado.com-capa[data-cor='branco'] .lado-titulo::before {
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
 }
 
 .fecha-lado {
@@ -921,6 +959,26 @@ app-judge-label {
     padding-left: 14px;
   }
 
+  .reader:not(.dupla, .ao-lado) .lado.com-capa .head {
+    justify-content: flex-start;
+    align-items: center;
+    min-height: var(--faixa-h, 54px);
+    padding: 10px 22px;
+  }
+
+  /* nos Comentários em tela larga, o Voltar e o X ficam ocultos: o título ★ Final do próprio painel ocupa o topo */
+  .reader:not(.dupla, .ao-lado) .comentarios-lado.com-capa > .head {
+    display: none;
+  }
+
+  .reader:not(.dupla, .ao-lado) .lado.leitura-escura {
+    border-left: 1px solid rgb(255 255 255 / 0.06);
+  }
+
+  .reader:not(.dupla, .ao-lado) .lado.leitura-escura::before {
+    background: linear-gradient(to right, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.14) 45%, transparent);
+  }
+
   .reader:not(.dupla, .ao-lado) .lado .head,
   .reader.com-lado:not(.dupla, .ao-lado) > .par > article > .head {
     flex-shrink: 0;
@@ -928,10 +986,6 @@ app-judge-label {
 
   .reader:not(.dupla, .ao-lado) .volta-ficha {
     display: none;
-  }
-
-  .reader:not(.dupla, .ao-lado) .fecha-lado {
-    display: grid;
   }
 }
 
@@ -2309,7 +2363,7 @@ dialog.reader.lado-primeiro {
   cursor: pointer;
 
   &:hover:not([aria-disabled='true']) {
-    background: rgb(0 0 0 / 0.06);
+    background: color-mix(in srgb, currentColor 9%, transparent);
   }
 }
 
@@ -2326,6 +2380,8 @@ dialog.reader.lado-primeiro {
   --ink-suave: rgb(236 230 219 / 0.6);
   --pen: #ff7a68;
   --focus: var(--hi);
+  --chifre-ink: #c6a0ff;
+  --sum-cor: var(--stock);
   /* a pauta, num azul mais claro (no grafite, o de sempre sumia) */
   --pauta-rgb: 128 164 228;
   color-scheme: dark;
@@ -2336,6 +2392,26 @@ dialog.reader.lado-primeiro {
 .lendo .par > .ficha.leitura-escura > .faixa-nome.com-capa {
   --ink: #ece6db;
   --ink-2: rgb(236 230 219 / 0.74);
+}
+
+/* as folhas laterais (Detalhes e Comentários) no escuro: um meio tom acima do grafite da leitura */
+.lendo .par > .lado.leitura-escura {
+  --paper: #23201e;
+  --papel-ficha: #23201e;
+  --campo-papel: #2b2825;
+  --campo-linha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2.3C70 1.5 130 2.7 205 2s140-.9 194 .4' fill='none' stroke='%23ece6db' stroke-opacity='.38' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --campo-linha-foco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2.3C70 1.5 130 2.7 205 2s140-.9 194 .4' fill='none' stroke='%23f5d04c' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --campo-fundo: var(--campo-linha) left 12px bottom 7px / calc(100% - 24px) 4px no-repeat, var(--campo-papel);
+  --campo-fundo-foco: var(--campo-linha-foco) left 12px bottom 7px / calc(100% - 24px) 4px no-repeat, #302c29;
+  --campo-sombra: 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.35);
+  --campo-sombra-foco: 0 0 0 1px rgb(255 255 255 / 0.16), 0 4px 12px -4px rgb(0 0 0 / 0.55);
+}
+
+.lendo .par > .lado.com-capa.leitura-escura > .head {
+  --ink: #ece6db;
+  --ink-2: rgb(236 230 219 / 0.74);
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.07);
 }
 
 .lendo .par > .ficha.leitura-escura > .faixa-nome.com-capa.rolou {
@@ -2350,21 +2426,39 @@ dialog.reader.lado-primeiro {
   color: rgb(236 230 219 / 0.35);
 }
 
-.leitura-escura :is(.sum-rotulo, .sumario li button) {
+/* em cartolinas escuras, o destaque do sumário usa a tinta pastel clara do matiz (senão sumia no grafite) */
+.lendo .par > .ficha.leitura-escura:is([data-cor$='-escuro'], [data-cor='preto']) {
+  --sum-cor: var(--cartolina-escuro-tinta, #ece6db);
+}
+
+.leitura-escura .sum-rotulo {
   color: var(--ink-suave);
 }
 
-.leitura-escura .sumario li:is(.na-tela, .aqui) button,
+.leitura-escura .sumario li button {
+  color: rgb(236 230 219 / 0.56);
+}
+
+.leitura-escura .sumario li.na-tela button {
+  color: rgb(236 230 219 / 0.86);
+}
+
+.leitura-escura .sumario li.aqui button,
 .leitura-escura .sumario li button:hover {
-  color: var(--ink);
+  color: #f7f3ea;
 }
 
 .leitura-escura .sumario li button:focus-visible {
-  outline-color: var(--ink);
+  outline-color: var(--focus);
 }
 
+/* barra vertical na cor da cartolina e faixa sutil mais escura atrás dos tópicos na tela */
 .leitura-escura .sumario li button::before {
-  background: var(--ink);
+  background: var(--sum-cor);
+}
+
+.leitura-escura .sum-tela {
+  background: color-mix(in srgb, var(--sum-cor) 11%, transparent);
 }
 
 .leitura-escura .body.com-sumario:not(.sum-lado) > .sumario {
@@ -2375,10 +2469,66 @@ dialog.reader.lado-primeiro {
   background: rgb(255 255 255 / 0.06);
 }
 
+.leitura-escura .body.com-sumario:not(.sum-lado) > .sumario li.na-tela button {
+  background: color-mix(in srgb, var(--sum-cor) 12%, transparent);
+}
+
+.leitura-escura .body.com-sumario:not(.sum-lado) > .sumario li.aqui button {
+  background: color-mix(in srgb, var(--sum-cor) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sum-cor) 45%, transparent);
+}
+
 /* o botão de tinta (o Editar, o Escolher a versão) é tinta com a letra amarela; no escuro, a tinta vira o amarelo e a letra, o preto */
 .leitura-escura .btn-ink:not(.danger) {
   background: var(--hi);
   color: #151515;
+}
+
+/* links no cabeçalho de análises e bilhetes/adesivos de papel opaco que mantêm o material original sobre o grafite */
+.leitura-escura :is(.parte-de, .assunto):is(:hover, :focus-visible) {
+  background-color: rgb(255 218 66 / 0.2);
+}
+
+.leitura-escura .vezes {
+  background: rgb(255 255 255 / 0.05);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(236 230 219 / 0.16),
+    0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+.leitura-escura .vez-seta:not(:disabled) {
+  background: var(--hi);
+  color: #151515;
+}
+
+.leitura-escura .vez-seta:focus-visible {
+  outline-color: var(--focus);
+}
+
+.leitura-escura :is(app-judge-label, app-bonus-sticker, app-status-label) {
+  --paper: #f7f4ec;
+  --ink: #151515;
+  --ink-2: rgb(21 21 21 / 0.65);
+}
+
+.leitura-escura app-bonus-sticker.contra {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    0 1px 2px rgb(0 0 0 / 0.5);
+}
+
+.leitura-escura .aviso-conflito {
+  --ink: #151515;
+  --ink-2: rgb(21 21 21 / 0.65);
+  color: #151515;
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.4),
+    0 8px 18px -6px rgb(0 0 0 / 0.65);
+
+  .btn-ink {
+    background: #151515;
+    color: var(--hi);
+  }
 }
 
 /* a troca de tema, sem piscar: o papel e a tinta passam juntos */

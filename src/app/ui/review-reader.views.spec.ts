@@ -76,7 +76,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
         { provide: LocalData, useClass: MemoryData },
         { provide: SHARED_AUTO, useValue: false },
         { provide: Cloud, useValue: { ready: Promise.resolve(), config: signal({ api: 'https://api.teste', googleClientId: 'x' }) } },
-        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}) } },
+        { provide: CloudAccount, useValue: { account: signal<{ codigo: string; nome: string } | null>(null), signedIn: signal(false), request: async () => ({}) } },
       ],
     });
     fixture = TestBed.createComponent(ReviewReader);
@@ -291,6 +291,351 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(q('.par > .ficha')?.classList.contains('leitura-escura') ?? false).toBeFalse();
     } finally {
       TestBed.inject(Settings).readerDark.set(false);
+    }
+  });
+
+  it('no escuro: bilhete do Mais, etiqueta acesa do trilho, carimbo e elementos da análise mantêm contraste', async () => {
+    const luz = (cor: string) => {
+      const [r, g, b] = cor.match(/[\d.]+/g)!.map(Number);
+      const avg = (r + g + b) / 3;
+      return cor.startsWith('color(') ? avg * 255 : avg;
+    };
+    TestBed.inject(Settings).readerDark.set(true);
+    try {
+      // anotação finalizada na cartolina amarela: bilhete do Mais escuro, carimbo claro, etiqueta acesa com tinta escura
+      fixture.componentInstance.open(note('n-e3', 'Mercado', { stock: 'amarelo', doneAt: '2026-01-02T00:00:00.000Z' }));
+      await settle();
+      expect(band('.tema').title).toBe('Ler no claro');
+      expect(q('.carimbo app-done-stamp')!.classList).toContain('clara');
+
+      q<HTMLButtonElement>('app-more-menu .mais')!.click();
+      await settle();
+      const bilhete = q('app-more-menu .bilhete')!;
+      expect(luz(getComputedStyle(bilhete).backgroundColor)).toBeLessThan(60);
+      const item = q('app-more-menu .item:not(.perigo)')!;
+      expect(luz(getComputedStyle(item).color)).toBeGreaterThan(200);
+      const perigo = q('app-more-menu .item.perigo')!;
+      expect(luz(getComputedStyle(perigo).color)).toBeGreaterThan(150);
+
+      q<HTMLButtonElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
+      await settle();
+      const etq = q('.etq-trilho[data-trilho="detalhes"]')!;
+      expect(etq.getAttribute('aria-pressed')).toBe('true');
+      expect(luz(getComputedStyle(etq).color)).toBeLessThan(40);
+
+      // cartolina escura: etiqueta acesa continua papel claro (não fundo grafite sobre tinta escura)
+      fixture.componentInstance.open(note('n-e4', 'Noite', { stock: 'azul-escuro' }));
+      await settle();
+      q<HTMLButtonElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
+      await settle();
+      expect(luz(getComputedStyle(q('.etq-trilho[data-trilho="detalhes"]')!).backgroundColor)).toBeGreaterThan(220);
+
+      // análise no escuro: adesivos de veredito e bônus não invertem; fita rasgada fica preta; borda do pé clara
+      const r1 = review('r-e1', 'Hades', {
+        scores: { final: 8.5, historia: 1, diversao: 9, jogabilidade: 8, visual: 8 },
+        verdict: 'masterpiece',
+        difficulty: 'infernal',
+        bonuses: [
+          { id: 'b1', kind: 'favor', label: 'Trilha' },
+          { id: 'b2', kind: 'contra', label: 'Repetitivo' },
+        ],
+      });
+      const r2 = review('r-e2', 'Hades', { completedAt: '2026-02-01', revisitOf: 'r-e1' });
+      fixture.componentInstance.open(r1, 'Ana', [r1, r2]);
+      await settle();
+      const grade = q('app-judge-label .grade')!;
+      const verdictBand = q('app-judge-label .band')!;
+      expect(luz(getComputedStyle(grade).backgroundColor)).toBeGreaterThan(220);
+      expect(luz(getComputedStyle(grade).color)).toBeLessThan(40);
+      expect(luz(getComputedStyle(verdictBand).backgroundColor)).toBeLessThan(40);
+      expect(luz(getComputedStyle(q('app-bonus-sticker.favor')!).backgroundColor)).toBeGreaterThan(220);
+      expect(luz(getComputedStyle(q('app-bonus-sticker.contra')!).backgroundColor)).toBeLessThan(40);
+      expect(luz(getComputedStyle(q('.vez-seta:not(:disabled)')!).color)).toBeLessThan(40);
+      expect(luz(getComputedStyle(q('.foot')!).borderTopColor)).toBeGreaterThan(200);
+    } finally {
+      TestBed.inject(Settings).readerDark.set(false);
+    }
+  });
+
+  it('no escuro: botão Copiar do código, widgets soltos no papel e tabelas mantêm tinta e contraste certos', async () => {
+    const luz = (cor: string) => {
+      const [r, g, b] = cor.match(/[\d.]+/g)!.map(Number);
+      const avg = (r + g + b) / 3;
+      return cor.startsWith('color(') ? avg * 255 : avg;
+    };
+    TestBed.inject(Settings).readerDark.set(true);
+    try {
+      const md = [
+        'Prosa com ||segredo||.',
+        '',
+        '```ts',
+        'const x = 1;',
+        '```',
+        '',
+        '{{contador: 19/11/2026 | Lançamento}}',
+        '',
+        '{{contador: data-invalida}}',
+        '',
+        '{{pixel: }}',
+        '',
+        '{{audio: }}',
+        '',
+        '| Col | Segredo |',
+        '| --- | --- |',
+        '| A | >!escondido!< |',
+        '',
+        '{{tabela: caneta}}',
+        '| Caneta | Valor |',
+        '| --- | --- |',
+        '| B | 2 |',
+      ].join('\n');
+      fixture.componentInstance.open(note('n-w', 'Widgets', { text: md }));
+      await settle();
+      await wait(80);
+      fixture.detectChanges();
+
+      // botão Copiar do code-block: tinta escura no papel branco (nunca creme sobre branco)
+      const copiar = q('.codigo-copiar')!;
+      expect(luz(getComputedStyle(copiar).backgroundColor)).toBeGreaterThan(220);
+      expect(luz(getComputedStyle(copiar).color)).toBeLessThan(40);
+
+      // spoiler fechado na prosa: tarja grafite calma (não retângulo branco estourado)
+      const spoilerProsa = q('.body .linha .spoiler')!;
+      expect(luz(getComputedStyle(spoilerProsa).backgroundColor)).toBeLessThan(90);
+
+      // widgets cujo texto apoia direto no papel grafite ficam em tinta clara
+      const lado = q('app-countdown .lado')!;
+      expect(luz(getComputedStyle(lado).color)).toBeGreaterThan(200);
+      const quebrado = q('app-countdown .quebrado')!;
+      expect(luz(getComputedStyle(quebrado).color)).toBeGreaterThan(200);
+      const vazioPixel = q('app-pixel-art .vazio')!;
+      expect(luz(getComputedStyle(vazioPixel).color)).toBeGreaterThan(200);
+      const falhaAudio = q('app-audio-track .falha')!;
+      expect(luz(getComputedStyle(falhaAudio).color)).toBeGreaterThan(200);
+
+      // tabela branca: papel claro com tinta e spoiler escuros; tabela caneta: tinta clara sobre o grafite
+      const tabBranca = q('.tabela-peca[data-papel-proprio]')!;
+      expect(luz(getComputedStyle(tabBranca).color)).toBeLessThan(50);
+      const spoilerTab = tabBranca.querySelector<HTMLElement>('.spoiler')!;
+      expect(luz(getComputedStyle(spoilerTab).backgroundColor)).toBeLessThan(50);
+      const tabCaneta = q('.tabela-peca:not([data-papel-proprio])')!;
+      expect(luz(getComputedStyle(tabCaneta).color)).toBeGreaterThan(200);
+    } finally {
+      TestBed.inject(Settings).readerDark.set(false);
+    }
+  });
+
+  it('no escuro: callouts têm saturação distinta, balões de fala ficam sem sombra e marca-texto usa azul-petróleo', async () => {
+    const rgb = (cor: string) => cor.match(/[\d.]+/g)!.map(Number);
+    TestBed.inject(Settings).readerDark.set(true);
+    try {
+      const md = [
+        'Texto com ==marca-texto calmo== no escuro.',
+        '',
+        '> [!perigo] Perguntas',
+        '> - [ ] Em qual etapa deixar tarefas?',
+        '',
+        '> [!vazio|amarelo]- 1. Amarelo',
+        '> corpo 1',
+        '> [!vazio|verde]- 2. Verde',
+        '> corpo 2',
+        '> [!vazio|rosa]- 3. Rosa',
+        '> corpo 3',
+        '> [!vazio|azul]- 4. Azul',
+        '> corpo 4',
+        '> [!vazio|lilas]- 5. Lilás',
+        '> corpo 5',
+        '> [!vazio|laranja]- 6. Laranja',
+        '> corpo 6',
+        '',
+        '> [!fala|azul]- Aさん: こんにちは！',
+        '> Olá!',
+        '> [!fala|rosa]- ハナちゃん: はい！',
+        '> Sim!',
+      ].join('\n');
+      fixture.componentInstance.open(note('n-c', 'Callouts', { text: md }));
+      await settle();
+
+      // perigo: vinho fosco-esfumaçado (R bem acima de G e B, sem berrar), título pastel claro
+      const perigo = q('.cartao[data-jeito="perigo"]')!;
+      const [pr, pg, pb] = rgb(getComputedStyle(perigo).backgroundColor);
+      expect(pr - pg).toBeGreaterThan(20);
+      expect(pr - pb).toBeGreaterThan(20);
+      expect((pr + pg + pb) / 3).toBeLessThan(65);
+      const topoCor = rgb(getComputedStyle(perigo.querySelector('.cartao-topo')!).color);
+      expect((topoCor[0] + topoCor[1] + topoCor[2]) / 3).toBeGreaterThan(175);
+
+      // pilha de callouts: cada cor distinta e cada card independente (cantos arredondados e pequeno vão entre eles)
+      const pilha = qa('.cartao:not(.fala)');
+      const fundos = new Set(pilha.map((c) => getComputedStyle(c).backgroundColor));
+      expect(fundos.size).toBe(7);
+      expect(parseFloat(getComputedStyle(pilha[2]).borderTopLeftRadius)).toBeGreaterThan(0);
+      expect(parseFloat(getComputedStyle(pilha[2]).marginTop)).toBeGreaterThan(0);
+
+      // falas: sem sombra, cada balão na sua cor
+      const falas = qa('.cartao.fala');
+      expect(falas.length).toBe(2);
+      expect(getComputedStyle(falas[0]).boxShadow).toBe('none');
+      expect(getComputedStyle(falas[0]).backgroundColor).not.toBe(getComputedStyle(falas[1]).backgroundColor);
+
+      // marca-texto no escuro: azul-petróleo (G e B maiores que R, não amarelo)
+      const marcaVar = getComputedStyle(q('.body .marca')!).getPropertyValue('--marca-cor').trim();
+      const [mr, mg, mb] = rgb(marcaVar);
+      expect(mb).toBeGreaterThan(mr + 40);
+      expect(mg).toBeGreaterThan(mr + 40);
+    } finally {
+      TestBed.inject(Settings).readerDark.set(false);
+    }
+  });
+
+  it('H1 e H2 ganham margem inferior generosa sem pauta (claro e escuro) e respeitam a pauta ligada; Nesta nota usa a cor da cartolina no escuro', async () => {
+    const settings = TestBed.inject(Settings);
+    const md = '# FRONT ou BACK\n1. Mergear branch HML na MAIN\n\n## Apple\nTexto do subtópico.\n\n## Android\nMais texto.';
+    try {
+      // claro, sem pauta: H1 e H2 têm respiro amplo abaixo da linha automática
+      settings.readerDark.set(false);
+      settings.rulingReader.set(false);
+      fixture.componentInstance.open(note('n-h', 'Deploy', { stock: 'amarelo', text: md }));
+      await settle();
+      expect(parseFloat(getComputedStyle(q('.titulo.t1')!).marginBottom)).toBeGreaterThanOrEqual(15);
+      expect(parseFloat(getComputedStyle(q('.titulo.t2')!).marginBottom)).toBeGreaterThanOrEqual(15);
+
+      // escuro, sem pauta: mantém margem generosa e o traço vertical do sumário pega o amarelo da cartolina
+      settings.readerDark.set(true);
+      await settle();
+      expect(parseFloat(getComputedStyle(q('.titulo.t1')!).marginBottom)).toBeGreaterThanOrEqual(15);
+      const barra = getComputedStyle(q('.sumario li.aqui button')!, '::before').backgroundColor;
+      const [br, bg, bb] = barra.match(/[\d.]+/g)!.map(Number);
+      expect(br).toBeGreaterThan(200);
+      expect(bg).toBeGreaterThan(180);
+      expect(bb).toBeLessThan(120);
+
+      // cartolina escura: traço vertical usa a tinta pastel clara do matiz (nunca escuro sobre grafite)
+      fixture.componentInstance.open(note('n-h2', 'Noite', { stock: 'azul-escuro', text: md }));
+      await settle();
+      const barraEscura = getComputedStyle(q('.sumario li.aqui button')!, '::before').backgroundColor;
+      const [er, eg, eb] = barraEscura.match(/[\d.]+/g)!.map(Number);
+      expect((er + eg + eb) / 3).toBeGreaterThan(170);
+
+      // pauta ligada: margem volta a 0 para preservar o passo inteiro das linhas azuis
+      settings.rulingReader.set(true);
+      await settle();
+      expect(parseFloat(getComputedStyle(q('.titulo.t1')!).marginBottom)).toBe(0);
+    } finally {
+      settings.readerDark.set(false);
+      settings.rulingReader.set(false);
+    }
+  });
+
+  it('Detalhes acompanha o tema escuro e o padrão ★ Final (claro e escuro, inclusive em cartolina escura)', async () => {
+    const settings = TestBed.inject(Settings);
+    const luz = (cor: string) => {
+      const [r, g, b] = cor.match(/[\d.]+/g)!.map(Number);
+      const avg = (r + g + b) / 3;
+      return cor.startsWith('color(') ? avg * 255 : avg;
+    };
+    try {
+      settings.readerDark.set(true);
+      fixture.componentInstance.open(note('n-det', 'Projeto', { stock: 'amarelo', tags: ['ui'], text: '- [x] Um\n- [ ] Dois' }));
+      await settle();
+      q<HTMLButtonElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
+      await settle();
+
+      const aside = q('.detalhes-lado')!;
+      expect(aside.classList).toContain('leitura-escura');
+      expect(aside.classList).toContain('com-capa');
+      expect(luz(getComputedStyle(aside).backgroundColor)).toBeLessThan(50);
+      expect(getComputedStyle(aside.querySelector('.head')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      expect(luz(getComputedStyle(aside.querySelector('.lado-titulo')!).color)).toBeGreaterThan(200);
+      expect(luz(getComputedStyle(aside.querySelector('.gomos i.acesa')!).backgroundColor)).toBeGreaterThan(150);
+
+      // claro em cartolina escura: topo transparente continua com tinta escura legível (nunca branco no creme)
+      settings.readerDark.set(false);
+      fixture.componentInstance.open(note('n-det2', 'Noite', { stock: 'azul-escuro' }));
+      await settle();
+      q<HTMLButtonElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
+      await settle();
+      const asideClaro = q('.detalhes-lado')!;
+      expect(asideClaro.classList).not.toContain('leitura-escura');
+      expect(luz(getComputedStyle(asideClaro).backgroundColor)).toBeGreaterThan(220);
+      expect(luz(getComputedStyle(asideClaro.querySelector('.lado-titulo')!).color)).toBeLessThan(40);
+    } finally {
+      settings.readerDark.set(false);
+    }
+  });
+
+  it('Comentários acompanha o tema escuro e o padrão ★ Final (conversa, campo e cartolina escura)', async () => {
+    const settings = TestBed.inject(Settings);
+    const cloud = TestBed.inject(CloudAccount) as unknown as { account: { set(v: { codigo: string; nome: string } | null): void }; signedIn: { set(v: boolean): void }; request: (...args: unknown[]) => Promise<unknown> };
+    const luz = (cor: string) => {
+      const [r, g, b] = cor.match(/[\d.]+/g)!.map(Number);
+      const avg = (r + g + b) / 3;
+      return cor.startsWith('color(') ? avg * 255 : avg;
+    };
+    cloud.account.set({ codigo: 'EEEE-0000', nome: 'Eu' });
+    cloud.signedIn.set(true);
+    (spyOn(cloud, 'request') as jasmine.Spy).and.callFake(async (path: string) => {
+      if (path.includes('/comentarios/')) {
+        return {
+          comentarios: [
+            { id: '00000000-0000-4000-8000-000000000001', autor: { codigo: 'BBBB-2222', nome: 'Bia', foto: null }, texto: 'Ficou **ótimo**!', em: new Date().toISOString(), reacoes: [] },
+          ],
+          maisAntigos: false,
+          quem: 'seguidores',
+          pode: true,
+          fechados: false,
+        };
+      }
+      return {};
+    });
+    try {
+      settings.readerDark.set(true);
+      fixture.componentInstance.open(note('n-com', 'Debate', { stock: 'amarelo' }), 'Ana', [], false, 'AAAA-1111');
+      await settle();
+      q<HTMLButtonElement>('.etq-trilho[data-trilho="comentarios"]')!.click();
+      await settle();
+      await wait(20);
+      await settle();
+
+      const aside = q('.comentarios-lado')!;
+      expect(aside.classList).toContain('leitura-escura');
+      expect(aside.classList).toContain('com-capa');
+      expect(luz(getComputedStyle(aside).backgroundColor)).toBeLessThan(50);
+      expect(luz(getComputedStyle(aside.querySelector('#comentarios-titulo')!).color)).toBeGreaterThan(200);
+      expect(luz(getComputedStyle(aside.querySelector('.comentario .texto')!).color)).toBeGreaterThan(200);
+      expect(luz(getComputedStyle(aside.querySelector('.chamada')!).backgroundColor)).toBeLessThan(65);
+      // abrir o campo de comentário e conferir que o botão ativo da régua (amarelo) mantém tinta escura legível
+      aside.querySelector<HTMLButtonElement>('.chamada')!.click();
+      await settle();
+      const abaAtiva = aside.querySelector<HTMLButtonElement>('app-rich-editor .ferramenta[aria-pressed="true"]');
+      if (abaAtiva) expect(luz(getComputedStyle(abaAtiva).color)).toBeLessThan(60);
+
+      // claro em cartolina escura: folha creme e título escuro legível
+      settings.readerDark.set(false);
+      fixture.componentInstance.open(note('n-com2', 'Noite', { stock: 'azul-escuro' }), 'Ana', [], false, 'AAAA-1111');
+      await settle();
+      q<HTMLButtonElement>('.etq-trilho[data-trilho="comentarios"]')!.click();
+      await settle();
+      const asideClaro = q('.comentarios-lado')!;
+      expect(asideClaro.classList).not.toContain('leitura-escura');
+      expect(luz(getComputedStyle(asideClaro).backgroundColor)).toBeGreaterThan(220);
+      expect(luz(getComputedStyle(asideClaro.querySelector('#comentarios-titulo')!).color)).toBeLessThan(40);
+    } finally {
+      cloud.account.set(null);
+      cloud.signedIn.set(false);
+      settings.readerDark.set(false);
+    }
+  });
+
+  it('símbolos japoneses nas anotações usam Zen Maru Gothic em título, subtítulo, H1, H2, H3 e texto', async () => {
+    const md = '# 日本語のタイトル\n## サブ見出し\n### 第三見出し\nこんにちは！\n> [!fala|azul]- ソウタくん: おはよう！';
+    fixture.componentInstance.open(note('n-jp', '日本語ノート: 会話の練習', { text: md }));
+    await settle();
+    expect(document.getElementById('folha-zen-maru-gothic')).not.toBeNull();
+    for (const sel of ['.capa-nome', '.capa-sub', '.titulo.t1', '.titulo.t2', '.titulo.t3', '.body .text', '.fala-quem']) {
+      const node = q(sel);
+      expect(node).withContext(sel).not.toBeNull();
+      expect(getComputedStyle(node!).fontFamily).withContext(sel).toContain('Zen Maru Gothic');
     }
   });
 

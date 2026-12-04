@@ -120,24 +120,18 @@ $r-folha: 10px;
   > .vis-cartao-topo.vis-cartao-fim[data-fala]::after {
     border-radius: 4px 16px 16px 16px;
   }
+  > .vis-cartao-topo[data-fala] .vis-cartao-titulo {
+    font-weight: 500;
+  }
   // quem fala (o título até os dois-pontos): na letra de rótulo do nome em cima do balão da leitura
   .vis-fala-quem {
     font: 800 0.74em var(--f-label);
     letter-spacing: 0.06em;
   }
 
-  // os cards seguidos se unem num bloco só: os cantos de dentro retos (sem fio claro entre eles: ui/_formatado.scss)
-  > .vis-cartao-pe:has(+ .vis-cartao-topo) {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-  > .vis-cartao-topo.vis-cartao-fim:has(+ .vis-cartao-topo)::after {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-  > :is(.vis-cartao-pe, .vis-cartao-topo.vis-cartao-fim) + .vis-cartao-topo::after {
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
+  // cards em sequência continuam independentes, com o mesmo respiro curto da leitura
+  > :is(.vis-cartao-pe, .vis-cartao-topo.vis-cartao-fim) + .vis-cartao-topo {
+    margin-top: var(--cartao-entre, 0px);
   }
 
   .vis-cartao-icone {

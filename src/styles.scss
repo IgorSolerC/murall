@@ -129,14 +129,14 @@
   /* A escolhida numa cartela de amostras (ícones, cores): o círculo de caneta da nota escolhida */
   --circulo-caneta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 50' preserveAspectRatio='none'%3E%3Cpath d='M33 5c-14-2-27 5-28 18-1 12 11 22 26 21 15-1 25-10 24-21C54 12 43 4 29 7' fill='none' stroke='%23e62e2d' stroke-width='3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
 
-  /* Tipos */
-  --f-marker: 'Permanent Marker', 'Comic Sans MS', cursive;
-  --f-hand: 'Kalam', 'Segoe Print', cursive;
-  --f-label: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  /* Tipos (japonês nas anotações cai na Zen Maru Gothic, carregada sob demanda em ui/font-sheet.ts) */
+  --f-marker: 'Permanent Marker', 'Zen Maru Gothic', 'Comic Sans MS', cursive;
+  --f-hand: 'Kalam', 'Zen Maru Gothic', 'Segoe Print', cursive;
+  --f-label: 'Barlow Condensed', 'Zen Maru Gothic', 'Arial Narrow', sans-serif;
   /* a gráfica da revista: só nos recortes da wishlist */
   --f-didone: 'Abril Fatface', 'Bodoni MT', serif;
   --f-serif: 'DM Serif Display', Georgia, serif;
-  --f-ui: 'Barlow', system-ui, sans-serif;
+  --f-ui: 'Barlow', 'Zen Maru Gothic', system-ui, sans-serif;
   /* a máquina de escrever: os números do contador, o recibo e as chaves */
   --f-mono: 'Courier New', ui-monospace, Consolas, monospace;
   /* o código do texto das anotações (ver ui/_formatado.scss): a Cascadia Mono, auto-hospedada (o navegador só
@@ -145,7 +145,7 @@
   /* a caneta esferográfica (Caveat 700): os títulos das anotações. Ela passa um pouco da caixa da letra à
      direita: onde o título corta (`overflow: hidden`), uma folga de --caneta-folga no fim, para a última
      letra não perder a ponta */
-  --f-caneta: 'Caveat', 'Segoe Print', cursive;
+  --f-caneta: 'Caveat', 'Zen Maru Gothic', 'Segoe Print', cursive;
   --caneta-folga: 0.14em;
 
   /* Papéis (PLANO-FONTES.md): a família, o peso e a escala sobre o tamanho de cada lugar. Trocar a letra de
@@ -371,7 +371,7 @@ body {
   text-underline-offset: 3px;
 }
 ::highlight(voz-palavra) {
-  background-color: rgb(236 122 60 / 0.62);
+  background-color: #f49b56;
   color: #151515;
 }
 
@@ -1550,7 +1550,7 @@ dialog.na-sala::backdrop {
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: var(--ink);
+  background: #151515;
   mask:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 60' preserveAspectRatio='none'%3E%3Cfilter id='r' x='-20%25' y='-5%25' width='140%25' height='110%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' seed='7'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='1.1' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3Cpath filter='url(%23r)' d='M21.4 -2L20.6 0.7L18.9 1.5L18.3 3.2L16.4 3.9L15.8 5.9L13.6 6.6L13.1 8.6L11.2 9.5L10.6 11.6L8.7 12.4L8.1 14.5L6.3 15.5L5.9 17.8L4.3 19L4.1 21.5L2.8 23.1L3.3 25.4L2 27.7L2.8 30.2L1.7 32.9L2.6 35.5L1.6 38.1L2.5 40.8L1.8 43.2L2.9 45.7L2 48.3L3 50.8L2.2 53.1L3.2 55.5L2.4 57.9L3.3 60L2.9 62L26 62L26 -2Z'/%3E%3C/svg%3E") 0 0 / var(--rasgo-w, 14px) 100% no-repeat,
     linear-gradient(#000 0 0) calc(var(--rasgo-w, 14px) - 1px) 0 / calc(100% - var(--rasgo-w, 14px) + 1px) 100% no-repeat;
@@ -1592,7 +1592,7 @@ dialog.na-sala::backdrop {
   z-index: -1;
   background:
     linear-gradient(rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.03) 46%, transparent 54%),
-    var(--ink);
+    #151515;
   mask:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 20' preserveAspectRatio='none'%3E%3Cpath d='M0.5 0L1.8 1.3L0.8 2.9L2.1 4.1L1.2 5.9L1.9 7.2L1 8.4L2.6 10.3L1.6 11.6L2.9 13.5L1.9 14.7L3.2 16.6L2.3 18.1L3.1 20L6 20L6 0Z'/%3E%3C/svg%3E") 0 0 / 0.26em 100% no-repeat,
     linear-gradient(#000 0 0) 50% 0 / calc(100% - 0.36em) 100% no-repeat,
@@ -2002,43 +2002,63 @@ img.revelada {
 [data-jeito] {
   --c-papel: #ecdcb3;
   --c-tinta: #6a4818;
+  --c-escuro: #423a2d;
+  --c-escuro-tinta: #e2cfa8;
 }
 [data-jeito='info'] {
   --c-papel: #dce8f7;
   --c-tinta: #1e4f8e;
+  --c-escuro: #333b45;
+  --c-escuro-tinta: #c2d4e8;
 }
 [data-jeito='dica'] {
   --c-papel: #d6efe6;
   --c-tinta: #0f6658;
+  --c-escuro: #2b3e3d;
+  --c-escuro-tinta: #acd8d2;
 }
 [data-jeito='feito'] {
   --c-papel: #deefd3;
   --c-tinta: #2b681b;
+  --c-escuro: #303f31;
+  --c-escuro-tinta: #bad9b6;
 }
 [data-jeito='pergunta'] {
   --c-papel: #faeea4;
   --c-tinta: #735400;
+  --c-escuro: #433e2b;
+  --c-escuro-tinta: #e4d69e;
 }
 [data-jeito='aviso'] {
   --c-papel: #fbdfc2;
   --c-tinta: #934407;
+  --c-escuro: #48382c;
+  --c-escuro-tinta: #e6c3a4;
 }
 [data-jeito='perigo'] {
   --c-papel: #f7d9d4;
   --c-tinta: #9d2118;
+  --c-escuro: #4b3130;
+  --c-escuro-tinta: #e8b6b0;
 }
 [data-jeito='exemplo'] {
   --c-papel: #e6dcf5;
   --c-tinta: #553594;
+  --c-escuro: #3b3446;
+  --c-escuro-tinta: #cfc0e6;
 }
 [data-jeito='citacao'] {
   --c-papel: #e7e4de;
   --c-tinta: #4b463e;
+  --c-escuro: #33312e;
+  --c-escuro-tinta: #d4cec4;
 }
 /* (o do Estudo, e uma das cores que se escolhem) */
 [data-jeito='rosa'] {
   --c-papel: #fadce7;
   --c-tinta: #99214f;
+  --c-escuro: #473439;
+  --c-escuro-tinta: #e0b8c3;
 }
 /* A cor da cartolina ([!aviso|cartolina]): o papel e a tinta do mesmo matiz da cartolina em volta, vindos
    da cartolina mais perto, por herança (uma ficha colada num texto fica com a dela). Clara ou escura, o
@@ -2049,14 +2069,20 @@ img.revelada {
 [data-jeito='cartolina'] {
   --c-papel: var(--cartolina-papel, #e7e4de);
   --c-tinta: var(--cartolina-tinta, #4b463e);
+  --c-escuro: var(--cartolina-escuro, #33312e);
+  --c-escuro-tinta: var(--cartolina-escuro-tinta, #d4cec4);
 }
 /* (e o fundo forte e a tinta dele, para a anotação aberta: ver abaixo) */
-@each $cores, $papel, $tinta, $fundo, $tinta-forte in ((vermelho vermelho-escuro vermelho-pastel) #f7d9d4 #9d2118 #f4b9b2 #972118),
-  ((laranja laranja-escuro laranja-pastel) #fbdfc2 #934407 #fcca9d #8d4208), ((amarelo amarelo-escuro amarelo-pastel) #faeea4 #735400 #fce782 #735400),
-  ((verde verde-escuro verde-pastel) #d8f0db #1f6a2c #b7eebd #1f6a2c), ((azul azul-escuro azul-pastel) #dce8f7 #1e4f8e #b6dffa #1e4f8e),
-  ((lilas lilas-escuro lilas-pastel) #e6dcf5 #553594 #dac9f7 #553594), ((rosa rosa-escuro rosa-pastel) #fadce7 #99214f #fcb9d1 #99214f),
-  ((cinza cinza-escuro branco preto) #e7e4de #4b463e #ddd8d2 #4b463e),
-  ((bege marrom) #f1e8d8 #6a4818 #e5cd99 #6a4818)
+@each $cores, $papel, $tinta, $fundo, $tinta-forte, $escuro, $escuro-tinta in
+  ((vermelho vermelho-escuro vermelho-pastel) #f7d9d4 #9d2118 #f4b9b2 #972118 #4b3130 #e8b6b0),
+  ((laranja laranja-escuro laranja-pastel) #fbdfc2 #934407 #fcca9d #8d4208 #48382c #e6c3a4),
+  ((amarelo amarelo-escuro amarelo-pastel) #faeea4 #735400 #fce782 #735400 #433e2b #e4d69e),
+  ((verde verde-escuro verde-pastel) #d8f0db #1f6a2c #b7eebd #1f6a2c #2d3f33 #b4d9b8),
+  ((azul azul-escuro azul-pastel) #dce8f7 #1e4f8e #b6dffa #1e4f8e #333b45 #c2d4e8),
+  ((lilas lilas-escuro lilas-pastel) #e6dcf5 #553594 #dac9f7 #553594 #3b3446 #cfc0e6),
+  ((rosa rosa-escuro rosa-pastel) #fadce7 #99214f #fcb9d1 #99214f #473439 #e0b8c3),
+  ((cinza cinza-escuro branco preto) #e7e4de #4b463e #ddd8d2 #4b463e #33312e #d4cec4),
+  ((bege marrom) #f1e8d8 #6a4818 #e5cd99 #6a4818 #423a2d #e2cfa8)
 {
   @each $cor in $cores {
     [data-cor='#{$cor}'],
@@ -2065,6 +2091,8 @@ img.revelada {
       --cartolina-tinta: #{$tinta};
       --cartolina-fundo: #{$fundo};
       --cartolina-tinta-forte: #{$tinta-forte};
+      --cartolina-escuro: #{$escuro};
+      --cartolina-escuro-tinta: #{$escuro-tinta};
     }
   }
 }
@@ -2098,22 +2126,24 @@ img.revelada {
    cards, que no escuro escurecem junto. Só o texto da própria folha: a peça colada nele (o widget, a Nota com a
    cartolina dela) é papel claro e fica como sempre (to (app-note-widget), e a tinta escura de volta embaixo). O
    :scope com as duas classes passa à frente das regras de sempre do texto, que são do componente. */
-@scope (.leitura-escura) to (app-note-widget) {
+@scope (.leitura-escura) to (app-note-widget, .tabela-peca[data-papel-proprio]) {
   :scope.cartolina.leitura-escura {
+    /* marca-texto calmo em azul-petróleo: mescla com o fundo grafite sem brigar com a letra creme */
     .marca {
-      --marca-cor: rgb(255 218 66 / 0.32);
+      --marca-cor: rgb(40 108 126 / 0.64);
+      background-size: 100% 0.88em;
     }
     .spoiler {
-      --tarja: #f1f1ec;
+      --tarja: #3a3632;
     }
     .spoiler:not(.revelado):hover {
-      --tarja: #cfcfc8;
+      --tarja: #49443f;
     }
     .spoiler.revelado {
-      --tarja: rgb(241 241 236 / 0.14);
+      --tarja: rgb(236 230 219 / 0.12);
     }
     .fala-quem {
-      color: rgb(243 236 224 / 0.86);
+      color: rgb(236 230 219 / 0.68);
     }
     .elo {
       --elo-marca: rgb(143 211 255 / 0.26);
@@ -2121,21 +2151,31 @@ img.revelada {
     :is(.feita .tarefa, .feita > .corpo .linha) {
       text-decoration-color: rgb(243 236 224 / 0.5);
     }
-    /* o card no matiz do jeito, escurecido, e a folha de dentro um tom acima do grafite; o título e o desenho no
-       pastel do jeito, que no escuro é a tinta que lê */
+    /* o card em tom fosco-esfumaçado do jeito (calmo e distinto, sem berrar no grafite), e o miolo um tom acima
+       do fundo; o título, o desenho e a fala na tinta pastel clara do jeito (AA+); a fala continua sem sombra */
     .cartao {
-      --c-tinta: var(--c-papel);
+      --c-tinta: var(--c-escuro-tinta);
       color: var(--ink);
-      background: color-mix(in srgb, var(--c-papel) 24%, #262320);
+      background: var(--c-escuro);
+    }
+    .cartao:not(.fala) {
       box-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
     }
     .cartao-corpo {
-      background: color-mix(in srgb, var(--c-papel) 7%, #1b1917);
-      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+      background: color-mix(in srgb, var(--c-escuro) 16%, #1d1b19);
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
     }
   }
 }
-.leitura-escura app-note-widget {
+/* peças de papel claro coladas na folha escura mantêm tinta escura e pauta azul, enquanto textos soltos
+   sobre o papel grafite (lado do contador, legenda da pixel art, avisos tracejados, barra do vinil) ficam claros */
+.leitura-escura :is(
+  app-linked-card .lugar,
+  app-linked-card .inteira,
+  app-word-widget .peca,
+  app-drill-widget .treino,
+  .tabela-peca[data-papel-proprio]
+) {
   --ink: #151515;
   --ink-2: rgb(21 21 21 / 0.78);
   --paper: #f7f4ec;

@@ -44,6 +44,11 @@
   rotate: 0deg;
 }
 
+/* adesivo de papel claro: mantém o fundo claro mesmo sobre os Detalhes no tema escuro */
+:host-context(.leitura-escura) .selo {
+  --paper: #f7f4ec;
+}
+
 /* na tira da vista "Só os títulos": menor, como a escala da importância ao lado */
 :host(.mini) .selo {
   min-height: 20px;

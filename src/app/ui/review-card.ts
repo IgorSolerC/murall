@@ -76,6 +76,7 @@ import { categoryBonus } from '../core/note-labels';
 import { CategoryLook, CategoryLooks, bandColor, categoryColorHex, lookKey, tagColorHex } from '../core/category-looks';
 import type { ReactionTarget } from '../core/reactions';
 import { reducedMotion } from '../core/motion';
+import { loadZenMaruGothicIfNeeded } from './font-sheet';
 
 /** Quantos adesivos de bônus cabem na ficha antes de o resto virar contagem. */
 const MAX_STICKERS = 4;
@@ -1790,6 +1791,10 @@ export const CARD_STYLES = `
 })
 export class ReviewCard {
   readonly review = input.required<Review>();
+  private readonly jpFont = effect(() => {
+    const r = this.review();
+    loadZenMaruGothicIfNeeded(r.game.name, r.text, r.category, ...(r.tags ?? []));
+  });
   /**
    * A ficha pregada no quadro do Kanban (ver ui/kanban-note.ts): sem a orelha da categoria, que lá
    * não ajuda a decidir nada. A subclasse do quadro liga.

@@ -362,16 +362,9 @@
   .cartao:not(app-note-widget *):not(:has(> .cartao-topo .cartao-titulo, > .cartao-topo .cartao-icone)) {
     padding-top: $moldura;
   }
-  // os seguidos, unidos num bloco só (como na tela)
-  .cartao:not(app-note-widget *) + .cartao {
-    margin-top: 0;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-  }
-  .cartao:not(app-note-widget *):has(+ .cartao) {
-    margin-bottom: 0;
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
+  // cards em sequência continuam independentes, com um respiro curto entre eles (como na tela)
+  .cartao:not(app-note-widget *):not(.fala) + .cartao:not(.fala) {
+    margin-top: 0.35em;
   }
   .cartao:not(app-note-widget *)::after {
     content: none;
@@ -388,6 +381,9 @@
     box-sizing: border-box;
     margin: 0.3em 0 0;
     background: none;
+  }
+  .cartao.fala:not(app-note-widget *) .cartao-titulo {
+    font-weight: 500;
   }
   .cartao.fala:not(app-note-widget *)::before {
     content: '';

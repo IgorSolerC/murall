@@ -99,7 +99,7 @@
   align-content: start;
   gap: 24px;
   padding: 8px 24px 22px;
-  scrollbar-color: rgb(21 21 21 / 0.35) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ink) 35%, transparent) transparent;
 }
 
 .foot {
@@ -108,7 +108,7 @@
   align-items: center;
   gap: 10px 14px;
   padding: 14px 24px 18px;
-  border-top: 2px dashed rgb(21 21 21 / 0.25);
+  border-top: 2px dashed color-mix(in srgb, var(--ink) 25%, transparent);
 }
 
 .actions {

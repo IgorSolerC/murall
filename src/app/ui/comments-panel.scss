@@ -11,15 +11,40 @@
   --margem: 22px;
 }
 
+/* cabeçalho ★ Final alinhado ao de Detalhes: mesma altura (54px), Caveat e filete vertical na cor da nota */
 .titulo {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   gap: 3px;
-  padding: 16px 0 12px;
+  min-height: 54px;
+  margin: 0 calc(-1 * var(--margem)) 4px;
+  padding: 10px var(--margem);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
   outline: none;
-  font-family: var(--f-marker);
-  font-weight: 400;
-  font-size: 1.6rem;
-  line-height: 1.05;
+  font-family: var(--f-titulo-leitura);
+  font-weight: var(--w-titulo-leitura);
+  font-size: calc(1.42rem * var(--titulo-escala, 1));
+  line-height: 1.1;
+}
+
+.titulo-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 4px;
+    height: 1.05em;
+    border-radius: 2px;
+    background: var(--sum-cor, var(--stock, var(--ink)));
+  }
+}
+
+:host-context([data-cor='branco']) .titulo-nome::before {
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
 }
 
 /* de qual ficha é a conversa (no celular a ficha fica por baixo da folha) */
@@ -42,7 +67,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 var(--margem);
-  scrollbar-color: rgb(21 21 21 / 0.35) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ink) 35%, transparent) transparent;
 }
 
 .lista {
@@ -69,7 +94,7 @@
 
 /* só os comentários soltos se separam com o tracejado; as respostas ficam juntas no ramo */
 .lista > .comentario + .comentario {
-  border-top: 1.5px dashed rgb(21 21 21 / 0.22);
+  border-top: 1px dashed color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
 .fala {
@@ -80,7 +105,7 @@
   gap: var(--vao);
   border-radius: 3px;
   /* a tinta dos botões do comentário em repouso: fraca, mas à vista (3,4:1 no papel) */
-  --quieto: rgb(21 21 21 / 0.5);
+  --quieto: color-mix(in srgb, var(--ink) 50%, transparent);
   transition:
     background-color 600ms var(--ease-ui),
     box-shadow 600ms var(--ease-ui);
@@ -169,7 +194,7 @@
   width: var(--foto);
   height: var(--foto);
   margin-top: 2px;
-  border: 2px dashed rgb(21 21 21 / 0.3);
+  border: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);
   border-radius: 2px;
 }
 
@@ -183,7 +208,7 @@
    O fio é um traço fino de caneta, do pé da foto até o fim das respostas, no meio da foto (o mesmo
    lugar do Reddit). A área de toque dele tem 16px; escurece com o mouse, e tocar recolhe. */
 .fio {
-  --fio-cor: rgb(21 21 21 / 0.2);
+  --fio-cor: color-mix(in srgb, var(--ink) 20%, transparent);
   position: absolute;
   top: calc(var(--topo) + var(--foto) + 8px);
   bottom: 4px;
@@ -200,14 +225,14 @@
 
   @media (hover: hover) {
     &:hover {
-      --fio-cor: rgb(21 21 21 / 0.62);
-      background-color: rgb(21 21 21 / 0.05);
+      --fio-cor: color-mix(in srgb, var(--ink) 62%, transparent);
+      background-color: color-mix(in srgb, var(--ink) 5%, transparent);
     }
   }
 
   &:focus-visible {
     --fio-cor: var(--ink);
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus, var(--ink));
     outline-offset: 1px;
   }
 }
@@ -250,13 +275,13 @@
 
   @media (hover: hover) {
     &:hover {
-      background: rgb(21 21 21 / 0.06);
+      background: color-mix(in srgb, var(--ink) 6%, transparent);
       color: var(--ink);
     }
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus, var(--ink));
     outline-offset: 1px;
   }
 
@@ -335,7 +360,7 @@
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus, var(--ink));
     outline-offset: 2px;
   }
 }
@@ -396,13 +421,13 @@
 
   @media (hover: hover) {
     &:hover {
-      background: rgb(21 21 21 / 0.07);
+      background: color-mix(in srgb, var(--ink) 7%, transparent);
       color: var(--ink);
     }
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus, var(--ink));
     outline-offset: 1px;
     color: var(--ink);
   }
@@ -484,7 +509,7 @@
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus, var(--ink));
     outline-offset: -2px;
   }
 }
@@ -492,7 +517,7 @@
 .lapis {
   &:hover,
   &:focus-visible {
-    background: rgb(21 21 21 / 0.08);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
     color: var(--ink);
   }
 }
@@ -517,7 +542,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  text-decoration: underline 1.5px rgb(21 21 21 / 0.35);
+  text-decoration: underline 1.5px color-mix(in srgb, var(--ink) 35%, transparent);
   text-underline-offset: 3px;
   cursor: pointer;
 
@@ -527,7 +552,7 @@
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus, var(--ink));
     outline-offset: 2px;
   }
 }
@@ -556,9 +581,9 @@ p.vazio {
 }
 
 .recado {
-  padding: 4px 0 10px;
+  padding: 6px 0 10px;
   font-size: 0.98rem;
-  border-bottom: 1.5px dashed rgb(21 21 21 / 0.22);
+  border-bottom: 1px dashed color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
 .carregando {
@@ -569,7 +594,7 @@ p.vazio {
 .escrever {
   flex: none;
   padding: 14px var(--margem) calc(18px + env(safe-area-inset-bottom));
-  border-top: 2px dashed rgb(21 21 21 / 0.25);
+  border-top: 2px dashed color-mix(in srgb, var(--ink) 22%, transparent);
   /* a folha de escrever abre com três linhas: é um comentário, não uma resenha */
   --linhas: 3;
 }
@@ -598,7 +623,7 @@ p.vazio {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus, var(--ink));
     outline-offset: 2px;
   }
 }
@@ -647,7 +672,7 @@ p.vazio {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus, var(--ink));
     outline-offset: 2px;
   }
 }
@@ -667,11 +692,11 @@ p.vazio {
   cursor: pointer;
 
   &:hover {
-    background: rgb(21 21 21 / 0.08);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus, var(--ink));
     outline-offset: -2px;
   }
 }
@@ -706,7 +731,7 @@ p.vazio {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus, var(--ink));
     outline-offset: 3px;
   }
 }
@@ -742,7 +767,7 @@ p.vazio {
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 3px solid var(--focus, var(--ink));
     outline-offset: 2px;
   }
 }
@@ -776,5 +801,37 @@ p.vazio {
   .fio,
   .responder {
     transition: none;
+  }
+}
+
+/* ===== Leitura escura: conversa, destaque de resposta, fotos, erros e botão de enviar sobre o grafite ===== */
+:host-context(.leitura-escura) {
+  .respondendo > .fala,
+  .fala.chegou {
+    background-color: rgb(255 218 66 / 0.14);
+    box-shadow: 0 0 0 6px rgb(255 218 66 / 0.14);
+  }
+
+  .foto {
+    border-color: #383430;
+  }
+
+  .foto:not([data-cor$='-escuro'], [data-cor='preto']) {
+    color: #151515;
+  }
+
+  .apagar:hover,
+  .apagar:focus-visible {
+    background: rgb(255 128 120 / 0.14);
+    color: #ff8078;
+  }
+
+  .erro {
+    color: #ff8078;
+  }
+
+  .tinta {
+    background: var(--hi);
+    color: #151515;
   }
 }

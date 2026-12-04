@@ -39,6 +39,7 @@ import { CodeLangsMenu } from './code-langs-menu';
 import { withCodeLang, withCodeTheme } from '../core/code-langs';
 import { NoteTemplate } from '../core/note-templates';
 import { TIPO_MURALL, copiarMarkdown, cortarPorLinhas, markdownColado } from '../core/transferencia';
+import { loadZenMaruGothicIfNeeded } from './font-sheet';
 
 type ListKind = 'ul' | 'ol' | 'check';
 /** Os menus da régua: "Formatar", "Inserir" (e os do Visual: "Tabela" e a grade do tamanho). */
@@ -1297,17 +1298,17 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     .aba:hover {
       color: var(--ink);
-      background: rgb(21 21 21 / 0.06);
+      background: color-mix(in srgb, var(--ink) 6%, transparent);
     }
     .aba[aria-selected='true'] {
       color: var(--ink);
       background: var(--campo-papel);
-      box-shadow: 0 0 0 1px rgb(21 21 21 / 0.1);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent);
       clip-path: inset(-2px -2px 0 -2px);
       cursor: default;
     }
     .aba:focus-visible {
-      outline: 3px solid var(--ink);
+      outline: 3px solid var(--focus, var(--ink));
       outline-offset: -3px;
     }
     /* Os botões da régua e do alto da folha: tinta no papel, um tom por baixo no mouse e aberto */
@@ -1333,13 +1334,16 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     .acao-folha:hover,
     .ferramenta:hover,
     .menu-botao:hover {
-      background: rgb(21 21 21 / 0.08);
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
     }
     .ferramenta:active {
-      background: rgb(21 21 21 / 0.16);
+      background: color-mix(in srgb, var(--ink) 16%, transparent);
     }
     [aria-expanded='true']:is(.acao-folha, .ferramenta, .menu-botao) {
-      background: rgb(21 21 21 / 0.1);
+      background: color-mix(in srgb, var(--ink) 10%, transparent);
+    }
+    :host-context(.leitura-escura) .ferramenta[aria-pressed='true'] {
+      color: #151515;
     }
     /* ligado (a marca vale onde está o cursor): o traço de marca-texto, a língua do "ligado" do site
        (o .tinta da pasta, as seções do índice): amarelo, um pouco torto, passado da esquerda para a
@@ -1504,7 +1508,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       height: 20px;
       margin: 0 5px;
       border-radius: 1px;
-      background: rgb(21 21 21 / 0.2);
+      background: color-mix(in srgb, var(--ink) 20%, transparent);
     }
     /* os menus: o nome impresso e a setinha de quem abre uma lista; o menu se ancora no botão */
     .menu-ancora {
@@ -2642,6 +2646,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
 })
 export class RichEditor {
   readonly value = model('');
+  private readonly jpFont = effect(() => loadZenMaruGothicIfNeeded(this.value()));
   /** O máximo de caracteres (com o contador embaixo da folha); sem ele, nem limite nem contador. */
   readonly max = input<number | null>(null);
   /**
