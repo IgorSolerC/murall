@@ -2158,9 +2158,6 @@ img.revelada {
       color: var(--ink);
       background: var(--c-escuro);
     }
-    .cartao:not(.fala) {
-      box-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
-    }
     .cartao-corpo {
       background: color-mix(in srgb, var(--c-escuro) 16%, #1d1b19);
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);

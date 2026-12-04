@@ -1064,7 +1064,6 @@ $item-lugar: 1.35em;
   color: #1b1916;
   background: var(--c-fundo, var(--c-papel));
   border-radius: 10px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16);
 }
 
 // a folha clara de cima, com o texto: um pouco da cor do jeito num creme
@@ -1074,7 +1073,6 @@ $item-lugar: 1.35em;
 @mixin cartao-miolo {
   background: cartao-miolo-cor();
   border-radius: 7px;
-  box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.12);
 }
 
 // a moldura: quanto da folha de baixo aparece dos lados e no pé da folha clara
