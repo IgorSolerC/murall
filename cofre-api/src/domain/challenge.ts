@@ -39,8 +39,10 @@ const invalidChallenge = () => new HttpError(400, 'desafio-invalido', 'O pedido 
  * pedidos com o mesmo desafio ao mesmo tempo, só um apaga a linha). Vencido, de outra conta ou de outro
  * tipo, nem conta como usado: simplesmente não existe.
  */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 export async function consumeChallenge(deps: Deps, id: unknown, userId: string, kind: ChallengeKind): Promise<Bytes> {
-  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) throw invalidChallenge();
+  if (typeof id !== 'string' || !UUID.test(id)) throw invalidChallenge();
   const now = deps.now().toISOString();
   const row = await deps.db.first<{ desafio: Uint8Array | ArrayBuffer | number[] }>(
     'SELECT desafio FROM cofre_desafios WHERE id = ? AND usuario_id = ? AND tipo = ? AND expira_em > ?',

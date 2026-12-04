@@ -305,8 +305,8 @@ describe('as telas de criar o cofre', () => {
     expect(el.querySelectorAll('.aparelho').length).toBe(0);
   });
 
-  it('tirar um aparelho da lista zera o segredo do PRF dele', async () => {
-    const { fixture, el } = await montar([true]);
+  it('tirar um aparelho da lista ou voltar para a senha zera o segredo do PRF dele', async () => {
+    const { fixture, el } = await montar([true, true]);
     await usarFraseSorteada(fixture, el);
     botao(el, /primeiro aparelho/).click();
     await ate(fixture, () => el.querySelectorAll('.etiqueta').length === 1);
@@ -319,6 +319,84 @@ describe('as telas de criar o cofre', () => {
     expect(el.querySelectorAll('.aparelho').length).toBe(0);
     expect(passkey.prf).toBeNull();
     expect(segredo.every((x) => x === 0)).toBe(true);
+    // voltar para a senha destrói o passo e também zera o PRF guardado
+    botao(el, /primeiro aparelho/).click();
+    await ate(fixture, () => el.querySelectorAll('.etiqueta').length === 1);
+    const segredo2 = (passo as unknown as { aparelhos: () => { passkey: { prf: Uint8Array | null } }[] }).aparelhos()[0]!.passkey.prf!;
+    expect(segredo2.some((x) => x !== 0)).toBe(true);
+    botao(el, /Voltar para a senha/).click();
+    await fixture.whenStable();
+    expect(segredo2.every((x) => x === 0)).toBe(true);
+  });
+
+  it('o segundo aparelho exclui o primeiro em excludeCredentials e barra aparelho repetido; nome vazio avisa', async () => {
+    const vistos: CredentialCreationOptions[] = [];
+    const idFixo = aleatorios(24);
+    let chamada = 0;
+    const api = new ApiDeTeste();
+    const aut: Autenticador = {
+      criar: async (o) => {
+        vistos.push(o);
+        chamada++;
+        return {
+          type: 'public-key',
+          rawId: idFixo.slice().buffer,
+          response: { clientDataJSON: aleatorios(8).buffer, attestationObject: aleatorios(8).buffer, getTransports: () => ['internal'] },
+          getClientExtensionResults: () => ({ prf: { enabled: true, results: { first: aleatorios(32).buffer } } }),
+        } as unknown as Credential;
+      },
+      pegar: async () => null,
+    };
+    const pagina: Pagina = {
+      seguro: true,
+      isolado: true,
+      origem: 'https://cofre.teste',
+      caminho: '/',
+      busca: '',
+      agente: 'Mozilla/5.0 (Windows NT 10.0) Chrome/141.0',
+      trabalhadores: undefined,
+      guarda: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined },
+      limparUrl: () => undefined,
+      irPara: () => undefined,
+      copiar: async () => undefined,
+      abrirSite: () => undefined,
+    };
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), { provide: SERVICOS, useValue: { api, autenticador: aut, rpId: 'cofre.teste', pagina, terminar: () => undefined } satisfies Servicos }] });
+    const fixture = TestBed.createComponent(Criar);
+    fixture.componentRef.setInput('entrada', ENTRADA);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    await usarFraseSorteada(fixture, el);
+    botao(el, /primeiro aparelho/).click();
+    await ate(fixture, () => el.querySelectorAll('.etiqueta').length === 1);
+    // apagar o nome mostra aviso claro
+    digitar(el.querySelector<HTMLInputElement>('input.nome')!, '   ');
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Dê um nome a cada aparelho');
+    expect(botao(el, 'Criar o cofre').disabled).toBe(true);
+    digitar(el.querySelector<HTMLInputElement>('input.nome')!, 'PC');
+    await fixture.whenStable();
+    // ao registrar o segundo, o primeiro já vai em excludeCredentials e id repetido é recusado
+    botao(el, /Registrar outro aparelho/).click();
+    await ate(fixture, () => chamada === 2 && !!el.querySelector('.avisos .aviso'));
+    expect(vistos[1]!.publicKey!.excludeCredentials!.map((c) => new Uint8Array(c.id as ArrayBuffer))).toEqual([idFixo]);
+    expect(el.querySelector('.avisos .aviso')!.textContent).toContain('já está na lista');
+    expect(el.querySelectorAll('.aparelho').length).toBe(1);
+  });
+
+  it('editar a senha com o aviso de senha fraca aberto fecha o aviso', async () => {
+    const { fixture, el } = await montar([true]);
+    botao(el, 'Escrever a minha').click();
+    await fixture.whenStable();
+    digitar(el.querySelector<HTMLInputElement>('#senha-propria')!, 'casa-azul');
+    digitar(el.querySelector<HTMLInputElement>('#senha-confirmacao')!, 'casa-azul');
+    await fixture.whenStable();
+    botao(el, 'Continuar').click();
+    await fixture.whenStable();
+    expect(el.querySelector('cofre-aviso-senha-fraca')).not.toBeNull();
+    digitar(el.querySelector<HTMLInputElement>('#senha-propria')!, 'casa-azul-verde');
+    await fixture.whenStable();
+    expect(el.querySelector('cofre-aviso-senha-fraca')).toBeNull();
   });
 
   it('a entrada que acaba no meio (20 minutos): pede para entrar de novo', async () => {

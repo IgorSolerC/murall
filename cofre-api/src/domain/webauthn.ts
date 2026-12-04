@@ -108,7 +108,7 @@ async function checkClientData(raw: Bytes, type: 'webauthn.create' | 'webauthn.g
   if (data['challenge'] !== base64url(expected.challenge)) fail('desafio', 'desafio errado');
   if (data['origin'] !== expected.origin) fail('origem', 'origem errada');
   // dentro de um iframe de outra origem: o cofre nunca é emoldurado
-  if (data['crossOrigin'] === true || data['topOrigin'] !== undefined) fail('origem', 'pedido de dentro de outra página');
+  if ((data['crossOrigin'] !== undefined && data['crossOrigin'] !== false) || data['topOrigin'] !== undefined) fail('origem', 'pedido de dentro de outra página');
 }
 
 interface AuthData {
@@ -153,8 +153,11 @@ async function parseAuthData(raw: Bytes, expected: Expected, registration: boole
   }
   if (flags & ED) {
     try {
-      pos = decodeCbor(raw, pos).end;
-    } catch {
+      const ext = decodeCbor(raw, pos);
+      if (!(ext.value instanceof Map)) fail('formato', 'extensões ilegíveis');
+      pos = ext.end;
+    } catch (e) {
+      if (e instanceof WebAuthnError) throw e;
       fail('formato', 'extensões ilegíveis');
     }
   }
@@ -189,7 +192,12 @@ export async function importCoseKey(cose: Uint8Array): Promise<{ key: CryptoKey;
     if (kty === 3 && alg === RS256) {
       const n = bytesOf(-1);
       const e = bytesOf(-2);
-      if (n.length < 256 || n.length > 512 || n[0] === 0 || e.length < 1 || e.length > 4) fail('chave', 'chave RSA fora do tamanho');
+      if (n.length < 256 || n.length > 512 || n[0] === 0 || e.length < 1 || e.length > 4 || e[0] === 0 || (e[e.length - 1]! & 1) === 0) {
+        fail('chave', 'chave RSA fora do tamanho');
+      }
+      let exponent = 0;
+      for (const byte of e) exponent = exponent * 256 + byte;
+      if (exponent < 65_537) fail('chave', 'expoente RSA fraco');
       const key = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: base64url(n), e: base64url(e), alg: 'RS256' }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
       return { key, algorithm: RS256 };
     }
@@ -268,7 +276,7 @@ export function derToRaw(der: Uint8Array): Bytes {
   let pos = 2;
   const out = new Uint8Array(64);
   for (const at of [0, 32]) {
-    if (der[pos] !== 0x02) bad();
+    if (pos + 2 > der.length || der[pos] !== 0x02) bad();
     const n = der[pos + 1]!;
     pos += 2;
     if (n < 1 || n > 33 || pos + n > der.length) bad();
@@ -278,7 +286,7 @@ export function derToRaw(der: Uint8Array): Bytes {
     if (int[0]! & 0x80) bad();
     if (int.length > 1 && int[0] === 0 && !(int[1]! & 0x80)) bad();
     if (int[0] === 0 && int.length > 1) int = int.subarray(1);
-    if (int.length > 32) bad();
+    if (int.length > 32 || (int.length === 1 && int[0] === 0)) bad();
     out.set(int, at + 32 - int.length);
   }
   if (pos !== der.length) bad();

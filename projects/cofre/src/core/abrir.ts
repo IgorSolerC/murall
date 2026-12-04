@@ -20,6 +20,7 @@ import {
   abrirRecuperacao,
   chaveDaSenha,
   type ChaveDoCofre,
+  conferirKdf,
   decifrarManifesto,
   entradaPrf,
   ErroCofre,
@@ -61,8 +62,8 @@ export interface CofreAberto {
   readonly aparelho: string;
   /** Para gerenciar; ausente quando quem abriu não passou o desafio (os testes da lista e dos itens). */
   readonly segredos?: SegredosDoAberto;
-  /** As passkeys do cofre (as do desafio de abrir), para pedir uma de novo antes de mostrar uma senha protegida. */
-  readonly passkeys?: readonly PasskeyDoCofre[];
+  /** As passkeys do cofre (as do desafio de abrir, atualizadas ao pôr/tirar nos Ajustes), para pedir uma de novo antes de mostrar uma senha protegida. */
+  passkeys?: readonly PasskeyDoCofre[];
   /** A carência deste aparelho que o servidor guardou nesta abertura (17.23). */
   readonly carencia?: { readonly id: string; readonly expiraEm: string } | null;
   /** "Conferir os vazamentos ao abrir o cofre" estava ligado nesta abertura (17.24). */
@@ -178,7 +179,19 @@ export async function senhaDoDesafio(senha: string, desafio: Pick<DesafioDeAbrir
  */
 export async function assinarComSenha(desafio: DesafioDeAbrir, senha: string, rpId: string, autenticador: Autenticador = autenticadorDoNavegador): Promise<{ assinada: Assinada; kSenha: Bytes }> {
   const assinando = assinar(desafio, rpId, autenticador);
-  const derivando = senhaDoDesafio(senha, desafio);
+  let passkeyFalhou = false;
+  assinando.catch(() => {
+    passkeyFalhou = true;
+  });
+  // valida versão/KDF de imediato, mas cede um turno antes do Argon2id (WASM síncrono): assim a tela
+  // pinta "Confirme no aparelho…" e o navegador abre a janela da passkey sem esperar o Argon2id travar a thread
+  const derivando = (async () => {
+    if (desafio.versao !== VERSAO_CRIPTO) throw new ErroCofre('versao', `versão do cofre desconhecida: ${desafio.versao}`);
+    conferirKdf(desafio.kdf, desafio.versao);
+    await new Promise<void>((ok) => setTimeout(ok, 0));
+    if (passkeyFalhou) throw new ErroPasskey('falhou');
+    return senhaDoDesafio(senha, desafio);
+  })();
   try {
     const [assinada, kSenha] = await Promise.all([assinando, derivando]);
     return { assinada, kSenha };

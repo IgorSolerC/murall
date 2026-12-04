@@ -11,6 +11,7 @@ import { verifyPasskey } from '../domain/reconfirm';
 import {
   VAULT_IDLE_MS,
   VAULT_MAX_MS,
+  assertNotGrace,
   authenticate,
   factorStatement,
   hashToken,
@@ -99,6 +100,7 @@ export function openRoutes(app: Hono, deps: Deps): void {
 
   app.post('/api/cofre/desafio', async (c) => {
     const s = await entry(c);
+    assertNotGrace(s);
     const vault = await vaultOf(deps, s.userId);
     await reserve(deps, accountKey(s.userId), 'desafio', LIMITS.desafio.account, { session: true });
     const now = deps.now();
@@ -130,6 +132,7 @@ export function openRoutes(app: Hono, deps: Deps): void {
 
   app.post('/api/cofre/chave', async (c) => {
     const s = await entry(c);
+    assertNotGrace(s);
     const body = await readJson(c, 16_384);
     await vaultOf(deps, s.userId);
     const challenge = await consumeChallenge(deps, body['desafio'], s.userId, 'assinatura');
@@ -164,6 +167,7 @@ export function openRoutes(app: Hono, deps: Deps): void {
 
   app.post('/api/cofre/recuperar', async (c) => {
     const s = await entry(c);
+    assertNotGrace(s);
     const body = await readJson(c, 4096);
     await vaultOf(deps, s.userId);
     const kRec = proofField(body['kRec'], 'prova do código');
@@ -257,6 +261,7 @@ export function openRoutes(app: Hono, deps: Deps): void {
     if (s.grace) {
       statements.push({ sql: `UPDATE cofre_carencias SET erros = 0, usada_em = ? WHERE id = ? AND ${opened.sql}`, params: [at, s.grace, ...opened.params] });
     }
+    const graceInsertIndex = newGrace ? statements.length + 2 : -1;
     if (newGrace) statements.push(...graceStatements(s.userId, s.code, newGrace.grace, newGrace.previousHash, s.device, now, opened));
     // o código só fica gasto quando abre de verdade: errar a senha depois dele não o queima
     if (recovered) {
@@ -274,13 +279,15 @@ export function openRoutes(app: Hono, deps: Deps): void {
         params: [fresh.hash, fresh.version, s.userId, vault.auth_pimenta, blob(vault.auth_hash), ...opened.params],
       });
     }
-    const [created] = await write(deps, statements, 16, { session: true });
+    const results = await write(deps, statements, 16, { session: true });
+    const created = results[0];
     if (created?.changes !== 1) {
       await vaultOf(deps, s.userId);
       if (recovered) throw new HttpError(410, 'codigo-ja-usado', 'Este código de recuperação já foi usado. Gere outro nos Ajustes do cofre.');
       if (s.grace) throw graceEnded();
       throw invalidSession();
     }
+    const graceSaved = graceInsertIndex >= 0 && results[graceInsertIndex]?.changes === 1;
     return c.json({
       token,
       expiraEm: new Date(now.getTime() + VAULT_MAX_MS).toISOString(),
@@ -289,7 +296,7 @@ export function openRoutes(app: Hono, deps: Deps): void {
       manifesto: base64url(blob(vault.manifesto)),
       contador: vault.contador,
       recuperada: recovered,
-      carencia: newGrace ? { id: newGrace.grace.id, expiraEm: new Date(now.getTime() + GRACE_MS).toISOString() } : null,
+      carencia: graceSaved && newGrace ? { id: newGrace.grace.id, expiraEm: new Date(now.getTime() + GRACE_MS).toISOString() } : null,
       // conferir os vazamentos ao abrir (17.24): a página confere logo depois de abrir, em segundo plano
       vazamentos: vault.vazamentos === 1,
     });

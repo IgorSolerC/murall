@@ -594,4 +594,59 @@ describe('gerenciar o cofre', () => {
     expect(api.pedidos).toEqual([]);
     expect(api.lista.length).toBe(2);
   });
+
+  it('aparelho com PRF ligado cujo 2º toque falhou oferece Confirmar de novo e grava com PRF sem rebaixar', async () => {
+    const novoId = aleatorios(16);
+    const prfSegredo = aleatorios(32);
+    let chamadasPegar = 0;
+    const aut: Autenticador = {
+      criar: async () =>
+        ({
+          type: 'public-key',
+          rawId: novoId.slice().buffer,
+          response: { clientDataJSON: aleatorios(8).buffer, attestationObject: aleatorios(8).buffer, getTransports: () => ['hybrid'] },
+          getClientExtensionResults: () => ({ prf: { enabled: true } }),
+        }) as unknown as Credential,
+      pegar: async () => {
+        chamadasPegar++;
+        // 1ª chamada: confirmação da ação "por" (passkey existente); 2ª: 2º toque do PRF cancelado; 3ª: retry do PRF bem-sucedido
+        if (chamadasPegar === 1) return assinada();
+        if (chamadasPegar === 2) throw new DOMException('cancelou', 'NotAllowedError');
+        return {
+          type: 'public-key',
+          rawId: novoId.slice().buffer,
+          response: { clientDataJSON: aleatorios(8).buffer, authenticatorData: aleatorios(37).buffer, signature: aleatorios(64).buffer },
+          getClientExtensionResults: () => ({ prf: { results: { first: prfSegredo.slice().buffer } } }),
+        } as unknown as Credential;
+      },
+    };
+    const { fixture, api, el } = await montar({ autenticador: aut });
+    botao(el, 'Pôr um aparelho').click();
+    await ate(fixture, () => !!botao(el, 'Confirmar de novo'));
+    expect(el.textContent).toContain('Falta confirmar o PRF');
+    expect(api.postos).toEqual([]);
+    botao(el, 'Confirmar de novo').click();
+    await ate(fixture, () => api.postos.length === 1);
+    expect(api.postos).toEqual([{ apelido: 'PC', prf: true }]);
+    // a passkey nova entra em cofre.passkeys na sessão aberta
+    expect(fixture.componentInstance.cofre().passkeys?.some((p) => p.id === 'novo')).toBeTrue();
+  });
+
+  it('trocar entre senha e PIN atualiza o pin guardado na carência deste aparelho', async () => {
+    const armario = armarioComCarencia();
+    expect(lerCarencia(armario)!.pin).toBeFalse();
+    const { fixture, avisos, el } = await montar({ armario });
+    await parte(fixture, 'Senha mestra');
+    digitar(el, '#g-atual', SENHA);
+    botao(el, 'PIN').click();
+    await estabilizar(fixture);
+    digitar(el, '#g-nova', '58293');
+    digitar(el, '#g-confirmacao', '58293');
+    await estabilizar(fixture);
+    botao(el, 'Usar o PIN').click();
+    await estabilizar(fixture);
+    el.querySelector('cofre-aviso-senha-fraca')!.querySelector<HTMLButtonElement>('.tinta')!.click();
+    await ate(fixture, () => avisos.includes('PIN posto no lugar da senha mestra.'));
+    expect(lerCarencia(armario)!.pin).toBeTrue();
+  });
 });

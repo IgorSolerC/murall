@@ -79,8 +79,8 @@ export async function verifyPasskey(deps: Deps, userId: string, challenge: Bytes
     deps,
     [
       {
-        sql: 'UPDATE cofre_credenciais SET contador_assinatura = ?, usado_em = ? WHERE id = ? AND (contador_assinatura < ? OR (? = 0 AND contador_assinatura = 0))',
-        params: [signCount, deps.now().toISOString(), credential.id, signCount, signCount],
+        sql: 'UPDATE cofre_credenciais SET contador_assinatura = ?, usado_em = ? WHERE id = ? AND usuario_id = ? AND (contador_assinatura < ? OR (? = 0 AND contador_assinatura = 0))',
+        params: [signCount, deps.now().toISOString(), credential.id, userId, signCount, signCount],
       },
     ],
     2,

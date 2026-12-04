@@ -5,7 +5,7 @@ import { eventStatement } from '../domain/events';
 import { dropGracesStatement } from '../domain/grace';
 import { readLoginBody } from '../domain/google';
 import { write } from '../domain/quota';
-import { ENTRY_CREATE_MS, ENTRY_MS, authenticate, entrySessionStatements, hashToken, newToken } from '../domain/session';
+import { ENTRY_CREATE_MS, ENTRY_MS, assertNotGrace, authenticate, entrySessionStatements, hashToken, newToken } from '../domain/session';
 import { HttpError } from '../errors';
 import { Deps } from '../ports';
 import { clientIp, country, deviceOf, readJson } from './http';
@@ -55,6 +55,7 @@ export function entryRoutes(app: Hono, deps: Deps): void {
   // Grava mesmo no modo só leitura, como trancar.
   app.post('/api/cofre/congelar', async (c) => {
     const s = await authenticate(deps, c.req.header('Authorization'), ['entrada', 'cofre']);
+    assertNotGrace(s);
     const row = await deps.db.first<{ congelado_ate: string | null }>('SELECT congelado_ate FROM cofre_contas WHERE usuario_id = ?', [s.userId]);
     if (!row) throw new HttpError(404, 'sem-cofre', 'Esta conta ainda não tem cofre.');
     const now = deps.now();

@@ -131,12 +131,12 @@ interface ResultadoPrf {
 }
 
 function resultadoPrf(cred: PublicKeyCredential): ResultadoPrf | undefined {
-  return (cred.getClientExtensionResults() as { prf?: ResultadoPrf }).prf;
+  return (cred.getClientExtensionResults?.() as { prf?: ResultadoPrf } | undefined)?.prf;
 }
 
 /**
  * O segredo do PRF (o `prf.results.first` de uma credencial) numa cópia própria, se veio com o tamanho
- * certo; a cópia de tamanho errado é zerada. Serve ao registro e à assinatura de abrir.
+ * certo e não zerado; a cópia inválida é zerada. Serve ao registro e à assinatura de abrir.
  */
 export function segredoDoPrf(bruto: BufferSource | undefined): Bytes | null {
   if (!bruto) return null;
@@ -144,7 +144,7 @@ export function segredoDoPrf(bruto: BufferSource | undefined): Bytes | null {
   const bytes = original.slice();
   // o que o navegador deu também é zerado: senão o segredo ficava em duas cópias na memória
   zerar(original);
-  if (bytes.length === TAM_CHAVE) return bytes;
+  if (bytes.length === TAM_CHAVE && bytes.some((b) => b !== 0)) return bytes;
   zerar(bytes);
   return null;
 }

@@ -33,9 +33,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy,
         }
       </p>
       <ol class="kit-passos">
-        <li>Para usar: na tela de abrir o cofre, escolha abrir com o código de recuperação e digite o código e a senha mestra.</li>
-        <li>Quem achar este papel não abre o cofre sem a sua senha. Mesmo assim, guarde num lugar só seu.</li>
-        <li>Não escreva a senha mestra neste papel.</li>
+        <li>Para usar: entre com a sua conta do Google, escolha abrir com o código de recuperação e digite o código e a senha mestra.</li>
+        <li>O código vale uma única vez: depois de abrir com ele, registre um aparelho novo e gere outro código em Ajustes.</li>
+        <li>Quem achar este papel não abre o cofre sem a sua conta do Google e a sua senha. Não escreva a senha mestra aqui.</li>
       </ol>
     </section>
 

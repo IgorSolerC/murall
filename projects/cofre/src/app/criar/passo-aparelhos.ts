@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy, output, signal } from '@angular/core';
 import { ErroApi } from '../../core/api';
 import { APARELHOS_NA_CRIACAO, type AparelhoParaCriar } from '../../core/criar';
 import { zerar } from '../../core/bytes';
@@ -110,6 +110,9 @@ function mensagem(e: unknown): string {
           Com um aparelho no modo servidor, a senha mestra precisa ser a frase sorteada ou ter pelo menos {{ minimoServidor }} bits{{ senha().aceitouAviso ? ': um PIN ou uma senha curta não servem' : '' }}.
         </p>
       }
+      @if (faltaNome()) {
+        <p class="aviso">Dê um nome a cada aparelho para continuar.</p>
+      }
       @if (aparelhos().length) {
         <p class="nota pequena">Crie o cofre logo: cada aparelho registrado vale por 2 minutos.</p>
       }
@@ -125,7 +128,7 @@ function mensagem(e: unknown): string {
   `,
   styleUrl: './passo-aparelhos.scss',
 })
-export class PassoAparelhos {
+export class PassoAparelhos implements OnDestroy {
   private readonly servicos = inject(SERVICOS);
 
   readonly senha = input.required<SenhaEscolhida>();
@@ -141,6 +144,7 @@ export class PassoAparelhos {
   protected readonly erro = signal<string | null>(null);
 
   protected readonly modoServidor = computed(() => this.aparelhos().some((a) => a.passkey.prf === null));
+  protected readonly faltaNome = computed(() => this.aparelhos().some((a) => !a.apelido.trim()));
   /** A fraca com o aviso aceito (um PIN, uma senha curta) serve só com todos os aparelhos com PRF (17.23). */
   protected readonly senhaServe = computed(() => {
     const { senha, sugerida, aceitouAviso } = this.senha();
@@ -173,7 +177,23 @@ export class PassoAparelhos {
     this.ocupado.set(true);
     try {
       const desafio = await this.servicos.api.desafioDeRegistro();
-      const passkey = await registrarPasskey(desafio, this.servicos.rpId, this.servicos.autenticador);
+      // o cofre ainda não existe no servidor: soma os aparelhos já registrados nesta tela ao excludeCredentials
+      // para o navegador não registrar (nem sobrescrever) a mesma passkey duas vezes
+      const existentes = this.aparelhos().map((a) => ({
+        type: 'public-key' as const,
+        id: a.id,
+        ...(a.passkey.credencial.transports.length ? { transports: a.passkey.credencial.transports } : {}),
+      }));
+      const comExcluidos = existentes.length
+        ? { ...desafio, publicKey: { ...desafio.publicKey, excludeCredentials: [...(desafio.publicKey.excludeCredentials ?? []), ...existentes] } }
+        : desafio;
+      const passkey = await registrarPasskey(comExcluidos, this.servicos.rpId, this.servicos.autenticador);
+      if (this.aparelhos().some((a) => a.id === passkey.credencial.id)) {
+        zerar(passkey.prf);
+        passkey.prf = null;
+        this.erro.set('Este aparelho já está na lista. Escolha outro aparelho.');
+        return;
+      }
       const celular = ehCelular(passkey, this.servicos.pagina.agente);
       this.aparelhos.update((lista) => [...lista, { id: passkey.credencial.id, passkey, celular, apelido: celular ? 'Celular' : 'PC', aceitouServidor: false }]);
     } catch (e) {
@@ -202,6 +222,10 @@ export class PassoAparelhos {
   protected usarServidor(a: Aparelho): void {
     a.aceitouServidor = true;
     this.atualizar();
+  }
+
+  ngOnDestroy(): void {
+    this.recomecar();
   }
 
   /** Tira todos os aparelhos (depois de um erro ao criar, eles não servem mais), zerando o segredo do PRF de cada um. */

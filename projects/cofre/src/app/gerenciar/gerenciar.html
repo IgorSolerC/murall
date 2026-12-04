@@ -1,6 +1,6 @@
 @if (codigo(); as c) {
   <div class="kit">
-    <cofre-passo-kit [codigo]="c" [conta]="conta()" [criadoEm]="agora" [novo]="true" (terminar)="codigo.set(null)" />
+    <cofre-passo-kit [codigo]="c" [conta]="conta()" [criadoEm]="codigoCriadoEm()" [novo]="true" (terminar)="codigo.set(null)" />
   </div>
 } @else {
   <div class="ajustes">
@@ -28,7 +28,7 @@
 
       <div class="conteudo" role="tabpanel" [id]="'ajustes-parte-' + parte()" [attr.aria-labelledby]="'ajustes-aba-' + parte()">
         @if (cofre().recuperada && (parte() === 'aparelhos' || parte() === 'recuperacao')) {
-          <p class="aviso-codigo">Você abriu com o código de recuperação, e ele já não vale mais. Gere um código novo e ponha uma passkey.</p>
+          <p class="aviso-codigo">Você abriu com o código de recuperação, e ele já não vale mais. Ponha um aparelho novo antes de tirar o perdido, e gere um código novo.</p>
         }
         <div aria-live="polite">
           @if (erro()) {
@@ -39,7 +39,9 @@
         @switch (parte()) {
           @case ('aparelhos') {
             <h3>Aparelhos</h3>
-            <p class="lead">Cada aparelho guarda uma passkey que, junto da senha mestra, abre o cofre. Com PRF, a chave do cofre nunca sai do aparelho; sem PRF, ele fica no modo servidor, que protege menos.</p>
+            <p class="lead">
+              Cada aparelho guarda uma passkey que, junto da senha mestra, abre o cofre. Com PRF, a chave do cofre nunca sai do aparelho; sem PRF, ele fica no modo servidor, que protege menos. Perdeu ou trocaram um aparelho? Tire-o daqui (isso encerra a carência de todos) e, se o cofre podia estar aberto nele, use Trancar todos em Abertos agora.
+            </p>
             @if (aparelhos().length === 1) {
               <p class="aviso-codigo">Só um aparelho: se perdê-lo, só o código de recuperação abre o cofre. Ponha um segundo.</p>
             }
@@ -78,21 +80,35 @@
 
             <div class="grupo">
               <p class="grupo-titulo">Pôr outro aparelho</p>
-              @if (pendente()) {
-                <div class="linha pilha">
-                  <div>
-                    <p class="linha-titulo">Este aparelho não tem PRF</p>
-                    <p class="linha-desc">Ele fica no modo servidor. Para isso, a senha mestra precisa ser a frase sorteada (ou ter pelo menos 78 bits). Digite a senha para conferir.</p>
+              @if (pendente(); as pend) {
+                @if (pend.prfLigado && !aceitouServidorPendente()) {
+                  <div class="linha pilha">
+                    <div>
+                      <p class="linha-titulo">Falta confirmar o PRF deste aparelho</p>
+                      <p class="linha-desc">Este aparelho tem PRF, mas a segunda confirmação não veio. Confirme de novo logo (o registro vale por 2 minutos) ou use o modo servidor.</p>
+                    </div>
+                    <span class="botoes">
+                      <button type="button" class="tinta" [disabled]="ocupado()" (click)="confirmarPrfPendente()">{{ ocupado() ? 'Confirmando…' : 'Confirmar de novo' }}</button>
+                      <button type="button" class="papel" [disabled]="ocupado()" (click)="aceitouServidorPendente.set(true)">Usar no modo servidor</button>
+                      <button type="button" class="papel" [disabled]="ocupado()" (click)="cancelarPendente()">Cancelar</button>
+                    </span>
                   </div>
-                  <div class="campo-com-rotulo">
-                    <label class="rotulo" for="g-senha-servidor">Senha mestra</label>
-                    <input id="g-senha-servidor" type="password" autocomplete="off" spellcheck="false" translate="no" [value]="senhaDoModoServidor()" (input)="senhaDoModoServidor.set(valor($event))" />
+                } @else {
+                  <div class="linha pilha">
+                    <div>
+                      <p class="linha-titulo">{{ pend.prfLigado ? 'Pôr no modo servidor' : 'Este aparelho não tem PRF' }}</p>
+                      <p class="linha-desc">Ele fica no modo servidor (o registro vale por 2 minutos). Para isso, a senha mestra precisa ser a frase sorteada (ou ter pelo menos 78 bits). Digite a senha para conferir.</p>
+                    </div>
+                    <div class="campo-com-rotulo">
+                      <label class="rotulo" for="g-senha-servidor">Senha mestra</label>
+                      <input id="g-senha-servidor" type="password" autocomplete="off" spellcheck="false" translate="no" [disabled]="ocupado()" [value]="senhaDoModoServidor()" (input)="senhaDoModoServidor.set(valor($event))" />
+                    </div>
+                    <span class="botoes">
+                      <button type="button" class="papel" [disabled]="ocupado()" (click)="cancelarPendente()">Cancelar</button>
+                      <button type="button" class="tinta" [disabled]="ocupado() || !senhaDoModoServidor()" (click)="usarModoServidor()">{{ ocupado() ? 'Conferindo…' : 'Pôr no modo servidor' }}</button>
+                    </span>
                   </div>
-                  <span class="botoes">
-                    <button type="button" class="papel" [disabled]="ocupado()" (click)="cancelarPendente()">Cancelar</button>
-                    <button type="button" class="tinta" [disabled]="ocupado() || !senhaDoModoServidor()" (click)="usarModoServidor()">Pôr no modo servidor</button>
-                  </span>
-                </div>
+                }
               } @else if (pedindo()?.acao === 'por') {
                 <ng-container [ngTemplateOutlet]="confirmacao" />
               } @else if (aparelhos().length < maximo) {
@@ -137,7 +153,7 @@
                     spellcheck="false"
                     translate="no"
                     [value]="senhaNova()"
-                    (input)="senhaNova.set(digitadoNaNova($event)); sugerida.set(null)"
+                    (input)="senhaNova.set(digitadoNaNova($event)); sugerida.set(null); avisandoFraca.set(false)"
                   />
                   @if (!novaEhPin()) {
                     <button type="button" class="papel" (click)="sortear()">
@@ -166,7 +182,7 @@
                   translate="no"
                   [class.com-erro]="senhaConfirmacao() && senhaConfirmacao() !== senhaNova()"
                   [value]="senhaConfirmacao()"
-                  (input)="senhaConfirmacao.set(digitadoNaNova($event))"
+                  (input)="senhaConfirmacao.set(digitadoNaNova($event)); avisandoFraca.set(false)"
                 />
                 @if (senhaConfirmacao() && senhaConfirmacao() !== senhaNova()) {
                   <p class="aviso">{{ novaEhPin() ? 'Os dois não são iguais.' : 'As duas não são iguais.' }}</p>
@@ -175,7 +191,7 @@
               @if (avisandoFraca()) {
                 <cofre-aviso-senha-fraca [pin]="novaEhPin()" (usar)="trocarDeVez()" (voltar)="avisandoFraca.set(false)" />
               } @else {
-                <button type="submit" class="tinta" [disabled]="!senhaPronta()">{{ novaEhPin() ? 'Usar o PIN' : 'Trocar a senha' }}</button>
+                <button type="submit" class="tinta" [disabled]="!senhaPronta()">{{ ocupado() ? 'Trocando…' : novaEhPin() ? 'Usar o PIN' : 'Trocar a senha' }}</button>
               }
             </form>
           }

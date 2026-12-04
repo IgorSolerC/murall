@@ -5,7 +5,7 @@ import { newChallenge } from '../domain/challenge';
 import { eventStatement } from '../domain/events';
 import { derivedUserHandle, proofHash } from '../domain/proofs';
 import { write } from '../domain/quota';
-import { authenticate } from '../domain/session';
+import { assertNotGrace, authenticate } from '../domain/session';
 import { ES256, RS256 } from '../domain/webauthn';
 import { HttpError } from '../errors';
 import { Deps, Statement } from '../ports';
@@ -29,6 +29,7 @@ export function createRoutes(app: Hono, deps: Deps): void {
 
   app.post('/api/cofre/registro', async (c) => {
     const s = await authenticate(deps, c.req.header('Authorization'), ['entrada', 'cofre']);
+    assertNotGrace(s);
     await reserve(deps, accountKey(s.userId), 'desafio', LIMITS.desafio.account);
     const now = deps.now();
     const account = await deps.db.first<{ usuario_passkey: Uint8Array | ArrayBuffer | number[] }>('SELECT usuario_passkey FROM cofre_contas WHERE usuario_id = ?', [s.userId]);
@@ -58,6 +59,7 @@ export function createRoutes(app: Hono, deps: Deps): void {
 
   app.post('/api/cofre', async (c) => {
     const s = await authenticate(deps, c.req.header('Authorization'), ['entrada']);
+    assertNotGrace(s);
     const body = await readJson(c);
     if (await deps.db.first('SELECT 1 FROM cofre_contas WHERE usuario_id = ?', [s.userId])) {
       throw new HttpError(409, 'cofre-existe', 'Esta conta já tem um cofre.');

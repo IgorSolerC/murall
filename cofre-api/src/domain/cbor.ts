@@ -19,6 +19,7 @@ export class CborError extends Error {
 
 const MAX_DEPTH = 4;
 const MAX_ITEMS = 64;
+const MAX_TOTAL_ITEMS = 512;
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 /**
@@ -27,6 +28,7 @@ const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
  */
 export function decodeCbor(bytes: Uint8Array, offset = 0): { value: CborValue; end: number } {
   let pos = offset;
+  let total = 0;
 
   const need = (n: number) => {
     if (n < 0 || pos + n > bytes.length) throw new CborError('acabou antes da hora');
@@ -54,6 +56,7 @@ export function decodeCbor(bytes: Uint8Array, offset = 0): { value: CborValue; e
 
   const item = (depth: number): CborValue => {
     if (depth > MAX_DEPTH) throw new CborError('fundo demais');
+    if (++total > MAX_TOTAL_ITEMS) throw new CborError('itens demais');
     need(1);
     const head = bytes[pos++]!;
     const major = head >> 5;
@@ -61,8 +64,11 @@ export function decodeCbor(bytes: Uint8Array, offset = 0): { value: CborValue; e
     switch (major) {
       case 0:
         return argument(info);
-      case 1:
-        return -1 - argument(info);
+      case 1: {
+        const v = argument(info);
+        if (v === Number.MAX_SAFE_INTEGER) throw new CborError('número grande demais');
+        return -1 - v;
+      }
       case 2: {
         const n = argument(info);
         need(n);

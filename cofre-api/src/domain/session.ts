@@ -94,15 +94,21 @@ export function vaultSessionStatements(entry: Session, hash: string, recovered: 
 }
 
 /**
- * Marca, na sessão de entrada, que o segundo fator acabou de ser conferido (vale `FACTOR_MS`). A passkey ou
- * o código conferidos agora valem por si: a sessão deixa de ser da carência (17.23), e a tentativa de senha
- * que vem não conta nos erros dela.
+ * Marca, na sessão de entrada (com login do Google, nunca da carência), que o segundo fator acabou de ser
+ * conferido (vale `FACTOR_MS`).
  */
 export function factorStatement(session: Session, factor: Factor, now: Date): Statement {
   return {
-    sql: 'UPDATE cofre_sessoes SET fator = ?, fator_ate = ?, carencia = NULL WHERE hash = ?',
+    sql: 'UPDATE cofre_sessoes SET fator = ?, fator_ate = ? WHERE hash = ? AND carencia IS NULL',
     params: [factor, new Date(now.getTime() + FACTOR_MS).toISOString(), session.hash],
   };
+}
+
+/** Uma sessão de entrada vinda da carência (sem o login do Google) só serve para `POST /api/cofre/abrir`. */
+export const needsGoogle = () => new HttpError(403, 'precisa-google', 'Entre com o Google primeiro.');
+
+export function assertNotGrace(session: Session): void {
+  if (session.grace !== null) throw needsGoogle();
 }
 
 export const invalidSession = () => new HttpError(401, 'sessao-invalida', 'Sua sessão acabou. Entre de novo.');

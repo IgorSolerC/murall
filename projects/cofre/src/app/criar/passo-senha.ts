@@ -98,7 +98,7 @@ type Jeito = 'frase' | 'propria' | 'pin';
             spellcheck="false"
             translate="no"
             [value]="propria()"
-            (input)="propria.set(digitado($event))"
+            (input)="propria.set(digitado($event)); avisando.set(false)"
           />
           <ng-container *ngTemplateOutlet="olho" />
         </span>
@@ -121,7 +121,7 @@ type Jeito = 'frase' | 'propria' | 'pin';
           spellcheck="false"
           translate="no"
           [value]="confirmacao()"
-          (input)="confirmacao.set(digitado($event))"
+          (input)="confirmacao.set(digitado($event)); avisando.set(false)"
         />
       </div>
       @if (confirmacao() && confirmacao() !== propria()) {

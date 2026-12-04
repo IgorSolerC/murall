@@ -173,6 +173,8 @@ describe('registrar a passkey do cofre', () => {
     const curto = seq(16, 1);
     expect(segredoDoPrf(curto)).toBeNull();
     expect(curto).toEqual(new Uint8Array(16));
+    // saída toda zerada (autenticador/stub defeituoso) não vale como chave do PRF
+    expect(segredoDoPrf(new Uint8Array(32))).toBeNull();
     expect(segredoDoPrf(undefined)).toBeNull();
   });
 

@@ -1,6 +1,7 @@
 import type { CofreAberto } from './abrir';
-import { deBase64url } from './bytes';
-import { confirmarComPasskey, confirmarComSenha, podeConfirmarComPasskey, podeConfirmarComSenha } from './confirmar';
+import { ApiCofre, type DesafioDeConfirmar } from './api';
+import { deBase64url, paraBase64url } from './bytes';
+import { confirmacaoPelaPasskey, confirmarComPasskey, confirmarComSenha, podeConfirmarComPasskey, podeConfirmarComSenha } from './confirmar';
 import { chaveDaSenha, criarCofre, ErroCofre, KDF_PADRAO, novaChaveDoMeio, novoSal } from './crypto';
 import { type Autenticador, ErroPasskey } from './passkey';
 
@@ -57,8 +58,9 @@ describe('confirmar de novo para ver uma senha protegida', () => {
 
   it('recusa a passkey de outro cofre, a assinatura sem a pessoa conferida, o cancelar e o vazio', async () => {
     expect(await motivo(confirmarComPasskey(cofre, RP, autenticador(assinada('b3V0cmEtcGFzc2tleQ', 0x05))))).toBe('falhou');
-    // presença (UP) sem verificação (UV) não basta
+    // presença (UP) sem verificação (UV) não basta, nem verificação (UV) sem presença (UP)
     expect(await motivo(confirmarComPasskey(cofre, RP, autenticador(assinada(PC, 0x01))))).toBe('cancelada');
+    expect(await motivo(confirmarComPasskey(cofre, RP, autenticador(assinada(PC, 0x04))))).toBe('cancelada');
     expect(await motivo(confirmarComPasskey(cofre, RP, autenticador(new DOMException('não', 'NotAllowedError'))))).toBe('cancelada');
     expect(await motivo(confirmarComPasskey(cofre, RP, autenticador(new DOMException('não', 'SecurityError'))))).toBe('endereco');
     // os mesmos motivos de criar a passkey (um lugar só traduz os erros do navegador)
@@ -79,5 +81,19 @@ describe('confirmar de novo para ver uma senha protegida', () => {
     expect(await motivo(confirmarComSenha(aberto, ''))).toBe('abrir');
     expect(podeConfirmarComSenha({})).toBeFalse();
     expect(await motivo(confirmarComSenha({ usuario: USUARIO }, 'frase certa'))).toBe('formato');
+  });
+
+  it('confirmacaoPelaPasskey recusa allowCredentials com id malformado antes de chamar o autenticador', async () => {
+    const api = new (class extends ApiCofre {
+      override async desafioDeConfirmar(): Promise<DesafioDeConfirmar> {
+        return {
+          desafio: 'd1',
+          publicKey: { challenge: paraBase64url(new Uint8Array(32).fill(1)), rpId: RP, allowCredentials: [{ type: 'public-key', id: 'id inválido!' }] },
+        };
+      }
+    })();
+    const a = autenticador(assinada(PC, 0x05));
+    expect(await motivo(confirmacaoPelaPasskey(api, RP, a))).toBe('formato');
+    expect(a.pedidos.length).toBe(0);
   });
 });

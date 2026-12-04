@@ -57,8 +57,16 @@ describe('CBOR (leitor rígido)', () => {
       [0x62, 0xc3, 0x28], // texto que não é UTF-8
       [0xa1, 0x41, 0x00, 0x00], // chave de mapa em bytes
       [0x98, 0x41], // lista grande demais (65 itens)
+      [0x3b, 0x00, 0x1f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff], // -1 - MAX_SAFE_INTEGER (fora da faixa segura)
     ];
     for (const c of casos) expect(() => decodeCborAll(Uint8Array.from(c)), c.map((b) => b.toString(16)).join(' ')).toThrow(CborError);
+    // amplificação: 10 listas de 60 itens = 610 itens (> limite total de 512)
+    const muitos: number[] = [0x8a];
+    for (let i = 0; i < 10; i++) {
+      muitos.push(0x98, 60);
+      for (let j = 0; j < 60; j++) muitos.push(0x00);
+    }
+    expect(() => decodeCborAll(Uint8Array.from(muitos))).toThrow(CborError);
   });
 
   it('diz onde o item acabou, para ler a chave no meio dos dados', () => {
@@ -90,6 +98,7 @@ for (const alg of ['es256', 'rs256'] as const) {
 
     it('recusa pedido de dentro de um iframe de outra página', async () => {
       await falha(verifyRegistration({ ...reg, clientDataJSON: comClientData(reg.clientDataJSON, (d) => (d['crossOrigin'] = true)) }, REGISTRO), 'origem');
+      await falha(verifyRegistration({ ...reg, clientDataJSON: comClientData(reg.clientDataJSON, (d) => (d['crossOrigin'] = 'true')) }, REGISTRO), 'origem');
       await falha(verifyRegistration({ ...reg, clientDataJSON: comClientData(reg.clientDataJSON, (d) => (d['topOrigin'] = 'https://atacante.dev')) }, REGISTRO), 'origem');
     });
 
@@ -165,6 +174,19 @@ for (const alg of ['es256', 'rs256'] as const) {
       await falha(verifyAssertion({ ...a1, authenticatorData: base64url(ad) }, { ...ABRIR_1, credentialId: r.credentialId, publicKey: r.publicKey, storedSignCount: r.signCount }), 'verificacao');
     });
 
+    it('recusa extensões nos dados do autenticador quando não são mapa CBOR', async () => {
+      const r = await chave();
+      const ad = bytes(a1.authenticatorData);
+      const comExtInvalida = new Uint8Array(ad.length + 1);
+      comExtInvalida.set(ad);
+      comExtInvalida[32] = comExtInvalida[32]! | 0x80; // flag ED
+      comExtInvalida[ad.length] = 0x00; // inteiro 0 em vez de mapa CBOR
+      await falha(
+        verifyAssertion({ ...a1, authenticatorData: base64url(comExtInvalida) }, { ...ABRIR_1, credentialId: r.credentialId, publicKey: r.publicKey, storedSignCount: r.signCount }),
+        'formato',
+      );
+    });
+
     it('recusa outra passkey e a chave pública de outro aparelho', async () => {
       const r = await chave();
       await falha(verifyAssertion(a1, { ...ABRIR_1, credentialId: base64url(seq(32, 9)), publicKey: r.publicKey, storedSignCount: 0 }), 'credencial');
@@ -196,6 +218,21 @@ describe('chaves e assinaturas fora do aceito', () => {
     await expect(importCoseKey(Uint8Array.from([0xa0]))).rejects.toMatchObject({ reason: 'chave' });
   });
 
+  it('recusa chave RSA com expoente fraco, par ou com zero à esquerda', async () => {
+    const rsa = (await verifyRegistration(VETORES.rs256.reg, REGISTRO)).publicKey;
+    // os últimos 4 bytes do vetor RS256 são 0x43, 0x01, 0x00, 0x01 (e = 65537)
+    expect(Array.from(rsa.slice(-4))).toEqual([0x43, 0x01, 0x00, 0x01]);
+    const prefixo = rsa.slice(0, -4);
+    for (const e of [
+      [0x41, 0x03], // e = 3 (fraco)
+      [0x41, 0x01], // e = 1
+      [0x43, 0x01, 0x00, 0x02], // par
+      [0x44, 0x00, 0x01, 0x00, 0x01], // zero à esquerda
+    ]) {
+      await expect(importCoseKey(Uint8Array.from([...prefixo, ...e]))).rejects.toMatchObject({ reason: 'chave' });
+    }
+  });
+
   it('a assinatura ECDSA em DER: só a forma estrita', () => {
     const r = new Uint8Array(32).fill(0x11);
     const s = new Uint8Array(32).fill(0x22);
@@ -208,5 +245,8 @@ describe('chaves e assinaturas fora do aceito', () => {
     expect(() => derToRaw(der([0x90], [...s]))).toThrow(); // negativo
     expect(() => derToRaw(Uint8Array.from([...der([...r], [...s]), 0]))).toThrow(); // byte sobrando
     expect(() => derToRaw(der([0, 0, ...r], [...s]))).toThrow(); // grande demais
+    expect(() => derToRaw(der([0], [...s]))).toThrow(); // r = 0
+    expect(() => derToRaw(der([...r], [0]))).toThrow(); // s = 0
+    expect(() => derToRaw(Uint8Array.from([0x30, 6, 0x02, 3, 1, 2, 3, 0x02]))).toThrow(); // truncado logo após 0x02
   });
 });

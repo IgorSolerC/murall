@@ -276,12 +276,61 @@ export function graceSuite(label: string, setup: Setup) {
       expect(depois.gravacoes).toBe(antes.gravacoes);
     });
 
-    it('a passkey conferida numa entrada da carência vale por si: a senha não gasta a carência', async () => {
+    it('a entrada da carência não substitui o Google: não pede desafio, não usa passkey/código, não congela e não renova o prazo', async () => {
       const { pelaCarencia, chave, post, db } = await comCarencia();
       const { token } = (await (await pelaCarencia()).json()) as { token: string };
-      await chave(token, 'es256', 1);
-      expect((await post('/api/cofre/abrir', { kAuth: ERRADA }, token)).status).toBe(401);
-      expect(await db.first('SELECT erros FROM cofre_carencias')).toEqual({ erros: 0 });
+      for (const [path, body] of [
+        ['/api/cofre/desafio', {}],
+        ['/api/cofre/recuperar', { kRec: CODIGO }],
+        ['/api/cofre/congelar', {}],
+        ['/api/cofre/registro', {}],
+      ] as const) {
+        const res = await post(path, body, token);
+        expect(res.status, path).toBe(403);
+        expect(await res.json(), path).toMatchObject({ erro: 'precisa-google' });
+      }
+      const resChave = await chave(token, 'es256', 1);
+      expect(resChave.status).toBe(403);
+      expect(await resChave.json()).toMatchObject({ erro: 'precisa-google' });
+      // o cofre não foi congelado e a carência continua intacta (não pode ser renovada sem Google)
+      expect(await db.first('SELECT congelado_ate FROM cofre_contas')).toEqual({ congelado_ate: null });
+      expect(await db.first('SELECT id, erros FROM cofre_carencias')).toEqual({ id: CARENCIA.id, erros: 0 });
+    });
+
+    it('desligar a carência em paralelo durante /api/cofre/abrir não grava carência nova e responde carencia: null', async () => {
+      const { entrar, chave, post, db } = await cofrePronto(setup);
+      const t = await entrar();
+      await chave(t);
+      const originalBatch = db.batch.bind(db);
+      let desligou = false;
+      (db as { batch: typeof db.batch }).batch = async (stmts) => {
+        const res = await originalBatch(stmts);
+        if (!desligou && stmts[0]?.sql.startsWith('UPDATE cofre_sessoes SET fator = NULL')) {
+          desligou = true;
+          await originalBatch([{ sql: 'UPDATE cofre_contas SET carencia = 0 WHERE usuario_id = ?', params: [DONO.id] }]);
+        }
+        return res;
+      };
+      let res: Response;
+      try {
+        res = await post('/api/cofre/abrir', { kAuth: SENHA, carencia: CARENCIA }, t);
+      } finally {
+        (db as { batch: typeof db.batch }).batch = originalBatch;
+      }
+      expect(desligou).toBe(true);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ carencia: null });
+      expect(await db.first('SELECT * FROM cofre_carencias')).toBeNull();
+    });
+
+    it('id ou token de carência repetido em /api/cofre/abrir nunca dá 500 (abre sem sobrescrever a existente)', async () => {
+      const { entrar, chave, post, db } = await comCarencia();
+      const t = await entrar();
+      await chave(t, 'es256', 1);
+      const res = await post('/api/cofre/abrir', { kAuth: SENHA, carencia: CARENCIA }, t);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ carencia: null });
+      expect(await db.all('SELECT id FROM cofre_carencias')).toEqual([{ id: CARENCIA.id }]);
     });
 
     it('as entradas pela carência têm o freio delas: não gastam as entradas do Google do dono', async () => {

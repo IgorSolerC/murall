@@ -180,18 +180,25 @@ export function manageRoutes(app: Hono, deps: Deps): void {
     if (await deps.db.first('SELECT 1 FROM cofre_envelopes WHERE id = ?', [id])) throw new HttpError(400, 'pedido-invalido', 'Envelope com um id que já existe.');
     await reconfirm(deps, s, body, country(c));
     const now = deps.now();
-    await write(
-      deps,
-      [
-        { sql: "DELETE FROM cofre_envelopes WHERE usuario_id = ? AND tipo = 'recuperacao'", params: [s.userId] },
-        {
-          sql: "INSERT INTO cofre_envelopes (id, usuario_id, tipo, envelope, rec_hash, rec_pimenta, criado_em) VALUES (?, ?, 'recuperacao', ?, ?, ?, ?)",
-          params: [id, s.userId, envelope, rec.hash, rec.version, now.toISOString()],
-        },
-        eventStatement(s.userId, 'codigo-trocado', now, s.device, country(c)),
-      ],
-      10,
-    );
+    try {
+      await write(
+        deps,
+        [
+          { sql: "DELETE FROM cofre_envelopes WHERE usuario_id = ? AND tipo = 'recuperacao'", params: [s.userId] },
+          {
+            sql: "INSERT INTO cofre_envelopes (id, usuario_id, tipo, envelope, rec_hash, rec_pimenta, criado_em) VALUES (?, ?, 'recuperacao', ?, ?, ?, ?)",
+            params: [id, s.userId, envelope, rec.hash, rec.version, now.toISOString()],
+          },
+          eventStatement(s.userId, 'codigo-trocado', now, s.device, country(c)),
+        ],
+        10,
+      );
+    } catch (error) {
+      if (!(error instanceof HttpError) && (await deps.db.first('SELECT 1 FROM cofre_envelopes WHERE id = ?', [id]))) {
+        throw new HttpError(400, 'pedido-invalido', 'Envelope com um id que já existe.');
+      }
+      throw error;
+    }
     return c.json({ trocado: true });
   });
 

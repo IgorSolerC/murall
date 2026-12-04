@@ -276,6 +276,9 @@ export class Abrir {
     try {
       this.etapa.set('Pedindo o desafio ao cofre…');
       const desafio = await api.desafioDeAbrir();
+      // a carência guardada aqui de outra conta sai daqui e do servidor em qualquer abertura (nunca se juntam)
+      const daqui = lerCarencia(this.armario);
+      if (daqui && daqui.usuario !== usuario) void esquecerCarencia(api, this.armario);
       let nova: CarenciaNova | null = null;
       if (this.jeito() === 'passkey') {
         this.etapa.set('Confirme no aparelho…');
@@ -284,10 +287,7 @@ export class Abrir {
         kSenha = chave;
         this.etapa.set('Abrindo…');
         m = await chaveDoMeio(api, assinada, usuario);
-        // a carência deste aparelho, selada com M antes de M ser zerado; só com ela ligada (17.23). A que
-        // estiver aqui de outra conta não vira a "anterior" desta: sai daqui e do servidor (nunca se juntam)
-        const daqui = lerCarencia(this.armario);
-        if (daqui && daqui.usuario !== usuario) void esquecerCarencia(api, this.armario);
+        // a carência deste aparelho, selada com M antes de M ser zerado; só com ela ligada (17.23)
         if (desafio.carencia) nova = await prepararCarencia(m, usuario, entrada.codigo, daqui?.usuario === usuario ? daqui : null);
       } else {
         this.etapa.set('Fazendo a chave da senha…');

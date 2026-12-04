@@ -22,7 +22,8 @@ export interface PasskeyDoCofre {
   readonly transports?: readonly string[];
 }
 
-/** O bit "o usuário foi verificado" dos flags do authenticatorData (byte 32). */
+/** Os bits "presença" (UP) e "usuário verificado" (UV) dos flags do authenticatorData (byte 32). */
+const UP = 0x01;
 const UV = 0x04;
 
 /** Dá para confirmar pela passkey (o cofre foi aberto com o desafio, que lista as passkeys dele). */
@@ -64,7 +65,7 @@ export async function confirmarComPasskey(cofre: Pick<CofreAberto, 'passkeys'>, 
   }
   if (!passkeys.some((p) => p.id === paraBase64url(new Uint8Array(cred.rawId)))) throw new ErroPasskey('falhou');
   const dados = new Uint8Array((cred.response as AuthenticatorAssertionResponse).authenticatorData);
-  if (dados.length < 37 || !(dados[32]! & UV)) throw new ErroPasskey('cancelada');
+  if (dados.length < 37 || (dados[32]! & (UP | UV)) !== (UP | UV)) throw new ErroPasskey('cancelada');
 }
 
 /** Confere a senha mestra abrindo V de novo; errada, `ErroCofre` ("abrir"). */
@@ -95,6 +96,15 @@ export async function confirmacaoPelaPasskey(api: ApiCofre, rpId: string, autent
   const challenge = deBase64url(pk.challenge);
   if (!challenge || challenge.length < 16) throw new ErroCofre('formato', 'desafio inválido');
   if (!pk.allowCredentials?.length) throw new ErroPasskey('sem-suporte');
+  const allowCredentials = pk.allowCredentials.map((a) => {
+    const id = deBase64url(a.id);
+    if (!id) throw new ErroCofre('formato', 'passkey inválida no desafio');
+    return {
+      type: 'public-key' as const,
+      id,
+      ...(a.transports?.length ? { transports: [...a.transports] as AuthenticatorTransport[] } : {}),
+    };
+  });
   let cred: PublicKeyCredential;
   try {
     cred = comoPasskey(
@@ -102,11 +112,7 @@ export async function confirmacaoPelaPasskey(api: ApiCofre, rpId: string, autent
         publicKey: {
           challenge,
           rpId,
-          allowCredentials: pk.allowCredentials.map((a) => ({
-            type: 'public-key',
-            id: deBase64url(a.id) ?? new Uint8Array(0),
-            ...(a.transports?.length ? { transports: [...a.transports] as AuthenticatorTransport[] } : {}),
-          })),
+          allowCredentials,
           userVerification: 'required',
           timeout: 120_000,
         },

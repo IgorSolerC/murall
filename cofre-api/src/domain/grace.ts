@@ -67,17 +67,20 @@ export function graceStatements(
   when?: { sql: string; params: SqlValue[] },
 ): Statement[] {
   const at = now.toISOString();
-  const guard = when ? ` AND ${when.sql}` : '';
-  const guardParams = when ? when.params : [];
+  const enabled = 'EXISTS (SELECT 1 FROM cofre_contas WHERE usuario_id = ? AND carencia = 1)';
+  const guardSql = when ? `${enabled} AND ${when.sql}` : enabled;
+  const guardParams: SqlValue[] = when ? [userId, ...when.params] : [userId];
   return [
-    { sql: `DELETE FROM cofre_carencias WHERE usuario_id = ? AND (expira_em <= ? OR hash = ?)${guard}`, params: [userId, at, previousHash ?? '', ...guardParams] },
+    { sql: `DELETE FROM cofre_carencias WHERE usuario_id = ? AND (expira_em <= ? OR hash = ?) AND ${guardSql}`, params: [userId, at, previousHash ?? '', ...guardParams] },
     {
-      sql: `DELETE FROM cofre_carencias WHERE usuario_id = ? AND id NOT IN (SELECT id FROM cofre_carencias WHERE usuario_id = ? ORDER BY criada_em DESC LIMIT ?)${guard}`,
+      sql: `DELETE FROM cofre_carencias WHERE usuario_id = ? AND id NOT IN (SELECT id FROM cofre_carencias WHERE usuario_id = ? ORDER BY criada_em DESC LIMIT ?) AND ${guardSql}`,
       params: [userId, userId, MAX_GRACES - 1, ...guardParams],
     },
     {
-      sql: `INSERT INTO cofre_carencias (id, usuario_id, hash, codigo, envelope, aparelho, criada_em, expira_em) SELECT ?, ?, ?, ?, ?, ?, ?, ?${when ? ` WHERE ${when.sql}` : ''}`,
-      params: [grace.id, userId, grace.hash, code, grace.envelope, device, at, new Date(now.getTime() + GRACE_MS).toISOString(), ...guardParams],
+      sql:
+        `INSERT INTO cofre_carencias (id, usuario_id, hash, codigo, envelope, aparelho, criada_em, expira_em) ` +
+        `SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE ${guardSql} AND NOT EXISTS (SELECT 1 FROM cofre_carencias WHERE id = ? OR hash = ?)`,
+      params: [grace.id, userId, grace.hash, code, grace.envelope, device, at, new Date(now.getTime() + GRACE_MS).toISOString(), ...guardParams, grace.id, grace.hash],
     },
   ];
 }

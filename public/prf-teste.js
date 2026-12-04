@@ -22,8 +22,8 @@
   var criadas = [];
   /** O que vai para o "Copiar o resultado". */
   var linhas = [];
-  /** A impressão da última resposta do PRF, para dizer se a seguinte é igual. */
-  var ultimaImpressao = '';
+  /** A impressão da última resposta do PRF de cada passkey (pelo id), para conferir repetição por aparelho. */
+  var impressoesPorId = Object.create(null);
   var anotados = 0;
   var ocupado = false;
 
@@ -116,7 +116,7 @@
   }
 
   /** O que a resposta do PRF diz, em linhas para o resultado. */
-  async function lerPrf(prf, naCriacao) {
+  async function lerPrf(prf, naCriacao, credId) {
     var detalhes = [];
     if (!prf) {
       detalhes.push({ rotulo: 'PRF', valor: 'o aparelho não respondeu', bom: false });
@@ -141,13 +141,20 @@
     }
     var tamanho = primeiro.byteLength;
     var impressao = hex(await crypto.subtle.digest('SHA-256', primeiro), 4);
+    try {
+      var view = ArrayBuffer.isView(primeiro) ? new Uint8Array(primeiro.buffer, primeiro.byteOffset, primeiro.byteLength) : new Uint8Array(primeiro);
+      view.fill(0);
+    } catch (e) {
+      /* buffer somente leitura */
+    }
     detalhes.push({ rotulo: naCriacao ? 'Resposta já na criação' : 'Resposta do PRF', valor: 'sim, ' + tamanho + ' bytes', bom: tamanho === 32 });
     detalhes.push({ rotulo: 'Impressão', valor: impressao });
-    if (ultimaImpressao) {
-      var igual = ultimaImpressao === impressao;
+    var anterior = credId ? impressoesPorId[credId] : '';
+    if (anterior) {
+      var igual = anterior === impressao;
       detalhes.push({ rotulo: 'Igual à anterior', valor: igual ? 'sim' : 'não', bom: igual });
     }
-    ultimaImpressao = impressao;
+    if (credId) impressoesPorId[credId] = impressao;
     return detalhes;
   }
 
@@ -176,13 +183,15 @@
           extensions: { prf: { eval: { first: await entradaPrf() } } },
         },
       });
+      if (!cred) throw new Error('nenhuma passkey devolvida');
       criadas.push(cred.rawId);
+      var credId = cred.id || hex(cred.rawId, 16);
       var ext = cred.getClientExtensionResults ? cred.getClientExtensionResults() : {};
       var detalhes = [
         { rotulo: 'Onde ficou', valor: cred.authenticatorAttachment === 'platform' ? 'neste aparelho' : cred.authenticatorAttachment === 'cross-platform' ? 'em outro aparelho' : 'não disse' },
       ];
       if (cred.response && cred.response.getTransports) detalhes.push({ rotulo: 'Transporte', valor: cred.response.getTransports().join(', ') || 'não disse' });
-      anotar('Criar, ' + onde, detalhes.concat(await lerPrf(ext.prf, true)));
+      anotar('Criar, ' + onde, detalhes.concat(await lerPrf(ext.prf, true, credId)));
     } catch (erro) {
       anotar('Criar, ' + onde, [{ rotulo: 'Não deu', valor: motivo(erro), bom: false }]);
     } finally {
@@ -207,11 +216,13 @@
         });
       }
       var cred = await navigator.credentials.get({ publicKey: pedido });
+      if (!cred) throw new Error('nenhuma passkey devolvida');
+      var credId = cred.id || hex(cred.rawId, 16);
       var ext = cred.getClientExtensionResults ? cred.getClientExtensionResults() : {};
       var detalhes = [
         { rotulo: 'De onde', valor: cred.authenticatorAttachment === 'platform' ? 'deste aparelho' : cred.authenticatorAttachment === 'cross-platform' ? 'de outro aparelho' : 'não disse' },
       ];
-      anotar(titulo, detalhes.concat(await lerPrf(ext.prf, false)));
+      anotar(titulo, detalhes.concat(await lerPrf(ext.prf, false, credId)));
     } catch (erro) {
       anotar(titulo, [{ rotulo: 'Não deu', valor: motivo(erro), bom: false }]);
     } finally {
@@ -281,6 +292,10 @@
   });
   botaoCopiar.addEventListener('click', function () {
     var texto = 'Teste do PRF, ' + new Date().toLocaleString('pt-BR') + '\n\n' + linhas.join('\n\n');
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      aviso.textContent = 'Não deu para copiar. Tire um print desta parte.';
+      return;
+    }
     navigator.clipboard.writeText(texto).then(
       function () {
         aviso.textContent = 'Copiado. Cole na conversa sobre o cofre.';

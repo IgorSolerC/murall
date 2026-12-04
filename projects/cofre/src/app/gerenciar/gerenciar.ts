@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, OnInit, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, OnDestroy, OnInit, output, signal, viewChild } from '@angular/core';
 import type { CofreAberto } from '../../core/abrir';
 import { type AparelhoDaApi, type CarenciaDaApi, type Confirmacao, ErroApi, type EventoDaApi, type SessaoDaApi } from '../../core/api';
+import { zerar } from '../../core/bytes';
 import { ErroCofre } from '../../core/crypto';
-import { esquecerAqui, lerCarencia, semArmario } from '../../core/carencia';
+import { esquecerAqui, guardarCarencia, lerCarencia, semArmario } from '../../core/carencia';
 import { avaliarSenha, PIN, senhaServe, serveParaModoServidor, soAlgarismos } from '../../core/forca';
 import { confirmacaoPelaPasskey, confirmacaoPelaSenha } from '../../core/confirmar';
 import { novoCodigo, porAparelho, trocarSenha } from '../../core/gerenciar';
@@ -11,7 +12,7 @@ import { hexDaCor, type IdDaCor, type IdDoIcone } from '../../../../../shared/ca
 import { type JeitoDoGrupo, LIMITES, nomeDoGrupo } from '../../core/itens';
 import { Cartela } from '../cartela';
 import { simples } from '../aberto/pastas';
-import { ErroPasskey, type PasskeyRegistrada, registrarPasskey } from '../../core/passkey';
+import { ErroPasskey, type PasskeyRegistrada, pedirSegredoPrf, registrarPasskey } from '../../core/passkey';
 import { sortearFrase } from '../../core/sorteio';
 import { PassoKit } from '../criar/passo-kit';
 import { AvisoSenhaFraca } from '../criar/aviso-senha-fraca';
@@ -132,7 +133,7 @@ function mensagem(e: unknown): string {
   templateUrl: './gerenciar.html',
   styleUrl: './gerenciar.scss',
 })
-export class Gerenciar implements OnInit {
+export class Gerenciar implements OnInit, OnDestroy {
   private readonly servicos = inject(SERVICOS);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -200,6 +201,10 @@ export class Gerenciar implements OnInit {
   protected readonly aparelhos = signal<readonly AparelhoDaApi[]>([]);
   protected readonly apelido = signal('');
   protected readonly pendente = signal<PasskeyRegistrada | null>(null);
+  /** Confirmação guardada enquanto uma passkey com PRF aguarda o segundo toque (evita pedir confirmação de novo). */
+  private pendenteConfirmacao: Confirmacao | null = null;
+  /** Em aparelho com `prfLigado` cuja confirmação do PRF falhou: a pessoa optou por seguir no modo servidor. */
+  protected readonly aceitouServidorPendente = signal(false);
   protected readonly senhaDoModoServidor = signal('');
   protected readonly confirmarTirar = signal<string | null>(null);
   protected readonly modoServidor = computed(() => this.aparelhos().some((a) => !a.prf));
@@ -233,7 +238,7 @@ export class Gerenciar implements OnInit {
   // código
   protected readonly confirmarCodigo = signal(false);
   protected readonly codigo = signal<string | null>(null);
-  protected readonly agora = new Date();
+  protected readonly codigoCriadoEm = signal(new Date());
 
   // sessões, histórico, apagar
   protected readonly sessoes = signal<readonly SessaoDaApi[]>([]);
@@ -380,8 +385,13 @@ export class Gerenciar implements OnInit {
     return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
 
+  ngOnDestroy(): void {
+    this.cancelarPendente();
+  }
+
   protected escolher(parte: ParteDosAjustes): void {
     this.cancelarConfirmacao();
+    this.cancelarPendente();
     this.parte.set(parte);
     this.erro.set(null);
   }
@@ -511,9 +521,37 @@ export class Gerenciar implements OnInit {
     await this.fazer(async () => {
       const desafio = await this.servicos.api.desafioDeRegistro();
       const passkey = await registrarPasskey(desafio, this.servicos.rpId, this.servicos.autenticador);
-      if (passkey.prf) await this.gravarAparelho(passkey, confirmacao);
-      // sem PRF, a senha mestra digitada para o modo servidor é a que confirma
-      else this.pendente.set(passkey);
+      if (passkey.prf) {
+        await this.gravarAparelho(passkey, confirmacao);
+      } else {
+        // com PRF ligado mas sem o segredo (2º toque cancelado), guarda a confirmação para tentar `pedirSegredoPrf`
+        // sem rebaixar em silêncio; sem PRF, a senha mestra digitada para o modo servidor é a que confirma
+        this.pendenteConfirmacao = passkey.prfLigado ? confirmacao : null;
+        this.aceitouServidorPendente.set(false);
+        this.pendente.set(passkey);
+      }
+    });
+  }
+
+  /** Tenta tirar o segredo do PRF de novo, para não rebaixar um aparelho com PRF para o modo servidor. */
+  protected async confirmarPrfPendente(): Promise<void> {
+    const passkey = this.pendente();
+    const confirmacao = this.pendenteConfirmacao;
+    if (!passkey || !confirmacao) return;
+    await this.fazer(async () => {
+      const segredo = await pedirSegredoPrf(passkey, this.servicos.rpId, this.servicos.autenticador);
+      if (!segredo) {
+        this.erro.set('O aparelho confirmou, mas não deu a chave do PRF. Use o modo servidor ou cancele.');
+        return;
+      }
+      passkey.prf = segredo;
+      try {
+        await this.gravarAparelho(passkey, confirmacao);
+      } catch (e) {
+        zerar(passkey.prf);
+        passkey.prf = null;
+        throw e;
+      }
     });
   }
 
@@ -531,6 +569,8 @@ export class Gerenciar implements OnInit {
       return;
     }
     await this.fazer(async () => {
+      // cede um frame para o botão mostrar "Conferindo…" antes de o Argon2id ocupar o navegador
+      await new Promise<void>((ok) => requestAnimationFrame(() => setTimeout(ok, 0)));
       let confirmacao: Confirmacao;
       try {
         confirmacao = await confirmacaoPelaSenha(this.cofre(), senha);
@@ -544,15 +584,25 @@ export class Gerenciar implements OnInit {
   }
 
   private async gravarAparelho(passkey: PasskeyRegistrada, confirmacao: Confirmacao): Promise<void> {
-    await porAparelho(this.servicos.api, this.cofre(), { passkey, apelido: this.apelido().trim() || 'Aparelho' }, confirmacao);
-    this.pendente.set(null);
-    this.senhaDoModoServidor.set('');
+    const resposta = await porAparelho(this.servicos.api, this.cofre(), { passkey, apelido: this.apelido().trim() || 'Aparelho' }, confirmacao);
+    // mantém as passkeys do cofre aberto em dia para destravar senhas protegidas sem precisar trancar e abrir
+    const cofre = this.cofre();
+    const nova = { id: resposta.id, ...(passkey.credencial.transports.length ? { transports: [...passkey.credencial.transports] } : {}) };
+    cofre.passkeys = [...(cofre.passkeys ?? []).filter((p) => p.id !== resposta.id), nova];
+    this.cancelarPendente();
     this.avisar.emit('Aparelho posto no cofre.');
     await this.recarregar();
   }
 
   protected cancelarPendente(): void {
+    const p = this.pendente();
+    if (p?.prf) {
+      zerar(p.prf);
+      p.prf = null;
+    }
     this.pendente.set(null);
+    this.pendenteConfirmacao = null;
+    this.aceitouServidorPendente.set(false);
     this.senhaDoModoServidor.set('');
   }
 
@@ -563,6 +613,10 @@ export class Gerenciar implements OnInit {
   private async tirarCom(a: AparelhoDaApi, confirmacao: Confirmacao): Promise<void> {
     await this.fazer(async () => {
       await this.servicos.api.tirarAparelho(a.id, confirmacao);
+      const cofre = this.cofre();
+      if (cofre.passkeys) cofre.passkeys = cofre.passkeys.filter((p) => p.id !== a.id);
+      // tirar um aparelho encerra a carência de todos no servidor; a daqui sai junto
+      esquecerAqui(this.armario);
       this.confirmarTirar.set(null);
       this.avisar.emit(`${a.apelido} saiu do cofre. A passkey continua no aparelho; pode apagá-la lá.`);
       await this.recarregar();
@@ -613,7 +667,12 @@ export class Gerenciar implements OnInit {
     if (!this.senhaPronta()) return;
     const pin = this.novaEhPin();
     await this.fazer(async () => {
+      // cede um frame para o botão mostrar "Trocando…" antes de os dois Argon2id ocuparem o navegador
+      await new Promise<void>((ok) => requestAnimationFrame(() => setTimeout(ok, 0)));
       await trocarSenha(this.servicos.api, this.cofre(), this.senhaAtual(), this.senhaNova(), pin);
+      // sincroniza o tipo (PIN ou senha) na carência guardada neste aparelho, para o teclado certo aparecer ao abrir
+      const daqui = lerCarencia(this.armario);
+      if (daqui && daqui.usuario === this.cofre().usuario && daqui.pin !== pin) guardarCarencia(this.armario, { ...daqui, pin });
       this.senhaAtual.set('');
       this.senhaNova.set('');
       this.senhaConfirmacao.set('');
@@ -665,7 +724,9 @@ export class Gerenciar implements OnInit {
 
   private async gerarCodigoCom(confirmacao: Confirmacao): Promise<void> {
     await this.fazer(async () => {
-      this.codigo.set(await novoCodigo(this.servicos.api, this.cofre(), confirmacao));
+      const novo = await novoCodigo(this.servicos.api, this.cofre(), confirmacao);
+      this.codigoCriadoEm.set(new Date());
+      this.codigo.set(novo);
       this.confirmarCodigo.set(false);
       await this.recarregar();
     });
