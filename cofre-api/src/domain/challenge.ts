@@ -47,7 +47,12 @@ export async function consumeChallenge(deps: Deps, id: unknown, userId: string, 
     [id, userId, kind, now],
   );
   if (!row) throw invalidChallenge();
-  const [deleted] = await write(deps, [{ sql: 'DELETE FROM cofre_desafios WHERE id = ?', params: [id] }], 2, { session: true });
+  const [deleted] = await write(
+    deps,
+    [{ sql: 'DELETE FROM cofre_desafios WHERE id = ? AND usuario_id = ? AND tipo = ? AND expira_em > ?', params: [id, userId, kind, now] }],
+    3,
+    { session: true },
+  );
   if (deleted?.changes !== 1) throw invalidChallenge();
   return blob(row.desafio);
 }

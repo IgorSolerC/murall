@@ -45,11 +45,17 @@ export function createApp(deps: Deps): Hono {
     c.header('Cache-Control', 'no-store');
   });
 
-  // Só a página do cofre chama esta API. O navegador manda `Origin` em todo pedido que muda algo; um de
-  // outra origem (uma página qualquer tentando usar a sessão de alguém) não passa daqui.
+  // Só a página do cofre chama esta API. O navegador manda `Origin` em todo pedido que muda algo e
+  // `Sec-Fetch-Site` em todos: um de outra origem ou de outro subdomínio (`same-site`, como o Murall)
+  // não passa daqui.
   app.use('*', async (c, next) => {
     const origin = c.req.header('Origin');
     if (origin !== undefined && origin !== config.origin) throw new HttpError(403, 'origem-recusada', 'Este pedido não veio do cofre.');
+    const site = c.req.header('Sec-Fetch-Site');
+    const safeMethod = c.req.method === 'GET' || c.req.method === 'HEAD';
+    if (site !== undefined && site !== 'same-origin' && !(safeMethod && site === 'none')) {
+      throw new HttpError(403, 'origem-recusada', 'Este pedido não veio do cofre.');
+    }
     await next();
   });
 

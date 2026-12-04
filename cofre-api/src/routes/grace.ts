@@ -63,11 +63,15 @@ export function graceRoutes(app: Hono, deps: Deps): void {
   });
 
   // "Esquecer este aparelho": com o token, a carência sai. Responde sempre igual (existindo ou não).
+  // Confere antes de gravar: um pedido sem carência no banco não gasta a cota diária.
   app.post('/api/carencia/esquecer', async (c) => {
     const body = await readJson(c, 1024);
     const token = body['token'];
     if (typeof token !== 'string' || !TOKEN.test(token)) throw invalid('carência: token com formato errado.');
-    await write(deps, [{ sql: 'DELETE FROM cofre_carencias WHERE hash = ?', params: [await hashToken(token)] }], 5, { session: true });
+    const hash = await hashToken(token);
+    if (await deps.db.first('SELECT 1 FROM cofre_carencias WHERE hash = ?', [hash])) {
+      await write(deps, [{ sql: 'DELETE FROM cofre_carencias WHERE hash = ?', params: [hash] }], 5, { session: true });
+    }
     return c.json({ esquecida: true });
   });
 
@@ -111,9 +115,22 @@ export function graceRoutes(app: Hono, deps: Deps): void {
   // Encerrar a carência de um aparelho (o mesmo de "Esquecer este aparelho", de longe).
   app.delete('/api/cofre/carencia/:id', async (c) => {
     const s = await vault(c);
-    const [gone] = await write(deps, [{ sql: 'DELETE FROM cofre_carencias WHERE id = ? AND usuario_id = ?', params: [c.req.param('id'), s.userId] }], 5);
+    const id = c.req.param('id');
+    if (!(await deps.db.first('SELECT 1 FROM cofre_carencias WHERE id = ? AND usuario_id = ?', [id, s.userId]))) {
+      throw new HttpError(404, 'carencia-nao-encontrada', 'Este aparelho já não tem carência.');
+    }
+    const [, gone] = await write(
+      deps,
+      [
+        {
+          sql: "INSERT INTO cofre_eventos (usuario_id, tipo, em, aparelho, pais) SELECT ?, 'carencia-encerrada', ?, ?, ? WHERE EXISTS (SELECT 1 FROM cofre_carencias WHERE id = ? AND usuario_id = ?)",
+          params: [s.userId, deps.now().toISOString(), s.device, country(c), id, s.userId],
+        },
+        { sql: 'DELETE FROM cofre_carencias WHERE id = ? AND usuario_id = ?', params: [id, s.userId] },
+      ],
+      8,
+    );
     if (gone?.changes !== 1) throw new HttpError(404, 'carencia-nao-encontrada', 'Este aparelho já não tem carência.');
-    await write(deps, [eventStatement(s.userId, 'carencia-encerrada', deps.now(), s.device, country(c))], 3);
     return c.json({ encerrada: true });
   });
 }

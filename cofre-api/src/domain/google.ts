@@ -44,10 +44,12 @@ export function googleLogin(o: GoogleLoginOptions): GoogleLogin {
           client_secret: o.clientSecret,
           redirect_uri: o.origin + RETURN_PATH,
         }),
+        signal: AbortSignal.timeout(10_000),
       });
     } catch {
       throw new HttpError(502, 'google-fora', 'O Google não respondeu. Tente de novo.');
     }
+    if (response.status >= 500) throw new HttpError(502, 'google-fora', 'O Google não respondeu. Tente de novo.');
     // código vencido, já usado ou com o verificador errado: o Google responde 400
     if (!response.ok) throw invalid();
     const body = (await response.json().catch(() => null)) as { id_token?: unknown } | null;

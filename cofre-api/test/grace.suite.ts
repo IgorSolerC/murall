@@ -233,7 +233,11 @@ export function graceSuite(label: string, setup: Setup) {
     it('"Esquecer este aparelho": com o token, a carência sai (e a resposta é sempre igual)', async () => {
       const { call, pelaCarencia, db } = await comCarencia();
       const esquecer = (token: string) => call('POST', '/api/carencia/esquecer', { token }, { origin: ORIGEM });
+      const antes = (await (await call('GET', '/api/status', undefined, { origin: ORIGEM })).json()) as { gravacoes: number };
+      // token inexistente não pode gastar a cota diária (evita esgotamento sem login)
       expect(await (await esquecer('X'.repeat(43))).json()).toEqual({ esquecida: true });
+      const depoisInexistente = (await (await call('GET', '/api/status', undefined, { origin: ORIGEM })).json()) as { gravacoes: number };
+      expect(depoisInexistente.gravacoes).toBe(antes.gravacoes);
       expect(await db.first('SELECT id FROM cofre_carencias')).toEqual({ id: CARENCIA.id });
       expect(await (await esquecer(CARENCIA.token)).json()).toEqual({ esquecida: true });
       expect(await (await pelaCarencia()).json()).toMatchObject({ erro: 'carencia-invalida' });
@@ -261,10 +265,15 @@ export function graceSuite(label: string, setup: Setup) {
     });
 
     it('sair do Murall (pela chamada interna) encerra a carência de todos os aparelhos da conta', async () => {
-      const { deps, pelaCarencia, db } = await comCarencia();
+      const { deps, pelaCarencia, db, call } = await comCarencia();
       await endGraces(deps, DONO.id);
       expect(await db.first('SELECT * FROM cofre_carencias')).toBeNull();
       expect(await (await pelaCarencia()).json()).toMatchObject({ erro: 'carencia-invalida' });
+      // sem carência nenhuma (ex: conta sem cofre saindo do Murall), não gasta a cota diária
+      const antes = (await (await call('GET', '/api/status', undefined, { origin: ORIGEM })).json()) as { gravacoes: number };
+      await endGraces(deps, DONO.id);
+      const depois = (await (await call('GET', '/api/status', undefined, { origin: ORIGEM })).json()) as { gravacoes: number };
+      expect(depois.gravacoes).toBe(antes.gravacoes);
     });
 
     it('a passkey conferida numa entrada da carência vale por si: a senha não gasta a carência', async () => {

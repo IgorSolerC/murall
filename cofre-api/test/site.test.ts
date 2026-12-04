@@ -83,6 +83,31 @@ describe('a página e os cabeçalhos', () => {
     expect(res.headers.get('Clear-Site-Data')).toBe('"cache", "storage"');
     expect(problems(res.headers, true)).toEqual([]);
   });
+
+  it('remove Server-Timing e X-Powered-By, aceita Content-Type em maiúsculas e reaproveita o app no mesmo env', async () => {
+    const assets = {
+      fetch: async () =>
+        new Response(HTML, {
+          headers: { 'Content-Type': 'TEXT/HTML; charset=utf-8', ETag: '"a"', 'Server-Timing': 'db;dur=1', 'X-Powered-By': 'x' },
+        }),
+    };
+    const sharedEnv = { ...BASE_ENV, DB: bindings.DB, ASSETS: assets, MURAL: { contaPorGoogle: async () => null } } as never;
+    const p1 = await serve(new Request('https://cofre.teste.dev/'), sharedEnv);
+    const p2 = await serve(new Request('https://cofre.teste.dev/'), sharedEnv);
+    expect(problems(p1.headers, true)).toEqual([]);
+    expect(p1.headers.get('Server-Timing')).toBeNull();
+    expect(p1.headers.get('X-Powered-By')).toBeNull();
+    const n1 = /'nonce-([^']+)'/.exec(p1.headers.get('Content-Security-Policy') ?? '')![1];
+    const n2 = /'nonce-([^']+)'/.exec(p2.headers.get('Content-Security-Policy') ?? '')![1];
+    expect(n1).not.toBe(n2);
+    expect((await p1.text()).toLowerCase()).toContain(`ngcspnonce="${n1}"`.toLowerCase());
+    // mesma instância de env para chamadas repetidas da API
+    const a1 = await serve(new Request('https://cofre.teste.dev/api/status'), sharedEnv);
+    const a2 = await serve(new Request('https://cofre.teste.dev/api/status'), sharedEnv);
+    expect(a1.status).toBe(200);
+    expect(a2.status).toBe(200);
+    expect(problems(a2.headers, true)).toEqual([]);
+  });
 });
 
 describe('a porta do Murall (MuralRpc)', () => {

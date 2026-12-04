@@ -62,7 +62,10 @@ export function entryRoutes(app: Hono, deps: Deps): void {
     await write(
       deps,
       [
-        { sql: 'UPDATE cofre_contas SET congelado_ate = ? WHERE usuario_id = ?', params: [until, s.userId] },
+        {
+          sql: 'UPDATE cofre_contas SET congelado_ate = CASE WHEN congelado_ate IS NOT NULL AND congelado_ate > ? THEN congelado_ate ELSE ? END WHERE usuario_id = ?',
+          params: [until, until, s.userId],
+        },
         { sql: 'DELETE FROM cofre_sessoes WHERE usuario_id = ?', params: [s.userId] },
         dropGracesStatement(s.userId),
         eventStatement(s.userId, 'cofre-congelado', now, s.device, country(c)),

@@ -85,12 +85,15 @@ export interface DeviceInput {
 }
 
 export function deviceField(raw: unknown, what: string): DeviceInput {
-  const d = (raw ?? {}) as Record<string, unknown>;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw invalid(`${what}: formato errado.`);
+  const d = raw as Record<string, unknown>;
   const prf = d['prf'];
   if (typeof prf !== 'boolean') throw invalid(`${what}: diga se ele tem PRF.`);
   // com PRF, o segredo do aparelho nunca sai dele: um S_i junto é erro, não algo a ignorar
   if (prf && d['s'] !== undefined) throw invalid(`${what}: com PRF, o servidor não recebe segredo.`);
-  const credential = (d['credencial'] ?? {}) as Record<string, unknown>;
+  const rawCred = d['credencial'];
+  if (!rawCred || typeof rawCred !== 'object' || Array.isArray(rawCred)) throw invalid(`${what}: faltou a credencial.`);
+  const credential = rawCred as Record<string, unknown>;
   return {
     challengeId: d['desafio'],
     credential: { id: credential['id'] as string, clientDataJSON: credential['clientDataJSON'] as string, attestationObject: credential['attestationObject'] as string },
@@ -130,16 +133,32 @@ export async function verifyDevices(deps: Deps, userId: string, devices: DeviceI
 }
 
 /** As gravações de um aparelho: a passkey e o envelope (o S_i cifrado, no modo servidor). Contam 8 linhas. */
-export async function deviceStatements(deps: Deps, userId: string, d: DeviceInput, r: VerifiedRegistration, at: string): Promise<Statement[]> {
+export async function deviceStatements(deps: Deps, userId: string, d: DeviceInput, r: VerifiedRegistration, at: string, maxDevices?: number): Promise<Statement[]> {
   const sealed = d.serverSecret ? await sealServerSecret(deps, userId, d.envelopeId, d.serverSecret) : null;
+  if (maxDevices === undefined) {
+    return [
+      {
+        sql: 'INSERT INTO cofre_credenciais (id, usuario_id, chave_publica, algoritmo, contador_assinatura, prf, apelido, transportes, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        params: [r.credentialId, userId, r.publicKey, r.algorithm, r.signCount, d.prf ? 1 : 0, d.nickname, d.transports, at],
+      },
+      {
+        sql: 'INSERT INTO cofre_envelopes (id, usuario_id, tipo, credencial_id, envelope, s_cifrado, s_versao, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        params: [d.envelopeId, userId, d.prf ? 'prf' : 'servidor', r.credentialId, d.envelope, sealed?.sealed ?? null, sealed?.version ?? null, at],
+      },
+    ];
+  }
   return [
     {
-      sql: 'INSERT INTO cofre_credenciais (id, usuario_id, chave_publica, algoritmo, contador_assinatura, prf, apelido, transportes, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      params: [r.credentialId, userId, r.publicKey, r.algorithm, r.signCount, d.prf ? 1 : 0, d.nickname, d.transports, at],
+      sql:
+        'INSERT INTO cofre_credenciais (id, usuario_id, chave_publica, algoritmo, contador_assinatura, prf, apelido, transportes, criado_em) ' +
+        'SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM cofre_credenciais WHERE usuario_id = ?) < ?',
+      params: [r.credentialId, userId, r.publicKey, r.algorithm, r.signCount, d.prf ? 1 : 0, d.nickname, d.transports, at, userId, maxDevices],
     },
     {
-      sql: 'INSERT INTO cofre_envelopes (id, usuario_id, tipo, credencial_id, envelope, s_cifrado, s_versao, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      params: [d.envelopeId, userId, d.prf ? 'prf' : 'servidor', r.credentialId, d.envelope, sealed?.sealed ?? null, sealed?.version ?? null, at],
+      sql:
+        'INSERT INTO cofre_envelopes (id, usuario_id, tipo, credencial_id, envelope, s_cifrado, s_versao, criado_em) ' +
+        'SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM cofre_credenciais WHERE id = ? AND usuario_id = ?)',
+      params: [d.envelopeId, userId, d.prf ? 'prf' : 'servidor', r.credentialId, d.envelope, sealed?.sealed ?? null, sealed?.version ?? null, at, r.credentialId, userId],
     },
   ];
 }

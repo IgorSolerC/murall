@@ -1,3 +1,4 @@
+import { HttpError } from '../errors';
 import { Deps } from '../ports';
 import { currentEnvelopeKey, currentPepper } from '../secrets';
 import { Bytes, hmac, utf8 } from './bytes';
@@ -8,13 +9,15 @@ import { Bytes, hmac, utf8 } from './bytes';
  * a chave dos envelopes (outro secret). Quem levar só o banco não tem nem as provas nem os S_i.
  */
 
+const missingSecret = () => new HttpError(503, 'cofre-sem-segredo', 'O cofre ainda não está configurado no servidor.');
+
 /** O rótulo de cada prova, para uma nunca servir no lugar da outra. */
 export type ProofKind = 'auth' | 'rec';
 
 /** HMAC-SHA256(pimenta, "cofre-v1 <tipo>" ‖ 0 ‖ prova), com a versão da pimenta usada. */
 export async function proofHash(deps: Deps, kind: ProofKind, proof: Uint8Array, version?: number): Promise<{ hash: Bytes; version: number }> {
   const pepper = version === undefined ? currentPepper(deps.secrets) : { version, key: deps.secrets.peppers.get(version) };
-  if (!pepper.key) throw new Error(`pimenta ${version} não existe`);
+  if (!pepper.key) throw missingSecret();
   const label = utf8(`cofre-v1 ${kind}\0`);
   const data = new Uint8Array(label.length + proof.length);
   data.set(label);
@@ -49,7 +52,7 @@ export async function sealServerSecret(deps: Deps, userId: string, envelopeId: s
 /** Abre o S_i guardado (só depois de conferida a assinatura da passkey daquele aparelho). */
 export async function openServerSecret(deps: Deps, userId: string, envelopeId: string, sealed: Uint8Array, version: number): Promise<Bytes> {
   const key = deps.secrets.envelopeKeys.get(version);
-  if (!key) throw new Error(`chave dos envelopes ${version} não existe`);
+  if (!key) throw missingSecret();
   const aes = await crypto.subtle.importKey('raw', key as Bytes, 'AES-GCM', false, ['decrypt']);
   return new Uint8Array(
     await crypto.subtle.decrypt(

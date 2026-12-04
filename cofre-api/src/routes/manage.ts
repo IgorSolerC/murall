@@ -10,7 +10,7 @@ import { resetStatement } from '../domain/password-brake';
 import { proofHash } from '../domain/proofs';
 import { DAY_MS, write } from '../domain/quota';
 import { reconfirm, sessionKey } from '../domain/reconfirm';
-import { authenticate } from '../domain/session';
+import { VAULT_IDLE_MS, authenticate } from '../domain/session';
 import { HttpError } from '../errors';
 import { Deps } from '../ports';
 import { KEY, SEALED_KEY, bytesField, deviceField, flagField, deviceStatements, exactly, invalid, kdfField, uuidField, verifyDevices } from './fields';
@@ -67,12 +67,38 @@ export function manageRoutes(app: Hono, deps: Deps): void {
     const s = await vault(c);
     const body = await readJson(c);
     const device = deviceField(body['aparelho'], 'aparelho');
+    const tooManyDevices = () => new HttpError(409, 'aparelhos-demais', `O cofre já tem ${MAX_DEVICES} aparelhos. Tire um antes de pôr outro.`);
     const count = await deps.db.first<{ n: number }>('SELECT COUNT(*) AS n FROM cofre_credenciais WHERE usuario_id = ?', [s.userId]);
-    if ((count?.n ?? 0) >= MAX_DEVICES) throw new HttpError(409, 'aparelhos-demais', `O cofre já tem ${MAX_DEVICES} aparelhos. Tire um antes de pôr outro.`);
+    if ((count?.n ?? 0) >= MAX_DEVICES) throw tooManyDevices();
     await reconfirm(deps, s, body, country(c));
     const [verified] = await verifyDevices(deps, s.userId, [device]);
     const now = deps.now();
-    await write(deps, [...(await deviceStatements(deps, s.userId, device, verified!, now.toISOString())), eventStatement(s.userId, 'aparelho-posto', now, s.device, country(c))], 12);
+    const at = now.toISOString();
+    let inserted;
+    try {
+      [inserted] = await write(
+        deps,
+        [
+          ...(await deviceStatements(deps, s.userId, device, verified!, at, MAX_DEVICES)),
+          {
+            sql: "INSERT INTO cofre_eventos (usuario_id, tipo, em, aparelho, pais) SELECT ?, 'aparelho-posto', ?, ?, ? WHERE EXISTS (SELECT 1 FROM cofre_credenciais WHERE id = ? AND usuario_id = ?)",
+            params: [s.userId, at, s.device, country(c), verified!.credentialId, s.userId],
+          },
+        ],
+        12,
+      );
+    } catch (error) {
+      if (!(error instanceof HttpError)) {
+        if (await deps.db.first('SELECT 1 FROM cofre_credenciais WHERE id = ?', [verified!.credentialId])) {
+          throw new HttpError(409, 'passkey-repetida', 'Esta passkey já está registrada.');
+        }
+        if (await deps.db.first('SELECT 1 FROM cofre_envelopes WHERE id = ?', [device.envelopeId])) {
+          throw invalid('Envelope com um id que já existe.');
+        }
+      }
+      throw error;
+    }
+    if (inserted?.changes !== 1) throw tooManyDevices();
     return c.json({ id: verified!.credentialId, apelido: device.nickname, prf: device.prf }, 201);
   });
 
@@ -84,27 +110,35 @@ export function manageRoutes(app: Hono, deps: Deps): void {
     // sem corpo (a página de antes desta regra), a resposta é a de falta a confirmação
     const body = c.req.raw.body ? await readJson(c, 16_384) : {};
     const id = c.req.param('id');
+    const notFound = () => new HttpError(404, 'aparelho-nao-encontrado', 'Este aparelho não está no cofre.');
     if (!(await deps.db.first('SELECT 1 FROM cofre_credenciais WHERE id = ? AND usuario_id = ?', [id, s.userId]))) {
-      throw new HttpError(404, 'aparelho-nao-encontrado', 'Este aparelho não está no cofre.');
+      throw notFound();
     }
     const lastOne = () => new HttpError(409, 'ultimo-aparelho', 'Este é o único aparelho do cofre: ponha outro antes de tirar este.');
     const count = await deps.db.first<{ n: number }>('SELECT COUNT(*) AS n FROM cofre_credenciais WHERE usuario_id = ?', [s.userId]);
     if ((count?.n ?? 0) <= 1) throw lastOne();
     await reconfirm(deps, s, body, country(c));
     const now = deps.now();
-    // a condição vai em cada parte do lote: dois "tirar" ao mesmo tempo não deixam o cofre sem nenhum
-    const others = '(SELECT COUNT(*) FROM cofre_credenciais WHERE usuario_id = ?) > 1';
-    const [envelope, credential] = await write(
+    // a condição vai em cada parte do lote (antes do DELETE da credencial): dois "tirar" ao mesmo tempo
+    // não deixam o cofre sem nenhum, nem gravam evento duplicado nem apagam carências quando o alvo já saiu
+    const canDrop = 'EXISTS (SELECT 1 FROM cofre_credenciais WHERE id = ? AND usuario_id = ?) AND (SELECT COUNT(*) FROM cofre_credenciais WHERE usuario_id = ?) > 1';
+    const [, , envelope, credential] = await write(
       deps,
       [
-        { sql: `DELETE FROM cofre_envelopes WHERE credencial_id = ? AND usuario_id = ? AND ${others}`, params: [id, s.userId, s.userId] },
-        { sql: `DELETE FROM cofre_credenciais WHERE id = ? AND usuario_id = ? AND ${others}`, params: [id, s.userId, s.userId] },
-        { sql: 'DELETE FROM cofre_carencias WHERE usuario_id = ? AND (SELECT COUNT(*) FROM cofre_credenciais WHERE id = ?) = 0', params: [s.userId, id] },
-        { sql: `INSERT INTO cofre_eventos (usuario_id, tipo, em, aparelho, pais) SELECT ?, 'aparelho-tirado', ?, ?, ? WHERE (SELECT COUNT(*) FROM cofre_credenciais WHERE id = ?) = 0`, params: [s.userId, now.toISOString(), s.device, country(c), id] },
+        { sql: `DELETE FROM cofre_carencias WHERE usuario_id = ? AND ${canDrop}`, params: [s.userId, id, s.userId, s.userId] },
+        {
+          sql: `INSERT INTO cofre_eventos (usuario_id, tipo, em, aparelho, pais) SELECT ?, 'aparelho-tirado', ?, ?, ? WHERE ${canDrop}`,
+          params: [s.userId, now.toISOString(), s.device, country(c), id, s.userId, s.userId],
+        },
+        { sql: `DELETE FROM cofre_envelopes WHERE credencial_id = ? AND usuario_id = ? AND ${canDrop}`, params: [id, s.userId, id, s.userId, s.userId] },
+        { sql: `DELETE FROM cofre_credenciais WHERE id = ? AND usuario_id = ? AND ${canDrop}`, params: [id, s.userId, id, s.userId, s.userId] },
       ],
       20,
     );
-    if (credential?.changes !== 1 || envelope?.changes !== 1) throw lastOne();
+    if (credential?.changes !== 1 || envelope?.changes !== 1) {
+      if (await deps.db.first('SELECT 1 FROM cofre_credenciais WHERE id = ? AND usuario_id = ?', [id, s.userId])) throw lastOne();
+      throw notFound();
+    }
     return c.json({ tirado: true });
   });
 
@@ -183,9 +217,11 @@ export function manageRoutes(app: Hono, deps: Deps): void {
   // Os aparelhos com o cofre aberto (ou entrando) agora, sem nenhum dado da sessão além de quando e onde.
   app.get('/api/cofre/sessoes', async (c) => {
     const s = await vault(c);
+    const now = deps.now();
+    const idleBefore = new Date(now.getTime() - VAULT_IDLE_MS).toISOString();
     const rows = await deps.db.all<{ hash: string; tipo: string; criada_em: string; usada_em: string; aparelho: string | null }>(
-      'SELECT hash, tipo, criada_em, usada_em, aparelho FROM cofre_sessoes WHERE usuario_id = ? AND expira_em > ? ORDER BY usada_em DESC',
-      [s.userId, deps.now().toISOString()],
+      "SELECT hash, tipo, criada_em, usada_em, aparelho FROM cofre_sessoes WHERE usuario_id = ? AND expira_em > ? AND (tipo != 'cofre' OR usada_em > ?) ORDER BY usada_em DESC",
+      [s.userId, now.toISOString(), idleBefore],
     );
     return c.json({
       sessoes: rows.map((r) => ({ tipo: r.tipo, criadaEm: r.criada_em, usadaEm: r.usada_em, aparelho: r.aparelho, atual: r.hash === s.hash })),

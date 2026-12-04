@@ -196,6 +196,30 @@ export function createSuite(label: string, setup: Setup) {
       const tres = [aparelho('es256', await desafio(), ENV_IDS[1]!, true), aparelho('rs256', await desafio(), ENV_IDS[2]!, true), aparelho('rs256', await desafio(), ENV_IDS[0]!, true)];
       expect(await (await post('/api/cofre', corpo(tres))).json()).toMatchObject({ erro: 'pedido-invalido' });
       expect(await (await post('/api/cofre', corpo([aparelho('es256', await desafio(), ENV_IDS[0]!, true)]))).json()).toMatchObject({ erro: 'pedido-invalido' });
+      expect(await (await post('/api/cofre', corpo(['nao-objeto' as unknown as Record<string, unknown>]))).json()).toMatchObject({ erro: 'pedido-invalido' });
+      expect(await (await post('/api/cofre', corpo([aparelho('es256', await desafio(), ENV_IDS[1]!, true, { credencial: null })]))).json()).toMatchObject({ erro: 'pedido-invalido' });
+    });
+
+    it('envelope de recuperação com id já usado em outra conta: 400 (nunca 500) sem gastar o desafio', async () => {
+      const { desafio, post, db } = await entrou();
+      const at = '2026-10-21T15:00:00.000Z';
+      const raw = seq(16, 1);
+      await db.batch([
+        {
+          sql: 'INSERT INTO cofre_contas (usuario_id, versao_cripto, kdf_m, kdf_t, kdf_p, sal, v, auth_hash, auth_pimenta, manifesto, contador, usuario_passkey, criado_em, mudado_em) VALUES (?, 1, 65536, 3, 1, ?, ?, ?, 1, ?, 0, ?, ?, ?)',
+          params: [OUTRA.id, raw, raw, raw, seq(541, 1), raw, at, at],
+        },
+        {
+          sql: "INSERT INTO cofre_envelopes (id, usuario_id, tipo, envelope, rec_hash, rec_pimenta, criado_em) VALUES (?, ?, 'recuperacao', ?, ?, 1, ?)",
+          params: [ENV_IDS[0]!, OUTRA.id, seq(61, 1), seq(32, 1), at],
+        },
+      ]);
+      const idDesafio = await desafio();
+      const res = await post('/api/cofre', corpo([aparelho('es256', idDesafio, ENV_IDS[1]!, true)]));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ erro: 'pedido-invalido' });
+      // o desafio não foi gasto antes da conferência do id do envelope
+      expect(await db.first('SELECT 1 AS um FROM cofre_desafios WHERE id = ?', [idDesafio])).toEqual({ um: 1 });
     });
 
     it('sem a chave dos envelopes, o aparelho no modo servidor não entra (503), e nada é gravado', async () => {

@@ -86,6 +86,20 @@ export function entrySuite(label: string, setup: Setup) {
       expect((await call('POST', '/api/entrar', entrar('codigo-sub-dono'))).status).toBe(401);
     });
 
+    it('quando o Google responde 5xx, devolve 502 google-fora (não 401)', async () => {
+      const { call, google } = await setup();
+      google.tamper({ httpStatus: 503 });
+      const res = await call('POST', '/api/entrar', entrar('codigo-sub-dono'));
+      expect(res.status).toBe(502);
+      expect(await res.json()).toMatchObject({ erro: 'google-fora' });
+    });
+
+    it('nome de aparelho só com espaços vira null no banco', async () => {
+      const { db, call } = await setup();
+      expect((await call('POST', '/api/entrar', entrar('codigo-sub-dono', { aparelho: '   ' }))).status).toBe(200);
+      expect(await db.first('SELECT aparelho FROM cofre_sessoes')).toEqual({ aparelho: null });
+    });
+
     it('sem o código, sem o verificador do PKCE ou com eles fora do formato: 400, sem falar com o Google', async () => {
       const { call, google } = await setup();
       for (const body of [{}, { codigo: 'codigo-sub-dono' }, entrar('codigo-sub-dono', { verificador: 'curto' }), entrar('x'), entrar('codigo com espaço')]) {

@@ -63,7 +63,7 @@ export function deps(env: Env): Deps {
 
 /** Põe o nonce deste pedido no `ngCspNonce` da raiz: o Angular o usa nos estilos que injeta. */
 function withNonce(response: Response, nonce: string): Response {
-  if (!(response.headers.get('Content-Type') ?? '').startsWith('text/html')) return response;
+  if (!(response.headers.get('Content-Type') ?? '').toLowerCase().startsWith('text/html')) return response;
   return new HTMLRewriter().on('cofre-root', {
     element(el) {
       el.setAttribute('ngCspNonce', nonce);
@@ -72,21 +72,54 @@ function withNonce(response: Response, nonce: string): Response {
 }
 
 /**
+ * O app e a origem de cada `env`, montados uma vez enquanto o Worker está de pé: evita reler secrets e
+ * recompilar o roteador do Hono em cada pedido (o `env` é o mesmo objeto entre pedidos da mesma instância).
+ */
+const instances = new WeakMap<Env, { secure: boolean; app?: ReturnType<typeof createApp> }>();
+
+function cachedInstance(env: Env): { secure: boolean; getApp: () => ReturnType<typeof createApp> } {
+  let entry = instances.get(env);
+  if (!entry) {
+    const config = readConfig(env as unknown as Record<string, unknown>);
+    entry = { secure: config.origin.startsWith('https://') };
+    instances.set(env, entry);
+  }
+  return {
+    secure: entry.secure,
+    getApp: () => (entry.app ??= createApp(deps(env))),
+  };
+}
+
+/**
  * A página e a API, com os cabeçalhos. `fazerDeps` é a de produção; só o teste de ponta a ponta
  * (`test/e2e/worker-e2e.ts`, que nunca é publicado) passa outra, com o Google e o Murall de mentira.
  */
 export async function serve(request: Request, env: Env, fazerDeps: (env: Env) => Deps = deps): Promise<Response> {
-  const d = fazerDeps(env);
   const nonce = newNonce();
-  const secure = d.config.origin.startsWith('https://');
   const url = new URL(request.url);
+  const isApi = url.pathname === '/api' || url.pathname.startsWith('/api/');
+  let secure: boolean;
   let response: Response;
-  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
-    response = await createApp(d).fetch(request);
-  } else if (request.method !== 'GET' && request.method !== 'HEAD') {
-    response = new Response('Método não aceito.', { status: 405, headers: { Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' } });
+  if (fazerDeps === deps) {
+    const instance = cachedInstance(env);
+    secure = instance.secure;
+    if (isApi) {
+      response = await instance.getApp().fetch(request);
+    } else if (request.method !== 'GET' && request.method !== 'HEAD') {
+      response = new Response('Método não aceito.', { status: 405, headers: { Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' } });
+    } else {
+      response = withNonce(await env.ASSETS.fetch(request), nonce);
+    }
   } else {
-    response = withNonce(await env.ASSETS.fetch(request), nonce);
+    const d = fazerDeps(env);
+    secure = d.config.origin.startsWith('https://');
+    if (isApi) {
+      response = await createApp(d).fetch(request);
+    } else if (request.method !== 'GET' && request.method !== 'HEAD') {
+      response = new Response('Método não aceito.', { status: 405, headers: { Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' } });
+    } else {
+      response = withNonce(await env.ASSETS.fetch(request), nonce);
+    }
   }
   return withSecurity(response, nonce, secure);
 }

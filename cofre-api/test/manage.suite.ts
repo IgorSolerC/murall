@@ -55,6 +55,23 @@ export function manageSuite(label: string, setup: Setup) {
       expect((await pedir('DELETE', '/api/cofre/aparelhos/nao-existe', PELA_SENHA)).status).toBe(404);
     });
 
+    it('dois DELETE concorrentes no mesmo aparelho: só um remove, não duplica evento e responde 404 (não 409)', async () => {
+      const { pedir, db } = await aberto();
+      const at = '2026-10-21T15:00:00.000Z';
+      // 3 aparelhos no cofre: remover o PC em paralelo não é "último aparelho"
+      await db.batch([
+        { sql: "INSERT INTO cofre_credenciais (id, usuario_id, chave_publica, algoritmo, prf, apelido, criado_em) VALUES ('extra-1', ?, ?, -7, 1, 'Tablet', ?)", params: [DONO.id, seq(4, 0), at] },
+      ]);
+      const [r1, r2] = await Promise.all([
+        pedir('DELETE', `/api/cofre/aparelhos/${VETORES.rs256.reg.id}`, PELA_SENHA),
+        pedir('DELETE', `/api/cofre/aparelhos/${VETORES.rs256.reg.id}`, PELA_SENHA),
+      ]);
+      expect([r1.status, r2.status].sort()).toEqual([200, 404]);
+      const falhou = r1.status === 404 ? r1 : r2;
+      expect(await falhou.json()).toMatchObject({ erro: 'aparelho-nao-encontrado' });
+      expect(await db.all("SELECT tipo FROM cofre_eventos WHERE tipo = 'aparelho-tirado'")).toHaveLength(1);
+    });
+
     it('põe um aparelho com a passkey registrada contra o desafio', async () => {
       const { pedir, desafio, db } = await aberto();
       await pedir('DELETE', `/api/cofre/aparelhos/${VETORES.rs256.reg.id}`, PELA_SENHA);
@@ -79,6 +96,27 @@ export function manageSuite(label: string, setup: Setup) {
       );
       const aparelho = { desafio: await desafio('registro', seq(32, 1)), credencial: VETORES.rs256.reg, apelido: 'Outro', prf: true, envelopeId: NOVO_ENV, envelope: b(61, 11) };
       expect(await (await pedir('POST', '/api/cofre/aparelhos', { aparelho, ...PELA_SENHA })).json()).toMatchObject({ erro: 'aparelhos-demais' });
+    });
+
+    it('pôr aparelhos concorrentes no limite de 10: nunca passa de 10', async () => {
+      const { pedir, desafio, db } = await aberto();
+      const at = '2026-10-21T15:00:00.000Z';
+      // tira o PC (fica 1) e soma 8 = 9 aparelhos (cabe só mais 1)
+      await pedir('DELETE', `/api/cofre/aparelhos/${VETORES.rs256.reg.id}`, PELA_SENHA);
+      await db.batch(
+        Array.from({ length: 8 }, (_, i) => ({
+          sql: "INSERT INTO cofre_credenciais (id, usuario_id, chave_publica, algoritmo, prf, apelido, criado_em) VALUES (?, ?, ?, -7, 1, 'x', ?)",
+          params: [`extra-${i}`, DONO.id, seq(4, 0), at],
+        })),
+      );
+      const a1 = { desafio: await desafio('registro', seq(32, 1)), credencial: VETORES.rs256.reg, apelido: 'PC 1', prf: true, envelopeId: NOVO_ENV, envelope: b(61, 11) };
+      const a2 = { desafio: await desafio('registro', seq(32, 1)), credencial: VETORES.rs256.reg, apelido: 'PC 2', prf: true, envelopeId: '9a1d2a6e-5d4f-4e3a-9b1c-2d3e4f5a6b7e', envelope: b(61, 12) };
+      const [r1, r2] = await Promise.all([
+        pedir('POST', '/api/cofre/aparelhos', { aparelho: a1, ...PELA_SENHA }),
+        pedir('POST', '/api/cofre/aparelhos', { aparelho: a2, ...PELA_SENHA }),
+      ]);
+      expect([r1.status, r2.status].sort()).toEqual([201, 409]);
+      expect(await db.first('SELECT COUNT(*) AS n FROM cofre_credenciais WHERE usuario_id = ?', [DONO.id])).toEqual({ n: 10 });
     });
 
     it('troca a senha: a antiga para de abrir, a nova abre', async () => {
@@ -121,13 +159,20 @@ export function manageSuite(label: string, setup: Setup) {
     });
 
     it('os aparelhos abertos: quando e onde, a atual marcada, e nenhum token', async () => {
-      const { pedir, entrar } = await aberto();
+      const { pedir, entrar, db } = await aberto();
       await entrar();
+      // uma sessão de cofre parada há mais de 10 minutos (mas antes das 8 h) não aparece mais como aberta
+      await db.batch([
+        {
+          sql: "INSERT INTO cofre_sessoes (hash, usuario_id, tipo, codigo, criada_em, usada_em, expira_em, aparelho) VALUES (?, ?, 'cofre', 'K7QFM2XA', '2026-10-21T14:00:00.000Z', '2026-10-21T14:49:00.000Z', '2026-10-21T22:00:00.000Z', 'Abandonado')",
+          params: [await hashToken('z'.repeat(43)), DONO.id],
+        },
+      ]);
       const { sessoes } = (await (await pedir('GET', '/api/cofre/sessoes')).json()) as any;
-      // a desta entrada e a do cofre aberto (a de criar e a entrada que abriu já sumiram)
+      // a desta entrada e a do cofre aberto (a abandonada há > 10 min ficou de fora)
       expect(sessoes).toHaveLength(2);
       expect(sessoes.filter((s: any) => s.atual)).toEqual([{ tipo: 'cofre', criadaEm: '2026-10-21T15:00:00.000Z', usadaEm: '2026-10-21T15:00:00.000Z', aparelho: 'Chrome no Windows', atual: true }]);
-      expect(JSON.stringify(sessoes)).not.toMatch(/hash|token/);
+      expect(JSON.stringify(sessoes)).not.toMatch(/hash|token|Abandonado/);
     });
 
     it('trancar todos: todas as sessões, inclusive esta', async () => {
@@ -348,6 +393,7 @@ export function manageSuite(label: string, setup: Setup) {
         { sql: 'INSERT INTO cofre_freio_senha (usuario_id, erros_seguidos, sequencias, espera_ate) VALUES (?, 0, 1, ?)', params: [OUTRA.id, at('2026-10-01')] },
         { sql: "INSERT INTO cofre_desafios (id, usuario_id, tipo, desafio, expira_em) VALUES ('d', ?, 'registro', ?, ?)", params: [DONO.id, seq(32, 1), at('2026-10-20')] },
         { sql: "INSERT INTO cofre_sessoes (hash, usuario_id, tipo, codigo, criada_em, usada_em, expira_em) VALUES (?, ?, 'entrada', 'X', ?, ?, ?)", params: [await hashToken('v'.repeat(43)), DONO.id, at('2026-10-20'), at('2026-10-20'), at('2026-10-20')] },
+        { sql: "INSERT INTO cofre_sessoes (hash, usuario_id, tipo, codigo, criada_em, usada_em, expira_em) VALUES (?, ?, 'cofre', 'X', '2026-10-21T14:00:00.000Z', '2026-10-21T14:40:00.000Z', '2026-10-21T22:00:00.000Z')", params: [await hashToken('w'.repeat(43)), DONO.id] },
       ]);
       advance(60_000);
       await cleanup(deps);
@@ -362,8 +408,9 @@ export function manageSuite(label: string, setup: Setup) {
       expect(await db.first("SELECT 1 FROM uso_diario WHERE dia = '2026-08-01'")).toBeNull();
       expect(await db.first('SELECT 1 FROM cofre_freio_senha WHERE usuario_id = ?', [OUTRA.id])).toBeNull();
       expect(await db.first("SELECT 1 FROM cofre_desafios WHERE id = 'd'")).toBeNull();
-      // a sessão vencida some; a do cofre aberto agora continua
+      // a sessão vencida e a de cofre ociosa somem; a do cofre aberto agora continua
       expect(await db.first('SELECT 1 FROM cofre_sessoes WHERE hash = ?', [await hashToken('v'.repeat(43))])).toBeNull();
+      expect(await db.first('SELECT 1 FROM cofre_sessoes WHERE hash = ?', [await hashToken('w'.repeat(43))])).toBeNull();
       expect(await db.first("SELECT tipo FROM cofre_sessoes WHERE tipo = 'cofre'")).toEqual({ tipo: 'cofre' });
     });
 

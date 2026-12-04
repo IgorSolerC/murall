@@ -8,6 +8,8 @@ import { Db, SqlValue } from '../ports';
  * Cloudflare deixar de servir: o `.sql` de `wrangler d1 export` entra direto num arquivo destes.
  */
 export function sqliteDb(db: DatabaseSync): Db {
+  // paridade com o D1 da Cloudflare, que aplica chaves estrangeiras por padrão
+  db.exec('PRAGMA foreign_keys = ON');
   const run = (sql: string) => db.prepare(sql);
   return {
     async first<T>(sql: string, params: SqlValue[] = []) {
@@ -17,13 +19,18 @@ export function sqliteDb(db: DatabaseSync): Db {
       return run(sql).all(...params) as T[];
     },
     async batch(statements) {
-      db.exec('BEGIN');
+      if (statements.length === 0) return [];
+      db.exec('BEGIN IMMEDIATE');
       try {
         const results = statements.map((s) => ({ changes: Number(run(s.sql).run(...(s.params ?? [])).changes) }));
         db.exec('COMMIT');
         return results;
       } catch (error) {
-        db.exec('ROLLBACK');
+        try {
+          db.exec('ROLLBACK');
+        } catch {
+          /* transação já desfeita pelo SQLite */
+        }
         throw error;
       }
     },

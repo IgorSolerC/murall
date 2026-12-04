@@ -82,6 +82,7 @@ export function createRoutes(app: Hono, deps: Deps): void {
     const parsed = devices.map((raw, i) => deviceField(raw, `aparelho ${i + 1}`));
     const envelopeIds = [recoveryId, ...parsed.map((d) => d.envelopeId)];
     if (new Set(envelopeIds).size !== envelopeIds.length) throw invalid('Envelopes com o mesmo id.');
+    if (await deps.db.first('SELECT 1 FROM cofre_envelopes WHERE id = ?', [recoveryId])) throw invalid('Envelope com um id que já existe.');
 
     // cada passkey contra o seu desafio (que sai do banco agora: uso único, mesmo se der errado)
     const verified = await verifyDevices(deps, s.userId, parsed);
@@ -110,9 +111,21 @@ export function createRoutes(app: Hono, deps: Deps): void {
     try {
       await write(deps, statements, 5 + parsed.length * 8 + 8);
     } catch (error) {
-      // dois "criar" ao mesmo tempo: o outro chegou antes
-      if (!(error instanceof HttpError) && (await deps.db.first('SELECT 1 FROM cofre_contas WHERE usuario_id = ?', [s.userId]))) {
-        throw new HttpError(409, 'cofre-existe', 'Esta conta já tem um cofre.');
+      // dois "criar" (ou passkey/envelope repetidos) ao mesmo tempo: o outro chegou antes
+      if (!(error instanceof HttpError)) {
+        if (await deps.db.first('SELECT 1 FROM cofre_contas WHERE usuario_id = ?', [s.userId])) {
+          throw new HttpError(409, 'cofre-existe', 'Esta conta já tem um cofre.');
+        }
+        for (const v of verified) {
+          if (await deps.db.first('SELECT 1 FROM cofre_credenciais WHERE id = ?', [v.credentialId])) {
+            throw new HttpError(409, 'passkey-repetida', 'Esta passkey já está registrada.');
+          }
+        }
+        for (const eid of envelopeIds) {
+          if (await deps.db.first('SELECT 1 FROM cofre_envelopes WHERE id = ?', [eid])) {
+            throw invalid('Envelope com um id que já existe.');
+          }
+        }
       }
       throw error;
     }

@@ -1,5 +1,5 @@
 import { HttpError } from '../errors';
-import { Deps, Statement } from '../ports';
+import { Deps, SqlValue, Statement } from '../ports';
 import { accountKey } from './brake';
 import { GRACE_VALID } from './grace';
 import { DAY_MS } from './quota';
@@ -84,11 +84,11 @@ export function attemptStatements(hash: string, userId: string, now: Date, grace
   const statements: Statement[] = [
     {
       sql:
-        'UPDATE cofre_sessoes SET fator = NULL, fator_ate = ? WHERE hash = ? AND fator IS NOT NULL AND fator_ate > ? ' +
+        'UPDATE cofre_sessoes SET fator = NULL, fator_ate = ? WHERE hash = ? AND expira_em > ? AND fator IS NOT NULL AND fator_ate > ? ' +
         'AND NOT EXISTS (SELECT 1 FROM cofre_freio_senha WHERE usuario_id = ? AND espera_ate > ?) ' +
         "AND (SELECT COUNT(*) FROM freios WHERE chave = ? AND acao = 'erro-senha' AND criado_em > ?) < ?" +
         (grace ? ` AND ${GRACE_VALID}` : ''),
-      params: [stamp, hash, at, userId, at, accountKey(userId), dayAgo, MAX_ERRORS_PER_DAY, ...(grace ? [grace, at] : [])],
+      params: [stamp, hash, at, at, userId, at, accountKey(userId), dayAgo, MAX_ERRORS_PER_DAY, ...(grace ? [grace, at] : [])],
     },
     {
       sql:
@@ -120,12 +120,14 @@ export async function waitAfterError(deps: Deps, userId: string): Promise<string
  * Acertou: o freio volta ao começo, e o erro do dia anotado pela tentativa (`attemptStatements`, com a
  * hora `at`) sai. Os erros anotados na mesma hora são iguais: sai um deles.
  */
-export function successStatements(userId: string, at: string): Statement[] {
+export function successStatements(userId: string, at: string, when?: { sql: string; params: SqlValue[] }): Statement[] {
+  const guard = when ? ` AND ${when.sql}` : '';
+  const guardParams = when ? when.params : [];
   return [
-    resetStatement(userId),
+    { sql: `DELETE FROM cofre_freio_senha WHERE usuario_id = ?${guard}`, params: [userId, ...guardParams] },
     {
-      sql: "DELETE FROM freios WHERE rowid = (SELECT rowid FROM freios WHERE chave = ? AND acao = 'erro-senha' AND criado_em = ? LIMIT 1)",
-      params: [accountKey(userId), at],
+      sql: `DELETE FROM freios WHERE rowid = (SELECT rowid FROM freios WHERE chave = ? AND acao = 'erro-senha' AND criado_em = ? LIMIT 1)${guard}`,
+      params: [accountKey(userId), at, ...guardParams],
     },
   ];
 }

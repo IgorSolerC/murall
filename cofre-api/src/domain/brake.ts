@@ -73,7 +73,7 @@ export async function reserve(deps: Deps, key: string, action: BrakeAction, limi
         params: [key, action, now.toISOString(), key, action, since, limit],
       },
     ],
-    2,
+    3,
     options,
   );
   if (added?.changes !== 1) throw tooMany();

@@ -60,7 +60,7 @@ export function clientIp(c: Context): string {
 /** O aparelho, como a página o descreve ("Chrome no Windows"), para o histórico; nunca o user agent inteiro. */
 export function deviceOf(body: Record<string, unknown>): string | null {
   const d = body['aparelho'];
-  return typeof d === 'string' ? d.replace(/[^\p{L}\p{N} .()/-]/gu, '').slice(0, 60) || null : null;
+  return typeof d === 'string' ? d.replace(/[^\p{L}\p{N} .()/-]/gu, '').trim().slice(0, 60) || null : null;
 }
 
 /** O país de quem chama, como a Cloudflare informa (`CF-IPCountry`), para o histórico. */

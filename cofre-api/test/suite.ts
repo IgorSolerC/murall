@@ -115,6 +115,33 @@ export function cofreSuite(label: string, getDb: () => Db, extras: ((label: stri
       expect(daqui.headers.get('Access-Control-Allow-Origin')).toBeNull();
     });
 
+    it('recusa Sec-Fetch-Site cross-site e same-site (como o Murall, mesmo em GET sem Origin)', async () => {
+      const { deps } = await setup();
+      const app = createApp(deps);
+      const req = (method: string, site: string) =>
+        app.request('/api/status', { method, headers: { 'Sec-Fetch-Site': site } });
+      expect((await req('GET', 'same-origin')).status).toBe(200);
+      expect((await req('GET', 'none')).status).toBe(200);
+      expect((await req('GET', 'same-site')).status).toBe(403);
+      expect((await req('GET', 'cross-site')).status).toBe(403);
+      expect((await req('POST', 'none')).status).toBe(403);
+      expect((await req('POST', 'same-site')).status).toBe(403);
+    });
+
+    it('paridade entre adaptadores: batch vazio e chaves estrangeiras aplicadas', async () => {
+      const { db } = await setup();
+      expect(await db.batch([])).toEqual([]);
+      // inserir credencial para conta que não existe precisa falhar nos dois bancos (FK ligada)
+      await expect(
+        db.batch([
+          {
+            sql: 'INSERT INTO cofre_credenciais (id, usuario_id, chave_publica, algoritmo, prf, apelido, criado_em) VALUES (?, ?, ?, -7, 1, ?, ?)',
+            params: ['c-orfa', 'conta-inexistente', new Uint8Array(4), 'Celular', NOW.toISOString()],
+          },
+        ]),
+      ).rejects.toThrow();
+    });
+
     it('desligado, só o status responde; só leitura, só GET', async () => {
       const desligado = await setup({ MODO: 'desligado' });
       expect((await desligado.call('GET', '/api/status')).status).toBe(200);

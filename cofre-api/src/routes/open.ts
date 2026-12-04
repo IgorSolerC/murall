@@ -9,18 +9,16 @@ import { openServerSecret, proofHash } from '../domain/proofs';
 import { write } from '../domain/quota';
 import { verifyPasskey } from '../domain/reconfirm';
 import {
-  Session,
   VAULT_IDLE_MS,
   VAULT_MAX_MS,
   authenticate,
   factorStatement,
   hashToken,
+  invalidSession,
   newToken,
-  sessionOfToken,
-  vaultSessionStatements,
 } from '../domain/session';
 import { HttpError } from '../errors';
-import { Deps, Statement } from '../ports';
+import { Deps, SqlValue, Statement } from '../ports';
 import { currentPepper } from '../secrets';
 import { SEALED_KEY, bytesField, exactly, invalid, uuidField } from './fields';
 import { country, readJson } from './http';
@@ -189,6 +187,11 @@ export function openRoutes(app: Hono, deps: Deps): void {
     const body = await readJson(c, 4096);
     if (!s.factor) throw needsFactor();
     const vault = await vaultOf(deps, s.userId);
+    const recovered = s.factor === 'recuperacao';
+    if (recovered) {
+      const rec = await deps.db.first<{ usado_em: string | null }>("SELECT usado_em FROM cofre_envelopes WHERE usuario_id = ? AND tipo = 'recuperacao'", [s.userId]);
+      if (!rec || rec.usado_em) throw new HttpError(410, 'codigo-ja-usado', 'Este código de recuperação já foi usado. Gere outro nos Ajustes do cofre.');
+    }
     await assertCanTry(deps, s.userId);
     const kAuth = proofField(body['kAuth'], 'prova da senha');
     // a carência nova só nasce de uma abertura com a passkey, com ela ligada; pela própria carência ou pelo
@@ -217,24 +220,67 @@ export function openRoutes(app: Hono, deps: Deps): void {
     }
 
     const token = newToken();
-    const recovered = s.factor === 'recuperacao';
+    const newHash = await hashToken(token);
+    const at = now.toISOString();
+    // A sessão do cofre só nasce se a de entrada ainda existe (não foi trancada/congelada no meio), o cofre
+    // não foi congelado nem apagado, o código de recuperação ainda não foi usado e a carência ainda vale.
+    // Todos os efeitos seguintes só rodam se a nova sessão nasceu.
+    const canOpenClauses = [
+      'EXISTS (SELECT 1 FROM cofre_sessoes WHERE hash = ?)',
+      'EXISTS (SELECT 1 FROM cofre_contas WHERE usuario_id = ? AND (congelado_ate IS NULL OR congelado_ate <= ?))',
+    ];
+    const canOpenParams: SqlValue[] = [s.hash, s.userId, at];
+    if (recovered) {
+      canOpenClauses.push("EXISTS (SELECT 1 FROM cofre_envelopes WHERE usuario_id = ? AND tipo = 'recuperacao' AND usado_em IS NULL)");
+      canOpenParams.push(s.userId);
+    }
+    if (s.grace) {
+      canOpenClauses.push('EXISTS (SELECT 1 FROM cofre_carencias g JOIN cofre_contas a ON a.usuario_id = g.usuario_id WHERE g.id = ? AND g.expira_em > ? AND a.carencia = 1)');
+      canOpenParams.push(s.grace, at);
+    }
+    const opened = { sql: 'EXISTS (SELECT 1 FROM cofre_sessoes WHERE hash = ?)', params: [newHash] as SqlValue[] };
     const statements: Statement[] = [
-      ...successStatements(s.userId, now.toISOString()),
-      ...vaultSessionStatements(s, await hashToken(token), recovered, now),
-      eventStatement(s.userId, recovered ? 'aberto-com-codigo' : s.grace ? 'aberto-com-carencia' : 'aberto', now, s.device, country(c)),
+      {
+        sql:
+          "INSERT INTO cofre_sessoes (hash, usuario_id, tipo, codigo, criada_em, usada_em, expira_em, aparelho, recuperada) SELECT ?, ?, 'cofre', ?, ?, ?, ?, ?, ? " +
+          `WHERE ${canOpenClauses.join(' AND ')}`,
+        params: [newHash, s.userId, s.code, at, at, new Date(now.getTime() + VAULT_MAX_MS).toISOString(), s.device, recovered ? 1 : 0, ...canOpenParams],
+      },
+      { sql: `DELETE FROM cofre_sessoes WHERE hash = ? AND ${opened.sql}`, params: [s.hash, ...opened.params] },
+      ...successStatements(s.userId, at, opened),
+      {
+        sql: `INSERT INTO cofre_eventos (usuario_id, tipo, em, aparelho, pais) SELECT ?, ?, ?, ?, ? WHERE ${opened.sql}`,
+        params: [s.userId, recovered ? 'aberto-com-codigo' : s.grace ? 'aberto-com-carencia' : 'aberto', at, s.device, country(c), ...opened.params],
+      },
     ];
     // acertou pela carência: os erros dela voltam a zero (o prazo continua o mesmo)
-    if (s.grace) statements.push({ sql: 'UPDATE cofre_carencias SET erros = 0, usada_em = ? WHERE id = ?', params: [now.toISOString(), s.grace] });
-    if (newGrace) statements.push(...graceStatements(s.userId, s.code, newGrace.grace, newGrace.previousHash, s.device, now));
+    if (s.grace) {
+      statements.push({ sql: `UPDATE cofre_carencias SET erros = 0, usada_em = ? WHERE id = ? AND ${opened.sql}`, params: [at, s.grace, ...opened.params] });
+    }
+    if (newGrace) statements.push(...graceStatements(s.userId, s.code, newGrace.grace, newGrace.previousHash, s.device, now, opened));
     // o código só fica gasto quando abre de verdade: errar a senha depois dele não o queima
-    if (recovered) statements.push({ sql: "UPDATE cofre_envelopes SET usado_em = ? WHERE usuario_id = ? AND tipo = 'recuperacao'", params: [now.toISOString(), s.userId] });
-    // a pimenta foi trocada (16.2): a prova que acabou de conferir passa para a versão nova
+    if (recovered) {
+      statements.push({
+        sql: `UPDATE cofre_envelopes SET usado_em = ? WHERE usuario_id = ? AND tipo = 'recuperacao' AND usado_em IS NULL AND ${opened.sql}`,
+        params: [at, s.userId, ...opened.params],
+      });
+    }
+    // a pimenta foi trocada (16.2): a prova que acabou de conferir passa para a versão nova (sem sobrescrever uma troca de senha ao mesmo tempo)
     const pepper = currentPepper(deps.secrets);
     if (vault.auth_pimenta < pepper.version) {
       const fresh = await proofHash(deps, 'auth', kAuth);
-      statements.push({ sql: 'UPDATE cofre_contas SET auth_hash = ?, auth_pimenta = ? WHERE usuario_id = ?', params: [fresh.hash, fresh.version, s.userId] });
+      statements.push({
+        sql: `UPDATE cofre_contas SET auth_hash = ?, auth_pimenta = ? WHERE usuario_id = ? AND auth_pimenta = ? AND auth_hash = ? AND ${opened.sql}`,
+        params: [fresh.hash, fresh.version, s.userId, vault.auth_pimenta, blob(vault.auth_hash), ...opened.params],
+      });
     }
-    await write(deps, statements, 16, { session: true });
+    const [created] = await write(deps, statements, 16, { session: true });
+    if (created?.changes !== 1) {
+      await vaultOf(deps, s.userId);
+      if (recovered) throw new HttpError(410, 'codigo-ja-usado', 'Este código de recuperação já foi usado. Gere outro nos Ajustes do cofre.');
+      if (s.grace) throw graceEnded();
+      throw invalidSession();
+    }
     return c.json({
       token,
       expiraEm: new Date(now.getTime() + VAULT_MAX_MS).toISOString(),
@@ -253,16 +299,15 @@ export function openRoutes(app: Hono, deps: Deps): void {
   // sem, e pede ao navegador para apagar o que tiver guardado desta origem (7.3). Com `manter` (o aparelho
   // tem a carência, 17.23), só o cache: a carência mora no armazenamento, e trancar não a encerra.
   app.post('/api/cofre/trancar', async (c) => {
-    const header = /^Bearer (.+)$/.exec(c.req.header('Authorization') ?? '')?.[1];
-    const body = header ? {} : await readJson(c, 1024).catch(() => ({}) as Record<string, unknown>);
-    const token = header ?? (typeof body['token'] === 'string' ? body['token'] : '');
-    let session: Session | null = null;
-    try {
-      session = await sessionOfToken(deps, token, ['cofre', 'entrada']);
-    } catch {
-      /* sem sessão: nada a apagar */
+    const header = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(c.req.header('Authorization') ?? '')?.[1];
+    const body = c.req.raw.body ? await readJson(c, 1024).catch(() => ({}) as Record<string, unknown>) : ({} as Record<string, unknown>);
+    const token = header ?? (typeof body['token'] === 'string' && TOKEN.test(body['token']) ? body['token'] : '');
+    if (token) {
+      const hash = await hashToken(token);
+      if (await deps.db.first('SELECT 1 FROM cofre_sessoes WHERE hash = ?', [hash])) {
+        await write(deps, [{ sql: 'DELETE FROM cofre_sessoes WHERE hash = ?', params: [hash] }], 4, { session: true });
+      }
     }
-    if (session) await write(deps, [{ sql: 'DELETE FROM cofre_sessoes WHERE hash = ?', params: [session.hash] }], 4, { session: true });
     c.header('Clear-Site-Data', body['manter'] === true ? '"cache"' : '"cache", "storage"');
     return c.json({ trancado: true });
   });

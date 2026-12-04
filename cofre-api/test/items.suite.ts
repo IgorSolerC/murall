@@ -124,6 +124,20 @@ export function itemsSuite(label: string, setup: Setup) {
       expect((await listar()).itens.every((i: any) => i.naLixeiraDesde === null)).toBe(true);
     });
 
+    it('contador velho com o mesmo manifesto já gravado: responde 409 e não altera nenhum item', async () => {
+      const { gravar, pedir, listar } = await aberto();
+      await gravar(A, 1, 0, 10); // contador vira 1, manifesto vira MANIFESTO(11)
+      // manda o mesmo manifesto atual (MANIFESTO(11)) com contadorAnterior = 0 (velho)
+      const putConflito = await pedir('PUT', `/api/cofre/itens/${B}`, { dados: ITEM(20), versao: 1, manifesto: MANIFESTO(11), contadorAnterior: 0 });
+      expect(putConflito.status).toBe(409);
+      const delConflito = await pedir('DELETE', `/api/cofre/itens/${A}`, { manifesto: MANIFESTO(11), contadorAnterior: 0 });
+      expect(delConflito.status).toBe(409);
+      const estado = await listar();
+      expect(estado.contador).toBe(1);
+      expect(estado.itens).toHaveLength(1);
+      expect(estado.itens[0]).toMatchObject({ id: A, naLixeiraDesde: null });
+    });
+
     it('recusa item ou manifesto fora do tamanho da versão 1, e id que não é UUID', async () => {
       const { pedir } = await aberto();
       const put = (id: string, dados: string, manifesto = MANIFESTO(11)) => pedir('PUT', `/api/cofre/itens/${id}`, { dados, versao: 1, manifesto, contadorAnterior: 0 });

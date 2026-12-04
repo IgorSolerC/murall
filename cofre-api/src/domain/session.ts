@@ -57,8 +57,9 @@ export async function hashToken(token: string): Promise<string> {
  */
 export function entrySessionStatements(hash: string, userId: string, code: string, device: string | null, now: Date, ttlMs = ENTRY_MS, grace: string | null = null): Statement[] {
   const at = now.toISOString();
+  const idleBefore = new Date(now.getTime() - VAULT_IDLE_MS).toISOString();
   return [
-    { sql: 'DELETE FROM cofre_sessoes WHERE usuario_id = ? AND expira_em <= ?', params: [userId, at] },
+    { sql: "DELETE FROM cofre_sessoes WHERE usuario_id = ? AND (expira_em <= ? OR (tipo = 'cofre' AND usada_em <= ?))", params: [userId, at, idleBefore] },
     {
       sql: "INSERT INTO cofre_sessoes (hash, usuario_id, tipo, codigo, criada_em, usada_em, expira_em, aparelho, fator, fator_ate, carencia) VALUES (?, ?, 'entrada', ?, ?, ?, ?, ?, ?, ?, ?)",
       params: [

@@ -77,8 +77,10 @@ export function securityHeaders(nonce: string, secure: boolean): Record<string, 
 export function withSecurity(response: Response, nonce: string, secure: boolean): Response {
   const out = new Response(response.body, response);
   for (const [name, value] of Object.entries(securityHeaders(nonce, secure))) out.headers.set(name, value);
-  // o servidor de arquivos não diz quando o arquivo mudou: o cofre não deixa rastro de versão
+  // o servidor de arquivos não diz quando o arquivo mudou: o cofre não deixa rastro de versão nem detalhes internos
   out.headers.delete('ETag');
   out.headers.delete('Last-Modified');
+  out.headers.delete('Server-Timing');
+  out.headers.delete('X-Powered-By');
   return out;
 }

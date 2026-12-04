@@ -371,6 +371,53 @@ export function openSuite(label: string, setup: Setup) {
       expect(blob(conta!.auth_hash)).toEqual((await proofHash({ ...deps, secrets: segredos }, 'auth', seq(32, 3))).hash);
     });
 
+    it('versão de pimenta ou chave de envelope ausente responde 503 cofre-sem-segredo (nunca 500)', async () => {
+      const { withEnv, entrar, chave, post } = await cofre();
+      const semPimenta1 = withEnv({ COFRE_PIMENTA_1: '', COFRE_PIMENTA_2: b(32, 77) });
+      const t = await entrar();
+      await chave(t);
+      const res = await post('/api/cofre/abrir', { kAuth: SENHA }, t, semPimenta1);
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ erro: 'cofre-sem-segredo' });
+
+      const semChaveEnv1 = withEnv({ COFRE_ENVELOPES_1: '' });
+      const t2 = await entrar();
+      const resEnv = await chave(t2, 'rs256', 0, semChaveEnv1);
+      expect(resEnv.status).toBe(503);
+      expect(await resEnv.json()).toMatchObject({ erro: 'cofre-sem-segredo' });
+    });
+
+    it('congelar durante o /api/cofre/abrir impede a criação da sessão do cofre', async () => {
+      const { entrar, chave, post, db } = await cofre();
+      const t = await entrar();
+      await chave(t);
+      // simula congelar chegando entre o gasto do fator (attemptStatements) e o lote final de abrir
+      const originalBatch = db.batch.bind(db);
+      let congelouNoMeio = false;
+      (db as { batch: typeof db.batch }).batch = async (stmts) => {
+        const res = await originalBatch(stmts);
+        if (!congelouNoMeio && stmts[0]?.sql.startsWith('UPDATE cofre_sessoes SET fator = NULL')) {
+          congelouNoMeio = true;
+          await originalBatch([
+            { sql: 'UPDATE cofre_contas SET congelado_ate = ? WHERE usuario_id = ?', params: ['2026-10-22T15:00:00.000Z', DONO.id] },
+            { sql: 'DELETE FROM cofre_sessoes WHERE usuario_id = ?', params: [DONO.id] },
+          ]);
+        }
+        return res;
+      };
+      let res: Response;
+      try {
+        res = await post('/api/cofre/abrir', { kAuth: SENHA }, t);
+      } finally {
+        (db as { batch: typeof db.batch }).batch = originalBatch;
+      }
+      expect(congelouNoMeio).toBe(true);
+      expect(res.status).toBe(423);
+      expect(await res.json()).toMatchObject({ erro: 'cofre-congelado' });
+      expect(await db.first("SELECT 1 FROM cofre_sessoes WHERE tipo = 'cofre'")).toBeNull();
+      expect(await db.first("SELECT 1 FROM cofre_eventos WHERE tipo = 'aberto'")).toBeNull();
+    });
+
     it('no modo só leitura, dá para abrir, mas não para criar nem mudar', async () => {
       const { withEnv, entrar, chave, post } = await cofre();
       const leitura = withEnv({ MODO: 'so-leitura' });
@@ -393,6 +440,30 @@ export function openSuite(label: string, setup: Setup) {
       const aberto = (await (await post('/api/cofre/abrir', { kAuth: SENHA }, t)).json()) as any;
       expect(aberto.recuperada).toBe(true);
       expect(await db.first("SELECT tipo FROM cofre_eventos WHERE tipo = 'aberto-com-codigo'")).toEqual({ tipo: 'aberto-com-codigo' });
+    });
+
+    it('o código de recuperação vale uma única abertura: duas sessões de entrada (em sequência ou ao mesmo tempo) não abrem duas vezes', async () => {
+      // em sequência: ambas passam por /recuperar antes de a primeira abrir
+      const seqCtx = await cofre();
+      const s1 = await seqCtx.entrar();
+      const s2 = await seqCtx.entrar();
+      expect((await seqCtx.post('/api/cofre/recuperar', { kRec: CODIGO }, s1)).status).toBe(200);
+      expect((await seqCtx.post('/api/cofre/recuperar', { kRec: CODIGO }, s2)).status).toBe(200);
+      expect((await seqCtx.post('/api/cofre/abrir', { kAuth: SENHA }, s1)).status).toBe(200);
+      const segunda = await seqCtx.post('/api/cofre/abrir', { kAuth: SENHA }, s2);
+      expect(segunda.status).toBe(410);
+      expect(await segunda.json()).toMatchObject({ erro: 'codigo-ja-usado' });
+      expect(await seqCtx.db.first("SELECT COUNT(*) AS n FROM cofre_sessoes WHERE tipo = 'cofre'")).toEqual({ n: 1 });
+
+      // ao mesmo tempo: Promise.all
+      const parCtx = await cofre();
+      const p1 = await parCtx.entrar();
+      const p2 = await parCtx.entrar();
+      expect((await parCtx.post('/api/cofre/recuperar', { kRec: CODIGO }, p1)).status).toBe(200);
+      expect((await parCtx.post('/api/cofre/recuperar', { kRec: CODIGO }, p2)).status).toBe(200);
+      const [r1, r2] = await Promise.all([parCtx.post('/api/cofre/abrir', { kAuth: SENHA }, p1), parCtx.post('/api/cofre/abrir', { kAuth: SENHA }, p2)]);
+      expect([r1.status, r2.status].sort()).toEqual([200, 410]);
+      expect(await parCtx.db.first("SELECT COUNT(*) AS n FROM cofre_sessoes WHERE tipo = 'cofre'")).toEqual({ n: 1 });
     });
 
     it('código errado: 401, e no máximo 10 tentativas por dia', async () => {
@@ -419,10 +490,29 @@ export function openSuite(label: string, setup: Setup) {
       expect(res.status).toBe(200);
       expect(res.headers.get('Clear-Site-Data')).toBe('"cache", "storage"');
       expect((await call('GET', '/api/cofre', undefined, { origin: ORIGEM, token })).status).toBe(401);
-      // sem sessão (ou já trancado), a resposta é a mesma
+      // sem sessão (ou já trancado), a resposta é a mesma e não gasta a cota
+      const usoAntes = (await (await call('GET', '/api/status', undefined, { origin: ORIGEM })).json()) as { gravacoes: number };
       const outra = await post('/api/cofre/trancar', { token: 'x'.repeat(43) });
       expect(outra.status).toBe(200);
       expect(outra.headers.get('Clear-Site-Data')).toBe('"cache", "storage"');
+      const usoDepois = (await (await call('GET', '/api/status', undefined, { origin: ORIGEM })).json()) as { gravacoes: number };
+      expect(usoDepois.gravacoes).toBe(usoAntes.gravacoes);
+    });
+
+    it('trancar com Authorization e manter: true preserva storage e não grava usada_em antes de apagar', async () => {
+      const { chave, entrar, post, call, advance } = await cofre();
+      const t = await entrar();
+      await chave(t);
+      const { token } = (await (await post('/api/cofre/abrir', { kAuth: SENHA }, t)).json()) as { token: string };
+      advance(2 * 60_000); // passa de TOUCH_MS (60 s): trancar não deve fazer UPDATE usada_em antes do DELETE
+      const antes = (await (await call('GET', '/api/status', undefined, { origin: ORIGEM })).json()) as { gravacoes: number };
+      const res = await post('/api/cofre/trancar', { manter: true }, token);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Clear-Site-Data')).toBe('"cache"');
+      const depois = (await (await call('GET', '/api/status', undefined, { origin: ORIGEM })).json()) as { gravacoes: number };
+      // exatamente 1 gravação (o DELETE), sem o UPDATE usada_em do touch
+      expect(depois.gravacoes - antes.gravacoes).toBe(1);
+      expect((await call('GET', '/api/cofre', undefined, { origin: ORIGEM, token })).status).toBe(401);
     });
   });
 }

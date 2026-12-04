@@ -1,6 +1,6 @@
 import { HttpError } from '../errors';
-import { Deps, Statement } from '../ports';
-import { write } from './quota';
+import { Deps, SqlValue, Statement } from '../ports';
+import { assertWritable, write } from './quota';
 
 /**
  * A carência do aparelho (PLANO-COFRE.md, 17.23): o aparelho que abriu o cofre com o Google e a passkey
@@ -39,6 +39,8 @@ export function dropGracesStatement(userId: string): Statement {
  * sessão: vale também no modo só leitura, como trancar.
  */
 export async function endGraces(deps: Deps, userId: string): Promise<void> {
+  assertWritable(deps, true);
+  if (!(await deps.db.first('SELECT 1 FROM cofre_carencias WHERE usuario_id = ?', [userId]))) return;
   await write(deps, [dropGracesStatement(userId)], 15, { session: true });
 }
 
@@ -55,17 +57,27 @@ export interface NewGrace {
  * Grava a carência nova deste aparelho: tira as vencidas da conta, a que o aparelho tinha antes (pelo hash
  * do token de antes) e as mais velhas além do limite, e põe a nova (conta 5 linhas: a linha e 4 índices).
  */
-export function graceStatements(userId: string, code: string, grace: NewGrace, previousHash: string | null, device: string | null, now: Date): Statement[] {
+export function graceStatements(
+  userId: string,
+  code: string,
+  grace: NewGrace,
+  previousHash: string | null,
+  device: string | null,
+  now: Date,
+  when?: { sql: string; params: SqlValue[] },
+): Statement[] {
   const at = now.toISOString();
+  const guard = when ? ` AND ${when.sql}` : '';
+  const guardParams = when ? when.params : [];
   return [
-    { sql: 'DELETE FROM cofre_carencias WHERE usuario_id = ? AND (expira_em <= ? OR hash = ?)', params: [userId, at, previousHash ?? ''] },
+    { sql: `DELETE FROM cofre_carencias WHERE usuario_id = ? AND (expira_em <= ? OR hash = ?)${guard}`, params: [userId, at, previousHash ?? '', ...guardParams] },
     {
-      sql: 'DELETE FROM cofre_carencias WHERE usuario_id = ? AND id NOT IN (SELECT id FROM cofre_carencias WHERE usuario_id = ? ORDER BY criada_em DESC LIMIT ?)',
-      params: [userId, userId, MAX_GRACES - 1],
+      sql: `DELETE FROM cofre_carencias WHERE usuario_id = ? AND id NOT IN (SELECT id FROM cofre_carencias WHERE usuario_id = ? ORDER BY criada_em DESC LIMIT ?)${guard}`,
+      params: [userId, userId, MAX_GRACES - 1, ...guardParams],
     },
     {
-      sql: 'INSERT INTO cofre_carencias (id, usuario_id, hash, codigo, envelope, aparelho, criada_em, expira_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      params: [grace.id, userId, grace.hash, code, grace.envelope, device, at, new Date(now.getTime() + GRACE_MS).toISOString()],
+      sql: `INSERT INTO cofre_carencias (id, usuario_id, hash, codigo, envelope, aparelho, criada_em, expira_em) SELECT ?, ?, ?, ?, ?, ?, ?, ?${when ? ` WHERE ${when.sql}` : ''}`,
+      params: [grace.id, userId, grace.hash, code, grace.envelope, device, at, new Date(now.getTime() + GRACE_MS).toISOString(), ...guardParams],
     },
   ];
 }

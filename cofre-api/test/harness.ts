@@ -52,11 +52,12 @@ export async function fakeGoogle() {
   const other = (await generateKeyPair('RS256')).privateKey;
   const jwk: JWK = { ...(await exportJWK(google.publicKey)), kid: 'teste', alg: 'RS256' };
   const requests: URLSearchParams[] = [];
-  let tokenOptions: { aud?: string; key?: CryptoKey; expiresIn?: string } = {};
+  let tokenOptions: { aud?: string; key?: CryptoKey; expiresIn?: string; httpStatus?: number } = {};
   const fetch = async (url: string, init?: RequestInit) => {
     if (url !== GOOGLE_TOKEN_URL) return new Response('não', { status: 404 });
     const form = new URLSearchParams(init?.body as string);
     requests.push(form);
+    if (tokenOptions.httpStatus) return new Response('indisponivel', { status: tokenOptions.httpStatus });
     const code = form.get('code') ?? '';
     if (!code.startsWith('codigo-') || code === 'codigo-ruim') return Response.json({ error: 'invalid_grant' }, { status: 400 });
     const idToken = await new SignJWT({})

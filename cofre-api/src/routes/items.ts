@@ -64,8 +64,10 @@ function manifestPart(body: Record<string, unknown>): { manifest: Bytes; previou
 }
 
 /**
- * A gravação do manifesto: só se o contador ainda é o que o aparelho viu. As outras partes do lote têm
- * a condição `MANIFEST_IS`: o manifesto gravado agora é exatamente o deste pedido.
+ * A gravação do manifesto: vai por último no lote atômico, só se o contador ainda é o que o aparelho viu.
+ * A operação do item vai antes com `COUNTER_IS` (o mesmo contador): dentro da mesma transação, ou ambos
+ * encontram o contador esperado e gravam, ou ambos veem outro contador e nada muda (sem reenviar nem
+ * comparar o BLOB de até 160 kB do manifesto).
  */
 function manifestStatement(userId: string, manifest: Bytes, previous: number, now: Date): Statement {
   return {
@@ -73,14 +75,15 @@ function manifestStatement(userId: string, manifest: Bytes, previous: number, no
     params: [manifest, now.toISOString(), userId, previous],
   };
 }
-const MANIFEST_IS = '(SELECT manifesto FROM cofre_contas WHERE usuario_id = ?) = ?';
+const COUNTER_IS = 'EXISTS (SELECT 1 FROM cofre_contas WHERE usuario_id = ? AND contador = ?)';
 
 export function itemRoutes(app: Hono, deps: Deps): void {
   const vault = (c: Context) => authenticate(deps, c.req.header('Authorization'), ['cofre']);
 
-  /** Grava o lote e responde: o contador novo, ou 409 com o de agora. */
+  /** Grava o lote (com o manifesto por último) e responde: o contador novo, ou 409 com o de agora. */
   async function commit(c: Context, userId: string, previous: number, statements: Statement[], rows: number) {
-    const [manifest] = await write(deps, statements, rows);
+    const results = await write(deps, statements, rows);
+    const manifest = results[results.length - 1];
     if (manifest?.changes !== 1) {
       const now = await deps.db.first<{ contador: number }>('SELECT contador FROM cofre_contas WHERE usuario_id = ?', [userId]);
       return c.json({ erro: 'conflito', mensagem: 'Outro aparelho mudou o cofre. Recarregando.', contador: now?.contador ?? null }, 409);
@@ -132,13 +135,13 @@ export function itemRoutes(app: Hono, deps: Deps): void {
     }
     const now = deps.now();
     return commit(c, s.userId, previous, [
-      manifestStatement(s.userId, manifest, previous, now),
       {
         sql:
-          `INSERT INTO cofre_itens (usuario_id, id, versao, dados, mudado_em, na_lixeira_desde) SELECT ?, ?, ?, ?, ?, NULL WHERE ${MANIFEST_IS} ` +
+          `INSERT INTO cofre_itens (usuario_id, id, versao, dados, mudado_em, na_lixeira_desde) SELECT ?, ?, ?, ?, ?, NULL WHERE ${COUNTER_IS} ` +
           'ON CONFLICT (usuario_id, id) DO UPDATE SET versao = excluded.versao, dados = excluded.dados, mudado_em = excluded.mudado_em, na_lixeira_desde = NULL',
-        params: [s.userId, id, version as number, data, now.toISOString(), s.userId, manifest],
+        params: [s.userId, id, version as number, data, now.toISOString(), s.userId, previous],
       },
+      manifestStatement(s.userId, manifest, previous, now),
     ], 8);
   });
 
@@ -152,8 +155,8 @@ export function itemRoutes(app: Hono, deps: Deps): void {
     if (item.na_lixeira_desde) throw new HttpError(409, 'ja-na-lixeira', 'Este item já está na lixeira.');
     const now = deps.now();
     return commit(c, s.userId, previous, [
+      { sql: `UPDATE cofre_itens SET na_lixeira_desde = ? WHERE usuario_id = ? AND id = ? AND na_lixeira_desde IS NULL AND ${COUNTER_IS}`, params: [now.toISOString(), s.userId, id, s.userId, previous] },
       manifestStatement(s.userId, manifest, previous, now),
-      { sql: `UPDATE cofre_itens SET na_lixeira_desde = ? WHERE usuario_id = ? AND id = ? AND ${MANIFEST_IS}`, params: [now.toISOString(), s.userId, id, s.userId, manifest] },
     ], 6);
   });
 
@@ -167,8 +170,13 @@ export function itemRoutes(app: Hono, deps: Deps): void {
     if (!blob(item.dados).length) throw new HttpError(410, 'item-apagado', 'Este item passou de 30 dias na lixeira e já foi apagado.');
     const now = deps.now();
     return commit(c, s.userId, previous, [
-      manifestStatement(s.userId, manifest, previous, now),
-      { sql: `UPDATE cofre_itens SET na_lixeira_desde = NULL WHERE usuario_id = ? AND id = ? AND ${MANIFEST_IS}`, params: [s.userId, id, s.userId, manifest] },
+      { sql: `UPDATE cofre_itens SET na_lixeira_desde = NULL WHERE usuario_id = ? AND id = ? AND na_lixeira_desde IS NOT NULL AND length(dados) > 0 AND ${COUNTER_IS}`, params: [s.userId, id, s.userId, previous] },
+      {
+        sql:
+          'UPDATE cofre_contas SET manifesto = ?, contador = contador + 1, mudado_em = ? ' +
+          'WHERE usuario_id = ? AND contador = ? AND EXISTS (SELECT 1 FROM cofre_itens WHERE usuario_id = ? AND id = ? AND na_lixeira_desde IS NULL AND length(dados) > 0)',
+        params: [manifest, now.toISOString(), s.userId, previous, s.userId, id],
+      },
     ], 6);
   });
 
@@ -181,8 +189,8 @@ export function itemRoutes(app: Hono, deps: Deps): void {
     if (!item || !item.na_lixeira_desde) throw new HttpError(404, 'item-nao-encontrado', 'Este item não está na lixeira.');
     const now = deps.now();
     return commit(c, s.userId, previous, [
+      { sql: `DELETE FROM cofre_itens WHERE usuario_id = ? AND id = ? AND na_lixeira_desde IS NOT NULL AND ${COUNTER_IS}`, params: [s.userId, id, s.userId, previous] },
       manifestStatement(s.userId, manifest, previous, now),
-      { sql: `DELETE FROM cofre_itens WHERE usuario_id = ? AND id = ? AND na_lixeira_desde IS NOT NULL AND ${MANIFEST_IS}`, params: [s.userId, id, s.userId, manifest] },
     ], 6);
   });
 }
