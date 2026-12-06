@@ -204,10 +204,25 @@ const badKey = (message = 'Essa chave de API não vale (apagada, vencida ou copi
   new HttpError(401, 'chave-invalida', message);
 
 /**
+ * Chamador já autenticado pelo `/mcp` na mesma instância de `Request` interna (impossível de forjar de
+ * fora: WeakMap na referência do objeto Request criado por `mcp.ts`). Evita um segundo SHA-256 + consulta
+ * ao D1 em cada chamada de ferramenta MCP.
+ */
+const preAuthenticated = new WeakMap<Request, { deps: Deps; caller: KeyCaller }>();
+
+export function attachKeyCaller(req: Request, deps: Deps, caller: KeyCaller): void {
+  preAuthenticated.set(req, { deps, caller });
+}
+
+/**
  * Quem está chamando a API das AIs, pelo `Authorization: Bearer murall_…`. A sessão do site não vale
  * aqui (nem a chave lá: o `authenticate` das sessões só aceita o token de 43 letras).
  */
-export async function authenticateKey(deps: Deps, header: string | undefined): Promise<KeyCaller> {
+export async function authenticateKey(deps: Deps, header: string | undefined, rawRequest?: Request): Promise<KeyCaller> {
+  if (rawRequest) {
+    const cached = preAuthenticated.get(rawRequest);
+    if (cached && cached.deps === deps) return cached.caller;
+  }
   const match = /^Bearer (\S+)$/.exec(header ?? '');
   if (!match) throw badKey('Faltou a chave de API no cabeçalho Authorization: Bearer murall_…');
   const secret = match[1]!;

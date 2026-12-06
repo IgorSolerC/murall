@@ -152,7 +152,16 @@ export function oauthSuite(label: string, getDb: () => Db) {
       for (const uri of ['http://localhost:33418/callback', 'http://127.0.0.1:5000/cb', 'http://[::1]:8080/']) {
         expect((await t.register({ redirect_uris: [uri] })).status, uri).toBe(201);
       }
-      for (const uri of ['http://exemplo.com/cb', 'https://exemplo.com/cb#x', 'https://ana:senha@exemplo.com/', 'javascript:alert(1)', 'nada', 42]) {
+      for (const uri of [
+        'http://exemplo.com/cb',
+        'https://exemplo.com/cb#x',
+        'https://ana:senha@exemplo.com/',
+        'javascript:alert(1)',
+        'https://claude.ai/cb\r\nX-Inject: 1',
+        ' https://claude.ai/cb ',
+        'nada',
+        42,
+      ]) {
         const res = await t.register({ redirect_uris: [uri] });
         expect(res.status, String(uri)).toBe(400);
         expect(((await res.json()) as any).error).toBe('invalid_redirect_uri');
@@ -447,11 +456,14 @@ export function oauthSuite(label: string, getDb: () => Db) {
       expect(((await u.body(u.renew(tok.refresh_token, other.clientId))) as any).error).toBe('invalid_grant');
     });
 
-    it('revogar corta o conector; um token que não existe também dá 200', async () => {
+    it('revogar corta o conector; um token que não existe ou de outro client_id também dá 200 sem apagar', async () => {
       const t = await setup();
       const { clientId, code, keyId } = await t.permitted();
       const tok = (await t.body(t.exchange(code, clientId))) as any;
       expect((await t.form('/oauth/revogar', { token: 'mr_nada', client_id: clientId })).status).toBe(200);
+      expect(await t.db.first('SELECT id FROM api_chaves WHERE id = ?', [keyId])).not.toBeNull();
+      // outro client_id não revoga a chave (mas devolve 200 sem vazar existência)
+      expect((await t.form('/oauth/revogar', { token: tok.refresh_token, client_id: 'oc_AAAAAAAAAAAAAAAA' })).status).toBe(200);
       expect(await t.db.first('SELECT id FROM api_chaves WHERE id = ?', [keyId])).not.toBeNull();
       const res = await t.form('/oauth/revogar', { token: tok.refresh_token, token_type_hint: 'refresh_token', client_id: clientId });
       expect(res.status).toBe(200);

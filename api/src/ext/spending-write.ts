@@ -67,7 +67,7 @@ export function spendingWriteRoutes(app: Hono, deps: Deps): void {
 
   // Lançar: um, um lote (`itens`), uma frase ou várias (`frases`). Um pedido por lançamento.
   app.post('/ext/v1/gastos/lancamentos', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_GASTO['gasto.lancar']);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const raw = await readJson(c, 256_000);
@@ -125,7 +125,7 @@ export function spendingWriteRoutes(app: Hono, deps: Deps): void {
   }
 
   app.patch('/ext/v1/gastos/lancamentos/:id', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_GASTO['gasto.editar']);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const r = conferirOpGasto('gasto.editar', await readJson(c, 64_000));
@@ -140,7 +140,7 @@ export function spendingWriteRoutes(app: Hono, deps: Deps): void {
   });
 
   app.delete('/ext/v1/gastos/lancamentos/:id', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_GASTO['gasto.apagar']);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const r = conferirOpGasto('gasto.apagar', { versao: c.req.query('versao') ?? (await readJson(c))['versao'] });
@@ -153,7 +153,7 @@ export function spendingWriteRoutes(app: Hono, deps: Deps): void {
 
   // Envelopes e pessoas: criar e mudar (o vocabulário; apagar fica na tela).
   async function vocab(c: Context, op: OpGasto, ref: string | null) {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_GASTO[op]);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const r = conferirOpGasto(op, await readJson(c));

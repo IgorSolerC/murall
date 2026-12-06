@@ -221,7 +221,7 @@ export function imageRoutes(app: Hono, deps: Deps): void {
 
   app.get('/ext/v1/imagens/:id', async (c) => {
     slowDown(c);
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, 'notas:ler');
     const imagesDb = imagesDbOf(deps);
     // o endereço inteiro, como está no texto da nota, também serve

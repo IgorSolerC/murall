@@ -643,12 +643,14 @@ export function oauthRoutes(app: Hono, deps: Deps): void {
       const form = await readForm(c);
       const token = form.get('token') ?? '';
       if (!token) throw new OAuthError(400, 'invalid_request', 'Mande o token.');
+      const clientId = form.get('client_id');
       const hash = await hashToken(token);
-      const row = await deps.db.first<{ id: string; usuario_id: string }>(
-        "SELECT id, usuario_id FROM api_chaves WHERE origem = 'oauth' AND (hash = ? OR renovacao_hash = ? OR renovacao_velha_hash = ?)",
+      const row = await deps.db.first<{ id: string; usuario_id: string; cliente_id: string | null }>(
+        "SELECT id, usuario_id, cliente_id FROM api_chaves WHERE origem = 'oauth' AND (hash = ? OR renovacao_hash = ? OR renovacao_velha_hash = ?)",
         [hash, hash, hash],
       );
-      if (row) {
+      // RFC 7009 §2.1: se o client_id veio, só revoga se o token pertencer a ele (ainda responde 200 sem vazar existência)
+      if (row && (!clientId || !row.cliente_id || row.cliente_id === clientId)) {
         await write(deps, [{ sql: 'DELETE FROM api_chaves WHERE id = ?', params: [row.id] }, refuseOpen(row.usuario_id, deps.now(), row.id)], 6, {
           ignoreBudget: true,
         });

@@ -72,7 +72,7 @@ export function groupLimit(caller: KeyCaller): { sql: string; params: SqlValue[]
 const bool = (v: string | undefined) => (v === undefined ? null : v === 'sim' || v === 'true' || v === '1' ? true : v === 'nao' || v === 'false' || v === '0' ? false : undefined);
 
 export function extRoutes(app: Hono, deps: Deps): void {
-  const caller = (c: Context) => authenticateKey(deps, c.req.header('Authorization'));
+  const caller = (c: Context) => authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
 
   app.get('/ext/v1/eu', async (c) => {
     const me = await caller(c);
@@ -222,23 +222,32 @@ export function extRoutes(app: Hono, deps: Deps): void {
 
   app.get('/ext/v1/contexto', async (c) => {
     const me = await caller(c);
-    const state = await mirrorState(deps, me.key.userId);
+    const [state, notasRow, gastos, kanban, calendario, murals, estudos] = await Promise.all([
+      mirrorState(deps, me.key.userId),
+      me.key.scopes.includes('notas:ler')
+        ? deps.db.first<{ dados: string }>("SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'contexto' AND id = ?", [me.key.userId, CONTEXTO_NOTAS])
+        : Promise.resolve(null),
+      // os envelopes e as pessoas dos Gastos (os nomes a usar ao lançar), para a chave que os lê
+      me.key.scopes.includes('gastos:ler') ? spendingContext(deps, me.key.userId) : Promise.resolve(null),
+      // os quadros do Kanban e as colunas de cada um (os nomes a usar ao mover), para a chave do Kanban
+      KANBAN_SCOPES.some((s) => me.key.scopes.includes(s)) ? kanbanContext(deps, me) : Promise.resolve(null),
+      // as cores e a janela da agenda (os meses que ver_agenda alcança), para a chave do Calendário
+      CALENDAR_SCOPES.some((s) => me.key.scopes.includes(s)) ? calendarContext(deps, me) : Promise.resolve(null),
+      // quantos desejos e pra depois em cada mural, e o que cada mural tem (as notas de cada um, para escrever fichas)
+      muralsContext(deps, me),
+      // os baralhos dos Estudos (os nomes a usar ao pôr cartas) e a configuração, para a chave dos Estudos
+      STUDY_SCOPES.some((s) => me.key.scopes.includes(s)) ? studyContext(deps, me) : Promise.resolve(null),
+    ]);
     let notas: ContextoNotasV1 | null = null;
-    if (me.key.scopes.includes('notas:ler')) {
-      const row = await deps.db.first<{ dados: string }>("SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'contexto' AND id = ?", [
-        me.key.userId,
-        CONTEXTO_NOTAS,
-      ]);
-      if (row) {
-        // as desfeitas são só do espelho (para montar o caminho das notas que ainda as guardam)
-        const { desfeitas: _d, ...shown } = JSON.parse(row.dados) as ContextoNotasV1;
-        notas = shown;
-        const groups = me.key.groups;
-        if (groups?.length) {
-          // a chave limitada vê só os grupos dela: nem os nomes dos outros, nem as tags das notas deles
-          const allowed = new Set(groups.map(dobra));
-          notas = { grupos: notas.grupos.filter((g) => allowed.has(dobra(g.nome))), sem_grupo: { notas: 0, tags: [] }, tags_fixas: notas.tags_fixas };
-        }
+    if (notasRow) {
+      // as desfeitas são só do espelho (para montar o caminho das notas que ainda as guardam)
+      const { desfeitas: _d, ...shown } = JSON.parse(notasRow.dados) as ContextoNotasV1;
+      notas = shown;
+      const groups = me.key.groups;
+      if (groups?.length) {
+        // a chave limitada vê só os grupos dela: nem os nomes dos outros, nem as tags das notas deles
+        const allowed = new Set(groups.map(dobra));
+        notas = { grupos: notas.grupos.filter((g) => allowed.has(dobra(g.nome))), sem_grupo: { notas: 0, tags: [] }, tags_fixas: notas.tags_fixas };
       }
     }
     return c.json({
@@ -247,16 +256,11 @@ export function extRoutes(app: Hono, deps: Deps): void {
       fuso: state.fuso ?? 'America/Sao_Paulo',
       chave: keyOut(me.key),
       notas,
-      // os envelopes e as pessoas dos Gastos (os nomes a usar ao lançar), para a chave que os lê
-      gastos: me.key.scopes.includes('gastos:ler') ? ((await spendingContext(deps, me.key.userId)) satisfies ContextoGastosV1 | null) : null,
-      // os quadros do Kanban e as colunas de cada um (os nomes a usar ao mover), para a chave do Kanban
-      kanban: KANBAN_SCOPES.some((s) => me.key.scopes.includes(s)) ? await kanbanContext(deps, me) : null,
-      // as cores e a janela da agenda (os meses que ver_agenda alcança), para a chave do Calendário
-      calendario: CALENDAR_SCOPES.some((s) => me.key.scopes.includes(s)) ? await calendarContext(deps, me) : null,
-      // quantos desejos e pra depois em cada mural, e o que cada mural tem (as notas de cada um, para escrever fichas)
-      ...(await muralsContext(deps, me)),
-      // os baralhos dos Estudos (os nomes a usar ao pôr cartas) e a configuração, para a chave dos Estudos
-      estudos: STUDY_SCOPES.some((s) => me.key.scopes.includes(s)) ? await studyContext(deps, me) : null,
+      gastos: gastos satisfies ContextoGastosV1 | null,
+      kanban,
+      calendario,
+      ...murals,
+      estudos,
       espelho: state,
     });
   });
@@ -270,49 +274,58 @@ export function extRoutes(app: Hono, deps: Deps): void {
     // sem areas, tudo que a chave lê
     const readable = (['notas', 'gastos', 'calendario', 'desejos', 'pra-depois', 'fichas'] as const).filter((a) => me.key.scopes.includes(`${a}:ler`));
     const areas = (c.req.query('areas') ?? (readable.join(',') || 'notas')).split(',').map((a) => a.trim());
+    const wantNotas = areas.includes('notas');
+    const wantGastos = areas.includes('gastos');
+    const wantCal = areas.includes('calendario');
+    // confere todas as permissões antes de disparar as consultas em paralelo
+    if (wantNotas) requireScope(me, 'notas:ler');
+    if (wantGastos) requireScope(me, 'gastos:ler');
+    if (wantCal) requireScope(me, 'calendario:ler');
+    const term = dobra(raw);
+    const like = `%${term.replace(/[%_\\]/g, (m) => `\\${m}`)}%`;
+    const limitSql = groupLimit(me);
+    const [noteRows, spendRows, calRows, muralItems, espelho] = await Promise.all([
+      wantNotas
+        ? deps.db.all<{ dados: string }>(
+            `SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'nota' AND busca LIKE ? ESCAPE '\\'${limitSql.sql} ORDER BY versao DESC LIMIT ?`,
+            [me.key.userId, like, ...limitSql.params, SEARCH_MAX],
+          )
+        : Promise.resolve([]),
+      wantGastos
+        ? deps.db.all<{ dados: string }>(
+            `SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'lancamento' AND busca LIKE ? ESCAPE '\\' ORDER BY data DESC LIMIT ?`,
+            [me.key.userId, like, SEARCH_MAX],
+          )
+        : Promise.resolve([]),
+      wantCal
+        ? deps.db.all<{ dados: string }>(
+            `SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'lembrete' AND busca LIKE ? ESCAPE '\\' ORDER BY data DESC LIMIT ?`,
+            [me.key.userId, like, SEARCH_MAX],
+          )
+        : Promise.resolve([]),
+      searchMurals(deps, me, raw, areas, SEARCH_MAX),
+      mirrorState(deps, me.key.userId),
+    ]);
     const itens: (
       | { tipo: 'nota'; id: string; titulo: string; grupo: string | null; trecho: string }
       | { tipo: 'lancamento'; id: string; titulo: string; dia: string; centavos: number; envelope: string | null }
       | { tipo: 'lembrete'; id: string; titulo: string; dia: string; repete: string | null }
       | Awaited<ReturnType<typeof searchMurals>>[number]
     )[] = [];
-    if (areas.includes('notas')) {
-      requireScope(me, 'notas:ler');
-      const term = dobra(raw);
-      const limitSql = groupLimit(me);
-      const rows = await deps.db.all<{ dados: string }>(
-        `SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'nota' AND busca LIKE ? ESCAPE '\\'${limitSql.sql} ORDER BY versao DESC LIMIT ?`,
-        [me.key.userId, `%${term.replace(/[%_\\]/g, (m) => `\\${m}`)}%`, ...limitSql.params, SEARCH_MAX],
-      );
-      for (const row of rows) {
-        const n = JSON.parse(row.dados) as NotaV1;
-        itens.push({ tipo: 'nota', id: n.id, titulo: n.titulo, grupo: n.grupo, trecho: excerpt(n, term) });
-      }
+    for (const row of noteRows) {
+      const n = JSON.parse(row.dados) as NotaV1;
+      itens.push({ tipo: 'nota', id: n.id, titulo: n.titulo, grupo: n.grupo, trecho: excerpt(n, term) });
     }
-    if (areas.includes('gastos')) {
-      requireScope(me, 'gastos:ler');
-      const rows = await deps.db.all<{ dados: string }>(
-        `SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'lancamento' AND busca LIKE ? ESCAPE '\\' ORDER BY data DESC LIMIT ?`,
-        [me.key.userId, `%${dobra(raw).replace(/[%_\\]/g, (m) => `\\${m}`)}%`, SEARCH_MAX],
-      );
-      for (const row of rows) {
-        const l = JSON.parse(row.dados) as LancamentoV1;
-        itens.push({ tipo: 'lancamento', id: l.id, titulo: l.titulo, dia: l.dia, centavos: l.centavos, envelope: l.envelope?.nome ?? null });
-      }
+    for (const row of spendRows) {
+      const l = JSON.parse(row.dados) as LancamentoV1;
+      itens.push({ tipo: 'lancamento', id: l.id, titulo: l.titulo, dia: l.dia, centavos: l.centavos, envelope: l.envelope?.nome ?? null });
     }
-    if (areas.includes('calendario')) {
-      requireScope(me, 'calendario:ler');
-      const rows = await deps.db.all<{ dados: string }>(
-        `SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'lembrete' AND busca LIKE ? ESCAPE '\\' ORDER BY data DESC LIMIT ?`,
-        [me.key.userId, `%${dobra(raw).replace(/[%_\\]/g, (m) => `\\${m}`)}%`, SEARCH_MAX],
-      );
-      for (const row of rows) {
-        const l = JSON.parse(row.dados) as LembreteV1;
-        itens.push({ tipo: 'lembrete', id: l.id, titulo: l.titulo, dia: l.dia, repete: l.repete ? l.em_palavras : null });
-      }
+    for (const row of calRows) {
+      const l = JSON.parse(row.dados) as LembreteV1;
+      itens.push({ tipo: 'lembrete', id: l.id, titulo: l.titulo, dia: l.dia, repete: l.repete ? l.em_palavras : null });
     }
-    itens.push(...(await searchMurals(deps, me, raw, areas, SEARCH_MAX)));
-    return c.json({ itens, espelho: await mirrorState(deps, me.key.userId) });
+    itens.push(...muralItems);
+    return c.json({ itens, espelho });
   });
 }
 

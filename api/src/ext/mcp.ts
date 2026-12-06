@@ -1,7 +1,7 @@
 import { Context, Hono } from 'hono';
 import { ARGUMENTOS_DE_FORA, FERRAMENTAS, alcanca, type Ferramenta } from '../../../contrato/api-v1/ferramentas';
 import { INSTRUCOES, guia } from '../../../contrato/api-v1/guia';
-import { KeyCaller, authenticateKey } from '../domain/api-key';
+import { KeyCaller, attachKeyCaller, authenticateKey } from '../domain/api-key';
 import { HttpError } from '../errors';
 import { readText } from '../routes/http';
 import { resourceMetadataUrl } from './oauth';
@@ -88,7 +88,7 @@ export function base64(bytes: Uint8Array): string {
 
 export function mcpRoutes(app: Hono, deps: Deps): void {
   /** Chama a ferramenta: monta o pedido à rota de /ext/v1 e traduz a resposta. */
-  async function chama(c: Context, f: Ferramenta, args: Record<string, unknown>) {
+  async function chama(c: Context, caller: KeyCaller, f: Ferramenta, args: Record<string, unknown>) {
     const origin = new URL(c.req.url).origin;
     if (f.nome === 'guia_do_murall') return { content: [{ type: 'text', text: guia(origin) }] };
     let path = f.caminho;
@@ -133,7 +133,9 @@ export function mcpRoutes(app: Hono, deps: Deps): void {
     }
     let res: Response;
     try {
-      res = await app.request(url, { method: f.metodo, headers, ...(body === undefined ? {} : { body }) });
+      const req = new Request(url, { method: f.metodo, headers, ...(body === undefined ? {} : { body }) });
+      attachKeyCaller(req, deps, caller);
+      res = await app.request(req);
     } catch {
       // o pedido nem se montou (um argumento que não vira URL): erro da ferramenta, nunca um 500 sem JSON-RPC
       return toolError('Um dos argumentos não serve.');
@@ -150,10 +152,11 @@ export function mcpRoutes(app: Hono, deps: Deps): void {
     }
     const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     if (!res.ok) {
-      const msg = typeof data?.['mensagem'] === 'string' ? data['mensagem'] : 'A API recusou.';
-      // a nota de agora (um 409 de versão velha) também é conteúdo do usuário
-      const extra = data?.['nota'] ? `\n${comoDado({ nota: data['nota'] })}` : '';
-      return { isError: true, content: [{ type: 'text', text: `${msg} (${String(data?.['erro'] ?? 'erro')}, HTTP ${res.status})${extra}` }], structuredContent: data ?? {} };
+      const code = typeof data?.['erro'] === 'string' ? data['erro'] : 'erro';
+      // toda resposta de erro pode conter texto do usuário (títulos na mensagem, listas de grupos/tarefas ou
+      // o item atual num 409 de versão velha): vai inteira marcada como dado
+      const payload = data ?? { erro: code, mensagem: 'A API recusou.' };
+      return { isError: true, content: [{ type: 'text', text: `Erro (${code}, HTTP ${res.status}).\n${comoDado(payload)}` }], structuredContent: data ?? {} };
     }
     const text = f.somenteLeitura ? comoDado(data) : `${resumoDoPedido(data ?? {})}\n${comoDado(data)}`;
     return { content: [{ type: 'text', text }], structuredContent: data ?? {} };
@@ -217,7 +220,7 @@ export function mcpRoutes(app: Hono, deps: Deps): void {
         const f = tools.find((t) => t.nome === params['name']);
         if (!f) return c.json(fail(id, -32602, `Ferramenta desconhecida (ou esta chave não tem a permissão dela): ${String(params['name'])}.`));
         const args = params['arguments'] && typeof params['arguments'] === 'object' && !Array.isArray(params['arguments']) ? (params['arguments'] as Record<string, unknown>) : {};
-        return c.json(reply(id, await chama(c, f, args)));
+        return c.json(reply(id, await chama(c, caller, f, args)));
       }
       case 'resources/list':
         return c.json(reply(id, { resources: [{ uri: GUIA_URI, name: 'guia', title: 'Guia do Murall', mimeType: 'text/markdown' }] }));

@@ -125,7 +125,7 @@ function dayQuery(v: string, k: 'de' | 'ate'): string {
 
 export function calendarReadRoutes(app: Hono, deps: Deps): void {
   const caller = async (c: Context) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, 'calendario:ler');
     return me;
   };

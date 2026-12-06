@@ -240,7 +240,7 @@ function page<T>(rows: readonly { dados: string }[], limit: number, offset: numb
 
 export function muralsReadRoutes(app: Hono, deps: Deps): void {
   const caller = async (c: Context, scope: string) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, scope);
     return me;
   };

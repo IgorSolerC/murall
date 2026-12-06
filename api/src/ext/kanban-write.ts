@@ -39,7 +39,7 @@ export function unknownColumn(q: Pick<QuadroV1, 'colunas' | 'grupo'>, ref: strin
 export function kanbanWriteRoutes(app: Hono, deps: Deps): void {
   /** A chave, a permissão da operação e o quadro do caminho (como vai ficar, com os pedidos abertos). */
   async function start(c: Context, op: OpKanban): Promise<{ me: KeyCaller; q: QuadroComPedidos; idem: string | null }> {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_KANBAN[op]);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const ref = c.req.param('grupo') ?? '';

@@ -375,7 +375,7 @@ const count = (items: readonly ItemDaFilaV1[], tipo: ItemDaFilaV1['tipo']) => it
 
 export function studyReadRoutes(app: Hono, deps: Deps): void {
   const caller = async (c: Context) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, 'estudos:ler');
     return me;
   };

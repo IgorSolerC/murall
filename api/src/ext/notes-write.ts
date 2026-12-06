@@ -62,7 +62,7 @@ export function notesWriteRoutes(app: Hono, deps: Deps): void {
   }
 
   async function handle(c: Context, op: OpNota, id: string | null): Promise<Response> {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP[op]);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const raw =
@@ -148,7 +148,7 @@ export function notesWriteRoutes(app: Hono, deps: Deps): void {
   // ===== Os pedidos desta chave: em que pé estão =====
 
   app.get('/ext/v1/pedidos', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     const limit = intQuery(c.req.query('limite'), 30, 1, 100);
     const now = deps.now();
     const at = now.toISOString();
@@ -178,7 +178,7 @@ export function notesWriteRoutes(app: Hono, deps: Deps): void {
   });
 
   app.get('/ext/v1/pedidos/:id', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     const id = c.req.param('id');
     const row = REQUEST_ID_RE.test(id)
       ? await deps.db.first<RequestRow>(`SELECT ${REQUEST_COLUMNS} FROM api_pedidos WHERE id = ? AND usuario_id = ? AND chave_id = ?`, [id, me.key.userId, me.key.id])

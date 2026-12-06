@@ -168,4 +168,38 @@ describe('a página Autorizar (AuthorizePage)', () => {
     await settle();
     expect({ local: localStorage.length, session: sessionStorage.length }).toEqual(before);
   });
+
+  it('se a sessão vencer ao clicar em Permitir (401), volta para o bilhete de entrar', async () => {
+    const { fixture, el, settle } = await open();
+    const keys = TestBed.inject(ApiKeys) as unknown as { permit: () => Promise<never> };
+    keys.permit = async () => {
+      throw new CloudError('Sessão vencida', 'sessao-invalida', 401);
+    };
+    el.querySelector<HTMLFormElement>('form')!.requestSubmit();
+    await settle();
+    expect(el.querySelector('h1')!.textContent).toContain('Entre para continuar');
+    expect(el.querySelector('app-google-button')).not.toBeNull();
+    expect(fixture).toBeTruthy();
+  });
+
+  it('um erro ao entrar com o Google aparece no próprio bilhete sem esconder o botão', async () => {
+    const { fixture, el, settle } = await open({ signedIn: false });
+    const acc = TestBed.inject(CloudAccount) as unknown as { signIn: () => Promise<never> };
+    acc.signIn = async () => {
+      throw new CloudError('Falha ao entrar', 'erro', 500);
+    };
+    await (fixture.componentInstance as unknown as { signIn: (c: string) => Promise<void> }).signIn('cred');
+    await settle();
+    expect(el.querySelector('app-google-button')).not.toBeNull();
+    expect(el.querySelector('.msg-erro')!.textContent).toContain('Falha ao entrar');
+  });
+
+  it('leave recusa redirecionar para URL que não passa em retornoAceito', async () => {
+    const { fixture, el, settle } = await open();
+    (fixture.componentInstance as unknown as { leave: jasmine.Spy }).leave.and.callThrough();
+    (fixture.componentInstance as unknown as { leave: (p: string, ok: boolean) => void }).leave('javascript:alert(1)', true);
+    await settle();
+    expect(el.querySelector('h1')!.textContent).toContain('Não deu para abrir o pedido');
+    expect(el.textContent).toContain('não é seguro');
+  });
 });

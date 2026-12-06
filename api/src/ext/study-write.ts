@@ -58,7 +58,7 @@ const invalid = (r: { erro: string; campo: string }, where = '') => new HttpErro
 
 export function studyWriteRoutes(app: Hono, deps: Deps): void {
   async function start(c: Context, op: OpEstudo) {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_ESTUDO[op]);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const ctx = await studyNow(deps, me.key.userId);

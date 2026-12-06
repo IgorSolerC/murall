@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { retornoAceito } from '../../../contrato/api-v1/oauth';
 import { ApiKeys, ConnectorRequest } from '../core/api-keys';
 import { CloudAccount, CloudError } from '../core/cloud-account';
 import { Cloud } from '../core/cloud-config';
@@ -22,8 +23,17 @@ type State =
   /** Respondeu: o navegador está indo de volta ao aplicativo. */
   | { kind: 'voltando'; para: string; permitiu: boolean; host: string };
 
-/** A página está dentro de um iframe? (Os testes rodam num, e trocam isto.) */
-export const IN_FRAME = new InjectionToken<boolean>('IN_FRAME', { providedIn: 'root', factory: () => window.top !== window.self });
+/** A página está dentro de um iframe? (Os testes rodam num, e trocam isto; erro ao ler top assume frame.) */
+export const IN_FRAME = new InjectionToken<boolean>('IN_FRAME', {
+  providedIn: 'root',
+  factory: () => {
+    try {
+      return window.top !== window.self;
+    } catch {
+      return true;
+    }
+  },
+});
 
 /** O endereço como a página mostra: o domínio, com a porta no próprio computador ("localhost:33418"). */
 export function hostOf(url: string): string {
@@ -116,6 +126,9 @@ export function hostOf(url: string): string {
             @if (cloud.config(); as cfg) {
               <app-google-button class="google" [clientId]="cfg.googleClientId" (credential)="signIn($event)" />
             }
+            @if (error(); as m) {
+              <p class="msg-erro" role="alert">{{ m }}</p>
+            }
           }
           <div class="acoes">
             @switch (s.kind) {
@@ -203,7 +216,25 @@ export class AuthorizePage {
   });
 
   constructor() {
-    void this.load();
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => (this.alive = false));
+    // se a pessoa abrir outro pedido na mesma aba, recarrega com o novo id
+    const query$ = this.route.queryParamMap;
+    if (query$) {
+      let first = true;
+      const sub = query$.subscribe((map) => {
+        if (first) {
+          first = false;
+          void this.load(map.get('pedido'));
+          return;
+        }
+        this.started = null;
+        void this.load(map.get('pedido'));
+      });
+      destroyRef.onDestroy(() => sub.unsubscribe());
+    } else {
+      void this.load();
+    }
     // entrou pelo botão do Google: o pedido abre sozinho
     effect(() => {
       if (this.account.signedIn() && untracked(this.state).kind === 'entrar') void untracked(() => this.load());
@@ -216,14 +247,14 @@ export class AuthorizePage {
       this.started = s.pedido.id;
       untracked(() => choices.start({ nome: s.pedido.cliente, escopos: s.pedido.escopos }));
     });
-    inject(DestroyRef).onDestroy(() => (this.alive = false));
   }
 
-  async load(): Promise<void> {
+  async load(explicitId?: string | null): Promise<void> {
     if (this.framed) return this.state.set({ kind: 'quadro' });
+    this.error.set(null);
     this.state.set({ kind: 'abrindo' });
     await this.cloud.ready;
-    const id = this.route.snapshot.queryParamMap.get('pedido');
+    const id = explicitId !== undefined ? explicitId : this.route.snapshot.queryParamMap.get('pedido');
     if (!id || !this.cloud.config()) return this.set({ kind: 'sem-pedido' });
     if (!this.account.signedIn()) return this.set({ kind: 'entrar' });
     try {
@@ -243,10 +274,11 @@ export class AuthorizePage {
   }
 
   protected async signIn(credential: string): Promise<void> {
+    this.error.set(null);
     try {
       await this.account.signIn(credential);
     } catch (e) {
-      this.set({ kind: 'erro', message: e instanceof CloudError ? e.message : 'Não deu para entrar agora. Tente de novo.' });
+      this.error.set(e instanceof CloudError ? e.message : 'Não deu para entrar agora. Tente de novo.');
     }
   }
 
@@ -284,11 +316,13 @@ export class AuthorizePage {
 
   private fail(e: unknown, fallback: string): void {
     if (e instanceof CloudError && e.code === 'pedido-nao-encontrado') return this.set({ kind: 'venceu' });
+    if (e instanceof CloudError && e.status === 401) return this.set({ kind: 'entrar' });
     this.error.set(e instanceof CloudError ? e.message : fallback);
   }
 
   /** Volta ao aplicativo, com a resposta no endereço (o código, ou o "não"). */
   protected leave(para: string, permitiu: boolean): void {
+    if (!retornoAceito(para)) return this.set({ kind: 'erro', message: 'O endereço de volta não é seguro.' });
     this.set({ kind: 'voltando', para, permitiu, host: hostOf(para) });
     location.assign(para);
   }

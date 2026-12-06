@@ -34,7 +34,7 @@ export function dictionaryRoutes(app: Hono, deps: Deps): void {
   };
 
   app.get('/ext/v1/dicionario/palavras', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     const desde = c.req.query('aprendidas_desde');
     if (desde && !/^\d{4}-\d{2}-\d{2}$/.test(desde)) throw new HttpError(400, 'consulta-invalida', 'O aprendidas_desde é um dia, AAAA-MM-DD.');
     const busca: BuscaNoDicionario = {
@@ -65,7 +65,7 @@ export function dictionaryRoutes(app: Hono, deps: Deps): void {
   });
 
   app.post('/ext/v1/dicionario/widget', async (c) => {
-    await authenticateKey(deps, c.req.header('Authorization'));
+    await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     const r = montarWidget(await readJson(c, 64_000));
     if (!r.ok) throw new HttpError(422, 'widget-invalido', `${r.erro} (campo ${r.campo})`);
     return c.json(r.valor);

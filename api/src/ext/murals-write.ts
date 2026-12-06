@@ -60,7 +60,7 @@ export function muralsWriteRoutes(app: Hono, deps: Deps): void {
   /** Pôr: um, ou um lote em `itens` (até 50), um pedido por item; o lote confere todos antes de guardar um. */
   function putRoute(path: string, tipo: ListKind, op: OpMural) {
     app.post(path, async (c) => {
-      const me = await authenticateKey(deps, c.req.header('Authorization'));
+      const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
       requireScope(me, ESCOPO_DA_OP_MURAL[op]);
       const idem = readIdem(c.req.header('Idempotency-Key'));
       const raw = await readJson(c, 256_000);
@@ -130,7 +130,7 @@ export function muralsWriteRoutes(app: Hono, deps: Deps): void {
   /** Tirar, com a versão em ?versao=. */
   function dropRoute(path: string, tipo: ListKind, op: OpMural) {
     app.delete(`${path}/:id`, async (c) => {
-      const me = await authenticateKey(deps, c.req.header('Authorization'));
+      const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
       requireScope(me, ESCOPO_DA_OP_MURAL[op]);
       const idem = readIdem(c.req.header('Idempotency-Key'));
       const r = conferirOpMural(op, { versao: c.req.query('versao') ?? (await readJson(c))['versao'] });
@@ -148,7 +148,7 @@ export function muralsWriteRoutes(app: Hono, deps: Deps): void {
   dropRoute('/ext/v1/pra-depois', 'pra-depois', 'pra-depois.tirar');
 
   app.patch('/ext/v1/desejos/:id', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_MURAL['desejo.editar']);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const r = conferirOpMural('desejo.editar', await readJson(c));
@@ -173,7 +173,7 @@ export function muralsWriteRoutes(app: Hono, deps: Deps): void {
   }
 
   app.post('/ext/v1/fichas', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_MURAL['ficha.criar']);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const r = conferirOpMural('ficha.criar', await readJson(c, 64_000));
@@ -188,7 +188,7 @@ export function muralsWriteRoutes(app: Hono, deps: Deps): void {
   });
 
   app.patch('/ext/v1/fichas/:id', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_MURAL['ficha.editar']);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const r = conferirOpMural('ficha.editar', await readJson(c, 64_000));

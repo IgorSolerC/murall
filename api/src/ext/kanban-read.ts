@@ -67,15 +67,17 @@ async function arriving(deps: Deps, userId: string, ids: readonly string[], open
 }
 
 /** O quadro com os pedidos abertos dele aplicados por cima, e a lista `pedidos` com o que ainda não entrou. */
-async function overlayBoard(deps: Deps, userId: string, q: QuadroV1, open: readonly RequestRow[], all: readonly RequestRow[]): Promise<QuadroComPedidos> {
+async function overlayBoard(deps: Deps, userId: string, q: QuadroV1, open: readonly RequestRow[], all: readonly RequestRow[], withCards = true): Promise<QuadroComPedidos> {
   const mine = rowsOf(q, open);
   if (!mine.length) return q;
-  const notes = await arriving(
-    deps,
-    userId,
-    mine.filter((r) => r.op === 'cartao.mover' && !q.cartoes.some((c) => c.nota === r.alvo)).map((r) => r.alvo),
-    all,
-  );
+  const notes = withCards
+    ? await arriving(
+        deps,
+        userId,
+        mine.filter((r) => r.op === 'cartao.mover' && !q.cartoes.some((c) => c.nota === r.alvo)).map((r) => r.alvo),
+        all,
+      )
+    : new Map<string, NotaParaOQuadro>();
   let out = q;
   for (const r of mine) {
     const raw = JSON.parse(r.dados) as Record<string, unknown>;
@@ -110,7 +112,7 @@ export async function boardSummaries(deps: Deps, me: KeyCaller): Promise<QuadroR
   ]);
   const out: QuadroResumoV1[] = [];
   for (const r of rows) {
-    const { cartoes: _c, ...q } = await overlayBoard(deps, me.key.userId, JSON.parse(r.dados) as QuadroV1, open, all);
+    const { cartoes: _c, ...q } = await overlayBoard(deps, me.key.userId, JSON.parse(r.dados) as QuadroV1, open, all, false);
     out.push(q);
   }
   return out;
@@ -155,7 +157,7 @@ export async function boardNotFound(deps: Deps, me: KeyCaller, ref: string): Pro
 
 export function kanbanReadRoutes(app: Hono, deps: Deps): void {
   const caller = async (c: Context) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, 'kanban:ler');
     return me;
   };
@@ -163,15 +165,15 @@ export function kanbanReadRoutes(app: Hono, deps: Deps): void {
   // Os quadros, com as colunas (sem os cartões).
   app.get('/ext/v1/kanban', async (c) => {
     const me = await caller(c);
-    return c.json({ quadros: await boardSummaries(deps, me), espelho: await mirrorState(deps, me.key.userId) });
+    const [quadros, espelho] = await Promise.all([boardSummaries(deps, me), mirrorState(deps, me.key.userId)]);
+    return c.json({ quadros, espelho });
   });
 
   // Um quadro inteiro: as colunas e os cartões, na ordem da tela.
   app.get('/ext/v1/kanban/:grupo', async (c) => {
     const me = await caller(c);
     const ref = c.req.param('grupo');
-    const q = await findBoard(deps, me, ref);
-    const espelho = await mirrorState(deps, me.key.userId);
+    const [q, espelho] = await Promise.all([findBoard(deps, me, ref), mirrorState(deps, me.key.userId)]);
     if (!q) {
       if (espelho.estado === 'vazio') return c.json({ quadro: null, espelho });
       throw await boardNotFound(deps, me, ref);

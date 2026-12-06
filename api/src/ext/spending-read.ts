@@ -95,7 +95,7 @@ const names = (list: readonly { nome: string }[]) => list.map((x) => x.nome).joi
 
 export function spendingReadRoutes(app: Hono, deps: Deps): void {
   const caller = async (c: Context) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, 'gastos:ler');
     return me;
   };

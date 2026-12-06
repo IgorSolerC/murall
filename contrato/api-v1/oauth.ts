@@ -46,7 +46,7 @@ const LOCAIS = new Set(['localhost', '127.0.0.1', '[::1]']);
  * CLIs, como o Claude Code, abrem uma porta local). Sem fragmento, sem usuário e senha no endereço.
  */
 export function retornoAceito(raw: unknown): raw is string {
-  if (typeof raw !== 'string' || raw.length > RETORNO_MAX) return false;
+  if (typeof raw !== 'string' || raw.length > RETORNO_MAX || raw.trim() !== raw || /[\u0000-\u001f\u007f]/.test(raw)) return false;
   let url: URL;
   try {
     url = new URL(raw);

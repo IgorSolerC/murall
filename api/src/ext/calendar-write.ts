@@ -32,7 +32,7 @@ const invalid = (campo: string, erro: string) => new HttpError(422, 'lembrete-in
 
 export function calendarWriteRoutes(app: Hono, deps: Deps): void {
   app.post('/ext/v1/lembretes', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_LEMBRETE['lembrete.criar']);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const r = conferirOpLembrete('lembrete.criar', await readJson(c));
@@ -60,7 +60,7 @@ export function calendarWriteRoutes(app: Hono, deps: Deps): void {
   }
 
   app.patch('/ext/v1/lembretes/:id', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_LEMBRETE['lembrete.editar']);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const r = conferirOpLembrete('lembrete.editar', await readJson(c));
@@ -86,7 +86,7 @@ export function calendarWriteRoutes(app: Hono, deps: Deps): void {
 
   // Apagar o lembrete, ou só uma vez dele (?dia=), com a versão em ?versao=.
   app.delete('/ext/v1/lembretes/:id', async (c) => {
-    const me = await authenticateKey(deps, c.req.header('Authorization'));
+    const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_LEMBRETE['lembrete.apagar']);
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const body = c.req.query('versao') === undefined ? await readJson(c) : {};

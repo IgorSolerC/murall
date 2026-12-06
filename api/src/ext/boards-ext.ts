@@ -34,7 +34,7 @@ function newBoardId(): string {
 }
 
 export function boardsExtRoutes(app: Hono, deps: Deps): void {
-  const caller = (c: Context) => authenticateKey(deps, c.req.header('Authorization'));
+  const caller = (c: Context) => authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
 
   /** Os quadros do espelho que a chave alcança. */
   async function boardsOf(me: KeyCaller): Promise<QuadroLivreV1[]> {
