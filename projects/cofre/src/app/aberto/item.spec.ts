@@ -1,3 +1,6 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { GeradorPainel } from './gerador-painel';
 import { emGrupos, emTrechos, urlSegura } from './item';
 
 describe('o item: o endereço e a senha para digitar', () => {
@@ -34,5 +37,29 @@ describe('o item: o endereço e a senha para digitar', () => {
     ]);
     expect(emTrechos('')).toEqual([]);
     expect(emTrechos('a😀b').map((t) => t.texto).join('')).toBe('a😀b');
+  });
+});
+
+describe('o painel do gerador', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('clicar no modo já selecionado não troca a senha na tela', async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(GeradorPainel);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const texto = () => el.querySelector('.gerada')!.textContent!;
+    const inicial = texto();
+    const botoes = [...el.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+    botoes[0]!.click();
+    await fixture.whenStable();
+    expect(texto()).toBe(inicial);
+    botoes[1]!.click();
+    await fixture.whenStable();
+    const frase = texto();
+    expect(frase).not.toBe(inicial);
+    botoes[1]!.click();
+    await fixture.whenStable();
+    expect(texto()).toBe(frase);
   });
 });

@@ -488,13 +488,28 @@ describe('gerenciar o cofre', () => {
     digitar(el, '#g-atual', SENHA);
     botao(el, 'PIN').click();
     await estabilizar(fixture);
-    for (const [pin, palavra] of [['1234', 'Fácil demais'], ['1990', 'Fácil demais'], ['583', 'Curta demais']]) {
+    for (const [pin, palavra] of [['1234', 'Fácil demais'], ['0123', 'Fácil demais'], ['3210', 'Fácil demais'], ['1990', 'Fácil demais'], ['583', 'Curta demais']]) {
       digitar(el, '#g-nova', pin!);
       digitar(el, '#g-confirmacao', pin!);
       await estabilizar(fixture);
       expect(el.querySelector('.leitura')!.textContent).withContext(pin!).toContain(palavra!);
       expect(botao(el, 'Usar o PIN').disabled).withContext(pin!).toBe(true);
     }
+  });
+
+  it('sortear frase fecha o aviso de senha fraca que estava aberto', async () => {
+    const { fixture, el } = await montar();
+    await parte(fixture, 'Senha mestra');
+    digitar(el, '#g-atual', SENHA);
+    digitar(el, '#g-nova', 'casa-azul');
+    digitar(el, '#g-confirmacao', 'casa-azul');
+    await estabilizar(fixture);
+    botao(el, 'Trocar a senha').click();
+    await estabilizar(fixture);
+    expect(el.querySelector('cofre-aviso-senha-fraca')).not.toBeNull();
+    botao(el, 'Sortear frase').click();
+    await estabilizar(fixture);
+    expect(el.querySelector('cofre-aviso-senha-fraca')).toBeNull();
   });
 
   it('com um aparelho no modo servidor, o PIN não serve', async () => {

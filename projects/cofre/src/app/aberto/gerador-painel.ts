@@ -86,6 +86,7 @@ export class GeradorPainel {
   }
 
   protected trocar(jeito: 'caracteres' | 'frase'): void {
+    if (jeito === this.jeito()) return;
     this.jeito.set(jeito);
     this.gerar();
   }

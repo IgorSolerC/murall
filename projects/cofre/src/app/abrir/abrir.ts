@@ -3,6 +3,7 @@ import { ErroApi, type Entrada } from '../../core/api';
 import { abrir, assinarComSenha, chaveDoMeio, chaveDoMeioPeloCodigo, type CofreAberto, senhaDoDesafio } from '../../core/abrir';
 import { type Bytes, zerar } from '../../core/bytes';
 import { abrirPelaCarencia, type Carencia, type CarenciaNova, esquecerAqui, esquecerCarencia, guardarCarencia, lerCarencia, prepararCarencia, semArmario } from '../../core/carencia';
+import { lerCodigo } from '../../core/codigo';
 import { ErroCofre } from '../../core/crypto';
 import { descreverAparelho } from '../../core/entrar';
 import { ErroPasskey } from '../../core/passkey';
@@ -290,6 +291,8 @@ export class Abrir {
         // a carência deste aparelho, selada com M antes de M ser zerado; só com ela ligada (17.23)
         if (desafio.carencia) nova = await prepararCarencia(m, usuario, entrada.codigo, daqui?.usuario === usuario ? daqui : null);
       } else {
+        // confere o formato e os 12 bits de conferência do código antes do Argon2id (feedback imediato, sem gastar o servidor)
+        zerar(await lerCodigo(this.codigo()));
         this.etapa.set('Fazendo a chave da senha…');
         await new Promise<void>((ok) => requestAnimationFrame(() => setTimeout(ok, 0)));
         kSenha = await senhaDoDesafio(this.senha(), desafio);

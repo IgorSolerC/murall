@@ -163,3 +163,13 @@ test('a lista de palavras não tem nenhuma das que a revisão à mão tirou', ()
   assert.equal(lista.size, 7776);
   assert.deepEqual(fora.filter((w) => lista.has(w)), []);
 });
+
+test('semNonce tira só o ngcspnonce em base64url do <cofre-root> e nada mais', async () => {
+  const { semNonce } = await import('../../scripts/cofre-hashes.mjs');
+  assert.equal(semNonce('<body><cofre-root ngcspnonce="AdZXjF1E1hKZ-m6Dl1foNg"></cofre-root></body>'), '<body><cofre-root></cofre-root></body>');
+  // não remove ngcspnonce em outras tags nem valores fora de base64url
+  const adulterado = '<script ngcspnonce="abc">alert(1)</script><cofre-root ngcspnonce="AdZXjF1E1hKZ-m6Dl1foNg"></cofre-root>';
+  assert.equal(semNonce(adulterado), '<script ngcspnonce="abc">alert(1)</script><cofre-root></cofre-root>');
+  const comEspaco = '<cofre-root ngcspnonce="abc def"></cofre-root>';
+  assert.equal(semNonce(comEspaco), comEspaco);
+});

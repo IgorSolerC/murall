@@ -130,20 +130,23 @@ export async function montarCofre(pedido: PedidoDeCriar): Promise<CofreMontado> 
   const segredos: Bytes[] = [];
   let kSenha: Bytes | null = null;
   let m: Bytes | null = null;
+  let kAuth: Bytes | null = null;
   let codigo: Bytes | null = null;
+  let kRec: Bytes | null = null;
   try {
     kSenha = await chaveDaSenha(senha, sal, kdf);
     m = novaChaveDoMeio();
     const { v, chave } = await criarCofre(kSenha, m, usuario);
-    const kAuth = await provaDaSenha(kSenha, m);
+    kAuth = await provaDaSenha(kSenha, m);
 
     const sorteado = await sortearCodigo();
     codigo = sorteado.bytes;
+    kRec = await provaDoCodigo(codigo);
     const idRecuperacao = novoId();
     const recuperacao = {
       id: idRecuperacao,
       envelope: paraBase64url(await selarRecuperacao(codigo, usuario, m)),
-      kRec: paraBase64url(await provaDoCodigo(codigo)),
+      kRec: paraBase64url(kRec),
     };
 
     const corpoAparelhos: CorpoDoAparelho[] = [];
@@ -165,13 +168,12 @@ export async function montarCofre(pedido: PedidoDeCriar): Promise<CofreMontado> 
       aparelhos: corpoAparelhos,
       ...(pedido.pin ? { pin: true } : {}),
     };
-    zerar(kAuth);
     for (const { passkey } of aparelhos) {
       zerar(passkey.prf);
       passkey.prf = null;
     }
     return { corpo, codigo: sorteado.texto };
   } finally {
-    zerar(kSenha, m, codigo, ...segredos);
+    zerar(kSenha, m, kAuth, codigo, kRec, ...segredos);
   }
 }

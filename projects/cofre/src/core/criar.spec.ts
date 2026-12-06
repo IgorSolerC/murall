@@ -73,11 +73,21 @@ describe('montar o cofre novo', () => {
     expect(segredo.every((x) => x === 0)).toBe(true);
   });
 
-  it('se der errado no meio, a passkey continua com o segredo do PRF (não cai para o modo servidor)', async () => {
+  it('se der errado no meio, a passkey continua com o segredo do PRF e kAuth/kRec são zerados', async () => {
+    const derivadas: Uint8Array[] = [];
+    const deriveBits = crypto.subtle.deriveBits.bind(crypto.subtle);
+    spyOn(crypto.subtle, 'deriveBits').and.callFake(async (...args) => {
+      const buf = await deriveBits(...args);
+      derivadas.push(new Uint8Array(buf));
+      return buf;
+    });
     const segredo = seq(32, 100);
     const p = passkey(segredo, 1);
     await expectAsync(montarCofre({ usuario: USUARIO, senha: SENHA, aparelhos: [{ passkey: p, apelido: 'Celular' }], aparelhoAgora: 'x'.repeat(81) })).toBeRejectedWithError(ErroCofre);
     expect(p.prf).toEqual(seq(32, 100));
+    // kAuth e kRec (derivados via HKDF) foram zerados mesmo com falha na montagem do manifesto
+    expect(derivadas.length).toBeGreaterThanOrEqual(2);
+    for (const d of derivadas) expect(d.every((x) => x === 0)).toBe(true);
   });
 
   it('o S_i sorteado para um aparelho sem PRF é zerado também quando o envelope não sela', async () => {

@@ -29,7 +29,7 @@ export function lerFaixa(texto: string): Map<string, number> {
   for (const linha of texto.split(/\r?\n/)) {
     const [sufixo, vezes] = linha.trim().split(':');
     const n = Number(vezes);
-    if (sufixo && /^[0-9A-F]{35}$/.test(sufixo) && n > 0) faixa.set(sufixo, n);
+    if (sufixo && /^[0-9A-F]{35}$/.test(sufixo) && Number.isSafeInteger(n) && n > 0) faixa.set(sufixo, n);
   }
   return faixa;
 }

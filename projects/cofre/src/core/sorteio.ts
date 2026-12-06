@@ -40,9 +40,18 @@ export function conferirLista(lista: readonly string[]): void {
   }
 }
 
+let listaPadraoConferida = false;
+
 /** A frase sugerida: palavras sorteadas da lista (a do cofre, `palavras.ts`), com hífens entre elas. */
 export function sortearFrase(lista: readonly string[] = PALAVRAS, palavras = PALAVRAS_DA_FRASE): string {
-  conferirLista(lista);
+  if (lista === PALAVRAS) {
+    if (!listaPadraoConferida) {
+      conferirLista(lista);
+      listaPadraoConferida = true;
+    }
+  } else {
+    conferirLista(lista);
+  }
   if (!Number.isSafeInteger(palavras) || palavras < 1) throw new RangeError('quantidade de palavras inválida');
   return Array.from({ length: palavras }, () => lista[sortearAte(lista.length)]).join(SEPARADOR);
 }

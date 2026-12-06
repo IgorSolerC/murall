@@ -12,7 +12,7 @@
 // calcular o hash.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = fileURLToPath(new URL('..', import.meta.url));
@@ -21,9 +21,9 @@ const arquivo = join(raiz, 'cofre-hashes.json');
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-/** O index.html sem o nonce que o Worker põe em cada pedido (o HTMLRewriter escreve o nome em minúsculas). */
+/** O index.html sem o nonce que o Worker põe no <cofre-root> em cada pedido (o HTMLRewriter escreve o nome em minúsculas). */
 export function semNonce(html) {
-  return html.replace(/ ngcspnonce="[^"]*"/gi, '');
+  return html.replace(/(<cofre-root) ngcspnonce="[A-Za-z0-9_-]+"(><\/cofre-root>)/i, '$1$2');
 }
 
 function arquivos(pasta) {
@@ -63,24 +63,27 @@ async function noAr(base) {
   return veio;
 }
 
-const [modo, url] = process.argv.slice(2);
-if (!modo) {
-  const arquivosDoBuild = doBuild();
-  writeFileSync(arquivo, JSON.stringify({ nota: 'Gerado por scripts/cofre-hashes.mjs depois de `npx ng build cofre`. Não editar à mão.', arquivos: arquivosDoBuild }, null, 2) + '\n');
-  console.log(`cofre-hashes.json: ${Object.keys(arquivosDoBuild).length} arquivos`);
-} else if (modo === '--conferir' || modo === '--no-ar') {
-  if (modo === '--no-ar' && !url) {
-    console.log('Uso: node scripts/cofre-hashes.mjs --no-ar <endereço do cofre>');
+const ehPrincipal = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (ehPrincipal) {
+  const [modo, url] = process.argv.slice(2);
+  if (!modo) {
+    const arquivosDoBuild = doBuild();
+    writeFileSync(arquivo, JSON.stringify({ nota: 'Gerado por scripts/cofre-hashes.mjs depois de `npx ng build cofre`. Não editar à mão.', arquivos: arquivosDoBuild }, null, 2) + '\n');
+    console.log(`cofre-hashes.json: ${Object.keys(arquivosDoBuild).length} arquivos`);
+  } else if (modo === '--conferir' || modo === '--no-ar') {
+    if (modo === '--no-ar' && !url) {
+      console.log('Uso: node scripts/cofre-hashes.mjs --no-ar <endereço do cofre>');
+      process.exit(2);
+    }
+    const problemas = diferencas(guardados(), modo === '--conferir' ? doBuild() : await noAr(url));
+    if (problemas.length) {
+      console.log(modo === '--conferir' ? 'O build daqui NÃO é o do repositório:' : 'O que está no ar NÃO é o do repositório:');
+      for (const p of problemas) console.log(`  ${p}`);
+      process.exit(1);
+    }
+    console.log(modo === '--conferir' ? 'O build bate com cofre-hashes.json.' : `O que está no ar bate com cofre-hashes.json (${url}).`);
+  } else {
+    console.log('Uso: node scripts/cofre-hashes.mjs [--conferir | --no-ar <endereço>]');
     process.exit(2);
   }
-  const problemas = diferencas(guardados(), modo === '--conferir' ? doBuild() : await noAr(url));
-  if (problemas.length) {
-    console.log(modo === '--conferir' ? 'O build daqui NÃO é o do repositório:' : 'O que está no ar NÃO é o do repositório:');
-    for (const p of problemas) console.log(`  ${p}`);
-    process.exit(1);
-  }
-  console.log(modo === '--conferir' ? 'O build bate com cofre-hashes.json.' : `O que está no ar bate com cofre-hashes.json (${url}).`);
-} else {
-  console.log('Uso: node scripts/cofre-hashes.mjs [--conferir | --no-ar <endereço>]');
-  process.exit(2);
 }

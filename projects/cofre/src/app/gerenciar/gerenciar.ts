@@ -631,6 +631,7 @@ export class Gerenciar implements OnInit, OnDestroy {
     this.sugerida.set(frase);
     this.senhaNova.set(frase);
     this.senhaConfirmacao.set('');
+    this.avisandoFraca.set(false);
   }
 
   /** Senha ou PIN: trocar de jeito começa a nova do zero (um PIN não é a senha de antes sem as letras). */

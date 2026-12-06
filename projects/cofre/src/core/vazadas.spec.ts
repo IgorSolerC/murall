@@ -6,7 +6,13 @@ describe('o aviso de senha vazada', () => {
   });
 
   it('lê a faixa e ignora as linhas de preenchimento (0 vezes) e as estranhas', () => {
-    const f = lerFaixa('1E4C9B93F3F0682250B6CF8331B7EE68FD8:3861493\r\n00000000000000000000000000000000000:0\nlixo\nABC:5');
+    const f = lerFaixa(
+      '1E4C9B93F3F0682250B6CF8331B7EE68FD8:3861493\r\n' +
+        '00000000000000000000000000000000000:0\n' +
+        '11111111111111111111111111111111111:Infinity\n' +
+        '22222222222222222222222222222222222:1.5\n' +
+        'lixo\nABC:5',
+    );
     expect([...f]).toEqual([['1E4C9B93F3F0682250B6CF8331B7EE68FD8', 3861493]]);
   });
 

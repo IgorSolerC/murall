@@ -72,10 +72,12 @@ export async function trocarSenha(api: ApiCofre, cofre: CofreAberto, atual: stri
 export async function novoCodigo(api: ApiCofre, cofre: CofreAberto, confirmar: Confirmacao): Promise<string> {
   const { m } = segredosDe(cofre);
   const { bytes, texto } = await sortearCodigo();
+  let kRec: Uint8Array | null = null;
   try {
-    await api.novoCodigo({ id: novoId(), envelope: paraBase64url(await selarRecuperacao(bytes, cofre.usuario, m)), kRec: paraBase64url(await provaDoCodigo(bytes)) }, confirmar);
+    kRec = await provaDoCodigo(bytes);
+    await api.novoCodigo({ id: novoId(), envelope: paraBase64url(await selarRecuperacao(bytes, cofre.usuario, m)), kRec: paraBase64url(kRec) }, confirmar);
     return texto;
   } finally {
-    zerar(bytes);
+    zerar(bytes, kRec);
   }
 }

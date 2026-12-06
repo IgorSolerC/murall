@@ -12,7 +12,7 @@ const FIM = 100;
   selector: 'cofre-regua-forca',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="regua" role="meter" aria-label="Força da senha" [attr.aria-valuenow]="avaliacao().bits" aria-valuemin="0" [attr.aria-valuemax]="fim" [attr.aria-valuetext]="frase()">
+    <div class="regua" role="meter" aria-label="Força da senha" [attr.aria-valuenow]="valorAgora()" aria-valuemin="0" [attr.aria-valuemax]="fim" [attr.aria-valuetext]="frase()">
       <div class="corpo" aria-hidden="true">
         @for (marca of marcas; track marca) {
           <span class="marca" [class.longa]="marca % 10 === 0" [style.left.%]="marca"></span>
@@ -121,6 +121,7 @@ export class ReguaForca {
   protected readonly fim = FIM;
   protected readonly marcas = Array.from({ length: FIM / 5 + 1 }, (_, i) => i * 5);
   protected readonly largura = computed(() => Math.min(100, (this.avaliacao().bits / FIM) * 100));
+  protected readonly valorAgora = computed(() => Math.min(FIM, this.avaliacao().bits));
   protected readonly titulo = computed(() => {
     const a = this.avaliacao();
     if (a.situacao !== 'fraca') return a.situacao === 'sorteada' ? 'Frase sorteada' : 'Forte o bastante';

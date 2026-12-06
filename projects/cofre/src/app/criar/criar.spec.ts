@@ -421,4 +421,16 @@ describe('as telas de criar o cofre', () => {
     expect(el.querySelector('.frase')!.textContent).not.toBe(antes);
     expect(el.querySelector<HTMLInputElement>('#senha-frase')!.value).toBe('');
   });
+
+  it('a régua de força limita aria-valuenow ao máximo (100) mantendo os bits reais no aria-valuetext', async () => {
+    const { fixture, el } = await montar([true]);
+    botao(el, 'Escrever a minha').click();
+    await fixture.whenStable();
+    digitar(el.querySelector<HTMLInputElement>('#senha-propria')!, 'Xk9#mQ2$vL7!pR4@Zt8%nW3&yB6*cF1^');
+    await fixture.whenStable();
+    const medidor = el.querySelector<HTMLElement>('[role="meter"]')!;
+    expect(Number(medidor.getAttribute('aria-valuenow'))).toBeLessThanOrEqual(Number(medidor.getAttribute('aria-valuemax')));
+    expect(medidor.getAttribute('aria-valuenow')).toBe('100');
+    expect(medidor.getAttribute('aria-valuetext')).toContain('Forte o bastante');
+  });
 });

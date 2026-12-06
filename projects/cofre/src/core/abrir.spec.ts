@@ -1,7 +1,8 @@
-import { assinar, assinarComSenha, chaveDoMeio, senhaDoDesafio } from './abrir';
+import { assinar, assinarComSenha, chaveDoMeio, chaveDoMeioPeloCodigo, senhaDoDesafio } from './abrir';
 import { ApiCofre, type ChaveDoAparelho, type DesafioDeAbrir } from './api';
 import { paraBase64url } from './bytes';
-import { entradaPrf, ErroCofre, type MotivoErro, novaChaveDoMeio, novoId, selarEnvelope } from './crypto';
+import { sortearCodigo } from './codigo';
+import { entradaPrf, ErroCofre, type MotivoErro, novaChaveDoMeio, novoId, selarEnvelope, selarRecuperacao } from './crypto';
 import { type Autenticador, ErroPasskey } from './passkey';
 
 const RP = 'cofre.murall.igorsc.com.br';
@@ -129,6 +130,27 @@ describe('abrir o cofre na página', () => {
     expect(copias[0]!.every((x) => x === 0)).toBe(true);
     // e o que o navegador deu também
     expect(new Uint8Array(doNavegador).every((x) => x === 0)).toBe(true);
+  });
+
+  it('chaveDoMeioPeloCodigo zera kRec após abrir o envelope do código', async () => {
+    const derivadas: Uint8Array[] = [];
+    const deriveBits = crypto.subtle.deriveBits.bind(crypto.subtle);
+    spyOn(crypto.subtle, 'deriveBits').and.callFake(async (...args) => {
+      const buf = await deriveBits(...args);
+      derivadas.push(new Uint8Array(buf));
+      return buf;
+    });
+    const { bytes: codigo, texto } = await sortearCodigo();
+    const m = novaChaveDoMeio();
+    const envelope = paraBase64url(await selarRecuperacao(codigo, USUARIO, m));
+    const api = new (class extends ApiCofre {
+      override async recuperar(): Promise<{ envelope: { id: string; dados: string } }> {
+        return { envelope: { id: novoId(), dados: envelope } };
+      }
+    })();
+    expect(await chaveDoMeioPeloCodigo(api, texto, USUARIO)).toEqual(m);
+    expect(derivadas.length).toBe(1);
+    expect(derivadas[0]!.every((x) => x === 0)).toBe(true);
   });
 
   it('recusa versão desconhecida e Argon2id fraco vindos do servidor', async () => {

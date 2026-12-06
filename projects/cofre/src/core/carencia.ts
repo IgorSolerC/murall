@@ -65,14 +65,16 @@ export function lerCarencia(armario: Guarda, agora = Date.now()): Carencia | nul
   const bruto = tentar(() => armario.getItem(CHAVE), null);
   if (bruto === null) return null;
   const c = tentar(() => JSON.parse(bruto) as Partial<Record<keyof Carencia, unknown>> | null, null);
+  const chaveBytes = typeof c?.chave === 'string' ? deBase64url(c.chave) : null;
+  const chaveValida = chaveBytes?.length === TAM_CHAVE;
+  zerar(chaveBytes);
   const valida =
     !!c &&
     typeof c.id === 'string' &&
     ID.test(c.id) &&
     typeof c.token === 'string' &&
     TOKEN.test(c.token) &&
-    typeof c.chave === 'string' &&
-    deBase64url(c.chave)?.length === TAM_CHAVE &&
+    chaveValida &&
     typeof c.usuario === 'string' &&
     ID.test(c.usuario) &&
     typeof c.codigo === 'string' &&

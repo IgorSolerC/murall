@@ -676,6 +676,7 @@ export class Aberto implements OnInit {
     if (segredos) {
       segredos.m.fill(0);
       segredos.v.fill(0);
+      segredos.sal.fill(0);
     }
     // as senhas decifradas também saem já: se a recarga não acontecer (a página indo para o cache de
     // voltar/avançar, onde o navegador ignora a recarga pedida na saída), a memória não guarda nada

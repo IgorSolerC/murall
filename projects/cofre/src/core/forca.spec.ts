@@ -113,7 +113,7 @@ describe('a força da senha mestra', () => {
     it('nunca servem: menos de 4 caracteres e as primeiras que alguém tenta', () => {
       expect(avaliarSenha('583').recusa).toBe('curta');
       expect(avaliarSenha('é1').recusa).toBe('curta');
-      for (const facil of ['1234', '0000', '1212', '4321', '1990', '123456', 'senha', 'senha2024', 'abcd', 'qwerty', 'aaaaaa', 'flamengo']) {
+      for (const facil of ['1234', '0123', '3210', '0000', '1212', '4321', '1990', '123456', 'senha', 'senha2024', 'abcd', 'qwerty', 'aaaaaa', 'flamengo']) {
         const a = avaliarSenha(facil);
         expect(a.recusa).withContext(facil).toBe('facil');
         expect(senhaServe(a, true)).withContext(facil).toBe(false);

@@ -158,11 +158,13 @@ export async function chaveDoMeio(api: ApiCofre, assinada: Assinada, usuario: st
 /** O código de recuperação (do kit) no lugar da passkey: devolve M. */
 export async function chaveDoMeioPeloCodigo(api: ApiCofre, codigoDigitado: string, usuario: string): Promise<Bytes> {
   const codigo = await lerCodigo(codigoDigitado);
+  let kRec: Bytes | null = null;
   try {
-    const resposta = await api.recuperar(paraBase64url(await provaDoCodigo(codigo)));
+    kRec = await provaDoCodigo(codigo);
+    const resposta = await api.recuperar(paraBase64url(kRec));
     return await abrirRecuperacao(codigo, usuario, bytes(resposta.envelope?.dados, 'envelope do código'));
   } finally {
-    zerar(codigo);
+    zerar(codigo, kRec);
   }
 }
 

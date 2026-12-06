@@ -82,7 +82,7 @@ const BITS_ANO = 7;
 const BITS_REPETIDO = 2;
 const SEPARADORES = new Set([' ', '-', '.', '_']);
 const TROCAS: Record<string, string> = { '4': 'a', '@': 'a', '3': 'e', '1': 'i', '!': 'i', '0': 'o', '5': 's', $: 's', '7': 't' };
-const FILEIRAS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm', '1234567890', 'abcdefghijklmnopqrstuvwxyz'].flatMap((f) => [f, [...f].reverse().join('')]);
+const FILEIRAS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm', '0123456789', '1234567890', 'abcdefghijklmnopqrstuvwxyz'].flatMap((f) => [f, [...f].reverse().join('')]);
 /** As senhas que mais aparecem em vazamentos, no Brasil e fora (sem acento, minúsculas, só letras e números). */
 const COMUNS = new Set([
   '123456', '123456789', '12345678', '1234567890', '12345', '1234567', '111111', '000000', '123123', '654321', '666666',
