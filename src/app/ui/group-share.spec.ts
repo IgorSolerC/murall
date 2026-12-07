@@ -216,6 +216,16 @@ describe('compartilhar um grupo: a parte da engrenagem e a etiqueta da pasta', (
     expect(f.componentInstance.opened).toBe(1);
   });
 
+  it('parar de compartilhar grupo público sem membros avisa sobre o link (sem dizer "Ninguém deixa de ver")', async () => {
+    setup({ ...group('dono', []), publico: true });
+    const { f, el } = await render();
+    el.querySelector<HTMLButtonElement>('.pe button')!.click();
+    await f.whenStable();
+    expect(asked[0]!.text).not.toContain('Ninguém');
+    expect(asked[0]!.text).toContain('deixa de ser público');
+    expect(calls).toEqual(['parar:gTrabalho001']);
+  });
+
   it('o aviso em Amigos: "compartilhou um grupo com você", com o papel', () => {
     const items = parseFeed([{ tipo: 'compartilhou-grupo', em: '2026-11-11T10:00:00.000Z', pessoa: ANA, ref: 'gTrabalho001', titulo: 'Trabalho', mural: 'anotacoes', papel: 'gestor' }]);
     const [n] = groupNotices(items);

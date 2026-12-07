@@ -488,7 +488,7 @@ export function boardRoutes(app: Hono, deps: Deps): void {
           params: [at, at, mark, id, s.userId],
         },
         { sql: 'DELETE FROM quadro_imagens WHERE quadro_id = ? AND EXISTS (SELECT 1 FROM quadros WHERE id = ? AND gravacao = ?)', params: [id, id, mark] },
-        { sql: 'UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE id = ? AND EXISTS (SELECT 1 FROM quadros WHERE id = ? AND gravacao = ?)', params: [s.userId, id, mark] },
+        { sql: `UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE (id = ? OR ${EVERYONE_OF_BOARD}) AND EXISTS (SELECT 1 FROM quadros WHERE id = ? AND gravacao = ?)`, params: [s.userId, ...EVERYONE_OF_BOARD_PARAMS(id), id, mark] },
       ],
       3 + (n?.n ?? 0),
     );

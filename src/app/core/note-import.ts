@@ -152,7 +152,7 @@ export class NoteImport {
       return null;
     }
     const intoPublic = g.publico && audience === 'privada';
-    const ask = intoPublic ? intoPublicGroupAsk(category, n) : intoGroupAsk(g, category, this.account.account()?.codigo ?? null, n);
+    const ask = intoPublic ? intoPublicGroupAsk(category, n, g) : intoGroupAsk(g, category, this.account.account()?.codigo ?? null, n);
     if (ask && !(await this.confirm.ask({ ...ask, confirm: n === 1 ? 'Pregar assim' : 'Pregar todas', cancel: 'Voltar', icon: null, tone: 'neutro' }))) return null;
     return intoPublic ? 'visivel' : audience;
   }

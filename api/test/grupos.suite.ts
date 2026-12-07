@@ -518,5 +518,75 @@ export function gruposSuite(label: string, getDb: () => Db) {
       expect(await t.notes(t.bia.token)).toEqual([]);
       expect(await t.db.first('SELECT 1 AS x FROM grupo_membros')).toBeNull();
     });
+
+    it('mudar papel no grupo incrementa quadros_versao do membro', async () => {
+      const t = await setup();
+      await t.shareGroup();
+      const antes = (await t.db.first<{ v: number }>('SELECT quadros_versao AS v FROM usuarios WHERE id = ?', [t.davi.id]))!.v;
+      expect((await t.res(t.json('PUT', `/v1/grupos/${GRUPO}/membros/${t.davi.codigo}`, { papel: 'editor' }, t.ana.token))).status).toBe(200);
+      const depois = (await t.db.first<{ v: number }>('SELECT quadros_versao AS v FROM usuarios WHERE id = ?', [t.davi.id]))!.v;
+      expect(depois).toBeGreaterThan(antes);
+    });
+
+    it('canvas no grupo (sem grupo_id no quadro): sair ou parar de compartilhar transfere o quadro para o dono do grupo', async () => {
+      const t = await setup();
+      await t.shareGroup();
+      // Cris cria um canvas no grupo (quadro sem Quadro-Grupo, ligado apenas pela nota cv-)
+      const Q1 = 'quadroCanvasSair01qqqq';
+      await t.putBoard(t.cris.token, Q1, 0);
+      expect((await t.newNote(t.cris.token, `cv-${Q1}`)).status).toBe(201);
+      // Cris sai do grupo: o quadro do canvas passa a ser da Ana (dona do grupo) e Cris perde acesso
+      await t.res(t.json('DELETE', `/v1/grupos/${GRUPO}/membros/eu`, undefined, t.cris.token));
+      expect((await t.db.first<{ usuario_id: string }>('SELECT usuario_id FROM quadros WHERE id = ?', [Q1]))!.usuario_id).toBe(t.ana.id);
+      expect(await t.boards(t.cris.token)).toEqual([]);
+      // Bia (gestora) cria outro canvas no grupo, e a Ana para de compartilhar o grupo: o quadro passa a ser da Ana
+      const Q2 = 'quadroCanvasParar1qqqq';
+      await t.putBoard(t.bia.token, Q2, 0);
+      expect((await t.newNote(t.bia.token, `cv-${Q2}`)).status).toBe(201);
+      expect((await t.res(t.json('DELETE', `/v1/grupos/${GRUPO}`, undefined, t.ana.token))).status).toBe(200);
+      expect((await t.db.first<{ usuario_id: string }>('SELECT usuario_id FROM quadros WHERE id = ?', [Q2]))!.usuario_id).toBe(t.ana.id);
+      expect(await t.boards(t.bia.token)).toEqual([]);
+    });
+
+    it('detalhes em lote devolve múltiplos grupos na ordem pedida com membros e contagem de notas', async () => {
+      const t = await setup();
+      const G2 = 'gEstudos00002';
+      await t.shareGroup();
+      await t.res(
+        t.json(
+          'POST',
+          '/v1/grupos',
+          { id: G2, dados: { nome: 'Estudos' }, membros: [{ codigo: t.bia.codigo, papel: 'editor' }] },
+          t.ana.token,
+        ),
+      );
+      await t.newNote(t.ana.token, 'n-ana01');
+      await t.newNote(t.cris.token, 'n-cris1');
+      const r = await t.res(t.json('GET', `/v1/eu/grupos/detalhes?ids=${G2},${GRUPO},gNaoExiste01`, undefined, t.bia.token));
+      expect(r.status).toBe(200);
+      expect(r.body.grupos.map((g: any) => g.id)).toEqual([G2, GRUPO]);
+      expect(r.body.grupos[0]).toMatchObject({ id: G2, papel: 'editor', notas: 0 });
+      expect(r.body.grupos[1]).toMatchObject({ id: GRUPO, papel: 'gestor', notas: 2 });
+      expect(r.body.grupos[1].membros.map((m: any) => m.nome).sort()).toEqual(['Bia', 'Cris', 'Davi']);
+    });
+
+    it('apagar quadro do grupo avisa os outros membros (quadros_versao) e apagar conta do dono solta quadros dos membros', async () => {
+      const t = await setup();
+      await t.shareGroup();
+      const Q = 'quadroGrupoDel01qqqqqq';
+      await t.putBoard(t.ana.token, Q, 0, { 'Quadro-Grupo': GRUPO });
+      const antesDavi = (await t.db.first<{ v: number }>('SELECT quadros_versao AS v FROM usuarios WHERE id = ?', [t.davi.id]))!.v;
+      expect((await t.res(t.json('DELETE', `/v1/eu/quadros/${Q}`, undefined, t.ana.token))).status).toBe(200);
+      expect((await t.db.first<{ v: number }>('SELECT quadros_versao AS v FROM usuarios WHERE id = ?', [t.davi.id]))!.v).toBeGreaterThan(antesDavi);
+
+      // Cris cria um quadro no grupo da Ana, e a Ana apaga a conta: o quadro da Cris solta do grupo (grupo_id = NULL)
+      const Q2 = 'quadroCrisOrfao1qqqqqq';
+      await t.putBoard(t.cris.token, Q2, 0, { 'Quadro-Grupo': GRUPO });
+      const antesCris = (await t.db.first<{ v: number }>('SELECT quadros_versao AS v FROM usuarios WHERE id = ?', [t.cris.id]))!.v;
+      await eraseNow(t.deps, t.ana.token);
+      expect((await t.db.first<{ v: number }>('SELECT quadros_versao AS v FROM usuarios WHERE id = ?', [t.cris.id]))!.v).toBeGreaterThan(antesCris);
+      const q2Row = await t.db.first<{ usuario_id: string; grupo_id: string | null }>('SELECT usuario_id, grupo_id FROM quadros WHERE id = ?', [Q2]);
+      expect(q2Row).toEqual({ usuario_id: t.cris.id, grupo_id: null });
+    });
   });
 }

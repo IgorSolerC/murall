@@ -175,6 +175,15 @@ export async function eraseAccount(deps: Deps, id: string, vault = false): Promi
         sql: 'UPDATE quadros SET usuario_id = (SELECT g.dono_id FROM grupos g WHERE g.id = quadros.grupo_id) WHERE usuario_id = ? AND grupo_id IN (SELECT id FROM grupos WHERE dono_id <> ?)',
         params: [id, id],
       },
+      // os quadros livres de outros membros nos grupos dela soltam do grupo que vai sumir, e os membros atualizam a lista
+      {
+        sql: 'UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE id IN (SELECT usuario_id FROM grupo_membros WHERE grupo_id IN (SELECT id FROM grupos WHERE dono_id = ?))',
+        params: [id],
+      },
+      {
+        sql: 'UPDATE quadros SET grupo_id = NULL WHERE usuario_id <> ? AND grupo_id IN (SELECT id FROM grupos WHERE dono_id = ?)',
+        params: [id, id],
+      },
       { sql: 'DELETE FROM quadro_membros WHERE usuario_id = ? OR quadro_id IN (SELECT id FROM quadros WHERE usuario_id = ?)', params: [id, id] },
       // os grupos compartilhados: os dela somem para todos (as anotações deles são dela, e saem logo abaixo); nos dos
       // outros, ela sai, e o que escreveu neles fica no grupo (resposta P4 de PLANO-COMPARTILHAR.md)

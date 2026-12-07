@@ -150,21 +150,36 @@ export class SharedGroupsStore {
   private readonly bases = new Map<string, SharedGroup['dados']>();
   /** As anotações que a nuvem recusou de vez ao levá-las para um grupo (id → `refusalKey`): ver `adopt`. */
   private readonly refused = new Map<string, string>();
+  /** A base das mexidas que esperam subir: só um `pushAll` roda por vez. */
+  private pushing: Promise<void> | null = null;
+  private pushAgain = false;
   private pushTimer: ReturnType<typeof setTimeout> | undefined;
 
+  /** O quadro do Kanban já lido de cada documento (mexer nas pastas ou nos Estudos não refaz o Kanban). */
+  private readonly boardRead = new WeakMap<object, { name: string; board: KanbanBoard | null }>();
   /**
    * O quadro do Kanban de cada grupo compartilhado (PLANO-COMPARTILHAR.md, rodada 4), do documento dele, com o
    * id e a categoria do nome que o grupo tem aqui (o `KanbanStore` o mostra no lugar do quadro guardado).
    */
-  readonly boards = computed<KanbanBoard[]>(() => {
-    const out: KanbanBoard[] = [];
-    for (const [id, name] of this.names()) {
-      const raw = this.entries().get(id)?.dados['kanban'];
-      const b = raw ? sanitizeBoard({ ...(raw as Record<string, unknown>), category: name }) : null;
-      if (b) out.push(b);
-    }
-    return out;
-  });
+  readonly boards = computed<KanbanBoard[]>(
+    () => {
+      const out: KanbanBoard[] = [];
+      for (const [id, name] of this.names()) {
+        const raw = this.entries().get(id)?.dados['kanban'];
+        if (!raw || typeof raw !== 'object') continue;
+        const memo = this.boardRead.get(raw);
+        let b: KanbanBoard | null;
+        if (memo && memo.name === name) b = memo.board;
+        else {
+          b = sanitizeBoard({ ...(raw as Record<string, unknown>), category: name });
+          this.boardRead.set(raw, { name, board: b });
+        }
+        if (b) out.push(b);
+      }
+      return out;
+    },
+    { equal: (a, b) => a.length === b.length && a.every((x, i) => x === b[i]) },
+  );
   /** O grupo compartilhado de cada quadro (pelo id do quadro aqui): também o dos que ainda não têm quadro. */
   readonly boardGroups = computed(() => new Map([...this.names()].map(([id, name]) => [boardIdFor(name), id])));
   /** A parte dos Estudos já lida de cada documento (o mesmo `estudos` não é lido de novo a cada mexida no Kanban). */
@@ -201,6 +216,8 @@ export class SharedGroupsStore {
   );
   /** Os Flashcards dos grupos, sem os Estudos dependerem deste serviço (core/group-studies.ts). */
   private readonly groupStudies = inject(GroupStudies);
+  /** As pastas já lidas de cada documento (mexer no Kanban ou nos Estudos não refaz as pastas). */
+  private readonly folderRead = new WeakMap<object, { key: string; list: NoteFolder[] }>();
   /**
    * As pastas dos grupos compartilhados (PLANO-CONSERTO-GRUPOS.md, rodada 2), do documento de cada um, na chave do
    * nome que o grupo tem aqui: as mesmas para todos que estão nele. Só dos grupos cujo documento já tem pastas (o
@@ -211,12 +228,21 @@ export class SharedGroupsStore {
       const out: NoteFolder[] = [];
       for (const [id, name] of this.names()) {
         const raw = this.entries().get(id)?.dados['pastas'];
-        if (Array.isArray(raw)) out.push(...docFolders(raw, lookKey(name)));
+        if (!Array.isArray(raw)) continue;
+        const key = lookKey(name);
+        const memo = this.folderRead.get(raw);
+        let list: NoteFolder[];
+        if (memo && memo.key === key) list = memo.list;
+        else {
+          list = docFolders(raw, key);
+          this.folderRead.set(raw, { key, list });
+        }
+        out.push(...list);
       }
       return out;
     },
     // (mexer no Kanban do grupo muda o documento, mas não as pastas: a árvore não é refeita à toa)
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+    { equal: (a, b) => a.length === b.length && a.every((x, i) => x === b[i]) },
   );
   /**
    * Os grupos compartilhados pela chave do nome que eles têm aqui: o id, se quem está aqui escreve nele, e se o
@@ -506,6 +532,7 @@ export class SharedGroupsStore {
    * gestores). Outra gravação no meio (409): tenta de novo a partir da de agora.
    */
   async setPublic(groupId: string, on: boolean): Promise<void> {
+    let lastConflict: CloudError | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       const g = this.entries().get(groupId);
       if (!g || g.publico === on) return;
@@ -515,9 +542,11 @@ export class SharedGroupsStore {
         return;
       } catch (err) {
         if (!(err instanceof CloudError) || err.status !== 409) throw err;
+        lastConflict = err;
         this.integrate((err.body as { grupo?: unknown } | null)?.grupo);
       }
     }
+    if (lastConflict) throw lastConflict;
   }
 
   // ——— o que a peça Quem vê pede ———
@@ -622,6 +651,8 @@ export class SharedGroupsStore {
     if (!this.active()) return;
     if (this.running) return this.running;
     this.running = this.pull()
+      // o que ficou sem subir (sem rede, 429, conflitos repetidos) sobe na conferida
+      .then(() => (this.bases.size ? this.pushAll() : undefined))
       // o que ficou sem ir para o grupo (sem rede, a nuvem fora) vai na conferida: nada mais a chama de novo
       // quando o mural não muda
       .then(() => this.adopt())
@@ -643,13 +674,37 @@ export class SharedGroupsStore {
     this.pushTimer = setTimeout(() => void this.pushAll(), ms);
   }
 
-  /** Sobe os documentos com mexida esperando, um de cada vez. */
+  /** Sobe os documentos com mexida esperando, um de cada vez (sem duas subidas paralelas). */
   async pushAll(): Promise<void> {
-    for (const id of [...this.bases.keys()]) {
-      for (let attempt = 0; attempt < 4 && this.bases.has(id); attempt++) {
-        if (await this.pushOne(id)) break;
-      }
+    if (!this.bases.size) return;
+    if (this.pushing) {
+      this.pushAgain = true;
+      return this.pushing;
     }
+    const run = (async () => {
+      await Promise.resolve();
+      try {
+        for (const id of [...this.bases.keys()]) {
+          let done = false;
+          for (let attempt = 0; attempt < 4 && this.bases.has(id); attempt++) {
+            if (await this.pushOne(id)) {
+              done = true;
+              break;
+            }
+          }
+          // 4 conflitos seguidos sem vencer: tenta de novo logo, em vez de ficar preso
+          if (!done && this.bases.has(id) && this.auto) this.schedulePush(PUSH_DELAY);
+        }
+      } finally {
+        this.pushing = null;
+        if (this.pushAgain) {
+          this.pushAgain = false;
+          if (this.bases.size) this.schedulePush(0);
+        }
+      }
+    })();
+    this.pushing = run;
+    return run;
   }
 
   /** Sobe o documento do grupo; false: outra pessoa gravou antes, e o de agora já foi juntado ao daqui. */
@@ -699,6 +754,8 @@ export class SharedGroupsStore {
       }
       // o documento passou do tamanho que a nuvem guarda: a mexida espera aqui, e a peça Quem vê do grupo diz por quê
       if (err.status === 413) this.tooBig.set(new Set([...this.tooBig(), id]));
+      // muitas gravações seguidas (MIN_GROUP_EDIT_MS = 1s): tenta de novo logo, sem esperar a próxima conferida
+      if (err.status === 429 && this.auto) this.schedulePush(1_200);
       return true; // sem rede, 429: a próxima conferida sobe
     }
   }
@@ -719,10 +776,10 @@ export class SharedGroupsStore {
     // os Flashcards, baralho a baralho e carta a carta (PLANO-FLASHCARDS-GRUPO.md)
     const [st, sm] = [readStudyPart(theirs['estudos'], ''), readStudyPart(mine['estudos'], '')];
     // (quem não gere o grupo não muda quem vê um baralho: vale o de lá, D3, que a nuvem também confere)
-    const estudos = st && sm ? studyPartDoc(mergeStudyParts(st, sm, !manage)) : sm ? studyPartDoc(sm) : null;
+    const estudos = st && sm ? studyPartDoc(mergeStudyParts(st, sm, !manage)) : sm ? studyPartDoc(manage ? sm : mergeStudyParts({ decks: [], cards: [], removed: {} }, sm, true)) : null;
     return {
       ...theirs,
-      ...(mine.nome !== o.nome ? { nome: mine.nome } : {}),
+      ...(manage && mine.nome !== o.nome ? { nome: mine.nome } : {}),
       ...(kanban ? { kanban } : {}),
       ...(pastas ? { pastas } : {}),
       ...(estudos ? { estudos } : {}),
@@ -743,7 +800,7 @@ export class SharedGroupsStore {
     for (let i = 0; i < stale.length; i += DETAILS_PAGE) {
       const ids = stale.slice(i, i + DETAILS_PAGE);
       const page = await this.account.request<{ grupos?: unknown[] }>(`/v1/eu/grupos/detalhes?ids=${ids.map(encodeURIComponent).join(',')}`);
-      for (const raw of Array.isArray(page?.grupos) ? page.grupos : []) this.integrate(raw);
+      if (Array.isArray(page?.grupos) && page.grupos.length) this.integrateMany(page.grupos);
     }
   }
 
@@ -854,17 +911,37 @@ export class SharedGroupsStore {
   }
 
   private integrate(raw: unknown): SharedGroup | null {
-    const parsed = parseGroup(raw);
-    if (!parsed) return null;
-    // (o grupo que chega antes de a conta ser lida aqui: os guardados dela vêm antes, para ele entrar junto)
+    const [g] = this.integrateMany([raw]);
+    return g ?? null;
+  }
+
+  /** Integra vários grupos de uma página numa única atualização do sinal e numa única gravação no disco. */
+  private integrateMany(raws: readonly unknown[]): SharedGroup[] {
     if (this.loadedFor === null) this.loadFor(this.accountId());
-    // com mexida daqui esperando para subir: ela continua por cima do que chegou (junta na subida)
-    const here = this.entries().get(parsed.id);
-    const base = this.bases.get(parsed.id);
-    const g = here && base && here.rev !== parsed.rev ? { ...parsed, dados: this.joined(base, parsed.dados, here.dados, canManage(parsed.papel)) } : here && base ? { ...parsed, dados: here.dados } : parsed;
-    if (here && base && here.rev !== parsed.rev) this.bases.set(parsed.id, parsed.dados);
-    this.put(g);
-    return g;
+    let next: Map<string, SharedGroup> | null = null;
+    const out: SharedGroup[] = [];
+    for (const raw of raws) {
+      const parsed = parseGroup(raw);
+      if (!parsed) continue;
+      const current = next ?? this.entries();
+      const here = current.get(parsed.id);
+      const base = this.bases.get(parsed.id);
+      const g =
+        here && base && here.rev !== parsed.rev
+          ? { ...parsed, dados: this.joined(base, parsed.dados, here.dados, canManage(parsed.papel)) }
+          : here && base
+            ? { ...parsed, dados: here.dados }
+            : parsed;
+      if (here && base && here.rev !== parsed.rev) this.bases.set(parsed.id, parsed.dados);
+      next ??= new Map(this.entries());
+      next.set(g.id, g);
+      out.push(g);
+    }
+    if (next) {
+      this.entries.set(next);
+      this.persist();
+    }
+    return out;
   }
 
   private put(g: SharedGroup): void {

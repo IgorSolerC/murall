@@ -1917,7 +1917,7 @@ export class ReviewEditor {
     if (g.publico && audience === 'privada' && already) return 'publica';
     if (g.publico && audience === 'privada') {
       const ok = await this.confirm.ask({
-        ...intoPublicGroupAsk(name),
+        ...intoPublicGroupAsk(name, 1, g),
         confirm: this.editing() ? 'Salvar assim' : 'Pregar assim',
         cancel: 'Voltar',
         icon: null,

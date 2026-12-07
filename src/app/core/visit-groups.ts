@@ -4,6 +4,7 @@ import { CategoryLook } from './category-looks';
 import { KanbanBoard, sanitizeBoard } from './kanban';
 import { Review, isNote, sanitizeReview } from './review';
 import { GroupDoc, parseGroupDoc } from './shared-groups';
+import { inPool } from './pool';
 
 /**
  * Os grupos públicos de quem você visita (PLANO-COMPARTILHAR.md, 4.6): servidos pela nuvem, e não pelo mural
@@ -17,6 +18,8 @@ import { GroupDoc, parseGroupDoc } from './shared-groups';
 export const REFRESH_MS = 120_000;
 /** O máximo de páginas de anotações de um grupo (200 cada). */
 const MAX_PAGES = 10;
+/** Quantos grupos públicos descem ao mesmo tempo na visita. */
+const GROUPS_AT_ONCE = 4;
 
 export interface VisitGroup {
   id: string;
@@ -36,6 +39,8 @@ export class VisitGroups {
   readonly groups = signal<readonly VisitGroup[]>([]);
   private loaded: string | null = null;
   private loadedAt = 0;
+  /** Geração do `load`: uma resposta lenta de antes não passa por cima da mais nova. */
+  private seq = 0;
 
   /** As anotações de todos os grupos públicos, cada uma no grupo dela. */
   notes(): Review[] {
@@ -50,6 +55,7 @@ export class VisitGroups {
   /** Traz os grupos públicos do código (de novo quando ele muda, passados `REFRESH_MS`, ou com `force`). */
   async load(code: string | null | undefined, force = false): Promise<void> {
     if (!code) {
+      this.seq++;
       this.code.set(null);
       this.groups.set([]);
       this.loaded = null;
@@ -57,6 +63,7 @@ export class VisitGroups {
     }
     if (this.loaded === code && !force && Date.now() - this.loadedAt < REFRESH_MS) return;
     if (this.loaded !== code) this.groups.set([]);
+    const run = ++this.seq;
     this.loaded = code;
     this.loadedAt = Date.now();
     this.code.set(code);
@@ -66,15 +73,19 @@ export class VisitGroups {
         (g): g is { id: string } => typeof g?.id === 'string',
       );
       const before = new Map(this.groups().map((g) => [g.id, g]));
-      const out: VisitGroup[] = [];
-      for (const { id } of list) {
-        const g = await this.fetch(code, id, before.get(id));
-        if (g) out.push(g);
-      }
-      if (this.loaded === code) this.groups.set(out);
+      const results = new Array<VisitGroup | null>(list.length).fill(null);
+      let cursor = 0;
+      await inPool(
+        GROUPS_AT_ONCE,
+        () => (cursor < list.length ? { i: cursor, id: list[cursor++]!.id } : null),
+        async ({ i, id }) => {
+          results[i] = await this.fetch(code, id, before.get(id));
+        },
+      );
+      if (this.seq === run) this.groups.set(results.filter((g): g is VisitGroup => g !== null));
     } catch {
       // sem nuvem, o código que não existe mais: fica o que já estava
-      if (this.loaded === code) this.loadedAt = 0;
+      if (this.seq === run) this.loadedAt = 0;
     }
   }
 

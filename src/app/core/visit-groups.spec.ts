@@ -87,4 +87,37 @@ describe('grupos públicos na visita (core/visit-groups.ts)', () => {
     expect(v.groups()).toEqual([]);
     expect(asked).toEqual([]);
   });
+
+  it('resposta lenta de uma carga antiga não sobrescreve uma carga mais recente do mesmo código', async () => {
+    let resolveSlow!: (r: Response) => void;
+    let call = 0;
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: CloudAccount,
+          useValue: {
+            requestRaw: (path: string) => {
+              if (path === '/v1/murais/AAAA-1111/grupos') {
+                call++;
+                if (call === 1) return new Promise<Response>((r) => (resolveSlow = r));
+                return Promise.resolve(new Response(JSON.stringify({ grupos: [{ id: 'gNovo0000001' }] }), { status: 200 }));
+              }
+              if (path === '/v1/murais/AAAA-1111/grupos/gNovo0000001') {
+                return Promise.resolve(new Response(JSON.stringify({ grupo: { versao: '2.0.0.0', dados: { nome: 'Novo' } }, notas: [] }), { status: 200 }));
+              }
+              return Promise.resolve(new Response(JSON.stringify({ grupo: { versao: '1.0.0.0', dados: { nome: 'Velho' } }, notas: [] }), { status: 200 }));
+            },
+          },
+        },
+      ],
+    });
+    const v = TestBed.inject(VisitGroups);
+    const slow = v.load('AAAA-1111');
+    await v.load('AAAA-1111', true);
+    expect(v.groups().map((g) => g.nome)).toEqual(['Novo']);
+    resolveSlow(new Response(JSON.stringify({ grupos: [{ id: 'gVelho000001' }] }), { status: 200 }));
+    await slow;
+    expect(v.groups().map((g) => g.nome)).toEqual(['Novo']);
+  });
 });

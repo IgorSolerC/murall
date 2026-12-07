@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { accessSummary } from '../core/access';
 import { CloudAccount, CloudError } from '../core/cloud-account';
@@ -112,6 +112,8 @@ export class GroupShare {
   private readonly router = inject(Router);
   private readonly kanban = inject(KanbanStore);
   private readonly host = inject(ElementRef);
+  private copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly cleanupCopied = inject(DestroyRef).onDestroy(() => clearTimeout(this.copiedTimer));
 
   // (o cadeado é o "Só quem está": parar de compartilhar desfaz o grupo, não o fecha)
   protected readonly StopIcon = ICON.desconectar;
@@ -219,9 +221,15 @@ export class GroupShare {
       const board = this.kanban.boardFor(this.name());
       await this.groups.share(this.name(), [{ codigo, papel }], { ...(look.icon ? { icone: look.icon } : {}), ...(look.color ? { cor: look.color } : {}) }, board);
     },
-    setRole: (codigo: string, papel: MemberRole) => this.groups.setRole(this.group()!.id, codigo, papel),
-    remove: (codigo: string) => this.groups.removeMember(this.group()!.id, codigo),
+    setRole: (codigo: string, papel: MemberRole) => this.groups.setRole(this.requireGroup().id, codigo, papel),
+    remove: (codigo: string) => this.groups.removeMember(this.requireGroup().id, codigo),
   };
+
+  private requireGroup() {
+    const g = this.group();
+    if (!g) throw new CloudError('Esse grupo não está mais compartilhado.', 'grupo-nao-encontrado', 404);
+    return g;
+  }
 
   /**
    * Público ou só de quem está (4.4.1 e 4.4.5 do plano). Tornando público, as privadas do grupo viram
@@ -250,9 +258,9 @@ export class GroupShare {
         const g = this.group();
         if (g) await this.groups.setPublic(g.id, true);
         else await this.shareAlone();
-        // as privadas viram Disponíveis (públicas, fora do Feed), como o pedido diz
+        // relê as anotações agora (depois do aviso e da nuvem), para não sobrescrever edições que chegaram no meio
         const now = new Date().toISOString();
-        for (const n of notes.filter((x) => x.private)) this.store.update(withAudience(n, 'visivel', now));
+        for (const n of this.notes().filter((x) => x.private)) this.store.update(withAudience(n, 'visivel', now));
       });
       return;
     }
@@ -267,10 +275,10 @@ export class GroupShare {
       : 'secondary';
     if (answer === null) return this.resetRadios();
     await this.run('publico', async () => {
-      await this.groups.setPublic(this.group()!.id, false);
+      await this.groups.setPublic(this.requireGroup().id, false);
       if (answer !== 'confirm') return;
       const now = new Date().toISOString();
-      for (const n of notes.filter((x) => !x.private)) this.store.update(withAudience(n, 'privada', now));
+      for (const n of this.notes().filter((x) => !x.private)) this.store.update(withAudience(n, 'privada', now));
     });
   }
 
@@ -290,7 +298,8 @@ export class GroupShare {
     try {
       await navigator.clipboard.writeText(link);
       this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2_400);
+      clearTimeout(this.copiedTimer);
+      this.copiedTimer = setTimeout(() => this.copied.set(false), 2_400);
     } catch {
       this.error.set('Não deu para copiar. O link: ' + link);
     }
@@ -301,10 +310,14 @@ export class GroupShare {
     const g = this.group();
     if (!g || g.papel !== 'dono') return;
     const names = g.membros.map((m) => m.nome);
-    const who = names.length ? listWords(names) : 'Ninguém';
+    const text = names.length
+      ? `${listWords(names)}${g.publico ? ' e quem visita pelo link deixam' : names.length > 1 ? ' deixam' : ' deixa'} de ver o grupo. Tudo o que está nele, até o que ${names.length > 1 ? 'eles escreveram' : 'foi escrito por outra pessoa'}, fica no grupo, só com você.`
+      : g.publico
+        ? 'O grupo deixa de ser público (quem tinha o link não vê mais). Tudo o que está nele fica no grupo, só com você.'
+        : 'O grupo deixa de ficar compartilhado na nuvem e continua só com você.';
     const sure = await this.confirm.ask({
       title: `Parar de compartilhar ${this.name()}?`,
-      text: `${who} ${names.length > 1 ? 'deixam' : 'deixa'} de ver o grupo. Tudo o que está nele, até o que ${names.length > 1 ? 'eles escreveram' : 'foi escrito por outra pessoa'}, fica no grupo, só com você.`,
+      text,
       confirm: 'Parar de compartilhar',
     });
     if (!sure) return;

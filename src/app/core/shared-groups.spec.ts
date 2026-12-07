@@ -10,6 +10,7 @@ import { Review, sanitizeReview } from './review';
 import { ReviewStore } from './review-store';
 import { SharedGroup, groupNames, newGroupId, parseGroup } from './shared-groups';
 import { GROUPS_AUTO, GROUPS_KEY, SharedGroupsStore } from './shared-groups-store';
+import { intoGroupAsk, intoPublicGroupAsk } from './shared-group-ask';
 import { SharedEntry, SharedStore } from './shared-store';
 import { wipeBrowser } from './browser-reset';
 import { NoteFolder, mergeFolders } from './folders';
@@ -868,5 +869,73 @@ describe('grupos compartilhados: as pastas do grupo (PLANO-CONSERTO-GRUPOS.md, r
       ['pd000000001', 'D', false],
       ['pe000000001', 'E', false],
     ]);
+  });
+
+  it('sync() sobe pendências que ficaram após erro transitório (429) e pushAll() serializa chamadas concorrentes', async () => {
+    const { groups } = setup('editor', { nome: 'Trabalho', pastas: [] });
+    await groups.sync();
+    let fail429 = true;
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const acc = TestBed.inject(CloudAccount) as unknown as { request: (p: string, o?: { method?: string; body?: unknown }) => Promise<unknown> };
+    const orig = acc.request.bind(acc);
+    acc.request = async (path, opts) => {
+      if (opts?.method === 'PUT' && path === '/v1/grupos/gTrabalho001') {
+        inFlight++;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        try {
+          await new Promise((r) => setTimeout(r, 15));
+          if (fail429) {
+            fail429 = false;
+            throw new CloudError('Devagar', 'devagar', 429);
+          }
+          return await orig(path, opts);
+        } finally {
+          inFlight--;
+        }
+      }
+      return orig(path, opts);
+    };
+    groups.updateFolders('gTrabalho001', [pasta('pnova0000001', 'Nova')]);
+    // duas chamadas concorrentes: não disparam dois PUTs em paralelo
+    await Promise.all([groups.pushAll(), groups.pushAll()]);
+    expect(maxInFlight).toBe(1);
+    expect((server.dados['pastas'] as unknown[]).length).toBe(0);
+    // na próxima conferida (`sync`), a pendência que levou 429 sobe
+    await groups.sync();
+    expect((server.dados['pastas'] as { id: string }[]).map((f) => f.id)).toEqual(['pnova0000001']);
+  });
+
+  it('setPublic() lança erro se os conflitos 409 persistirem nas 3 tentativas', async () => {
+    const { groups } = setup('dono', { nome: 'Trabalho' });
+    await groups.sync();
+    const acc = TestBed.inject(CloudAccount) as unknown as { request: (p: string, o?: { method?: string; body?: unknown }) => Promise<unknown> };
+    acc.request = async () => {
+      throw new CloudError('Conflito', 'conflito', 409, { grupo: null });
+    };
+    await expectAsync(groups.setPublic('gTrabalho001', true)).toBeRejectedWithError(/Conflito/);
+  });
+
+  it('shared-group-ask: normaliza código e avisa dono em grupo público de outra pessoa', () => {
+    const g = parseGroup({
+      id: 'gTrabalho001',
+      dono: { codigo: 'AAAA-1111', nome: 'Ana' },
+      papel: 'editor',
+      rev: 1,
+      versao: 1,
+      dados: { nome: 'Trabalho' },
+      publico: true,
+      notas: 1,
+      membros: [{ codigo: 'BBBB-2222', nome: 'Bia', papel: 'editor', desde: '' }],
+      atualizadoEm: '',
+    })!;
+    // sem hífen e minúscula ainda reconhece que Bia é "me"
+    const ask = intoGroupAsk(g, 'Trabalho', 'bbbb2222');
+    expect(ask!.text).toContain('Ana');
+    expect(ask!.text).not.toContain('Bia');
+    // grupo público de outra pessoa também avisa que a nota passa a ser do dono do grupo
+    const pub = intoPublicGroupAsk('Trabalho', 1, g);
+    expect(pub.text).toContain('de Ana');
+    expect(pub.text).toContain('se você sair dele');
   });
 });

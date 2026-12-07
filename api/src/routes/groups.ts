@@ -118,46 +118,68 @@ export function groupRoutes(app: Hono, deps: Deps): void {
     }
   }
 
+  /** Vários grupos inteiros, na ordem pedida, com membros, pessoas e contagem de notas em 3 consultas fixas. */
+  async function details(list: readonly { g: GroupRow; access: Access }[]) {
+    if (!list.length) return [];
+    const groupIds = JSON.stringify(list.map((x) => x.g.id));
+    const members = await deps.db.all<Person & { grupo_id: string; papel: string; criado_em: string }>(
+      'SELECT m.grupo_id, u.id, u.codigo, u.nome, u.foto, m.papel, m.criado_em FROM grupo_membros m JOIN usuarios u ON u.id = m.usuario_id ' +
+        'WHERE m.grupo_id IN (SELECT value FROM json_each(?)) ORDER BY m.criado_em, u.codigo',
+      [groupIds],
+    );
+    const membersOf = new Map<string, typeof members>();
+    for (const m of members) {
+      const arr = membersOf.get(m.grupo_id);
+      if (arr) arr.push(m);
+      else membersOf.set(m.grupo_id, [m]);
+    }
+    const userIds = [...new Set(list.flatMap(({ g }) => [g.dono_id, g.atualizado_por]))];
+    const people = await deps.db.all<Person>('SELECT id, codigo, nome, foto FROM usuarios WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(userIds)]);
+    const byId = new Map(people.map((p) => [p.id, personOut(p)]));
+    const who = (id: string) => byId.get(id) ?? null;
+    const noteCounts = await deps.db.all<{ grupo_id: string; n: number }>(
+      'SELECT grupo_id, COUNT(*) AS n FROM notas WHERE grupo_id IN (SELECT value FROM json_each(?)) GROUP BY grupo_id',
+      [groupIds],
+    );
+    const notesOf = new Map(noteCounts.map((r) => [r.grupo_id, r.n]));
+    return list.map(({ g, access }) => {
+      let dados: unknown = null;
+      try {
+        dados = JSON.parse(g.dados);
+      } catch {
+        dados = null;
+      }
+      return {
+        id: g.id,
+        dono: who(g.dono_id),
+        papel: access,
+        rev: g.rev,
+        versao: g.versao,
+        dados,
+        publico: g.publico === 1,
+        notas: notesOf.get(g.id) ?? 0,
+        membros: (membersOf.get(g.id) ?? []).filter((m) => isRole(m.papel)).map((m) => ({ ...personOut(m), papel: m.papel, desde: m.criado_em })),
+        criadoEm: g.criado_em,
+        atualizadoEm: g.atualizado_em,
+        atualizadoPor: who(g.atualizado_por),
+      };
+    });
+  }
+
   /** O grupo inteiro, como o site recebe: o documento, as pessoas, o público e quantas anotações tem. */
   async function detail(g: GroupRow, access: Access) {
-    const members = await deps.db.all<Person & { papel: string; criado_em: string }>(
-      'SELECT u.id, u.codigo, u.nome, u.foto, m.papel, m.criado_em FROM grupo_membros m JOIN usuarios u ON u.id = m.usuario_id ' +
-        'WHERE m.grupo_id = ? ORDER BY m.criado_em, u.codigo',
-      [g.id],
-    );
-    const ids = [...new Set([g.dono_id, g.atualizado_por])];
-    const people = await deps.db.all<Person>(`SELECT id, codigo, nome, foto FROM usuarios WHERE id IN (${ids.map(() => '?').join(', ')})`, ids);
-    const byId = new Map(people.map((p) => [p.id, p]));
-    const who = (id: string) => {
-      const p = byId.get(id);
-      return p ? personOut(p) : null;
-    };
-    const notes = await deps.db.first<{ n: number }>('SELECT COUNT(*) AS n FROM notas WHERE grupo_id = ?', [g.id]);
-    let dados: unknown = null;
-    try {
-      dados = JSON.parse(g.dados);
-    } catch {
-      dados = null;
-    }
-    return {
-      id: g.id,
-      dono: who(g.dono_id),
-      papel: access,
-      rev: g.rev,
-      versao: g.versao,
-      dados,
-      publico: g.publico === 1,
-      notas: notes?.n ?? 0,
-      membros: members.filter((m) => isRole(m.papel)).map((m) => ({ ...personOut(m), papel: m.papel, desde: m.criado_em })),
-      criadoEm: g.criado_em,
-      atualizadoEm: g.atualizado_em,
-      atualizadoPor: who(g.atualizado_por),
-    };
+    return (await details([{ g, access }]))[0]!;
   }
 
   /** As gravações que põem `p` no grupo (ou trocam o papel), com o aviso se a pessoa é nova ali. */
   function memberStatements(g: Pick<GroupRow, 'id' | 'dados'>, p: Person, role: Role, by: string, isNew: boolean, at: string, now: Date): Statement[] {
-    if (!isNew) return [{ sql: 'UPDATE grupo_membros SET papel = ? WHERE grupo_id = ? AND usuario_id = ?', params: [role, g.id, p.id] }];
+    if (!isNew) {
+      return [
+        { sql: 'UPDATE grupo_membros SET papel = ? WHERE grupo_id = ? AND usuario_id = ?', params: [role, g.id, p.id] },
+        // o papel nos quadros livres e canvas do grupo muda junto: o site dela pede a lista de novo
+        { sql: 'UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE id = ?', params: [p.id] },
+      ];
+    }
     return [
       {
         sql: 'INSERT INTO grupo_membros (grupo_id, usuario_id, papel, convidado_por, criado_em) VALUES (?, ?, ?, ?, ?)',
@@ -191,20 +213,30 @@ export function groupRoutes(app: Hono, deps: Deps): void {
   // Os grupos pedidos, inteiros (só os em que a pessoa está).
   app.get('/v1/eu/grupos/detalhes', async (c) => {
     const s = await session(c);
-    const ids = [...new Set((c.req.query('ids') ?? '').split(',').filter(Boolean))].slice(0, MAX_GROUP_DETAILS);
-    const out = [];
-    for (const raw of ids) {
-      let id: string;
+    const ids: string[] = [];
+    for (const raw of [...new Set((c.req.query('ids') ?? '').split(',').filter(Boolean))].slice(0, MAX_GROUP_DETAILS)) {
       try {
-        id = groupId(raw);
+        ids.push(groupId(raw));
       } catch {
         continue;
       }
-      const g = await group(id);
-      const access = g ? await accessOf(g, s.userId) : null;
-      if (g && access) out.push(await detail(g, access));
     }
-    return c.json({ grupos: out });
+    if (!ids.length) return c.json({ grupos: [] });
+    const rows = await deps.db.all<GroupRow & { papel_membro: string | null }>(
+      'SELECT g.*, m.papel AS papel_membro FROM grupos g LEFT JOIN grupo_membros m ON m.grupo_id = g.id AND m.usuario_id = ? ' +
+        'WHERE g.id IN (SELECT value FROM json_each(?))',
+      [s.userId, JSON.stringify(ids)],
+    );
+    const byId = new Map<string, { g: GroupRow; access: Access }>();
+    for (const { papel_membro, ...g } of rows) {
+      const access: Access | null = g.dono_id === s.userId ? 'dono' : asRole(papel_membro);
+      if (access) byId.set(g.id, { g, access });
+    }
+    const ordered = ids.flatMap((id) => {
+      const x = byId.get(id);
+      return x ? [x] : [];
+    });
+    return c.json({ grupos: await details(ordered) });
   });
 
   // Compartilhar um grupo: o documento passa a morar aqui, com o dono e as pessoas que vierem junto.
@@ -325,7 +357,7 @@ export function groupRoutes(app: Hono, deps: Deps): void {
     }
     const at = now.toISOString();
     try {
-      await write(deps, [...memberStatements(g, p, role, s.userId, !current, at, now), bump(id)], current ? 2 : 6);
+      await write(deps, [...memberStatements(g, p, role, s.userId, !current, at, now), bump(id)], current ? 3 : 6);
     } catch (error) {
       // dois pedidos para pôr a mesma pessoa ao mesmo tempo: o outro já a pôs
       if (error instanceof HttpError || current) throw error;
@@ -362,8 +394,12 @@ export function groupRoutes(app: Hono, deps: Deps): void {
         // (as anotações do grupo saem da lista de quem saiu, e o site dela as tira; a versão delas não sobe,
         // senão todos os outros baixariam o grupo inteiro de novo)
         bump(id),
-        // os quadros livres que ela fez no grupo ficam no grupo, com o dono dele (P4); a lista de quadros dela muda
-        { sql: 'UPDATE quadros SET usuario_id = ? WHERE grupo_id = ? AND usuario_id = ?', params: [g.dono_id, id, target] },
+        // os quadros livres e canvas que ela fez no grupo ficam no grupo, com o dono dele (P4); a lista de quadros dela muda
+        {
+          sql:
+            "UPDATE quadros SET usuario_id = ? WHERE usuario_id = ? AND (grupo_id = ? OR ('cv-' || id) IN (SELECT id FROM notas WHERE grupo_id = ?))",
+          params: [g.dono_id, target, id, id],
+        },
         { sql: 'UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE id IN (?, ?)', params: [target, g.dono_id] },
       ],
       6,
@@ -385,9 +421,12 @@ export function groupRoutes(app: Hono, deps: Deps): void {
       deps,
       [
         { sql: "DELETE FROM atividades WHERE tipo = 'compartilhou-grupo' AND ref = ?", params: [id] },
-        // os quadros livres do grupo ficam com o dono (P4), e a lista de quadros de todos muda
+        // os quadros livres e canvas do grupo ficam com o dono (P4), e a lista de quadros de todos muda
         { sql: 'UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE id = ? OR id IN (SELECT usuario_id FROM grupo_membros WHERE grupo_id = ?)', params: [s.userId, id] },
-        { sql: 'UPDATE quadros SET usuario_id = ?, grupo_id = NULL WHERE grupo_id = ?', params: [s.userId, id] },
+        {
+          sql: "UPDATE quadros SET usuario_id = ?, grupo_id = NULL WHERE grupo_id = ? OR ('cv-' || id) IN (SELECT id FROM notas WHERE grupo_id = ?)",
+          params: [s.userId, id, id],
+        },
         { sql: 'DELETE FROM grupo_membros WHERE grupo_id = ?', params: [id] },
         { sql: 'UPDATE notas SET grupo_id = NULL, versao = versao + 1 WHERE grupo_id = ?', params: [id] },
         { sql: 'DELETE FROM grupos WHERE id = ?', params: [id] },
