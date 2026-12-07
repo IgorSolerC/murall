@@ -342,7 +342,7 @@ describe('página do Kanban', () => {
     const tag = login.querySelector<HTMLElement>('app-note-tag')!;
     expect(tag.textContent!.trim()).toBe('Correção');
     expect(tag.classList).toContain('cor');
-    expect(tag.style.getPropertyValue('--tag-cor')).toBe('#d63a2f');
+    expect(tag.style.getPropertyValue('--tag-cor')).toBe('#d63934');
     expect(login.querySelector('.dymo')).toBeNull();
     expect(column('afazer').querySelector('.etiqueta-n')?.textContent?.trim()).toBe(', 2 anotações');
   });
@@ -374,7 +374,7 @@ describe('página do Kanban', () => {
     kanban.state.set(state(b));
     await go(TRAB_URL);
     const costura = (id: string) => getComputedStyle(column(id), '::after').borderTopColor;
-    expect(costura('fazendo')).toBe('rgb(184, 138, 0)');
+    expect(costura('fazendo')).toBe('rgb(177, 142, 8)');
     expect(costura('afazer')).toBe('rgb(157, 150, 140)');
     expect(costura('feito')).toBe('rgb(217, 211, 199)');
     // a etiqueta continua com a tinta escura da cor (a do papel branco)

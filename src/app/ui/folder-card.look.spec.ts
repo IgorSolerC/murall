@@ -51,7 +51,7 @@ describe('a pasta customizada (FolderCard)', () => {
     // a frente troca de cor com a transição dela
     await new Promise((r) => setTimeout(r, 450));
     expect(card().getAttribute('data-cor')).toBe('azul');
-    expect(getComputedStyle(card().querySelector('.frente')!).backgroundColor).toBe('rgb(159, 199, 227)');
+    expect(getComputedStyle(card().querySelector('.frente')!).backgroundColor).toBe('rgb(157, 200, 225)');
     await set({ color: 'grafite' });
     expect(getComputedStyle(card().querySelector('.nome')!).color).toBe('rgb(243, 239, 230)');
   });

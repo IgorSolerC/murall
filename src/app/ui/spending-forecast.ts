@@ -151,7 +151,7 @@ const TOP = 86;
       flex: none;
       width: 10px;
       height: 10px;
-      background: #2f9a63;
+      background: #4a9852;
 
       &.posto {
         background: gk.$listras-investido;

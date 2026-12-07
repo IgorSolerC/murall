@@ -1163,7 +1163,7 @@ describe('Quadro livre: a tela (o motor de ver)', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const card = host.querySelector<HTMLElement>('.cartao')!;
-    expect(getComputedStyle(card).backgroundColor).toBe('rgb(182, 223, 250)');
+    expect(getComputedStyle(card).backgroundColor).toBe('rgb(181, 224, 249)');
     const iconW = () => host.querySelector<HTMLElement>('.cartao-icone svg')!.getBoundingClientRect().width;
     const small = iconW();
     fixture.componentRef.setInput('node', { i: 'tx', t: 'x', x: 0, y: 0, w: 400, h: 156, txt: 'Partículas', ic: 'olho', kc: 'azul', fs: 3 });

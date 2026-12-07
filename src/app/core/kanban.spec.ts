@@ -487,7 +487,7 @@ describe('Kanban', () => {
       expect(tagLookKey('c', 'a#b')).not.toBe(tagLookKey('b#c', 'a'));
       const looks = { '#correcao': { color: 'azul' as const }, correcao: { color: 'rosa' as const }, '##estudos#correcao': { color: 'verde' as const } };
       // a de sempre da tag vale onde a categoria não escolheu
-      expect(tagColorHex(looks, 'CORREÇÃO', 'Trabalho')).toBe('#2d8bd6');
+      expect(tagColorHex(looks, 'CORREÇÃO', 'Trabalho')).toBe('#0791c7');
       expect(tagColorHex(looks, 'Correção', 'Estudos')).toBe(categoryColorHex('verde'));
       // "Sem cor" escolhido na categoria vale mais que a de sempre
       expect(tagColorHex({ ...looks, '##casa#correcao': { none: true } }, 'Correção', 'Casa')).toBeNull();

@@ -20,7 +20,7 @@
   --lvt: var(--ink-2);
   --tinta: var(--ink);
   --lapis: #5f5a54;
-  --roxo-carimbo: #47388c;
+  --roxo-carimbo: #553285;
   /* a tinta de carimbo: falhada, sem nunca sumir (o carimbo do Selo, as datas da Ficha da biblioteca) */
   --tinta-falhada: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 2.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   position: relative;
@@ -39,12 +39,12 @@
     --lvt: #1f4fc4;
   }
   &[data-nivel='aprendendo'] {
-    --lv: #b24a06;
-    --lvt: #b24a06;
+    --lv: var(--tinta-laranja);
+    --lvt: var(--tinta-laranja);
   }
   &[data-nivel='dominada'] {
-    --lv: #0d6b3c;
-    --lvt: #0d6b3c;
+    --lv: var(--tinta-verde);
+    --lvt: var(--tinta-verde);
   }
   &.escura {
     --tinta: var(--ink-claro);

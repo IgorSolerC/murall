@@ -968,7 +968,7 @@ describe('as pastas do cofre (os grupos)', () => {
       await estabilizar(fixture);
       const pasta = orelha(el, 'Casa').closest<HTMLElement>('.pasta')!;
       expect(pasta.classList).toContain('com-cor');
-      expect(pasta.style.getPropertyValue('--cor-do-grupo')).toBe('#2d8bd6');
+      expect(pasta.style.getPropertyValue('--cor-do-grupo')).toBe('#0791c7');
       expect(orelha(el, 'Casa').querySelector('cofre-icone.icone-do-grupo')).not.toBeNull();
     });
 

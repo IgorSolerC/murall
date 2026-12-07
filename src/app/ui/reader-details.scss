@@ -206,7 +206,7 @@ span.caminho .parte {
   gap: 2px;
   padding: 2px;
   border-radius: 3px;
-  box-shadow: inset 0 0 0 1.5px rgb(31 122 69 / 0.45);
+  box-shadow: inset 0 0 0 1.5px oklch(from var(--verde-feito) l c h / 0.45);
 }
 
 .gomos i {
@@ -217,7 +217,7 @@ span.caminho .parte {
 
 /* os vazios também têm o desenho do gomo, claro: 1 de 3 se lê como três gomos */
 .gomos i {
-  background: rgb(31 122 69 / 0.16);
+  background: oklch(from var(--verde-feito) l c h / 0.16);
 }
 
 .gomos i.acesa,
@@ -326,11 +326,11 @@ span.caminho .parte {
   }
 
   &[data-nivel='aprendendo'] {
-    --nivel: #b24a06;
+    --nivel: var(--tinta-laranja);
   }
 
   &[data-nivel='dominada'] {
-    --nivel: #0d6b3c;
+    --nivel: var(--tinta-verde);
   }
 }
 
@@ -367,16 +367,16 @@ span.caminho .parte {
 
   .gomos,
   .barra {
-    box-shadow: inset 0 0 0 1.5px rgb(116 214 154 / 0.45);
+    box-shadow: inset 0 0 0 1.5px oklch(from var(--verde-feito-claro) l c h / 0.45);
   }
 
   .gomos i {
-    background: rgb(116 214 154 / 0.16);
+    background: oklch(from var(--verde-feito-claro) l c h / 0.16);
   }
 
   .gomos i.acesa,
   .barra i {
-    background: #74d69a;
+    background: #86d48c;
   }
 
   .todas {
@@ -388,19 +388,19 @@ span.caminho .parte {
     --col-cor: #a69f95;
 
     &[data-cor='rosa'] {
-      --col-cor: #f282bb;
+      --col-cor: #f881a9;
     }
     &[data-cor='amarelo'] {
       --col-cor: #e6bf4c;
     }
     &[data-cor='verde'] {
-      --col-cor: #86cf50;
+      --col-cor: #60d46e;
     }
     &[data-cor='laranja'] {
       --col-cor: #f59b4c;
     }
     &[data-cor='azul'] {
-      --col-cor: #6bb6f5;
+      --col-cor: #58bbee;
     }
     &[data-cor='lilas'] {
       --col-cor: #b892f5;
@@ -424,7 +424,7 @@ span.caminho .parte {
       --imp: #f0ca5c;
     }
     &[data-imp='baixo'] {
-      --imp: #8cc0ff;
+      --imp: #73c8f6;
     }
     &[data-imp='baixissimo'] {
       --imp: #b8b2a6;
@@ -433,13 +433,13 @@ span.caminho .parte {
 
   .nivel {
     &[data-nivel='nova'] {
-      --nivel: #8cc0ff;
+      --nivel: #73c8f6;
     }
     &[data-nivel='aprendendo'] {
       --nivel: #ffad66;
     }
     &[data-nivel='dominada'] {
-      --nivel: #74d69a;
+      --nivel: #86d48c;
     }
   }
 }

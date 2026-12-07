@@ -64,10 +64,10 @@ const LOOKS: Record<string, (el: HTMLElement) => void> = {
   },
   '.cartao[data-jeito="aviso"]': (el) => {
     // papel sobre papel, como na tela, sem as sombras: a folha do jeito, e o texto numa folha clara
-    expect(css(el).backgroundColor).toBe('rgb(251, 223, 194)');
+    expect(css(el).backgroundColor).toBe('rgb(255, 221, 197)');
     expect(css(el).filter).toBe('none');
     expect(css(el).boxShadow).toBe('none');
-    expect(css(el.querySelector('.cartao-corpo')!).backgroundColor).not.toBe('rgb(251, 223, 194)');
+    expect(css(el.querySelector('.cartao-corpo')!).backgroundColor).not.toBe('rgb(255, 221, 197)');
     expect(css(el, '::before').content).toBe('none');
     expect(css(el, '::after').content).toBe('none');
     expect(css(el.querySelector('.cartao-topo')!).fontFamily).toMatch(INTER);
@@ -241,8 +241,8 @@ describe('a ficha em PDF (ui/pdf-sheet.ts)', () => {
   it('o card com a própria cor sai no papel dela, e o da cor da cartolina, no matiz da cartolina da ficha', async () => {
     const { fixture, el } = await sheet({ text: '> [!exemplo|laranja] A\n> a\n\n> [!exemplo|cartolina] B\n> b', stock: 'azul-escuro' });
     const [laranja, cartolina] = Array.from(el.querySelectorAll('.cartao'));
-    expect(css(laranja).backgroundColor).toBe('rgb(251, 223, 194)');
-    expect(css(cartolina).backgroundColor).toBe('rgb(220, 232, 247)');
+    expect(css(laranja).backgroundColor).toBe('rgb(255, 221, 197)');
+    expect(css(cartolina).backgroundColor).toBe('rgb(216, 234, 245)');
     fixture.nativeElement.remove();
   });
 
@@ -256,7 +256,7 @@ describe('a ficha em PDF (ui/pdf-sheet.ts)', () => {
     expect(css(fecha.querySelector('summary')!).display).toBe('none');
     expect(css(fecha).paddingTop).toBe('4px');
     expect(estudo.querySelector('.cartao-icone svg')).not.toBeNull();
-    expect(css(estudo).backgroundColor).toBe('rgb(250, 220, 231)');
+    expect(css(estudo).backgroundColor).toBe('rgb(251, 220, 228)');
     fixture.nativeElement.remove();
   });
 

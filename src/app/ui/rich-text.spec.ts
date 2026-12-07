@@ -44,7 +44,7 @@ describe('o texto formatado na leitura', () => {
     expect(cards[0].dataset['jeito']).toBe('aviso');
     expect(cards[0].getAttribute('role')).toBe('note');
     expect(cards[0].getAttribute('aria-label')).toBe('Antes de ir');
-    expect(getComputedStyle(cards[0]).backgroundColor).toBe('rgb(251, 223, 194)');
+    expect(getComputedStyle(cards[0]).backgroundColor).toBe('rgb(255, 221, 197)');
     expect(cards[0].querySelector('.cartao-topo .cartao-icone svg')).not.toBeNull();
     expect(cards[0].querySelector('.cartao-titulo .negrito')?.textContent).toBe('ir');
     expect(cards[1].querySelector('.cartao-titulo')!.textContent!.trim()).toBe('Pergunta');

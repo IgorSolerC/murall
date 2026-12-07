@@ -125,7 +125,7 @@ interface Row {
 
     .linha {
       break-inside: avoid;
-      border-bottom: 1px solid rgb(90 140 200 / 0.38);
+      border-bottom: 1px solid rgb(60 147 191 / 0.38);
       container-type: inline-size;
     }
 

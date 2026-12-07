@@ -336,7 +336,7 @@ describe('o Dicionário Japonês', () => {
     // sem origem certa, sem a linha do 源
     expect(paper.querySelector('.origem')).toBeNull();
     // a cor da faixa é a da cartolina escura da família
-    expect(getComputedStyle(paper.querySelector('.faixa')!).backgroundColor).toBe('rgb(10, 51, 75)');
+    expect(getComputedStyle(paper.querySelector('.faixa')!).backgroundColor).toBe('rgb(4, 52, 73)');
   });
 
   it('o 済 e a fita só fazem a animação quando são tocados; o que já vem marcado aparece parado', async () => {

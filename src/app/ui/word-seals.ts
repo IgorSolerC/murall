@@ -123,10 +123,10 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       translate: 0 1px;
     }
     .favorita:not(.ligado):hover .estrela {
-      stroke: #b88a00;
+      stroke: #b18e08;
     }
     .favorita:not(.ligado):hover {
-      color: #8a6500;
+      color: #836905;
     }
     .favorita.ligado {
       color: var(--ink);
@@ -135,7 +135,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     }
     .favorita.ligado .estrela {
       fill: #ffd23f;
-      stroke: #8a6500;
+      stroke: #836905;
       stroke-dasharray: none;
       stroke-width: 1.4;
     }

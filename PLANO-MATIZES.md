@@ -71,3 +71,27 @@ cartolina dela, ou se uma cópia da cartela divergir da cartela.
 A leitura escura (o fundo dos tópicos e do pé, `review-reader-escuro.scss`), as fotos de todos os lugares da lista
 acima no claro e no escuro, no computador e no celular, com e sem pauta; DESIGN.md (a regra do matiz); a crítica do
 Impeccable e `/code-review high`.
+
+## 3. Onde parou (07/dez, para quem continuar)
+
+- **Rodada 1:** feita, commit 0febefc1 (BUILD 1281).
+- **Rodada 2:** feita (BUILD 1282, Novidades 1.66.1, id `2026-12-07-cada-cor-num-tom`). Matizes das famílias (OKLCH, da
+  cartolina clara): vermelho 27, laranja 58, amarelo 95 (escuros a 91), verde 146, azul 234, lilás 300, rosa 0; ±5°.
+  Tokens `--verde-feito`, `--verde-feito-claro`, `--tinta-verde`, `--tinta-laranja`; `$papeis-dos-cards` gera as
+  `--cartolina-*`; a cartela re-matizada (com as cópias do Kanban e do perfil, e o Cofre); etiquetas, Detalhes,
+  Dicionário, estudos, Gastos, tags, selos, Questão, voz, canvas.
+  - Pedido do dono no meio dela ("TUDO padronizado", com a foto de uma pasta verde): **as pastas de cor**
+    (`_pasta-enfeites.scss`: frente, fundo e fios; o verde estava a 139°, o azul a 240°, o vermelho a 32°), **os
+    post-its** (`core/notebook.ts`), as cores escritas em `rgb()` que o teste não lia (o laranja da voz, o azul-petróleo
+    do marca-texto no escuro e da Questão, o vermelho da errada, as linhas do índice e do caderno da comparação, os
+    verdes dos Gastos, o verde velho dos Detalhes) e o Cofre (o verde e o azul).
+  - `scripts/matizes.test.mjs` agora lê também o `rgb()`, tem o teste das pastas e não trata mais as pastas de cor nem os
+    post-its como material.
+  - Ficam como material, de propósito: manilha, kraft, grafite, o metal das cantoneiras, madeira, ouro, neon, vinil,
+    os papéis desenhados das fichas (aparência congelada), as paletas da pixel art, os temas de código, os temas do
+    perfil (veludo, feltro de sinuca), o grão do papel e o papel envelhecido do rascunho.
+- **Rodada 3:** pendente. A leitura escura (`review-reader-escuro.scss`), as fotos de todos os lugares no claro e no
+  escuro, no computador e no celular, com e sem pauta; DESIGN.md (a regra do matiz); a crítica do Impeccable,
+  `/code-review high`, a suíte inteira uma vez (`npm run test:ci`), commit e push, a memória e o cartão "Padronização
+  de cores e HUEs" (Dev Murall, id rmxdq1gbg1234d08790cf) para Feito. Laboratório em `.angular/cores-lab`: `foto.mjs`
+  e `pastas.mjs` (as pastas de cada cor ao lado da cartolina, com o matiz medido no navegador).

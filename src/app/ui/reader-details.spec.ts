@@ -37,7 +37,7 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
       moreReminders: 0,
     };
     const full: ReaderDetailsData = {
-      group: { label: 'Viagens', look: {}, color: '#2d8bd6' },
+      group: { label: 'Viagens', look: {}, color: '#0791c7' },
       folder: { id: 'pfranca001', label: 'Viagens › 2027 › França', parts: ['Viagens', '2027', 'França'], opens: true },
       date: { long: '21 de novembro de 2026', pinned: true, notes: [] },
       who: {
@@ -59,7 +59,7 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
       },
       tasks: { done: 1, total: 3 },
       tags: [
-        { label: 'férias', color: '#cf9d00' },
+        { label: 'férias', color: '#c8a10b' },
         { label: 'com a Ana', color: null },
       ],
       board: { id: 'q-viagens', column: 'Fazendo', color: 'laranja', importance: 'baixissimo', status: 'esperando o visto', deps: false },
@@ -93,7 +93,7 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
       // o grupo tingido da cor dele, sem orelha
       const group = el.querySelector<HTMLElement>('[data-k="grupo"] app-cat-label')!;
       expect(group.classList).toContain('tingido');
-      expect(group.style.getPropertyValue('--cat-cor')).toBe('#2d8bd6');
+      expect(group.style.getPropertyValue('--cat-cor')).toBe('#0791c7');
       // a data em texto, como as outras linhas (sem o adesivo de rotular, PLANO-PE-DA-LEITURA.md, rodada 5), e
       // "fixada no topo" ao lado, com a tachinha
       const data = el.querySelector<HTMLElement>('[data-k="data"] .valor')!;

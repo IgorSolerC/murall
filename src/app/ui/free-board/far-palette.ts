@@ -137,7 +137,7 @@ export const FELT_HEX: Readonly<Record<FbColor, string>> = {
   laranja: '#4a2603',
   amarelo: '#3a2f03',
   verde: '#083b14',
-  azul: '#0a334b',
+  azul: '#043449',
   lilas: '#36264e',
   rosa: '#54162e',
   cinza: '#403c38',
@@ -147,30 +147,30 @@ export const FELT_HEX: Readonly<Record<FbColor, string>> = {
 /** Os papéis do card do texto (os `[data-jeito]` de styles.scss), para o canvas; o da cartolina, fora dela, é o cinza. */
 export const CALLOUT_HEX: Readonly<Record<CalloutPaper, string>> = {
   nota: '#ecdcb3',
-  info: '#dce8f7',
+  info: '#d8eaf5',
   dica: '#d6efe6',
   feito: '#ceedcf',
-  pergunta: '#faeea4',
-  aviso: '#fbdfc2',
-  perigo: '#f7d9d4',
-  exemplo: '#e6dcf5',
+  pergunta: '#ffeca5',
+  aviso: '#ffddc5',
+  perigo: '#f7d9d5',
+  exemplo: '#e4dcf6',
   citacao: '#e7e4de',
-  rosa: '#fadce7',
+  rosa: '#fbdce4',
   cartolina: '#e7e4de',
 };
 
 /** A cor forte de cada papel (o `--c-forte` de styles.scss): a faixa do card do texto, e as amostras das cores dele. */
 export const CALLOUT_STRONG_HEX: Readonly<Record<CalloutPaper, string>> = {
   nota: '#e5cd99',
-  info: '#b6dffa',
+  info: '#b5e0f9',
   dica: '#ace7d8',
   feito: '#b7eebd',
-  pergunta: '#fce782',
-  aviso: '#fcca9d',
+  pergunta: '#ffe585',
+  aviso: '#ffc8a0',
   perigo: '#f4b9b2',
-  exemplo: '#dac9f7',
+  exemplo: '#d9c9f8',
   citacao: '#ddd8d2',
-  rosa: '#fcb9d1',
+  rosa: '#fdb9cd',
   cartolina: '#ddd8d2',
 };
 

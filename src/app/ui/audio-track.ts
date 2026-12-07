@@ -589,7 +589,7 @@ const pack = (share: number) => Math.sqrt(HUB * HUB + (FULL * FULL - HUB * HUB) 
       stroke-width: 0.6;
     }
     .faixa-cor {
-      fill: #df6a2c;
+      fill: #d57407;
     }
     .lado {
       fill: #f4ecd6;

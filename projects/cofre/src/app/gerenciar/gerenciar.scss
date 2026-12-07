@@ -155,7 +155,7 @@ h3 {
   @include p.bilhete-colado(#e3f6e6);
   max-width: 62ch;
   margin-top: 18px;
-  color: #0b5a2c;
+  color: #1c5925;
   font-weight: 600;
 }
 
@@ -345,7 +345,7 @@ input.pin {
 }
 .etiqueta.prf {
   --listra: var(--listra-prf);
-  color: #0b5a2c;
+  color: #1c5925;
 }
 .etiqueta.servidor {
   --listra: var(--listra-servidor);

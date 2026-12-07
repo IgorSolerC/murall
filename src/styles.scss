@@ -39,7 +39,7 @@
   --stock-laranja-escuro: #4a2603;
   --stock-amarelo-escuro: #3a2f03;
   --stock-verde-escuro: #083b14;
-  --stock-azul-escuro: #0a334b;
+  --stock-azul-escuro: #043449;
   --stock-lilas-escuro: #36264e;
   --stock-rosa-escuro: #54162e;
   --stock-cinza-escuro: #403c38;
@@ -57,7 +57,7 @@
   --stock-bege: #e7d9c1;
   /* O verde de "feito" (a finalizada: a fita das fichas, o pé da leitura, os Detalhes, o Dicionário, as Novidades) e
      o claro dele, das cartolinas escuras e da leitura escura: no matiz da cartolina verde (146°, PLANO-MATIZES.md),
-     com a luz de antes (5,3:1 no papel; o claro, 9:1 no grafite). */
+     com a luz de antes (4,9:1 no papel; o claro, 10,7:1 no grafite). */
   --verde-feito: #32793b;
   --verde-feito-claro: #9de1a1;
   --stock-marrom: #b99372;
@@ -77,8 +77,13 @@
   --nota-vermelha: #ff4436;
   /* o traço das caveiras de chifre, no topo da dificuldade */
   --roxo-impossivel: #7a2fd0;
-  /* o dinheiro que entrou, nos Gastos: o verde do carimbo de "recebido" (6,6:1 no papel de ficha) */
-  --tinta-entrada: #0d6b3c;
+  /* As tintas de destaque de sempre, no matiz da cartolina da cor (PLANO-MATIZES.md): o verde do que deu certo (o
+     acerto nos estudos, o nível fácil, o dinheiro que entrou) e o laranja do que pede atenção (o erro, a importância
+     alta), a 6,3:1 e a 5:1 no papel de ficha. */
+  --tinta-verde: #286930;
+  --tinta-laranja: #a45800;
+  /* o dinheiro que entrou, nos Gastos: o verde do carimbo de "recebido" */
+  --tinta-entrada: var(--tinta-verde);
   /* o resgate, no mês a mês dos Gastos: o vermelho do saldo negativo (dinheiro que entra, mas sai do guardado; o
      investido, que sai mas é bom, fica nas listras verdes da peça) */
   --tinta-resgate: var(--red-deep);
@@ -362,7 +367,7 @@ body {
   color: #151515;
 }
 [data-cor='verde'] ::highlight(busca) {
-  background-color: #ff9ccb;
+  background-color: #fe9fbd;
 }
 
 /* a folha do conflito (ui/conflict-sheet.ts, ui/mark-changes.ts): a linha que mudou numa faixa clara
@@ -383,10 +388,10 @@ body {
    cassete (o amarelo já é da seleção e do ==marca-texto== da própria nota, e o verde-limão, da busca), e
    a palavra dita, onde a voz avisa, no laranja cheio com a tinta preta por cima */
 ::highlight(voz) {
-  background-color: rgb(244 150 86 / 0.4);
+  background-color: rgb(241 152 79 / 0.4);
   /* o fio laranja embaixo: a frase continua à vista sobre o papel colorido de um card (o rosado quase a
      engolia só com o fundo) */
-  text-decoration: underline 2px rgb(214 98 36);
+  text-decoration: underline 2px rgb(202 109 2);
   text-underline-offset: 3px;
 }
 ::highlight(voz-palavra) {
@@ -440,7 +445,7 @@ body {
 }
 /* o mouse em cima: a frase inteira (todas as palavras dela, o que o toque abre) no laranja da voz, cheia */
 .voz-rabiscos > .mao > i {
-  background-color: rgb(214 98 36);
+  background-color: rgb(202 109 2);
   opacity: 1;
 }
 .voz-rabiscos > .aberta > i {
@@ -451,7 +456,7 @@ body {
 .voz-rabiscos > .aberta.mao > i {
   inset: auto var(--pad-r, 0px) -1px var(--pad-l, 0px);
   height: 0;
-  border-bottom: 2px dashed rgb(214 98 36);
+  border-bottom: 2px dashed rgb(202 109 2);
   background: none;
   opacity: 1;
   -webkit-mask: none;
@@ -2020,20 +2025,20 @@ img.revelada {
    leitura, do Visual, do menu do card e do PDF (ui/_formatado.scss desenha o resto) =====
    Uma tabela só (PLANO-MATIZES.md): cada papel com a tinta, o par do escuro e a cor forte (a do card do texto do
    canvas, a caminho da cartolina da mesma cor, e a tinta que lê sobre ela). O papel de cada cor fica no matiz da
-   cartolina dela (a 5° no máximo, PLANO-MATIZES.md). O pardo (o Nota) é o de sempre, sem jeito escrito. */
+   cartolina dela (a 5° no máximo; scripts/matizes.test.mjs confere). O pardo (o Nota) é o de sempre, sem jeito escrito. */
 $papeis-dos-cards: (
   nota: (#ecdcb3, #6a4818, #423a2d, #e2cfa8, #e5cd99, #6a4818),
-  info: (#dce8f7, #1e4f8e, #333b45, #c2d4e8, #b6dffa, #1e4f8e),
+  info: (#d8eaf5, #035779, #303c43, #bdd6e5, #b5e0f9, #035779),
   dica: (#d6efe6, #0f6658, #2b3e3d, #acd8d2, #ace7d8, #0f6658),
   /* o verde: 10% mais forte que os outros, que o creme da folha (amarelado) engolia (o dono, 07/dez) */
   feito: (#ceedcf, #1f6a2c, #303f31, #b4d9b8, #b7eebd, #1f6a2c),
-  pergunta: (#faeea4, #735400, #433e2b, #e4d69e, #fce782, #735400),
-  aviso: (#fbdfc2, #934407, #48382c, #e6c3a4, #fcca9d, #8d4208),
-  perigo: (#f7d9d4, #9d2118, #4b3130, #e8b6b0, #f4b9b2, #972118),
-  exemplo: (#e6dcf5, #553594, #3b3446, #cfc0e6, #dac9f7, #553594),
+  pergunta: (#ffeca5, #6d5704, #443e2b, #e5d69e, #ffe585, #6d5704),
+  aviso: (#ffddc5, #8c4a02, #48382c, #e8c2a6, #ffc8a0, #874702),
+  perigo: (#f7d9d5, #9d201e, #4b312e, #e8b6b0, #f4b9b2, #97201e),
+  exemplo: (#e4dcf6, #5b3290, #3a3446, #cdc1e7, #d9c9f8, #5b3290),
   citacao: (#e7e4de, #4b463e, #33312e, #d4cec4, #ddd8d2, #4b463e),
   /* (o do Estudo, e uma das cores que se escolhem) */
-  rosa: (#fadce7, #99214f, #473439, #e0b8c3, #fcb9d1, #99214f),
+  rosa: (#fbdce4, #982254, #473439, #e0b8c3, #fdb9cd, #982254),
   /* (só da cartolina: o bege e o marrom do kraft, um pardo mais claro que o do Nota) */
   kraft: (#f1e8d8, #6a4818, #423a2d, #e2cfa8, #e5cd99, #6a4818),
 );
@@ -2113,7 +2118,7 @@ $papeis-dos-cards: (
   :scope.cartolina.leitura-escura {
     /* marca-texto calmo em azul-petróleo: mescla com o fundo grafite sem brigar com a letra creme */
     .marca {
-      --marca-cor: rgb(40 108 126 / 0.64);
+      --marca-cor: rgb(51 105 133 / 0.64);
       background-size: 100% 0.88em;
     }
     .spoiler {

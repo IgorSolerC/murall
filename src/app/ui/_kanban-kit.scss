@@ -8,10 +8,10 @@
     --imp: #b81d1c;
   }
   &[data-imp='importante'] {
-    --imp: #b24a06;
+    --imp: var(--tinta-laranja);
   }
   &[data-imp='medio'] {
-    --imp: #7d5c00;
+    --imp: #775f05;
   }
   &[data-imp='baixo'] {
     --imp: #1f4fc4;
@@ -97,25 +97,25 @@
 @mixin coluna-cores {
   --col-cor: #8a837b;
   &[data-cor='rosa'] {
-    --col-cor: #e2579f;
+    --col-cor: #e7558d;
   }
   &[data-cor='amarelo'] {
-    --col-cor: #b88a00;
+    --col-cor: #b18e08;
   }
   &[data-cor='verde'] {
     --col-cor: #31a144;
   }
   &[data-cor='laranja'] {
-    --col-cor: #e46f0c;
+    --col-cor: #db7703;
   }
   &[data-cor='azul'] {
-    --col-cor: #2d8bd6;
+    --col-cor: #0791c7;
   }
   &[data-cor='lilas'] {
-    --col-cor: #8c58d8;
+    --col-cor: #8d57d7;
   }
   &[data-cor='vermelho'] {
-    --col-cor: #d63a2f;
+    --col-cor: #d63934;
   }
   &[data-cor='branco'] {
     --col-cor: #6b655c;

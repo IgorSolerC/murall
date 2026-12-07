@@ -90,10 +90,10 @@ const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', '
       --imp: #1f4fc4;
     }
     .nivel[data-nivel='aprendendo'] {
-      --imp: #b24a06;
+      --imp: var(--tinta-laranja);
     }
     .nivel[data-nivel='dominada'] {
-      --imp: #0d6b3c;
+      --imp: var(--tinta-verde);
     }
     .volta {
       font-family: var(--f-hand);

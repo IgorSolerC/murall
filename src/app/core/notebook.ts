@@ -18,7 +18,7 @@ export type PhotoHold = 'colada' | 'clipe' | 'cantos';
 export const PAPER_KINDS: readonly PaperKind[] = ['espiral', 'fichario', 'quadriculada', 'bloco', 'postit'];
 
 /** As cores de post-it, da papelaria. */
-const POSTIT_COLORS = ['#fff17c', '#ffb0d2', '#aee6ff', '#c9f590', '#ffc98a'] as const;
+const POSTIT_COLORS = ['#ffe980', '#ffb2c9', '#b6e4ff', '#a6fcac', '#ffc79e'] as const;
 
 export interface NotebookPage {
   kind: PaperKind;

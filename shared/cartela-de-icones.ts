@@ -340,13 +340,13 @@ export type IdDoIcone = (typeof CARTELA_DE_ICONES)[number]['id'];
  * escolhem (`sorteavel: false`), e entraram no fim para nada que já foi sorteado mudar de cor.
  */
 export const CORES_DA_CARTELA = [
-  { id: 'vermelho', label: 'Vermelho', hex: '#d63a2f' },
-  { id: 'laranja', label: 'Laranja', hex: '#e46f0c' },
-  { id: 'amarelo', label: 'Amarelo', hex: '#cf9d00' },
+  { id: 'vermelho', label: 'Vermelho', hex: '#d63934' },
+  { id: 'laranja', label: 'Laranja', hex: '#db7703' },
+  { id: 'amarelo', label: 'Amarelo', hex: '#c8a10b' },
   { id: 'verde', label: 'Verde', hex: '#31a144' },
-  { id: 'azul', label: 'Azul', hex: '#2d8bd6' },
-  { id: 'roxo', label: 'Roxo', hex: '#8c58d8' },
-  { id: 'rosa', label: 'Rosa', hex: '#e2579f' },
+  { id: 'azul', label: 'Azul', hex: '#0791c7' },
+  { id: 'roxo', label: 'Roxo', hex: '#8d57d7' },
+  { id: 'rosa', label: 'Rosa', hex: '#e7558d' },
   { id: 'vinho', label: 'Vinho', hex: '#ad2463' },
   { id: 'cinza', label: 'Cinza', hex: '#7a756c', sorteavel: false },
   { id: 'preto', label: 'Preto', hex: '#1f1f1f', sorteavel: false },

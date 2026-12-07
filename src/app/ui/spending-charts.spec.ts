@@ -128,7 +128,7 @@ describe('Gastos: os gráficos e a vista de vários meses', () => {
     expect(tip(el)).toBe('outubro de 2026: Entrou R$ 1.500,00 · Saiu R$ 1.500,00 · Saldo R$ 0,00 · Investido R$ 500,00 · Resgate R$ 500,00');
     // as duas listras sobem para a direita: verde no investido (sai, mas é bom), vermelha no resgate (entra, mas é ruim)
     const look = (s: string) => getComputedStyle(el.querySelector(s)!).backgroundImage;
-    expect(look('.parte-investida')).toContain('repeating-linear-gradient(-45deg, rgb(124, 197, 150)');
+    expect(look('.parte-investida')).toContain('repeating-linear-gradient(-45deg, rgb(136, 195, 139)');
     expect(look('.faixa-resgate')).toContain('repeating-linear-gradient(-45deg, rgba(200, 90, 82, 0.45)');
   });
 

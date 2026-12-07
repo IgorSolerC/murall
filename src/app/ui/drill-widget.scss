@@ -150,7 +150,7 @@ lucide-icon {
   flex: none;
   align-items: center;
   gap: 8px;
-  color: #1c5f39;
+  color: #2a5e30;
 }
 .feito-kanji {
   display: grid;
@@ -158,14 +158,14 @@ lucide-icon {
   width: 32px;
   height: 32px;
   border-radius: 4px;
-  background: #2f9a5c;
+  background: #45984f;
   color: #fff;
   font-family: var(--dic-letra);
   font-size: 18px;
   line-height: 1;
   rotate: -6deg;
   box-shadow:
-    inset 0 0 0 2px #2f9a5c,
+    inset 0 0 0 2px #45984f,
     inset 0 0 0 3.5px rgb(255 255 255 / 0.75),
     0 1px 2px rgb(0 0 0 / 0.3);
 }
@@ -376,7 +376,7 @@ lucide-icon {
   }
   .feito {
     margin-top: 2px;
-    color: #14502d;
+    color: #204f26;
   }
   .problema {
     padding: 6px 14px;

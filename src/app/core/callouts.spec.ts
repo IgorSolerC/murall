@@ -258,10 +258,10 @@ describe('a cor própria do card', () => {
       c.fim();
       return [c.papel, c.tinta];
     };
-    expect(papel({ 'data-cor': 'laranja' })).toEqual(['#fbdfc2', '#934407']);
+    expect(papel({ 'data-cor': 'laranja' })).toEqual(['#ffddc5', '#8c4a02']);
     for (const s of ['preto', 'branco', 'cinza', 'cinza-escuro']) expect(papel({ 'data-cor': s })).withContext(s).toEqual(['#e7e4de', '#4b463e']);
     expect(papel({})).toEqual(['#e7e4de', '#4b463e']);
-    expect(papel({ 'data-cartolina': 'azul' })).toEqual(['#dce8f7', '#1e4f8e']);
+    expect(papel({ 'data-cartolina': 'azul' })).toEqual(['#d8eaf5', '#035779']);
   });
 
   it('a cartolina que vale é a mais perto: a ficha branca colada numa laranja fica cinza', () => {

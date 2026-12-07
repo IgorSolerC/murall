@@ -101,15 +101,15 @@ describe('o card na anotação aberta é o do mural (a cor forte saiu)', () => {
   it('nas cartolinas nada muda: no mural, e na ficha colada no texto da anotação aberta', async () => {
     const fora = mural();
     const [card] = await render(fora, fora, ['laranja']);
-    expect(fundo(card)).toBe('rgb(251, 223, 194)');
-    expect(tinta(card)).toBe('rgb(147, 68, 7)');
+    expect(fundo(card)).toBe('rgb(255, 221, 197)');
+    expect(tinta(card)).toBe('rgb(140, 74, 2)');
 
     const { fora: aberta, texto } = leitor();
     document.body.append(aberta);
     const colada = document.createElement('app-review-card');
     texto.append(colada);
     colada.append(fora.firstElementChild!);
-    expect(fundo(card)).toBe('rgb(251, 223, 194)');
-    expect(tinta(card)).toBe('rgb(147, 68, 7)');
+    expect(fundo(card)).toBe('rgb(255, 221, 197)');
+    expect(tinta(card)).toBe('rgb(140, 74, 2)');
   });
 });

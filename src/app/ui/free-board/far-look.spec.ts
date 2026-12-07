@@ -104,6 +104,6 @@ describe('a aparência de cada peça (far-look.ts)', () => {
 
   it('a moldura: o feltro escuro, o pesponto da cartolina e o nome', () => {
     const f = frameLook({ i: 'm1', t: 'm', x: 0, y: 0, w: 900, h: 600, c: 'azul', nome: ' Lisboa ' });
-    expect(f).toEqual(jasmine.objectContaining({ felt: '#0a334b', stitch: '#70cdff', name: 'Lisboa' }));
+    expect(f).toEqual(jasmine.objectContaining({ felt: '#043449', stitch: '#70cdff', name: 'Lisboa' }));
   });
 });

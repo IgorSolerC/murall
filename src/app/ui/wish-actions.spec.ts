@@ -42,10 +42,10 @@ describe('a etiqueta e a descrição do desejo', () => {
     const must = mountActions(wish('must'));
     const btn = must.nativeElement.querySelector('.vontade') as HTMLElement;
     expect(btn.getAttribute('aria-label')).toBe('Quanta vontade de Hades: MUST PLAY. Mudar');
-    expect(getComputedStyle(btn).color).toBe('rgb(255, 143, 128)');
+    expect(getComputedStyle(btn).color).toBe('rgb(255, 143, 131)');
     must.nativeElement.remove();
     const later = mountActions(wish('later'));
-    expect(getComputedStyle(later.nativeElement.querySelector('.vontade')).color).toBe('rgb(140, 200, 255)');
+    expect(getComputedStyle(later.nativeElement.querySelector('.vontade')).color).toBe('rgb(125, 205, 248)');
     later.nativeElement.remove();
   });
 

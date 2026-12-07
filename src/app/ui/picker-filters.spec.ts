@@ -431,7 +431,7 @@ describe('o seletor de fichas: o índice dos filtros ao lado da lista', () => {
     await open({ onlyKind: 'anotacoes' });
     expect(rows('Onde').map(rowOf)).toEqual(['Todas:7', 'Estudos:2', 'Trabalho:4', 'Sem grupo:1']);
     const trabalho = row('Onde', 'Trabalho');
-    expect(trabalho.style.getPropertyValue('--cat-cor')).toBe('#2d8bd6');
+    expect(trabalho.style.getPropertyValue('--cat-cor')).toBe('#0791c7');
     expect(trabalho.classList).toContain('cor');
     expect(row('Onde', 'Sem grupo').querySelector('lucide-icon')).toBeNull();
   });

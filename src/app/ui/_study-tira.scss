@@ -86,9 +86,9 @@
 }
 
 [data-monte='aprender'] {
-  --monte: #b24a06;
+  --monte: var(--tinta-laranja);
 }
 
 [data-monte='revisar'] {
-  --monte: #0d6b3c;
+  --monte: var(--tinta-verde);
 }

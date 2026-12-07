@@ -99,8 +99,8 @@
 @mixin papel-grafico {
   border-radius: 2px;
   background:
-    linear-gradient(rgb(46 125 90 / 0.1) 1px, transparent 1px) 0 0 / 10px 10px,
-    linear-gradient(90deg, rgb(46 125 90 / 0.1) 1px, transparent 1px) 0 0 / 10px 10px,
+    linear-gradient(rgb(69 123 73 / 0.1) 1px, transparent 1px) 0 0 / 10px 10px,
+    linear-gradient(90deg, rgb(69 123 73 / 0.1) 1px, transparent 1px) 0 0 / 10px 10px,
     #fbfcf6;
   box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.1);
 }
@@ -112,7 +112,7 @@
 }
 
 /* As listras verdes do investido (sai, mas é bom): o pé das colunas do mês a mês e a área do Guardado */
-$listras-investido: hachura(#7cc596, #a6dab8, 5px, 11px, -45deg);
+$listras-investido: hachura(#88c38b, #aed9b0, 5px, 11px, -45deg);
 
 /* A dica de tinta que aparece em cima do que o mouse (ou o foco) aponta */
 @mixin dica {

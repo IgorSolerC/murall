@@ -199,7 +199,7 @@ lucide-icon {
   margin: 0 0 8px;
   padding: 4px 10px 3px;
   border-radius: 3px;
-  background: #0d6b3c;
+  background: var(--tinta-verde);
   color: #f6f0e1;
   font-family: var(--f-label);
   font-weight: 800;
@@ -530,7 +530,7 @@ lucide-icon {
   color: var(--red-deep);
 
   &.certas {
-    color: #0d6b3c;
+    color: var(--tinta-verde);
   }
 }
 
@@ -666,7 +666,7 @@ lucide-icon {
   color: var(--red-deep);
 
   &.aceita {
-    color: #0d6b3c;
+    color: var(--tinta-verde);
   }
   lucide-icon {
     display: block;

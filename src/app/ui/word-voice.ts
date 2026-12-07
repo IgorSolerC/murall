@@ -72,7 +72,7 @@ import { ICON, IconModule } from './icons';
     }
     .ouvir-palavra:hover {
       scale: 1.06;
-      color: #b4541f;
+      color: #ab5c04;
     }
     .ouvir-palavra:focus-visible {
       outline: 2px solid var(--ink);
@@ -91,7 +91,7 @@ import { ICON, IconModule } from './icons';
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: #df6a2c;
+      background: #d57407;
       box-shadow: 0 0 0 1.5px #f6f0e1;
     }
     /* na faixa escura do verbete: o creme da tinta clara */
@@ -101,14 +101,14 @@ import { ICON, IconModule } from './icons';
     }
     :host(.escuro) .ouvir-palavra:hover {
       background: rgb(243 236 224 / 0.2);
-      color: #ffd9a8;
+      color: #fed7bb;
     }
     :host(.escuro) .ouvir-palavra:focus-visible {
       outline-color: var(--hi);
     }
     :host(.escuro) .ouvir-palavra.ligado {
       background: #f3ece0;
-      color: #b4541f;
+      color: #ab5c04;
     }
     :host(.escuro) .ouvir-palavra.ligado::after {
       box-shadow: 0 0 0 1.5px #f3ece0;

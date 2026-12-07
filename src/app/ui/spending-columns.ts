@@ -208,7 +208,7 @@ const ROOM = 1.3;
       --uma-vez: #f1c2bb;
       --marcado: #d8968f;
       /* o risco do que entrou: um verde mais fundo que o da tinta, para aparecer sobre o rosa queimado */
-      --risco-entrou: #0a5a32;
+      --risco-entrou: #205928;
       /* o investido (sai, mas é bom) em listras verdes grossas e calmas; o resgate (entra, mas é ruim) nas mesmas
          listras, em vermelho: o desenho os separa do resto mesmo sem ver a cor */
       --listras-investido: #{gk.$listras-investido};
@@ -269,7 +269,7 @@ const ROOM = 1.3;
       }
       &.entrou {
         border-top: 2px dashed var(--risco-entrou);
-        background: rgb(13 107 60 / 0.13);
+        background: oklch(from var(--tinta-entrada) l c h / 0.13);
       }
       &.investido {
         background: var(--listras-investido);
@@ -392,11 +392,11 @@ const ROOM = 1.3;
       border-top-color: var(--tinta-resgate);
     }
     .faixa {
-      background: rgb(13 107 60 / 0.1);
+      background: oklch(from var(--tinta-entrada) l c h / 0.1);
 
       /* passa do alto do papel: some nele, sem o risco */
       &.alem {
-        background: linear-gradient(to top, rgb(13 107 60 / 0.1) 75%, rgb(13 107 60 / 0));
+        background: linear-gradient(to top, oklch(from var(--tinta-entrada) l c h / 0.1) 75%, oklch(from var(--tinta-entrada) l c h / 0));
       }
     }
     /* o resgate: as listras vermelhas, logo acima do que entrou de verdade */
@@ -449,14 +449,14 @@ const ROOM = 1.3;
         padding-left: 0;
       }
       .entrou {
-        color: #9fdcb3;
+        color: #a8dbaa;
       }
       /* o saldo: o total, embaixo do fio de conta */
       .saldo {
         font-weight: 800;
       }
       .num.saldo.positivo {
-        color: #9fdcb3;
+        color: #a8dbaa;
       }
       .num.saldo.negativo {
         color: #ffa49c;

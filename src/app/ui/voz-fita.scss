@@ -62,7 +62,7 @@ lucide-icon {
   padding: 0 0.5em 0 calc(0.45em + 7px);
   border: 0;
   border-radius: 3px;
-  background: linear-gradient(90deg, #df6a2c 0 7px, #f4ecd6 7px);
+  background: linear-gradient(90deg, #d57407 0 7px, #f4ecd6 7px);
   color: #1d2340;
   font-family: var(--f-hand);
   font-weight: 700;
@@ -72,7 +72,7 @@ lucide-icon {
   cursor: pointer;
 
   &:hover {
-    background: linear-gradient(90deg, #ec7a3c 0 7px, #fbf4e2 7px);
+    background: linear-gradient(90deg, #e5811c 0 7px, #fbf4e2 7px);
   }
 }
 
@@ -130,13 +130,13 @@ lucide-icon {
   }
 
   &.ligado {
-    background: #df6a2c;
+    background: #d57407;
     color: #fff8ec;
     translate: 0 0.08em;
     box-shadow: inset 0 0.12em 0.2em rgb(0 0 0 / 0.3);
 
     &:hover {
-      background: #ec7a3c;
+      background: #e5811c;
     }
   }
 }
