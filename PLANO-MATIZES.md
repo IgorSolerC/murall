@@ -90,8 +90,16 @@ Impeccable e `/code-review high`.
   - Ficam como material, de propósito: manilha, kraft, grafite, o metal das cantoneiras, madeira, ouro, neon, vinil,
     os papéis desenhados das fichas (aparência congelada), as paletas da pixel art, os temas de código, os temas do
     perfil (veludo, feltro de sinuca), o grão do papel e o papel envelhecido do rascunho.
-- **Rodada 3:** pendente. A leitura escura (`review-reader-escuro.scss`), as fotos de todos os lugares no claro e no
-  escuro, no computador e no celular, com e sem pauta; DESIGN.md (a regra do matiz); a crítica do Impeccable,
-  `/code-review high`, a suíte inteira uma vez (`npm run test:ci`), commit e push, a memória e o cartão "Padronização
-  de cores e HUEs" (Dev Murall, id rmxdq1gbg1234d08790cf) para Feito. Laboratório em `.angular/cores-lab`: `foto.mjs`
-  e `pastas.mjs` (as pastas de cada cor ao lado da cartolina, com o matiz medido no navegador).
+- **Rodada 3:** feita (BUILD 1283, id `2026-12-07-cada-cor-no-escuro`).
+  - Medido pelo que se pinta, não pelo `oklch()` pedido: fora do sRGB o navegador corta e o matiz escorrega. O fio dos
+    Detalhes (e dos Comentários) ia 5° na amarela e 8°–11° na laranja, amarela e azul escuras; ganhou teto de croma
+    (`tons.fio`: 0,135, e 0,2 da luz). Os tópicos na azul iam 5,9°: teto 0,045. `matizPintado` (testing/matiz.ts) e o
+    spec da leitura nas 21 cartolinas, clara e escura.
+  - Varredura de cor (`.angular/cores-lab/varrer.js`, `paginas.mjs`, `tons.mjs`) em cada nota do laboratório (clara,
+    escura, com pauta, Detalhes) e em 13 páginas no computador e 6 no celular: só sobram materiais (pardo do Nota, kraft
+    do topo, manilha, logos desenhados, recortes de revista).
+  - DESIGN.md: "Um matiz por cor" (The One Hue Rule). Crítica do Impeccable (7/10): a regra do matiz cumprida; o que
+    sobra é croma e luz (o amarelo de pouco croma puxa para mostarda, as pastas vermelha e rosa próximas, a fita da
+    pastel mais cinza que o card). Ficou para o dono decidir: ele pediu o matiz e disse que a claridade pode variar.
+    `/code-review high`: dois pontos do teste novo, corrigidos.
+  - Feito o fechamento: memória do projeto e o cartão "Padronização de cores e HUEs" no Feito.

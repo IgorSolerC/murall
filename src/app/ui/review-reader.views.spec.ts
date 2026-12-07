@@ -6,10 +6,10 @@ import { Cloud } from '../core/cloud-config';
 import { CloudAccount } from '../core/cloud-account';
 import { LocalData } from '../core/local-data';
 import { Settings } from '../core/settings';
-import { Review, sanitizeReview } from '../core/review';
+import { Review, Stock, sanitizeReview } from '../core/review';
 import { SHARED_AUTO } from '../core/shared-store';
 import { CARD_ZOOM_MAX, CARD_ZOOM_MIN, ReviewReader, cardZoomFor } from './review-reader';
-import { distanciaDeMatiz, matiz } from '../testing/matiz';
+import { distanciaDeMatiz, matiz, matizPintado } from '../testing/matiz';
 
 /**
  * Os jeitos de ver a ficha aberta: a leitura de sempre, a tela cheia (só o nome e o texto, para ler
@@ -293,19 +293,28 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
 
   // PLANO-MATIZES.md (o dono, 07/dez): oito verdes diferentes numa anotação verde; os tons da cartolina ficam no matiz dela
   it('um matiz só: a fita do título, os tópicos e o fio dos Detalhes no matiz da cartolina; o pé da finalizada, fundo e fio, no verde dela', async () => {
-    for (const stock of ['verde-pastel', 'verde', 'azul-pastel', 'amarelo', 'rosa-escuro'] as const) {
+    // as 21 cartolinas de cor; o matiz é o pintado (o corte do sRGB fazia o fio da amarela e das escuras escorregar)
+    const familias = ['vermelho', 'laranja', 'amarelo', 'verde', 'azul', 'lilas', 'rosa'];
+    try {
+    for (const escura of [false, true])
+    for (const stock of familias.flatMap((f) => [f, f + '-pastel', f + '-escuro']) as Stock[]) {
+      TestBed.inject(Settings).readerDark.set(escura);
       fixture.componentInstance.open(note('n-mat-' + stock, 'Palavras aprendidas', { stock, doneAt: '2026-01-02T12:00:00.000Z', text: '## Dezembro\n\nTexto.\n\n## Teste\n\nMais.' }));
       await settle();
       q<HTMLElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
       await settle();
-      const cartolina = matiz(getComputedStyle(q('.ficha')!).getPropertyValue('--stock').trim());
+      const cartolina = matiz(getComputedStyle(document.documentElement).getPropertyValue('--stock-' + stock.replace(/-(pastel|escuro)$/, '')).trim());
       const tons = {
         fita: getComputedStyle(q('.capa-fita') ?? q('.capa-nome')!).backgroundColor,
         faixaDosTopicos: getComputedStyle(q('.sum-tela')!).backgroundColor,
         fio: getComputedStyle(q('.lado-titulo')!, '::before').backgroundColor,
       };
       for (const [peca, cor] of Object.entries(tons)) {
-        expect(distanciaDeMatiz(matiz(cor), cartolina)).withContext(`${stock}: ${peca} ${cor}`).toBeLessThan(5);
+        const quem = `${stock}${escura ? ' (escura)' : ''}: ${peca} ${cor}`;
+        expect(cor).withContext(quem).not.toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
+        // quase cinza (os tópicos da escura numa cartolina escura): o matiz não se vê
+        const h = matizPintado(cor);
+        if (!Number.isNaN(h)) expect(distanciaDeMatiz(h, cartolina)).withContext(quem).toBeLessThan(5);
       }
       const verde = matiz(getComputedStyle(document.documentElement).getPropertyValue('--verde-feito').trim());
       const pe = getComputedStyle(q('.foot.feita')!);
@@ -316,6 +325,10 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(distanciaDeMatiz(verde, matiz(getComputedStyle(document.documentElement).getPropertyValue('--stock-verde').trim()))).toBeLessThan(3);
       fixture.componentInstance.close();
       await settle();
+    }
+    } finally {
+      // um erro no meio não deixa a leitura escura ligada para os testes seguintes
+      TestBed.inject(Settings).readerDark.set(false);
     }
   });
 

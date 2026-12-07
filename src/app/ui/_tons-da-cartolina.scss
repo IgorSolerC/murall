@@ -21,7 +21,10 @@
 }
 
 /* O fio fino que diz a cor da cartolina (o enfeite antes do título das folhas ao lado): forte o bastante para se ver
-   no papel claro (a pastel, a 0,875 de luz, sumia), no matiz dela. Nas escuras, a luz delas mesmo. */
+   no papel claro (a pastel, a 0,875 de luz, sumia), no matiz dela. Nas escuras, a luz delas mesmo. O croma tem teto
+   (0,135, e 0,2 da luz nas escuras): acima dele a cor sai do sRGB, o navegador corta e o matiz escorrega (o fio da
+   amarela ia 5° para o laranja; o da laranja, da amarela e da azul escuras, 8° a 11°). Medido em
+   .angular/cores-lab/tons.mjs. */
 @function fio($cor: var(--stock)) {
-  @return string.unquote('oklch(from #{$cor} min(l, 0.7) calc(c * 0.9 + 0.035) h)');
+  @return string.unquote('oklch(from #{$cor} min(l, 0.7) min(c * 0.9 + 0.035, l * 0.2, 0.135) h)');
 }
