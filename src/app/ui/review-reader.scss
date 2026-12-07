@@ -839,7 +839,8 @@ app-judge-label {
 .lado.com-capa .lado-titulo {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
+  /* à esquerda, como o "Comentários" (o título da própria folha) */
+  justify-content: flex-start;
   gap: 10px;
   color: var(--ink);
   font-size: calc(1.42rem * var(--titulo-escala, 1));
@@ -899,15 +900,20 @@ app-judge-label {
     animation: puxa-folha 320ms var(--ease-physical);
   }
 
-  /* divisória sutil entre a folha principal e a folha lateral (Detalhes / Comentários) */
-  .reader:not(.dupla, .ao-lado) .lado::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    z-index: 2;
-    width: 6px;
-    background: linear-gradient(to right, rgb(0 0 0 / 0.05), transparent);
-    pointer-events: none;
+  /* entre a leitura e a folha ao lado, só o tracejado do pé (o pedido do dono, 07/dez: a sombra parecia uma sobra de
+     papel), de cima a baixo */
+  .reader:not(.dupla, .ao-lado) .lado {
+    border-left: 1.5px dashed color-mix(in srgb, var(--ink) 25%, transparent);
+  }
+
+  /* as duas folhas são um papel só: a sombra vai no par, e a da leitura não cai em cima da folha ao lado */
+  .reader.lendo.com-lado:not(.dupla, .ao-lado) > .par {
+    border-radius: 2px;
+    box-shadow: var(--shadow-lift);
+  }
+
+  .reader.lendo.com-lado:not(.dupla, .ao-lado) > .par > :is(article, .lado) {
+    box-shadow: none;
   }
 
   /* lado a lado, a faixa da folha é a mesma da ficha, na mesma altura: a emenda das duas não tem degrau.

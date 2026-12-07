@@ -616,6 +616,50 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     }
   });
 
+  // PLANO-PE-DA-LEITURA.md, rodada 1 (o dono, 07/dez): o "Detalhes" ficava colado na direita, e a emenda das duas
+  // folhas era uma sombra que parecia sobra de papel
+  it('a folha ao lado tem o título à esquerda e, ao lado da leitura, só o tracejado do pé entre as duas', async () => {
+    for (const escura of [false, true]) {
+      TestBed.inject(Settings).readerDark.set(escura);
+      try {
+        fixture.componentInstance.open(note('n-lado-' + escura, 'Projeto', { stock: 'azul-escuro' }));
+        await settle();
+        q<HTMLButtonElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
+        await settle();
+        const aside = q('.detalhes-lado')!;
+        const titulo = aside.querySelector<HTMLElement>('.lado-titulo')!;
+        // a letra começa perto da beirada esquerda da folha (o filete e a folga), nunca empurrada para a direita; na tela
+        // estreita a folha cobre a leitura, e o título vem logo depois do "Voltar para a ficha"
+        const volta = aside.querySelector<HTMLElement>('.volta-ficha')!;
+        const desde = getComputedStyle(volta).display === 'none' ? aside.getBoundingClientRect().left : volta.getBoundingClientRect().right;
+        const range = document.createRange();
+        range.selectNodeContents(titulo);
+        expect(range.getBoundingClientRect().left - desde).toBeLessThan(60);
+        // (só numa janela de 1180px ou mais: o test:ci abre com 800px, então conferido com a janela larga à parte)
+        if (innerWidth >= 1180) {
+          const lado = getComputedStyle(aside);
+          expect(lado.borderLeftStyle).toBe('dashed');
+          // (1,5px, que a tela de 1x arredonda para 1px)
+          expect(parseFloat(lado.borderLeftWidth)).toBeGreaterThanOrEqual(1);
+          expect(getComputedStyle(aside, '::before').content).toBe('none');
+          // a tinta do tracejado: a do papel (escura no creme, creme no grafite)
+          const [r, g, b] = lado.borderLeftColor.match(/[\d.]+/g)!.map(Number);
+          const luz = ((r + g + b) / 3) * (lado.borderLeftColor.startsWith('color(') ? 255 : 1);
+          if (escura) expect(luz).toBeGreaterThan(150);
+          else expect(luz).toBeLessThan(60);
+          // as duas folhas são um papel: a sombra vai no par, e nenhuma das duas joga a sua na outra
+          expect(getComputedStyle(q('.par')!).boxShadow).not.toBe('none');
+          expect(getComputedStyle(q('.par > article')!).boxShadow).toBe('none');
+          expect(lado.boxShadow).toBe('none');
+          // o mesmo papel dos dois lados do tracejado
+          expect(lado.backgroundColor).toBe(getComputedStyle(q('.par > article')!).backgroundColor);
+        }
+      } finally {
+        TestBed.inject(Settings).readerDark.set(false);
+      }
+    }
+  });
+
   it('Comentários acompanha o tema escuro e o padrão ★ Final (conversa, campo e cartolina escura)', async () => {
     const settings = TestBed.inject(Settings);
     const cloud = TestBed.inject(CloudAccount) as unknown as { account: { set(v: { codigo: string; nome: string } | null): void }; signedIn: { set(v: boolean): void }; request: (...args: unknown[]) => Promise<unknown> };
