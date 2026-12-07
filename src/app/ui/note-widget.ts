@@ -34,6 +34,8 @@ import { WordWidget } from './word-widget';
     '[class.tam-medio]': "size() === 'medio'",
     '[class.tam-grande]': "size() === 'grande'",
     '[style.--widget-linhas]': 'lines()',
+    // a questão é um card: na leitura no escuro, escurece com o texto (src/styles.scss, o @scope da .leitura-escura)
+    '[attr.data-escurece]': "name() === 'questao' ? '' : null",
   },
   template: `
     @switch (name()) {

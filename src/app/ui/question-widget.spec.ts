@@ -150,6 +150,42 @@ describe('widget Questão', () => {
     expect(saved).toEqual([jasmine.objectContaining({ id: 'q:k3f9a2', kind: 'questao', chosen: [2], sent: true })]);
   });
 
+  it('com o id, pôr, tirar ou mudar de lugar as alternativas desfaz a resposta (as escolhidas são posições)', async () => {
+    const COM_ID = UMA.replace('}}', ' | id: k3f9a2}}');
+    await open(COM_ID);
+    await pick(1);
+    send().click();
+    await settle();
+    expect(alts()[1]!.dataset['estado']).toBe('acertou');
+    // a São Paulo sai: a Brasília vira a A, e a escolhida (a B) seria a Salvador
+    fixture.componentRef.setInput('args', args(COM_ID.replace(/errada: São Paulo \| por quê: [^|]*\| /, '')));
+    await settle();
+    expect(alts().length).toBe(2);
+    expect(alts().every((x) => !x.dataset['estado'])).toBeTrue();
+    expect(send()).not.toBeNull();
+  });
+
+  it('o verdadeiro ou falso sem nenhuma marcada diz no botão que responde "nenhuma"', async () => {
+    await open(VARIAS);
+    expect(send().textContent!.trim()).toBe('Responder: nenhuma é certa');
+    await pick(0);
+    expect(send().textContent!.trim()).toBe('Responder');
+  });
+
+  it('dentro de uma Nota colada na leitura escura, só a questão escurece, com a tinta clara dela', async () => {
+    const box = document.createElement('div');
+    box.className = 'cartolina leitura-escura';
+    box.innerHTML = '<app-note-widget><div class="de-fora"><span class="marca">x</span></div></app-note-widget>';
+    document.body.appendChild(box);
+    await open(UMA);
+    box.querySelector('.de-fora')!.appendChild(el);
+    await settle();
+    // a peça de fora (sem data-escurece) segura o @scope: o marca-texto dela é o de sempre
+    expect(getComputedStyle(box.querySelector('.de-fora .marca')!).getPropertyValue('--marca-cor').trim()).not.toBe('rgb(40 108 126 / 0.64)');
+    expect(getComputedStyle(el.querySelector('.questao')!).color).toBe('rgb(236, 230, 219)');
+    box.remove();
+  });
+
   it('a questão que ganhou um id continua com a resposta de antes; o Tentar de novo apaga as duas', async () => {
     await open(UMA);
     await pick(1);

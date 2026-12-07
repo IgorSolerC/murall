@@ -9,7 +9,7 @@ import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
 import { DAY_MS } from '../core/dates';
 import { WIDGETS, WIDGET_SIZES, WidgetDef, WidgetField, WidgetSize, WidgetValues, fieldsFor, questionOf, widgetDef, widgetLines } from '../core/widgets';
-import { escreveRascunho, problemaDaQuestao } from '../../../contrato/api-v1/widget-questao';
+import { corDaQuestao, escreveRascunho, problemaDaQuestao } from '../../../contrato/api-v1/widget-questao';
 import { novoIdDeWidget } from '../../../contrato/api-v1/widget-id';
 import { BackdropClose } from './backdrop-close';
 import { CardPicker } from './card-picker';
@@ -208,7 +208,7 @@ export class WidgetSheet {
     return this.def().write({ ...v, date, time: v['time'] || '08:00', monthDay: '5', title: v['title'] || 'Exemplo' });
   });
   /** A questão ainda sem tudo o que precisa, no palco: o que já está escrito, para ver como fica enquanto se escreve. */
-  protected readonly draft = computed(() => (this.name() === 'questao' && !this.args() ? escreveRascunho(questionOf(this.values())) : null));
+  protected readonly draft = computed(() => (this.name() === 'questao' && !this.args() ? escreveRascunho({ ...questionOf(this.values()), cor: corDaQuestao(this.values()['cor'] ?? '') ?? undefined }) : null));
   /** O widget de várias linhas (a tabela), no palco: o texto dele inteiro, desenhado como na leitura. */
   protected readonly blockText = computed(() => {
     const def = this.def();

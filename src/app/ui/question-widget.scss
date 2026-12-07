@@ -94,6 +94,10 @@
 .respondida .alt {
   cursor: default;
 }
+/* respondida, as fileiras pintadas não se encostam (na pauta, o fio de ar dos itens é zero) */
+.respondida .alternativas {
+  gap: max(var(--item-respiro, 0.25rem), 4px);
+}
 
 /* a letra num círculo (uma certa) ou num quadrado de cantos redondos (várias), do tamanho da letra do texto */
 .alt-marca {
@@ -164,8 +168,8 @@
   border-color: var(--c-tinta);
 }
 .alt[data-estado='neutra'] .alt-marca {
-  border-color: color-mix(in srgb, #1b1916 30%, transparent);
-  color: color-mix(in srgb, #1b1916 55%, transparent);
+  border-color: color-mix(in srgb, #1b1916 34%, transparent);
+  color: color-mix(in srgb, #1b1916 68%, transparent);
 }
 
 /* a explicação, embaixo do texto da alternativa: um tom atrás dele */
@@ -225,6 +229,10 @@
   background: transparent;
   color: var(--c-tinta);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c-tinta) 45%, transparent);
+  /* o anel do foco no lugar da borda (senão, duas bordas) */
+  &:focus-visible {
+    outline-offset: 0;
+  }
   @media (hover: hover) {
     &:hover {
       background: color-mix(in srgb, var(--c-papel) 45%, transparent);
@@ -288,7 +296,9 @@
   .alt[data-jeito] {
     --c-tinta: var(--c-escuro-tinta);
   }
+  /* a tinta clara da folha escura, dita aqui: dentro de uma Nota colada (papel claro), a de fora seria a escura */
   .questao {
+    --ink: #ece6db;
     color: var(--ink);
     background: var(--c-escuro);
   }

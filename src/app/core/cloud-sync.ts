@@ -984,13 +984,9 @@ export class CloudSync {
     // Respondeu uma questão ou acabou um treino: vai sem pressa (cada envio leva o mural inteiro, e uma prova
     // respondida no ritmo de ler mandaria um por questão, até a pausa dos envios demais). Junto do envio que já está
     // marcado, se há um; senão, ANSWERS_MS depois. A resposta já está guardada aqui.
-    let firstAnswers = true;
     effect(() => {
-      this.answers.state();
-      if (firstAnswers) {
-        firstAnswers = false;
-        return;
-      }
+      // a contagem das dadas aqui (a junção com a nuvem ou com outra aba não conta)
+      if (!this.answers.answered()) return;
       untracked(() => {
         if (this.active() && !this.applying && !this.waitingChoice && !this.timerDue) this.schedule(ANSWERS_MS);
       });

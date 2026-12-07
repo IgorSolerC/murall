@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-07-questoes-cores-escuro-ai-e-respostas',
+    id: '2026-12-07-questoes-cores-escuro-ai-respostas-e-ajustes',
     version: '1.65.1',
     kind: 'ajustes',
     date: '2026-12-07',
@@ -36,6 +36,7 @@ export const NEWS: NewsEntry[] = [
       'A Questão ganhou as cores dos cards do texto: na folha do widget, em Cor, escolha uma das onze, inclusive a da cartolina em que ela está.',
       'A AI ligada ao seu Murall (pela API ou pelo MCP) também monta questões, nas anotações e nos canvas.',
       'Na leitura no escuro, a Questão escurece como os cards: a faixa no tom da cor dela, a folha grafite e o texto claro, com a certa e a errada em verde e vermelho escuros.',
+      'Nas questões de várias certas, o Responder sem nenhuma marcada avisa que vai responder que nenhuma é certa. Se o autor põe, tira ou muda de lugar as alternativas de uma questão já respondida, ela volta a ficar sem resposta; corrigir o texto de uma não mexe na resposta.',
       'O que você responde nas questões e o resultado dos treinos do Dicionário ficam na sua conta e aparecem em todos os seus aparelhos. O Tentar de novo também vale em todos.',
       'Mexer no texto de uma questão ou nas palavras de um treino não apaga mais a resposta: cada widget guarda a dele, mesmo depois de editado.',
     ],

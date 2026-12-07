@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { semId } from '../../../contrato/api-v1/widget-id';
+import { corDaQuestao } from '../../../contrato/api-v1/widget-questao';
 import { stampAfter } from './dates';
 import { onOtherTab, readJson, removeKey, storageFrozen, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
@@ -51,7 +52,10 @@ export function answerPlace(kind: AnswerKind, id: string | null | undefined, wha
 }
 
 /** O conteúdo de uma Questão para a chave: a linha dela sem o id e sem a cor (trocar a cor não perde a resposta). */
-export const questionWhat = (args: readonly string[]): string => semId(args).filter((a) => !/^\s*cor\s*:/i.test(a)).join('\u001f');
+export const questionWhat = (args: readonly string[]): string =>
+  semId(args)
+    .filter((a) => !(/^\s*cor\s*:/i.test(a) && corDaQuestao(a.slice(a.indexOf(':') + 1))))
+    .join('\u001f');
 
 /**
  * As respostas de quem lê aos widgets (a Questão, o Treino; ver core/widget-answers.ts): guardadas neste navegador e,
@@ -64,6 +68,8 @@ export class WidgetAnswers {
   private readonly byId = computed(() => new Map(this.state().answers.map((a) => [a.id, a])));
   /** Quantas respostas dizem alguma coisa (as lápides não contam). */
   readonly count = computed(() => answersCount(this.state()));
+  /** Sobe a cada resposta dada (ou apagada) neste aparelho: a sincronização olha para isto, não para a junção. */
+  readonly answered = signal(0);
 
   constructor() {
     this.takeOldDrills();
@@ -111,6 +117,7 @@ export class WidgetAnswers {
     const before = this.byId().get(id);
     const next = { ...answer, id, at: stampAfter(before?.at) } as WidgetAnswer;
     this.state.set(mergeAnswers({ answers: this.state().answers.filter((a) => a.id !== id) }, { answers: [next] }));
+    this.answered.update((n) => n + 1);
   }
 
   /** Os carimbos dos treinos de antes entram uma vez, e a chave velha sai (só depois de as respostas gravarem). */

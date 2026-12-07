@@ -21,6 +21,12 @@ export interface WidgetAnswer {
   chosen?: number[];
   /** Questão: já apertou Responder. */
   sent?: boolean;
+  /**
+   * Questão: a forma das alternativas quando ela respondeu (o modo, quantas e quais certas). As escolhidas são
+   * posições: se o autor puser, tirar ou mudar de lugar as alternativas, a resposta de antes apontaria para outras, e
+   * deixa de valer (corrigir o texto de uma não muda a forma).
+   */
+  alts?: string;
   /** Treino: quantas acertou, de quantas, e o dia (AAAA-MM-DD) em que acabou. */
   right?: number;
   total?: number;
@@ -56,6 +62,7 @@ function sanitizeAnswer(raw: unknown): WidgetAnswer | null {
     const chosen = Array.isArray(r['chosen']) ? r['chosen'].filter((i): i is number => Number.isInteger(i) && i >= 0 && i < 12) : [];
     a.chosen = [...new Set(chosen)].sort((x, y) => x - y);
     if (r['sent'] === true) a.sent = true;
+    if (typeof r['alts'] === 'string' && /^[a-z0-9]{1,40}$/.test(r['alts'])) a.alts = r['alts'];
     return a;
   }
   if (!isCount(r['right']) || !isCount(r['total']) || r['right'] > r['total'] || r['total'] === 0) return null;

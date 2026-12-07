@@ -2127,7 +2127,7 @@ img.revelada {
    cartolina dela) é papel claro e fica como sempre (to (app-note-widget), e a tinta escura de volta embaixo); a
    Questão, que é um card, escurece junto (ui/question-widget.scss), e o texto dela segue o da folha. O
    :scope com as duas classes passa à frente das regras de sempre do texto, que são do componente. */
-@scope (.leitura-escura) to (app-note-widget:not(:has(app-question-widget)), .tabela-peca[data-papel-proprio]) {
+@scope (.leitura-escura) to (app-note-widget:not([data-escurece]), .tabela-peca[data-papel-proprio]) {
   :scope.cartolina.leitura-escura {
     /* marca-texto calmo em azul-petróleo: mescla com o fundo grafite sem brigar com a letra creme */
     .marca {

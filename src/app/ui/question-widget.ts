@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 import { Questao, certasDitas, leQuestao, letraDa } from '../../../contrato/api-v1/widget-questao';
 import { calloutPaper } from '../core/callouts';
 import { ICON, IconModule } from './icons';
+import { answerKey } from '../core/widget-answers';
 import { WidgetAnswers, answerPlace, questionWhat } from '../core/widget-answers-store';
 import { snapToLines } from './line-snap';
 import { RichText } from './rich-text';
@@ -95,7 +96,7 @@ type Estado = 'acertou' | 'errou' | 'faltou' | 'neutra';
                   Tentar de novo
                 </button>
               } @else {
-                <button type="button" class="botao responder tocavel" [disabled]="!canSend()" (click)="send()">Responder</button>
+                <button type="button" class="botao responder tocavel" [disabled]="!canSend()" (click)="send()">{{ q.modo === 'varias' && !chosen().size ? 'Responder: nenhuma é certa' : 'Responder' }}</button>
               }
             </footer>
           }
@@ -132,9 +133,14 @@ export class QuestionWidget {
   protected readonly jeito = computed(() => calloutPaper('pergunta', this.questao().cor ?? ''));
   /** Onde mora a resposta: pelo `id:` da questão e, sem, pela linha dela sem o id (a de antes do id continua). */
   private readonly key = computed(() => answerPlace('questao', this.questao().id, questionWhat(this.args())), { equal: (a, b) => a.key === b.key && a.old === b.old });
+  /**
+   * A forma das alternativas de agora: quantas são e quais são as certas. Pôr, tirar ou trocar alternativas de lugar
+   * muda a forma, e a resposta de antes (as escolhidas são posições) não vale mais; corrigir o texto de uma, não.
+   */
+  private readonly alts = computed(() => answerKey('questao', this.questao().modo + this.questao().alternativas.map((a) => (a.certa ? '1' : '0')).join('')));
   private readonly answer = computed(() => {
     const a = this.answers.of(this.key());
-    return a?.kind === 'questao' ? a : null;
+    return a?.kind === 'questao' && (!a.alts || a.alts === this.alts()) ? a : null;
   });
 
   /** As escolhidas; na chave do Visual, as certas. */
@@ -179,12 +185,12 @@ export class QuestionWidget {
       now.add(i);
     } else if (now.has(i)) now.delete(i);
     else now.add(i);
-    this.answers.put(this.key(), { kind: 'questao', chosen: [...now].sort((a, b) => a - b) });
+    this.answers.put(this.key(), { kind: 'questao', chosen: [...now].sort((a, b) => a - b), alts: this.alts() });
   }
 
   protected send(): void {
     if (!this.canSend()) return;
-    this.answers.put(this.key(), { kind: 'questao', chosen: [...this.chosen()].sort((a, b) => a - b), sent: true });
+    this.answers.put(this.key(), { kind: 'questao', chosen: [...this.chosen()].sort((a, b) => a - b), sent: true, alts: this.alts() });
     // o Responder sai e as alternativas se travam: o foco vai para o Tentar de novo, e não para o começo da página
     this.focus('.de-novo');
   }
