@@ -14,7 +14,7 @@ import {
   type OpKanban,
 } from '../../../contrato/api-v1/operacoes-kanban';
 import { KeyCaller, authenticateKey, requireScope } from '../domain/api-key';
-import { createRequest, openRequests, randomBase36, readIdem, requestOut } from '../domain/requests';
+import { createRequest, findIdem, openRequests, randomBase36, readIdem, requestOut } from '../domain/requests';
 import { HttpError } from '../errors';
 import { Deps } from '../ports';
 import { readJson } from '../routes/http';
@@ -117,9 +117,12 @@ export function kanbanWriteRoutes(app: Hono, deps: Deps): void {
   app.post('/ext/v1/kanban/:grupo/colunas', async (c) => {
     const { me, q, idem } = await start(c, 'coluna.criar');
     const d = check('coluna.criar', await readJson(c), q) as CriarColunaV1;
-    const taken = q.colunas.find((x) => dobra(x.nome.trim()) === dobra(d.nome));
-    if (taken) throw new HttpError(409, 'coluna-existe', `O quadro ${q.grupo} já tem a coluna "${taken.nome}" (id ${taken.id}).`);
-    if (q.colunas.length >= COLUNAS_MAX) throw unprocessable('colunas-demais', `Um quadro tem até ${COLUNAS_MAX} colunas.`);
+    const prev = await findIdem(deps, me.key.id, idem);
+    if (!prev) {
+      const taken = q.colunas.find((x) => dobra(x.nome.trim()) === dobra(d.nome));
+      if (taken) throw new HttpError(409, 'coluna-existe', `O quadro ${q.grupo} já tem a coluna "${taken.nome}" (id ${taken.id}).`);
+      if (q.colunas.length >= COLUNAS_MAX) throw unprocessable('colunas-demais', `Um quadro tem até ${COLUNAS_MAX} colunas.`);
+    }
     if (d.depois_de) {
       const after = acharColuna(q, d.depois_de);
       if (!after) throw unknownColumn(q, d.depois_de);

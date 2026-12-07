@@ -589,6 +589,36 @@ export function estudosSuite(label: string, getDb: () => Db) {
       expect((await t.json('PATCH', `/v1/eu/chaves/${keyId}`, { escopos: ['estudos:ler'] }, me.token)).status).toBe(200);
       expect((await t.db.first<{ estado: string }>('SELECT estado FROM api_pedidos WHERE id = ?', [r.pedido.id]))!.estado).toBe('recusado');
     });
+
+    it('baralho: sem oráculo de grupo, apertar grupos recusa pedido aberto, idempotência no retry e conflito em carta.por', async () => {
+      const t = await setup();
+      const { me, secret, keyId } = await t.ready(WRITE, { aprovacao: 'nunca' });
+      const limited = await t.newKey(me.token, WRITE, { grupos: ['Estudos'] });
+      // grupo existente fora da chave e grupo inexistente fora da chave devolvem o mesmo 403 fora-dos-grupos
+      const gExists = await t.send(limited.segredo, 'POST', '/ext/v1/estudos/baralhos', { nome: 'Novo', grupo: 'Trabalho' });
+      const gMissing = await t.send(limited.segredo, 'POST', '/ext/v1/estudos/baralhos', { nome: 'Novo', grupo: 'Inexistente' });
+      expect([gExists.status, (await t.body(gExists)).erro]).toEqual([403, 'fora-dos-grupos']);
+      expect([gMissing.status, (await t.body(gMissing)).erro]).toEqual([403, 'fora-dos-grupos']);
+      // retry com o mesmo Idempotency-Key ao criar baralho devolve 202 repetido (não 409 baralho-existe)
+      const postIdem = (sec: string, path: string, data: unknown, idem: string) =>
+        t.ext(sec, path, { method: 'POST', headers: { 'Idempotency-Key': idem }, body: JSON.stringify(data) });
+      const first = await postIdem(secret, '/ext/v1/estudos/baralhos', { nome: 'Gramática', grupo: 'Estudos' }, 'deck-idem-1');
+      expect(first.status).toBe(202);
+      const b1 = await t.body(first);
+      const retry = await postIdem(secret, '/ext/v1/estudos/baralhos', { nome: 'Gramática', grupo: 'Estudos' }, 'deck-idem-1');
+      expect(retry.status).toBe(202);
+      const b2 = await t.body(retry);
+      expect(b2.pedido.id).toBe(b1.pedido.id);
+      expect(b2.repetido).toBe(true);
+      // apertar os grupos da chave recusa o pedido aberto de baralho.criar
+      expect((await t.json('PATCH', `/v1/eu/chaves/${keyId}`, { grupos: ['Trabalho'] }, me.token)).status).toBe(200);
+      expect((await t.db.first<{ estado: string }>('SELECT estado FROM api_pedidos WHERE id = ?', [b1.pedido.id]))!.estado).toBe('recusado');
+      // reutilizar Idempotency-Key de carta.por em outra nota volta 409 idempotencia
+      const c1 = await postIdem(limited.segredo, '/ext/v1/estudos/cartas', { nota: 'n-fogo', baralhos: ['Kanji'] }, 'card-idem-1');
+      expect(c1.status).toBe(202);
+      const c2 = await postIdem(limited.segredo, '/ext/v1/estudos/cartas', { nota: 'n-agua', baralhos: ['Kanji'] }, 'card-idem-1');
+      expect([c2.status, (await t.body(c2)).erro]).toEqual([409, 'idempotencia']);
+    });
   });
 
   describe(`${label}: os Estudos no MCP`, () => {

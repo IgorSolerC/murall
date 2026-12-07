@@ -172,10 +172,37 @@ export function scopesOfRequest(op: string, dados: unknown): string[] {
   return [...out];
 }
 
+/** As operações que criam um alvo novo (id aleatório) a cada chamada: no retry com Idempotency-Key o alvo muda. */
+const RANDOM_TARGET_OPS = new Set([
+  'nota.criar',
+  'gasto.lancar',
+  'envelope.criar',
+  'pessoa.criar',
+  'coluna.criar',
+  'lembrete.criar',
+  'desejo.por',
+  'pra-depois.por',
+  'ficha.criar',
+  'baralho.criar',
+  'quadro-livre.criar',
+]);
+
+function assertIdemMatch(same: RequestRow, op: string, alvo: string): void {
+  if (same.op !== op || (same.alvo !== alvo && !RANDOM_TARGET_OPS.has(op))) {
+    throw new HttpError(409, 'idempotencia', 'Esse Idempotency-Key já foi usado num pedido diferente desta chave.');
+  }
+}
+
+/** O pedido já guardado com este `Idempotency-Key` para esta chave, ou null. */
+export function findIdem(deps: Deps, keyId: string, idem: string | null): Promise<RequestRow | null> {
+  if (!idem) return Promise.resolve(null);
+  return deps.db.first<RequestRow>(`SELECT ${REQUEST_COLUMNS} FROM api_pedidos WHERE chave_id = ? AND chave_idem = ?`, [keyId, idem]);
+}
+
 /**
  * Guarda um pedido. Com o mesmo `Idempotency-Key` da mesma chave, devolve o que já existia (sem criar
- * outro). Confere os freios (por chave e por conta, nas últimas 24 horas) e a fatia da cota do dia que
- * a API das AIs pode usar. O estado sai da aprovação da chave.
+ * outro). Confere os freios (por chave e por conta, nas últimas 24 horas) de forma atômica no INSERT e a
+ * fatia da cota do dia que a API das AIs pode usar. O estado sai da aprovação da chave.
  */
 export async function createRequest(
   deps: Deps,
@@ -188,11 +215,9 @@ export async function createRequest(
   const now = deps.now();
   const key = caller.key;
   if (idem) {
-    const same = await deps.db.first<RequestRow>(`SELECT ${REQUEST_COLUMNS} FROM api_pedidos WHERE chave_id = ? AND chave_idem = ?`, [key.id, idem]);
+    const same = await findIdem(deps, key.id, idem);
     if (same) {
-      if (same.op !== op || (same.alvo !== alvo && !op.endsWith('.criar') && !op.endsWith('.por') && op !== 'gasto.lancar')) {
-        throw new HttpError(409, 'idempotencia', 'Esse Idempotency-Key já foi usado num pedido diferente desta chave.');
-      }
+      assertIdemMatch(same, op, alvo);
       return { row: same, repeated: true };
     }
   }
@@ -216,22 +241,57 @@ export async function createRequest(
     expira_em: new Date(now.getTime() + REQUEST_DAYS * DAY_MS).toISOString(),
     resolvido_em: null,
   };
+  const since = new Date(now.getTime() - DAY_MS).toISOString();
   try {
-    await write(
+    const [inserted] = await write(
       deps,
       [
         {
-          sql: `INSERT INTO api_pedidos (${REQUEST_COLUMNS}) VALUES (${REQUEST_COLUMNS.split(', ').map(() => '?').join(', ')})`,
-          params: [row.id, row.usuario_id, row.chave_id, row.chave_nome, row.op, row.alvo, row.dados, row.estado, row.chave_idem, null, null, null, null, row.criado_em, row.expira_em, null],
+          sql:
+            `INSERT INTO api_pedidos (${REQUEST_COLUMNS}) SELECT ${REQUEST_COLUMNS.split(', ').map(() => '?').join(', ')} ` +
+            'WHERE (SELECT COUNT(*) FROM api_pedidos WHERE usuario_id = ? AND chave_id = ? AND criado_em > ?) < ? ' +
+            'AND (SELECT COUNT(*) FROM api_pedidos WHERE usuario_id = ? AND criado_em > ?) < ?',
+          params: [
+            row.id,
+            row.usuario_id,
+            row.chave_id,
+            row.chave_nome,
+            row.op,
+            row.alvo,
+            row.dados,
+            row.estado,
+            row.chave_idem,
+            null,
+            null,
+            null,
+            null,
+            row.criado_em,
+            row.expira_em,
+            null,
+            key.userId,
+            key.id,
+            since,
+            PER_KEY_DAY,
+            key.userId,
+            since,
+            PER_ACCOUNT_DAY,
+          ],
         },
       ],
       idem ? 5 : 4,
     );
+    if (!inserted || inserted.changes === 0) {
+      await assertRoom(deps, caller, 1);
+      throw new HttpError(429, 'pedidos-demais', `Esta chave chegou ao limite de ${PER_KEY_DAY} pedidos nas últimas 24 horas.`);
+    }
   } catch (error) {
-    // o mesmo Idempotency-Key ao mesmo tempo: o outro gravou; devolve o dele
+    // o mesmo Idempotency-Key ao mesmo tempo: o outro gravou; confere e devolve o dele
     if (idem && !(error instanceof HttpError)) {
-      const same = await deps.db.first<RequestRow>(`SELECT ${REQUEST_COLUMNS} FROM api_pedidos WHERE chave_id = ? AND chave_idem = ?`, [key.id, idem]);
-      if (same) return { row: same, repeated: true };
+      const same = await findIdem(deps, key.id, idem);
+      if (same) {
+        assertIdemMatch(same, op, alvo);
+        return { row: same, repeated: true };
+      }
     }
     throw error;
   }

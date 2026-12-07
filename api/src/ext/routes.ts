@@ -41,7 +41,8 @@ export const OFFSET_MAX = 1_000_000;
  * para 64 bits (1e20), e a lista caía em erro 500.
  */
 export function intQuery(raw: string | undefined, fallback: number, min: number, max: number): number {
-  const n = Math.trunc(Number(raw ?? fallback)) || fallback;
+  const parsed = raw === undefined ? fallback : Math.trunc(Number(raw));
+  const n = Number.isFinite(parsed) ? parsed : fallback;
   return Math.min(max, Math.max(min, n));
 }
 
@@ -158,6 +159,7 @@ export function extRoutes(app: Hono, deps: Deps): void {
       return { ...rest, resumo: resumo(texto), ...(withText ? { texto } : {}) };
     };
     const itens: ReturnType<typeof summary>[] = [];
+    let chars = 0;
     if (offset === 0) {
       // os mesmos filtros da consulta, na nota que ainda não está no espelho
       const sinceIso = since ? new Date(since).toISOString() : null;
@@ -180,10 +182,13 @@ export function extRoutes(app: Hono, deps: Deps): void {
         const n = createdNote(r, pending, now, folders);
         const allowed = !me.key.groups?.length || (n.grupo !== null && me.key.groups.some((g) => dobra(g) === dobra(n.grupo!)));
         const inGroup = group === undefined || (group === '-' ? n.grupo === null : n.grupo !== null && dobra(n.grupo) === dobra(group));
-        if (allowed && inGroup && matches(n)) itens.push(summary(n));
+        if (allowed && inGroup && matches(n)) {
+          if (itens.length && chars + r.dados.length > PAGE_MAX_CHARS) break;
+          chars += r.dados.length;
+          itens.push(summary(n));
+        }
       }
     }
-    let chars = 0;
     let taken = 0;
     for (const row of rows.slice(0, limit)) {
       if (taken && chars + row.dados.length > PAGE_MAX_CHARS) break;
@@ -272,8 +277,19 @@ export function extRoutes(app: Hono, deps: Deps): void {
     const raw = c.req.query('q')?.trim() ?? '';
     if (raw.length < 2 || raw.length > 200) throw new HttpError(400, 'busca-invalida', 'Escreva de 2 a 200 letras para buscar.');
     // sem areas, tudo que a chave lê
-    const readable = (['notas', 'gastos', 'calendario', 'desejos', 'pra-depois', 'fichas'] as const).filter((a) => me.key.scopes.includes(`${a}:ler`));
-    const areas = (c.req.query('areas') ?? (readable.join(',') || 'notas')).split(',').map((a) => a.trim());
+    const ALL_AREAS = ['notas', 'gastos', 'calendario', 'desejos', 'pra-depois', 'fichas'] as const;
+    const readable = ALL_AREAS.filter((a) => me.key.scopes.includes(`${a}:ler`));
+    const rawAreas = c.req.query('areas');
+    const areas = (rawAreas ?? (readable.join(',') || 'notas'))
+      .split(',')
+      .map((a) => a.trim())
+      .filter(Boolean);
+    if (rawAreas !== undefined) {
+      const invalid = areas.find((a) => !(ALL_AREAS as readonly string[]).includes(a));
+      if (!areas.length || invalid) {
+        throw new HttpError(400, 'filtro-invalido', `areas é uma lista separada por vírgula de: ${ALL_AREAS.join(', ')}.`);
+      }
+    }
     const wantNotas = areas.includes('notas');
     const wantGastos = areas.includes('gastos');
     const wantCal = areas.includes('calendario');

@@ -293,6 +293,50 @@ export function quadrosSuite(label: string, getDb: () => Db) {
       expect(tools(['notas:criar'])).toEqual(['criar_quadro', 'acrescentar_no_quadro', 'ligar_no_quadro']);
     });
 
+    it('chave limitada a grupos nos canvas: não vaza chegando, não escreve em quadro de outro grupo, não revela grupos e recusa ao apertar', async () => {
+      const t = await setup();
+      const ana = await t.login('ana');
+      const full = await t.newKey(ana.token, ['notas:ler', 'notas:criar']);
+      await t.mirrorBoards(ana.token, [
+        { id: ID(1), nome: 'Mansão', grupo: 'Jogos', em: '2026-11-09T00:00:00.000Z', pecas: 0, setas: 0, publico: false, texto: '# Mansão\n' },
+        { id: ID(2), nome: 'Verbos', grupo: 'Estudos', em: '2026-11-09T00:00:00.000Z', pecas: 0, setas: 0, publico: false, texto: '# Verbos\n' },
+      ]);
+      await t.db.batch([
+        { sql: "INSERT INTO api_espelho (usuario_id, tipo, id, hash, grupo, dados) VALUES (?, 'nota', 'n1', 'ab', 'jogos', '{}')", params: [ana.id] },
+        { sql: "INSERT INTO api_espelho (usuario_id, tipo, id, hash, grupo, dados) VALUES (?, 'nota', 'n2', 'cd', 'estudos', '{}')", params: [ana.id] },
+      ]);
+      // pedido aberto criando um canvas no grupo Jogos
+      const created = (await (await t.ext(full.segredo, 'POST', '/ext/v1/quadros', { nome: 'Segredo', grupo: 'Jogos' })).json()) as any;
+      // chave limitada a Estudos não vê o chegando de Jogos
+      const onlyEstudos = await t.newKey(ana.token, ['notas:ler', 'notas:criar'], { grupos: ['Estudos'] });
+      const list = (await (await t.ext(onlyEstudos.segredo, 'GET', '/ext/v1/quadros')).json()) as any;
+      expect(list.chegando).toBeUndefined();
+      // filtro ?grupo= também filtra chegando
+      const listFiltered = (await (await t.ext(full.segredo, 'GET', '/ext/v1/quadros?grupo=Estudos')).json()) as any;
+      expect(listFiltered.chegando).toBeUndefined();
+      // sem oráculo de existência de grupo: tanto grupo existente fora da chave quanto inexistente retornam 403 fora-dos-grupos
+      const existsOutside = await t.ext(onlyEstudos.segredo, 'POST', '/ext/v1/quadros', { nome: 'X', grupo: 'Jogos' });
+      const missingOutside = await t.ext(onlyEstudos.segredo, 'POST', '/ext/v1/quadros', { nome: 'X', grupo: 'Inexistente' });
+      expect([existsOutside.status, ((await existsOutside.json()) as any).erro]).toEqual([403, 'fora-dos-grupos']);
+      expect([missingOutside.status, ((await missingOutside.json()) as any).erro]).toEqual([403, 'fora-dos-grupos']);
+      // chave limitada com notas:ler não acrescenta em canvas chegando de outro grupo
+      expect((await t.ext(onlyEstudos.segredo, 'POST', `/ext/v1/quadros/${created.quadro.id}/pecas`, { pecas: [{ bilhete: 'oi' }] })).status).toBe(404);
+      // chave limitada SEM notas:ler também não acrescenta em canvas espelhado nem chegando de outro grupo
+      const writeOnlyEstudos = await t.newKey(ana.token, ['notas:criar'], { grupos: ['Estudos'] });
+      expect((await t.ext(writeOnlyEstudos.segredo, 'POST', `/ext/v1/quadros/${ID(1)}/pecas`, { pecas: [{ bilhete: 'oi' }] })).status).toBe(403);
+      expect((await t.ext(writeOnlyEstudos.segredo, 'POST', `/ext/v1/quadros/${created.quadro.id}/pecas`, { pecas: [{ bilhete: 'oi' }] })).status).toBe(403);
+      expect((await t.ext(writeOnlyEstudos.segredo, 'POST', `/ext/v1/quadros/${ID(2)}/pecas`, { pecas: [{ bilhete: 'ok' }] })).status).toBe(202);
+      // apertar os grupos da chave recusa pedidos abertos de quadro-livre
+      const keyId = (await t.db.first<{ id: string }>("SELECT id FROM api_chaves WHERE usuario_id = ? AND grupos IS NULL", [ana.id]))!.id;
+      const patch = await t.call(`/v1/eu/chaves/${keyId}`, {
+        method: 'PATCH',
+        headers: { ...t.auth(ana.token), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ grupos: ['Estudos'] }),
+      });
+      expect(patch.status).toBe(200);
+      expect((await t.db.first<{ estado: string }>('SELECT estado FROM api_pedidos WHERE id = ?', [created.pedido.id]))!.estado).toBe('recusado');
+    });
+
     it('o envio em partes (o quadro e a lista das imagens, que não cabe num cabeçalho) e o contador na resposta', async () => {
       const { db, login, call, auth, board } = await setup();
       const ana = await login('ana');

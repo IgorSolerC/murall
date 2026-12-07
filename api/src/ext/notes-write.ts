@@ -106,7 +106,7 @@ export function notesWriteRoutes(app: Hono, deps: Deps): void {
       if (!id || !/^[\w-]{1,64}$/.test(id)) throw notFound();
       alvo = id;
       const cur = await current(userId, id);
-      if (!cur || !inKeyGroups(me, cur.shown.grupo)) throw notFound();
+      if (!cur || !inKeyGroups(me, cur.shown.grupo) || (cur.mirrored && !inKeyGroups(me, cur.mirrored.grupo))) throw notFound();
       if (op === 'nota.editar') {
         const e = checked.dados as EditarNotaV1;
         if (e.grupo !== undefined && !inKeyGroups(me, e.grupo)) throw outsideGroups();

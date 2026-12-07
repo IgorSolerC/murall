@@ -18,13 +18,15 @@ import {
   type ResponderV1,
 } from '../../../contrato/api-v1/operacoes-estudos';
 import { KeyCaller, authenticateKey, requireScope } from '../domain/api-key';
-import { assertRoom, createRequest, randomBase36, readIdem, requestOut } from '../domain/requests';
+import { assertRoom, createRequest, findIdem, randomBase36, readIdem, requestOut } from '../domain/requests';
 import { HttpError } from '../errors';
 import { Deps } from '../ports';
 import { readJson } from '../routes/http';
 import {
   assertDecksInGroup,
+  cardAsWillBe,
   cardNotFound,
+  cardsById,
   deckLabel,
   deckNotFound,
   decksInKey,
@@ -83,6 +85,8 @@ export function studyWriteRoutes(app: Hono, deps: Deps): void {
    * não de um baralho (assim um nome escrito errado não vira um grupo).
    */
   async function knownGroup(me: KeyCaller, decks: readonly BaralhoV1[], ctx: StudyNow, grupo: string): Promise<string> {
+    // confere os grupos da chave antes do espelho (não revela se um grupo fora da chave existe ou não)
+    if (!inKeyGroups(me, grupo)) throw new HttpError(403, 'fora-dos-grupos', 'Esta chave só alcança alguns grupos das Anotações, e este não é um deles.');
     const row = await deps.db.first<{ dados: string }>("SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'contexto' AND id = ?", [me.key.userId, CONTEXTO_NOTAS]);
     const names = [
       ...(row ? (JSON.parse(row.dados) as ContextoNotasV1).grupos.map((g) => g.nome) : []),
@@ -95,7 +99,6 @@ export function studyWriteRoutes(app: Hono, deps: Deps): void {
       const list = [...new Set(names)].filter((n) => inKeyGroups(me, n));
       throw new HttpError(422, 'grupo-desconhecido', `Não há o grupo "${grupo}" nas Anotações (campo grupo). ${list.length ? `Os grupos: ${list.join(', ')}.` : 'Ainda não há grupos: crie uma anotação num grupo antes.'}`);
     }
-    if (!inKeyGroups(me, found)) throw new HttpError(403, 'fora-dos-grupos', 'Esta chave só alcança alguns grupos das Anotações, e este não é um deles.');
     return found;
   }
 
@@ -109,9 +112,12 @@ export function studyWriteRoutes(app: Hono, deps: Deps): void {
     if (!d.grupo) throw new HttpError(422, 'grupo-obrigatorio', 'Diga o grupo do baralho (campo grupo): um dos grupos das Anotações (veja ver_contexto). Só as anotações desse grupo viram cartas nele.');
     // (todos os baralhos, também os de grupos fora da chave: o grupo de um deles existe, o teto e o lugar contam todos)
     d.grupo = await knownGroup(me, ctx.decks, ctx, d.grupo);
-    const same = taken(decks, d.nome, d.grupo);
-    if (same) return c.json({ erro: 'baralho-existe', mensagem: `Já existe o baralho "${same.nome}" (id ${same.id}).`, baralho: same }, 409);
-    if (ctx.decks.filter((x) => !leaving(x)).length >= BARALHOS_MAX) throw new HttpError(422, 'baralhos-demais', `Os Estudos têm até ${BARALHOS_MAX} baralhos.`);
+    const prev = await findIdem(deps, me.key.id, idem);
+    if (!prev) {
+      const same = taken(decks, d.nome, d.grupo);
+      if (same) return c.json({ erro: 'baralho-existe', mensagem: `Já existe o baralho "${same.nome}" (id ${same.id}).`, baralho: same }, 409);
+      if (ctx.decks.filter((x) => !leaving(x)).length >= BARALHOS_MAX) throw new HttpError(422, 'baralhos-demais', `Os Estudos têm até ${BARALHOS_MAX} baralhos.`);
+    }
     const { row, repeated } = await createRequest(deps, me, 'baralho.criar', idDeFicha(deps.now().getTime(), randomBase36()), d, idem);
     const next = ctx.decks.reduce((m, b) => Math.max(m, b.posicao + 1), 0);
     const { filas: _f, ...shown } = baralhoDoPedido(row.alvo, JSON.parse(row.dados) as CriarBaralhoV1, next, row.criado_em);
@@ -146,12 +152,17 @@ export function studyWriteRoutes(app: Hono, deps: Deps): void {
    * grupos da chave) é 404, com a posição dela no lote.
    */
   async function arriving(me: KeyCaller, ids: readonly string[], ctx: StudyNow, many: boolean) {
+    const now = deps.now();
+    const mirrored = await cardsById(deps, me, ids);
+    const missing = ids.filter((n) => !mirrored.has(n));
+    const infos = missing.length ? await notesInfo(deps, me.key.userId, missing, ctx.pending.all) : new Map();
     const cards = new Map<string, ComPedidos<CartaV1>>();
     for (const nota of ids) {
-      const k = await findCard(deps, me, nota, ctx);
-      if (k) cards.set(nota, k);
+      const m = mirrored.get(nota) ?? null;
+      const rows = ctx.pending.byCard.get(nota);
+      const k = cardAsWillBe(m, rows, ctx.decks, m ? null : (infos.get(nota) ?? null), now);
+      if (k && inKeyGroups(me, k.grupo)) cards.set(nota, k);
     }
-    const infos = await notesInfo(deps, me.key.userId, ids.filter((n) => !cards.has(n)), ctx.pending.all);
     return ids.map((nota, i) => {
       const card = cards.get(nota) ?? null;
       const note = card ? null : (infos.get(nota) ?? null);

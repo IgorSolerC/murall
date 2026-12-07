@@ -59,7 +59,9 @@ export function boardsExtRoutes(app: Hono, deps: Deps): void {
     const grupo = c.req.query('grupo');
     const list = (await boardsOf(me)).filter((q) => !grupo || dobra(q.grupo) === dobra(grupo));
     const open = (await openRequests(deps, me.key.userId)).filter((r) => r.op === 'quadro-livre.criar');
-    const novos = open.map((r) => ({ id: r.alvo, ...(JSON.parse(r.dados) as CriarQuadroV1), pedido: r.id }));
+    const novos = open
+      .map((r) => ({ id: r.alvo, ...(JSON.parse(r.dados) as CriarQuadroV1), pedido: r.id }))
+      .filter((q) => inKeyGroups(me, q.grupo) && (!grupo || dobra(q.grupo) === dobra(grupo)));
     return c.json({ quadros: list.map(({ texto: _, ...q }) => q), ...(novos.length ? { chegando: novos } : {}) });
   });
 
@@ -82,6 +84,8 @@ export function boardsExtRoutes(app: Hono, deps: Deps): void {
     const r = conferirOpQuadro('quadro-livre.criar', await readJson(c));
     if (!r.ok) throw invalid(r);
     const d = r.dados as CriarQuadroV1;
+    // confere os grupos da chave antes do espelho (não revela se um grupo fora da chave existe ou não)
+    if (!inKeyGroups(me, d.grupo)) throw new HttpError(403, 'fora-dos-grupos', 'Esta chave só alcança alguns grupos das Anotações, e este não é um deles.');
     // o grupo é um dos das Anotações (um nome escrito errado não vira grupo novo)
     const row = await deps.db.first<{ dados: string }>("SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'contexto' AND id = ?", [me.key.userId, CONTEXTO_NOTAS]);
     let groups = row ? (JSON.parse(row.dados) as ContextoNotasV1).grupos.map((g) => g.nome) : [];
@@ -89,7 +93,6 @@ export function boardsExtRoutes(app: Hono, deps: Deps): void {
     if (!row) groups = (await deps.db.all<{ grupo: string }>("SELECT DISTINCT grupo FROM api_espelho WHERE usuario_id = ? AND tipo = 'nota' AND grupo IS NOT NULL AND grupo != ''", [me.key.userId])).map((g) => g.grupo);
     const found = groups.find((g) => dobra(g) === dobra(d.grupo));
     if (groups.length && !found) throw new HttpError(422, 'grupo-desconhecido', `Não há o grupo "${d.grupo}" nas Anotações. Os grupos: ${groups.filter((g) => inKeyGroups(me, g)).join(', ')}.`);
-    if (!inKeyGroups(me, found ?? d.grupo)) throw new HttpError(403, 'fora-dos-grupos', 'Esta chave só alcança alguns grupos das Anotações, e este não é um deles.');
     const { row: req, repeated } = await createRequest(deps, me, 'quadro-livre.criar', newBoardId(), { ...d, grupo: found ?? d.grupo }, idem);
     return c.json({ pedido: requestOut(req, deps.now()), quadro: { id: req.alvo, nome: d.nome, grupo: found ?? d.grupo }, ...(repeated ? { repetido: true } : {}) }, 202);
   });
@@ -102,12 +105,26 @@ export function boardsExtRoutes(app: Hono, deps: Deps): void {
     const r = conferirOpQuadro('quadro-livre.acrescentar', only ? { setas: (body as { setas?: unknown }).setas } : body);
     if (!r.ok) throw invalid(r);
     let id = ref;
+    const open = (await openRequests(deps, me.key.userId)).filter((x) => x.op === 'quadro-livre.criar');
+    const coming = open.find((x) => x.alvo === ref);
     if (me.key.scopes.includes('notas:ler')) {
-      const open = (await openRequests(deps, me.key.userId)).filter((x) => x.op === 'quadro-livre.criar');
-      const coming = open.find((x) => x.alvo === ref);
-      if (!coming) id = (await boardOf(me, ref)).id;
-    } else if (!ID_RE.test(ref)) {
-      throw new HttpError(400, 'quadro-invalido', 'Diga o id do quadro (22 letras).');
+      if (coming && inKeyGroups(me, (JSON.parse(coming.dados) as CriarQuadroV1).grupo)) id = coming.alvo;
+      else id = (await boardOf(me, ref)).id;
+    } else {
+      if (!ID_RE.test(ref)) throw new HttpError(400, 'quadro-invalido', 'Diga o id do quadro (22 letras).');
+      // chave limitada sem notas:ler: se o quadro existe no espelho ou num pedido aberto, confere o grupo dele
+      if (me.key.groups?.length) {
+        if (coming) {
+          if (!inKeyGroups(me, (JSON.parse(coming.dados) as CriarQuadroV1).grupo)) {
+            throw new HttpError(403, 'fora-dos-grupos', 'Esta chave só alcança alguns grupos das Anotações, e este quadro não é de um deles.');
+          }
+        } else {
+          const mirrored = await deps.db.first<{ grupo: string | null }>("SELECT grupo FROM api_espelho WHERE usuario_id = ? AND tipo = 'quadro-livre' AND id = ?", [me.key.userId, ref]);
+          if (mirrored && !inKeyGroups(me, mirrored.grupo)) {
+            throw new HttpError(403, 'fora-dos-grupos', 'Esta chave só alcança alguns grupos das Anotações, e este quadro não é de um deles.');
+          }
+        }
+      }
     }
     const { row, repeated } = await createRequest(deps, me, 'quadro-livre.acrescentar', id, r.dados as AcrescentarNoQuadroV1, idem);
     return c.json({ pedido: requestOut(row, deps.now()), ...(repeated ? { repetido: true } : {}) }, 202);

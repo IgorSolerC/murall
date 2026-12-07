@@ -154,8 +154,9 @@ export function spendingReadRoutes(app: Hono, deps: Deps): void {
     }
     const envelope = q('envelope');
     const person = q('pessoa');
+    let ctx: ContextoGastosV1 | null | undefined;
     if (envelope !== undefined || person !== undefined) {
-      const ctx = await spendingContext(deps, me.key.userId);
+      ctx = await spendingContext(deps, me.key.userId);
       if (envelope !== undefined) {
         const e = findEnvelope(ctx, envelope);
         if (!e) throw new HttpError(400, 'envelope-desconhecido', `Não há o envelope "${envelope.slice(0, 40)}". Os que existem: ${names(ctx?.envelopes ?? [])}.`);
@@ -181,7 +182,7 @@ export function spendingReadRoutes(app: Hono, deps: Deps): void {
       [...params, limit + 1, offset],
     );
     const pending = await pendingSpending(deps, me.key.userId);
-    const ctx = await spendingContext(deps, me.key.userId);
+    if (ctx === undefined) ctx = await spendingContext(deps, me.key.userId);
     const espelho = await mirrorState(deps, me.key.userId);
     const now = deps.now();
     const itens: LancamentoComPedidos[] = [];

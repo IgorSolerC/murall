@@ -567,5 +567,21 @@ export function pedidosSuite(label: string, getDb: () => Db) {
       expect((await t.json('PATCH', `/v1/eu/chaves/${keyId}`, { aprovacao: 'tudo' }, me.token)).status).toBe(200);
       expect([await state(t, 'pd_aplicando00000001'), await state(t, 'pd_livre000000000001')]).toEqual(['pendente', 'aguardando-aprovacao']);
     });
+
+    it('chave limitada não mexe em nota espelhada fora dos grupos dela só porque um pedido aberto a moveu; busca recusa areas inválidas', async () => {
+      const t = await setup();
+      const { me, secret } = await t.ready({ aprovacao: 'tudo' });
+      // um pedido aguardando aprovação muda estu-1 (Estudos) para Trabalho
+      const move = await t.ai(secret, 'PATCH', '/ext/v1/notas/estu-1', { versao: nota('estu-1').versao, grupo: 'Trabalho' });
+      expect(move.status).toBe(202);
+      // chave limitada a Trabalho não pode mexer em estu-1 enquanto ela ainda é de Estudos no espelho
+      const onlyTrab = (await t.newKey(me.token, { grupos: ['Trabalho'], escopos: ['notas:ler', 'notas:editar'] })).segredo;
+      expect((await t.ai(onlyTrab, 'POST', '/ext/v1/notas/estu-1/fixar')).status).toBe(404);
+      // busca com areas vazia ou inválida volta 400 filtro-invalido
+      const badArea = await t.ai(secret, 'GET', '/ext/v1/busca?q=nota&areas=invalida');
+      expect([badArea.status, (await t.body(badArea)).erro]).toEqual([400, 'filtro-invalido']);
+      const emptyArea = await t.ai(secret, 'GET', '/ext/v1/busca?q=nota&areas=');
+      expect([emptyArea.status, (await t.body(emptyArea)).erro]).toEqual([400, 'filtro-invalido']);
+    });
   });
 }

@@ -650,6 +650,23 @@ export function muraisSuite(label: string, getDb: () => Db) {
       const dup = await tool(t, secret, 'por_na_wishlist', { mural: 'jogos', nome: 'Tunic' });
       expect(dup.isError).toBe(true);
       expect(dup.content[0].text).toContain('desejo-existe');
+      // retry com o mesmo Idempotency-Key devolve 202 repetido em vez de 409 desejo-existe
+      const w1 = await t.ext(secret, '/ext/v1/desejos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'wish-idem-1' },
+        body: JSON.stringify({ mural: 'jogos', nome: 'Balatro' }),
+      });
+      expect(w1.status).toBe(202);
+      const wb1 = await t.body(w1);
+      const w2 = await t.ext(secret, '/ext/v1/desejos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'wish-idem-1' },
+        body: JSON.stringify({ mural: 'jogos', nome: 'Balatro' }),
+      });
+      expect(w2.status).toBe(202);
+      const wb2 = await t.body(w2);
+      expect(wb2.pedido.id).toBe(wb1.pedido.id);
+      expect(wb2.repetido).toBe(true);
     });
   });
 }

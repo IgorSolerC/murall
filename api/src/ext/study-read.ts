@@ -257,7 +257,7 @@ export function inKeyGroups(me: KeyCaller, grupo: string | null): boolean {
 }
 
 /** As cartas do espelho pelo id, só as que a chave alcança. */
-async function cardsById(deps: Deps, me: KeyCaller, ids: readonly string[]): Promise<Map<string, CartaV1>> {
+export async function cardsById(deps: Deps, me: KeyCaller, ids: readonly string[]): Promise<Map<string, CartaV1>> {
   const out = new Map<string, CartaV1>();
   const limit = groupLimit(me);
   for (let i = 0; i < ids.length; i += IN_MAX - limit.params.length) {

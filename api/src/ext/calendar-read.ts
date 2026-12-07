@@ -142,23 +142,49 @@ export function calendarReadRoutes(app: Hono, deps: Deps): void {
     const pending = await pendingCalendar(deps, me.key.userId);
     const now = deps.now();
     // a agenda é a do Murall agora: o que ainda não entrou vem à parte, com o lembrete como vai ficar
-    const open = pending.rows.length
-      ? {
-          pedidos_abertos: await Promise.all(
-            pending.rows.map(async (r) => {
-              const d = JSON.parse(r.dados) as { dia?: string };
-              const whole = r.op === 'lembrete.apagar' && !d.dia;
-              const shown = whole ? null : await currentReminder(deps, me.key.userId, r.alvo);
-              let lembrete: LembreteV1 | null = null;
-              if (shown) {
-                const { pedidos: _p, ...rest } = shown;
-                lembrete = rest;
-              }
-              return { ...marker(r, now), alvo: r.alvo, lembrete, ...(r.op === 'lembrete.apagar' && d.dia ? { dia: d.dia } : {}) };
-            }),
-          ),
-        }
-      : {};
+    let open: { pedidos_abertos?: unknown[] } = {};
+    if (pending.rows.length) {
+      // lê os lembretes afetados do espelho em lotes (em vez de um SELECT + openRequests por pedido)
+      const neededIds = [
+        ...new Set(
+          pending.rows
+            .filter((r) => !(r.op === 'lembrete.apagar' && !(JSON.parse(r.dados) as { dia?: string }).dia))
+            .map((r) => r.alvo)
+            .filter((id) => /^[\w-]{1,64}$/.test(id) && !pending.created.some((c) => c.alvo === id)),
+        ),
+      ];
+      const mirrored = new Map<string, LembreteV1>();
+      for (let i = 0; i < neededIds.length; i += 90) {
+        const part = neededIds.slice(i, i + 90);
+        const mRows = await deps.db.all<{ id: string; dados: string }>(
+          `SELECT id, dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'lembrete' AND id IN (${part.map(() => '?').join(', ')})`,
+          [me.key.userId, ...part],
+        );
+        for (const m of mRows) mirrored.set(m.id, JSON.parse(m.dados) as LembreteV1);
+      }
+      const createdById = new Map(pending.created.map((r) => [r.alvo, r]));
+      open = {
+        pedidos_abertos: pending.rows.map((r) => {
+          const d = JSON.parse(r.dados) as { dia?: string };
+          const whole = r.op === 'lembrete.apagar' && !d.dia;
+          let shown: LembreteComPedidos | null = null;
+          if (!whole) {
+            const base = mirrored.get(r.alvo);
+            if (base) shown = overlayReminder(base, pending.byReminder.get(r.alvo), now);
+            else {
+              const created = createdById.get(r.alvo);
+              if (created) shown = createdReminder(created, pending.byReminder.get(r.alvo), now);
+            }
+          }
+          let lembrete: LembreteV1 | null = null;
+          if (shown) {
+            const { pedidos: _p, ...rest } = shown;
+            lembrete = rest;
+          }
+          return { ...marker(r, now), alvo: r.alvo, lembrete, ...(r.op === 'lembrete.apagar' && d.dia ? { dia: d.dia } : {}) };
+        }),
+      };
+    }
     if (!janela) return c.json({ de: from, ate: to, vezes: [], ...open, espelho });
     if (from.slice(0, 7) < janela.de || to.slice(0, 7) > janela.ate) {
       throw new HttpError(

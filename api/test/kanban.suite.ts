@@ -499,6 +499,23 @@ export function kanbanSuite(label: string, getDb: () => Db) {
       const bad = await tool(t, secret, 'mover_cartao', { grupo: 'Trabalho', nota: 'trab-1', coluna: 'Revisão' });
       expect(bad.isError).toBe(true);
       expect(bad.content[0].text).toContain('coluna-desconhecida');
+      // retry com o mesmo Idempotency-Key ao criar coluna devolve 202 repetido (não 409 coluna-existe)
+      const c1 = await t.ext(secret, '/ext/v1/kanban/Trabalho/colunas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'col-idem-1' },
+        body: JSON.stringify({ nome: 'Revisão' }),
+      });
+      expect(c1.status).toBe(202);
+      const cb1 = await t.body(c1);
+      const c2 = await t.ext(secret, '/ext/v1/kanban/Trabalho/colunas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'col-idem-1' },
+        body: JSON.stringify({ nome: 'Revisão' }),
+      });
+      expect(c2.status).toBe(202);
+      const cb2 = await t.body(c2);
+      expect(cb2.pedido.id).toBe(cb1.pedido.id);
+      expect(cb2.repetido).toBe(true);
     });
   });
 }

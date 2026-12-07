@@ -45,7 +45,13 @@ const WHAT: Record<ListKind, { one: string; where: string; exists: string; missi
 
 export function muralsWriteRoutes(app: Hono, deps: Deps): void {
   /** O item com o mesmo nome no mesmo mural (no espelho, ou num pedido de pôr ainda aberto), ou null. */
-  async function sameName(me: KeyCaller, tipo: ListKind, d: PorItemV1): Promise<DesejoV1 | PraDepoisV1 | null> {
+  async function sameName(
+    me: KeyCaller,
+    tipo: ListKind,
+    d: PorItemV1,
+    arriving: readonly (DesejoV1 | PraDepoisV1)[],
+    pastas?: Awaited<ReturnType<typeof wishFolderIndex>>,
+  ): Promise<DesejoV1 | PraDepoisV1 | null> {
     const name = dobra(d.nome);
     const row = await deps.db.first<{ dados: string }>("SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = ? AND grupo = ? AND busca LIKE ? ESCAPE '\\'", [
       me.key.userId,
@@ -53,8 +59,8 @@ export function muralsWriteRoutes(app: Hono, deps: Deps): void {
       d.mural,
       `${name.replace(/[%_\\]/g, (m) => `\\${m}`)}\n%`,
     ]);
-    if (row) return tipo === 'desejo' ? desejoDoEspelho(JSON.parse(row.dados) as DesejoNoEspelhoV1, await wishFolderIndex(deps, me.key.userId)) : (JSON.parse(row.dados) as PraDepoisV1);
-    return (await arrivingItems(deps, me.key.userId, tipo)).find((x) => x.mural === d.mural && dobra(x.nome) === name) ?? null;
+    if (row) return tipo === 'desejo' ? desejoDoEspelho(JSON.parse(row.dados) as DesejoNoEspelhoV1, pastas ?? (await wishFolderIndex(deps, me.key.userId))) : (JSON.parse(row.dados) as PraDepoisV1);
+    return arriving.find((x) => x.mural === d.mural && dobra(x.nome) === name) ?? null;
   }
 
   /** Pôr: um, ou um lote em `itens` (até 50), um pedido por item; o lote confere todos antes de guardar um. */
@@ -67,6 +73,15 @@ export function muralsWriteRoutes(app: Hono, deps: Deps): void {
       const batch = Array.isArray(raw['itens']) ? (raw['itens'] as unknown[]) : null;
       const list = batch ?? [raw];
       if (!list.length || list.length > LOTE_DOS_MURAIS_MAX) throw new HttpError(400, 'pedido-invalido', `Um lote tem de 1 a ${LOTE_DOS_MURAIS_MAX} itens.`);
+      const idems = idem ? list.map((_, i) => (batch ? `${idem}:${i}` : idem)) : [];
+      const [arriving, pastas, storedRows] = await Promise.all([
+        arrivingItems(deps, me.key.userId, tipo),
+        tipo === 'desejo' ? wishFolderIndex(deps, me.key.userId) : Promise.resolve(undefined),
+        idems.length
+          ? deps.db.all<{ chave_idem: string }>(`SELECT chave_idem FROM api_pedidos WHERE chave_id = ? AND chave_idem IN (${idems.map(() => '?').join(', ')})`, [me.key.id, ...idems])
+          : Promise.resolve([]),
+      ]);
+      const storedSet = new Set(storedRows.map((r) => r.chave_idem));
       const checked: PorItemV1[] = [];
       const seen = new Set<string>();
       for (const [i, item] of list.entries()) {
@@ -75,7 +90,9 @@ export function muralsWriteRoutes(app: Hono, deps: Deps): void {
         if (!r.ok) throw new HttpError(400, 'pedido-invalido', `${where}${r.erro} (campo ${r.campo})`);
         const d = r.dados as PorItemV1;
         const key = `${d.mural} ${dobra(d.nome)}`;
-        const there = seen.has(key) ? null : await sameName(me, tipo, d);
+        const itemIdem = idems[i];
+        const isRetry = !!itemIdem && storedSet.has(itemIdem);
+        const there = seen.has(key) || isRetry ? null : await sameName(me, tipo, d, arriving, pastas);
         if (seen.has(key) || there) {
           // o que já está lá não vira outro: a AI vê o de agora (e o muda, se quiser)
           return c.json(
@@ -90,15 +107,9 @@ export function muralsWriteRoutes(app: Hono, deps: Deps): void {
         seen.add(key);
         checked.push(d);
       }
-      const idems = idem ? checked.map((_, i) => (batch ? `${idem}:${i}` : idem)) : [];
-      const stored = idems.length
-        ? ((await deps.db.first<{ n: number }>(`SELECT COUNT(*) AS n FROM api_pedidos WHERE chave_id = ? AND chave_idem IN (${idems.map(() => '?').join(', ')})`, [me.key.id, ...idems]))?.n ?? 0)
-        : 0;
-      await assertRoom(deps, me, checked.length - stored);
+      await assertRoom(deps, me, checked.length - storedSet.size);
       const now = deps.now();
       const out: { pedido: ReturnType<typeof requestOut>; item: DesejoV1 | PraDepoisV1; repetido?: true }[] = [];
-      // as pastas das Wishlists: a pasta pedida pelo id (ou por um caminho que já existe) volta com o caminho
-      const pastas = tipo === 'desejo' ? await wishFolderIndex(deps, me.key.userId) : undefined;
       for (const [i, d] of checked.entries()) {
         const { row, repeated } = await createRequest(deps, me, op, idDeFicha(now.getTime(), randomBase36()), d, idem ? (batch ? `${idem}:${i}` : idem) : null);
         const shown = JSON.parse(row.dados) as PorItemV1;
