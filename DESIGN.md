@@ -6,13 +6,13 @@ colors:
   wall-hole: "#0b0908"
   wall-ink: "#f3efe6"
   wall-ink-2: "#bdb5a8"
-  stock-rosa: "#f061ba"
+  stock-rosa: "#fe84cc"
   stock-amarelo: "#f0bc31"
   stock-verde: "#7be986"
   stock-laranja: "#ffa358"
   stock-azul: "#70cdff"
   stock-lilas: "#c4a5fb"
-  stock-vermelho: "#f55e51"
+  stock-vermelho: "#ff8173"
   stock-cinza: "#c9c3bc"
   ink: "#151515"
   ink-2: "rgb(21 21 21 / 0.78)"
@@ -380,7 +380,7 @@ Palette character: six fluorescent paper stocks and a hi-vis yellow against grap
 - **Sky Blue** (`stock-azul`): stock; also the settings sheet and the back-left sheet of the blank-card stack.
 - **Neon Orange** (`stock-laranja`): stock; also the "no results" card.
 - **Lilac** (`stock-lilas`): stock.
-- **Red** (`stock-vermelho` `#f55e51`, OKLCH 0.675 / 0.19 / 28, since 2026-12-07; it was the coral `#ef7d73`, which the owner read as pink): stock, added at the user's request. As dark as a red can be while black ink keeps 5.7:1 and the inline-code tape 4.6:1 (small labels need 4.5:1). Red is the pen, so on this stock the pen underline of the sort mark is drawn in `ink` (`--pen`), and the pin is always white.
+- **Red** (`stock-vermelho` `#ff8173`, OKLCH 0.743 / 0.156 / 28, since 2026-12-07; the owner asked for a true red, then for it 10% lighter, the same day): stock, added at the user's request. The chroma is the most sRGB holds at that lightness; black ink keeps 7.5:1. Red is the pen, so on this stock the pen underline of the sort mark is drawn in `ink` (`--pen`), and the pin is always white.
 - **Grey** (`stock-cinza` `#c9c3bc`, OKLCH 0.82 / 0.012 / 75): stock, added at the user's request. A warm grey on the same axis as the paper and the tape (10.4:1 with ink), not a cold UI grey.
 
 Each review stores its stock. A new card is born in a stock drawn at random from the eight, never the same as the most recently pinned review (`ReviewStore.nextStock`), and the user can change it in the editor to any of them, as often as they like (the user asked for "random only at first"). `STOCKS` lists them around the colour wheel with grey last (`vermelho → laranja → amarelo → verde → azul → lilas → rosa → cinza`): the order of the swatches in the editor, and the rotation that fills in imported reviews without a stock. The editor and reader sheets take the colour of the review they show; in the editor the header band recolours as soon as a swatch is chosen.

@@ -117,13 +117,13 @@ export function resetFarPalette(): void {
 
 /** As cartolinas (as mesmas variáveis `--stock-*` de styles.scss), para o canvas, que não lê CSS. */
 export const STOCK_HEX: Readonly<Record<FbColor, string>> = {
-  vermelho: '#f55e51',
+  vermelho: '#ff8173',
   laranja: '#ffa358',
   amarelo: '#f0bc31',
   verde: '#7be986',
   azul: '#70cdff',
   lilas: '#c4a5fb',
-  rosa: '#f061ba',
+  rosa: '#fe84cc',
   cinza: '#c9c3bc',
   branco: '#f6f1e7',
 };

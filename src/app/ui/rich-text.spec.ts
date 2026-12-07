@@ -1261,7 +1261,7 @@ describe('os temas do bloco de código', () => {
     const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     const hex = (c: number[]) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
     const fita = (letra: string, papel: string) => hex(rgb(papel).map((v, i) => rgb(letra)[i] * 0.13 + v * 0.87));
-    const claras = ['#f061ba', '#f0bc31', '#7be986', '#ffa358', '#70cdff', '#c4a5fb', '#f55e51', '#c9c3bc', '#f6f1e7', '#f7f4ec'];
+    const claras = ['#fe84cc', '#f0bc31', '#7be986', '#ffa358', '#70cdff', '#c4a5fb', '#ff8173', '#c9c3bc', '#f6f1e7', '#f7f4ec'];
     const escuras = ['#581410', '#4a2603', '#3e2e04', '#083b14', '#0a334b', '#36264e', '#50173b', '#403c38', '#100f0e'];
     for (const papel of claras) expect(contraste('#151515', fita('#151515', papel))).withContext(papel).toBeGreaterThanOrEqual(4.5);
     for (const papel of escuras) expect(contraste('#f4f0e6', fita('#f4f0e6', papel))).withContext(papel).toBeGreaterThanOrEqual(4.5);

@@ -118,3 +118,6 @@ vermelho". Escopo confirmado: tudo, inclusive o amarelo de estado (`--hi`: aba, 
 - A fita do nome (`tons.fita`): as cartolinas claras e fortes (luz 0,5–0,75: vermelha e rosa) clareiam menos e
   guardam o croma; o vermelho clareado e esmaecido virava coral. As outras ficam como eram (`fitas.mjs`).
 - Feito: BUILD 1284, id `2026-12-07-mostarda-magenta-vermelho`.
+- Mesmo dia, depois: "a cartolina rosa e vermelha ambas 10% mais claras" (luz OKLCH × 1,1). Vermelha `#ff8173`
+  (L 0,743; o croma cai a 0,156, o máximo do sRGB nessa luz), rosa `#fe84cc` (L 0,770, C 0,169). As pastéis, as
+  escuras e as peças derivadas ficam. BUILD 1285, id `2026-12-07-rosa-e-vermelho-mais-claros`.

@@ -13,14 +13,14 @@ describe('o menu do botão direito: a paleta de cores', () => {
     const color = (id: string, label: string, swatch: string, on = false): MenuItem => ({ id, label, icon: ICON.paleta, swatch, on, run: () => chosen.push(id) });
     fixture.componentRef.setInput('caption', 'Cor');
     fixture.componentRef.setInput('sections', [
-      [color('azul', 'Azul', 'rgb(112, 205, 255)', true), color('rosa', 'Rosa', 'rgb(240, 97, 186)')],
+      [color('azul', 'Azul', 'rgb(112, 205, 255)', true), color('rosa', 'Rosa', 'rgb(254, 132, 204)')],
       [{ id: 'apagar', label: 'Apagar', icon: ICON.apagar, run: () => chosen.push('apagar') }],
     ]);
     fixture.componentInstance.show({ key: 'cor', x: 10, y: 10, back: null, by: 'teclado' });
     await fixture.whenStable();
     const swatches = [...host.querySelectorAll<HTMLButtonElement>('.leva.paleta .amostra')];
     expect(swatches.map((b) => b.getAttribute('aria-label'))).toEqual(['Azul', 'Rosa']);
-    expect(getComputedStyle(swatches[1]).backgroundColor).toBe('rgb(240, 97, 186)');
+    expect(getComputedStyle(swatches[1]).backgroundColor).toBe('rgb(254, 132, 204)');
     expect(swatches[0].getAttribute('aria-checked')).toBe('true');
     expect(swatches[0].querySelector('.tique')).not.toBeNull();
     expect(swatches[1].textContent?.trim()).toBe('');
