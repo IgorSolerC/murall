@@ -206,7 +206,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     }
   });
 
-  it('a folha é a coluna do texto com as margens da ★ Final, iguais dos dois lados sem o sumário ao lado (deixando o lugar do trilho), e só da altura dele', async () => {
+  it('a folha é a coluna do texto com as margens da ★ Final, iguais dos dois lados sem o sumário ao lado (deixando o lugar do trilho), e da altura da tela toda', async () => {
     const cm = 96 / 2.54;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const wide = document.head.appendChild(document.createElement('style'));
@@ -232,13 +232,9 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       if (innerWidth >= 900) expect(q('.trilho')!.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth);
       // a letra da fita pequena da barra começa onde começa a letra do texto (a fita tem 1,1rem de borda)
       expect(parseFloat(getComputedStyle(q('.faixa-nome')!).paddingLeft)).toBeCloseTo(esq - 1.1 * rem, 0);
-      // a nota curta: a folha tem a altura da capa, do texto e do pé, longe da tela inteira
-      const faixa = q('.faixa-nome')!.getBoundingClientRect().height;
-      const pe = q('.foot')!.getBoundingClientRect().height;
-      const capa = text().top - q('.body')!.getBoundingClientRect().top;
-      // (de 900px, a folha curta fica alta o bastante para o trilho de pé)
-      const natural = faixa + capa + text().height + 36 + pe;
-      expect(sheet().height).toBeCloseTo(innerWidth >= 900 ? Math.max(natural, Math.min(340, innerHeight - 24)) : natural, 0);
+      // a nota curta também ocupa a tela toda (pedido do dono, 07/dez: a folha baixinha ficava feia), com o pé embaixo
+      expect(sheet().height).toBeCloseTo(innerHeight - 48, 0);
+      expect(q('.foot')!.getBoundingClientRect().bottom).toBeCloseTo(sheet().bottom, 0);
       expect(q('.body')!.scrollHeight).toBeLessThanOrEqual(q('.body')!.clientHeight);
 
       // numa tela larga, a folha não cresce além da coluna: as margens continuam as mesmas
