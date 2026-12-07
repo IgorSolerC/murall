@@ -11,7 +11,7 @@
     </header>
 
     <div class="corpo" #corpo>
-      <!-- o verbo na faixa vinho do verbete -->
+      <!-- a palavra na faixa do verbete (vinho nos verbos, verde nos adjetivos) -->
       <div class="verbo">
         <span class="palavra" lang="ja">
           @if (ruby()) {
@@ -59,7 +59,7 @@
                 @if (!c) {
                   <span class="vaga" aria-hidden="true"></span>
                 } @else if (!c.form) {
-                  <span class="nao-usa" title="Não se usa neste verbo"><span aria-hidden="true">—</span><span class="sr-only">{{ r.label }} {{ r.sub }}: não se usa neste verbo</span></span>
+                  <span class="nao-usa" [title]="'Não se usa neste ' + noun()"><span aria-hidden="true">—</span><span class="sr-only">{{ r.label }} {{ r.sub }}: não se usa neste {{ noun() }}</span></span>
                 } @else {
                   <button
                     type="button"
@@ -98,7 +98,7 @@
                   <span class="frase" lang="ja">@for (p of d.example; track $index) {@if (p.mark) {<b>{{ p.text }}</b>} @else {<ng-container>{{ p.text }}</ng-container>}}</span>
                   <span class="traducao">{{ d.pt }}</span>
                   @if (d.other) {
-                    <span class="ex-outro">Com outro verbo, na mesma forma.</span>
+                    <span class="ex-outro">Com outro {{ noun() }}, na mesma forma.</span>
                   }
                 </p>
               </div>

@@ -27,6 +27,20 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-07-conjugacoes-adjetivos',
+    version: '1.66.0',
+    kind: 'funcionalidade',
+    date: '2026-12-07',
+    title: 'As conjugações dos adjetivos no Dicionário Japonês',
+    notice: 'Novo: as conjugações dos adjetivos do Dicionário Japonês, como as dos verbos.',
+    until: '2026-12-21',
+    items: [
+      'Os adjetivos do Dicionário Japonês (os -i, como 高い, e os -na, como 静か) também têm o botão Conjugações (活): a mesma tabela dos verbos, no verde dos adjetivos, com 28 formas nos grupos Tempos básicos, Forma -te, Com substantivos e verbos, Formas modais e Condicionais, a informal e a polida lado a lado. Tocar numa forma mostra para que ela serve e um exemplo, com o jeito de cada tipo (高くない, 静かじゃない).',
+      'As formas que fogem da regra vêm certas: いい vira よくない e よさそう, ない não tem negativa, 同じ vai sem な e 本当 com の antes do substantivo.',
+      'A busca e a seleção numa anotação também acham o adjetivo pela forma (高くなかった, takakunakatta, 綺麗じゃなかった), com a tira "achada como" que abre as conjugações nela.',
+    ],
+  },
+  {
     id: '2026-12-07-questoes-cores-escuro-ai-respostas-e-ajustes',
     version: '1.65.1',
     kind: 'ajustes',

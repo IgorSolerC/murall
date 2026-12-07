@@ -1,14 +1,16 @@
+import { ADJ_FORMS, ADJ_TABLE, AdjFormId, adjectiveKind, adjectiveSaid, conjugateAdjective } from './adjective-conjugation';
 import type { Word, WordExample } from './dictionary';
 import { foldJa, toHiragana } from './kana';
 
 /**
  * As conjugações dos verbos do Dicionário Japonês (PLANO-CONJUGACOES.md): as formas da nota 行く→ Ir do dono, nos
  * grupos e com as etiquetas dela, para qualquer verbo do dicionário. Saem de uma regra (o grupo do verbo e a última
- * sílaba), não de dados: nada vai para o CSV, o armazenamento ou a nuvem. Puro.
+ * sílaba), não de dados: nada vai para o CSV, o armazenamento ou a nuvem. Puro. Os adjetivos (い e な) conjugam pela
+ * mesma folha, com as formas deles (`adjective-conjugation.ts`).
  */
 
-/** As formas, na ordem da nota. */
-export type FormId =
+/** As formas dos verbos, na ordem da nota. */
+export type VerbFormId =
   | 'dic'
   | 'masu'
   | 'nai'
@@ -43,7 +45,10 @@ export type FormId =
   | 'tara'
   | 'nakattara';
 
-export type ConjGroupId = 'basicos' | 'te' | 'desejo' | 'modais' | 'condicionais';
+/** Uma forma de verbo ou de adjetivo (os nomes não se repetem: o endereço guarda só o nome). */
+export type FormId = VerbFormId | AdjFormId;
+
+export type ConjGroupId = 'basicos' | 'te' | 'desejo' | 'ligada' | 'modais' | 'condicionais';
 
 /** Uma forma: as etiquetas da nota, para que serve (genérico e impessoal) e um exemplo, com a forma entre [ ]. */
 export interface FormDef {
@@ -296,7 +301,7 @@ export const FORMS: readonly FormDef[] = [
   },
 ];
 
-export const FORM_BY_ID: ReadonlyMap<FormId, FormDef> = new Map(FORMS.map((f) => [f.id, f]));
+export const FORM_BY_ID: ReadonlyMap<FormId, FormDef> = new Map([...FORMS, ...ADJ_FORMS].map((f) => [f.id, f]));
 
 /** Uma linha da tabela: o nome (e o detalhe dele) e as formas, uma por coluna do grupo (null: a coluna fica vazia). */
 export interface ConjRow {
@@ -385,7 +390,7 @@ export const CONJ_TABLE: readonly ConjGroup[] = [
 /* ===================== As regras ===================== */
 
 /** O que se acrescenta ao radical em cada forma; null: a forma não existe (ou não se usa) neste verbo. */
-type Endings = Record<FormId, string | null>;
+type Endings = Record<VerbFormId, string | null>;
 
 /** As colunas do silabário de cada final de godan (a, i, e, o) e a forma -te. */
 const GODAN_ROWS: Readonly<Record<string, readonly [string, string, string, string, string]>> = {
@@ -617,9 +622,30 @@ export interface Conjugated {
 /** As formas de um verbo, na ordem da nota; null onde a forma não se usa. */
 export type Conjugation = ReadonlyMap<FormId, Conjugated | null>;
 
-/** O verbo conjuga: é da classe verbo e tem o grupo (godan, ichidan ou irregular). */
+/** A palavra conjuga: um verbo com o grupo (godan, ichidan ou irregular) ou um adjetivo (い ou な) que a regra conhece. */
 export function isConjugable(w: Word): boolean {
-  return w.wordClass === 'verbo' && !!w.verbGroup && !!conjugate(w);
+  return !!conjugate(w);
+}
+
+/** A tabela da folha: a dos verbos ou a dos adjetivos. */
+export function tableOf(w: Word): readonly ConjGroup[] {
+  return adjectiveKind(w) ? ADJ_TABLE : CONJ_TABLE;
+}
+
+/** Quantas formas a tabela da palavra tem (33 nos verbos, 28 nos adjetivos). */
+export function formCount(w: Word): number {
+  return adjectiveKind(w) ? ADJ_FORMS.length : FORMS.length;
+}
+
+/** O que a palavra é, como a folha diz: "Grupo 1 · godan", "Adjetivo-i". */
+export function kindSaid(w: Word): string {
+  const adj = adjectiveKind(w);
+  return adj ? adjectiveSaid(adj) : groupSaid(w.verbGroup);
+}
+
+/** "verbo" ou "adjetivo", para as frases da folha ("Com outro verbo, na mesma forma"). */
+export function kindNoun(w: Word): 'verbo' | 'adjetivo' {
+  return adjectiveKind(w) ? 'adjetivo' : 'verbo';
 }
 
 const cache = new WeakMap<Word, Conjugation | null>();
@@ -633,6 +659,7 @@ export function conjugate(w: Word): Conjugation | null {
 }
 
 function conjugateNow(w: Word): Conjugation | null {
+  if (adjectiveKind(w)) return conjugateAdjective(w);
   if (w.wordClass !== 'verbo' || !w.verbGroup) return null;
   const text = w.text.trim();
   const reading = (w.reading || w.text).trim();
@@ -667,7 +694,7 @@ function conjugateNow(w: Word): Conjugation | null {
       out.set(form.id, { form, text: whole, reading: whole });
       continue;
     }
-    const end = quirk?.ending?.[form.id] ?? endings[form.id];
+    const end = quirk?.ending?.[form.id] ?? endings[form.id as VerbFormId];
     out.set(form.id, end === null ? null : { form, text: textStem + end, reading: readStem + end });
   }
   return out;
@@ -680,20 +707,28 @@ function kuru(text: string, reading: string): Conjugation {
   const readStem = reading.slice(0, -2);
   const out = new Map<FormId, Conjugated | null>();
   for (const form of FORMS) {
-    const end = KURU[form.id];
+    const end = KURU[form.id as VerbFormId];
     if (end === null) out.set(form.id, null);
     else out.set(form.id, { form, text: textStem + (kanji ? '来' + end.slice(1) : end), reading: readStem + end });
   }
   return out;
 }
 
-/** As formas conjugadas do verbo, dobradas para a busca (katakana = hiragana), sem a de dicionário (a palavra já é). */
+/**
+ * A forma é a própria palavra (a de dicionário do verbo; a do adjetivo-i, que também é a atributiva): ela não conta
+ * como forma achada. O adjetivo-na conta a com だ (静かだ é uma forma de 静か).
+ */
+function isItself(w: Word, f: Conjugated): boolean {
+  return f.form.id === 'dic' || f.text === w.text.trim();
+}
+
+/** As formas conjugadas da palavra, dobradas para a busca (katakana = hiragana), sem as que são a própria palavra. */
 export function conjugatedKeys(w: Word): string[] {
   const c = conjugate(w);
   if (!c) return [];
   const keys = new Set<string>();
   for (const f of c.values()) {
-    if (!f || f.form.id === 'dic') continue;
+    if (!f || isItself(w, f)) continue;
     // as formas já são kana e kanji, sem acento nem maiúscula: dobrar é só o katakana (o foldJa inteiro custaria
     // um normalize por forma, ~19 mil quando o dicionário abre)
     keys.add(toHiragana(f.text));
@@ -703,15 +738,15 @@ export function conjugatedKeys(w: Word): string[] {
 }
 
 /**
- * A forma do verbo que um texto é, inteiro (行かなかった, いかなかった, イカナカッタ), ou null. A de dicionário não
- * conta: ela é a própria palavra. Das que se escrevem igual (a passiva e o potencial dos ichidan: 食べられる), a
- * primeira na ordem da nota.
+ * A forma da palavra que um texto é, inteiro (行かなかった, いかなかった, イカナカッタ; 高くない), ou null. A que é a
+ * própria palavra não conta. Das que se escrevem igual (a passiva e o potencial dos ichidan: 食べられる), a primeira
+ * na ordem da tabela.
  */
 export function formOf(w: Word, raw: string): Conjugated | null {
   const c = conjugate(w);
   const t = foldJa(raw.trim());
   if (!c || !t) return null;
-  for (const f of c.values()) if (f && f.form.id !== 'dic' && (toHiragana(f.text) === t || toHiragana(f.reading) === t)) return f;
+  for (const f of c.values()) if (f && !isItself(w, f) && (toHiragana(f.text) === t || toHiragana(f.reading) === t)) return f;
   return null;
 }
 

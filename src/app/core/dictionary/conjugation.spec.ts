@@ -156,7 +156,7 @@ describe('As conjugações dos verbos (core/dictionary/conjugation.ts)', () => {
     expect(form(verb('いる', 'いる', 'ichidan'), 'nai')).toBe('いない');
   });
 
-  it('só os verbos conjugam', () => {
+  it('só os verbos e os adjetivos conjugam', () => {
     expect(conjugate({ ...verb('だ', 'だ', 'godan'), wordClass: 'cópula' } as Word)).toBeNull();
     expect(conjugate({ ...verb('〜ます', '〜ます', '-'), verbGroup: null } as Word)).toBeNull();
     expect(isConjugable(verb('行く', 'いく', 'godan'))).toBeTrue();

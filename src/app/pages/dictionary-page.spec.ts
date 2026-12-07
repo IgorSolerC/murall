@@ -264,6 +264,36 @@ describe('o Dicionário Japonês', () => {
     expect(host.querySelector('.verbete')!.querySelector('.achada')).toBeNull();
   });
 
+  it('os adjetivos também: buscar 高くなかった acha 高い com a tira, e a folha abre na tabela dos adjetivos', async () => {
+    await open('/extras/dicionario?q=takakunakatta');
+    expect(words()[0]).toBe('高い');
+    const takai = host.querySelector('.verbete')!;
+    expect(takai.getAttribute('data-familia')).toBe('adjetivo');
+    expect(takai.querySelector('.conjugar')).not.toBeNull();
+    expect(takai.querySelector('.achada-forma')!.textContent).toBe('高くなかった');
+    expect(takai.querySelector('.achada-tags')!.textContent).toBe('Passado • Informal • Negativo');
+    takai.querySelector<HTMLButtonElement>('.achada')!.click();
+    for (let i = 0; i < 40 && !host.querySelector('app-word-conjugations dialog[open] .detalhe'); i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      await settle();
+    }
+    const sheet = host.querySelector('app-word-conjugations')!;
+    expect(sheet.querySelector('.det-forma')!.textContent).toBe('高くなかった');
+    expect(sheet.querySelectorAll('.forma').length).toBe(28);
+    expect(query()['forma']).toBe('akunakatta');
+    sheet.querySelector<HTMLDialogElement>('dialog')!.close();
+    await settle();
+    // o adjetivo-na pela forma com だ; achado por ele mesmo, sem tira
+    await harness.navigateByUrl('/extras/dicionario?q=' + encodeURIComponent('静かだった'), DictionaryPage);
+    await settle();
+    expect(words()[0]).toBe('静か');
+    expect(host.querySelector('.verbete .achada-forma')!.textContent).toBe('静かだった');
+    await harness.navigateByUrl('/extras/dicionario?q=' + encodeURIComponent('静か'), DictionaryPage);
+    await settle();
+    expect(words()[0]).toBe('静か');
+    expect(host.querySelector('.verbete')!.querySelector('.achada')).toBeNull();
+  });
+
   it('a busca que acha a palavra pelas ligadas marca o cartãozinho em que achou', async () => {
     await open('/extras/dicionario?q=これから');
     // o realce entra um quadro depois das fichas

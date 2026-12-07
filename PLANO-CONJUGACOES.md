@@ -121,3 +121,20 @@ A crítica do Impeccable da entrega inteira (duas avaliações isoladas) deu 27/
 Ficam para o dono as sugestões fora do pedido: caber a tabela inteira numa tela do computador (grupos em duas
 colunas), um jeito de esconder as formas para estudar, a regra de cada grupo escrita uma vez, setas do teclado entre
 as formas, o índice que acende o grupo em que se está.
+
+## 8. Os adjetivos (07/dez)
+
+Pedido do dono: "Adicionar conjugações de adjetivos no dicionário", uma folha extremamente parecida com a dos verbos.
+
+- **A mesma folha** (`ui/word-conjugations.*`), o mesmo botão 活 no verbete, a mesma busca e a mesma seleção: tudo
+  passa por `conjugate`/`isConjugable`/`tableOf`. A cor é a da classe no verbete (`data-familia`): vinho nos verbos,
+  verde nos adjetivos.
+- **As regras** em `core/dictionary/adjective-conjugation.ts`, puro: 28 formas em cinco grupos (Tempos básicos com a
+  negativa formal só na coluna da polida; Forma -te; Com substantivos e verbos: atributiva, adverbial, ficar, deixar;
+  Formas modais: presuntiva, aparência, excesso; Condicionais -ba, -tara, -nara). Adjetivo-i pelo radical sem o い
+  (いい e as que terminam nela vão pela よ; 可愛い não); adjetivo-na pela palavra + だ/です/じゃない/な/に.
+- **Cada forma tem dois usos e dois exemplos**, um do adjetivo-i e um do adjetivo-na (os jeitos são outros).
+- **Exceções:** ない sem negativa e com なさそう; いい/よい com よさそう; 同じ sem な, 本当/普通/最高/最悪 com の;
+  かわいそう e 可愛い sem a aparência (かわいそう é outra palavra); 同じ e 本当 sem a aparência.
+- **A busca:** a forma que é a própria palavra (高い, a atributiva do adjetivo-i) não é "achada como"; 静かだ é.
+

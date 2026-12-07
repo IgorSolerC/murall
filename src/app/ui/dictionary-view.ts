@@ -345,8 +345,8 @@ export class DictionaryView {
   protected readonly sections = computed(() => sectionsOf(this.shown(), this.sort()));
 
   /**
-   * Os verbos que a busca achou por uma forma conjugada (行かなかった → 行く) e a forma: o verbete mostra a tira com
-   * ela (PLANO-CONJUGACOES.md, 3). Só com busca, e só nos verbos achados.
+   * Os verbos e os adjetivos que a busca achou por uma forma conjugada (行かなかった → 行く, 高くない → 高い) e a
+   * forma: o verbete mostra a tira com ela (PLANO-CONJUGACOES.md, 3). Só com busca, e só nos achados.
    */
   private readonly conjugatedHits = computed(() => {
     const q = this.searched();

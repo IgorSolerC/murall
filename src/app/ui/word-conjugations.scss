@@ -2,8 +2,8 @@
 @use 'paper-kit' as kit;
 
 /*
- * As conjugações de um verbo (ui/word-conjugations.ts): a folhinha de papel de arroz do dicionário, o verbo na faixa
- * vinho do verbete e a tabela consolidada: o radical a tinta e o que muda no tom dos verbos.
+ * As conjugações de um verbo ou de um adjetivo (ui/word-conjugations.ts): a folhinha de papel de arroz do dicionário,
+ * a palavra na faixa do verbete e a tabela consolidada: o radical a tinta e o que muda no tom da classe.
  */
 
 :host {
@@ -15,6 +15,11 @@
   --dic-letra: 'Klee One', var(--f-carta-palavra);
   /* a coluna do nome das linhas */
   --nome: 10.5rem;
+}
+/* os adjetivos: os dois tons deles no verbete (ui/word-entry.scss) */
+:host([data-familia='adjetivo']) {
+  --faixa: var(--stock-verde-escuro);
+  --tom: #1f7a45;
 }
 
 .folha-conjugacoes {

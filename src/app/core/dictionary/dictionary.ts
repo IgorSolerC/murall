@@ -179,7 +179,7 @@ export interface WordKeys {
   senses: string[];
   /** A composição, as notas, a classe e o tema: acha, mas vale pouco. */
   extra: string;
-  /** As formas conjugadas dos verbos (行かない, いかない), dobradas; vazio no que não é verbo (PLANO-CONJUGACOES.md, 3). */
+  /** As formas conjugadas dos verbos e dos adjetivos (行かない, 高くない), dobradas; vazio no resto (PLANO-CONJUGACOES.md, 3). */
   forms: ReadonlySet<string>;
 }
 

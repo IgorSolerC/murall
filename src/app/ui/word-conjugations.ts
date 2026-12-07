@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { CONJ_TABLE, ConjGroupId, Conjugated, FORMS, FormId, conjugate, formParts, groupSaid } from '../core/dictionary/conjugation';
+import { ConjGroupId, Conjugated, FormId, conjugate, formCount, formParts, kindNoun, kindSaid, tableOf } from '../core/dictionary/conjugation';
 import { Word, exampleParts } from '../core/dictionary/dictionary';
 import { hasKanji } from '../core/dictionary/kana';
 import { reducedMotion } from '../core/motion';
@@ -37,16 +37,19 @@ interface Group {
 }
 
 /**
- * As conjugações de um verbo do Dicionário Japonês (PLANO-CONJUGACOES.md, 2): a folhinha de papel de arroz do "No
- * dicionário", com o verbo na faixa vinho do verbete e, embaixo, a tabela consolidada dos cinco grupos da nota 行く→ Ir
- * (os pares informal/polido lado a lado; o radical a tinta e o que muda no vinho). Tocar numa forma abre embaixo da
- * linha dela o uso e um exemplo (uma de cada vez). Aberta por uma forma (a busca ou a seleção acharam 行かない), ela
- * já vem escolhida e à vista. Só leitura: nada é guardado.
+ * As conjugações de um verbo ou de um adjetivo do Dicionário Japonês (PLANO-CONJUGACOES.md, 2 e 8): a folhinha de
+ * papel de arroz do "No dicionário", com a palavra na faixa do verbete (vinho nos verbos, verde nos adjetivos) e,
+ * embaixo, a tabela consolidada (a dos verbos, os cinco grupos da nota 行く→ Ir; a dos adjetivos, no mesmo formato),
+ * com os pares informal/polido lado a lado e o radical a tinta e o que muda no tom da classe. Tocar numa forma abre
+ * embaixo da linha dela o uso e um exemplo (uma de cada vez). Aberta por uma forma (a busca ou a seleção acharam
+ * 行かない, 高くない), ela já vem escolhida e à vista. Só leitura: nada é guardado.
  */
 @Component({
   selector: 'app-word-conjugations',
   imports: [BackdropClose, IconModule, WordVoice],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // a família de cor do verbete (ui/word-entry.scss): a faixa e o tom da classe
+  host: { '[attr.data-familia]': 'noun()' },
   templateUrl: './word-conjugations.html',
   styleUrl: './word-conjugations.scss',
 })
@@ -71,12 +74,14 @@ export class WordConjugations {
   protected readonly open = signal<FormId | null>(null);
 
   protected readonly ruby = computed(() => hasKanji(this.word().text) && this.word().text !== this.word().reading);
-  protected readonly group = computed(() => groupSaid(this.word().verbGroup));
+  protected readonly group = computed(() => kindSaid(this.word()));
+  /** "verbo" ou "adjetivo": a cor da faixa e as frases da folha. */
+  protected readonly noun = computed(() => kindNoun(this.word()));
 
   protected readonly table = computed<Group[]>(() => {
     const w = this.word();
     const forms = conjugate(w);
-    return CONJ_TABLE.map((g) => ({
+    return tableOf(w).map((g) => ({
       id: g.id,
       title: g.title,
       short: g.short,
@@ -97,10 +102,11 @@ export class WordConjugations {
     }));
   });
 
-  /** Quantas formas o verbo tem (as que se usam): "33 formas", ou "21 de 33 formas" quando algumas não se usam. */
+  /** Quantas formas a palavra tem (as que se usam): "33 formas", ou "21 de 33 formas" quando algumas não se usam. */
   protected readonly countSaid = computed(() => {
     const n = [...(conjugate(this.word())?.values() ?? [])].filter(Boolean).length;
-    return n === FORMS.length ? `${n} formas` : `${n} de ${FORMS.length} formas`;
+    const all = formCount(this.word());
+    return n === all ? `${n} formas` : `${n} de ${all} formas`;
   });
 
   /** A forma aberta: o que o detalhe mostra (o exemplo em pedaços, e a forma como uma palavra para a voz). */
@@ -120,7 +126,7 @@ export class WordConjugations {
       use: f.form.use,
       example: exampleParts(example.ja),
       pt: example.pt,
-      /** O exemplo é de outro verbo (a forma é a mesma): a folha diz, para não parecer que é deste. */
+      /** O exemplo é de outra palavra (a forma é a mesma): a folha diz, para não parecer que é desta. */
       other: marked(example.ja) !== f.text,
       // a voz lê a leitura; a chave dela é a da forma, para não acender o ouvir do verbo
       voice: { ...this.word(), id: `${this.word().id}:${f.form.id}`, text: f.text, reading: f.reading } satisfies Word,

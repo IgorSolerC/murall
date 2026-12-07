@@ -157,6 +157,18 @@ describe('widget Palavra', () => {
     expect(document.querySelector('.mesa-de-palavras')).toBeNull();
   });
 
+  it('um adjetivo no widget tem as Conjugações, que abrem a folha dele por cima de tudo', async () => {
+    await open('大きい');
+    el.querySelector<HTMLButtonElement>('.conjugar')!.click();
+    let box: HTMLElement | null = null;
+    for (let i = 0; i < 80 && !(box = document.querySelector('.mesa-de-palavras dialog.folha-conjugacoes[open]')); i++) await wait(25);
+    expect(box).not.toBeNull();
+    expect(box!.querySelector('.grupo-verbo')!.textContent).toContain('Adjetivo-i');
+    expect(box!.querySelector('[data-forma="akunai"] .escrita')!.textContent).toBe('大きくない');
+    (box as unknown as HTMLDialogElement).close();
+    for (let i = 0; i < 40 && document.querySelector('.mesa-de-palavras'); i++) await wait(25);
+  });
+
   describe('escolher as palavras', () => {
     it('os filtros do dicionário juntos com a busca, e o teto', async () => {
       const f = TestBed.createComponent(WordPicker);

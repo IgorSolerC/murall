@@ -49,7 +49,7 @@ function note(id: string, name: string, text: string, extra: Partial<Review> = {
   };
 }
 
-const TEXT = ['Estudo de hoje', '- 来る quer dizer vir', '- 昨日は学校に行かなかった。', '- 食べる é comer, e televisão é テレビ', '- uma frase comprida que não é palavra nenhuma'].join('\n');
+const TEXT = ['Estudo de hoje', '- 来る quer dizer vir', '- 昨日は学校に行かなかった。', '- 部屋は綺麗じゃなかった。', '- 食べる é comer, e televisão é テレビ', '- uma frase comprida que não é palavra nenhuma'].join('\n');
 
 describe('O Dicionário Japonês na seleção da leitura (ReviewReader)', () => {
   comMarkdown();
@@ -166,6 +166,27 @@ describe('O Dicionário Japonês na seleção da leitura (ReviewReader)', () => 
     const conj = q('app-word-conjugations dialog')!;
     expect(conj.hasAttribute('open')).toBeTrue();
     expect(conj.querySelector('.det-forma')!.textContent).toBe('行かなかった');
+    (conj as HTMLDialogElement).close();
+    sheet.close();
+    await settle();
+  });
+
+  it('um adjetivo conjugado selecionado também: 綺麗じゃなかった acha 綺麗, com a tira e as conjugações nela', async () => {
+    await openNote(note('nestudo4', 'Japonês', TEXT));
+    await select('綺麗じゃなかった。');
+    for (let i = 0; i < 20 && !q('.remendos .consultar'); i++) await settle();
+    q<HTMLButtonElement>('.remendos .consultar')!.click();
+    await settle();
+    const sheet = q<HTMLDialogElement>('app-word-sheet dialog')!;
+    expect(sheet.open).toBeTrue();
+    expect(sheet.querySelector('.palavra')!.textContent).toContain('綺麗');
+    expect(sheet.querySelector('.achada-forma')!.textContent).toBe('綺麗じゃなかった');
+    sheet.querySelector<HTMLButtonElement>('.achada')!.click();
+    await settle();
+    const conj = q('app-word-conjugations dialog')!;
+    expect(conj.hasAttribute('open')).toBeTrue();
+    expect(conj.querySelector('.det-forma')!.textContent).toBe('綺麗じゃなかった');
+    expect(conj.querySelector('.grupo-verbo')!.textContent).toContain('Adjetivo-na');
     (conj as HTMLDialogElement).close();
     sheet.close();
     await settle();

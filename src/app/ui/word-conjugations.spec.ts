@@ -121,6 +121,60 @@ describe('A folha de conjugações do Dicionário Japonês', () => {
     expect(none[0].querySelector('.sr-only')!.textContent).toContain('não se usa');
   });
 
+  it('os adjetivos: a mesma folha, no verde do verbete, com a tabela deles', async () => {
+    await open('高い');
+    expect(el.getAttribute('data-familia')).toBe('adjetivo');
+    expect(getComputedStyle(el).getPropertyValue('--tom').trim()).toBe('#1f7a45');
+    expect(q('.grupo-verbo')!.textContent).toContain('Adjetivo-i · 28 formas');
+    expect([...el.querySelectorAll('.grupo-nome')].map((h) => h.textContent!.trim())).toEqual(['Tempos básicos', 'Forma -te', 'Com substantivos e verbos', 'Formas modais', 'Condicionais']);
+    expect([...el.querySelectorAll('.indice .ir')].map((b) => b.textContent!.trim())).toEqual(['Tempos básicos', 'Forma -te', 'Substantivos e verbos', 'Modais', 'Condicionais']);
+    expect(el.querySelectorAll('.forma').length).toBe(28);
+    // o par informal/polido; a negativa formal só na coluna da polida
+    expect([...el.querySelectorAll('.linha')[1].querySelectorAll('.escrita')].map((e) => e.textContent)).toEqual(['高くない', '高くないです']);
+    expect(el.querySelectorAll('.linha')[2].querySelector('.vaga')).not.toBeNull();
+    expect(cell('akuarimasen').querySelector('.etiqueta')).toBeNull();
+    expect(cell('akunakatta').querySelector('.escrita b')!.textContent).toBe('くなかった');
+    expect(cell('akunakatta').querySelector('.leitura')!.textContent).toBe('たかくなかった');
+    cell('aku').click();
+    await settle();
+    expect(q('.det-tags')!.textContent).toBe('Adverbial • Modo');
+    expect(q('.det-uso')!.textContent).toContain('advérbio');
+  });
+
+  it('o adjetivo-na: だ, な e に, com o uso e o exemplo dele, e o exemplo de outro adjetivo dito', async () => {
+    await open('静か');
+    expect(q('.grupo-verbo')!.textContent).toContain('Adjetivo-na · 28 formas');
+    expect(cell('ai').querySelector('.escrita')!.textContent).toBe('静かだ');
+    expect(cell('arentai').querySelector('.escrita')!.textContent).toBe('静かな');
+    cell('arentai').click();
+    await settle();
+    expect(q('.det-uso')!.textContent).toContain('ganha な');
+    cell('akereba').click();
+    await settle();
+    expect(q('.det-forma')!.textContent).toBe('静かであれば');
+    expect(q('.frase b')!.textContent).toBe('必要であれば');
+    expect(q('.ex-outro')!.textContent).toBe('Com outro adjetivo, na mesma forma.');
+  });
+
+  it('いい conjuga pela よい', async () => {
+    await open('いい');
+    expect(cell('akunai').querySelector('.escrita')!.textContent).toBe('よくない');
+    expect(cell('asou').querySelector('.escrita')!.textContent).toBe('よさそう');
+  });
+
+  it('ない não tem negativa: o traço diz "neste adjetivo"', async () => {
+    await open('ない');
+    expect(q('.grupo-verbo')!.textContent).toContain('18 de 28 formas');
+    expect(cell('akunai')).toBeNull();
+    expect(q('.nao-usa .sr-only')!.textContent).toContain('não se usa neste adjetivo');
+  });
+
+  it('aberta por uma forma de adjetivo (a busca achou 高くなかった), ela já vem nela', async () => {
+    await open('高い', 'akunakatta');
+    expect(cell('akunakatta').getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(cell('akunakatta'));
+  });
+
   it('o índice leva a cada grupo', async () => {
     await open('する');
     const corpo = q<HTMLElement>('.corpo')!;

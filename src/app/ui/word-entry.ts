@@ -41,7 +41,7 @@ export function entryHeightGuess(w: Word, width: number): number {
       155 * per(w.meaning.length) +
       (related ? 74 + 373 * per(related) : 0) +
       162 * per(grammarOf(w).length + registers) +
-      // o botão das conjugações dos verbos
+      // o botão das conjugações (verbos e adjetivos)
       (isConjugable(w) ? 50 : 0),
   );
 }
@@ -155,7 +155,7 @@ export function entryHeightGuess(w: Word, width: number): number {
       }
       <!-- coberto o japonês, o resto do verbete (que mostra a palavra) espera o toque -->
       @if (covered() !== 'japones') {
-      <!-- os verbos: a tabela de conjugações (活用, katsuyō) -->
+      <!-- os verbos e os adjetivos: a tabela de conjugações (活用, katsuyō) -->
       @if (conjugable() && !hidden('conjugacoes')) {
         <button type="button" class="conjugar" [attr.aria-label]="'Conjugações de ' + w.text" (click)="conjugate.emit({ word: w, form: null })">
           <span class="selo" lang="ja" aria-hidden="true">活</span>
