@@ -25,6 +25,10 @@ class FakeCloud {
   groupOf = new Map<string, string | null>();
   /** Quem só lê: o envio desses quadros é recusado (403). */
   readOnly = new Set<string>();
+  /** Quadros em que a pessoa perdeu acesso (removida do quadro ou grupo): retorna 409 quadro-de-outro. */
+  lostAccess = new Set<string>();
+  /** Quadros grandes demais: retorna 413 quadro-grande-demais. */
+  tooBig = new Set<string>();
 
   async requestRaw(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<Response> {
     const method = init.method ?? 'GET';
@@ -64,6 +68,8 @@ class FakeCloud {
       return new Response(JSON.stringify({ rev: here?.rev ?? 0, versao: this.versao }));
     }
     if (this.readOnly.has(id)) fail(403, { erro: 'so-leitura', mensagem: 'Você pode ver este quadro, mas não mexer nele.' });
+    if (this.lostAccess.has(id)) fail(409, { erro: 'quadro-de-outro', mensagem: 'Esse id de quadro já está em uso.' });
+    if (this.tooBig.has(id)) fail(413, { erro: 'quadro-grande-demais', mensagem: 'O quadro ficou grande demais para a nuvem.' });
     if (init.headers && 'Quadro-Grupo' in init.headers) this.groupOf.set(id, init.headers['Quadro-Grupo'] || null);
     if ((here && here.rev !== base) || (!here && base !== 0)) fail(409, { erro: 'conflito', rev: here?.rev ?? 0, ...(here?.apagado ? { apagado: here.apagado } : {}) });
     // em partes, como o site manda: o quadro em gzip e a lista das imagens
@@ -288,5 +294,58 @@ describe('Quadro livre: a nuvem no site', () => {
     await sync.flush();
     expect(cloud.calls).toEqual([]);
     signedIn.set(true);
+  });
+
+  it('membro removido (409 quadro-de-outro): descarta sem loop infinito, avisa e não bloqueia outros quadros', async () => {
+    const removed = await store.create('Compartilhado', 'Jogos');
+    const mine = await store.create('Meu', 'Jogos');
+    await sync.flush();
+    cloud.lostAccess.add(removed.id);
+    await store.save({ ...store.get(removed.id)!, n: [text('x')] });
+    await store.save({ ...store.get(mine.id)!, n: [text('y')] });
+    cloud.calls = [];
+    await sync.flush();
+    expect(store.record(removed.id)).toBeNull();
+    expect(sync.lastEvent()?.kind).toBe('sem-acesso');
+    expect(sync.lastEvent()?.id).toBe(removed.id);
+    // o outro quadro sujo subiu normalmente na mesma rodada
+    expect(store.record(mine.id)?.sujo).toBeFalse();
+    expect(cloud.calls.filter((c) => c === `PUT /v1/eu/quadros/${removed.id}`).length).toBe(1);
+  });
+
+  it('erro definitivo (413) num quadro registra estado de erro nele sem travar o envio dos demais', async () => {
+    const big = await store.create('Gigante', 'Jogos');
+    const ok = await store.create('Normal', 'Jogos');
+    cloud.tooBig.add(big.id);
+    await sync.flush();
+    expect(sync.stateOf(big.id)).toEqual(jasmine.objectContaining({ kind: 'erro' }));
+    expect(sync.lastEvent()?.kind).toBe('erro');
+    expect(sync.lastEvent()?.id).toBe(big.id);
+    expect(store.record(ok.id)?.sujo).toBeFalse();
+    expect(sync.stateOf(ok.id)).toBeNull();
+  });
+
+  it('conflito 409 resolvido em merge emite evento de junção e limpa estado de sincronia', async () => {
+    const b = await store.create('Mansão', 'Jogos');
+    await store.save({ ...b, n: [text('a'), text('b')] });
+    await sync.flush();
+    cloud.edit(b.id, (x) => ({ ...x, n: x.n.map((n) => (n.i === 'b' ? { ...n, txt: 'remoto' } : n)) }));
+    const mine = store.get(b.id)!;
+    await store.save({ ...mine, n: mine.n.map((n) => (n.i === 'a' ? { ...n, x: 400 } : n)) }, mine);
+    await sync.flush();
+    expect(sync.lastEvent()?.kind).toBe('juntado');
+    expect(sync.lastEvent()?.id).toBe(b.id);
+    expect(sync.stateOf(b.id)).toBeNull();
+  });
+
+  it('rebaixado para leitor (403): restaura o quadro da nuvem e emite aviso de somente leitura', async () => {
+    const b = await store.create('Mansão', 'Jogos');
+    await sync.flush();
+    cloud.readOnly.add(b.id);
+    await store.save({ ...store.get(b.id)!, n: [text('proibido')] });
+    await sync.flush();
+    expect(store.get(b.id)?.n).toEqual([]);
+    expect(sync.lastEvent()?.kind).toBe('so-leitura');
+    expect(sync.lastEvent()?.id).toBe(b.id);
   });
 });

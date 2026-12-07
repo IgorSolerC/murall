@@ -23,11 +23,29 @@ const WALL = '/comparar/mural';
       @if (board(); as b) {
         <app-free-board class="quadro" [board]="b" [autofocus]="true" />
         <app-free-board-top [name]="title() ?? b.nome" [backPath]="wall" />
+      } @else if (!boardId()) {
+        <div class="aviso" role="status">
+          <p>Esse link de canvas não existe ou está incompleto.</p>
+          <a class="btn-ink" [routerLink]="wall">Ver o mural de {{ name() }}</a>
+        </div>
       } @else if (visit.loading()) {
-        <p class="aviso">Trazendo o canvas…</p>
+        <p class="aviso" role="status">Trazendo o canvas…</p>
+      } @else if (visit.failed()) {
+        <div class="aviso" role="status">
+          <p>Não deu para trazer este canvas agora.</p>
+          <div class="aviso-acoes">
+            <button type="button" class="btn-ink" (click)="retry()">Tentar de novo</button>
+            <a class="btn-quiet" [routerLink]="wall">Ver o mural de {{ name() }}</a>
+          </div>
+        </div>
+      } @else if (!visit.code()) {
+        <div class="aviso" role="status">
+          <p>Este canvas só pode ser visto em um mural da nuvem.</p>
+          <a class="btn-ink" [routerLink]="wall">Ver o mural de {{ name() }}</a>
+        </div>
       } @else {
-        <div class="aviso">
-          <p>Este canvas não é público.</p>
+        <div class="aviso" role="status">
+          <p>Este canvas não é público ou não existe mais.</p>
           <a class="btn-ink" [routerLink]="wall">Ver o mural de {{ name() }}</a>
         </div>
       }
@@ -39,8 +57,8 @@ const WALL = '/comparar/mural';
 export class VisitCanvasView {
   /** De quem é o mural. */
   readonly name = input.required<string>();
-  /** O quadro do canvas aberto. */
-  readonly boardId = input.required<string>();
+  /** O quadro do canvas aberto (null quando o link está quebrado ou incompleto). */
+  readonly boardId = input<string | null>(null);
   /** O nome do canvas (o título da anotação); sem ela à mostra, o do quadro. */
   readonly title = input<string | null>(null);
 
@@ -48,12 +66,20 @@ export class VisitCanvasView {
   private readonly router = inject(Router);
   protected readonly wall = WALL;
   /** Abriu: confere a lista dos quadros públicos (passados uns minutos; só os mudados descem). */
-  private readonly refresh = void this.visit.load(this.visit.code());
+  private readonly refresh = (() => {
+    const code = this.visit.code();
+    if (code) void this.visit.load(code);
+  })();
 
   protected readonly board = computed(() => {
     const id = this.boardId();
-    return this.visit.boards().find((b) => b.id === id) ?? null;
+    return id ? (this.visit.boards().find((b) => b.id === id) ?? null) : null;
   });
+
+  protected retry(): void {
+    const code = this.visit.code();
+    if (code) void this.visit.load(code, true);
+  }
 
   protected escape(e: KeyboardEvent): void {
     if (e.defaultPrevented || document.querySelector(':popover-open, dialog[open]')) return;

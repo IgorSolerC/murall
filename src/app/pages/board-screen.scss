@@ -29,6 +29,29 @@
   @include et.cor-na-mao(var(--etiqueta-verde));
 }
 
+.sync-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink-muted);
+  font: 600 0.82rem / 1.2 var(--f-sans);
+  box-shadow: var(--shadow-card);
+  white-space: nowrap;
+
+  &.erro {
+    background: var(--etiqueta-vermelho, #d9534f);
+    color: #fff;
+    cursor: pointer;
+
+    &:hover {
+      filter: brightness(1.06);
+    }
+  }
+}
+
 .aviso {
   position: absolute;
   top: 50%;
@@ -48,5 +71,12 @@
 
   p {
     margin: 0;
+  }
+
+  .aviso-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
   }
 }

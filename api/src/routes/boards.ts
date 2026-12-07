@@ -83,8 +83,10 @@ interface Row {
  * Os quadros públicos de outra pessoa, pelo código do mural (a visita, PLANO-QUADRO-LIVRE.md 4.8): a lista e cada
  * quadro, só os públicos e nunca as lápides. Como o mural público: com VER_MURAIS=logados, só quem entrou.
  */
-/** O quadro está à mostra no mural de `?` (dois parâmetros, o id dela): público dela, ou de um grupo público dela. */
-const PUBLIC_BOARD = '((usuario_id = ? AND publico = 1) OR grupo_id IN (SELECT g.id FROM grupos g WHERE g.dono_id = ? AND g.publico = 1))';
+/** O quadro está à mostra no mural de `?` (três parâmetros, o id dela): público dela, de um grupo público dela, ou canvas cuja anotação está num grupo público dela. */
+const PUBLIC_BOARD =
+  '((usuario_id = ? AND publico = 1) OR grupo_id IN (SELECT g.id FROM grupos g WHERE g.dono_id = ? AND g.publico = 1) ' +
+  "OR ('cv-' || id) IN (SELECT n.id FROM notas n JOIN grupos g ON g.id = n.grupo_id WHERE g.dono_id = ? AND g.publico = 1 AND (n.dono_id = quadros.usuario_id OR n.criado_por = quadros.usuario_id)))";
 
 /**
  * O papel de `userId` num quadro (PLANO-COMPARTILHAR.md, rodada 6): o dono, as pessoas do quadro e as do grupo
@@ -157,14 +159,14 @@ function publicBoardRoutes(app: Hono, deps: Deps): void {
     // (e os dos grupos públicos dela, de quem quer que esteja no grupo: os quadros vão junto com o grupo, P2)
     const rows = await deps.db.all<Row>(
       `SELECT id, rev, bytes, atualizado_em FROM quadros WHERE ${PUBLIC_BOARD} AND apagado_em IS NULL ORDER BY atualizado_em DESC`,
-      [userId, userId],
+      [userId, userId, userId],
     );
     return c.json({ quadros: rows.map((r) => ({ id: r.id, rev: r.rev, atualizadoEm: r.atualizado_em })) });
   });
   app.get('/v1/murais/:codigo/quadros/:id', async (c) => {
     const userId = await owner(c);
     const id = boardId(c);
-    const row = await deps.db.first<{ rev: number; dados: unknown }>(`SELECT rev, dados FROM quadros WHERE id = ? AND ${PUBLIC_BOARD} AND apagado_em IS NULL`, [id, userId, userId]);
+    const row = await deps.db.first<{ rev: number; dados: unknown }>(`SELECT rev, dados FROM quadros WHERE id = ? AND ${PUBLIC_BOARD} AND apagado_em IS NULL`, [id, userId, userId, userId]);
     if (!row?.dados) throw new HttpError(404, 'quadro-nao-encontrado', 'Esse quadro não é público.');
     c.header('Quadro-Rev', String(row.rev));
     if (c.req.query('rev') === String(row.rev)) return c.body(null, 204);
@@ -359,18 +361,26 @@ export function boardRoutes(app: Hono, deps: Deps): void {
         ? [
             { sql: `DELETE FROM quadro_imagens WHERE quadro_id = ? AND imagem_id NOT IN (SELECT value FROM json_each(?)) AND EXISTS (${ours})`, params: [id, list, id, mark] },
             { sql: `INSERT OR IGNORE INTO quadro_imagens (quadro_id, imagem_id) SELECT ?, value FROM json_each(?) WHERE EXISTS (${ours})`, params: [id, list, id, mark] },
-            // a imagem que estava solta e entrou no quadro deixa de estar
+            // a imagem que estava solta e entrou no quadro deixa de estar (do dono do quadro ou de quem editou)
             {
-              sql: `UPDATE imagens SET solta_desde = NULL WHERE dono_id = ? AND solta_desde IS NOT NULL AND id IN (SELECT value FROM json_each(?)) AND EXISTS (${ours})`,
-              params: [owner, list, id, mark],
+              sql: `UPDATE imagens SET solta_desde = NULL WHERE dono_id IN (?, ?) AND solta_desde IS NOT NULL AND id IN (SELECT value FROM json_each(?)) AND EXISTS (${ours})`,
+              params: [owner, s.userId, list, id, mark],
             },
           ]
         : []),
     ];
     const [result] = await write(deps, statements, 8 + 2 * changes);
     if (!result || result.changes === 0) {
-      const current = await deps.db.first<{ rev: number }>('SELECT rev FROM quadros WHERE id = ?', [id]);
-      return c.json({ erro: 'conflito', mensagem: 'Outro aparelho gravou antes. Juntando e tentando de novo.', rev: current?.rev ?? 0 }, 409);
+      const current = await deps.db.first<{ rev: number; apagado_em: string | null }>('SELECT rev, apagado_em FROM quadros WHERE id = ?', [id]);
+      return c.json(
+        {
+          erro: 'conflito',
+          mensagem: 'Outro aparelho gravou antes. Juntando e tentando de novo.',
+          rev: current?.rev ?? 0,
+          ...(current?.apagado_em ? { apagado: current.apagado_em } : {}),
+        },
+        409,
+      );
     }
     return c.json({ rev: here ? base + 1 : 1, versao: await versionOf(deps, s.userId) });
   });
@@ -474,7 +484,8 @@ export function boardRoutes(app: Hono, deps: Deps): void {
     if (here.apagado_em) return c.json({ rev: here.rev, apagado: here.apagado_em });
     // outro aparelho mexeu depois da versão que este viu: a mexida vence a apagada (D10), e o site traz o de lá
     const rawBase = c.req.header('Quadro-Rev-Base')?.trim();
-    if (rawBase !== undefined && /^\d{1,16}$/.test(rawBase) && Number(rawBase) !== here.rev) {
+    const expectedRev = rawBase !== undefined && /^\d{1,16}$/.test(rawBase) ? Number(rawBase) : null;
+    if (expectedRev !== null && expectedRev !== here.rev) {
       return c.json({ erro: 'conflito', mensagem: 'Outro aparelho mexeu neste quadro depois. Ele fica.', rev: here.rev }, 409);
     }
     const at = deps.now().toISOString();
@@ -484,14 +495,24 @@ export function boardRoutes(app: Hono, deps: Deps): void {
       deps,
       [
         {
-          sql: 'UPDATE quadros SET rev = rev + 1, dados = NULL, bytes = 0, atualizado_em = ?, apagado_em = ?, publico = 0, gravacao = ? WHERE id = ? AND usuario_id = ? AND apagado_em IS NULL',
-          params: [at, at, mark, id, s.userId],
+          sql:
+            expectedRev !== null
+              ? 'UPDATE quadros SET rev = rev + 1, dados = NULL, bytes = 0, atualizado_em = ?, apagado_em = ?, publico = 0, gravacao = ? WHERE id = ? AND usuario_id = ? AND apagado_em IS NULL AND rev = ?'
+              : 'UPDATE quadros SET rev = rev + 1, dados = NULL, bytes = 0, atualizado_em = ?, apagado_em = ?, publico = 0, gravacao = ? WHERE id = ? AND usuario_id = ? AND apagado_em IS NULL',
+          params: expectedRev !== null ? [at, at, mark, id, s.userId, expectedRev] : [at, at, mark, id, s.userId],
         },
         { sql: 'DELETE FROM quadro_imagens WHERE quadro_id = ? AND EXISTS (SELECT 1 FROM quadros WHERE id = ? AND gravacao = ?)', params: [id, id, mark] },
         { sql: `UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE (id = ? OR ${EVERYONE_OF_BOARD}) AND EXISTS (SELECT 1 FROM quadros WHERE id = ? AND gravacao = ?)`, params: [s.userId, ...EVERYONE_OF_BOARD_PARAMS(id), id, mark] },
       ],
       3 + (n?.n ?? 0),
     );
+    if (!result?.changes && expectedRev !== null) {
+      const current = await deps.db.first<{ rev: number; apagado_em: string | null }>('SELECT rev, apagado_em FROM quadros WHERE id = ? AND usuario_id = ?', [id, s.userId]);
+      if (current && !current.apagado_em && current.rev !== expectedRev) {
+        return c.json({ erro: 'conflito', mensagem: 'Outro aparelho mexeu neste quadro depois. Ele fica.', rev: current.rev }, 409);
+      }
+      if (current?.apagado_em) return c.json({ rev: current.rev, apagado: current.apagado_em });
+    }
     return c.json({ rev: result?.changes ? here.rev + 1 : here.rev, apagado: at, versao: await versionOf(deps, s.userId) });
   });
 }

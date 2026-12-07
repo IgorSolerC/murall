@@ -54,6 +54,15 @@ import { WidgetDone, WidgetSheet } from '../ui/widget-sheet';
           />
         }
         <app-free-board-top [name]="shownName()" [renamable]="renamable() && role() !== 'leitor'" [selectName]="selectName()" (renamed)="renamed.emit($event)" (back)="closed.emit()">
+          @if (syncState(); as st) {
+            @if (st.kind === 'erro') {
+              <button type="button" class="sync-status erro" role="status" [title]="st.message ?? 'Não deu para salvar na nuvem'" (click)="retrySync()">
+                Não salvou · tentar
+              </button>
+            } @else {
+              <span class="sync-status" role="status" aria-live="polite">Salvando…</span>
+            }
+          }
           <ng-content />
           @if (role() === 'leitor') {
             <!-- quem só lê o quadro de outra pessoa: sem o Editar -->
@@ -142,6 +151,8 @@ export class BoardScreen {
   /** O seu papel no quadro (o de outra pessoa pode ser só de ler: sem o Editar). */
   private readonly place = inject(OpenPlace);
   protected readonly role = computed(() => this.boardSync.roleOf(this.boardId()));
+  /** O estado de sincronia deste quadro na nuvem (salvando ou erro). */
+  protected readonly syncState = computed(() => this.boardSync.stateOf(this.boardId()));
   /**
    * O quadro na tela: o guardado ou, no editar, o último que a tela mandou (enquanto a gravação anda, o guardado de
    * antes não volta por cima da mudança nova).
@@ -241,6 +252,15 @@ export class BoardScreen {
       started = true;
       if (untracked(() => this.startEditing())) this.editing.set(true);
     });
+    // avisa conflito juntado, perda de acesso ou erro definitivo de sincronia do quadro aberto
+    let lastEventAt = untracked(() => this.boardSync.lastEvent()?.at ?? 0);
+    effect(() => {
+      const ev = this.boardSync.lastEvent();
+      if (!ev || ev.at === lastEventAt) return;
+      lastEventAt = ev.at;
+      if (ev.id !== untracked(() => this.boardId())) return;
+      untracked(() => this.toasts.show(ev.message));
+    });
     // a câmera do quadro, lida antes de montar a tela
     effect((onCleanup) => {
       const id = this.boardId();
@@ -315,13 +335,19 @@ export class BoardScreen {
     this.working.set(ev.board);
     this.saving = this.saving.then(async () => {
       try {
-        const saved = await this.store.save(ev.board, ev.from);
-        // juntou com o que outra aba gravou no meio: a tela passa a mostrar o juntado (se não mudou de novo)
-        if (saved !== ev.board && this.working() === ev.board) this.working.set(saved);
+        await this.store.save(ev.board, ev.from);
       } catch (e) {
         this.toasts.show(e instanceof FreeBoardProblem ? e.message : 'Não deu para guardar a mudança no quadro.');
+      } finally {
+        // terminou de gravar (e nenhuma gravação mais nova começou): a tela volta a refletir a loja,
+        // incluindo merges remotos (409) e gravações de outras abas mesmo durante o modo Editar
+        if (this.working() === ev.board) this.working.set(null);
       }
     });
+  }
+
+  protected retrySync(): void {
+    void this.boardSync.flush();
   }
 
   /** Tudo o que a tela mandou já foi guardado (quem fecha espera antes de olhar o quadro). */

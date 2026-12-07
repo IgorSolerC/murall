@@ -132,10 +132,10 @@
     <app-wall-toolbar class="toolbar" />
     <app-wall-board [access]="access()" (opened)="open($event)" />
   }
-  <!-- um canvas público dela aberto: o quadro em tela cheia, por cima do mural (PLANO-CANVAS.md, rodada 5) -->
-  @if (canvasBoardId(); as board) {
+  <!-- um canvas dela aberto: o quadro em tela cheia, por cima do mural (PLANO-CANVAS.md, rodada 5) -->
+  @if (canvasId()) {
     @defer (on immediate) {
-      <app-visit-canvas [name]="c.name" [boardId]="board" [title]="canvasTitle()" />
+      <app-visit-canvas [name]="c.name" [boardId]="canvasBoardId()" [title]="canvasTitle()" />
     }
   }
 } @else {

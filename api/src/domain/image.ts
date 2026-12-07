@@ -184,11 +184,12 @@ export function imageIdsIn(text: string, max = 1000): string[] {
 
 /** A pessoa está na anotação (é a dona, está entre as pessoas ou no grupo dela): o pedaço de SQL, com o id da pessoa em `?` três vezes. */
 const IN_NOTE = inNoteSql('n');
-/** A pessoa está no quadro `q` (a dona, as pessoas dele, o grupo dele ou o dono do grupo): o id dela em `?` quatro vezes. */
+/** A pessoa está no quadro `q` (a dona, as pessoas dele, o grupo dele ou a anotação `cv-` do canvas): o id dela em `?` sete vezes. */
 const IN_BOARD =
-  '(q.usuario_id = ? OR EXISTS (SELECT 1 FROM quadro_membros qm WHERE qm.quadro_id = q.id AND qm.usuario_id = ?) ' +
+  '(q.apagado_em IS NULL AND (q.usuario_id = ? OR EXISTS (SELECT 1 FROM quadro_membros qm WHERE qm.quadro_id = q.id AND qm.usuario_id = ?) ' +
   'OR (q.grupo_id IS NOT NULL AND (EXISTS (SELECT 1 FROM grupo_membros gm WHERE gm.grupo_id = q.grupo_id AND gm.usuario_id = ?) ' +
-  'OR EXISTS (SELECT 1 FROM grupos gg WHERE gg.id = q.grupo_id AND gg.dono_id = ?))))';
+  'OR EXISTS (SELECT 1 FROM grupos gg WHERE gg.id = q.grupo_id AND gg.dono_id = ?))) ' +
+  `OR EXISTS (SELECT 1 FROM notas cn WHERE cn.id = ('cv-' || q.id) AND (cn.dono_id = q.usuario_id OR cn.criado_por = q.usuario_id) AND ${inNoteSql('cn')})))`;
 
 /**
  * A imagem e quem pode vê-la, conferido agora (rodada 4): `publica`, alguém a mostra no mural público e
@@ -200,6 +201,7 @@ export async function imageAccess(
   id: string,
   viewer: string | null,
 ): Promise<{ dono_id: string; tipo: string; bytes: number; pronta: number; publica: number; membro: number } | null> {
+  const v = viewer ?? '';
   return db.first(
     'SELECT i.dono_id, i.tipo, i.bytes, i.pronta, ' +
       'EXISTS (SELECT 1 FROM imagem_publica p WHERE p.imagem_id = i.id AND (p.usuario_id = i.dono_id OR EXISTS (' +
@@ -210,14 +212,16 @@ export async function imageAccess(
       // a imagem de um quadro público do dono (PLANO-QUADRO-LIVRE.md, 4.8)
       'EXISTS (SELECT 1 FROM quadro_imagens qi JOIN quadros q ON q.id = qi.quadro_id WHERE qi.imagem_id = i.id AND q.usuario_id = i.dono_id ' +
       'AND q.publico = 1 AND q.apagado_em IS NULL) OR ' +
-      // a imagem de um quadro de um grupo público (PLANO-COMPARTILHAR.md, rodada 6)
+      // a imagem de um quadro de um grupo público (PLANO-COMPARTILHAR.md, rodada 6; também pela anotação `cv-` do canvas)
       'EXISTS (SELECT 1 FROM quadro_imagens qi JOIN quadros q ON q.id = qi.quadro_id JOIN grupos g ON g.id = q.grupo_id ' +
-      'WHERE qi.imagem_id = i.id AND g.publico = 1 AND q.apagado_em IS NULL) AS publica, ' +
+      'WHERE qi.imagem_id = i.id AND g.publico = 1 AND q.apagado_em IS NULL) OR ' +
+      "EXISTS (SELECT 1 FROM quadro_imagens qi JOIN quadros q ON q.id = qi.quadro_id JOIN notas cn ON cn.id = ('cv-' || q.id) JOIN grupos g ON g.id = cn.grupo_id " +
+      'WHERE qi.imagem_id = i.id AND g.publico = 1 AND q.apagado_em IS NULL AND (cn.dono_id = q.usuario_id OR cn.criado_por = q.usuario_id)) AS publica, ' +
       `(EXISTS (SELECT 1 FROM nota_imagens ni JOIN notas n ON n.id = ni.nota_id WHERE ni.imagem_id = i.id AND ${IN_NOTE}) OR ` +
-      // quem está num quadro compartilhado (pelo quadro ou pelo grupo dele) vê as imagens dele
+      // quem está num quadro compartilhado (pelo quadro, pelo grupo dele ou pela anotação do canvas) vê as imagens dele
       `EXISTS (SELECT 1 FROM quadro_imagens qi JOIN quadros q ON q.id = qi.quadro_id WHERE qi.imagem_id = i.id AND ${IN_BOARD})) AS membro ` +
       'FROM imagens i WHERE i.id = ?',
-    [viewer ?? '', viewer ?? '', viewer ?? '', viewer ?? '', viewer ?? '', viewer ?? '', viewer ?? '', id],
+    [v, v, v, v, v, v, v, v, v, v, id],
   );
 }
 

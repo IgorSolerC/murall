@@ -45,6 +45,20 @@ export interface SharedBoardInfo {
   grupo: string | null;
 }
 
+/** O estado de sincronia de um quadro na nuvem (para o feedback no topo do canvas aberto). */
+export interface BoardSyncState {
+  kind: 'salvando' | 'erro';
+  message?: string;
+}
+
+/** Um acontecimento relevante da sincronia de um quadro (conflito juntado, perda de acesso, erro). */
+export interface BoardSyncEvent {
+  id: string;
+  kind: 'juntado' | 'copia' | 'so-leitura' | 'sem-acesso' | 'erro';
+  message: string;
+  at: number;
+}
+
 /**
  * Os quadros do Quadro livre na nuvem (PLANO-QUADRO-LIVRE.md, seção 7), um por um, fora do mural: mexer num
  * quadro manda só ele, 4 s depois da última mudança (e ao esconder a aba, com `keepalive`). Quem gravou no meio
@@ -75,6 +89,31 @@ export class FreeBoardSync {
    * o elo leva essas pessoas para a anotação do canvas (PLANO-CANVAS.md, rodada 5).
    */
   readonly withPeople = signal<ReadonlySet<string>>(new Set());
+  /** Estado de sincronia por quadro (salvando ou erro): lido pelo topo do canvas aberto. */
+  readonly states = signal<ReadonlyMap<string, BoardSyncState>>(new Map());
+  /** Último acontecimento da sincronia (conflito juntado, cópia, perda de permissão, erro). */
+  readonly lastEvent = signal<BoardSyncEvent | null>(null);
+  private eventSeq = 0;
+
+  /** O estado de sincronia do quadro `id`, ou null se está em dia. */
+  stateOf(id: string): BoardSyncState | null {
+    return this.states().get(id) ?? null;
+  }
+
+  private setState(id: string, state: BoardSyncState | null): void {
+    const cur = this.states();
+    const prev = cur.get(id);
+    if (!state && !prev) return;
+    if (state && prev && state.kind === prev.kind && state.message === prev.message) return;
+    const next = new Map(cur);
+    if (state) next.set(id, state);
+    else next.delete(id);
+    this.states.set(next);
+  }
+
+  private emitEvent(id: string, kind: BoardSyncEvent['kind'], message: string): void {
+    this.lastEvent.set({ id, kind, message, at: ++this.eventSeq });
+  }
 
   /** O seu papel no quadro: dono do seu, ou o que a nuvem disse do de outra pessoa. */
   roleOf(id: string): SharedRole {
@@ -93,11 +132,13 @@ export class FreeBoardSync {
   }
 
   constructor() {
-    // uma mudança daqui: o envio espera 4 s parado
+    // uma mudança daqui: o envio espera 4 s parado (sem atrasar um pull já pedido nem rodar sem nada sujo)
     effect(() => {
       this.store.version();
-      if (!this.account.signedIn()) return;
-      untracked(() => this.schedule(PUSH_AFTER_MS));
+      if (!this.account.signedIn() || !this.store.hasDirty()) return;
+      untracked(() => {
+        if (this.pullWanted === null) this.schedule(PUSH_AFTER_MS);
+      });
     });
     const hide = () => {
       if (document.visibilityState === 'hidden') void this.flush(true);
@@ -164,7 +205,7 @@ export class FreeBoardSync {
         this.running = null;
         if (this.again) {
           this.again = false;
-          this.schedule(PUSH_AFTER_MS);
+          this.schedule(this.pullWanted !== null ? 0 : PUSH_AFTER_MS);
         }
       }
     })();
@@ -206,8 +247,13 @@ export class FreeBoardSync {
       }
       if (r.apagado) {
         // apagado em outro aparelho: sem mudança aqui, sai; mexido aqui, vira uma cópia (mexida vence apagada)
-        if (rec.quadro && rec.sujo) await this.store.keepCopy(rec.id);
-        else await this.store.dropRecord(rec.id);
+        if (rec.quadro && rec.sujo) {
+          await this.store.keepCopy(rec.id);
+          this.emitEvent(rec.id, 'copia', 'Este quadro foi apagado em outro aparelho. Suas mudanças ficaram numa cópia.');
+        } else {
+          await this.store.dropRecord(rec.id);
+        }
+        this.setState(rec.id, null);
         continue;
       }
       if (r.rev > rec.rev) todo.push({ id: rec.id, rev: r.rev, rec });
@@ -256,13 +302,31 @@ export class FreeBoardSync {
   // ===== enviar =====
 
   private async push(keepalive: boolean): Promise<void> {
+    let retryError: unknown = null;
     for (const rec of await this.store.dirty()) {
-      if (!rec.quadro) {
-        await this.remove(rec, keepalive);
-        continue;
+      try {
+        if (!rec.quadro) {
+          await this.remove(rec, keepalive);
+          continue;
+        }
+        await this.send(rec, keepalive, 0);
+      } catch (e) {
+        // sessão expirou: interrompe toda a rodada imediatamente
+        if (e instanceof CloudError && e.status === 401) throw e;
+        // erro definitivo de um quadro específico (ex.: grande demais ou cota): registra só nele e segue os outros
+        if (e instanceof CloudError && (e.status === 413 || e.status === 400)) {
+          this.setState(rec.id, { kind: 'erro', message: e.message });
+          this.emitEvent(rec.id, 'erro', e.message);
+          continue;
+        }
+        this.setState(rec.id, {
+          kind: 'erro',
+          message: e instanceof CloudError ? e.message : 'Sem conexão com a nuvem. Tentando de novo em breve.',
+        });
+        retryError ??= e;
       }
-      await this.send(rec, keepalive, 0);
     }
+    if (retryError) throw retryError;
   }
 
   /**
@@ -289,6 +353,7 @@ export class FreeBoardSync {
 
   private async send(rec: BoardRecord, keepalive: boolean, tries: number): Promise<void> {
     const board = rec.quadro!;
+    this.setState(rec.id, { kind: 'salvando' });
     const quadro = await gzip(JSON.stringify(board));
     // o quadro e a lista das imagens em partes: a lista de um quadro grande não cabe num cabeçalho
     const form = new FormData();
@@ -316,17 +381,34 @@ export class FreeBoardSync {
       const out = (await res.json().catch(() => null)) as { rev?: number; versao?: number } | null;
       if (typeof out?.rev === 'number') await this.store.markSynced(rec.id, out.rev, board);
       this.noteOwnVersion(out);
+      this.setState(rec.id, null);
+      if (tries > 0) this.emitEvent(rec.id, 'juntado', 'Alterações de outro aparelho foram juntadas.');
     } catch (e) {
       // quem só lê o quadro de outra pessoa (ou deixou de poder escrever): a mexida daqui não sobe; volta o da nuvem
       if (e instanceof CloudError && e.status === 403) {
         await this.store.dropRecord(rec.id);
         if (rec.rev > 0) await this.fetchInto(rec.id, rec.rev, null);
+        this.setState(rec.id, null);
+        this.emitEvent(rec.id, 'so-leitura', 'Você só pode ver este quadro agora. As mudanças daqui foram desfeitas.');
+        this.pullWanted = '';
+        this.again = true;
+        return;
+      }
+      // perdeu acesso ao quadro (removido do quadro ou do grupo compartilhado): não entra em loop de resetRev
+      if (e instanceof CloudError && e.status === 409 && e.code === 'quadro-de-outro') {
+        await this.store.dropRecord(rec.id);
+        this.setState(rec.id, null);
+        this.emitEvent(rec.id, 'sem-acesso', 'Você não tem mais acesso a este quadro.');
+        this.pullWanted = '';
+        this.again = true;
         return;
       }
       if (!(e instanceof CloudError) || e.status !== 409 || tries >= MAX_TRIES) throw e;
       const conflict = e.body as { rev?: number; apagado?: string } | null;
       if (conflict?.apagado) {
         await this.store.keepCopy(rec.id);
+        this.setState(rec.id, null);
+        this.emitEvent(rec.id, 'copia', 'Este quadro foi apagado em outro aparelho. Suas mudanças ficaram numa cópia.');
         return;
       }
       // outro aparelho gravou antes: baixa o de agora, junta e manda de novo
@@ -334,7 +416,11 @@ export class FreeBoardSync {
       else await this.store.resetRev(rec.id);
       const next = (await this.store.dirty()).find((r) => r.id === rec.id);
       // a nuvem recusa dois envios do mesmo quadro em menos de 2 s: espera o do outro aparelho assentar
-      if (!next?.quadro) return;
+      if (!next?.quadro) {
+        this.setState(rec.id, null);
+        this.emitEvent(rec.id, 'juntado', 'Alterações de outro aparelho foram juntadas.');
+        return;
+      }
       await new Promise((r) => setTimeout(r, this.afterConflictMs));
       await this.send(next, keepalive, tries + 1);
     }

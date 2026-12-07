@@ -15,6 +15,7 @@ import { canvasNoteId } from '../core/canvas-id';
 import { FreeBoardSync } from '../core/free-board-sync';
 import { sanitizeReview } from '../core/review';
 import { SharedEntry, SharedStore } from '../core/shared-store';
+import { Toasts } from '../ui/toast';
 
 @Component({ template: '<p class="mural">o mural</p>' })
 class WallStub {}
@@ -179,5 +180,31 @@ describe('o canvas aberto (CanvasPage)', () => {
     expect($<HTMLInputElement>('.nome-campo')!.value).toBe('Planta');
     expect($('.etiqueta-topo.detalhes')).not.toBeNull();
     expect($('.etiqueta-topo.editar')).not.toBeNull();
+  });
+
+  it('mostra o estado de sincronia no topo, exibe toast de conflito juntado e reflete merge remoto mesmo no modo Editar', async () => {
+    const note = await link.create({ category: 'Jogos', audience: 'privada' });
+    const id = note.canvas!;
+    await harness.navigateByUrl(`${canvasPath(note.id)}?novo=1`);
+    await settle();
+    const sync = TestBed.inject(FreeBoardSync);
+    const toastSpy = spyOn(TestBed.inject(Toasts), 'show').and.callThrough();
+    // estado "salvando" aparece no topo
+    sync.states.set(new Map([[id, { kind: 'salvando' }]]));
+    await settle(2);
+    expect($('.sync-status')!.textContent!.trim()).toBe('Salvando…');
+    // estado de erro aparece como botão para tentar de novo
+    sync.states.set(new Map([[id, { kind: 'erro', message: 'Grande demais' }]]));
+    await settle(2);
+    expect($('.sync-status.erro')!.textContent!.trim()).toContain('Não salvou');
+    // evento de conflito juntado mostra toast para o quadro aberto
+    sync.lastEvent.set({ id, kind: 'juntado', message: 'Alterações de outro aparelho foram juntadas.', at: 1 });
+    await settle(2);
+    expect(toastSpy).toHaveBeenCalledWith('Alterações de outro aparelho foram juntadas.');
+    // merge remoto chega enquanto a pessoa ainda está editando: a peça remota aparece na tela sem precisar sair do Editar
+    const cur = boards.get(id)!;
+    await boards.applyRemote(id, addPieces(cur, [text('rem1')], [], new Date().toISOString()).board, 2);
+    await settle(4);
+    expect($('[data-peca="rem1"]')).not.toBeNull();
   });
 });

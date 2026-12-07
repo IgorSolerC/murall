@@ -1,5 +1,5 @@
 import { BUILD_SEEN_KEY, TRIED_KEY } from './newer-build';
-import { BOARDS_VERSION_KEY } from './free-board-sync';
+import { BOARDS_VERSION_KEY, SHARED_BOARDS_KEY } from './free-board-sync';
 import { ACCOUNT_KEY, SESSION_KEY } from './cloud-account';
 import { BEFORE_CLOUD_DB, readBeforeCloud, saveBeforeCloud } from './cloud-before';
 import { BrowserReset, COVERS_CACHE, ERASE_KEY, OWNER_KEY, RESET_KEY, SITE_CACHE, resetOnBoot, takeReset, watchOtherTabs, wipeBrowser } from './browser-reset';
@@ -117,8 +117,10 @@ describe('limpar o navegador (sair da conta)', () => {
   it('o último Quadros-Versao conferido (a nuvem do Quadro livre) sai na limpeza', async () => {
     signedInBrowser();
     localStorage.setItem(BOARDS_VERSION_KEY, '12');
+    localStorage.setItem(SHARED_BOARDS_KEY, JSON.stringify({ quadro1: { papel: 'editor', dono: null, grupo: null } }));
     await wipeBrowser();
     expect(localStorage.getItem(BOARDS_VERSION_KEY)).toBeNull();
+    expect(localStorage.getItem(SHARED_BOARDS_KEY)).toBeNull();
   });
 
   it('a marca da build mais nova que abriu aqui e o "já recarreguei" da aba (a trava do site velho) saem na limpeza', async () => {

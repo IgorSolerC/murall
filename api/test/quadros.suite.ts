@@ -375,6 +375,51 @@ export function quadrosSuite(label: string, getDb: () => Db) {
       expect(await db.first('SELECT 1 AS x FROM quadros')).toBeNull();
       expect(await db.first('SELECT 1 AS x FROM quadro_imagens')).toBeNull();
     });
+
+    it('imagens de canvas compartilhado pela anotação cv- e canvas em grupo público: autorização e isolamento', async () => {
+      const { db, login, put, call, auth } = await setup();
+      const ana = await login('ana');
+      const bia = await login('bia');
+      const carlos = await login('carlos');
+      const old = new Date(NOW.getTime() - 2 * DAY_MS).toISOString();
+      await db.batch([
+        { sql: "INSERT INTO imagens (id, dono_id, tipo, bytes, largura, altura, pronta, criada_em, gravacao) VALUES (?, ?, 'image/webp', 10, 1, 1, 1, ?, 'x')", params: [IMG(10), ana.id, old] },
+        { sql: "INSERT INTO imagens (id, dono_id, tipo, bytes, largura, altura, pronta, solta_desde, criada_em, gravacao) VALUES (?, ?, 'image/webp', 10, 1, 1, 1, ?, ?, 'x')", params: [IMG(11), bia.id, old, old] },
+        { sql: "INSERT INTO imagens (id, dono_id, tipo, bytes, largura, altura, pronta, criada_em, gravacao) VALUES (?, ?, 'image/webp', 10, 1, 1, 1, ?, 'x')", params: [IMG(12), ana.id, old] },
+      ]);
+      // canvas solto da Ana com imagem IMG(10), compartilhado com Bia pela anotação `cv-` (sem quadro_membros)
+      await put(ana.token, ID(10), 0, undefined, [IMG(10)], false);
+      await db.batch([
+        { sql: "INSERT INTO notas (id, dono_id, rev, versao, dados, criado_por, criado_em, atualizado_em, atualizado_por) VALUES (?, ?, 1, 1, '{}', ?, ?, ?, ?)", params: [`cv-${ID(10)}`, ana.id, ana.id, old, old, ana.id] },
+        { sql: "INSERT INTO nota_membros (nota_id, usuario_id, papel, convidado_por, criado_em) VALUES (?, ?, 'editor', ?, ?)", params: [`cv-${ID(10)}`, bia.id, ana.id, old] },
+      ]);
+      const { imageAccess } = await import('../src/domain/image');
+      // Bia está na anotação do canvas: vê a imagem do quadro; Carlos (de fora) não vê; nem é pública
+      expect((await imageAccess(db, IMG(10), bia.id))?.membro).toBeTruthy();
+      expect((await imageAccess(db, IMG(10), carlos.id))?.membro).toBeFalsy();
+      expect((await imageAccess(db, IMG(10), carlos.id))?.publica).toBeFalsy();
+      // Bia (editora) cola sua própria imagem IMG(11) no canvas compartilhado: solta_desde da imagem dela sai
+      expect((await put(bia.token, ID(10), 1, undefined, [IMG(10), IMG(11)])).status).toBe(200);
+      expect((await db.first<{ solta_desde: string | null }>('SELECT solta_desde FROM imagens WHERE id = ?', [IMG(11)]))?.solta_desde).toBeNull();
+      // Bia sai da anotação: perde acesso à imagem e ao quadro
+      await db.batch([{ sql: 'DELETE FROM nota_membros WHERE nota_id = ? AND usuario_id = ?', params: [`cv-${ID(10)}`, bia.id] }]);
+      expect((await imageAccess(db, IMG(10), bia.id))?.membro).toBeFalsy();
+      expect((await call(`/v1/eu/quadros/${ID(10)}`, { headers: auth(bia.token) })).status).toBe(404);
+      // canvas em grupo público pela anotação (mesmo sem quadros.grupo_id preenchido): aparece na visita pública
+      await put(ana.token, ID(11), 0, undefined, [IMG(12)], false);
+      await db.batch([
+        { sql: "INSERT INTO grupos (id, dono_id, rev, versao, dados, publico, criado_em, atualizado_em, atualizado_por) VALUES ('gGrupoPublico1', ?, 1, 1, '{}', 1, ?, ?, ?)", params: [ana.id, old, old, ana.id] },
+        { sql: "INSERT INTO notas (id, dono_id, grupo_id, rev, versao, dados, criado_por, criado_em, atualizado_em, atualizado_por) VALUES (?, ?, 'gGrupoPublico1', 1, 1, '{}', ?, ?, ?, ?)", params: [`cv-${ID(11)}`, ana.id, ana.id, old, old, ana.id] },
+      ]);
+      const pubList = (await (await call(`/v1/murais/${ana.codigo}/quadros`, { headers: auth(carlos.token) })).json()) as any;
+      expect(pubList.quadros.map((q: { id: string }) => q.id)).toEqual([ID(11)]);
+      expect((await call(`/v1/murais/${ana.codigo}/quadros/${ID(11)}`, { headers: auth(carlos.token) })).status).toBe(200);
+      expect((await imageAccess(db, IMG(12), carlos.id))?.publica).toBeTruthy();
+      // grupo volta a privado: quadro e imagem deixam de ser públicos
+      await db.batch([{ sql: "UPDATE grupos SET publico = 0 WHERE id = 'gGrupoPublico1'" }]);
+      expect((await call(`/v1/murais/${ana.codigo}/quadros/${ID(11)}`, { headers: auth(carlos.token) })).status).toBe(404);
+      expect((await imageAccess(db, IMG(12), carlos.id))?.publica).toBeFalsy();
+    });
   });
 }
 

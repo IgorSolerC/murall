@@ -65,6 +65,8 @@ export class FreeBoardStore {
   readonly count = computed(() => this.boards().length);
   /** Sobe a cada gravação aqui ou em outra aba (quem desenha a lista ou envia para a nuvem olha). */
   readonly version = signal(0);
+  /** Há pelo menos um quadro (ou lápide) com mudança local que a nuvem ainda não tem. */
+  readonly hasDirty = signal(false);
   /** Onde os quadros estão: `memoria` quando o navegador não deixa usar o IndexedDB. */
   readonly where = signal<'indexeddb' | 'memoria'>('indexeddb');
   private database: Promise<IDBDatabase> | undefined;
@@ -446,6 +448,14 @@ export class FreeBoardStore {
       return place && place !== b.grupo ? { ...b, grupo: place } : b;
     };
     this.boards.set(sortBoards([...this.records.values()].flatMap((r) => (r.quadro ? [shown(r.quadro)] : []))));
+    let dirty = false;
+    for (const r of this.records.values()) {
+      if (r.sujo) {
+        dirty = true;
+        break;
+      }
+    }
+    this.hasDirty.set(dirty);
     this.version.update((v) => v + 1);
   }
 
