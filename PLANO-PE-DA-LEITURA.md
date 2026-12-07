@@ -58,7 +58,9 @@ maximizada (`ui/review-reader.ts`), nas folhas ao lado (Detalhes, `ui/reader-det
    *Feito*: a data por extenso, a de toda linha dos Detalhes; o `tapeDate` saiu (o "todos finalizaram em" da
    compartilhada também era o adesivo em maiúsculas, e virou a data por extenso).
 6. **O nome no celular ao rolar**: a fita pequena sai da fileira dos botões e desce para uma tira por baixo da barra
-   (por cima do texto, sem mudar a altura de nada), da largura da folha.
+   (por cima do texto, sem mudar a altura de nada), da largura da folha. *Trocado*: a tira por baixo cobriria a fileira dos
+   tópicos, que no celular fica presa no alto; em vez dela, com a capa fora da tela, o trio do zoom sai da barra e a fita
+   fica com o lugar dele (de ~60px para ~200px, com a letra de 1,08rem); no alto, o zoom volta.
 7. **A capa com o nome comprido** (o dono: "fica horroroso quando é muito grande"): a fita de duas linhas vira um bloco
    enorme quase vazio. Repensar a fita para o nome que quebra (a letra menor, a quebra equilibrada, a fita por linha).
 

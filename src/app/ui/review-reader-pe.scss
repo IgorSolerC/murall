@@ -161,3 +161,21 @@
     margin-left: 0;
   }
 }
+
+/* ===== O nome no celular ao rolar (PLANO-PE-DA-LEITURA.md, rodada 6) =====
+   A fita pequena dividia a barra com sete botões e ficava com uns 60px ("Dar se…"). Com a capa fora da tela, o trio do
+   zoom (o −, o 100% e o +) sai da barra e a fita fica com o lugar dele, numa letra maior; de volta ao alto, o zoom volta.
+   A barra não muda de altura. Com o foco num dos botões do zoom, ele fica. */
+@media (max-width: 600px) {
+  .lendo .faixa-nome.com-capa.rolou .tamanho:not(:focus-within) {
+    display: none;
+  }
+
+  .lendo .faixa-nome.com-capa.rolou:not(:has(.tamanho:focus-within)) .title.mini {
+    flex: 1 1 auto;
+  }
+
+  .lendo .faixa-nome.com-capa.rolou:not(:has(.tamanho:focus-within)) .mini-nome {
+    font-size: calc(1.08rem * var(--titulo-escala, 1));
+  }
+}
