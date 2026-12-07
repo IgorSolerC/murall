@@ -343,6 +343,19 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(words(q('.foot p'))).toBe('Resenha de Ana');
   });
 
+  it('o pé de quem visita: "de quem é" na voz do pé, com o nome do perfil nas mesmas maiúsculas, e o Fechar na ponta direita', async () => {
+    fixture.componentInstance.open(review('r-hades', 'Hades'), 'Ana', [], false, 'ANA1-0000');
+    await settle();
+    const de = q('.foot > p:not(.pe-feita)')!;
+    expect(getComputedStyle(de).textTransform).toBe('uppercase');
+    expect(getComputedStyle(de.querySelector('.dono-link')!).textTransform).toBe('uppercase');
+    const pe = q('.foot')!.getBoundingClientRect();
+    const fechar = q('.foot > .btn-ink')!.getBoundingClientRect();
+    // a folga da direita do pé, a mesma do Editar de quem escreveu (não colado ao texto)
+    expect(pe.right - fechar.right).toBeLessThan(40);
+    expect(fechar.left - de.getBoundingClientRect().right).toBeGreaterThan(100);
+  });
+
   it('a nota é a nota: sem "dada na mão", sem a média que daria e sem a conta sem os bônus, para o dono e para quem visita', async () => {
     const bonuses = [{ id: 'trilha-sonora', label: 'Trilha sonora incrível', kind: 'favor' as const }];
     const r = review('r-hades', 'Hades', { bonuses, finalOverride: 6 });

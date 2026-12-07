@@ -99,6 +99,30 @@
   }
 }
 
+/* ===== "Anotação de Bia", na voz do pé (a varredura do fim, 07/dez) =====
+   Na visita e na compartilhada que só se lê, o pé diz de quem é a folha: na letra de etiqueta dos botões dele e do
+   aviso de finalizada, discreta como o Mais, com a letra alinhada à dos botões (os 12px da folga deles). */
+.lendo .foot > p:not(.pe-feita) {
+  margin: 0 12px;
+  font: 700 0.82rem/1 var(--f-label);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  opacity: 0.72;
+
+  /* o nome que leva ao perfil, na mesma letra (o botão não herda as maiúsculas nem o espaçamento) */
+  .dono-link {
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+}
+
+/* o Fechar da visita na ponta direita, onde fica o Editar de quem escreveu */
+.lendo .foot > .btn-ink {
+  margin-left: auto;
+}
+
 /* ===== O pé no celular (PLANO-PE-DA-LEITURA.md, rodada 3) =====
    Uma fileira só, só os desenhos, cada um na caixa de 44px dos da barra de cima (que também se encostam, a 42px um do
    outro): o Mais, os Detalhes e os Comentários à esquerda; o aviso de finalizada, o Finalizar (ou o Abrir de novo) e o
@@ -117,6 +141,8 @@
     flex: 0 1 auto;
     min-width: 0;
     margin: 0 6px;
+    /* (a folga deixa o sublinhado do nome fora do corte das reticências) */
+    padding-block: 6px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -124,7 +150,7 @@
 
   .lendo .foot > .btn-ink {
     flex: none;
-    margin-left: 6px;
+    margin-left: auto;
   }
 
   .lendo .foot .actions {

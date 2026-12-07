@@ -270,6 +270,12 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     const aviso = q('.foot .pe-feita')!;
     expect(aviso.querySelector('.pe-nome')!.textContent!.trim()).toBe('Finalizada');
     expect(q('.foot')!.textContent).toContain('Anotação de Bia');
+    // de quem é, na voz do pé: a letra de etiqueta dos botões e do aviso
+    const de = getComputedStyle(q('.foot > p:not(.pe-feita)')!);
+    const voz = getComputedStyle(aviso);
+    expect(de.fontFamily).toBe(voz.fontFamily);
+    expect(de.fontSize).toBe(voz.fontSize);
+    expect(de.textTransform).toBe('uppercase');
   });
 
   it('na leitura escura, o aviso no verde claro', async () => {
