@@ -482,9 +482,9 @@ describe('A leitura e os comentários (ReviewReader)', () => {
     fixture.componentInstance.open(store.get('nota-1')!);
     await settle();
     const items = async () => {
-      if (!q('app-more-menu .bilhete')) q<HTMLButtonElement>('app-more-menu .mais')!.click();
+      if (!q('app-more-menu .menu-contexto:popover-open')) q<HTMLButtonElement>('app-more-menu .mais')!.click();
       await settle();
-      return [...el.querySelectorAll<HTMLButtonElement>('app-more-menu .item')];
+      return [...el.querySelectorAll<HTMLButtonElement>('app-more-menu .escolha')];
     };
     const organize = (await items()).find((b) => b.textContent?.includes('Grupo e tags'))!;
     expect(organize).toBeDefined();
@@ -739,7 +739,7 @@ describe('A leitura e os comentários (ReviewReader)', () => {
     const pick = async () => {
       q<HTMLButtonElement>('app-more-menu .mais')!.click();
       await settle();
-      const item = [...el.querySelectorAll<HTMLButtonElement>('app-more-menu .item')].find((b) => b.textContent?.includes('Salvar como PDF'));
+      const item = [...el.querySelectorAll<HTMLButtonElement>('app-more-menu .escolha')].find((b) => b.textContent?.includes('Salvar como PDF'));
       expect(item).withContext('o item do Mais').toBeDefined();
       item!.click();
     };
@@ -785,7 +785,7 @@ describe('A leitura e os comentários (ReviewReader)', () => {
       await settle();
       q<HTMLButtonElement>('app-more-menu .mais')!.click();
       await settle();
-      const names = [...el.querySelectorAll('app-more-menu .item')].map((b) => b.textContent?.trim());
+      const names = [...el.querySelectorAll('app-more-menu .escolha')].map((b) => b.textContent?.trim());
       expect(names).toContain('Link da ficha');
       expect(names).not.toContain('Salvar como PDF');
       settings.noSpoilers.set(false);
@@ -809,9 +809,9 @@ describe('A leitura e os comentários (ReviewReader)', () => {
 
   describe('o link da ficha', () => {
     const items = async () => {
-      if (!q('app-more-menu .bilhete')) q<HTMLButtonElement>('app-more-menu .mais')!.click();
+      if (!q('app-more-menu .menu-contexto:popover-open')) q<HTMLButtonElement>('app-more-menu .mais')!.click();
       await settle();
-      return [...el.querySelectorAll<HTMLButtonElement>('app-more-menu .item')];
+      return [...el.querySelectorAll<HTMLButtonElement>('app-more-menu .escolha')];
     };
     const sheet = () => q('app-link-sheet dialog') as HTMLDialogElement | null;
 
@@ -1030,9 +1030,9 @@ describe('A leitura e os comentários (ReviewReader)', () => {
 
   describe('as configurações da ficha (comentários fechados)', () => {
     const items = async () => {
-      if (!q('app-more-menu .bilhete')) q<HTMLButtonElement>('app-more-menu .mais')!.click();
+      if (!q('app-more-menu .menu-contexto:popover-open')) q<HTMLButtonElement>('app-more-menu .mais')!.click();
       await settle();
-      return [...el.querySelectorAll<HTMLButtonElement>('app-more-menu .item')];
+      return [...el.querySelectorAll<HTMLButtonElement>('app-more-menu .escolha')];
     };
     const sheet = () => q('app-card-config dialog') as HTMLDialogElement | null;
     const toggle = () => sheet()!.querySelector<HTMLButtonElement>('.interruptor')!;

@@ -274,3 +274,55 @@
     border: 1px solid CanvasText;
   }
 }
+
+/* ===== O feltro grafite (a entrada dark): o menu aberto da leitura escura (o Mais do pé, PLANO-PE-DA-LEITURA.md,
+   rodada 4). O mesmo remendo, com a trama, a costura e a tinta claras sobre o grafite da folha escura ===== */
+.menu-contexto.escuro {
+  background-color: #2b2825;
+  background-image: radial-gradient(rgb(236 230 219 / 0.07) 0.8px, transparent 1.1px);
+  outline-color: rgb(236 230 219 / 0.3);
+  color: #ece6db;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.6),
+    0 14px 28px -8px rgb(0 0 0 / 0.75);
+  scrollbar-color: rgb(236 230 219 / 0.3) transparent;
+
+  &:focus,
+  &:focus-visible {
+    outline: 1.5px dashed rgb(236 230 219 / 0.3);
+  }
+
+  .legenda {
+    color: rgb(236 230 219 / 0.62);
+  }
+
+  .leva.costurada::before {
+    border-top-color: rgb(236 230 219 / 0.3);
+  }
+
+  .escolha {
+    &:hover {
+      background: rgb(236 230 219 / 0.08);
+    }
+
+    &:focus-visible {
+      outline-color: var(--hi);
+    }
+
+    &.perigo {
+      color: #ff8078;
+    }
+
+    &.perigo:hover {
+      background: rgb(255 128 120 / 0.12);
+    }
+
+    &.perigo:focus-visible {
+      outline-color: #ff8078;
+    }
+  }
+
+  .atalho {
+    color: rgb(236 230 219 / 0.68);
+  }
+}

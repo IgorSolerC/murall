@@ -550,8 +550,8 @@ interface Handover {
               }
             } @else {
             <!-- o que se faz de vez em quando (fixar, compartilhar, escrever outra vez, lado a lado, apagar)
-                 fica guardado no bilhete do "Mais"; no pé, só o que se usa toda hora -->
-            <app-more-menu class="mais-menu" [items]="moreItems()" [label]="note() ? 'Mais ações da anotação' : 'Mais ações da ficha'" (picked)="onMore($event)" />
+                 fica guardado no menu do "Mais" (o remendo do site); no pé, só o que se usa toda hora -->
+            <app-more-menu class="mais-menu" [items]="moreItems()" [label]="note() ? 'Mais ações da anotação' : 'Mais ações da ficha'" [caption]="r.game.name" [dark]="escura()" (picked)="onMore($event)" />
             <ng-container *ngTemplateOutlet="peFeitaTpl; context: { $implicit: r }" />
             <div class="actions">
               <!-- o check da anotação inteira: finaliza (e ela sai do mural com a fita) ou abre de novo -->
@@ -1438,7 +1438,7 @@ export class ReviewReader implements Room {
     if (n) this.follow(n);
   }
 
-  /** O bilhete do "Mais": o que se faz de vez em quando com a ficha aberta, o que apaga por último. */
+  /** O menu do "Mais": o que se faz de vez em quando com a ficha aberta, o que apaga por último. */
   protected readonly moreItems = computed<MoreItem[]>(() => {
     const r = this.review();
     if (!r) return [];

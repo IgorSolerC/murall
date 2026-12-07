@@ -424,7 +424,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     }
   });
 
-  it('no escuro: bilhete do Mais, etiqueta acesa do trilho e elementos da análise mantêm contraste', async () => {
+  it('no escuro: o menu do Mais, etiqueta acesa do trilho e elementos da análise mantêm contraste', async () => {
     const luz = (cor: string) => {
       const [r, g, b] = cor.match(/[\d.]+/g)!.map(Number);
       const avg = (r + g + b) / 3;
@@ -432,18 +432,21 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     };
     TestBed.inject(Settings).readerDark.set(true);
     try {
-      // anotação finalizada na cartolina amarela: bilhete do Mais escuro, etiqueta acesa com tinta escura
+      // anotação finalizada na cartolina amarela: o menu do Mais no feltro grafite, etiqueta acesa com tinta escura
       fixture.componentInstance.open(note('n-e3', 'Mercado', { stock: 'amarelo', doneAt: '2026-01-02T00:00:00.000Z' }));
       await settle();
       expect(band('.tema').title).toBe('Ler no claro');
 
       q<HTMLButtonElement>('app-more-menu .mais')!.click();
       await settle();
-      const bilhete = q('app-more-menu .bilhete')!;
-      expect(luz(getComputedStyle(bilhete).backgroundColor)).toBeLessThan(60);
-      const item = q('app-more-menu .item:not(.perigo)')!;
+      // o Mais abre o remendo do site no feltro grafite (PLANO-PE-DA-LEITURA.md, rodada 4)
+      const menu = q('app-more-menu .menu-contexto:popover-open')!;
+      expect(menu.classList).toContain('escuro');
+      expect(luz(getComputedStyle(menu).backgroundColor)).toBeLessThan(60);
+      expect(menu.querySelector('.legenda')!.textContent).toContain('Mercado');
+      const item = q('app-more-menu .escolha:not(.perigo)')!;
       expect(luz(getComputedStyle(item).color)).toBeGreaterThan(200);
-      const perigo = q('app-more-menu .item.perigo')!;
+      const perigo = q('app-more-menu .escolha.perigo')!;
       expect(luz(getComputedStyle(perigo).color)).toBeGreaterThan(150);
 
       q<HTMLButtonElement>('.etq-trilho[data-trilho="detalhes"]')!.click();

@@ -21,7 +21,7 @@ import { ReviewReader } from './review-reader';
 /**
  * A ficha aberta, arrumada para ler: o nome escrito na faixa da cartolina, quem vê como um desenho
  * antes da data (sem a frase comprida de antes), e o pé com uma fileira só, o que se faz de vez em
- * quando guardado no bilhete do "Mais".
+ * quando guardado no menu do "Mais".
  */
 
 class MemoryData {
@@ -113,12 +113,12 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
   /** Uma linha dos Detalhes, pelo dado ("grupo", "data", "kanban"…), ou null. */
   const det = (k: string) => q(`app-reader-details [data-k="${k}"]`);
 
-  /** Abre o "Mais" do pé (se ainda não está aberto) e devolve os caminhos do bilhete, na ordem. */
+  /** Abre o "Mais" do pé (se ainda não está aberto) e devolve os caminhos do menu, na ordem. */
   async function openMore(): Promise<HTMLButtonElement[]> {
-    if (!q('app-more-menu .bilhete')) q<HTMLButtonElement>('app-more-menu .mais')!.click();
+    if (!q('app-more-menu .menu-contexto:popover-open')) q<HTMLButtonElement>('app-more-menu .mais')!.click();
     await settle();
     await wait();
-    return qa('app-more-menu .item') as HTMLButtonElement[];
+    return qa('app-more-menu .escolha') as HTMLButtonElement[];
   }
 
   it('o nome vai escrito na faixa da cartolina, no alto, e não se repete na folha', async () => {
@@ -338,7 +338,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     }
   });
 
-  it('o pé da análise tem só o "Mais" e o Editar; o resto mora no bilhete', async () => {
+  it('o pé da análise tem só o "Mais" e o Editar; o resto mora no menu do Mais', async () => {
     const reader = fixture.componentInstance;
     const removed: string[] = [];
     const revisits: string[] = [];
@@ -374,8 +374,8 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     (await openMore())[4].click();
     await settle();
     expect(removed).toEqual(['r-hades']);
-    // escolher fecha o bilhete
-    expect(q('app-more-menu .bilhete')).toBeNull();
+    // escolher fecha o menu
+    expect(q('app-more-menu .menu-contexto:popover-open')).toBeNull();
   });
 
   it('a rejogada não oferece o Lado a lado', async () => {
@@ -399,7 +399,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     items[0].click();
     await settle();
     expect(store.get('n-mercado')?.noteRank).toBe('fixada');
-    // os Detalhes dizem o lugar dela no mural, e o bilhete oferece desafixar
+    // os Detalhes dizem o lugar dela no mural, e o Mais oferece desafixar
     await openDetails();
     expect(words(det('data'))).toContain('fixada no topo');
     q<HTMLButtonElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
@@ -436,12 +436,39 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(words(det('data'))).toContain('finalizada em 2 de janeiro de 2026');
   });
 
-  it('o "Mais" anda pelas setas e o Esc fecha só o bilhete, com o foco de volta no botão', async () => {
+  it('o "Mais" é o menu do site (o nome da anotação no alto, o apagar depois da costura), e o botão abre e fecha', async () => {
+    fixture.componentInstance.open(note('n-mais', 'Mercado'));
+    await settle();
+    const botao = q<HTMLButtonElement>('app-more-menu .mais')!;
+    const items = await openMore();
+    const menu = q('app-more-menu .menu-contexto:popover-open')!;
+    expect(menu.querySelector('.legenda')!.textContent).toContain('Mercado');
+    // o apagar sozinho na última leva, depois da costura
+    const levas = [...menu.querySelectorAll('.leva')];
+    expect(levas.at(-1)!.classList).toContain('costurada');
+    expect(levas.at(-1)!.querySelectorAll('.escolha').length).toBe(1);
+    expect(levas.at(-1)!.querySelector('.escolha.perigo')).toBe(items.at(-1)!);
+    expect(botao.getAttribute('aria-expanded')).toBe('true');
+    expect(botao.getAttribute('aria-controls')).toBe(menu.id);
+    // o mouse no botão com o menu aberto: o aperto fecha (o menu ouve o aperto fora dele) e o clique não reabre
+    botao.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+    botao.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await settle();
+    expect(q('app-more-menu .menu-contexto:popover-open')).toBeNull();
+    expect(botao.getAttribute('aria-expanded')).toBe('false');
+    // e o próximo clique abre de novo
+    botao.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+    botao.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await settle();
+    expect(q('app-more-menu .menu-contexto:popover-open')).not.toBeNull();
+  });
+
+  it('o "Mais" anda pelas setas (parando nas pontas) e o Esc fecha só o menu, com o foco de volta no botão', async () => {
     fixture.componentInstance.open(review('r-hades', 'Hades'));
     await settle();
     const items = await openMore();
-    // o bilhete leva o foco ao primeiro caminho num setTimeout dele, que o Chrome pode atrasar 4 ms
-    // (timers aninhados): esperar ele chegar, senão as teclas abaixo saem antes dele
+    // o menu leva o foco ao primeiro caminho depois de desenhar e medir: esperar ele chegar, senão as teclas abaixo
+    // saem antes dele
     for (let i = 0; i < 50 && document.activeElement !== items[0]; i++) await wait(10);
     expect(document.activeElement).toBe(items[0]);
     const key = (k: string) => (document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
@@ -449,14 +476,17 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(document.activeElement).toBe(items[1]);
     key('End');
     expect(document.activeElement).toBe(items[items.length - 1]);
+    // como todo menu do site (ui/context-menu.ts): as setas param nas pontas
     key('ArrowDown');
+    expect(document.activeElement).toBe(items[items.length - 1]);
+    key('Home');
     expect(document.activeElement).toBe(items[0]);
 
     const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     (document.activeElement as HTMLElement).dispatchEvent(esc);
     await settle();
     expect(esc.defaultPrevented).toBeTrue();
-    expect(q('app-more-menu .bilhete')).toBeNull();
+    expect(q('app-more-menu .menu-contexto:popover-open')).toBeNull();
     expect(document.activeElement).toBe(q('app-more-menu .mais'));
     expect(el.querySelector('dialog')!.open).toBeTrue();
   });

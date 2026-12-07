@@ -51,7 +51,9 @@ maximizada (`ui/review-reader.ts`), nas folhas ao lado (Detalhes, `ui/reader-det
    900px e com duas anotações) é dos botões do pé, sem a etiqueta de tinta; abaixo de 381px, o aviso é só o visto; na
    visita, "Anotação de Bia" cede com reticências.
 4. **O Mais no remendo do site**: `MoreMenu` abre o `ContextMenu` (o nome da anotação no alto, as levas, o apagar no fim)
-   preso ao botão; `ContextMenu` ganha `dark` (o feltro grafite, a costura clara) para a leitura escura.
+   preso ao botão; `ContextMenu` ganha `dark` (o feltro grafite, a costura clara) para a leitura escura. *Feito*: o `MoreMenu` é o botão e o
+   `ContextMenu` (aberto em cima do botão); o ligar e desligar (o Lado a lado) é o `checked` novo do menu
+   (menuitemcheckbox, com o tique); as setas param nas pontas, como em todo menu do site.
 5. **A data dos Detalhes** sem o adesivo: "1 de nov de 2026" no texto da linha, e o "finalizada em…" embaixo, como já é.
 6. **O nome no celular ao rolar**: a fita pequena sai da fileira dos botões e desce para uma tira por baixo da barra
    (por cima do texto, sem mudar a altura de nada), da largura da folha.

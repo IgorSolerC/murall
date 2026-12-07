@@ -155,4 +155,9 @@
   .lendo .foot .trilho {
     gap: 0;
   }
+
+  /* o Mais aceso (o fundo leve) não encosta na beirada da tela */
+  .lendo .foot .mais-menu {
+    margin-left: 0;
+  }
 }

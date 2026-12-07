@@ -1,18 +1,16 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
+import { ContextMenu, MenuItem, MenuSections } from './context-menu';
 import { ICON, IconModule } from './icons';
-import { closeOnOutsidePress } from './outside-press';
 
-let uid = 0;
-
-/** Um caminho do bilhete do "Mais". */
+/** Um caminho do "Mais". */
 export interface MoreItem {
   id: string;
   label: string;
   icon: LucideIconData;
-  /** Um ligar e desligar (Lado a lado): ligado ou não, para o leitor de tela; o desenho é quem mostra. */
+  /** Um ligar e desligar (Lado a lado): a opção leva o tique quando ligada, e o leitor de tela ouve marcada ou não. */
   pressed?: boolean;
-  /** Apagar, sair: vai por último, depois de um risco, na tinta vermelha. */
+  /** Apagar, sair: vai por último, depois da costura, na tinta vermelha. */
   danger?: boolean;
   /** Abre outra folha (Compartilhar). */
   dialog?: boolean;
@@ -21,18 +19,16 @@ export interface MoreItem {
 }
 
 /**
- * O "Mais" do pé de uma folha: as ações de vez em quando (fixar, compartilhar, escrever outra vez,
- * apagar) guardadas num bilhetinho de bloco, para o pé ficar só com o que se usa toda hora. O
- * bilhete é o mesmo do "Outro jeito de pregar" (ui/feed-menu.ts): branco de bloquinho, serrilhado em
- * cima, um tico torto, e abre para cima, preso na beirada esquerda do botão.
+ * O "Mais" do pé de uma folha: as ações de vez em quando (fixar, compartilhar, escrever outra vez, apagar) guardadas
+ * num menu, para o pé ficar só com o que se usa toda hora. O menu é o do site (o remendo de feltro do botão direito,
+ * ui/context-menu.ts, PLANO-PE-DA-LEITURA.md, rodada 4): o nome da folha no alto, as ações numa leva e o apagar
+ * sozinho no fim, depois da costura; abre em cima do botão, preso à beirada esquerda dele. Na leitura escura, o feltro
+ * grafite (dark).
  */
 @Component({
   selector: 'app-more-menu',
-  imports: [IconModule],
+  imports: [IconModule, ContextMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    '(focusout)': 'onFocusOut($event)',
-  },
   template: `
     <button
       #trigger
@@ -40,41 +36,18 @@ export interface MoreItem {
       class="btn-quiet mais"
       aria-haspopup="menu"
       [attr.aria-expanded]="open()"
-      [attr.aria-controls]="menuId"
+      [attr.aria-controls]="menu.menuId"
       [attr.aria-label]="label()"
-      (click)="toggle()"
+      (click)="toggle($event)"
       (keydown)="onTriggerKey($event)"
     >
       <lucide-icon [img]="MoreIcon" [size]="16" aria-hidden="true" />
       <span class="mais-txt">Mais</span>
     </button>
-
-    @if (open()) {
-      <div class="bilhete" role="menu" [id]="menuId" [attr.aria-label]="label()" (keydown)="onMenuKey($event)">
-        @for (item of items(); track item.id) {
-          <button
-            type="button"
-            class="item"
-            [class.perigo]="item.danger"
-            [attr.role]="item.pressed === undefined ? 'menuitem' : 'menuitemcheckbox'"
-            [attr.aria-checked]="item.pressed === undefined ? null : item.pressed"
-            [attr.aria-haspopup]="item.dialog ? 'dialog' : null"
-            [attr.title]="item.hint ?? null"
-            tabindex="-1"
-            (mousedown)="$event.preventDefault()"
-            (click)="choose(item)"
-          >
-            <lucide-icon class="ico" [img]="item.icon" [size]="20" aria-hidden="true" />
-            <span class="nome">{{ item.label }}</span>
-          </button>
-        }
-      </div>
-    }
+    <app-context-menu #menu [caption]="caption() || label()" [sections]="sections()" [dark]="dark()" (closed)="onClosed()" />
   `,
   styles: `
-    /* o bilhete se prende neste contêiner, que fica do tamanho do botão */
     :host {
-      position: relative;
       display: inline-flex;
     }
 
@@ -114,109 +87,6 @@ export interface MoreItem {
       }
     }
 
-    /* O bilhete: a folhinha de bloco do "Outro jeito de pregar", aberta para cima */
-    .bilhete {
-      position: absolute;
-      left: -6px;
-      bottom: calc(100% + 10px);
-      z-index: 30;
-      display: grid;
-      width: max-content;
-      min-width: 236px;
-      max-width: min(320px, calc(100vw - 40px));
-      padding: 14px 8px 8px;
-      background: #fffdf8;
-      color: var(--ink);
-      rotate: -1deg;
-      transform-origin: 10% 100%;
-      -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
-      mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
-      filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.45));
-      animation: sobe var(--t-physical) var(--ease-physical);
-    }
-    @keyframes sobe {
-      from {
-        clip-path: inset(100% 0 0 0);
-        translate: 0 8px;
-      }
-    }
-
-    .item {
-      display: grid;
-      grid-template-columns: 26px 1fr;
-      align-items: center;
-      gap: 10px;
-      min-height: 44px;
-      padding: 8px 12px 8px 10px;
-      border: 0;
-      border-radius: 3px;
-      background: transparent;
-      color: var(--ink);
-      text-align: left;
-      cursor: pointer;
-    }
-    .item:hover,
-    .item:focus-visible {
-      background: rgb(21 21 21 / 0.08);
-      outline: none;
-    }
-    .item:focus-visible {
-      box-shadow: inset 0 0 0 2px rgb(21 21 21 / 0.55);
-    }
-
-    /* o que apaga vem por último, depois do risco a caneta, na tinta vermelha */
-    .item.perigo {
-      color: var(--red-deep);
-    }
-    .item:not(.perigo) + .item.perigo {
-      margin-top: 9px;
-      position: relative;
-    }
-    .item:not(.perigo) + .item.perigo::before {
-      content: '';
-      position: absolute;
-      inset: -6px 6px auto;
-      border-top: 1.5px dashed rgb(21 21 21 / 0.28);
-    }
-
-    .ico {
-      display: inline-flex;
-      justify-self: center;
-    }
-    .nome {
-      font-family: var(--f-marker);
-      font-size: 1.1rem;
-      line-height: 1.1;
-    }
-
-    /* na leitura escura: o bilhete vira papel grafite com tinta creme, mantendo o mesmo recorte serrilhado */
-    :host-context(.leitura-escura) .bilhete {
-      background: #2a2724;
-      color: #ece6db;
-      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
-      filter: drop-shadow(0 12px 18px rgb(0 0 0 / 0.65));
-    }
-    :host-context(.leitura-escura) .item {
-      color: #ece6db;
-    }
-    :host-context(.leitura-escura) .item:hover,
-    :host-context(.leitura-escura) .item:focus-visible {
-      background: rgb(255 255 255 / 0.08);
-    }
-    :host-context(.leitura-escura) .item:focus-visible {
-      box-shadow: inset 0 0 0 2px var(--hi);
-    }
-    :host-context(.leitura-escura) .item.perigo {
-      color: #ff8078;
-    }
-    :host-context(.leitura-escura) .item.perigo:hover,
-    :host-context(.leitura-escura) .item.perigo:focus-visible {
-      background: rgb(255 128 120 / 0.12);
-    }
-    :host-context(.leitura-escura) .item:not(.perigo) + .item.perigo::before {
-      border-top-color: rgb(236 230 219 / 0.22);
-    }
-
     /* no celular, o Mais é só o desenho, na caixa de 44px dos botões da barra de cima (PLANO-PE-DA-LEITURA.md, rodada 3) */
     @media (max-width: 560px) {
       :host(:not(.com-nome)) .mais {
@@ -234,97 +104,76 @@ export interface MoreItem {
       }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .bilhete {
-        animation: none;
-      }
-    }
   `,
 })
 export class MoreMenu {
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
+  private readonly menu = viewChild.required<ContextMenu>('menu');
 
   readonly items = input.required<readonly MoreItem[]>();
   /** O nome do botão para o leitor de tela ("Mais ações da anotação"). */
   readonly label = input('Mais ações');
+  /** O nome da folha, impresso miúdo no alto do menu (sem ele, o do botão). */
+  readonly caption = input('');
+  /** A folha está no escuro: o menu abre no feltro grafite. */
+  readonly dark = input(false);
   /** Escolheu um caminho: o id dele. */
   readonly picked = output<string>();
 
   protected readonly MoreIcon = ICON.maisOpcoes;
-  protected readonly menuId = `mais-${++uid}`;
   protected readonly open = signal(false);
+  /** As levas do menu: as ações, e o que apaga sozinho no fim. */
+  protected readonly sections = computed<MenuSections>(() => {
+    const as = (x: MoreItem): MenuItem => ({
+      id: x.id,
+      label: x.label,
+      icon: x.icon,
+      danger: x.danger,
+      dialog: x.dialog,
+      hint: x.hint,
+      checked: x.pressed,
+      run: () => this.picked.emit(x.id),
+    });
+    const all = this.items();
+    return [all.filter((x) => !x.danger).map(as), all.filter((x) => x.danger).map(as)];
+  });
+  /**
+   * O aperto no botão com o menu aberto: o menu fecha no apertar (o aperto fora dele, que ele ouve no documento),
+   * antes do clique, e o clique que vem depois não o reabre. Ouvido na janela, antes do documento.
+   */
+  private pressedOpen = false;
+  private readonly onPress = (e: PointerEvent) => {
+    this.pressedOpen = this.open() && e.target instanceof Node && this.trigger().nativeElement.contains(e.target);
+  };
 
   constructor() {
-    closeOnOutsidePress(this.open, this.host, () => this.close(false));
+    addEventListener('pointerdown', this.onPress, true);
+    inject(DestroyRef).onDestroy(() => removeEventListener('pointerdown', this.onPress, true));
   }
 
-  protected toggle(): void {
-    if (this.open()) this.close(true);
-    else this.show(0);
-  }
-
-  protected choose(item: MoreItem): void {
-    // o foco volta para o botão antes: a ação pode abrir outra folha, que devolve o foco para ele
-    this.close(true);
-    this.picked.emit(item.id);
+  protected toggle(e: MouseEvent): void {
+    const closing = this.pressedOpen;
+    this.pressedOpen = false;
+    if (this.open()) this.menu().close(true);
+    else if (!closing) this.show(e.detail === 0);
   }
 
   protected onTriggerKey(e: KeyboardEvent): void {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      this.show(e.key === 'ArrowUp' ? -1 : 0);
+      this.show(true);
     }
   }
 
-  protected onMenuKey(e: KeyboardEvent): void {
-    const all = this.entries();
-    const at = all.indexOf(document.activeElement as HTMLButtonElement);
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault();
-        all[(at + 1) % all.length]?.focus();
-        break;
-      case 'ArrowUp':
-        e.preventDefault();
-        all[(at - 1 + all.length) % all.length]?.focus();
-        break;
-      case 'Home':
-        e.preventDefault();
-        all[0]?.focus();
-        break;
-      case 'End':
-        e.preventDefault();
-        all.at(-1)?.focus();
-        break;
-      case 'Escape':
-        // fecha só o bilhete, não a folha (o diálogo fecharia com o Esc)
-        e.preventDefault();
-        e.stopPropagation();
-        this.close(true);
-        break;
-      case 'Tab':
-        this.close(false);
-        break;
-    }
-  }
-
-  protected onFocusOut(e: FocusEvent): void {
-    if (this.open() && !this.host.nativeElement.contains(e.relatedTarget as Node | null)) this.close(false);
-  }
-
-  private entries(): HTMLButtonElement[] {
-    return [...this.host.nativeElement.querySelectorAll<HTMLButtonElement>('.item')];
-  }
-
-  /** Abre com o foco no primeiro caminho (ou no último, pela seta para cima). */
-  private show(at: number): void {
-    this.open.set(true);
-    setTimeout(() => this.entries().at(at)?.focus());
-  }
-
-  private close(refocus: boolean): void {
+  protected onClosed(): void {
     this.open.set(false);
-    if (refocus) this.trigger().nativeElement.focus();
+  }
+
+  /** Abre em cima do botão, preso à beirada esquerda dele (o pé fica embaixo da tela); pelo teclado, com o foco na primeira opção. */
+  private show(keyboard: boolean): void {
+    const button = this.trigger().nativeElement;
+    const r = button.getBoundingClientRect();
+    this.open.set(true);
+    this.menu().show({ key: 'mais', x: r.left, y: r.top - 4, back: button, by: keyboard ? 'teclado' : 'mouse' });
   }
 }

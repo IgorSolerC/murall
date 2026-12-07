@@ -44,6 +44,11 @@ export interface MenuItem {
   /** A escolhida agora (a amostra ganha o tique). */
   on?: boolean;
   /**
+   * Um ligar e desligar (o Lado a lado do Mais da leitura): a opção vira uma caixinha de marcar para o leitor de tela
+   * (menuitemcheckbox), e a ligada ganha o tique na ponta.
+   */
+  checked?: boolean;
+  /**
    * Não vale agora (o Desfazer sem nada para desfazer, o Colar sem nada copiado): aparece apagada, como nos menus dos
    * programas, e as setas pulam por ela.
    */
@@ -96,6 +101,7 @@ export interface MenuAt {
       #cardapio
       [id]="menuId"
       class="menu-contexto"
+      [class.escuro]="dark()"
       popover="manual"
       role="menu"
       tabindex="-1"
@@ -138,7 +144,8 @@ export interface MenuAt {
               <button
                 #opcao
                 type="button"
-                role="menuitem"
+                [attr.role]="x.checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
+                [attr.aria-checked]="x.checked === undefined ? null : x.checked"
                 class="escolha"
                 [class.perigo]="x.danger"
                 [attr.data-k]="x.id"
@@ -159,6 +166,8 @@ export interface MenuAt {
                 }
                 @if (x.on) {
                   <lucide-icon class="atalho marcada" [img]="CheckIcon" [size]="16" aria-hidden="true" /><span class="sr-only">(o de agora)</span>
+                } @else if (x.checked) {
+                  <lucide-icon class="atalho marcada" [img]="CheckIcon" [size]="16" aria-hidden="true" />
                 } @else if (x.keys) {
                   <kbd class="atalho" aria-hidden="true">{{ x.keys }}</kbd>
                 } @else if (x.count; as c) {
@@ -181,6 +190,8 @@ export class ContextMenu {
   readonly sections = input<MenuSections>([]);
   /** Um lembrete do que se clicou, escrito a caneta embaixo do nome, só quando o dedo abriu o menu. */
   readonly note = input('');
+  /** O feltro grafite, com a costura e a tinta claras: o menu aberto da leitura escura (o Mais do pé). */
+  readonly dark = input(false);
   /** Fechou (escolhendo ou não): quem usa esquece o que estava aberto. */
   readonly closed = output<void>();
   /**
@@ -193,7 +204,8 @@ export class ContextMenu {
   protected readonly at = signal<MenuAt | null>(null);
   protected readonly levas = computed(() => this.sections().filter((l) => l.length));
   protected readonly CheckIcon = ICON.pronto;
-  protected readonly menuId = `menu-contexto-${++menus}`;
+  /** O id do remendo (o botão que o abre aponta para ele: aria-controls). */
+  readonly menuId = `menu-contexto-${++menus}`;
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('cardapio');
   private readonly options = viewChildren<ElementRef<HTMLButtonElement>>('opcao');
 
