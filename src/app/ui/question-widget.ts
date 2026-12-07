@@ -1,0 +1,197 @@
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input } from '@angular/core';
+import { Questao, certasDitas, leQuestao, letraDa } from '../../../contrato/api-v1/widget-questao';
+import { ICON, IconModule } from './icons';
+import { snapToLines } from './line-snap';
+import { QuestionAnswers } from './question-answers';
+import { RichText } from './rich-text';
+
+let uid = 0;
+
+/** Como cada alternativa ficou, depois de responder. */
+type Estado = 'acertou' | 'errou' | 'faltou' | 'neutra';
+
+/**
+ * O widget QUESTÃO (PLANO-QUESTAO.md, seção 3): uma questão de múltipla escolha colada no texto, no papel do card do
+ * texto (o jeito Pergunta: a faixa amarela de recado e a folha clara por cima). A pergunta, as alternativas e as
+ * explicações são o texto formatado de verdade (`RichText`), com todo o markdown.
+ *
+ * Quem lê escolhe (uma, ou várias no verdadeiro ou falso) e aperta Responder: a certa fica verde, a escolhida errada
+ * vermelha, a certa que faltou marcar com o contorno verde, e cada uma mostra a explicação dela. "Tentar de novo"
+ * volta ao começo. A resposta é de quem lê, só na memória da página (ui/question-answers.ts). As questões do texto se
+ * numeram sozinhas (o contador `questao` do CSS, zerado em cada texto).
+ *
+ * Na peça do modo Visual (`editavel`), a questão mostra a chave (as certas marcadas, as explicações) e não responde:
+ * mexer é na folha do widget.
+ */
+@Component({
+  selector: 'app-question-widget',
+  imports: [IconModule, RichText],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(click)': 'stay($event)' },
+  template: `
+    @let q = questao();
+    @let feita = sent();
+    <div class="lugar">
+      <section class="questao" data-jeito="pergunta" data-colado [class.respondida]="feita" [class.chave]="editavel()" [attr.aria-labelledby]="id + '-nome ' + id + '-p'">
+        <header class="faixa">
+          <span class="icone" aria-hidden="true"><lucide-icon [img]="QuestionIcon" [size]="18" /></span>
+          <span class="nome" [id]="id + '-nome'">Questão</span>
+          <span class="pede">{{ q.modo === 'uma' ? 'Uma certa' : 'Marque as certas' }}</span>
+        </header>
+        <div class="miolo">
+          @if (q.pergunta.trim()) {
+            <div class="pergunta" [id]="id + '-p'"><app-rich-text [text]="q.pergunta" /></div>
+          } @else {
+            <p class="pergunta vazia" [id]="id + '-p'">Uma questão sem pergunta.</p>
+          }
+          @if (q.alternativas.length) {
+            <div class="alternativas" [attr.role]="q.modo === 'uma' ? 'radiogroup' : 'group'" [attr.aria-labelledby]="id + '-p'">
+              @for (a of q.alternativas; track $index; let i = $index) {
+                @let e = estados()[i];
+                @let marcada = chosen().has(i);
+                <label class="alt tocavel" [class.marcada]="marcada" [attr.data-estado]="e" [attr.data-jeito]="e === 'acertou' || e === 'faltou' ? 'feito' : e === 'errou' ? 'perigo' : null">
+                  <input
+                    class="sr-only"
+                    [type]="q.modo === 'uma' ? 'radio' : 'checkbox'"
+                    [name]="id"
+                    [checked]="marcada"
+                    [disabled]="feita"
+                    (change)="toggle(i)"
+                  />
+                  <span class="alt-marca" aria-hidden="true">
+                    @switch (e) {
+                      @case ('acertou') { <lucide-icon [img]="RightIcon" [size]="16" /> }
+                      @case ('faltou') { <lucide-icon [img]="RightIcon" [size]="16" /> }
+                      @case ('errou') { <lucide-icon [img]="WrongIcon" [size]="16" /> }
+                      @default { {{ letra(i) }} }
+                    }
+                  </span>
+                  <span class="alt-texto">
+                    <span class="sr-only">{{ letra(i) }}) </span>
+                    <app-rich-text [text]="a.texto" />
+                    @if (feita) {
+                      <span class="sr-only">{{ dito(e) }}</span>
+                      @if (a.porque.trim()) {
+                        <span class="porque"><app-rich-text [text]="a.porque" /></span>
+                      }
+                    }
+                  </span>
+                </label>
+              }
+            </div>
+          }
+          @if (!editavel()) {
+            <footer class="pe">
+              @if (feita) {
+                <p class="deu" [attr.data-deu]="result().tudo ? 'certo' : 'errado'">
+                  <lucide-icon [img]="result().tudo ? RightIcon : WrongIcon" [size]="17" aria-hidden="true" />
+                  {{ result().texto }}
+                </p>
+                <button type="button" class="botao de-novo tocavel" (click)="again()">
+                  <lucide-icon [img]="AgainIcon" [size]="16" aria-hidden="true" />
+                  Tentar de novo
+                </button>
+              } @else {
+                <button type="button" class="botao responder tocavel" [disabled]="!canSend()" (click)="send()">Responder</button>
+              }
+            </footer>
+          }
+          <!-- no papel (o PDF), a resposta no pé, como num gabarito; na tela, nunca aparece -->
+          @if (certas()) {
+            <p class="gabarito" aria-hidden="true">Resposta: {{ certas() }}</p>
+          }
+          <!-- o que deu, para o leitor de tela, quando se responde -->
+          <p class="sr-only" aria-live="polite">{{ feita && !editavel() ? result().texto : '' }}</p>
+        </div>
+      </section>
+    </div>
+  `,
+  styleUrl: './question-widget.scss',
+})
+export class QuestionWidget {
+  readonly args = input.required<readonly string[]>();
+  /** No modo Visual, a peça do editor: mostra a chave e não responde. */
+  readonly editavel = input(false);
+
+  private readonly answers = inject(QuestionAnswers);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+  protected readonly QuestionIcon = ICON.ajuda;
+  protected readonly RightIcon = ICON.pronto;
+  protected readonly WrongIcon = ICON.fechar;
+  protected readonly AgainIcon = ICON.recomecar;
+  protected readonly id = `questao-${++uid}`;
+  protected readonly letra = letraDa;
+
+  protected readonly questao = computed<Questao>(() => leQuestao(this.args()), { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) });
+  protected readonly certas = computed(() => certasDitas(this.questao()));
+  /** A chave da resposta: a linha da questão (mudou a questão, a resposta começa do zero). */
+  private readonly key = computed(() => this.args().join('\u001f'));
+  private readonly answer = computed(() => this.answers.of(this.key()));
+
+  /** As escolhidas; na chave do Visual, as certas. */
+  protected readonly chosen = computed(() => new Set(this.editavel() ? this.questao().alternativas.flatMap((a, i) => (a.certa ? [i] : [])) : (this.answer()?.chosen ?? [])));
+  protected readonly sent = computed(() => this.editavel() || !!this.answer()?.sent);
+
+  protected readonly estados = computed<(Estado | null)[]>(() => {
+    const chosen = this.chosen();
+    return this.questao().alternativas.map((a, i) => (!this.sent() ? null : a.certa ? (chosen.has(i) ? 'acertou' : 'faltou') : chosen.has(i) ? 'errou' : 'neutra'));
+  });
+
+  /** Uma certa pede a escolhida; no verdadeiro ou falso, responder sem marcar nenhuma é dizer que nenhuma é certa. */
+  protected readonly canSend = computed(() => this.questao().alternativas.length > 0 && (this.questao().modo === 'varias' || this.chosen().size === 1));
+
+  /** O que deu: "Acertou!", "Não foi dessa vez: a certa é a B.", "2 de 3 certas · 1 errada marcada". */
+  protected readonly result = computed(() => {
+    const q = this.questao();
+    const chosen = this.chosen();
+    const certas = q.alternativas.flatMap((a, i) => (a.certa ? [i] : []));
+    const acertos = certas.filter((i) => chosen.has(i)).length;
+    const erros = [...chosen].filter((i) => !q.alternativas[i]?.certa).length;
+    const tudo = acertos === certas.length && !erros;
+    if (tudo) return { tudo, texto: certas.length ? 'Acertou!' : 'Acertou! Nenhuma era certa.' };
+    if (q.modo === 'uma') return { tudo, texto: certas.length ? `Não foi dessa vez: a certa é a ${letraDa(certas[0])}.` : 'Não foi dessa vez.' };
+    const parts = [certas.length ? `${acertos} de ${certas.length} ${certas.length === 1 ? 'certa' : 'certas'}` : 'Nenhuma era certa', erros ? `${erros} ${erros === 1 ? 'errada marcada' : 'erradas marcadas'}` : ''];
+    return { tudo, texto: parts.filter(Boolean).join(' · ') };
+  });
+
+  constructor() {
+    snapToLines('.lugar');
+  }
+
+  protected dito(e: Estado | null): string {
+    return e === 'acertou' ? ' (certa, você marcou)' : e === 'faltou' ? ' (certa)' : e === 'errou' ? ' (errada, você marcou)' : ' (errada)';
+  }
+
+  protected toggle(i: number): void {
+    if (this.sent()) return;
+    const now = new Set(this.answer()?.chosen ?? []);
+    if (this.questao().modo === 'uma') {
+      now.clear();
+      now.add(i);
+    } else if (now.has(i)) now.delete(i);
+    else now.add(i);
+    this.answers.put(this.key(), { chosen: [...now].sort((a, b) => a - b), sent: false });
+  }
+
+  protected send(): void {
+    if (!this.canSend()) return;
+    this.answers.put(this.key(), { chosen: [...this.chosen()], sent: true });
+    // o Responder sai e as alternativas se travam: o foco vai para o Tentar de novo, e não para o começo da página
+    this.focus('.de-novo');
+  }
+
+  protected again(): void {
+    this.answers.put(this.key(), null);
+    this.focus('.alt input');
+  }
+
+  private focus(selector: string): void {
+    afterNextRender(() => this.host.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
+  /** O toque no que se toca não sobe (na ficha do mural, abriria a leitura). */
+  protected stay(e: Event): void {
+    if (e.target instanceof Element && e.target.closest('button, label, input')) e.stopPropagation();
+  }
+}

@@ -150,6 +150,14 @@
                         }
                       </div>
                     }
+                    @case ('question') {
+                      <!-- a questão: a pergunta, uma certa ou várias, e as alternativas com a marca de certa e o por quê -->
+                      @defer (on immediate) {
+                        <app-question-field class="largo" [value]="values()[f.key] || ''" [missing]="isMissing(f)" [ids]="ids + '-questao'" (changed)="set(f.key, $event)" />
+                      } @placeholder {
+                        <div class="esperando-campo largo"></div>
+                      }
+                    }
                     @case ('checks') {
                       <div class="campo-bloco largo">
                         <span class="rotulo" [id]="ids + '-' + f.key">{{ f.label }}</span>
@@ -421,6 +429,9 @@
     <app-rich-text class="bloco-vivo" [text]="texto" />
   } @else if (args(); as a) {
     <app-note-widget [name]="name()" [args]="a" [size]="size()" [links]="links()" />
+  } @else if (draft(); as a) {
+    <!-- a questão enquanto se escreve: o que já está escrito, como vai ficar -->
+    <app-note-widget [name]="name()" [args]="a" [size]="size()" [links]="links()" />
   } @else if (sample(); as a) {
     <div class="exemplo">
       <span class="exemplo-selo">Exemplo</span>
@@ -435,7 +446,7 @@
       } @else {
         <lucide-icon [img]="iconOf(name())" [size]="28" aria-hidden="true" />
       }
-      <span>{{ name() === 'treino' ? 'Monte o treino para ver como ele fica.' : name() === 'palavra' ? 'Escolha a palavra para ver como ela fica.' : name() === 'nota' ? 'Escolha a ficha para ver como ela fica colada.' : name() === 'tabela' ? 'Escreva numa célula para ver como fica.' : name() === 'pixel' ? 'Desenhe no ateliê para ver como fica.' : name() === 'imagem' ? 'Cole o link ou escolha uma imagem do aparelho para ver como fica.' : 'Cole o link para ver como fica.' }}</span>
+      <span>{{ name() === 'questao' ? 'Escreva a pergunta para ver como ela fica.' : name() === 'treino' ? 'Monte o treino para ver como ele fica.' : name() === 'palavra' ? 'Escolha a palavra para ver como ela fica.' : name() === 'nota' ? 'Escolha a ficha para ver como ela fica colada.' : name() === 'tabela' ? 'Escreva numa célula para ver como fica.' : name() === 'pixel' ? 'Desenhe no ateliê para ver como fica.' : name() === 'imagem' ? 'Cole o link ou escolha uma imagem do aparelho para ver como fica.' : 'Cole o link para ver como fica.' }}</span>
     </div>
   }
 </ng-template>

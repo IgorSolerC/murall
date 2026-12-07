@@ -20,6 +20,7 @@ import {
   lePalavras,
   palavrasDitas,
 } from '../../../contrato/api-v1/widgets-dicionario';
+import { Questao, certasDitas, escreveQuestao, leQuestao, letraDa, questaoDita } from '../../../contrato/api-v1/widget-questao';
 import { DAY_MS } from './dates';
 import { DEFAULT_PIXEL_LOOK, PALETTES, PIXEL_LOOKS, PIXEL_MAX, clampSide, gridOf, inkCount, paletteWord, parseColors, parseInkGroups, pixelLookWord, pixelSummary, readPixelArt, readPixelRef, writeColors, writeGrid, writePixelRef, writeInkGroups, writePixelArt } from './pixel-art';
 import { DEFAULT_TABLE_LOOK, TABLE_LOOKS, parseTableText, tableIsEmpty, tableLookOf, tableLookWord, writeTable } from './tables';
@@ -52,7 +53,7 @@ import { localImageId, localPixelId } from './images';
 export interface WidgetField {
   key: string;
   label: string;
-  kind: 'text' | 'url' | 'date' | 'time' | 'number' | 'toggle' | 'choice' | 'card' | 'table' | 'pixels' | 'words' | 'checks' | 'drill';
+  kind: 'text' | 'url' | 'date' | 'time' | 'number' | 'toggle' | 'choice' | 'card' | 'table' | 'pixels' | 'words' | 'checks' | 'drill' | 'question';
   placeholder?: string;
   /** O campo só aparece (e só é pedido) quando isto diz que sim, pelos valores de agora; sem ele, sempre. */
   shown?(values: WidgetValues): boolean;
@@ -97,7 +98,7 @@ export interface WidgetDef {
   /** O nome escrito no texto ("contador"). */
   name: string;
   /** A categoria dele nos menus de inserir (as peças do Dicionário Japonês ficam juntas); sem, a de sempre ("Widgets"). */
-  category?: 'Dicionário';
+  category?: 'Dicionário' | 'Estudos';
   /** Outros nomes que também valem ("contagem"), sem acento e em minúsculas. */
   aliases?: readonly string[];
   /** O nome na régua e no título do painel. */
@@ -1418,8 +1419,56 @@ const DRILL: WidgetDef = {
   },
 };
 
+// ===== A questão de múltipla escolha (PLANO-QUESTAO.md; a linha mora em contrato/api-v1/widget-questao.ts) =====
+
+/**
+ * Na folha, o campo `question` (ui/question-field.ts) guarda a questão inteira em JSON (a pergunta, o modo e as
+ * alternativas), porque as alternativas são uma lista; os parâmetros escritos são os de `escreveQuestao`.
+ */
+export function questionOf(v: WidgetValues): Questao {
+  try {
+    const q = JSON.parse(v['question'] || 'null') as Questao | null;
+    if (q && typeof q.pergunta === 'string' && Array.isArray(q.alternativas))
+      return {
+        pergunta: q.pergunta,
+        modo: q.modo === 'varias' ? 'varias' : 'uma',
+        alternativas: q.alternativas.filter((a) => a && typeof a === 'object').map((a) => ({ texto: String(a.texto ?? ''), certa: a.certa === true, porque: String(a.porque ?? '') })),
+      };
+  } catch {
+    // (um valor estragado é uma questão vazia)
+  }
+  return { pergunta: '', modo: 'uma', alternativas: [] };
+}
+
+const QUESTION: WidgetDef = {
+  name: 'questao',
+  category: 'Estudos',
+  aliases: ['questoes', 'quiz', 'question', 'multipla-escolha'],
+  label: 'Questão',
+  about: 'Uma questão de múltipla escolha, com a explicação de cada alternativa.',
+  hint: 'Múltipla escolha para responder',
+  what: 'A questão',
+  put: 'Pôr a questão',
+  swap: 'Salvar a questão',
+  fields: [{ key: 'question', label: 'A questão', kind: 'question', required: true, missing: 'Falta a pergunta' }],
+  read: (args) => ({ question: JSON.stringify(leQuestao(args)) }),
+  write: (v) => escreveQuestao(questionOf(v)),
+  unsized: true,
+  summary(v) {
+    const q = questionOf(v);
+    const n = q.alternativas.filter((a) => a.texto.trim()).length;
+    const certas = certasDitas(q);
+    return [`${n} ${n === 1 ? 'alternativa' : 'alternativas'}`, q.modo === 'varias' ? 'várias certas' : 'uma certa', certas ? `resposta: ${certas}` : ''].join(' · ').replace(/ · $/, '');
+  },
+  plain(args) {
+    const q = leQuestao(args);
+    return [q.pergunta, ...q.alternativas.flatMap((a, i) => [`${letraDa(i)}) ${a.texto}`, a.porque])].filter(Boolean).join(' ');
+  },
+  copy: (args) => questaoDita(leQuestao(args)),
+};
+
 /** Todos os widgets, na ordem da régua. */
-export const WIDGETS: readonly WidgetDef[] = [COUNTDOWN, IMAGE, VIDEO, AUDIO, CARD, TABLE, PIXEL, WORD, DRILL];
+export const WIDGETS: readonly WidgetDef[] = [COUNTDOWN, IMAGE, VIDEO, AUDIO, CARD, TABLE, PIXEL, WORD, DRILL, QUESTION];
 
 /** Os widgets como os menus de inserir mostram: os de sempre e, depois, cada categoria com o nome dela. */
 export function widgetGroups(): { name: string; widgets: WidgetDef[] }[] {

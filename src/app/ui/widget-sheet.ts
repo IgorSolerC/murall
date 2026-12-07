@@ -8,7 +8,8 @@ import { Review, isCanvas, isNote } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
 import { DAY_MS } from '../core/dates';
-import { WIDGETS, WIDGET_SIZES, WidgetDef, WidgetField, WidgetSize, WidgetValues, fieldsFor, widgetDef, widgetLines } from '../core/widgets';
+import { WIDGETS, WIDGET_SIZES, WidgetDef, WidgetField, WidgetSize, WidgetValues, fieldsFor, questionOf, widgetDef, widgetLines } from '../core/widgets';
+import { escreveRascunho, problemaDaQuestao } from '../../../contrato/api-v1/widget-questao';
 import { BackdropClose } from './backdrop-close';
 import { CardPicker } from './card-picker';
 import { CoverSleeve } from './cover-sleeve';
@@ -28,6 +29,7 @@ import { Toasts } from './toast';
 import { PixelLook, inkOf } from '../core/pixel-art';
 import { TableLookArt } from './table-look-art';
 import { DrillField } from './drill-field';
+import { QuestionField } from './question-field';
 import { WordsField } from './words-field';
 import { RichText } from './rich-text';
 import { TableGrid } from './table-grid';
@@ -66,7 +68,7 @@ interface FieldRow {
  */
 @Component({
   selector: 'app-widget-sheet',
-  imports: [SaveKey, BackdropClose, CardPicker, CoverSleeve, IconModule, NgTemplateOutlet, NoteWidget, Pin, PixelField, PixelLookArt, PixelPicker, DrillField, RichText, TableGrid, TableLookArt, WordsField],
+  imports: [SaveKey, BackdropClose, CardPicker, CoverSleeve, IconModule, NgTemplateOutlet, NoteWidget, Pin, PixelField, PixelLookArt, PixelPicker, DrillField, QuestionField, RichText, TableGrid, TableLookArt, WordsField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './widget-sheet.html',
   styleUrl: './widget-sheet.scss',
@@ -202,6 +204,8 @@ export class WidgetSheet {
     const date = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
     return this.def().write({ ...v, date, time: v['time'] || '08:00', monthDay: '5', title: v['title'] || 'Exemplo' });
   });
+  /** A questão ainda sem tudo o que precisa, no palco: o que já está escrito, para ver como fica enquanto se escreve. */
+  protected readonly draft = computed(() => (this.name() === 'questao' && !this.args() ? escreveRascunho(questionOf(this.values())) : null));
   /** O widget de várias linhas (a tabela), no palco: o texto dele inteiro, desenhado como na leitura. */
   protected readonly blockText = computed(() => {
     const def = this.def();
@@ -219,6 +223,8 @@ export class WidgetSheet {
   });
   protected readonly missingText = computed(() => {
     const f = this.missing();
+    // (a questão diz o que falta nela: a pergunta, as alternativas, a certa)
+    if (f?.kind === 'question') return problemaDaQuestao(questionOf(this.values())) ?? f.missing ?? '';
     return f ? (f.missing ?? `Falta: ${f.label.toLowerCase()}`) : '';
   });
 

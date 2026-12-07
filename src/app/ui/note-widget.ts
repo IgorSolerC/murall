@@ -91,12 +91,21 @@ import { WordWidget } from './word-widget';
           <div class="esperando" data-sem-medida></div>
         }
       }
+      <!-- a questão de múltipla escolha: o papel do card, com o texto formatado dentro. Ela desenha o texto (a
+           pergunta, as alternativas), que desenha este widget: vem por um import() à parte, como a ficha colada -->
+      @case ('questao') {
+        @if (lazy()?.name === 'questao') {
+          <ng-container *ngComponentOutlet="lazy()!.type; inputs: { args: args(), editavel: editavel() }" />
+        } @else {
+          <div class="esperando" data-sem-medida></div>
+        }
+      }
       @case ('nota') {
         <!-- a ficha colada: a ficha simples de verdade, que vem por um import() à parte. A ficha do
              mural desenha o texto, que desenha este widget, que desenha a ficha: um import comum
              faria um ciclo, e quem carregasse primeiro acharia o outro ainda vazio -->
-        @if (linkedCard(); as card) {
-          <ng-container *ngComponentOutlet="card; inputs: { args: args(), links: links(), lines: lines() }" />
+        @if (lazy()?.name === 'nota') {
+          <ng-container *ngComponentOutlet="lazy()!.type; inputs: { args: args(), links: links(), lines: lines() }" />
         } @else {
           <div class="esperando" data-sem-medida></div>
         }
@@ -159,16 +168,28 @@ export class NoteWidget {
       return null;
     }
   });
-  /** A ficha colada (o widget Nota), carregada só quando aparece uma (ver o molde). */
-  protected readonly linkedCard = signal<Type<unknown> | null>(null);
+  /**
+   * A peça que vem por um import() à parte (ver o molde): a ficha colada (o widget Nota) e a questão, que desenham o
+   * texto formatado, que desenha este widget. Um import comum faria um ciclo, e quem carregasse primeiro acharia o
+   * outro ainda vazio.
+   */
+  protected readonly lazy = signal<{ name: string; type: Type<unknown> } | null>(null);
 
   constructor() {
     const destroy = inject(DestroyRef);
     effect(() => {
-      if (this.name() !== 'nota' || this.linkedCard()) return;
-      void import('./linked-card').then((m) => {
-        if (!destroy.destroyed) this.linkedCard.set(m.LinkedCard);
+      const name = this.name();
+      const load = LAZY[name];
+      if (!load || this.lazy()?.name === name) return;
+      void load().then((type) => {
+        if (!destroy.destroyed && this.name() === name) this.lazy.set({ name, type });
       });
     });
   }
 }
+
+/** As peças que vêm por um import() à parte (ver `NoteWidget.lazy`). */
+const LAZY: Readonly<Record<string, () => Promise<Type<unknown>>>> = {
+  nota: () => import('./linked-card').then((m) => m.LinkedCard),
+  questao: () => import('./question-widget').then((m) => m.QuestionWidget),
+};

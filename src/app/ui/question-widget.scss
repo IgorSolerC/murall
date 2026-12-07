@@ -1,0 +1,279 @@
+@use 'formatado';
+
+/* O widget Questão (ui/question-widget.ts): o papel do card do texto (ui/_formatado.scss, os mixins cartao-*), no jeito
+   Pergunta. A faixa da cor com o nome e o que se pede; a folha clara por cima com a pergunta, as alternativas e o pé.
+   As folgas são as do card (--cartao-*): a folha lisa e a pautada já dizem as delas. A tinta é sempre a escura: o papel
+   é claro também numa cartolina escura. Limpo, como o card: nada de papelaria. */
+
+:host {
+  display: block;
+  white-space: normal;
+  text-indent: 0;
+  /* a primeira linha de cada alternativa e o desenho da letra alinhados pela altura da linha do texto */
+  --q-marca: 1.55em;
+}
+
+/* as questões de um texto se numeram sozinhas (o contador é zerado no texto inteiro, ui/rich-text.ts) */
+.questao {
+  @include formatado.cartao-folha;
+  counter-increment: questao;
+  position: relative;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 formatado.$cartao-moldura formatado.$cartao-moldura;
+  font-style: normal;
+  text-align: left;
+}
+
+/* ===== A faixa: o desenho de dúvida, "Questão 3" e, na direita, o que se pede ===== */
+.faixa {
+  @include formatado.cartao-topo;
+  box-sizing: content-box;
+  padding: var(--cartao-topo-cima, calc(var(--line, 1.5em) * #{formatado.$cartao-topo-cima}))
+    var(--cartao-topo-lado, calc(#{formatado.$cartao-lado} - #{formatado.$cartao-moldura}))
+    var(--cartao-topo-baixo, calc(var(--line, 1.5em) * #{formatado.$cartao-topo-baixo}));
+}
+.icone {
+  @include formatado.cartao-icone;
+}
+.nome {
+  @include formatado.cartao-titulo;
+  &::after {
+    content: ' ' counter(questao);
+  }
+}
+.pede {
+  margin-left: auto;
+  padding-left: 0.6em;
+  font-family: var(--f-ui);
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* ===== A folha clara: a pergunta, as alternativas e o pé ===== */
+.miolo {
+  @include formatado.cartao-miolo;
+  padding: var(--cartao-miolo-cima, calc(var(--line, 1.5em) * #{formatado.$cartao-miolo-cima}))
+    var(--cartao-miolo-lado, calc(#{formatado.$cartao-lado} - #{formatado.$cartao-moldura}))
+    var(--cartao-miolo-baixo, #{formatado.cartao-miolo-baixo(var(--line, 1.5em))});
+}
+
+.pergunta {
+  margin: 0;
+}
+.pergunta.vazia {
+  min-height: var(--line, 1.5em);
+  line-height: var(--line, 1.5em);
+  opacity: 0.6;
+}
+
+.alternativas {
+  display: grid;
+  /* entre uma e outra, o fio de ar dos itens de lista (a folha lisa); com a pauta, nenhum */
+  gap: var(--item-respiro, 0.25rem);
+  /* entre a pergunta e as alternativas, meia linha */
+  margin-top: calc(var(--line, 1.5em) * 0.5);
+}
+
+/* cada alternativa é uma fileira inteira que se toca: a letra e o texto */
+.alt {
+  display: grid;
+  grid-template-columns: var(--q-marca) minmax(0, 1fr);
+  column-gap: 0.65em;
+  align-items: start;
+  margin: 0 -0.45em;
+  padding: 0.18em 0.45em;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color var(--t-ui, 160ms) var(--ease-ui, ease-out);
+}
+.respondida .alt {
+  cursor: default;
+}
+
+/* a letra num círculo (uma certa) ou num quadrado de cantos redondos (várias), do tamanho da letra do texto */
+.alt-marca {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--q-marca);
+  height: var(--q-marca);
+  /* no meio da primeira linha do texto (e descendo com ele, como a letra desce para sentar na pauta) */
+  margin-top: calc((var(--line, 1.5em) - var(--q-marca)) / 2 + var(--texto-desce, 0px));
+  border: 1.5px solid color-mix(in srgb, var(--c-tinta) 60%, transparent);
+  border-radius: 50%;
+  color: var(--c-tinta);
+  font-family: var(--f-ui);
+  font-size: 0.84em;
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    background-color var(--t-ui, 160ms) var(--ease-ui, ease-out),
+    border-color var(--t-ui, 160ms) var(--ease-ui, ease-out),
+    color var(--t-ui, 160ms) var(--ease-ui, ease-out);
+  lucide-icon {
+    display: inline-flex;
+  }
+}
+.alternativas[role='group'] .alt-marca {
+  border-radius: 6px;
+}
+
+.alt-texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ===== Escolhendo ===== */
+@media (hover: hover) {
+  .questao:not(.respondida) .alt:hover {
+    background: color-mix(in srgb, var(--c-papel) 45%, transparent);
+  }
+  .questao:not(.respondida) .alt:hover .alt-marca {
+    border-color: var(--c-tinta);
+  }
+}
+.alt.marcada:not([data-estado]) {
+  background: color-mix(in srgb, var(--c-papel) 70%, transparent);
+}
+.alt.marcada:not([data-estado]) .alt-marca,
+.alt:is([data-estado='acertou'], [data-estado='errou']) .alt-marca {
+  border-color: var(--c-tinta);
+  background: var(--c-tinta);
+  color: #fffdf8;
+}
+/* o foco do teclado no rádio (que não se vê) vai para a fileira */
+.alt:has(input:focus-visible) {
+  outline: 2.5px solid var(--c-tinta);
+  outline-offset: 1px;
+}
+
+/* ===== Respondida: a certa verde, a errada escolhida vermelha, a certa que faltou com o contorno verde ===== */
+.alt:is([data-estado='acertou'], [data-estado='errou']) {
+  background: var(--c-papel);
+}
+.alt[data-estado='faltou'] {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c-tinta) 55%, transparent);
+}
+.alt[data-estado='faltou'] .alt-marca {
+  border-style: dashed;
+  border-color: var(--c-tinta);
+}
+.alt[data-estado='neutra'] .alt-marca {
+  border-color: color-mix(in srgb, #1b1916 30%, transparent);
+  color: color-mix(in srgb, #1b1916 55%, transparent);
+}
+
+/* a explicação, embaixo do texto da alternativa: um tom atrás dele */
+.porque {
+  display: block;
+  margin-top: 0.1em;
+  color: color-mix(in srgb, #1b1916 74%, transparent);
+  font-size: 0.92em;
+}
+
+/* ===== O pé: Responder, ou o que deu e Tentar de novo ===== */
+.pe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin-top: calc(var(--line, 1.5em) * 0.5);
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 2.2rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 8px;
+  font-family: var(--f-ui);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui, 160ms) var(--ease-ui, ease-out),
+    opacity var(--t-ui, 160ms) var(--ease-ui, ease-out),
+    scale var(--t-ui, 160ms) var(--ease-ui, ease-out);
+  lucide-icon {
+    display: inline-flex;
+  }
+  &:active:not(:disabled) {
+    scale: 0.97;
+  }
+  &:focus-visible {
+    outline: 2.5px solid var(--c-tinta);
+    outline-offset: 2px;
+  }
+}
+.responder {
+  background: var(--c-tinta);
+  color: #fffdf8;
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+.de-novo {
+  background: transparent;
+  color: var(--c-tinta);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c-tinta) 45%, transparent);
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--c-papel) 45%, transparent);
+    }
+  }
+}
+
+.deu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+  font-family: var(--f-ui);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  lucide-icon {
+    display: inline-flex;
+    flex: none;
+  }
+}
+.deu[data-deu='certo'] {
+  color: #2b681b;
+}
+.deu[data-deu='errado'] {
+  color: #9d2118;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alt,
+  .alt-marca,
+  .botao {
+    transition: none;
+  }
+}
+
+/* ===== No papel (o PDF): a questão como numa prova, as alternativas em branco e a resposta no pé ===== */
+.gabarito {
+  display: none;
+}
+@media print {
+  .pe {
+    display: none;
+  }
+  .gabarito {
+    display: block;
+    margin: calc(var(--line, 1.5em) * 0.4) 0 0;
+    color: color-mix(in srgb, #1b1916 74%, transparent);
+    font-family: var(--f-ui);
+    font-size: 0.85em;
+    font-weight: 600;
+  }
+}

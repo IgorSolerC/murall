@@ -291,6 +291,8 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
 
     :host {
       display: block;
+      /* as questões (o widget Questão, ui/question-widget.ts) se numeram por texto */
+      counter-reset: questao;
     }
     :host(.formatado) {
       white-space: normal;

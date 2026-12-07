@@ -16,6 +16,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* as questões (o widget Questão) se numeram no texto inteiro, como na leitura */
+  counter-reset: questao;
 }
 
 .vis-folha > .ProseMirror {

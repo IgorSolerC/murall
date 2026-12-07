@@ -27,6 +27,18 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-06-questao',
+    version: '1.65.0',
+    kind: 'funcionalidade',
+    date: '2026-12-06',
+    title: 'Questões de múltipla escolha nas anotações',
+    items: [
+      'Um widget novo, a Questão (no Inserir, em Estudos): a pergunta, com todo o markdown, e as alternativas, cada uma com a explicação de por que é ou não é a certa.',
+      'Com uma certa, quem lê escolhe uma e aperta Responder; com várias, marca todas as certas, como num verdadeiro ou falso. A certa fica verde, a errada vermelha, e cada uma mostra a explicação dela. Tentar de novo volta ao começo.',
+      'Na folha do widget, marcar a certa com uma certa só desmarca a outra, e o Por quê abre a explicação de cada alternativa. As questões de uma anotação se numeram sozinhas, e no PDF a resposta vai no pé, como num gabarito.',
+    ],
+  },
+  {
     id: '2026-12-06-revisao-geral',
     version: '1.64.3',
     kind: 'ajustes',

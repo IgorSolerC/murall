@@ -527,10 +527,11 @@ describe('a cópia de cada widget, como texto', () => {
     expect(widgetCopy('treino', ['Escrita', 'palavras: 来る'], { now: 0 })).toBe('{treino: Escrita | 来る}');
   });
 
-  it('os menus mostram os widgets de sempre e, depois, a categoria Dicionário', () => {
-    expect(widgetGroups().map((g) => g.name)).toEqual(['Widgets', 'Dicionário']);
+  it('os menus mostram os widgets de sempre e, depois, as categorias Dicionário e Estudos', () => {
+    expect(widgetGroups().map((g) => g.name)).toEqual(['Widgets', 'Dicionário', 'Estudos']);
     expect(widgetGroups()[0].widgets.map((w) => w.name)).toEqual(['contador', 'imagem', 'video', 'audio', 'nota', 'tabela', 'pixel']);
     expect(widgetGroups()[1].widgets.map((w) => w.name)).toEqual(['palavra', 'treino']);
+    expect(widgetGroups()[2].widgets.map((w) => w.name)).toEqual(['questao']);
   });
 
   describe('a folha do widget', () => {

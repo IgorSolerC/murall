@@ -1,0 +1,250 @@
+@use 'paper-kit' as kit;
+
+/* A questão na folha do widget (ui/question-field.ts): as peças da folha (a tira de papel do campo, os recortes do
+   seletor, o rótulo impresso), que a folha já usa nos outros widgets. A marca de certa é o recorte que vira adesivo,
+   no verde do carimbo de feito. */
+
+:host {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.bloco {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rotulo {
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.84rem;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.campo {
+  @include kit.campo;
+
+  &.erro {
+    @include kit.campo-erro;
+  }
+}
+
+textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 0 15px;
+  border: 0;
+  background: transparent;
+  outline: none;
+  resize: none;
+  field-sizing: content;
+  color: var(--ink);
+  caret-color: var(--red);
+  font-family: var(--f-ui);
+  font-size: 1rem;
+  line-height: 1.45;
+
+  &::placeholder {
+    color: rgb(21 21 21 / 0.55);
+  }
+}
+.campo.grande textarea {
+  min-height: calc(1.45em * 2 + 28px);
+  max-height: 18rem;
+}
+
+/* ===== Uma certa ou várias: os recortes da folha ===== */
+.segmentos {
+  @include kit.segmentos;
+  & {
+    max-width: 320px;
+    margin-top: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.segmento {
+  @include kit.segmento;
+  & {
+    min-height: 44px;
+  }
+}
+.seg-nome {
+  @include kit.seg-nome;
+}
+
+.dica {
+  margin: 0;
+  color: var(--ink-2, rgb(21 21 21 / 0.78));
+  font-family: var(--f-ui);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+/* ===== As alternativas: a letra, o texto, a marca de certa, o por quê e tirar ===== */
+.alternativas {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alt {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.letra {
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-align: center;
+  color: var(--ink);
+}
+
+/* a explicação, embaixo do texto, do lado da letra até o fim */
+.porque {
+  grid-column: 2 / -1;
+  min-height: 44px;
+  textarea {
+    padding: 11px 0 13px;
+    max-height: 12rem;
+  }
+}
+
+/* a marca de certa: o recorte tracejado; marcada, o adesivo verde colado */
+.marca-certa {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 2px;
+  outline: 1.5px dashed rgb(21 21 21 / 0.42);
+  outline-offset: -1.5px;
+  background: transparent;
+  color: rgb(21 21 21 / 0.62);
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui) var(--ease-ui),
+    color var(--t-ui) var(--ease-ui),
+    outline-color var(--t-ui) var(--ease-ui),
+    rotate var(--t-physical) var(--ease-physical);
+
+  lucide-icon {
+    display: inline-flex;
+    opacity: 0.45;
+  }
+  &:hover:not(.on, [aria-checked='true'], [aria-pressed='true']) {
+    background: rgb(21 21 21 / 0.06);
+    outline-color: rgb(21 21 21 / 0.72);
+    color: var(--ink);
+  }
+  &:is([aria-checked='true'], [aria-pressed='true']) {
+    outline-color: transparent;
+    background: #2b681b;
+    color: #fffdf8;
+    rotate: -1.5deg;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.3),
+      0 4px 8px -3px rgb(0 0 0 / 0.3);
+    lucide-icon {
+      opacity: 1;
+    }
+  }
+  &.falta:not([aria-checked='true'], [aria-pressed='true']) {
+    outline-color: var(--error-ink);
+    color: var(--error-ink);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+.icone-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(21 21 21 / 0.62);
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui) var(--ease-ui),
+    color var(--t-ui) var(--ease-ui);
+
+  lucide-icon {
+    display: inline-flex;
+  }
+  &:hover:not(:disabled),
+  &.on {
+    background: rgb(21 21 21 / 0.07);
+    color: var(--ink);
+  }
+  &:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+
+.mais {
+  justify-self: start;
+}
+
+.aviso {
+  margin: -8px 0 0;
+  color: var(--error-ink);
+  font-family: var(--f-ui);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+/* no celular, a marca de certa só com o desenho */
+@media (max-width: 520px) {
+  .alt {
+    grid-template-columns: 1.2rem minmax(0, 1fr) auto auto auto;
+    gap: 6px;
+  }
+  .marca-certa {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+    letter-spacing: 0;
+    lucide-icon {
+      opacity: 0.6;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marca-certa {
+    rotate: none !important;
+  }
+}

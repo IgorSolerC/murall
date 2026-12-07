@@ -86,6 +86,11 @@ export const PDF_WIDGET_SAMPLES: Record<string, readonly string[]> = {
     '{{treino: Revisão da semana | treinar: escrever, pt-jp, jp-pt | palavras: 来る, 行く, 食べる | quantas: 2 | ema}}',
     '{{treino: Só leitura | treinar: jp-pt | de: todas | escrita: com kanji | quantas: 10 | faixa}}',
   ],
+  // a questão: uma certa (com markdown e uma pergunta de duas linhas) e o verdadeiro ou falso, com as explicações
+  questao: [
+    '{{questao: Qual é a **capital** do Brasil?\\nPense na cidade ==planejada== dos anos 50. | certa: Brasília | por quê: Capital desde 1960. | errada: São Paulo | por quê: A maior cidade, mas não a capital. | errada: Rio de Janeiro}}',
+    '{{questao: Quais destes são números primos? | várias | certa: 2 | errada: 9 | por quê: 9 = 3 × 3. | certa: 13 | errada: `21`}}',
+  ],
   // a tabela branca é a do bloco `table`; aqui, os outros jeitos (a marca em cima da tabela)
   tabela: ['listrada', 'quadriculada', 'caneta', 'recibo'].map(
     (jeito) => `{{tabela: ${jeito}}}\n| Trem | Sai | Preço |\n| --- | :---: | ---: |\n| Sintra | 9h10 | 2,30 € |\n| Cascais | 10h05 | 2,30 € |`,
