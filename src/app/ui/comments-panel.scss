@@ -92,9 +92,9 @@
   padding-bottom: 0;
 }
 
-/* só os comentários soltos se separam com o tracejado; as respostas ficam juntas no ramo */
+/* só os comentários soltos se separam, com o fio fino; as respostas ficam juntas no ramo */
 .lista > .comentario + .comentario {
-  border-top: 1px dashed color-mix(in srgb, var(--ink) 16%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
 }
 
 .fala {
@@ -583,28 +583,45 @@ p.vazio {
 .recado {
   padding: 6px 0 10px;
   font-size: 0.98rem;
-  border-bottom: 1px dashed color-mix(in srgb, var(--ink) 16%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
 }
 
 .carregando {
   margin-right: 0.45em;
 }
 
-/* ===== O pé: escrever ===== */
+/* ===== O pé: escrever =====
+   Fechado, da altura do pé da leitura ao lado (54px, PLANO-PE-DA-LEITURA.md, rodada 2) e com o mesmo fio fino em cima:
+   as duas folhas terminam na mesma linha. Escrevendo, ele cresce para cima. */
 .escrever {
   flex: none;
-  padding: 14px var(--margem) calc(18px + env(safe-area-inset-bottom));
-  border-top: 2px dashed color-mix(in srgb, var(--ink) 22%, transparent);
+  box-sizing: border-box;
+  min-height: 54px;
+  padding: 7px var(--margem) calc(7px + env(safe-area-inset-bottom));
+  border-top: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
   /* a folha de escrever abre com três linhas: é um comentário, não uma resenha */
   --linhas: 3;
+}
+
+/* no toque, a tira fechada tem os 44px dos botões do pé; a folga encolhe e o pé continua com 54px */
+@media (pointer: coarse) {
+  .escrever {
+    padding-top: 4px;
+    padding-bottom: calc(5px + env(safe-area-inset-bottom));
+  }
+
+  /* (dentro da tira: a regra da .abrir vem mais abaixo) */
+  .escrever .abrir {
+    min-height: 44px;
+  }
 }
 
 /* fechado: a tira de papel com a linha de caneta dos campos do site */
 .abrir {
   display: block;
   width: 100%;
-  min-height: 50px;
-  padding: 10px 14px;
+  min-height: 38px;
+  padding: 6px 14px 8px;
   border: 0;
   border-radius: 2px;
   background: var(--campo-fundo);

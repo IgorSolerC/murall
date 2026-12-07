@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-07-folhas-ao-lado-tracejado',
+    id: '2026-12-07-pe-da-leitura',
     version: '1.66.1',
     kind: 'ajustes',
     date: '2026-12-07',
@@ -35,7 +35,8 @@ export const NEWS: NewsEntry[] = [
     melhorias: [
       'A anotação finalizada ganhou uma fita verde atravessada na quina de baixo, com o visto e FINALIZADA, no lugar do carimbo redondo; na Visão geral e nas fichas simples, uma fita fina só com o visto (antes a Visão geral só riscava o título). Aberta, ela diz no pé, junto do Abrir de novo: "✓ Finalizada · 5 de dez", com o pé num verde fraco.',
       'A anotação maximizada ocupa sempre a tela toda, também no celular: a curta não fica mais numa folha baixinha.',
-      'Na anotação maximizada, o título dos Detalhes fica à esquerda, como o dos Comentários, e entre a anotação e a folha ao lado fica só um tracejado, no lugar da sombra.',
+      'Na anotação maximizada, o título dos Detalhes fica à esquerda, como o dos Comentários, e a folha ao lado virou uma janela própria: da altura da anotação, a um vão curto dela, com a sua sombra. As duas janelas ganharam o canto mais redondo.',
+      'O pé da anotação maximizada foi refeito: os botões falam numa letra só, com os desenhos do tamanho dos da barra de cima, e o Editar perdeu o amarelo. O pé dos Comentários, ao lado, tem a mesma altura e o mesmo fio fino em cima, e os tracejados das duas folhas viraram esse fio.',
       'A Questão ficou com cara de prova: a pergunta vai no alto do card, no lugar de "Questão 1", e as alternativas são a), b), c) numa folha lisa, sem caixas em volta.',
       'Escolher passa o marca-texto na resposta. Respondida, a correção vem na letra: o visto na que você marcou certa, o xis e o risco na errada, e um círculo verde na certa que ficou de fora.',
       'O resultado ficou mais direto e vem sublinhado: "Correto!" ou "Incorreto · A certa era a B", e "1/2 certas · 1 errada marcada" nas de várias certas. O Responder e o Tentar de novo ficam à esquerda.',

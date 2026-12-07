@@ -17,7 +17,7 @@
   grid-template-columns: 104px minmax(0, 1fr);
   column-gap: 14px;
   padding: 12px 0;
-  border-top: 1px dashed color-mix(in srgb, var(--ink) 14%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
 }
 
 .linha:first-child {

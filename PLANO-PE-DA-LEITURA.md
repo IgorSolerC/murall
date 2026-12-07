@@ -35,12 +35,16 @@ maximizada (`ui/review-reader.ts`), nas folhas ao lado (Detalhes, `ui/reader-det
 ## 2. Rodadas
 
 1. **As folhas ao lado**: título à esquerda (Detalhes como Comentários); a emenda vira um tracejado vertical, o mesmo do pé
-   (1,5px, a tinta a 25%), no claro e no escuro, sem a sombra.
+   (1,5px, a tinta a 25%), no claro e no escuro, sem a sombra. *Trocado no mesmo dia* (o dono: "remova todos esses
+   tracejados"; "separar o comentário/detalhamento da folha inteira… 2 janelas muito próximas, mas separadas"): a folha
+   ao lado é uma janela própria, da altura da leitura, a 14px dela, cada uma com a sua sombra; os tracejados do pé, da
+   tira de escrever, das linhas dos Detalhes e dos comentários viram o fio fino de 1px (a tinta a 11%); as duas janelas
+   têm o canto de 14px (o dono: "um border radius mais redondo"); no celular, a folha da tela toda fica como era.
 2. **O pé no computador** (e a altura do dos comentários): fileira de 54px, como a barra de cima. Tudo numa voz só (letra
    de etiqueta 700, 0,82rem, maiúsculas) e desenhos de 16px; os discretos na tinta a 70% que acende com a mão, como a
    barra; o Editar é o principal, na tinta inteira, sobre um fundo leve da tinta (sem o amarelo). O aviso de finalizada
    na mesma voz, em verde, com o pé no verde fraco (a D aprovada). O pé dos comentários: a tira de escrever fechada com
-   a altura de um botão, o mesmo tracejado e os mesmos 54px.
+   a altura de um botão, o mesmo fio e os mesmos 54px.
 3. **O pé no celular**: uma fileira só, só desenhos (o Mais, os Detalhes e os Comentários sem caixa, do tamanho dos da
    barra), o Finalizar e o Editar (o lápis); o aviso de finalizada fica na fileira, curto ("✓ Finalizada", o dia no
    leitor de tela). Com duas anotações lado a lado o trilho deitado é o mesmo.
@@ -49,6 +53,10 @@ maximizada (`ui/review-reader.ts`), nas folhas ao lado (Detalhes, `ui/reader-det
 5. **A data dos Detalhes** sem o adesivo: "1 de nov de 2026" no texto da linha, e o "finalizada em…" embaixo, como já é.
 6. **O nome no celular ao rolar**: a fita pequena sai da fileira dos botões e desce para uma tira por baixo da barra
    (por cima do texto, sem mudar a altura de nada), da largura da folha.
+7. **A capa com o nome comprido** (o dono: "fica horroroso quando é muito grande"): a fita de duas linhas vira um bloco
+   enorme quase vazio. Repensar a fita para o nome que quebra (a letra menor, a quebra equilibrada, a fita por linha).
+
+Varredura: depois das sete, procurar por conta própria inconsistências e melhorias na leitura (pedido do dono).
 
 Fechamento: fotos 2x de cada lugar, crítica do Impeccable, `/code-review high`, build de produção, a suíte uma vez,
 Novidades e BUILD.

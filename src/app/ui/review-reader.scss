@@ -720,10 +720,12 @@ app-judge-label {
   /* com a folha ao lado, o trilho vai para a beirada dela (a largura dela é a --lado-w) e a leitura cede o lugar dele */
   .par {
     --lado-w: clamp(360px, 31vw, 430px);
+    /* o vão entre a leitura e a folha ao lado: duas janelas, perto */
+    --lado-vao: 14px;
   }
 
   .reader.com-lado:not(.dupla, .ao-lado) .trilho {
-    left: calc(100% + var(--lado-w) + 12px);
+    left: calc(100% + var(--lado-vao) + var(--lado-w) + 12px);
   }
 
   /* abrir a folha ao lado alarga a leitura: ela anda, em vez de pular */
@@ -900,20 +902,10 @@ app-judge-label {
     animation: puxa-folha 320ms var(--ease-physical);
   }
 
-  /* entre a leitura e a folha ao lado, só o tracejado do pé (o pedido do dono, 07/dez: a sombra parecia uma sobra de
-     papel), de cima a baixo */
-  .reader:not(.dupla, .ao-lado) .lado {
-    border-left: 1.5px dashed color-mix(in srgb, var(--ink) 25%, transparent);
-  }
-
-  /* as duas folhas são um papel só: a sombra vai no par, e a da leitura não cai em cima da folha ao lado */
+  /* a folha ao lado é uma janela à parte (o dono, 07/dez: a emenda colada parecia sobra de papel, e o tracejado no
+     lugar dela, pior): da mesma altura da leitura, a um vão curto dela, cada uma com a sua sombra */
   .reader.lendo.com-lado:not(.dupla, .ao-lado) > .par {
-    border-radius: 2px;
-    box-shadow: var(--shadow-lift);
-  }
-
-  .reader.lendo.com-lado:not(.dupla, .ao-lado) > .par > :is(article, .lado) {
-    box-shadow: none;
+    gap: var(--lado-vao);
   }
 
   /* lado a lado, a faixa da folha é a mesma da ficha, na mesma altura: a emenda das duas não tem degrau.
@@ -1391,7 +1383,7 @@ dialog.reader.lendo {
 /* com a folha ao lado (os Detalhes, os comentários), a leitura ganha a largura dela */
 @media (min-width: 1180px) {
   dialog.reader.lendo.com-lado:not(.dupla, .ao-lado) {
-    width: min(calc(100vw - 2 * 122px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir) + var(--lado-w)));
+    width: min(calc(100vw - 2 * 122px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir) + var(--lado-w) + 14px));
   }
 
   /* duas abertas dividem a largura (cada trilho deita no pé da sua), também com uma delas na cartolina */
@@ -1413,6 +1405,20 @@ dialog.reader.lendo.ao-lado {
   max-height: calc(100dvh - 48px);
 }
 
+/* as janelas da leitura (a folha e a que abre ao lado) têm o canto mais redondo que o das fichas pequenas (o dono,
+   07/dez); no celular a folha ocupa a tela e fica com o canto de lá */
+@media (min-width: 601px) {
+  .lendo .par > .ficha {
+    border-radius: 14px;
+  }
+}
+
+/* o pé pintado (o verde fraco da finalizada) acompanha o canto de baixo, também o do celular */
+.lendo .par > .ficha > .foot {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
 /* pelo link, a folha deixa embaixo o lugar da assinatura e do "Baixar em PDF" (ver .solta, mais acima) */
 .solta.lendo .par,
 .solta.lendo .par > .ficha {
@@ -1420,26 +1426,72 @@ dialog.reader.lendo.ao-lado {
   max-height: calc(100dvh - 72px - var(--remendo, 0px));
 }
 
-/* ===== O pé fino (D4) =====
-   A mesma fileira (o Mais e o trilho à esquerda; Finalizar e Editar à direita), da altura de um botão
-   pequeno: 34px, e 44px de alvo no dedo. */
+/* ===== O pé (PLANO-PE-DA-LEITURA.md, rodada 2) =====
+   A barra de baixo é irmã da de cima: 54px, no papel da folha, com o fio fino em cima (o da barra de cima quando a
+   capa passa; o dono, 07/dez: nada de tracejado). Os botões falam
+   numa voz só (a letra de etiqueta, 700, em maiúsculas) e têm os desenhos de 16px da barra de cima. Os discretos (o
+   Mais, o Finalizar, o Abrir de novo) ficam na tinta a 70%, que acende com a mão, como a barra; o principal (o
+   Editar, o Abrir o canvas, o Fechar da visita) fica na tinta inteira, num fundo leve da tinta: nada de amarelo. A
+   altura da barra também é a do pé dos comentários, ao lado (ver comments-panel.scss). */
 .lendo .foot {
-  padding: 5px calc(var(--margem) - 12px) 6px;
-  gap: 6px 8px;
-  border-top-width: 1.5px;
+  --pe-h: 54px;
+  min-height: var(--pe-h);
+  padding: 0 calc(var(--margem) - 14px);
+  gap: 4px 6px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+}
+
+.lendo .foot :is(.btn-quiet, .btn-ink) {
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  font: 700 0.82rem/1 var(--f-label);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    opacity var(--t-ui) var(--ease-ui),
+    background-color var(--t-ui) var(--ease-ui);
+
+  lucide-icon {
+    display: inline-flex;
+    flex: none;
+  }
+
+  &:hover:not(:disabled) {
+    transform: none;
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 1px;
+  }
 }
 
 .lendo .foot .btn-quiet {
-  min-height: 34px;
-  padding: 4px 10px;
-  font-size: 0.86rem;
+  opacity: 0.72;
+
+  &:is(:hover, :focus-visible) {
+    opacity: 1;
+  }
 }
 
+/* o principal: a tinta inteira, num fundo leve dela (no escuro, o creme sobre o grafite) */
 .lendo .foot .btn-ink {
-  min-height: 34px;
-  padding: 5px 14px 4px;
-  gap: 6px;
-  font-size: 1rem;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 16%, transparent);
+  }
 }
 
 @media (pointer: coarse) {
@@ -1467,15 +1519,16 @@ dialog.reader.lendo.ao-lado {
   min-width: 0;
   margin: 0 0.6em 0 auto;
   color: var(--verde-feita);
-  font: 800 0.86rem/1 var(--f-label);
-  letter-spacing: 0.12em;
+  /* a voz dos botões do pé (rodada 2 do PLANO-PE-DA-LEITURA.md), com o visto do tamanho dos desenhos deles */
+  font: 700 0.82rem/1 var(--f-label);
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   white-space: nowrap;
 
   .visto {
     flex: none;
-    width: 1.15em;
-    height: 1.15em;
+    width: 16px;
+    height: 16px;
     overflow: visible;
   }
   .visto path {
@@ -1491,7 +1544,6 @@ dialog.reader.lendo.ao-lado {
   }
   .pe-dia {
     font-weight: 600;
-    letter-spacing: 0.08em;
   }
 }
 /* com o aviso, as ações vêm logo depois dele (o aviso já empurra tudo para a direita) e nada quebra a linha */

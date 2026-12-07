@@ -45,7 +45,7 @@ export interface MoreItem {
       (click)="toggle()"
       (keydown)="onTriggerKey($event)"
     >
-      <lucide-icon [img]="MoreIcon" [size]="20" aria-hidden="true" />
+      <lucide-icon [img]="MoreIcon" [size]="16" aria-hidden="true" />
       <span class="mais-txt">Mais</span>
     </button>
 
@@ -78,11 +78,40 @@ export interface MoreItem {
       display: inline-flex;
     }
 
+    /* o botão é um dos discretos do pé da leitura (PLANO-PE-DA-LEITURA.md, rodada 2): a letra de etiqueta, o desenho de
+       16px da barra de cima, a tinta a 70% que acende com a mão */
     .mais {
-      gap: 6px;
+      gap: 7px;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font: 700 0.82rem/1 var(--f-label);
+      letter-spacing: 0.07em;
+      opacity: 0.72;
+      transition:
+        opacity var(--t-ui) var(--ease-ui),
+        background-color var(--t-ui) var(--ease-ui);
     }
+    .mais:hover,
+    .mais:focus-visible,
     .mais[aria-expanded='true'] {
-      background: color-mix(in srgb, currentColor 11%, transparent);
+      opacity: 1;
+    }
+    .mais:hover,
+    .mais[aria-expanded='true'] {
+      background: color-mix(in srgb, currentColor 9%, transparent);
+    }
+    .mais:focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 1px;
+    }
+    .mais lucide-icon {
+      display: inline-flex;
+    }
+    @media (pointer: coarse) {
+      .mais {
+        min-height: 44px;
+      }
     }
 
     /* O bilhete: a folhinha de bloco do "Outro jeito de pregar", aberta para cima */

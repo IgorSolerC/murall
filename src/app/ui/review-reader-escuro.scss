@@ -9,7 +9,6 @@
 .lendo .par > .ficha.leitura-escura {
   --paper: #1f1d1b;
   --papel-ficha: #1f1d1b;
-  /* a tinta creme na folha toda (o tracejado da emenda, de cima a baixo, sai dela) */
   --ink: #ece6db;
   --ink-2: rgb(236 230 219 / 0.74);
   --ink-suave: rgb(236 230 219 / 0.6);
@@ -29,12 +28,10 @@
   --ink-2: rgb(236 230 219 / 0.74);
 }
 
-/* as folhas laterais (Detalhes e Comentários) no escuro: o mesmo grafite da leitura (o tracejado é que separa as duas) */
+/* as folhas laterais (Detalhes e Comentários) no escuro: o mesmo grafite da leitura, numa janela ao lado dela */
 .lendo .par > .lado.leitura-escura {
   --paper: #1f1d1b;
   --papel-ficha: #1f1d1b;
-  /* a tinta creme na folha toda (o tracejado da emenda, de cima a baixo, sai dela) */
-  --ink: #ece6db;
   --campo-papel: #2b2825;
   --campo-linha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2.3C70 1.5 130 2.7 205 2s140-.9 194 .4' fill='none' stroke='%23ece6db' stroke-opacity='.38' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   --campo-linha-foco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2.3C70 1.5 130 2.7 205 2s140-.9 194 .4' fill='none' stroke='%23f5d04c' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
@@ -51,9 +48,9 @@
   box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.07);
 }
 
-/* com a folha ao lado aberta, a sombra do par é a da folha escura (a mesma de quando a leitura está sozinha) */
+/* a folha ao lado escura é uma janela à parte, com a sombra da leitura escura */
 @media (min-width: 1180px) {
-  .reader.lendo.com-lado:not(.dupla, .ao-lado) > .par:has(> .ficha.leitura-escura) {
+  .reader:not(.dupla, .ao-lado) .lado.leitura-escura {
     box-shadow: 0 2px 6px rgb(0 0 0 / 0.5), 0 18px 48px -12px rgb(0 0 0 / 0.6);
   }
 }
@@ -126,6 +123,16 @@
 .leitura-escura .btn-ink:not(.danger) {
   background: var(--hi);
   color: #151515;
+}
+
+/* no pé, o principal não é de tinta (PLANO-PE-DA-LEITURA.md, rodada 2): o creme da folha, num fundo leve dele */
+.leitura-escura .foot .btn-ink:not(.danger) {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  color: var(--ink);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 16%, transparent);
+  }
 }
 
 /* links no cabeçalho de análises e bilhetes/adesivos de papel opaco que mantêm o material original sobre o grafite */

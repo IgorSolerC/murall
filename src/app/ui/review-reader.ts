@@ -557,20 +557,20 @@ interface Handover {
               <!-- o check da anotação inteira: finaliza (e ela sai do mural com a fita) ou abre de novo -->
               @if (note() && writable()) {
                 <button type="button" class="btn-quiet finalizar" [attr.aria-pressed]="!!doneOf(r)" (click)="finish()">
-                  <lucide-icon [img]="doneOf(r) ? ReopenIcon : CheckedIcon" [size]="19" aria-hidden="true" />
+                  <lucide-icon [img]="doneOf(r) ? ReopenIcon : CheckedIcon" [size]="16" aria-hidden="true" />
                   <span class="nome-acao">{{ doneOf(r) ? 'Abrir de novo' : 'Finalizar' }}</span>
                 </button>
               }
               @if (canvas()) {
                 <!-- o canvas se edita na página dele (aqui ele só se vê) -->
                 <button type="button" class="btn-ink" (click)="openCanvas()">
-                  <lucide-icon [img]="CanvasIcon" [size]="20" aria-hidden="true" />
-                  Abrir o canvas
+                  <lucide-icon [img]="CanvasIcon" [size]="16" aria-hidden="true" />
+                  <span class="nome-acao">Abrir o canvas</span>
                 </button>
               } @else if (writable()) {
                 <button type="button" class="btn-ink" (click)="editHere()">
-                  <lucide-icon [img]="EditIcon" [size]="20" aria-hidden="true" />
-                  Editar
+                  <lucide-icon [img]="EditIcon" [size]="16" aria-hidden="true" />
+                  <span class="nome-acao">Editar</span>
                 </button>
               } @else {
                 <p class="so-leitura">Você só lê esta anotação</p>

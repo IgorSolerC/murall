@@ -143,10 +143,44 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(r.top).toBeGreaterThanOrEqual(faixa.top);
       expect(r.bottom).toBeLessThanOrEqual(faixa.bottom);
     }
-    // o pé fino: os botões de 34px (no mouse), o Editar na tinta de sempre
-    expect(q('.foot .btn-ink')!.getBoundingClientRect().height).toBeCloseTo(34, 0);
-    // (abaixo de 900px o trilho deita no pé, com as etiquetas de 40px)
-    expect(q('.foot')!.getBoundingClientRect().height).toBeLessThanOrEqual(innerWidth >= 900 ? 48 : 56);
+    // o pé (PLANO-PE-DA-LEITURA.md, rodada 2): a barra de 54px, irmã da de cima, com os botões de 38px (no mouse)
+    expect(q('.foot .btn-ink')!.getBoundingClientRect().height).toBeCloseTo(38, 0);
+    expect(q('.foot')!.getBoundingClientRect().height).toBeCloseTo(54, 0);
+  });
+
+  // PLANO-PE-DA-LEITURA.md, rodada 2 (o dono, 07/dez): o pé tinha quatro vozes, desenhos de 18 a 20px e o Editar amarelo
+  it('o pé fala numa voz só, com os desenhos de 16px da barra de cima, e o Editar sem o amarelo (claro e escuro)', async () => {
+    for (const escura of [false, true]) {
+      TestBed.inject(Settings).readerDark.set(escura);
+      try {
+        fixture.componentInstance.open(note('n-voz-' + escura, 'Mercado', { doneAt: '2026-01-02T12:00:00.000Z' }));
+        await settle();
+        const pe = q('.foot')!;
+        const botoes = [q('app-more-menu .mais')!, q('.foot .finalizar')!, q('.foot .actions .btn-ink')!];
+        const fonte = getComputedStyle(botoes[0]);
+        for (const b of [...botoes, q('.foot .pe-feita')!]) {
+          const c = getComputedStyle(b);
+          expect(c.fontFamily).withContext(b.className).toBe(fonte.fontFamily);
+          expect(c.fontSize).withContext(b.className).toBe(fonte.fontSize);
+          expect(c.textTransform).withContext(b.className).toBe('uppercase');
+        }
+        // os desenhos do tamanho dos da barra de cima (o visto do aviso também)
+        for (const svg of [...pe.querySelectorAll<SVGElement>('.mais svg, .finalizar svg, .actions .btn-ink svg, .pe-feita .visto')]) {
+          expect(svg.getBoundingClientRect().width).toBeCloseTo(16, 0);
+        }
+        // o Editar: a tinta do papel, num fundo leve dela (nada de amarelo, nada de bloco de tinta)
+        const editar = getComputedStyle(q('.foot .actions .btn-ink')!);
+        expect(editar.color).toBe(getComputedStyle(q('.par > article')!).color);
+        expect(editar.boxShadow).toBe('none');
+        const alfa = editar.backgroundColor.match(/[\d.]+/g)!.map(Number)[3] ?? 1;
+        expect(alfa).toBeLessThan(0.3);
+        // os discretos na tinta a 70%, como os da barra de cima
+        expect(Number(getComputedStyle(q('.foot .finalizar')!).opacity)).toBeLessThan(0.8);
+        expect(Number(getComputedStyle(q('app-more-menu .mais')!).opacity)).toBeLessThan(0.8);
+      } finally {
+        TestBed.inject(Settings).readerDark.set(false);
+      }
+    }
   });
 
   // PLANO-SELO-FINALIZADA.md (a D do laboratório, escolhida pelo dono em 07/dez): sem carimbo, o aviso mora no pé
@@ -168,9 +202,9 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(aviso.compareDocumentPosition(q('.foot .actions')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const abrir = q('.foot .finalizar')!;
     expect(abrir.textContent).toContain('Abrir de novo');
-    expect(abrir.getBoundingClientRect().height).toBeCloseTo(34, 0);
+    expect(abrir.getBoundingClientRect().height).toBeCloseTo(38, 0);
     expect(aviso.getBoundingClientRect().right).toBeLessThanOrEqual(abrir.getBoundingClientRect().left);
-    expect(pe.getBoundingClientRect().height).toBeLessThanOrEqual(innerWidth >= 900 ? 48 : 56);
+    expect(pe.getBoundingClientRect().height).toBeCloseTo(54, 0);
   });
 
   it('a aberta não tem o aviso; a finalizada só para você diz "Finalizada para você"', async () => {
@@ -617,8 +651,8 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
   });
 
   // PLANO-PE-DA-LEITURA.md, rodada 1 (o dono, 07/dez): o "Detalhes" ficava colado na direita, e a emenda das duas
-  // folhas era uma sombra que parecia sobra de papel
-  it('a folha ao lado tem o título à esquerda e, ao lado da leitura, só o tracejado do pé entre as duas', async () => {
+  // folhas era uma sombra que parecia sobra de papel (e o tracejado que a trocou, "terrível")
+  it('a folha ao lado tem o título à esquerda e, ao lado da leitura, é outra janela, perto, de canto redondo, sem tracejado', async () => {
     for (const escura of [false, true]) {
       TestBed.inject(Settings).readerDark.set(escura);
       try {
@@ -637,22 +671,34 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
         expect(range.getBoundingClientRect().left - desde).toBeLessThan(60);
         // (só numa janela de 1180px ou mais: o test:ci abre com 800px, então conferido com a janela larga à parte)
         if (innerWidth >= 1180) {
+          // duas janelas perto, separadas (o dono, 07/dez): da mesma altura, com um vão entre elas, cada uma com a sua
+          // sombra, e nada de tracejado nem da sombra em degradê na emenda
           const lado = getComputedStyle(aside);
-          expect(lado.borderLeftStyle).toBe('dashed');
-          // (1,5px, que a tela de 1x arredonda para 1px)
-          expect(parseFloat(lado.borderLeftWidth)).toBeGreaterThanOrEqual(1);
+          const ficha = q('.par > article')!.getBoundingClientRect();
+          const caixa = aside.getBoundingClientRect();
+          expect(caixa.left - ficha.right).toBeGreaterThanOrEqual(10);
+          expect(caixa.top).toBeCloseTo(ficha.top, 0);
+          expect(caixa.height).toBeCloseTo(ficha.height, 0);
+          expect(lado.borderLeftStyle).toBe('none');
           expect(getComputedStyle(aside, '::before').content).toBe('none');
-          // a tinta do tracejado: a do papel (escura no creme, creme no grafite)
-          const [r, g, b] = lado.borderLeftColor.match(/[\d.]+/g)!.map(Number);
-          const luz = ((r + g + b) / 3) * (lado.borderLeftColor.startsWith('color(') ? 255 : 1);
-          if (escura) expect(luz).toBeGreaterThan(150);
-          else expect(luz).toBeLessThan(60);
-          // as duas folhas são um papel: a sombra vai no par, e nenhuma das duas joga a sua na outra
-          expect(getComputedStyle(q('.par')!).boxShadow).not.toBe('none');
-          expect(getComputedStyle(q('.par > article')!).boxShadow).toBe('none');
-          expect(lado.boxShadow).toBe('none');
-          // o mesmo papel dos dois lados do tracejado
+          expect(lado.boxShadow).not.toBe('none');
           expect(lado.backgroundColor).toBe(getComputedStyle(q('.par > article')!).backgroundColor);
+          // o trilho continua fora, depois da folha ao lado
+          expect(q('.trilho')!.getBoundingClientRect().left).toBeGreaterThan(caixa.right);
+        }
+        // as janelas têm o canto redondo (o dono, 07/dez), e o pé pintado (o verde da finalizada) segue o canto de baixo
+        if (innerWidth > 600) {
+          for (const x of [q('.par > article')!, aside]) {
+            expect(parseFloat(getComputedStyle(x).borderTopLeftRadius)).withContext(x.className).toBeGreaterThanOrEqual(12);
+          }
+          expect(getComputedStyle(q('.foot')!).borderBottomRightRadius).toBe(getComputedStyle(q('.par > article')!).borderBottomRightRadius);
+        }
+        // nenhum tracejado na folha ao lado nem no pé
+        for (const x of [aside, ...aside.querySelectorAll<HTMLElement>('*'), q('.foot')!]) {
+          const c = getComputedStyle(x);
+          for (const lado of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+            expect(c.getPropertyValue(`border-${lado.toLowerCase()}-style`)).withContext(x.className).not.toBe('dashed');
+          }
         }
       } finally {
         TestBed.inject(Settings).readerDark.set(false);
@@ -700,6 +746,12 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(luz(getComputedStyle(aside.querySelector('#comentarios-titulo')!).color)).toBeGreaterThan(200);
       expect(luz(getComputedStyle(aside.querySelector('.comentario .texto')!).color)).toBeGreaterThan(200);
       expect(luz(getComputedStyle(aside.querySelector('.abrir')!).backgroundColor)).toBeLessThan(65);
+      // o pé dos comentários, fechado, tem a altura e o tracejado do pé da leitura (rodada 2 do PLANO-PE-DA-LEITURA.md)
+      const escrever = aside.querySelector<HTMLElement>('.escrever')!;
+      expect(escrever.getBoundingClientRect().height).toBeCloseTo(q('.par > article > .foot')!.getBoundingClientRect().height, 0);
+      expect(getComputedStyle(escrever).borderTopStyle).toBe('solid');
+      expect(getComputedStyle(escrever).borderTopWidth).toBe(getComputedStyle(q('.par > article > .foot')!).borderTopWidth);
+      if (innerWidth >= 1180) expect(escrever.getBoundingClientRect().top).toBeCloseTo(q('.par > article > .foot')!.getBoundingClientRect().top, 0);
       // abrir o campo de comentário e conferir que o botão ativo da régua (amarelo) mantém tinta escura legível
       aside.querySelector<HTMLButtonElement>('.abrir')!.click();
       await settle();
