@@ -53,13 +53,13 @@ import { Pin } from './pin';
                 }
               </section>
               <div class="acoes-linha">
-                <button type="button" class="papel" [appBusy]="google.syncing()" (click)="google.sync()">
+                <button type="button" class="papel" [appBusy]="google.syncing()" [disabled]="google.disconnecting()" (click)="google.sync()">
                   <lucide-icon [img]="RefreshIcon" [size]="16" aria-hidden="true" />
                   Sincronizar agora
                 </button>
-                <button type="button" class="papel perigo" (click)="disconnect()">
+                <button type="button" class="papel perigo" [appBusy]="google.disconnecting()" (click)="disconnect()">
                   <lucide-icon [img]="UnlinkIcon" [size]="16" aria-hidden="true" />
-                  Desconectar
+                  {{ google.disconnecting() ? 'Desconectando…' : 'Desconectar' }}
                 </button>
               </div>
             }

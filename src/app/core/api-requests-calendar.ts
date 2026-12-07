@@ -129,6 +129,12 @@ export function applyCalendarRequest(store: CalendarStore, req: { op: string; al
   }
 
   if (op === 'lembrete.apagar') {
+    if (before.google?.lock) {
+      return failed(
+        `“${before.title}” é do Google Agenda (${before.google.lock === 'convite' ? 'um convite de outra pessoa' : 'um evento do próprio Google'}): não dá para apagar por aqui, só no Google Agenda.`,
+        lembreteV1(before),
+      );
+    }
     const dia = (checked.dados as ApagarLembreteV1).dia;
     if (!dia) {
       // a volta mora no pedido: o Desfazer põe o lembrete de antes de novo

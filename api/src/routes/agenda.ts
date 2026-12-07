@@ -95,7 +95,7 @@ export function agendaRoutes(app: Hono, deps: Deps): void {
    * O acesso ao Google da conta (renovado com o refresh token guardado). A ligação é conferida no banco a
    * cada pedido do site: o acesso guardado só vale enquanto ela é a mesma.
    */
-  const access = async (userId: string): Promise<string> => {
+  const access = async (userId: string, forceRefresh = false): Promise<string> => {
     const row = await deps.db.first<{ refresh: string; conectada_em: string }>('SELECT refresh, conectada_em FROM agenda_google WHERE usuario_id = ?', [userId]);
     if (!row) {
       accessCache.delete(userId);
@@ -103,11 +103,12 @@ export function agendaRoutes(app: Hono, deps: Deps): void {
     }
     const cached = accessCache.get(userId);
     const now = deps.now().getTime();
-    if (cached && cached.desde === row.conectada_em && cached.until > now) return cached.token;
+    if (!forceRefresh && cached && cached.desde === row.conectada_em && cached.until > now) return cached.token;
     let refresh: string;
     try {
       refresh = await open(keys.key, row.refresh);
-    } catch {
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
       throw desligada();
     }
     const res = await google(GOOGLE_TOKEN_URL, {
@@ -135,17 +136,29 @@ export function agendaRoutes(app: Hono, deps: Deps): void {
 
   /**
    * Os pedidos à agenda de uma chamada do site: o acesso é buscado uma vez (uma leitura do banco por
-   * chamada, e não uma por pedido ao Google); se falhar, o próximo pedido tenta de novo.
+   * chamada, e não uma por pedido ao Google); se falhar, o próximo pedido tenta de novo. Um 401 do Google
+   * (o acesso guardado em cache foi revogado lá antes de vencer) força uma renovação: se a permissão foi
+   * tirada, o `invalid_grant` já desliga a agenda na hora.
    */
   const calendarOf = (userId: string) => {
     let token: Promise<string> | null = null;
+    let refreshed = false;
+    const send = (t: string, url: string, init: RequestInit) =>
+      google(url, { ...init, headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) } });
     return async (url: string, init: RequestInit = {}) => {
       token ??= access(userId).catch((err: unknown) => {
         token = null;
         throw err;
       });
-      const t = await token;
-      return google(url, { ...init, headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) } });
+      const res = await send(await token, url, init);
+      if (res.status !== 401 || refreshed) return res;
+      refreshed = true;
+      accessCache.delete(userId);
+      token = access(userId, true).catch((err: unknown) => {
+        token = null;
+        throw err;
+      });
+      return send(await token, url, init);
     };
   };
 
@@ -202,8 +215,13 @@ export function agendaRoutes(app: Hono, deps: Deps): void {
     const req = await deps.db.first<{ usuario_id: string; retorno: string; criado_em: string }>('SELECT usuario_id, retorno, criado_em FROM agenda_pedidos WHERE estado = ?', [hash]);
     const now = deps.now();
     if (!req || req.usuario_id !== s.userId || now.getTime() - Date.parse(req.criado_em) > REQUEST_MS) {
+      if (req && req.usuario_id === s.userId) {
+        await write(deps, [{ sql: 'DELETE FROM agenda_pedidos WHERE estado = ?', params: [hash] }], 2);
+      }
       throw new HttpError(400, 'retorno-vencido', 'O pedido para ligar o Google Agenda venceu. Tente de novo.');
     }
+    // consome o state antes de falar com o Google: uso único mesmo se o código falhar ou faltar o escopo
+    await write(deps, [{ sql: 'DELETE FROM agenda_pedidos WHERE estado = ?', params: [hash] }], 2);
     const res = await google(GOOGLE_TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -217,11 +235,8 @@ export function agendaRoutes(app: Hono, deps: Deps): void {
     if (!token.refresh_token) throw new HttpError(400, 'google-recusou', 'O Google não deu a permissão duradoura. Tente de novo.');
     await write(
       deps,
-      [
-        { sql: 'DELETE FROM agenda_pedidos WHERE estado = ?', params: [hash] },
-        { sql: 'INSERT OR REPLACE INTO agenda_google (usuario_id, refresh, conectada_em) VALUES (?, ?, ?)', params: [s.userId, await seal(keys.key, token.refresh_token), now.toISOString()] },
-      ],
-      4,
+      [{ sql: 'INSERT OR REPLACE INTO agenda_google (usuario_id, refresh, conectada_em) VALUES (?, ?, ?)', params: [s.userId, await seal(keys.key, token.refresh_token), now.toISOString()] }],
+      2,
     );
     accessCache.set(s.userId, { token: token.access_token, until: now.getTime() + Math.max(60, (token.expires_in ?? 3600) - 120) * 1000, desde: now.toISOString() });
     return c.json({ conectada: true, desde: now.toISOString() });
@@ -302,6 +317,11 @@ export function agendaRoutes(app: Hono, deps: Deps): void {
       resultados.push({ id, ok: true, etag: ev['etag'] ?? null, updated: ev['updated'] ?? null, htmlLink: ev['htmlLink'] ?? null });
     };
     const failed = async (id: string, acao: string, res: Response | null) => {
+      if (res?.status === 401) {
+        const { reason, message } = await refusalOf(res);
+        warn(`agenda: o Google respondeu 401 ao ${acao} (${reason || 'sem motivo'}): ${message}`);
+        throw new HttpError(502, 'google-recusou', 'O Google recusou o pedido à agenda.');
+      }
       if (!res || (res.status !== 400 && res.status !== 403 && res.status !== 429)) {
         if (res) warn(`agenda: o Google respondeu ${res.status} ao ${acao}`);
         resultados.push({ id, ok: false, erro: 'google-fora' });
@@ -369,8 +389,9 @@ export function agendaRoutes(app: Hono, deps: Deps): void {
   });
 }
 
-/** Para o teste: esquece os acessos guardados (cada teste começa do zero). */
-export function forgetAgendaAccess(): void {
-  accessCache.clear();
+/** Esquece o acesso guardado de uma conta (ao apagar a conta) ou de todas (nos testes). */
+export function forgetAgendaAccess(userId?: string): void {
+  if (userId) accessCache.delete(userId);
+  else accessCache.clear();
 }
 

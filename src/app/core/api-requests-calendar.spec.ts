@@ -87,8 +87,11 @@ describe('os pedidos do Calendário aplicados pelo site', () => {
     expect(store.get('lb-academia')!.skip).toEqual([]);
   });
 
-  it('o lembrete travado pelo Google muda só a cor e as notas', () => {
+  it('o lembrete travado pelo Google muda só a cor e as notas (e não apaga por aqui)', () => {
     expect(apply('lembrete.editar', 'lb-niver', { versao: AT, titulo: 'Niver' }).estado).toBe('falhou');
+    expect(apply('lembrete.apagar', 'lb-niver', { versao: AT }).estado).toBe('falhou');
+    expect(apply('lembrete.apagar', 'lb-niver', { versao: AT, dia: '2026-10-21' }).estado).toBe('falhou');
+    expect(store.get('lb-niver')).toBeDefined();
     expect(apply('lembrete.editar', 'lb-niver', { versao: AT, cor: 'lilas', notas: ['r-receita'] }).estado).toBe('aplicado');
     expect(store.get('lb-niver')).toEqual(jasmine.objectContaining({ title: 'Aniversário da Bia', color: 'lilas', notes: ['r-receita'], google: jasmine.objectContaining({ lock: 'google' }) }));
   });

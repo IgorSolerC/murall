@@ -427,6 +427,13 @@ export function calendarioSuite(label: string, getDb: () => Db) {
       const err = await t.body(res);
       expect(err.erro).toBe('lembrete-do-google');
       expect(err.mensagem).toContain('titulo');
+      // apagar (inteiro ou só um dia) também é 422
+      const del = await send(t, secret, 'DELETE', `/ext/v1/lembretes/${niver.id}?versao=${niver.versao}`);
+      expect(del.status).toBe(422);
+      expect((await t.body(del)).erro).toBe('lembrete-do-google');
+      const delDay = await send(t, secret, 'DELETE', `/ext/v1/lembretes/${niver.id}?versao=${niver.versao}&dia=2026-10-22`);
+      expect(delDay.status).toBe(422);
+      expect((await t.body(delDay)).erro).toBe('lembrete-do-google');
       expect((await send(t, secret, 'PATCH', `/ext/v1/lembretes/${niver.id}`, { versao: niver.versao, cor: 'rosa', notas: ['r-presente'] })).status).toBe(202);
     });
 

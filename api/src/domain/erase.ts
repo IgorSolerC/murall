@@ -1,6 +1,7 @@
 import { HttpError } from '../errors';
 import { Deps } from '../ports';
 import { revokeAgenda } from './agenda';
+import { forgetAgendaAccess } from '../routes/agenda';
 import { GoogleIdentity } from './google';
 import { DAY_MS, write } from './quota';
 import { markStatements } from './shared-public';
@@ -149,6 +150,7 @@ export async function eraseAccount(deps: Deps, id: string, vault = false): Promi
   // a permissão do Google Agenda volta ao Google (antes de a apagar daqui, senão não há como)
   const agenda = await deps.db.first<{ refresh: string }>('SELECT refresh FROM agenda_google WHERE usuario_id = ?', [id]);
   if (agenda) await revokeAgenda(deps, agenda.refresh);
+  forgetAgendaAccess(id);
   await write(
     deps,
     [

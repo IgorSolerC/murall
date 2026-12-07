@@ -15,6 +15,10 @@ export const RETURN_KEY = 'meu-mural:google-retorno';
 const BATCH = 25;
 /** De quanto em quanto tempo o Calendário aberto confere o Google. */
 const EVERY_MS = 10 * 60_000;
+/** Intervalo mínimo entre leituras automáticas ao trocar de aba ou reabrir o Calendário (poupa cota). */
+export const MIN_AUTO_SYNC_MS = 60_000;
+/** Limite de rodadas seguidas dentro de uma mesma sincronização (evita loop infinito se a API responder `depois`). */
+const MAX_SYNC_ROUNDS = 10;
 /** Depois de uma mudança no Murall, quanto espera antes de mandar (junta as que vêm em seguida). */
 const AFTER_CHANGE_MS = 3_000;
 /** Quanto a aba que pediu para ligar espera a volta do Google (o mesmo tempo do pedido na API). */
@@ -154,12 +158,17 @@ export class GoogleAgenda {
   readonly status = signal<AgendaStatus>('fora');
   readonly since = signal<string | null>(null);
   readonly syncing = signal(false);
+  readonly disconnecting = signal(false);
   readonly lastSync = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly skipped = signal<Skipped>({ repeticao: 0, excecao: 0 });
   /** A ligação deste aparelho, se for da conta aberta. */
   private device: DeviceState | null = null;
   private running: Promise<void> | null = null;
+  /** Sobe ao desconectar ou trocar de conta: impede que uma sincronização em voo contamine o estado novo. */
+  private session = 0;
+  /** Último `/v1/agenda` falhou por rede/servidor (e não porque a conta está fora da lista): tenta de novo ao voltar. */
+  private statusFailed = false;
   /** As respostas do Google já entregues (pelo `state`). */
   private readonly handled = new Set<string>();
   /** Quando esta aba pediu para ligar: só ela termina a volta que chega pelo localStorage. */
@@ -211,10 +220,14 @@ export class GoogleAgenda {
   /** Confere com a API se o Google Agenda está ligado (e termina uma volta do Google que ficou esperando). */
   async refresh(conta = this.account.account()?.id ?? null): Promise<void> {
     if (!conta || !this.account.signedIn()) {
+      this.session++;
+      this.statusFailed = false;
+      this.disconnecting.set(false);
       this.status.set('fora');
       this.device = null;
       return;
     }
+    if (this.device && this.device.conta !== conta) this.session++;
     const saved = readJson<DeviceState>(DEVICE_KEY);
     this.device = saved?.conta === conta ? saved : { conta };
     this.doneDeletes.set(this.device.feitos ?? []);
@@ -222,6 +235,7 @@ export class GoogleAgenda {
     this.lastSync.set(this.device.em ?? null);
     try {
       const r = await this.account.request<StatusReply>('/v1/agenda');
+      this.statusFailed = false;
       this.since.set(r.desde);
       this.status.set(!r.disponivel && !r.conectada ? 'indisponivel' : r.conectada ? 'ligada' : 'desligada');
       // ligado de novo (noutro aparelho) depois da última leitura daqui: lê tudo de novo
@@ -231,6 +245,7 @@ export class GoogleAgenda {
         this.refused.set({});
       }
     } catch {
+      this.statusFailed = true;
       this.status.set('indisponivel');
       return;
     }
@@ -341,18 +356,25 @@ export class GoogleAgenda {
   }
 
   async disconnect(): Promise<void> {
+    if (this.disconnecting()) return;
+    this.disconnecting.set(true);
     try {
       await this.account.request('/v1/agenda', { method: 'DELETE' });
     } catch (err) {
       this.error.set(err instanceof CloudError ? err.message : 'Não deu para desligar agora. Tente de novo.');
       return;
+    } finally {
+      this.disconnecting.set(false);
     }
+    // invalida qualquer sincronização em voo para ela não gravar de volta depois do desligar
+    this.session++;
     removeKey(DEVICE_KEY);
     const conta = this.account.account()?.id;
     this.device = conta ? { conta } : null;
     this.doneDeletes.set([]);
     this.refused.set({});
     this.lastSync.set(null);
+    this.error.set(null);
     this.skipped.set({ repeticao: 0, excecao: 0 });
     this.status.set('desligada');
     // sem vínculo nenhum: os eventos que vieram do Google viram lembretes do Murall, que se mudam aqui
@@ -361,25 +383,31 @@ export class GoogleAgenda {
 
   /** Lê o que mudou no Google, aplica, e manda o que mudou no Murall. Uma rodada por vez. */
   sync(): Promise<void> {
-    if (this.status() !== 'ligada') return Promise.resolve();
+    if (this.status() !== 'ligada' || this.disconnecting()) return Promise.resolve();
     if (this.running) {
       this.again = true;
       return this.running;
     }
+    const gen = this.session;
     this.running = (async () => {
       this.syncing.set(true);
+      this.error.set(null);
       try {
         // Uma aba por vez, com o que as outras fizeram já aqui: sem isso, as duas mandavam as mesmas mudanças
         // ao Google (gastando o limite) e cada uma gravava a ligação da sua memória por cima da outra.
         await oneTabAtATime('meu-mural:agenda', async () => {
           try {
+            if (gen !== this.session) return;
             catchUpOtherTabs();
             this.readDevice();
-            do {
+            for (let rounds = 0; rounds < MAX_SYNC_ROUNDS; rounds++) {
               this.again = false;
-              await this.pull();
-              await this.push();
-            } while (this.again);
+              await this.pull(gen);
+              if (gen !== this.session) return;
+              await this.push(gen);
+              if (gen !== this.session || !this.again) break;
+            }
+            if (gen !== this.session) return;
             const em = new Date().toISOString();
             this.saveDevice({ em });
             this.lastSync.set(em);
@@ -390,6 +418,7 @@ export class GoogleAgenda {
           }
         });
       } catch (err) {
+        if (gen !== this.session) return;
         if (err instanceof CloudError && err.code === 'agenda-desligada') {
           this.status.set('desligada');
           this.error.set('O Google Agenda foi desligado (a permissão saiu ou venceu). Ligue de novo.');
@@ -402,9 +431,22 @@ export class GoogleAgenda {
     return this.running;
   }
 
+  /** Sincronização automática (abrir o Calendário ou voltar para a aba): respeita o intervalo mínimo quando não há pendências. */
+  private autoSync(): void {
+    if (this.statusFailed) {
+      void this.refresh().then(() => {
+        if (this.status() === 'ligada') void this.sync();
+      });
+      return;
+    }
+    if (this.status() !== 'ligada') return;
+    if (this.pending() === 0 && this.device?.em && Date.now() - Date.parse(this.device.em) < MIN_AUTO_SYNC_MS) return;
+    void this.sync();
+  }
+
   /** Com o Calendário aberto: sincroniza agora, depois das mudanças, de tempos em tempos e ao voltar para a aba. */
   use(destroy = inject(DestroyRef)): void {
-    void this.sync();
+    this.autoSync();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const watch = effect(() => {
       const n = this.pending();
@@ -415,7 +457,7 @@ export class GoogleAgenda {
       });
     });
     const every = setInterval(() => document.visibilityState === 'visible' && void this.sync(), EVERY_MS);
-    const onVisible = () => document.visibilityState === 'visible' && void this.sync();
+    const onVisible = () => document.visibilityState === 'visible' && this.autoSync();
     document.addEventListener('visibilitychange', onVisible);
     destroy.onDestroy(() => {
       watch.destroy();
@@ -425,10 +467,11 @@ export class GoogleAgenda {
     });
   }
 
-  private async pull(): Promise<void> {
+  private async pull(gen: number): Promise<void> {
     let sync = this.device?.sync;
     let page: string | undefined;
     const skipped: Skipped = { repeticao: 0, excecao: 0 };
+    let deferredSkips: GEvent[] = [];
     let full = !sync;
     for (let round = 0; round < 50; round++) {
       const q = new URLSearchParams();
@@ -445,12 +488,14 @@ export class GoogleAgenda {
           page = undefined;
           full = true;
           skipped.repeticao = skipped.excecao = 0;
-          this.saveDevice({ sync: undefined });
+          deferredSkips = [];
+          if (gen === this.session) this.saveDevice({ sync: undefined });
           continue;
         }
         throw err;
       }
-      this.apply(reply.eventos, skipped);
+      if (gen !== this.session) return;
+      deferredSkips = this.apply([...reply.eventos, ...deferredSkips], skipped);
       if (reply.pagina) {
         page = reply.pagina;
         continue;
@@ -458,20 +503,23 @@ export class GoogleAgenda {
       if (reply.sync) this.saveDevice({ sync: reply.sync });
       break;
     }
+    if (gen !== this.session) return;
     // o que ficou de fora: a conta da leitura do zero; numa leitura só de mudanças, soma ao que já havia
     this.skipped.update((s) => (full ? skipped : { repeticao: s.repeticao + skipped.repeticao, excecao: s.excecao + skipped.excecao }));
   }
 
-  /** Aplica o que veio do Google: a mudança mais nova vence; o que só o Murall tem (as anotações) fica. */
-  private apply(events: readonly GEvent[], skipped: Skipped): void {
-    if (!events.length) return;
+  /** Aplica o que veio do Google: a mudança mais nova vence; o que só o Murall tem (as anotações) fica. Devolve as vezes tiradas cujo mestre ainda não chegou. */
+  private apply(events: readonly GEvent[], skipped: Skipped): GEvent[] {
+    if (!events.length) return [];
     const reminders = this.calendar.reminders();
     const byEvent = new Map(reminders.filter((r) => r.google).map((r) => [r.google!.id, r]));
     const byId = new Map(reminders.map((r) => [r.id, r]));
     const today = this.calendar.today();
+    const since = addDays(today, -SKIP_DAYS);
     const removed = this.calendar.state().removed;
     const upserts = new Map<string, Reminder>();
     const removes: { id: string; at: string }[] = [];
+    const deferredSkips: GEvent[] = [];
     const current = (id: string) => upserts.get(id) ?? byId.get(id);
     // as vezes tiradas por último: o evento delas pode chegar depois, na mesma leva (ou ser novo)
     const ordered = [...events.filter((e) => !(e.status === 'cancelled' && e.recurringEventId)), ...events.filter((e) => e.status === 'cancelled' && e.recurringEventId)];
@@ -489,9 +537,9 @@ export class GoogleAgenda {
           // mudado aqui depois da mudança de lá: o daqui vai para o Google (o que só o Google muda vem sempre)
           if (pendingHere && existing!.at > result.reminder.at && !result.reminder.google?.lock) break;
           let next = result.reminder;
-          // um dia tirado aqui que ainda não foi: continua para ir
+          // um dia tirado aqui (dentro da janela que o Murall envia) que ainda não foi: continua para ir
           const sent = new Set(next.google?.skip ?? []);
-          if (next.skip.some((d) => !sent.has(d))) next = { ...next, at: after(existing?.at, next.at) };
+          if (next.skip.some((d) => !sent.has(d) && d >= since)) next = { ...next, at: after(existing?.at, next.at) };
           upserts.set(next.id, next);
           byEvent.set(ev.id, next);
           break;
@@ -507,7 +555,10 @@ export class GoogleAgenda {
         case 'skipDay': {
           const master = byEvent.get(result.masterEventId);
           const m = master && current(master.id);
-          if (!m?.google || !m.repeat) break;
+          if (!m?.google || !m.repeat) {
+            if (!master) deferredSkips.push(ev);
+            break;
+          }
           const known = m.google.skip ?? m.skip;
           if (m.skip.includes(result.day) && known.includes(result.day)) break;
           const skip = [...new Set([...m.skip, result.day])].sort();
@@ -526,6 +577,7 @@ export class GoogleAgenda {
       }
     }
     this.calendar.applyGoogle([...upserts.values()], removes);
+    return deferredSkips;
   }
 
   /** O aviso das recusas que continuam valendo (o lembrete não mudou desde então). */
@@ -543,7 +595,7 @@ export class GoogleAgenda {
    * cada um que se repete, depois do evento, e os apagados. O que o Google recusa sai da fila até mudar de
    * novo aqui; o que não coube na ida (`depois`) vai na rodada seguinte, logo em seguida.
    */
-  private async push(): Promise<void> {
+  private async push(gen: number): Promise<void> {
     const st = this.calendar.state();
     const tz = deviceTimeZone();
     const today = this.calendar.today();
@@ -590,6 +642,7 @@ export class GoogleAgenda {
         '/v1/agenda/enviar',
         { method: 'POST', body: { ops: ops.map(({ acao, id, evento }) => ({ acao, id, ...(evento ? { evento } : {}) })) } },
       );
+      if (gen !== this.session) return;
       const byId = new Map(resultados.map((x) => [x.id, x]));
       // a API não coube tudo numa ida: a sincronização dá outra volta
       if (resultados.some((x) => !x.ok && x.erro === 'depois')) this.again = true;

@@ -509,4 +509,100 @@ describe('o Google Agenda ligado ao Calendário', () => {
     expect(google.status()).toBe('desligada');
     expect(google.error()).toContain('Ligue de novo');
   });
+
+  it('desconectar durante uma sincronização em voo impede que ela grave de volta, e limpa o erro', async () => {
+    calendar.state.set({ reminders: [reminder('rbolo00001', 'Bolo', { google: { id: eventIdFor('rbolo00001'), at: T0 } })], removed: {} });
+    google.error.set('Erro anterior');
+    let releasePull!: () => void;
+    const origRequest = TestBed.inject(CloudAccount).request;
+    let calls = 0;
+    TestBed.inject(CloudAccount).request = async (p: string, i?: { method?: string; body?: unknown }) => {
+      if (p.startsWith('/v1/agenda/eventos') && calls++ === 0) {
+        await new Promise<void>((r) => (releasePull = r));
+        return {
+          eventos: [{ id: 'tarde000001', status: 'confirmed', summary: 'Chegou tarde', start: { date: '2026-10-22' }, end: { date: '2026-10-23' }, updated: T0, etag: '"t"', seu: true, tipo: 'default' }],
+          sync: '99',
+        } as never;
+      }
+      return origRequest(p, i as never);
+    };
+    const inFlight = google.sync();
+    await new Promise((r) => setTimeout(r, 10));
+    await google.disconnect();
+    expect(google.status()).toBe('desligada');
+    expect(google.error()).toBeNull();
+    expect(calendar.get('rbolo00001')!.google).toBeUndefined();
+    releasePull();
+    await inFlight;
+    expect(calendar.get('gtarde000001')).toBeUndefined();
+    expect(localStorage.getItem('meu-mural:agenda-google:v1')).toBeNull();
+    expect(google.lastSync()).toBeNull();
+  });
+
+  it('um dia pulado há mais de 30 dias fora de google.skip não gera loop de reenvio', async () => {
+    const id = 'antigo00001';
+    calendar.state.set({
+      reminders: [reminder('g' + id, 'Pilates', { date: '2026-08-01', repeat: 'semana', skip: ['2026-08-08'], google: { id, at: T0, etag: '"v1"', skip: [] } })],
+      removed: {},
+    });
+    fake.events.set(id, {
+      id,
+      status: 'confirmed',
+      summary: 'Pilates atualizado',
+      start: { date: '2026-08-01' },
+      end: { date: '2026-08-02' },
+      recurrence: ['RRULE:FREQ=WEEKLY'],
+      updated: '2026-10-18T12:00:00.000Z',
+      etag: '"v2"',
+      seu: true,
+      tipo: 'default',
+    });
+    await google.sync();
+    expect(calendar.get('g' + id)!.title).toBe('Pilates atualizado');
+    expect(fake.ops).toEqual([]);
+    expect(google.pending()).toBe(0);
+  });
+
+  it('uma vez tirada recebida numa página antes do evento mestre é aplicada quando o mestre chega na página seguinte', async () => {
+    const origRequest = TestBed.inject(CloudAccount).request;
+    let page = 0;
+    TestBed.inject(CloudAccount).request = async (p: string, i?: { method?: string; body?: unknown }) => {
+      if (p.startsWith('/v1/agenda/eventos')) {
+        page++;
+        if (page === 1) {
+          return {
+            eventos: [{ id: 'pilates0002_20261027', status: 'cancelled', recurringEventId: 'pilates0002', originalStartTime: { date: '2026-10-27' } }],
+            pagina: 'p2',
+            sync: null,
+          } as never;
+        }
+        return {
+          eventos: [{ id: 'pilates0002', status: 'confirmed', summary: 'Pilates', start: { date: '2026-10-20' }, end: { date: '2026-10-21' }, recurrence: ['RRULE:FREQ=WEEKLY'], updated: T0, etag: '"p2"', seu: true, tipo: 'default' }],
+          sync: 's2',
+        } as never;
+      }
+      return origRequest(p, i as never);
+    };
+    await google.sync();
+    expect(calendar.get('gpilates0002')!.skip).toEqual(['2026-10-27']);
+    expect(fake.ops).toEqual([]);
+  });
+
+  it('o uso automático respeita o intervalo mínimo ao voltar para a aba quando não há pendências', async () => {
+    const origRequest = TestBed.inject(CloudAccount).request;
+    let pulls = 0;
+    TestBed.inject(CloudAccount).request = async (p: string, i?: { method?: string; body?: unknown }) => {
+      if (p.startsWith('/v1/agenda/eventos')) pulls++;
+      return origRequest(p, i as never);
+    };
+    await google.sync();
+    expect(pulls).toBe(1);
+    const cleanups: (() => void)[] = [];
+    TestBed.runInInjectionContext(() => google.use({ onDestroy: (fn: () => void) => cleanups.push(fn) } as never));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((r) => setTimeout(r, 10));
+    // acabou de sincronizar e não há pendências: não dispara outra chamada à API
+    expect(pulls).toBe(1);
+    cleanups.forEach((fn) => fn());
+  });
 });

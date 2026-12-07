@@ -553,6 +553,57 @@ describe('o Google Agenda', () => {
     expect(await db.first('SELECT 1 AS x FROM usuarios')).toBeNull();
     expect(logged.some((l) => l.includes('devolver a permissão'))).toBe(true);
   });
+
+  it('401 com acesso em cache renova uma vez e conclui; se foi revogado no Google (invalid_grant), desliga na hora', async () => {
+    const token = await login();
+    await connect(token);
+    // acesso-1 está em cache: Google responde 401 para ele, renova para acesso-2 e conclui
+    google = (c) => {
+      if (c.url === GOOGLE_TOKEN_URL) return reply(200, { access_token: 'acesso-2', expires_in: 3600 });
+      if (c.auth === 'Bearer acesso-1') return reply(401, { error: { message: 'Invalid Credentials' } });
+      return reply(200, { items: [], nextSyncToken: 's2' });
+    };
+    calls = [];
+    const ok = await json('GET', '/v1/agenda/eventos', undefined, token);
+    expect(ok.status).toBe(200);
+    expect(calls.filter((c) => c.url === GOOGLE_TOKEN_URL).length).toBe(1);
+    expect(calls.filter((c) => c.url.startsWith(CALENDAR_URL)).map((c) => c.auth)).toEqual(['Bearer acesso-1', 'Bearer acesso-2']);
+
+    // agora a permissão foi revogada no Google enquanto acesso-2 ainda está em cache (tanto no GET quanto no POST /enviar)
+    google = (c) => {
+      if (c.url === GOOGLE_TOKEN_URL) return reply(400, { error: 'invalid_grant' });
+      return reply(401, { error: { message: 'Invalid Credentials' } });
+    };
+    const revoked = await json('POST', '/v1/agenda/enviar', { ops: [{ acao: 'apagar', id: 'mu0001' }] }, token);
+    expect(revoked.status).toBe(409);
+    expect(((await revoked.json()) as { erro: string }).erro).toBe('agenda-desligada');
+    expect(await db.first('SELECT 1 AS x FROM agenda_google')).toBeNull();
+  });
+
+  it('401 persistente após renovar em /enviar interrompe o lote com 502 google-recusou sem queimar o resto das ops', async () => {
+    const token = await login();
+    await connect(token);
+    google = (c) => (c.url === GOOGLE_TOKEN_URL ? reply(200, { access_token: 'acesso-2', expires_in: 3600 }) : reply(401, { error: { message: 'Invalid Credentials' } }));
+    calls = [];
+    const r = await json('POST', '/v1/agenda/enviar', { ops: [{ acao: 'apagar', id: 'mu0001' }, { acao: 'apagar', id: 'mu0002' }, { acao: 'apagar', id: 'mu0003' }] }, token);
+    expect(r.status).toBe(502);
+    expect(((await r.json()) as { erro: string }).erro).toBe('google-recusou');
+    // tentou mu0001 com acesso-1, renovou, tentou mu0001 com acesso-2 e parou (nunca chegou em mu0002/mu0003)
+    expect(calls.filter((c) => c.url.startsWith(CALENDAR_URL)).map((c) => c.url.slice(CALENDAR_URL.length))).toEqual(['/mu0001', '/mu0001']);
+  });
+
+  it('o state de /retorno é consumido mesmo quando o Google recusa ou falta o escopo', async () => {
+    const token = await login();
+    const start = (await (await json('POST', '/v1/agenda/conectar', { retorno: BACK }, token)).json()) as { url: string };
+    const state = new URL(start.url).searchParams.get('state')!;
+    google = () => reply(200, { access_token: 'a', refresh_token: 'r', scope: 'openid' });
+    expect((await json('POST', '/v1/agenda/retorno', { codigo: 'c1', estado: state }, token)).status).toBe(400);
+    // mesmo com escopo certo depois, o mesmo state já foi gasto
+    google = () => reply(200, { access_token: 'a', refresh_token: 'r', scope: AGENDA_SCOPE });
+    const replay = await json('POST', '/v1/agenda/retorno', { codigo: 'c2', estado: state }, token);
+    expect(replay.status).toBe(400);
+    expect(((await replay.json()) as { erro: string }).erro).toBe('retorno-vencido');
+  });
 });
 
 /** O objeto tem pelo menos estes campos (o resto não importa aqui). */

@@ -95,6 +95,13 @@ export function calendarWriteRoutes(app: Hono, deps: Deps): void {
     const d = r.dados as ApagarLembreteV1;
     const { conflict, cur } = await editable(c, me, c.req.param('id'), d.versao);
     if (conflict) return conflict;
+    if (cur.google?.travado) {
+      throw new HttpError(
+        422,
+        'lembrete-do-google',
+        `"${cur.titulo}" ${cur.google.travado === 'convite' ? 'é um convite de outra pessoa no Google Agenda' : 'é um evento do próprio Google (como um aniversário)'}: não dá para apagar por aqui, só no Google Agenda.`,
+      );
+    }
     if (d.dia) {
       if (!cur.repete) throw new HttpError(422, 'nao-repete', `"${cur.titulo}" não se repete: para tirá-lo, apague sem o dia.`);
       if (d.dia < cur.dia || (cur.repete.ate && d.dia > cur.repete.ate)) {
