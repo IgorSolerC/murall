@@ -17,7 +17,7 @@ import { GroupDocFolder, NoteFolder, docFolders, mergeFolders, toDocFolders } fr
 import { Settings } from './settings';
 import { GroupFolders } from './group-folders';
 import { ApiReach } from './api-reach';
-import { GroupStudy, StudyPart, mergeStudyParts, readStudyPart, studyPartDoc } from './shared-study';
+import { GroupStudy, StudyPart, mergeStudyParts, readStudyPart, samePart, studyPartDoc } from './shared-study';
 import { GroupStudies } from './group-studies';
 import { OpenPlace } from './open-place';
 import { chunks } from './pool';
@@ -182,8 +182,10 @@ export class SharedGroupsStore {
   );
   /** O grupo compartilhado de cada quadro (pelo id do quadro aqui): também o dos que ainda não têm quadro. */
   readonly boardGroups = computed(() => new Map([...this.names()].map(([id, name]) => [boardIdFor(name), id])));
-  /** A parte dos Estudos já lida de cada documento (o mesmo `estudos` não é lido de novo a cada mexida no Kanban). */
+  /** A parte dos Estudos já lida de cada documento (o mesmo `estudos` não é lido de novo a cada mexida no Kanban ou poll de sincronia). */
   private readonly studyRead = new WeakMap<object, { name: string; part: StudyPart | null }>();
+  /** Cache por grupo para reutilizar o mesmo `StudyPart` quando o poll traz um novo JSON cujo `estudos` não mudou. */
+  private readonly studyCache = new Map<string, { rawJson: string; name: string; part: StudyPart | null }>();
   /**
    * Os Flashcards de cada grupo compartilhado (PLANO-FLASHCARDS-GRUPO.md): os baralhos e as cartas do documento
    * dele, com o nome que o grupo tem aqui e o que quem está aqui pode fazer neles (o `StudyStore` os põe por cima
@@ -201,9 +203,19 @@ export class SharedGroupsStore {
           const memo = this.studyRead.get(raw);
           if (memo && memo.name === name) part = memo.part;
           else {
-            part = readStudyPart(raw, name);
+            const prev = this.studyCache.get(id);
+            const rawJson = JSON.stringify(raw);
+            if (prev && prev.name === name && prev.rawJson === rawJson) {
+              part = prev.part;
+            } else {
+              part = readStudyPart(raw, name);
+              if (prev && prev.name === name && samePart(prev.part, part)) part = prev.part;
+            }
             this.studyRead.set(raw, { name, part });
+            this.studyCache.set(id, { rawJson, name, part });
           }
+        } else {
+          this.studyCache.delete(id);
         }
         out.push({ id, name, part, write: canWrite(g.papel), manage: canManage(g.papel) });
       }
@@ -985,6 +997,7 @@ export class SharedGroupsStore {
     if (!g) return;
     // (você saiu, foi tirado, o dono parou de compartilhar: os Estudos guardam o que era do grupo, ou o tiram, com ele ainda aqui)
     this.groupStudies.leave(id, g.papel === 'dono');
+    this.studyCache.delete(id);
     const next = new Map(this.entries());
     next.delete(id);
     this.entries.set(next);
@@ -1001,6 +1014,7 @@ export class SharedGroupsStore {
   private loadFor(account: string | null): void {
     if (account === this.loadedFor) return;
     this.loadedFor = account;
+    this.studyCache.clear();
     if (!account) {
       if (this.known().size) this.known.set(new Map());
       if (this.entries().size) this.entries.set(new Map());

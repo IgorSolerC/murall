@@ -1,5 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { GroupStudies } from './group-studies';
 import { swapLocalImages } from './images';
 import { ImageStore } from './image-store';
 import { ImageSync } from './image-sync';
@@ -173,6 +174,17 @@ describe('Copiar baralho (core/study-copy.ts)', () => {
       const texts = study.cards().filter((c) => c.decks.includes(out.id)).map((c) => store.get(c.note)!.text);
       expect(texts).toContain(`murall://imagem/${'c'.repeat(22)}`);
       expect(texts.every((t) => !ids.some((id) => t.includes(id)))).toBeTrue();
+    });
+    it('recusa copiar para um grupo compartilhado em que você só lê, sem criar nada', async () => {
+      TestBed.inject(GroupStudies).attach({
+        studies: () => [{ id: 'g1', name: 'Somente Leitura', part: null, write: false, manage: false }],
+        synced: () => true,
+        update: () => false,
+      });
+      const notes = [theirs('nsol1', 'Sol', { text: 'sem imagem' })];
+      await expectAsync(copier.copy({ deck, cards: [card('nsol1', '日')], notes }, 'Kanji', 'Somente Leitura')).toBeRejectedWithError(/Você só lê o grupo Somente Leitura/);
+      expect(study.decks().length).toBe(0);
+      expect(store.notes().length).toBe(0);
     });
   });
 });

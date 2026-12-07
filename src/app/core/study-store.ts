@@ -332,10 +332,16 @@ export class StudyStore {
     return key ? groups.find((g) => groupKey(g.name) === key) : undefined;
   }
 
+  /** O grupo compartilhado com este nome (se houver). */
+  sharedGroup(group: string | null | undefined): GroupStudy | undefined {
+    const key = groupKey(group);
+    return key ? this.shared().find((g) => groupKey(g.name) === key) : undefined;
+  }
+
   /** O grupo é compartilhado e você só lê nele: nada de baralho novo nem flashcard novo nele (D3). */
   readOnlyGroup(group: string | null | undefined): boolean {
-    const key = groupKey(group);
-    return !!key && this.shared().some((g) => !g.write && groupKey(g.name) === key);
+    const g = this.sharedGroup(group);
+    return !!g && !g.write;
   }
 
   /**
@@ -578,7 +584,7 @@ export class StudyStore {
     this.set(resetCard(this.state(), note, this.stamp()));
     return () => {
       const at = this.stamp();
-      this.set({ ...this.state(), cards: this.state().cards.map((c) => (c.note === note ? { ...before, at } : c)) });
+      this.set({ ...this.state(), cards: this.state().cards.map((c) => (c.note === note ? { ...c, srs: before.srs, stats: before.stats, at } : c)) });
     };
   }
 
@@ -634,7 +640,7 @@ export class StudyStore {
     return () => {
       const now = this.state();
       const at = this.stamp();
-      this.set({ ...now, cards: now.cards.map((c) => (c.note === note ? { ...before, at } : c)), today: today && { ...today, at } });
+      this.set({ ...now, cards: now.cards.map((c) => (c.note === note ? { ...c, srs: before.srs, stats: before.stats, at } : c)), today: today && { ...today, at } });
     };
   }
 

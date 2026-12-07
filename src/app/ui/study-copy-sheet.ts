@@ -199,12 +199,18 @@ export class StudyCopySheet {
     const key = groupKey(g);
     return this.kanban.categories().some((c) => groupKey(c.label) === key) || this.study.decks().some((d) => groupKey(d.group) === key);
   });
-  protected readonly ready = computed(() => !!this.group() && !!this.name().trim() && !this.copier.limit(this.count()) && this.count() > 0);
+  /** O grupo escolhido é um grupo compartilhado (e se quem está aqui só lê nele). */
+  private readonly sharedGroup = computed(() => this.study.sharedGroup(this.group()));
+  protected readonly readOnly = computed(() => !!this.sharedGroup() && !this.sharedGroup()!.write);
+  protected readonly ready = computed(() => !!this.group() && !this.readOnly() && !!this.name().trim() && !this.copier.limit(this.count()) && this.count() > 0);
   /** O que falta para copiar, ou para onde o baralho vai: o Copiar apagado nunca fica sem o porquê. */
   protected readonly hint = computed(() => {
     const g = this.group();
     if (!g) return 'Escolha um grupo ou crie um novo: o baralho e as anotações dos flashcards ficam nele.';
+    if (this.readOnly()) return `Você só lê o grupo ${g}: escolha outro grupo ou crie um novo.`;
     if (!this.name().trim()) return 'Dê um nome ao baralho para copiar.';
+    const shared = this.sharedGroup();
+    if (shared) return `${g} é um grupo compartilhado: o baralho copiado e os flashcards entram nele, para todos do grupo.`;
     return this.inUse() ? `Vai para o seu grupo ${g}.` : `${g} é um grupo novo: ele aparece nas abas do mural e dos Flashcards.`;
   });
 

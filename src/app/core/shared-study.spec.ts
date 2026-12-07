@@ -7,7 +7,7 @@ import { ReviewStore } from './review-store';
 import { GROUPS_AUTO, SharedGroupsStore } from './shared-groups-store';
 import { SharedStore } from './shared-store';
 import { CARD_TOMBSTONE_MS, GroupStudy, StudyPart, mergeStudyParts, overlayStudy, personalCopy, readStudyPart, samePart, studyPart, studyPartDoc } from './shared-study';
-import { StudyState, addCard, addDeck, answer, emptyStudy, pauseDeck, sanitizeStudy } from './study';
+import { StudyState, addCard, addDeck, answer, emptyStudy, mergeStudy, pauseDeck, sanitizeStudy } from './study';
 import { StudyStore } from './study-store';
 
 /** Os Flashcards de um grupo compartilhado (PLANO-FLASHCARDS-GRUPO.md): o documento do grupo, a vista e o serviço. */
@@ -168,6 +168,37 @@ describe('Flashcards do grupo: o documento e a vista (core/shared-study.ts)', ()
     const view = overlayStudy(st, [groupOf({ decks: [], cards: [], removed: {} }, { write: false, manage: false })]);
     expect(view.decks.map((d) => d.name)).toEqual(['Kana']);
     expect(view.cards.map((c) => c.note)).toEqual(['n-um0001']);
+  });
+
+  it('edição da frente no grupo não avança o `at` da carta guardada (evita perder progresso FSRS entre dois aparelhos)', () => {
+    const { st } = withDeck();
+    const doc = studyPart(st, groupOf(null), new Set(), T0);
+    // aparelho A responde em T1; aparelho B ainda tem o progresso de T0, mas recebe edição da frente em T2
+    const deviceA = answer(st, 'n-um0001', true, new Date(T1));
+    const editedDoc: StudyPart = { ...doc, cards: doc.cards.map((c) => ({ ...c, front: { title: 'い' }, at: T2 })) };
+    const deviceBSaved = overlayStudy(st, [groupOf(editedDoc)]);
+    // ao sincronizar os dois aparelhos da mesma conta, vence o progresso mais novo (T1) de A
+    const merged = mergeStudy(deviceA, deviceBSaved);
+    expect(merged.cards[0].stats.right).toBe(1);
+    expect(merged.cards[0].srs).toEqual(deviceA.cards[0].srs);
+  });
+
+  it('concorrência em mergeStudyParts: apagar baralho descarta cartas órfãs editadas ou adicionadas nele ao mesmo tempo', () => {
+    const { st, deck } = withDeck();
+    const base = studyPart(st, groupOf(null), new Set(), T0);
+    // pessoa A apaga o baralho em T1
+    const deleted: StudyPart = { decks: [], cards: [], removed: { [`deck:${deck}`]: T1, 'card:n-um0001': T1 } };
+    // pessoa B, ao mesmo tempo, edita n-um0001 e adiciona n-dois001 no mesmo baralho em T2 > T1
+    const edited: StudyPart = {
+      ...base,
+      cards: [
+        ...base.cards.map((c) => ({ ...c, front: { title: 'え' }, at: T2 })),
+        ...addCard(st, 'n-dois001', [deck], { title: 'お' }, T2).cards.filter((c) => c.note === 'n-dois001'),
+      ],
+    };
+    const m = mergeStudyParts(deleted, edited);
+    expect(m.decks).toEqual([]);
+    expect(m.cards).toEqual([]);
   });
 });
 
@@ -430,5 +461,65 @@ describe('Flashcards do grupo: o serviço (StudyStore com o SharedGroupsStore)',
     TestBed.tick();
     expect(study.saved().decks.map((d) => d.name)).toEqual(['Kana']);
     expect(study.saved().cards.map((c) => c.note)).toEqual(['n-um0001']);
+  });
+
+  it('desfazer resposta ou recomeçar em grupo compartilhado restaura só o progresso, sem sobrescrever edição concorrente da frente', async () => {
+    const { groups, study } = setup('editor', anasDoc());
+    await groups.sync();
+    TestBed.tick();
+    const undoAnswer = study.answer('n-um0001', true)!;
+    // enquanto isso, outra pessoa edita a frente da carta no grupo e o sync traz
+    const part = docPart()!;
+    server = {
+      ...server,
+      rev: server.rev + 1,
+      dados: { ...server.dados, estudos: studyPartDoc({ ...part, cards: part.cards.map((c) => ({ ...c, front: { title: 'い' }, at: T2 })) }) },
+    };
+    await groups.sync();
+    TestBed.tick();
+    expect(study.cardOf().get('n-um0001')!.front).toEqual({ title: 'い' });
+    // desfazer a resposta volta o progresso, mas preserva a frente nova e não sobe nada para o grupo
+    undoAnswer();
+    TestBed.tick();
+    await groups.pushAll();
+    expect(puts).toBe(0);
+    expect(study.cardOf().get('n-um0001')!.stats.right).toBe(0);
+    expect(study.cardOf().get('n-um0001')!.front).toEqual({ title: 'い' });
+    // o mesmo para resetCard + Desfazer
+    study.answer('n-um0001', true);
+    const undoReset = study.resetCard('n-um0001')!;
+    const part2 = docPart()!;
+    server = {
+      ...server,
+      rev: server.rev + 1,
+      dados: { ...server.dados, estudos: studyPartDoc({ ...part2, cards: part2.cards.map((c) => ({ ...c, front: { title: 'う' }, at: '2026-11-21T13:00:00.000Z' })) }) },
+    };
+    await groups.sync();
+    TestBed.tick();
+    undoReset();
+    TestBed.tick();
+    await groups.pushAll();
+    expect(puts).toBe(0);
+    expect(study.cardOf().get('n-um0001')!.stats.right).toBe(1);
+    expect(study.cardOf().get('n-um0001')!.front).toEqual({ title: 'う' });
+  });
+
+  it('poll de sincronia com `estudos` idêntico (ex.: só o Kanban mudou) reutiliza o mesmo StudyPart e não recalcula a vista', async () => {
+    const { groups, study } = setup('editor', anasDoc());
+    await groups.sync();
+    TestBed.tick();
+    const partBefore = groups.studies()[0].part;
+    const viewBefore = study.view();
+    // servidor sobe rev/versao com novo objeto JSON mas mesmo conteúdo em `estudos`
+    server = {
+      ...server,
+      rev: server.rev + 1,
+      dados: JSON.parse(JSON.stringify({ ...server.dados, kanban: { colunas: [] } })),
+    };
+    await groups.sync();
+    TestBed.tick();
+    expect(groups.studies()[0].part).toBe(partBefore);
+    expect(study.view()).toBe(viewBefore);
+    expect(puts).toBe(0);
   });
 });

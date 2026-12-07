@@ -30,7 +30,11 @@
       <div class="hoje"><p class="em-dia">{{ groupSummary(g) }}</p></div>
     } @else {
       <div class="hoje">
-        <p class="em-dia">{{ groups().length === 1 ? "1 grupo" : groups().length + " grupos" }} com baralhos públicos. Toque num baralho para ver os flashcards.</p>
+        @if (groups().length) {
+          <p class="em-dia">{{ groups().length === 1 ? "1 grupo" : groups().length + " grupos" }} com baralhos públicos. Toque num baralho para ver os flashcards.</p>
+        } @else {
+          <p class="em-dia">Nenhum baralho público por aqui.</p>
+        }
       </div>
     }
   </div>
@@ -78,7 +82,7 @@
 </div>
 
 @if (lost()) {
-  <p class="nada">Esse baralho não está mais à mostra. Os outros estão nas abas aqui em cima.</p>
+  <p class="nada">{{ deckId() ? "Esse baralho não está mais à mostra." : "Esse grupo não está mais à mostra." }} Os outros estão nas abas aqui em cima.</p>
 } @else if (deck(); as d) {
   @if (!d.cards.length) {
     <div class="vagas vazio">

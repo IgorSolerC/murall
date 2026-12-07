@@ -106,11 +106,11 @@ const STOCK_LABEL: Record<LightStock, string> = {
             <section class="grupo" aria-labelledby="ba-quem-t">
               <h3 class="grupo-titulo" id="ba-quem-t">Quem vê</h3>
               <div class="quem-opts" role="radiogroup" aria-labelledby="ba-quem-t" aria-describedby="ba-quem-dica">
-                <button type="button" role="radio" class="quem-tag" [attr.aria-checked]="!!d.deck.public" [disabled]="asking() || locked()" (click)="setPublic(true)">
+                <button type="button" role="radio" class="quem-tag" [attr.aria-checked]="!!d.deck.public" [attr.aria-busy]="asking() || null" [disabled]="asking() || locked()" (click)="setPublic(true)">
                   <lucide-icon [img]="PublicIcon" [size]="16" aria-hidden="true" />
                   Público
                 </button>
-                <button type="button" role="radio" class="quem-tag" [attr.aria-checked]="!d.deck.public" [disabled]="asking() || locked()" (click)="setPublic(false)">
+                <button type="button" role="radio" class="quem-tag" [attr.aria-checked]="!d.deck.public" [attr.aria-busy]="asking() || null" [disabled]="asking() || locked()" (click)="setPublic(false)">
                   <lucide-icon [img]="PrivateIcon" [size]="16" aria-hidden="true" />
                   Privado
                 </button>
@@ -243,7 +243,12 @@ const STOCK_LABEL: Record<LightStock, string> = {
       box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--focus);
     }
     .quem-tag:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+    .quem-tag[aria-busy='true']:disabled {
       cursor: progress;
+      opacity: 1;
     }
     /* o Recomeçar do baralho: o botão de papel do tamanho dele, como o Recomeçar de um flashcard na aba Flashcard */
     .recomecar-baralho {

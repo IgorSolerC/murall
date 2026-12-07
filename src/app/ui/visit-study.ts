@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, forwardRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, forwardRef, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LucideIconData } from 'lucide-angular';
 import { visitStudyPath } from '../core/areas';
@@ -125,8 +125,9 @@ export class VisitStudy implements StudySource {
   /** Agora, de minuto em minuto: o progresso da frente ("volta em 3 dias") anda. */
   private readonly now = signal(new Date());
 
-  protected readonly query = signal('');
-  protected readonly level = signal<Level | ''>('');
+  /** A busca e o filtro de nível limpam ao abrir outro baralho. */
+  protected readonly query = linkedSignal<string | null, string>({ source: () => this.deckId(), computation: () => '' });
+  protected readonly level = linkedSignal<string | null, Level | ''>({ source: () => this.deckId(), computation: () => '' });
   protected readonly sortChoice = signal<SortId | null>(null);
   /** O tamanho das cartas: o mesmo dos seus Estudos (vale para todos os baralhos, neste aparelho). */
   protected readonly cardSize = signal<CardSize>(readText(STUDY_SIZE_KEY) === 'pequenas' ? 'pequenas' : 'grandes');
@@ -169,14 +170,25 @@ export class VisitStudy implements StudySource {
     const st = this.study();
     if (!st) return [];
     const byId = this.notesById();
-    const now = this.now();
-    return st.decks.map((deck) => {
-      const cards: CardView[] = [];
-      for (const c of st.cards) {
-        const note = byId.get(c.note);
-        if (note && c.decks.includes(deck.id)) cards.push(this.view(c, deck.id, note, now));
+    // sem progresso à mostra, o relógio de minuto em minuto não muda nada e não precisa recalcular os baralhos
+    const now = st.progress ? this.now() : null;
+    const byDeck = new Map<string, { card: Card; note: Review }[]>();
+    for (const c of st.cards) {
+      const note = byId.get(c.note);
+      if (!note) continue;
+      for (const id of c.decks) {
+        let list = byDeck.get(id);
+        if (!list) {
+          list = [];
+          byDeck.set(id, list);
+        }
+        list.push({ card: c, note });
       }
-      const top = [...cards].sort(this.comparer(this.progress() ? 'proxima' : 'entrada'));
+    }
+    const cmp = this.comparer(st.progress ? 'proxima' : 'entrada');
+    return st.decks.map((deck) => {
+      const cards = (byDeck.get(deck.id) ?? []).map(({ card, note }) => this.view(card, deck.id, note, now));
+      const top = [...cards].sort(cmp);
       return { deck, cards, top: top[0] ?? null, under: top.slice(1, 4).map((v) => v.stock) };
     });
   });
@@ -263,7 +275,7 @@ export class VisitStudy implements StudySource {
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
-  private view(c: Card, deck: string, note: Review, now: Date): CardView {
+  private view(c: Card, deck: string, note: Review, now: Date | null): CardView {
     const view: CardView = {
       note: note.id,
       review: note,
@@ -272,7 +284,7 @@ export class VisitStudy implements StudySource {
       image: c.front.image,
       stock: pinningFor(note.id, note.stock).stock,
       level: levelOf(c.srs),
-      face: this.progress() ? cardFace(c, now, this.numbers().get(deck)?.get(c.note)) : null,
+      face: now ? cardFace(c, now, this.numbers().get(deck)?.get(c.note)) : null,
       due: c.srs.due,
       added: c.added,
       tilt: tiltOf(c.note),
@@ -315,7 +327,8 @@ export class VisitStudy implements StudySource {
   }
 
   private read(note: Review): void {
-    this.opened.emit({ note, pool: this.cards().map((v) => v.review) });
+    const list = this.cards().map((v) => v.review);
+    this.opened.emit({ note, pool: list.some((r) => r.id === note.id) ? list : [...list, note] });
   }
 
   /** O baralho visível pelo id (em qualquer grupo). */

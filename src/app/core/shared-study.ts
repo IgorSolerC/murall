@@ -152,7 +152,6 @@ export function overlayStudy(saved: StudyState, groups: readonly GroupStudy[]): 
         front: doc.front,
         ...(doc.wall === undefined ? {} : { wall: doc.wall }),
         added: doc.added,
-        at: doc.at > c.at ? doc.at : c.at,
       });
     } else if (own.length === c.decks.length) cards.push(c);
     else if (own.length) cards.push({ ...c, decks: own });
@@ -262,14 +261,21 @@ export function personalCopy(st: StudyState, groups: readonly GroupStudy[]): Stu
 export function mergeStudyParts(theirs: StudyPart, mine: StudyPart, theirsAudience = false): StudyPart {
   const wrap = (p: StudyPart): StudyState => ({ ...emptyStudy(), decks: p.decks, cards: p.cards, removed: p.removed });
   const m = mergeStudy(wrap(theirs), wrap(mine));
-  if (!theirsAudience) return { decks: m.decks, cards: m.cards, removed: m.removed };
+  // cartas que só ficaram em baralhos apagados na junção saem (evita cartas órfãs quando uma pessoa apaga o baralho e outra mexe na carta)
+  const live = new Set(m.decks.map((d) => d.id));
+  const cards: StudyCard[] = [];
+  for (const c of m.cards) {
+    const ds = c.decks.filter((id) => live.has(id));
+    if (ds.length) cards.push(ds.length === c.decks.length ? c : { ...c, decks: ds });
+  }
+  if (!theirsAudience) return { decks: m.decks, cards, removed: m.removed };
   const there = new Map(theirs.decks.map((d) => [d.id, !!d.public]));
   const decks = m.decks.map((d) => {
     if (!!d.public === (there.get(d.id) ?? false)) return d;
     const { public: _p, ...rest } = d;
     return there.get(d.id) ? { ...rest, public: true as const } : rest;
   });
-  return { decks, cards: m.cards, removed: m.removed };
+  return { decks, cards, removed: m.removed };
 }
 
 /** Os baralhos que cada grupo conhece (os que estão no documento e os apagados lá), por grupo. */

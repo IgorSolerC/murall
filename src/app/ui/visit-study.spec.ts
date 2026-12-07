@@ -343,8 +343,61 @@ describe('Os Estudos de quem se visita (VisitStudy)', () => {
     expect(el.querySelector('.menu-contexto:popover-open')).toBeNull();
   });
 
-  it('um baralho que não está mais à mostra diz isso', async () => {
+  it('um baralho ou grupo que não está mais à mostra diz isso', async () => {
     const { el } = await render(marina(), studyGroupId('Japonês'), 'dsumiu');
-    expect(text(el.querySelector('.nada'))).toContain('não está mais à mostra');
+    expect(text(el.querySelector('.nada'))).toContain('Esse baralho não está mais à mostra');
+    const { el: elGroup } = await render(marina(), studyGroupId('Sumiu'));
+    expect(text(elGroup.querySelector('.nada'))).toContain('Esse grupo não está mais à mostra');
+  });
+
+  it('sem baralhos públicos mostra estado vazio claro', async () => {
+    const sem: Colleague = { ...marina(), estudos: { decks: [], cards: [], progress: true } };
+    const { el } = await render(sem);
+    expect(text(el.querySelector('.em-dia'))).toBe('Nenhum baralho público por aqui.');
+  });
+
+  it('trocar de baralho limpa a busca e o filtro de nível anteriores', async () => {
+    const { fixture, el } = await render(marina(), studyGroupId('Japonês'), 'dkanji');
+    const input = el.querySelector<HTMLInputElement>('#busca-cartas-visita')!;
+    input.value = 'Sol';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.carta-btn').length).toBe(1);
+    // abre outro baralho: a busca limpa e o flashcard dele aparece
+    fixture.componentRef.setInput('groupId', studyGroupId('Geografia'));
+    fixture.componentRef.setInput('deckId', 'dcap');
+    for (let i = 0; i < 3; i++) {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    }
+    expect(el.querySelectorAll('.carta-btn').length).toBe(1);
+    expect(el.querySelector<HTMLInputElement>('#busca-cartas-visita')!.value).toBe('');
+  });
+
+  it('link no verso para anotação fora do filtro atual inclui a anotação no pool aberto', async () => {
+    const c = marina();
+    const withLink: Colleague = {
+      ...c,
+      reviews: c.reviews.map((r) => (r.id === 'nsol1' ? { ...r, text: 'Ver [[Lua]].' } : r)),
+    };
+    const { fixture, el } = await render(withLink, studyGroupId('Japonês'), 'dkanji');
+    // filtra para mostrar apenas Sol (Lua fica fora de cards())
+    const input = el.querySelector<HTMLInputElement>('#busca-cartas-visita')!;
+    input.value = 'Sol';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const events: { note: Review; pool: Review[] }[] = [];
+    fixture.componentInstance.opened.subscribe((e) => events.push(e));
+    const li = el.querySelector<HTMLElement>('.carta-li[data-carta="nsol1"]')!;
+    li.querySelector<HTMLButtonElement>('.carta-btn')!.click();
+    for (let i = 0; i < 4; i++) {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    }
+    const link = [...li.querySelectorAll<HTMLElement>('.verso .elo[role="link"]')].find((a) => text(a) === 'Lua')!;
+    link.click();
+    expect(events.length).toBe(1);
+    expect(events[0].note.id).toBe('nlua1');
+    expect(events[0].pool.some((r) => r.id === 'nlua1')).toBeTrue();
   });
 });

@@ -118,6 +118,7 @@ export class DeckCopy {
   async copy(req: DeckCopyRequest, name: string, rawGroup: string): Promise<DeckCopyResult> {
     const group = cleanCategory(rawGroup);
     if (!group) throw new DeckCopyProblem('Escolha um grupo para o baralho.');
+    if (this.study.readOnlyGroup(group)) throw new DeckCopyProblem(`Você só lê o grupo ${group}: escolha outro grupo ou crie um novo.`);
     const byId = new Map(req.notes.map((n) => [n.id, n]));
     const cards = req.cards.filter((c) => byId.has(c.note));
     const full = this.limit(cards.length);
