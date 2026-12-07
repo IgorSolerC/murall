@@ -47,7 +47,9 @@ maximizada (`ui/review-reader.ts`), nas folhas ao lado (Detalhes, `ui/reader-det
    a altura de um botão, o mesmo fio e os mesmos 54px.
 3. **O pé no celular**: uma fileira só, só desenhos (o Mais, os Detalhes e os Comentários sem caixa, do tamanho dos da
    barra), o Finalizar e o Editar (o lápis); o aviso de finalizada fica na fileira, curto ("✓ Finalizada", o dia no
-   leitor de tela). Com duas anotações lado a lado o trilho deitado é o mesmo.
+   leitor de tela). Com duas anotações lado a lado o trilho deitado é o mesmo. *Feito*: o trilho deitado (abaixo de
+   900px e com duas anotações) é dos botões do pé, sem a etiqueta de tinta; abaixo de 381px, o aviso é só o visto; na
+   visita, "Anotação de Bia" cede com reticências.
 4. **O Mais no remendo do site**: `MoreMenu` abre o `ContextMenu` (o nome da anotação no alto, as levas, o apagar no fim)
    preso ao botão; `ContextMenu` ganha `dark` (o feltro grafite, a costura clara) para a leitura escura.
 5. **A data dos Detalhes** sem o adesivo: "1 de nov de 2026" no texto da linha, e o "finalizada em…" embaixo, como já é.

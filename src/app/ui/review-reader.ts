@@ -551,7 +551,7 @@ interface Handover {
             } @else {
             <!-- o que se faz de vez em quando (fixar, compartilhar, escrever outra vez, lado a lado, apagar)
                  fica guardado no bilhete do "Mais"; no pé, só o que se usa toda hora -->
-            <app-more-menu class="mais-menu com-nome" [items]="moreItems()" [label]="note() ? 'Mais ações da anotação' : 'Mais ações da ficha'" (picked)="onMore($event)" />
+            <app-more-menu class="mais-menu" [items]="moreItems()" [label]="note() ? 'Mais ações da anotação' : 'Mais ações da ficha'" (picked)="onMore($event)" />
             <ng-container *ngTemplateOutlet="peFeitaTpl; context: { $implicit: r }" />
             <div class="actions">
               <!-- o check da anotação inteira: finaliza (e ela sai do mural com a fita) ou abre de novo -->
@@ -585,7 +585,7 @@ interface Handover {
             @if (note() && doneOf(r); as at) {
               <p class="pe-feita" [title]="doneSaid(r, 'Finalizada')">
                 <svg class="visto" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 12.9c1.9 1.4 3.5 3 4.9 5 2.9-5.3 6.6-9.4 10.8-12.2" /></svg>
-                <span class="pe-nome" aria-hidden="true">{{ r.doneAt ? 'Finalizada' : 'Finalizada para você' }}</span>
+                <span class="pe-nome" aria-hidden="true">Finalizada@if (!r.doneAt) {<span class="pe-para"> para você</span>}</span>
                 <span class="pe-dia" aria-hidden="true">· {{ doneDayShort(at) }}</span>
                 <span class="sr-only">{{ doneSaid(r, 'Finalizada') }}</span>
               </p>
@@ -854,7 +854,7 @@ interface Handover {
 
     </dialog>
   `,
-  styleUrls: ['./review-reader.scss', './review-reader-escuro.scss'],
+  styleUrls: ['./review-reader.scss', './review-reader-pe.scss', './review-reader-escuro.scss'],
 })
 export class ReviewReader implements Room {
   readonly edit = output<string>();

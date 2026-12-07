@@ -1577,24 +1577,6 @@ dialog.reader.lendo.ao-lado {
     animation: none;
   }
 }
-/* no celular a fileira do pé já vai cheia (o Mais, o trilho, o Abrir de novo e o Editar): o aviso ganha uma linha só
-   dele, inteira, em cima dos botões */
-@media (max-width: 560px) {
-  .foot.feita,
-  .foot.feita:has(> .mais-menu) {
-    flex-wrap: wrap;
-    row-gap: 2px;
-  }
-  .pe-feita {
-    /* antes do Mais (-2) e do trilho (-1) */
-    order: -3;
-    flex: 1 0 100%;
-    justify-content: center;
-    /* longe do tracejado do pé (a crítica: colado nele, a 6px) */
-    margin: 8px 0 4px;
-  }
-}
-
 /* sem a vaga fixa da barra de rolagem: ela só aparece no texto comprido, na beirada da direita. À esquerda, a margem
    da ★ Final: é nela que os números e os pontos das listas ficam pendurados (ver .lendo .text) */
 .lendo .body {
@@ -2212,26 +2194,6 @@ dialog.reader.so-a-cartolina:not(.dupla, .ao-lado) {
   .lendo .par > .ficha,
   .em-pe {
     animation: none;
-  }
-}
-
-/* ===== O pé e a faixa no celular (crítica final do PLANO-LEITURA-UNIFICADA.md) ===== */
-@media (max-width: 560px) {
-  /* o Editar fica do tamanho dele, nas anotações e nas resenhas */
-  .lendo .foot .actions .btn-ink {
-    flex: 0 0 auto;
-  }
-}
-
-@media (max-width: 420px) {
-  /* o Mais leva a palavra (com-nome); o Finalizar fica só com o desenho, e o nome para o leitor de tela */
-  .lendo .foot .finalizar .nome-acao {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
 

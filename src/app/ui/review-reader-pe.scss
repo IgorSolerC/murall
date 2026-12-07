@@ -1,0 +1,158 @@
+/* O pé da leitura no celular e o trilho deitado nele (PLANO-PE-DA-LEITURA.md, rodada 3). À parte do review-reader.scss
+   (o orçamento de 40 kB por arquivo): vem depois dele, por cima das etiquetas e do pé de lá, e antes do escuro. */
+
+/* deitado no pé (no celular, abaixo de 900px, e com duas anotações), o trilho é dos botões do pé (PLANO-PE-DA-LEITURA.md,
+   rodada 3; o dono: "não precisam estar em caixas"): o desenho de 16px na tinta a 70%, que acende com a mão, sem a
+   etiqueta de tinta; a da folha aberta fica acesa, num fundo leve da tinta. De pé, na beirada, continua etiqueta. */
+@mixin trilho-deitado {
+  .trilho {
+    rotate: none;
+    gap: 2px;
+  }
+
+  /* (.trilho na frente: passa da acesa na cartolina escura, que é da etiqueta de pé) */
+  .trilho .etq-trilho {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink);
+    box-shadow: none;
+    opacity: 0.72;
+    transition:
+      opacity var(--t-ui) var(--ease-ui),
+      background-color var(--t-ui) var(--ease-ui);
+
+    /* o desenho de 16px dos botões do pé (o de pé, com o nome, fica com 18px) */
+    lucide-icon ::ng-deep svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    &::before {
+      inset: -3px -1px;
+    }
+
+    &:hover,
+    &:focus-visible,
+    &[aria-pressed='true'] {
+      opacity: 1;
+      scale: none;
+      color: var(--ink);
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--ink) 9%, transparent);
+    }
+
+    &[aria-pressed='true'] {
+      background: color-mix(in srgb, var(--ink) 14%, transparent);
+      color: var(--ink);
+    }
+
+    &:focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 1px;
+      box-shadow: none;
+    }
+
+    @media (pointer: coarse) {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  /* o número de comentários, menor, no ombro do desenho (dentro do pé) */
+  .etq-n {
+    top: 3px;
+    right: 1px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    font-size: 0.64rem;
+  }
+}
+
+@media (max-width: 899px) {
+  .foot {
+    @include trilho-deitado;
+  }
+}
+
+.reader:is(.dupla, .ao-lado) .foot {
+  @include trilho-deitado;
+}
+
+/* no celular o aviso fica na fileira (PLANO-PE-DA-LEITURA.md, rodada 3), curto: o visto e FINALIZADA; o dia e o "para
+   você" ficam no title e no leitor de tela. No celular pequeno, só o visto */
+@media (max-width: 560px) {
+  .pe-feita {
+    margin-right: 2px;
+  }
+  .pe-feita :is(.pe-dia, .pe-para) {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .pe-feita .pe-nome {
+    display: none;
+  }
+}
+
+/* ===== O pé no celular (PLANO-PE-DA-LEITURA.md, rodada 3) =====
+   Uma fileira só, só os desenhos, cada um na caixa de 44px dos da barra de cima (que também se encostam, a 42px um do
+   outro): o Mais, os Detalhes e os Comentários à esquerda; o aviso de finalizada, o Finalizar (ou o Abrir de novo) e o
+   Editar, o lápis, à direita. Os nomes ficam para o leitor de tela. */
+@media (max-width: 560px) {
+  /* (a folha vai até o pé da tela: a faixa do gesto do iPhone fica embaixo da fileira, não em cima dela) */
+  .lendo .foot {
+    flex-wrap: nowrap;
+    gap: 0;
+    min-height: calc(var(--pe-h) + env(safe-area-inset-bottom));
+    padding: 0 8px env(safe-area-inset-bottom);
+  }
+
+  /* na visita: "Anotação de Bia" cede (com as reticências; o nome inteiro está na faixa) e o Fechar fica inteiro */
+  .lendo .foot > p:not(.pe-feita) {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lendo .foot > .btn-ink {
+    flex: none;
+    margin-left: 6px;
+  }
+
+  .lendo .foot .actions {
+    gap: 0;
+  }
+
+  /* com o aviso, ele é que empurra as ações para a direita (as ações não esticam) */
+  .lendo .foot.feita .actions {
+    flex: none;
+  }
+
+  .lendo .foot :is(.finalizar, .actions .btn-ink:has(.nome-acao)) {
+    flex: none;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .lendo .foot :is(.finalizar, .actions .btn-ink) .nome-acao {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lendo .foot .trilho {
+    gap: 0;
+  }
+}

@@ -183,6 +183,49 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     }
   });
 
+  // PLANO-PE-DA-LEITURA.md, rodada 3 (o dono, 07/dez: "os botões de Detalhes e Comentários não precisam estar em caixas"):
+  // deitado no pé (abaixo de 900px, a janela do test:ci, e com duas anotações) o trilho é dos botões do pé
+  it('o trilho deitado no pé tem os desenhos de 16px do pé, sem a etiqueta de tinta, e o aceso num fundo leve (claro e escuro)', async () => {
+    if (innerWidth >= 900) {
+      pending('o trilho só deita no pé abaixo de 900px (o test:ci abre com 800px)');
+      return;
+    }
+    for (const escura of [false, true]) {
+      TestBed.inject(Settings).readerDark.set(escura);
+      try {
+        fixture.componentInstance.open(note('n-deitado-' + escura, 'Mercado', { stock: 'azul-escuro' }));
+        await settle();
+        const tinta = getComputedStyle(q('.par > article')!).color;
+        const etiquetas = qa('.foot .etq-trilho').filter((b) => b.offsetWidth > 0);
+        expect(etiquetas.length).toBeGreaterThan(0);
+        for (const b of etiquetas) {
+          const c = getComputedStyle(b);
+          expect(c.backgroundColor).withContext(b.dataset['trilho'] ?? '').toBe('rgba(0, 0, 0, 0)');
+          expect(c.boxShadow).toBe('none');
+          expect(c.color).toBe(tinta);
+          expect(Number(c.opacity)).toBeLessThan(0.8);
+          expect(b.querySelector('svg')!.getBoundingClientRect().width).toBeCloseTo(16, 0);
+          // da altura dos botões do pé
+          expect(b.getBoundingClientRect().height).toBeCloseTo(q('.foot .actions .btn-ink')!.getBoundingClientRect().height, 0);
+        }
+        // a fileira não fica torta, como a das etiquetas dos cards
+        expect(getComputedStyle(q('.foot .trilho')!).rotate).toBe('none');
+        // a da folha aberta: acesa, inteira, num fundo leve da tinta (a folha cobre a leitura aqui, mas o estado é o mesmo)
+        const det = q<HTMLButtonElement>('.foot .etq-trilho[data-trilho="detalhes"]')!;
+        det.click();
+        await settle();
+        const acesa = getComputedStyle(det);
+        expect(acesa.opacity).toBe('1');
+        expect(acesa.color).toBe(tinta);
+        const alfa = acesa.backgroundColor.match(/[\d.]+/g)!.map(Number)[3] ?? 1;
+        expect(alfa).toBeGreaterThan(0.05);
+        expect(alfa).toBeLessThan(0.3);
+      } finally {
+        TestBed.inject(Settings).readerDark.set(false);
+      }
+    }
+  });
+
   // PLANO-SELO-FINALIZADA.md (a D do laboratório, escolhida pelo dono em 07/dez): sem carimbo, o aviso mora no pé
   it('a finalizada diz no pé, junto do "Abrir de novo": o visto, FINALIZADA e o dia curto, com o pé num verde fraco', async () => {
     fixture.componentInstance.open(note('n-pe', 'Mercado', { doneAt: '2026-01-02T12:00:00.000Z' }));
@@ -407,14 +450,20 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       await settle();
       const etq = q('.etq-trilho[data-trilho="detalhes"]')!;
       expect(etq.getAttribute('aria-pressed')).toBe('true');
-      expect(luz(getComputedStyle(etq).color)).toBeLessThan(40);
+      // de pé, na beirada, a etiqueta acesa é a cartolina com a tinta escura; deitada no pé (abaixo de 900px,
+      // PLANO-PE-DA-LEITURA.md, rodada 3), é o desenho creme da leitura escura, num fundo leve dele
+      const deitado = innerWidth < 900;
+      if (deitado) expect(luz(getComputedStyle(etq).color)).toBeGreaterThan(200);
+      else expect(luz(getComputedStyle(etq).color)).toBeLessThan(40);
 
-      // cartolina escura: etiqueta acesa continua papel claro (não fundo grafite sobre tinta escura)
+      // cartolina escura: etiqueta acesa continua papel claro (não fundo grafite sobre tinta escura); deitada, o creme
       fixture.componentInstance.open(note('n-e4', 'Noite', { stock: 'azul-escuro' }));
       await settle();
       q<HTMLButtonElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
       await settle();
-      expect(luz(getComputedStyle(q('.etq-trilho[data-trilho="detalhes"]')!).backgroundColor)).toBeGreaterThan(220);
+      const acesa = getComputedStyle(q('.etq-trilho[data-trilho="detalhes"]')!);
+      if (deitado) expect(luz(acesa.color)).toBeGreaterThan(200);
+      else expect(luz(acesa.backgroundColor)).toBeGreaterThan(220);
 
       // análise no escuro: adesivos de veredito e bônus não invertem; fita rasgada fica preta; borda do pé clara
       const r1 = review('r-e1', 'Hades', {

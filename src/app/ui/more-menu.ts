@@ -217,7 +217,13 @@ export interface MoreItem {
       border-top-color: rgb(236 230 219 / 0.22);
     }
 
-    @media (max-width: 420px) {
+    /* no celular, o Mais é só o desenho, na caixa de 44px dos botões da barra de cima (PLANO-PE-DA-LEITURA.md, rodada 3) */
+    @media (max-width: 560px) {
+      :host(:not(.com-nome)) .mais {
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+      }
       :host(:not(.com-nome)) .mais-txt {
         position: absolute;
         width: 1px;
