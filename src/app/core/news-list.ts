@@ -27,6 +27,22 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-06-revisao-geral',
+    version: '1.64.3',
+    kind: 'ajustes',
+    date: '2026-12-06',
+    title: 'Cards sem sombra, títulos com o traço da divisória e uma revisão geral de sincronia e segurança',
+    melhorias: [
+      'Os cards do texto ficaram planos, sem sombra, no claro e no escuro, como os balões de Fala.',
+      'Os títulos maiores (# e ##) usam o mesmo traço da divisória, e um --- logo embaixo de um título não repete o fio.',
+    ],
+    correcoes: [
+      'Notas, grupos, canvas e baralhos compartilhados sincronizam com mais segurança quando várias pessoas mexem ao mesmo tempo, sem perder edições nem deixar quadros órfãos.',
+      'O Google Agenda reconecta quando a sessão expira e não deixa mais eventos travados; os Gastos fazem as contas em centavos inteiros, sem diferenças de arredondamento.',
+      'O Cofre, a API, o MCP e a página de Autorizar ficaram mais seguros e rápidos, e a visita mostra melhor os Estudos e o canvas.',
+    ],
+  },
+  {
     id: '2026-12-04-leitura-escura-e-zen-maru',
     version: '1.64.2',
     kind: 'ajustes',
