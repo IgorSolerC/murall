@@ -243,10 +243,10 @@ sem seta nenhuma",Do inglês hero.
     expect(find('ポルトガル語').examples.length).toBe(3);
   });
 
-  it('as palavras que o dono já aprendeu (14/nov a 06/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
+  it('as palavras que o dono já aprendeu (14/nov a 03/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
     const all = dictionaryWords().words;
     const learned = all.filter((w) => w.learnedOn);
-    expect(learned.length).toBe(190);
+    expect(learned.length).toBe(173);
     const on = (text: string, meaning: string) => all.find((w) => w.text === text && w.meaning.startsWith(meaning))!;
     expect(on('です', 'é').learnedOn).toBe('2026-11-14');
     expect(on('好き', 'gostar').learnedOn).toBe('2026-11-23');
@@ -326,19 +326,21 @@ sem seta nenhuma",Do inglês hero.
     expect(depaato.meaning).toBe('loja de departamento');
     expect(depaato.examples.length).toBe(3);
     expect(all.filter((w) => w.importance === depaato.importance && w.frequency === depaato.frequency).at(-1)).toBe(depaato);
-    // as de 03/dez, todas já no dicionário (a マンガ da tabela é o 漫画, a ほしい é o 欲しい)
-    for (const text of ['欲しい', '先生', 'あれ', 'あの', 'あそこ', 'どれ', 'まだ', '漫画', 'スマホ']) {
+    // as de 03/dez, todas já no dicionário (a マンガ da tabela é o 漫画)
+    for (const text of ['先生', 'あれ', 'あの', 'あそこ', 'どれ', 'まだ', '漫画', 'スマホ']) {
       expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe('2026-12-03');
     }
-    // as de 04 a 06/dez, que o dono adiantou: as que já estavam ganham o dia, e entram as três terminações
-    // dos adjetivos-i (〜くない, 〜かった, 〜くなかった, cada uma no fim do bloco dela) e a ミルク
-    const dias: Record<string, string[]> = {
-      '2026-12-04': ['本当', 'よく', 'できる', 'あまり', 'ドラマ', 'サッカー', '〜くない'],
-      '2026-12-05': ['じゃあ', 'ちょっと', 'ミルク', '〜かった'],
-      '2026-12-06': ['作る', 'とても', 'ジュース', 'どの', '〜くなかった'],
-    };
-    for (const [dia, texts] of Object.entries(dias)) {
-      for (const text of texts) expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe(dia);
+    // as de 04 a 06/dez e o 欲しい voltaram para as Palavras Futuras do dono (07/dez): seguem no dicionário,
+    // com as três terminações dos adjetivos-i (〜くない, 〜かった, 〜くなかった, cada uma no fim do bloco dela)
+    // e a ミルク, mas sem o dia de aprendida
+    const voltaram = [
+      '欲しい', '本当', 'よく', 'できる', 'あまり', 'ドラマ', 'サッカー', '〜くない',
+      'じゃあ', 'ちょっと', 'ミルク', '〜かった', '作る', 'とても', 'ジュース', 'どの', '〜くなかった',
+    ];
+    for (const text of voltaram) {
+      const w = all.find((x) => x.text === text);
+      expect(w).withContext(text).toBeDefined();
+      expect(w!.learnedOn).withContext(text).toBeFalsy();
     }
     const ends = (text: string, id: string) => {
       const w = all.find((x) => x.text === text)!;
