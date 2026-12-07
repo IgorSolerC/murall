@@ -312,7 +312,7 @@ interface Handover {
                  diz isso no pé); rola junto com o texto, e nada muda de tamanho (a fita pequena só aparece por cima) -->
             @if (comCapa()) {
               <div #capaFicha class="capa">
-                <span class="capa-nome" aria-hidden="true" data-voz>{{ partesDoNome().nome }}</span>
+                <span class="capa-nome" aria-hidden="true" data-voz><span class="capa-fita">{{ partesDoNome().nome }}</span></span>
                 @if (partesDoNome().sub; as sub) {<span class="capa-sub" aria-hidden="true" data-voz>{{ sub }}</span>}
               </div>
               <!-- o sumário (rodada 7): os títulos do texto; o traço marca o tópico em que se está e a faixa, os que estão

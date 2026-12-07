@@ -140,7 +140,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
       expect(getComputedStyle(ficha).backgroundImage).withContext(stock).toBe('none');
       // na ★ Final, a barra é da folha e a cartolina vai na fita da capa (e na fita pequena da barra)
       expect(getComputedStyle(q('header.faixa-nome')!).backgroundColor).withContext(stock).toBe('rgba(0, 0, 0, 0)');
-      expect(getComputedStyle(q('.capa .capa-nome')!).backgroundImage).withContext(stock).not.toBe('none');
+      expect(getComputedStyle(q('.capa .capa-fita')!).backgroundImage).withContext(stock).not.toBe('none');
       expect(getComputedStyle(q('header.faixa-nome .mini-nome')!).backgroundImage).withContext(stock).not.toBe('none');
     }
     // a capa no tamanho da ★ Final (1,9rem na escala dos títulos), a fita pequena da barra bem menor
@@ -184,6 +184,28 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     await rola(0);
     expect(faixa.classList).not.toContain('rolou');
     expect(q('.mini-secao')).toBeNull();
+  });
+
+  it('a capa com o nome comprido: uma fita por linha, cada uma com as pontas rasgadas, e as linhas equilibradas', async () => {
+    const nome = 'Dar sequência ao projeto do jardim e da horta: o que falta plantar';
+    fixture.componentInstance.open(note('n-longo', nome));
+    await settle();
+    const caixa = q('.capa .capa-nome')!;
+    const fita = q('.capa .capa-fita')!;
+    expect(words(caixa)).toBe(nome);
+    if (!CSS.supports('-webkit-mask-box-image', 'none') || !CSS.supports('text-box-trim', 'trim-both')) return;
+    // o papel e o rasgado são de cada pedaço da linha, não da caixa toda (que ficava enorme e vazia depois da 2ª linha)
+    expect(getComputedStyle(caixa).backgroundImage).toBe('none');
+    expect(getComputedStyle(fita).boxDecorationBreak).toBe('clone');
+    expect(getComputedStyle(fita).getPropertyValue('-webkit-mask-box-image-source')).toContain('svg');
+    // estreita a caixa até o nome quebrar: as linhas ficam parecidas (equilibradas), não uma cheia e um toco
+    caixa.style.maxWidth = '22em';
+    const linhas = [...fita.getClientRects()];
+    expect(linhas.length).toBeGreaterThan(1);
+    const larguras = linhas.map((r) => r.width);
+    expect(Math.min(...larguras) / Math.max(...larguras)).toBeGreaterThan(0.6);
+    // todas começam na mesma beirada (a menos da inclinação da capa, -1,2°, que desloca as de baixo uns pixels)
+    for (const r of linhas) expect(Math.abs(r.left - linhas[0].left)).toBeLessThan(10);
   });
 
   it('a capa sem subtítulo: dois-pontos no fim do nome, longe do começo ou sem nada depois deixam o nome inteiro', async () => {

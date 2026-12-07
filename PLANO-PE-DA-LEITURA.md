@@ -63,6 +63,11 @@ maximizada (`ui/review-reader.ts`), nas folhas ao lado (Detalhes, `ui/reader-det
    fica com o lugar dele (de ~60px para ~200px, com a letra de 1,08rem); no alto, o zoom volta.
 7. **A capa com o nome comprido** (o dono: "fica horroroso quando é muito grande"): a fita de duas linhas vira um bloco
    enorme quase vazio. Repensar a fita para o nome que quebra (a letra menor, a quebra equilibrada, a fita por linha).
+   *Feito*: uma fita por linha (`.capa-fita`, o pedaço da linha com `box-decoration-break: clone`), cada uma com o papel
+   da cartolina e as pontas rasgadas pela máscara de bordas (o mesmo recorte do `fita-do-nome`), a caixa da letra
+   aparada nas maiúsculas e na linha de base e as linhas equilibradas; o vão entre as fitas é de 0,4rem em qualquer
+   tamanho de letra. A fita de uma linha ficou na mesma altura, linha de base e lugar (medido). Sem a máscara de bordas
+   (o Firefox), a fita de antes.
 
 Varredura: depois das sete, procurar por conta própria inconsistências e melhorias na leitura (pedido do dono).
 

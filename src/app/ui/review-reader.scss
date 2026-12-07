@@ -1776,6 +1776,43 @@ dialog.reader.lendo.ao-lado {
   overflow-wrap: anywhere;
 }
 
+/* o nome comprido (o dono, 07/dez: "fica horroroso quando é muito grande"): a fita grande de duas linhas sobrava vazia
+   depois da segunda. Uma fita por linha, cada uma do tamanho do texto dela, com as pontas rasgadas de cada uma (a
+   máscara de bordas, por pedaço da linha), e as linhas equilibradas. O rasgado é o mesmo do recorte da fita (o
+   polígono do fita-do-nome, nas pontas de 10px), então o nome de uma linha fica como era. Sem a máscara de bordas
+   (o Firefox), fica a fita de antes. */
+@supports (-webkit-mask-box-image: none) and (text-box-trim: trim-both) {
+  .capa-nome {
+    display: block;
+    width: fit-content;
+    padding: 0;
+    /* a entrelinha é a altura de cada fita (as maiúsculas, ~0,6 da letra, e a folga da .capa-fita) e um vão de 0,4rem
+       entre elas, o mesmo em qualquer tamanho de letra; a sobra dela em volta de uma fita só sai em cima e embaixo,
+       para a fita de uma linha ficar onde ficava (conferido: a altura, a linha de base e o texto embaixo) */
+    --entre: calc(1.11em + 1.12rem);
+    margin-block: calc(-0.06em + (1.62em - var(--entre)) / 2) calc(-0.114em + (1.62em - var(--entre)) / 2);
+    line-height: var(--entre);
+    background: none;
+    clip-path: none;
+    filter: none;
+    text-wrap: balance;
+  }
+
+  .capa-fita {
+    /* a caixa de cada pedaço vai da altura das maiúsculas à linha de base (sem a folga da fonte, que a deixava mais
+       alta que a fita de uma peça só); a folga de baixo devolve a das pernas (g, j, p) e a da entrelinha de antes */
+    text-box: trim-both cap alphabetic;
+    padding: calc(0.42rem + 0.268em) 1.6rem calc(0.3rem + 0.241em);
+    background-color: color-mix(in srgb, var(--stock) 62%, rgb(232 220 186));
+    background-image: var(--paper-grain);
+    background-blend-mode: multiply;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 6 8 28 1 50 9 74 0 96 100 100 94 72 100 48 91 24 100 2Z'/%3E%3C/svg%3E") 0 10 fill / 0 10px stretch;
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+  }
+}
+
 .capa-sub {
   display: block;
   max-width: 40rem;
