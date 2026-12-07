@@ -27,6 +27,19 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-07-questao-prova-corrigida',
+    version: '1.66.1',
+    kind: 'ajustes',
+    date: '2026-12-07',
+    title: 'A Questão com cara de prova corrigida',
+    melhorias: [
+      'A Questão ficou com cara de prova: a pergunta vai no alto do card, no lugar de "Questão 1", e as alternativas são a), b), c) numa folha lisa, sem caixas em volta.',
+      'Escolher passa o marca-texto na resposta. Respondida, a correção vem na letra: o visto na que você marcou certa, o xis e o risco na errada, e um círculo verde na certa que ficou de fora.',
+      'O resultado ficou mais direto e vem sublinhado: "Correto!" ou "Incorreto · A certa era a B", e "1/2 certas · 1 errada marcada" nas de várias certas. O Responder e o Tentar de novo ficam à esquerda.',
+      'No escuro, as alternativas marcadas não ganham mais o contorno de outra cor.',
+    ],
+  },
+  {
     id: '2026-12-07-conjugacoes-adjetivos',
     version: '1.66.0',
     kind: 'funcionalidade',

@@ -278,6 +278,18 @@
   inherits: true;
   initial-value: 0px;
 }
+/* os riscos de caneta da Questão (ui/question-widget.scss): o quanto do marca-texto e do visto já correu, e
+   quanto do círculo em volta da letra já se desenhou */
+@property --q-corre {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@property --q-volta {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
 
 *,
 *::before,

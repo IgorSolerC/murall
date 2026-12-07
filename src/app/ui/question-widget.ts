@@ -18,11 +18,13 @@ type Estado = 'acertou' | 'errou' | 'faltou' | 'neutra';
  * na leitura no escuro, o card escuro deles). A pergunta, as alternativas e as explicações são o texto formatado de
  * verdade (`RichText`), com todo o markdown.
  *
- * Quem lê escolhe (uma, ou várias no verdadeiro ou falso) e aperta Responder: a certa fica verde, a escolhida errada
- * vermelha, a certa que faltou marcar com o contorno verde, e cada uma mostra a explicação dela. "Tentar de novo"
- * volta ao começo. A resposta é de quem lê, nunca do texto: fica nas respostas dos widgets (core/widget-answers-store.ts),
- * que vão para a conta e atravessam os aparelhos, achada pelo `id:` da questão (mexer nela não perde a resposta) e, sem
- * id, pela linha dela. As questões do texto se numeram sozinhas (o contador `questao` do CSS, zerado em cada texto).
+ * A pergunta é o título da faixa; as alternativas, a folha lisa com as letras "a)" na margem, a caneta. Quem lê
+ * escolhe (uma, ou várias no verdadeiro ou falso), passando o marca-texto, e aperta Responder: a correção vem na letra,
+ * como numa prova (o visto na que marcou certa, o xis e o risco na que marcou errada, o círculo verde na certa que
+ * faltou), cada uma mostra a explicação dela, e o que deu vem sublinhado no pé ("Correto!", "Incorreto · A certa era a
+ * B", "1/2 certas · 1 errada marcada"). "Tentar de novo" volta ao começo. A resposta é de quem lê, nunca do texto: fica
+ * nas respostas dos widgets (core/widget-answers-store.ts), que vão para a conta e atravessam os aparelhos, achada pelo
+ * `id:` da questão (mexer nela não perde a resposta) e, sem id, pela linha dela.
  *
  * Na peça do modo Visual (`editavel`), a questão mostra a chave (as certas marcadas, as explicações) e não responde:
  * mexer é na folha do widget.
@@ -36,24 +38,23 @@ type Estado = 'acertou' | 'errou' | 'faltou' | 'neutra';
     @let q = questao();
     @let feita = sent();
     <div class="lugar">
-      <section class="questao" [attr.data-jeito]="jeito()" data-colado [class.respondida]="feita" [class.chave]="editavel()" [attr.aria-labelledby]="id + '-nome ' + id + '-p'">
+      <section class="questao" [attr.data-jeito]="jeito()" data-colado [class.respondida]="feita" [class.chave]="editavel()" [attr.aria-labelledby]="id + '-p'">
+        <!-- a pergunta no lugar do título do card (a classe não é .pergunta: essa é a do editor de fichas, global) -->
         <header class="faixa">
-          <span class="icone" aria-hidden="true"><lucide-icon [img]="QuestionIcon" [size]="18" /></span>
-          <span class="nome" [id]="id + '-nome'">Questão</span>
+          @if (q.pergunta.trim()) {
+            <div class="enunciado" [id]="id + '-p'"><app-rich-text [text]="q.pergunta" /></div>
+          } @else {
+            <p class="enunciado vazia" [id]="id + '-p'">Uma questão sem pergunta.</p>
+          }
           <span class="pede">{{ q.modo === 'uma' ? 'Uma certa' : 'Marque as certas' }}</span>
         </header>
         <div class="miolo">
-          @if (q.pergunta.trim()) {
-            <div class="pergunta" [id]="id + '-p'"><app-rich-text [text]="q.pergunta" /></div>
-          } @else {
-            <p class="pergunta vazia" [id]="id + '-p'">Uma questão sem pergunta.</p>
-          }
           @if (q.alternativas.length) {
             <div class="alternativas" [attr.role]="q.modo === 'uma' ? 'radiogroup' : 'group'" [attr.aria-labelledby]="id + '-p'">
               @for (a of q.alternativas; track $index; let i = $index) {
                 @let e = estados()[i];
                 @let marcada = chosen().has(i);
-                <label class="alt tocavel" [class.marcada]="marcada" [attr.data-estado]="e" [attr.data-jeito]="e === 'acertou' || e === 'faltou' ? 'feito' : e === 'errou' ? 'perigo' : null">
+                <label class="alt tocavel" [class.marcada]="marcada" [attr.data-estado]="e">
                   <input
                     class="sr-only"
                     [type]="q.modo === 'uma' ? 'radio' : 'checkbox'"
@@ -62,14 +63,8 @@ type Estado = 'acertou' | 'errou' | 'faltou' | 'neutra';
                     [disabled]="feita"
                     (change)="toggle(i)"
                   />
-                  <span class="alt-marca" aria-hidden="true">
-                    @switch (e) {
-                      @case ('acertou') { <lucide-icon [img]="RightIcon" [size]="16" /> }
-                      @case ('faltou') { <lucide-icon [img]="RightIcon" [size]="16" /> }
-                      @case ('errou') { <lucide-icon [img]="WrongIcon" [size]="16" /> }
-                      @default { {{ letra(i) }} }
-                    }
-                  </span>
+                  <!-- a letra na margem, "a)"; respondida, o visto ou o xis no lugar dela, e o círculo na que faltou (o CSS) -->
+                  <span class="alt-marca" aria-hidden="true">{{ letra(i).toLowerCase() }})</span>
                   <span class="alt-texto">
                     <span class="sr-only">{{ letra(i) }}) </span>
                     <app-rich-text [text]="a.texto" />
@@ -86,15 +81,20 @@ type Estado = 'acertou' | 'errou' | 'faltou' | 'neutra';
           }
           @if (!editavel()) {
             <footer class="pe">
+              <!-- os botões à esquerda, onde a mão já está; o que deu à direita (assim o pé nunca fica vazio de um lado) -->
               @if (feita) {
-                <p class="deu" [attr.data-deu]="result().tudo ? 'certo' : 'errado'">
-                  <lucide-icon [img]="result().tudo ? RightIcon : WrongIcon" [size]="17" aria-hidden="true" />
-                  {{ result().texto }}
-                </p>
+                @let r = result();
                 <button type="button" class="botao de-novo tocavel" (click)="again()">
                   <lucide-icon [img]="AgainIcon" [size]="16" aria-hidden="true" />
                   Tentar de novo
                 </button>
+                <!-- a nota sublinhada na cor dela; o resto, as erradas em vermelho ou a certa que era na tinta -->
+                <p class="deu" [attr.data-deu]="r.tudo ? 'certo' : 'errado'">
+                  <span class="deu-nota" [attr.data-tom]="r.notaCerta ? 'certo' : 'errado'">{{ r.nota }}</span>
+                  @if (r.resto) {
+                    <span class="deu-resto" [attr.data-tom]="r.erradas ? 'errado' : null">· {{ r.resto }}</span>
+                  }
+                </p>
               } @else {
                 <button type="button" class="botao responder tocavel" [disabled]="!canSend()" (click)="send()">{{ q.modo === 'varias' && !chosen().size ? 'Responder: nenhuma é certa' : 'Responder' }}</button>
               }
@@ -120,9 +120,6 @@ export class QuestionWidget {
   private readonly answers = inject(WidgetAnswers);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  protected readonly QuestionIcon = ICON.ajuda;
-  protected readonly RightIcon = ICON.pronto;
-  protected readonly WrongIcon = ICON.fechar;
   protected readonly AgainIcon = ICON.recomecar;
   protected readonly id = `questao-${++uid}`;
   protected readonly letra = letraDa;
@@ -155,7 +152,12 @@ export class QuestionWidget {
   /** Uma certa pede a escolhida; no verdadeiro ou falso, responder sem marcar nenhuma é dizer que nenhuma é certa. */
   protected readonly canSend = computed(() => this.questao().alternativas.length > 0 && (this.questao().modo === 'varias' || this.chosen().size === 1));
 
-  /** O que deu: "Acertou!", "Não foi dessa vez: a certa é a B.", "2 de 3 certas · 1 errada marcada". */
+  /**
+   * O que deu, nas palavras do dono (07/dez): uma certa, "Correto!" ou "Incorreto · A certa era a B"; várias, a conta
+   * das certas e as erradas marcadas, "1/2 certas · 1 errada marcada". A `nota` vai sublinhada, verde quando achou
+   * todas as certas (`notaCerta`); o `resto` vem depois do ponto (vermelho quando são as `erradas`). `texto` é a
+   * frase inteira, para o leitor de tela.
+   */
   protected readonly result = computed(() => {
     const q = this.questao();
     const chosen = this.chosen();
@@ -163,10 +165,18 @@ export class QuestionWidget {
     const acertos = certas.filter((i) => chosen.has(i)).length;
     const erros = [...chosen].filter((i) => !q.alternativas[i]?.certa).length;
     const tudo = acertos === certas.length && !erros;
-    if (tudo) return { tudo, texto: certas.length ? 'Acertou!' : 'Acertou! Nenhuma era certa.' };
-    if (q.modo === 'uma') return { tudo, texto: certas.length ? `Não foi dessa vez: a certa é a ${letraDa(certas[0])}.` : 'Não foi dessa vez.' };
-    const parts = [certas.length ? `${acertos} de ${certas.length} ${certas.length === 1 ? 'certa' : 'certas'}` : 'Nenhuma era certa', erros ? `${erros} ${erros === 1 ? 'errada marcada' : 'erradas marcadas'}` : ''];
-    return { tudo, texto: parts.filter(Boolean).join(' · ') };
+    let nota: string;
+    let resto = '';
+    if (q.modo === 'uma' || !certas.length) {
+      nota = tudo ? 'Correto!' : 'Incorreto';
+      if (!certas.length) resto = erros ? `Nenhuma era certa · ${erros} ${erros === 1 ? 'errada marcada' : 'erradas marcadas'}` : 'Nenhuma era certa';
+      else if (!tudo) resto = `A certa era a ${letraDa(certas[0])}`;
+    } else {
+      nota = `${acertos}/${certas.length} ${certas.length === 1 ? 'certa' : 'certas'}`;
+      if (erros) resto = `${erros} ${erros === 1 ? 'errada marcada' : 'erradas marcadas'}`;
+    }
+    const porConta = q.modo === 'varias' && certas.length > 0;
+    return { tudo, nota, resto, notaCerta: porConta ? acertos === certas.length : tudo, erradas: porConta && erros > 0, texto: resto ? `${nota} · ${resto}` : nota };
   });
 
   constructor() {

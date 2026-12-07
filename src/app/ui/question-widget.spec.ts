@@ -67,11 +67,26 @@ describe('widget Questão', () => {
     await settle();
   }
 
-  it('desenha a pergunta formatada, as letras e o que se pede, no papel do card Pergunta', async () => {
+  const deu = () => ({
+    nota: el.querySelector('.deu-nota')!.textContent!.trim(),
+    tom: el.querySelector('.deu-nota')!.getAttribute('data-tom'),
+    resto: el.querySelector('.deu-resto')?.textContent!.trim() ?? '',
+    restoTom: el.querySelector('.deu-resto')?.getAttribute('data-tom') ?? null,
+    lido: el.querySelector('[aria-live]')!.textContent!.trim(),
+  });
+
+  it('desenha a pergunta formatada no título da faixa, as letras "a)" e o que se pede, no papel do card Pergunta', async () => {
     await open(UMA);
     expect(el.querySelector('.questao')!.getAttribute('data-jeito')).toBe('pergunta');
-    expect(el.querySelector('.pergunta .negrito')?.textContent).toBe('capital');
-    expect(alts().map((a) => a.querySelector('.alt-marca')!.textContent!.trim())).toEqual(['A', 'B', 'C']);
+    expect(el.querySelector('.faixa .enunciado .negrito')?.textContent).toBe('capital');
+    // a pergunta dá o nome à questão; e não usa a classe .pergunta (a do editor de fichas, global, vazava a letra de pincel)
+    const id = el.querySelector('.enunciado')!.id;
+    expect(el.querySelector('.questao')!.getAttribute('aria-labelledby')).toBe(id);
+    expect(el.querySelector('.pergunta')).toBeNull();
+    // nenhum desenho na faixa, nem "Questão 1"
+    expect(el.querySelector('.faixa lucide-icon, .faixa svg')).toBeNull();
+    expect(el.querySelector('.faixa')!.textContent).not.toContain('Questão');
+    expect(alts().map((a) => a.querySelector('.alt-marca')!.textContent!.trim())).toEqual(['a)', 'b)', 'c)']);
     expect(el.querySelector('.pede')!.textContent).toBe('Uma certa');
     expect(el.querySelector('.alternativas')!.getAttribute('role')).toBe('radiogroup');
     expect(el.querySelectorAll('input[type="radio"]').length).toBe(3);
@@ -89,7 +104,7 @@ describe('widget Questão', () => {
     send().click();
     await settle();
     expect(alts().map((a) => a.dataset['estado'])).toEqual(['neutra', 'acertou', 'neutra']);
-    expect(el.querySelector('.deu')!.textContent).toContain('Acertou!');
+    expect(deu()).toEqual({ nota: 'Correto!', tom: 'certo', resto: '', restoTom: null, lido: 'Correto!' });
     expect([...el.querySelectorAll('.porque')].map((p) => p.textContent!.trim())).toEqual(['A maior cidade, mas não a capital.', 'Capital desde 1960.']);
     expect(alts().every((a) => a.querySelector('input')!.disabled)).toBeTrue();
   });
@@ -100,7 +115,7 @@ describe('widget Questão', () => {
     send().click();
     await settle();
     expect(alts().map((a) => a.dataset['estado'])).toEqual(['neutra', 'faltou', 'errou']);
-    expect(el.querySelector('.deu')!.textContent).toContain('a certa é a B');
+    expect(deu()).toEqual({ nota: 'Incorreto', tom: 'errado', resto: '· A certa era a B', restoTom: null, lido: 'Incorreto · A certa era a B' });
     // o foco não cai no começo da página: vai para o Tentar de novo e, dele, de volta às alternativas
     expect(document.activeElement).toBe(el.querySelector('.de-novo'));
     el.querySelector<HTMLButtonElement>('.de-novo')!.click();
@@ -120,7 +135,52 @@ describe('widget Questão', () => {
     send().click();
     await settle();
     expect(alts().map((a) => a.dataset['estado'])).toEqual(['acertou', 'errou', 'faltou']);
-    expect(el.querySelector('.deu')!.textContent).toContain('1 de 2 certas · 1 errada marcada');
+    // a conta das certas sublinhada em vermelho (faltou uma), as erradas marcadas em vermelho depois do ponto
+    expect(deu()).toEqual({ nota: '1/2 certas', tom: 'errado', resto: '· 1 errada marcada', restoTom: 'errado', lido: '1/2 certas · 1 errada marcada' });
+  });
+
+  it('várias: achar todas as certas deixa a conta verde, mesmo com erradas marcadas; sem nenhuma errada, só a conta', async () => {
+    await open(VARIAS);
+    await pick(0);
+    await pick(1);
+    await pick(2);
+    send().click();
+    await settle();
+    expect(deu()).toEqual({ nota: '2/2 certas', tom: 'certo', resto: '· 1 errada marcada', restoTom: 'errado', lido: '2/2 certas · 1 errada marcada' });
+    el.querySelector<HTMLButtonElement>('.de-novo')!.click();
+    await settle();
+    await pick(0);
+    await pick(2);
+    send().click();
+    await settle();
+    expect(deu()).toEqual({ nota: '2/2 certas', tom: 'certo', resto: '', restoTom: null, lido: '2/2 certas' });
+  });
+
+  it('a correção vem na letra: o visto e o xis no lugar dela, o círculo na certa que faltou; nenhum contorno de outra cor', async () => {
+    const box = document.createElement('div');
+    box.className = 'cartolina leitura-escura';
+    document.body.appendChild(box);
+    await open(VARIAS);
+    box.appendChild(el);
+    await pick(0);
+    await pick(1);
+    send().click();
+    await settle();
+    await wait(700); // a cor da letra e os riscos terminam de correr
+    const [certa, errada, faltou] = alts();
+    const marca = (a: HTMLElement) => getComputedStyle(a.querySelector('.alt-marca')!, '::after');
+    // a letra some debaixo do visto e do xis (ela continua para o leitor de tela); a que faltou fica com a letra
+    expect(getComputedStyle(certa!.querySelector('.alt-marca')!).color).toBe('rgba(0, 0, 0, 0)');
+    expect(marca(certa!).maskImage).toContain('svg');
+    expect(marca(errada!).maskImage).toContain('svg');
+    expect(marca(faltou!).maskImage).toContain('svg');
+    expect(getComputedStyle(faltou!.querySelector('.alt-marca')!).color).not.toBe('rgba(0, 0, 0, 0)');
+    // a errada riscada
+    expect(getComputedStyle(errada!.querySelector('.alt-texto > app-rich-text')!).textDecorationLine).toBe('line-through');
+    // o que o dono pediu: no escuro, nada de caixa com a borda de outra cor em volta das fileiras nem da folha
+    for (const a of alts()) expect(getComputedStyle(a).boxShadow).toBe('none');
+    expect(getComputedStyle(el.querySelector('.miolo')!).boxShadow).toBe('none');
+    box.remove();
   });
 
   it('a resposta continua quando a peça se desenha de novo (a rolagem, a ficha e a leitura), e some se a questão muda', async () => {
@@ -163,6 +223,24 @@ describe('widget Questão', () => {
     expect(alts().length).toBe(2);
     expect(alts().every((x) => !x.dataset['estado'])).toBeTrue();
     expect(send()).not.toBeNull();
+  });
+
+  it('a alternativa de várias linhas continua quebrando, com o marca-texto', async () => {
+    await open(UMA.replace('Brasília', 'Brasília\\nno Planalto Central'));
+    await pick(1);
+    await wait(400);
+    const linhas = [...alts()[1]!.querySelectorAll('.alt-texto > app-rich-text .linha')];
+    expect(linhas.length).toBe(2);
+    expect(linhas[1]!.getBoundingClientRect().top).toBeGreaterThan(linhas[0]!.getBoundingClientRect().top + 5);
+  });
+
+  it('sem nenhuma certa, as erradas marcadas continuam contadas', async () => {
+    await open(linhaDaQuestao({ pergunta: 'Algum é par?', modo: 'varias', alternativas: [{ texto: '1', certa: false, porque: '' }, { texto: '3', certa: false, porque: '' }] })!);
+    await pick(0);
+    await pick(1);
+    send().click();
+    await settle();
+    expect(deu().lido).toBe('Incorreto · Nenhuma era certa · 2 erradas marcadas');
   });
 
   it('o verdadeiro ou falso sem nenhuma marcada diz no botão que responde "nenhuma"', async () => {
@@ -208,6 +286,8 @@ describe('widget Questão', () => {
   it('na peça do Visual mostra a chave e não responde', async () => {
     await open(VARIAS, true);
     expect(alts().map((a) => a.dataset['estado'])).toEqual(['acertou', 'neutra', 'acertou']);
+    // a letra da certa continua à vista, na chave (o visto no lugar dela é só para quem respondeu)
+    expect(getComputedStyle(alts()[0]!.querySelector('.alt-marca')!).color).not.toBe('rgba(0, 0, 0, 0)');
     expect(el.querySelector('.pe')).toBeNull();
     expect(el.querySelector('.porque')!.textContent).toContain('9 = 3 × 3.');
   });
@@ -271,17 +351,26 @@ describe('widget Questão', () => {
     box.remove();
   });
 
-  it('as questões de um texto se numeram sozinhas', async () => {
-    @Component({ imports: [RichText], template: '<app-rich-text [text]="text()" />' })
+  it('no texto, o que se pede fica à direita, na primeira linha da pergunta, e o Responder à esquerda do pé', async () => {
+    @Component({ imports: [RichText], template: '<div style="width: 640px"><app-rich-text [text]="text()" /></div>' })
     class Host {
-      readonly text = signal(`Primeira:\n${UMA}\n\nSegunda:\n${VARIAS}`);
+      readonly text = signal(`Primeira:\n${UMA.replace('Qual é a **capital** do Brasil?', 'Qual é a **capital** do Brasil, a cidade planejada que virou a sede do governo nos anos sessenta, longe do mar?')}`);
     }
     const f = TestBed.createComponent(Host);
     el = f.nativeElement;
     document.body.appendChild(el);
-    for (let i = 0; i < 6 && el.querySelectorAll('app-question-widget .questao').length < 2; i++) await settle(f);
-    // (o número é do contador do CSS: zerado no texto, somado em cada questão; o ::after diz "Questão 1", "Questão 2")
-    expect(getComputedStyle(el.querySelector('app-rich-text')!).counterReset).toBe('questao 0');
-    expect([...el.querySelectorAll('app-question-widget .questao')].map((q) => getComputedStyle(q).counterIncrement)).toEqual(['questao 1', 'questao 1']);
+    for (let i = 0; i < 6 && !el.querySelector('app-question-widget .questao'); i++) await settle(f);
+    const faixa = el.querySelector('.faixa')!.getBoundingClientRect();
+    const pede = el.querySelector('.pede')!.getBoundingClientRect();
+    const enunciado = el.querySelector('.enunciado')!;
+    const caixa = enunciado.getBoundingClientRect();
+    const altura = parseFloat(getComputedStyle(enunciado).lineHeight);
+    // a pergunta quebra em mais de uma linha, e o que se pede fica na direita da primeira
+    expect(caixa.height).toBeGreaterThan(altura * 1.5);
+    expect(pede.bottom).toBeLessThan(caixa.top + altura * 1.5);
+    expect(faixa.right - pede.right).toBeLessThan(24);
+    // o Responder à esquerda do pé, na coluna das letras
+    const pe = el.querySelector('.pe')!.getBoundingClientRect();
+    expect(el.querySelector('.responder')!.getBoundingClientRect().left - pe.left).toBeLessThan(12);
   });
 });
