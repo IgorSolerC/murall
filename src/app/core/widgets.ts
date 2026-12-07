@@ -22,6 +22,7 @@ import {
 } from '../../../contrato/api-v1/widgets-dicionario';
 import { Questao, certasDitas, escreveQuestao, leQuestao, letraDa, questaoDita } from '../../../contrato/api-v1/widget-questao';
 import { DAY_MS } from './dates';
+import type { AnswerKind } from './widget-answers';
 import { DEFAULT_PIXEL_LOOK, PALETTES, PIXEL_LOOKS, PIXEL_MAX, clampSide, gridOf, inkCount, paletteWord, parseColors, parseInkGroups, pixelLookWord, pixelSummary, readPixelArt, readPixelRef, writeColors, writeGrid, writePixelRef, writeInkGroups, writePixelArt } from './pixel-art';
 import { DEFAULT_TABLE_LOOK, TABLE_LOOKS, parseTableText, tableIsEmpty, tableLookOf, tableLookWord, writeTable } from './tables';
 import { cap } from './text';
@@ -97,6 +98,11 @@ export type WidgetValues = Record<string, string>;
 export interface WidgetDef {
   /** O nome escrito no texto ("contador"). */
   name: string;
+  /**
+   * Guarda a resposta de quem lê (core/widget-answers.ts): a folha põe o id dele (o valor `wid`, a parte `id:` da
+   * linha) no widget que ainda não tem, e a resposta fica com o widget mesmo que o texto dele mude.
+   */
+  answers?: AnswerKind;
   /** A categoria dele nos menus de inserir (as peças do Dicionário Japonês ficam juntas); sem, a de sempre ("Widgets"). */
   category?: 'Dicionário' | 'Estudos';
   /** Outros nomes que também valem ("contagem"), sem acento e em minúsculas. */
@@ -1372,11 +1378,18 @@ const DRILL_LISTS: readonly { value: (typeof LISTAS)[number]; label: string }[] 
 /** O que separa os parâmetros da montagem no valor do campo `drill` (ui/drill-field.ts). */
 const DRILL_SEP = '\u001f';
 const drillLook = (v: WidgetValues) => jeitoDoTreino(v['look'] ?? '') ?? 'folha';
-const drillOf = (v: WidgetValues) => ({ ...leTreino((v['drill'] ?? '').split(DRILL_SEP).filter(Boolean)), titulo: (v['title'] ?? '').trim(), jeito: drillLook(v), lista: listaDoTreino(v['list'] ?? '') ?? ('fechada' as const) });
+const drillOf = (v: WidgetValues) => ({
+  ...leTreino((v['drill'] ?? '').split(DRILL_SEP).filter(Boolean)),
+  titulo: (v['title'] ?? '').trim(),
+  jeito: drillLook(v),
+  lista: listaDoTreino(v['list'] ?? '') ?? ('fechada' as const),
+  id: v['wid'] || undefined,
+});
 
 const DRILL: WidgetDef = {
   name: 'treino',
   category: 'Dicionário',
+  answers: 'treino',
   aliases: ['treinar', 'drill'],
   label: 'Treino',
   about: 'Um treino de japonês já montado, para fazer por cima da anotação.',
@@ -1400,8 +1413,8 @@ const DRILL: WidgetDef = {
   ],
   read(args) {
     const t = leTreino(args);
-    const drill = escreveTreino({ ...t, titulo: '', jeito: 'folha', lista: 'fechada' }) ?? [];
-    return { drill: drill.join(DRILL_SEP), title: t.titulo, look: t.jeito, list: t.lista };
+    const drill = escreveTreino({ ...t, titulo: '', jeito: 'folha', lista: 'fechada', id: undefined }) ?? [];
+    return { drill: drill.join(DRILL_SEP), title: t.titulo, look: t.jeito, list: t.lista, ...(t.id ? { wid: t.id } : {}) };
   },
   write: (v) => escreveTreino(drillOf(v)),
   fixedSize: () => 'O treino tem a altura do que mostra.',
@@ -1443,6 +1456,7 @@ export function questionOf(v: WidgetValues): Questao {
 const QUESTION: WidgetDef = {
   name: 'questao',
   category: 'Estudos',
+  answers: 'questao',
   aliases: ['questoes', 'quiz', 'question', 'multipla-escolha'],
   label: 'Questão',
   about: 'Uma questão de múltipla escolha, com a explicação de cada alternativa.',
@@ -1451,8 +1465,11 @@ const QUESTION: WidgetDef = {
   put: 'Pôr a questão',
   swap: 'Salvar a questão',
   fields: [{ key: 'question', label: 'A questão', kind: 'question', required: true, missing: 'Falta a pergunta' }],
-  read: (args) => ({ question: JSON.stringify(leQuestao(args)) }),
-  write: (v) => escreveQuestao(questionOf(v)),
+  read(args) {
+    const { id, ...q } = leQuestao(args);
+    return { question: JSON.stringify(q), ...(id ? { wid: id } : {}) };
+  },
+  write: (v) => escreveQuestao({ ...questionOf(v), id: v['wid'] || undefined }),
   unsized: true,
   summary(v) {
     const q = questionOf(v);

@@ -104,3 +104,11 @@ e Visual (peça, Editar), visita, compartilhada, lado a lado, PDF, celular, "Cop
   folha, o contador `questao` zerado no `RichText` e na `.vis-folha`, as amostras do PDF. No Visual, a peça selecionada
   (`editavel`) mostra a chave; sem selecionar, responde como na leitura. A marca da alternativa é `.alt-marca` (`.marca`
   é o marca-texto do Visual e vazava). As respostas ainda só na memória da página (`ui/question-answers.ts`).
+- **Rodada 2 (BUILD 1260, Novidades 1.65.1)**: `contrato/api-v1/widget-id.ts` (o id, `semId`), o `id:` na Questão e no
+  Treino (só vale com um id de verdade: "ID: o que é?" continua a pergunta), `WidgetDef.answers` e o valor `wid` na
+  folha (posto no widget que abre sem), `core/widget-answers.ts` (puro) e `core/widget-answers-store.ts`
+  (`WidgetAnswers`, `answerPlace`: pelo id e, sem, pelo conteúdo; o Tentar de novo é lápide nas duas chaves). O Treino
+  (`DrillResults`) virou um adaptador dela; o `meu-mural:dicionario:treinos:v1` entra uma vez e sai. Na nuvem, a parte
+  `respostas` do mural privado, sem pressa: uma resposta sozinha espera 45 s ou vai junto do envio já marcado (uma prova
+  no ritmo de ler mandaria um envio por questão, até a pausa dos envios demais). `montar_widget_do_dicionario` e
+  `montarQuestao` já saem com id. O `api/test/dicionario.test.ts` não rodava em config nenhuma: entrou no node.

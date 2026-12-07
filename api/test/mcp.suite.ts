@@ -114,7 +114,9 @@ export function mcpSuite(label: string, getDb: () => Db) {
       const made = await t.tool('montar_widget_do_dicionario', { tipo: 'treino', titulo: 'Dia {1} | verbos', palavras: [found.structuredContent.palavras[0].id, 'xyzzy'], treinar: ['pt-jp'], jeito: 'ema' });
       expect(made.structuredContent.nao_achadas).toEqual(['xyzzy']);
       const linha = made.structuredContent.linha as string;
-      expect(linha).toBe('{{treino: Dia 1 \\| verbos | treinar: pt-jp | palavras: 来る#JP0242 | ema}}');
+      // (o id do treino é sorteado: compara-se sem ele)
+      expect(linha).toMatch(/ \| id: [a-z0-9]{6}\}\}$/);
+      expect(linha.replace(/ \| id: [a-z0-9]+\}\}$/, '}}')).toBe('{{treino: Dia 1 \\| verbos | treinar: pt-jp | palavras: 来る#JP0242 | ema}}');
       const note = await t.tool('criar_nota', { titulo: 'Estudo do dia', texto: `## Treino\n\n${linha}`, grupo: 'Trabalho' });
       expect(note.isError).toBeUndefined();
       expect(note.structuredContent.nota.texto).toContain(linha);

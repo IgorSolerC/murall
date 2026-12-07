@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { linhaDaQuestao } from '../../../contrato/api-v1/widget-questao';
 import { parseWidgetLine } from '../core/widgets';
-import { QuestionAnswers } from './question-answers';
+import { WIDGET_ANSWERS_KEY, WidgetAnswers } from '../core/widget-answers-store';
 import { QuestionWidget } from './question-widget';
 import { RichText } from './rich-text';
 
@@ -35,9 +35,13 @@ describe('widget Questão', () => {
   let el: HTMLElement;
 
   beforeEach(() => {
+    localStorage.removeItem(WIDGET_ANSWERS_KEY);
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideRouter([])] });
   });
-  afterEach(() => el?.remove());
+  afterEach(() => {
+    el?.remove();
+    localStorage.removeItem(WIDGET_ANSWERS_KEY);
+  });
 
   async function settle(f: ComponentFixture<unknown> = fixture): Promise<void> {
     for (let i = 0; i < 3; i++) {
@@ -129,7 +133,38 @@ describe('widget Questão', () => {
     fixture.componentRef.setInput('args', args(UMA.replace('Salvador', 'Recife')));
     await settle();
     expect(alts()[1]!.dataset['estado']).toBeUndefined();
-    TestBed.inject(QuestionAnswers).put(args(UMA).join('\u001f'), null);
+  });
+
+  it('com o id, mexer na questão não perde a resposta; ela fica guardada neste navegador', async () => {
+    const COM_ID = UMA.replace('}}', ' | id: k3f9a2}}');
+    await open(COM_ID);
+    await pick(2);
+    send().click();
+    await settle();
+    fixture.componentRef.setInput('args', args(COM_ID.replace('Salvador', 'Recife')));
+    await settle();
+    expect(alts().map((a) => a.dataset['estado'])).toEqual(['neutra', 'faltou', 'errou']);
+    const saved = JSON.parse(localStorage.getItem(WIDGET_ANSWERS_KEY)!).answers;
+    expect(saved).toEqual([jasmine.objectContaining({ id: 'q:k3f9a2', kind: 'questao', chosen: [2], sent: true })]);
+  });
+
+  it('a questão que ganhou um id continua com a resposta de antes; o Tentar de novo apaga as duas', async () => {
+    await open(UMA);
+    await pick(1);
+    send().click();
+    await settle();
+    const COM_ID = UMA.replace('}}', ' | id: k3f9a2}}');
+    fixture.componentRef.setInput('args', args(COM_ID));
+    await settle();
+    expect(alts()[1]!.dataset['estado']).toBe('acertou');
+    el.querySelector<HTMLButtonElement>('.de-novo')!.click();
+    await settle();
+    expect(alts().some((a) => a.dataset['estado'])).toBeFalse();
+    // a de antes do id não volta, nem na questão sem o id
+    fixture.componentRef.setInput('args', args(UMA));
+    await settle();
+    expect(alts().some((a) => a.dataset['estado'])).toBeFalse();
+    expect(TestBed.inject(WidgetAnswers).count()).toBe(0);
   });
 
   it('na peça do Visual mostra a chave e não responde', async () => {
@@ -147,7 +182,6 @@ describe('widget Questão', () => {
     await settle();
     expect(up).toBe(0);
     expect(alts()[0]!.classList.contains('marcada')).toBeTrue();
-    TestBed.inject(QuestionAnswers).put(args(UMA).join('\u001f'), null);
   });
 
   it('as questões de um texto se numeram sozinhas', async () => {

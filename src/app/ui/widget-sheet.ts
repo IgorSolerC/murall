@@ -10,6 +10,7 @@ import { Settings } from '../core/settings';
 import { DAY_MS } from '../core/dates';
 import { WIDGETS, WIDGET_SIZES, WidgetDef, WidgetField, WidgetSize, WidgetValues, fieldsFor, questionOf, widgetDef, widgetLines } from '../core/widgets';
 import { escreveRascunho, problemaDaQuestao } from '../../../contrato/api-v1/widget-questao';
+import { novoIdDeWidget } from '../../../contrato/api-v1/widget-id';
 import { BackdropClose } from './backdrop-close';
 import { CardPicker } from './card-picker';
 import { CoverSleeve } from './cover-sleeve';
@@ -296,6 +297,12 @@ export class WidgetSheet {
   }
 
   constructor() {
+    // o widget que guarda a resposta de quem lê ganha o id dele (o que abre sem também): a resposta fica com o widget
+    // mesmo que o texto dele mude depois (PLANO-QUESTAO.md, seção 4b)
+    effect(() => {
+      const v = this.values();
+      if (this.def().answers && !v['wid']) this.values.set({ ...v, wid: novoIdDeWidget() });
+    });
     // a guardada do campo: a fotinho e o tamanho, do IndexedDB
     effect((onCleanup) => {
       const field = this.shown().find((f) => f.upload);

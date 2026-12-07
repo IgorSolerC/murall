@@ -19,7 +19,9 @@ const marcas: MarcasDoDicionarioV1 = {
 const monta = (o: object) => {
   const r = montarWidget(o);
   if (!r.ok) throw new Error(`${r.campo}: ${r.erro}`);
-  return r.valor;
+  // o treino sai com um id sorteado (o resultado de quem treina fica com ele): as linhas se comparam sem ele
+  if (r.valor.linha.startsWith('{{treino:')) expect(r.valor.linha).toMatch(/ \| id: [a-z0-9]{6}\}\}$/);
+  return { ...r.valor, linha: r.valor.linha.replace(/ \| id: [a-z0-9]+\}\}$/, '}}') };
 };
 const campo = (o: unknown) => {
   const r = montarWidget(o);

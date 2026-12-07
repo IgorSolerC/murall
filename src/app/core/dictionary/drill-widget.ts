@@ -94,5 +94,6 @@ export function detailsSaid(t: TreinoNoTexto): string[] {
 export function drillIdentity(t: TreinoNoTexto): string {
   // as palavras pelo id quando têm (a mesma palavra escrita de outro jeito é a mesma)
   const palavras = t.palavras.map((p) => ({ texto: p.id ?? p.texto, id: null }));
-  return (escreveTreino({ ...t, titulo: '', jeito: 'folha', lista: 'fechada', palavras }) ?? []).join('|');
+  // (sem o id: o treino escrito à mão e o mesmo com id são o mesmo treino, e o carimbo de antes do id continua)
+  return (escreveTreino({ ...t, titulo: '', jeito: 'folha', lista: 'fechada', palavras, id: undefined }) ?? []).join('|');
 }

@@ -8,7 +8,9 @@
  * A 1ª parte sem nome é a pergunta; `uma` (o de sempre, não se escreve) ou `várias` diz quantas podem ser certas; cada
  * alternativa é `certa: …` ou `errada: …`, e o `por quê: …` logo depois dela é a explicação dela. A pergunta, as
  * alternativas e as explicações são markdown, e podem ter várias linhas: a quebra se escreve `\n` (ver `guardaTexto`).
+ * O `id: k3f9a2` do fim é o da resposta de quem lê (contrato/api-v1/widget-id.ts): mexer na questão não a perde.
  */
+import { idDeWidget, novoIdDeWidget } from './widget-id';
 
 /** Quantas podem ser certas: uma só (rádio) ou várias (verdadeiro ou falso: marcar todas as certas). */
 export const MODOS_DA_QUESTAO = ['uma', 'varias'] as const;
@@ -25,6 +27,8 @@ export interface Questao {
   pergunta: string;
   modo: ModoDaQuestao;
   alternativas: Alternativa[];
+  /** O id da resposta de quem lê (`id: …`); sem, a resposta é achada pelo conteúdo. */
+  id?: string;
 }
 
 /** De A a L. */
@@ -88,8 +92,9 @@ const MODO: Readonly<Record<string, ModoDaQuestao>> = {
 };
 export const modoDaQuestao = (t: string): ModoDaQuestao | null => (Object.hasOwn(MODO, dobra(t)) ? MODO[dobra(t)]! : null);
 
-type Nome = 'pergunta' | 'certa' | 'errada' | 'porque';
+type Nome = 'pergunta' | 'certa' | 'errada' | 'porque' | 'id';
 const NOMES: Readonly<Record<string, Nome>> = {
+  id: 'id',
   pergunta: 'pergunta',
   questao: 'pergunta',
   enunciado: 'pergunta',
@@ -133,10 +138,14 @@ export function leQuestao(args: readonly string[]): Questao {
   // a última alternativa lida ficou? (a 13ª sai, e o por quê dela não pode ir parar na 12ª)
   let ficou = false;
   for (const a of args) {
-    const nome = comNome(a);
+    // "id:" só é o id quando o que vem depois é um id ("ID: o que é?" continua sendo a pergunta)
+    const lido = comNome(a);
+    const nome = lido && (lido[0] !== 'id' || idDeWidget(lido[1])) ? lido : null;
     if (nome) {
       const [k, v] = nome;
-      if (k === 'pergunta') {
+      if (k === 'id') {
+        q.id ??= idDeWidget(v) ?? undefined;
+      } else if (k === 'pergunta') {
         if (!temPergunta) q.pergunta = leTexto(v);
         temPergunta = true;
       } else if (k === 'porque') {
@@ -219,6 +228,8 @@ function partes(q: Questao): string[] {
     out.push(`${a.certa ? 'certa' : 'errada'}: ${guardaTexto(a.texto.trim())}`);
     if (a.porque.trim()) out.push(`por quê: ${guardaTexto(a.porque.trim())}`);
   }
+  const id = idDeWidget(q.id ?? '');
+  if (id) out.push(`id: ${id}`);
   return out;
 }
 
@@ -288,7 +299,8 @@ export function montarQuestao(raw: unknown): Montada {
     if (typeof porque !== 'string' || porque.length > PORQUE_MAX) return erro(`alternativas[${i}].explicacao`, `Um texto de até ${PORQUE_MAX} letras.`);
     alternativas.push({ texto: a['texto'], certa: a['certa'], porque });
   }
-  const q: Questao = { pergunta, modo, alternativas };
+  // a linha já sai com o id: a resposta de quem lê fica com a questão, mesmo que ela mude depois
+  const q: Questao = { pergunta, modo, alternativas, id: novoIdDeWidget() };
   const certas = alternativas.filter((a) => a.certa).length;
   if (modo === 'uma' && certas !== 1) return erro('alternativas', certas ? 'Com tipo uma, só uma alternativa é certa (para várias, mande tipo varias).' : 'Marque a certa (certa: true).');
   const problema = problemaDaQuestao(q);

@@ -27,6 +27,17 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-07-respostas-na-conta',
+    version: '1.65.1',
+    kind: 'ajustes',
+    date: '2026-12-07',
+    title: 'As respostas das questões e os resultados dos treinos na sua conta',
+    melhorias: [
+      'O que você responde nas questões e o resultado dos treinos do Dicionário ficam na sua conta e aparecem em todos os seus aparelhos. O Tentar de novo também vale em todos.',
+      'Mexer no texto de uma questão ou nas palavras de um treino não apaga mais a resposta: cada widget guarda a dele, mesmo depois de editado.',
+    ],
+  },
+  {
     id: '2026-12-06-questao',
     version: '1.65.0',
     kind: 'funcionalidade',

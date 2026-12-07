@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input } from '@angular/core';
 import { Questao, certasDitas, leQuestao, letraDa } from '../../../contrato/api-v1/widget-questao';
 import { ICON, IconModule } from './icons';
+import { WidgetAnswers, answerPlace, questionWhat } from '../core/widget-answers-store';
 import { snapToLines } from './line-snap';
-import { QuestionAnswers } from './question-answers';
 import { RichText } from './rich-text';
 
 let uid = 0;
@@ -17,8 +17,9 @@ type Estado = 'acertou' | 'errou' | 'faltou' | 'neutra';
  *
  * Quem lê escolhe (uma, ou várias no verdadeiro ou falso) e aperta Responder: a certa fica verde, a escolhida errada
  * vermelha, a certa que faltou marcar com o contorno verde, e cada uma mostra a explicação dela. "Tentar de novo"
- * volta ao começo. A resposta é de quem lê, só na memória da página (ui/question-answers.ts). As questões do texto se
- * numeram sozinhas (o contador `questao` do CSS, zerado em cada texto).
+ * volta ao começo. A resposta é de quem lê, nunca do texto: fica nas respostas dos widgets (core/widget-answers-store.ts),
+ * que vão para a conta e atravessam os aparelhos, achada pelo `id:` da questão (mexer nela não perde a resposta) e, sem
+ * id, pela linha dela. As questões do texto se numeram sozinhas (o contador `questao` do CSS, zerado em cada texto).
  *
  * Na peça do modo Visual (`editavel`), a questão mostra a chave (as certas marcadas, as explicações) e não responde:
  * mexer é na folha do widget.
@@ -113,7 +114,7 @@ export class QuestionWidget {
   /** No modo Visual, a peça do editor: mostra a chave e não responde. */
   readonly editavel = input(false);
 
-  private readonly answers = inject(QuestionAnswers);
+  private readonly answers = inject(WidgetAnswers);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   protected readonly QuestionIcon = ICON.ajuda;
@@ -125,9 +126,12 @@ export class QuestionWidget {
 
   protected readonly questao = computed<Questao>(() => leQuestao(this.args()), { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) });
   protected readonly certas = computed(() => certasDitas(this.questao()));
-  /** A chave da resposta: a linha da questão (mudou a questão, a resposta começa do zero). */
-  private readonly key = computed(() => this.args().join('\u001f'));
-  private readonly answer = computed(() => this.answers.of(this.key()));
+  /** Onde mora a resposta: pelo `id:` da questão e, sem, pela linha dela sem o id (a de antes do id continua). */
+  private readonly key = computed(() => answerPlace('questao', this.questao().id, questionWhat(this.args())), { equal: (a, b) => a.key === b.key && a.old === b.old });
+  private readonly answer = computed(() => {
+    const a = this.answers.of(this.key());
+    return a?.kind === 'questao' ? a : null;
+  });
 
   /** As escolhidas; na chave do Visual, as certas. */
   protected readonly chosen = computed(() => new Set(this.editavel() ? this.questao().alternativas.flatMap((a, i) => (a.certa ? [i] : [])) : (this.answer()?.chosen ?? [])));
@@ -171,18 +175,18 @@ export class QuestionWidget {
       now.add(i);
     } else if (now.has(i)) now.delete(i);
     else now.add(i);
-    this.answers.put(this.key(), { chosen: [...now].sort((a, b) => a - b), sent: false });
+    this.answers.put(this.key(), { kind: 'questao', chosen: [...now].sort((a, b) => a - b) });
   }
 
   protected send(): void {
     if (!this.canSend()) return;
-    this.answers.put(this.key(), { chosen: [...this.chosen()], sent: true });
+    this.answers.put(this.key(), { kind: 'questao', chosen: [...this.chosen()].sort((a, b) => a - b), sent: true });
     // o Responder sai e as alternativas se travam: o foco vai para o Tentar de novo, e não para o começo da página
     this.focus('.de-novo');
   }
 
   protected again(): void {
-    this.answers.put(this.key(), null);
+    this.answers.clear(this.key());
     this.focus('.alt input');
   }
 

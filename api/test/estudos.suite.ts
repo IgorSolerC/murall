@@ -194,7 +194,9 @@ export function estudosSuite(label: string, getDb: () => Db) {
       expect([wrong.status, (await t.body(Promise.resolve(wrong))).mensagem]).toEqual([400, expect.stringContaining('adjetivo-na')]);
       expect((await t.call('/ext/v1/dicionario/palavras')).status).toBe(401);
       const made = await t.body(t.send(other, 'POST', '/ext/v1/dicionario/widget', { tipo: 'treino', palavras: ['kuru'] }));
-      expect(made.linha).toBe('{{treino: treinar: escrever | palavras: 来る#JP0242}}');
+      // o treino sai com o id dele (o resultado de quem treina fica com ele): sorteado, então se compara sem
+      expect(made.linha).toMatch(/ \| id: [a-z0-9]{6}\}\}$/);
+      expect(made.linha.replace(/ \| id: [a-z0-9]+\}\}$/, '}}')).toBe('{{treino: treinar: escrever | palavras: 来る#JP0242}}');
       expect((await t.send(other, 'POST', '/ext/v1/dicionario/widget', { tipo: 'treino' })).status).toBe(422);
     });
 

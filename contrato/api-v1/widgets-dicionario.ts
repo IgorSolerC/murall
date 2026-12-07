@@ -3,6 +3,7 @@
  * Treino. Uma fonte só: o site lê e escreve por aqui (core/widgets.ts), e a API monta a linha para a AI. Só dados e
  * funções puras, sem o dicionário: uma palavra aqui é o que está escrito (`来る#JP0039`); quem acha o verbete é quem usa.
  */
+import { idDeWidget } from './widget-id';
 
 /* ===================== As palavras escritas ===================== */
 
@@ -276,6 +277,8 @@ export interface TreinoNoTexto {
   erradas: Erradas;
   lista: Lista;
   jeito: JeitoDoTreino;
+  /** O id do resultado de quem treina (`id: …`, contrato/api-v1/widget-id.ts); sem, ele é achado pelo que se treina. */
+  id?: string;
 }
 
 /** O treino de quando nada se diz. */
@@ -324,6 +327,7 @@ const NOMES_DO_TREINO = {
   erradas: 'erradas',
   'as que errar': 'erradas',
   lista: 'lista',
+  id: 'id',
 } as const;
 
 /** Os parâmetros do Treino: as partes com nome em qualquer ordem, o jeito, e a primeira parte sem nome é o título. */
@@ -332,7 +336,9 @@ export function leTreino(args: readonly string[]): TreinoNoTexto {
   const lidas = new Set<string>();
   let jeito: JeitoDoTreino | null = null;
   for (const a of args) {
-    const nome = comNome(a, NOMES_DO_TREINO);
+    // "id:" só é o id quando o que vem depois é um id (senão, é o título)
+    const lido = comNome(a, NOMES_DO_TREINO);
+    const nome = lido && (lido[0] !== 'id' || idDeWidget(lido[1])) ? lido : null;
     if (!nome) {
       const j = jeitoDoTreino(a);
       if (j) jeito ??= j;
@@ -390,6 +396,9 @@ export function leTreino(args: readonly string[]): TreinoNoTexto {
       case 'lista':
         t.lista = listaDoTreino(v) ?? 'fechada';
         break;
+      case 'id':
+        t.id = idDeWidget(v) ?? undefined;
+        break;
     }
   }
   t.jeito = jeito ?? 'folha';
@@ -428,6 +437,8 @@ export function escreveTreino(t: TreinoNoTexto): string[] | null {
   if (t.erradas === 'voltam') out.push('erradas: voltam');
   if (t.lista !== 'fechada' && t.jeito === 'folha') out.push(`lista: ${t.lista}`);
   if (t.jeito !== 'folha') out.push(t.jeito);
+  const id = idDeWidget(t.id ?? '');
+  if (id) out.push(`id: ${id}`);
   return out;
 }
 

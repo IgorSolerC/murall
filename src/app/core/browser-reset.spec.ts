@@ -22,6 +22,7 @@ import { TRACKS_KEY } from './pomodoro-tracks';
 import { VOZ_KEY } from './voz';
 import { DRILL_SETUP_KEY } from './dictionary/drill';
 import { DRILL_RESULTS_KEY } from './dictionary/drill-results';
+import { WIDGET_ANSWERS_KEY } from './widget-answers-store';
 import { DRAFTS_DB, PixelDrafts, STASH_PREFIX } from './pixel-drafts';
 
 function databases(): Promise<string[]> {
@@ -112,6 +113,13 @@ describe('limpar o navegador (sair da conta)', () => {
     localStorage.setItem(DRILL_RESULTS_KEY, '{"t1x1":{"right":1,"total":2,"day":"2026-11-30","at":1}}');
     await wipeBrowser();
     expect(localStorage.getItem(DRILL_RESULTS_KEY)).toBeNull();
+  });
+
+  it('as respostas dos widgets (a Questão, o Treino) saem na limpeza', async () => {
+    signedInBrowser();
+    localStorage.setItem(WIDGET_ANSWERS_KEY, '{"answers":[{"id":"q:k3f9a2","kind":"questao","chosen":[1],"sent":true,"at":"2026-12-06T12:00:00.000Z"}]}');
+    await wipeBrowser();
+    expect(localStorage.getItem(WIDGET_ANSWERS_KEY)).toBeNull();
   });
 
   it('o último Quadros-Versao conferido (a nuvem do Quadro livre) sai na limpeza', async () => {

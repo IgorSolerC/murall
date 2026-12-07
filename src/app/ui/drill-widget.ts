@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { leTreino } from '../../../contrato/api-v1/widgets-dicionario';
 import { DAY_MS, daysAgoLabel, localDay, parseDay } from '../core/dates';
 import { WAY_INFO } from '../core/dictionary/drill';
-import { DrillResult, DrillResults, drillKey } from '../core/dictionary/drill-results';
-import { detailsSaid, drillIdentity, poolOf, setupOf, waysSaid, wordsSaid } from '../core/dictionary/drill-widget';
+import { DrillResult, DrillResults, drillPlace } from '../core/dictionary/drill-results';
+import { detailsSaid, poolOf, setupOf, waysSaid, wordsSaid } from '../core/dictionary/drill-widget';
 import { DictionaryMarks, markLookup } from '../core/dictionary/marks-store';
 import { dictionaryWords } from '../core/dictionary/words';
 import { inlineField } from '../core/widgets';
@@ -171,7 +171,8 @@ export class DrillWidget {
     );
   });
 
-  private readonly key = computed(() => drillKey(drillIdentity(this.spec())));
+  /** Onde mora o carimbo: pelo `id:` do treino e, sem, pelo que ele treina (o de antes do id continua). */
+  private readonly key = computed(() => drillPlace(this.spec()), { equal: (a, b) => a.key === b.key && a.old === b.old });
   protected readonly result = computed(() => {
     const r = this.results.of(this.key());
     if (!r) return null;

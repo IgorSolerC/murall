@@ -30,7 +30,9 @@ import {
   treinoPadrao,
   type Escrita,
   type PalavraEscrita,
+  type TreinoNoTexto,
 } from './widgets-dicionario';
+import { novoIdDeWidget } from './widget-id';
 
 export interface PalavraV1 {
   id: string;
@@ -272,7 +274,8 @@ export function montarWidget(raw: unknown): Conferido<WidgetMontadoV1> {
     return { ok: true, valor: { linha: marca('palavra', args), palavras, nao_achadas, nao_se_treinam } };
   }
 
-  const t = treinoPadrao();
+  // o treino já sai com o id: o resultado de quem treina fica com ele, mesmo que as palavras mudem depois
+  const t: TreinoNoTexto = { ...treinoPadrao(), id: novoIdDeWidget() };
   if (r['titulo'] !== undefined && r['titulo'] !== null && typeof r['titulo'] !== 'string') return erro('titulo', 'O título é um texto.');
   if (typeof r['titulo'] === 'string') t.titulo = r['titulo'].replace(/\s+/g, ' ').trim().slice(0, TITULO_DO_TREINO_MAX);
   const listas = [

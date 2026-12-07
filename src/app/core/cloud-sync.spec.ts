@@ -19,6 +19,7 @@ import { SpendingStore } from './spending-store';
 import { PixelGallery } from './pixel-gallery-store';
 import { DictionaryMarks } from './dictionary/marks-store';
 import { PomodoroTracks } from './pomodoro-tracks-store';
+import { WIDGET_ANSWERS_KEY, WidgetAnswers, answerPlace } from './widget-answers-store';
 import { DEFAULT_TRACK_ID, TRACKS_KEY } from './pomodoro-tracks';
 import { StudyStore } from './study-store';
 import { placeCard, resetBoard } from './kanban';
@@ -212,6 +213,8 @@ interface Device {
   pixel: PixelGallery;
   dictionary: DictionaryMarks;
   tracks: PomodoroTracks;
+  /** As respostas aos widgets (a Questão, o Treino). */
+  widgetAnswers: WidgetAnswers;
   sync: CloudSync;
   conflicts: SyncConflicts;
   kv: ReturnType<typeof memoryKv>;
@@ -298,6 +301,7 @@ describe('sincronização com a nuvem', () => {
         PixelGallery,
         DictionaryMarks,
         PomodoroTracks,
+        WidgetAnswers,
         CloudAccount,
         CloudSync,
         // as imagens sobem com a conta deste aparelho (a da raiz é outra)
@@ -327,6 +331,7 @@ describe('sincronização com a nuvem', () => {
       pixel: injector.get(PixelGallery),
       dictionary: injector.get(DictionaryMarks),
       tracks: injector.get(PomodoroTracks),
+      widgetAnswers: injector.get(WidgetAnswers),
       sync: injector.get(CloudSync),
       conflicts: injector.get(SyncConflicts),
       kv,
@@ -769,6 +774,53 @@ describe('sincronização com a nuvem', () => {
       a.calendar.save({ ...a.calendar.blank('2027-08-23'), title: 'Algo' });
       await a.sync.syncNow();
       expect(((await cloud.read()) as unknown as Record<string, unknown>)['pomodoroMusicas']).toBeUndefined();
+    });
+  });
+
+  describe('as respostas aos widgets (a Questão, o Treino)', () => {
+    const q = answerPlace('questao', 'k3f9a2', 'Qual?');
+    const t = answerPlace('treino', 'p7m2xa', 'palavras');
+
+    it('vão só no mural privado, resposta a resposta; responder, treinar e o Tentar de novo valem nos dois aparelhos', async () => {
+      const a = device();
+      a.widgetAnswers.put(q, { kind: 'questao', chosen: [1], sent: true });
+      await a.sync.syncNow();
+      const priv = (await cloud.read()) as unknown as { respostas?: { answers: Record<string, unknown>[] } };
+      expect(priv.respostas!.answers.map((x) => x['id'])).toEqual(['q:k3f9a2']);
+      // o público e o mural dos outros nunca levam
+      expect((await cloud.readPublic())['respostas']).toBeUndefined();
+
+      localStorage.removeItem(WIDGET_ANSWERS_KEY);
+      const b = device();
+      expect(b.widgetAnswers.of(q)).toBeNull();
+      await b.sync.syncNow();
+      expect(b.widgetAnswers.of(q)).toEqual(jasmine.objectContaining({ chosen: [1], sent: true }));
+
+      // cada um responde um widget: os dois ficam com as duas respostas
+      await new Promise((r) => setTimeout(r, 5));
+      b.widgetAnswers.put(t, { kind: 'treino', right: 18, total: 20, day: '2026-12-06' });
+      a.widgetAnswers.put(q, { kind: 'questao', chosen: [2], sent: true });
+      await settle(a, b);
+      for (const d of [a, b]) {
+        expect(d.widgetAnswers.of(q)?.chosen).toEqual([2]);
+        expect(d.widgetAnswers.of(t)?.right).toBe(18);
+      }
+
+      // o Tentar de novo num apaga no outro, e a resposta de antes não volta
+      await new Promise((r) => setTimeout(r, 5));
+      b.widgetAnswers.clear(q);
+      await settle(b, a);
+      expect(a.widgetAnswers.of(q)).toBeNull();
+      expect(await settle(a, b)).toBe(1);
+      expect(b.widgetAnswers.of(q)).toBeNull();
+      expect(a.widgetAnswers.count()).toBe(1);
+    });
+
+    it('sem nenhuma resposta, o mural privado não ganha a chave', async () => {
+      const a = device();
+      a.calendar.save({ ...a.calendar.blank('2027-08-23'), title: 'Algo' });
+      await a.sync.syncNow();
+      expect(((await cloud.read()) as unknown as Record<string, unknown>)['respostas']).toBeUndefined();
     });
   });
 

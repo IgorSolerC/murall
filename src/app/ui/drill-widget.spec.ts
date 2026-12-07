@@ -3,7 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { escreveTreino, leTreino } from '../../../contrato/api-v1/widgets-dicionario';
 import { DEFAULT_SETUP, DRILL_SETUP_KEY, DrillSetup } from '../core/dictionary/drill';
-import { DRILL_RESULTS_KEY, DrillResults, RESULTS_MAX, drillKey, mergeResults, sanitizeResults } from '../core/dictionary/drill-results';
+import { DRILL_RESULTS_KEY, DrillResults, drillKey, drillPlace } from '../core/dictionary/drill-results';
+import { WIDGET_ANSWERS_KEY, WidgetAnswers } from '../core/widget-answers-store';
 import { detailsSaid, drillIdentity, poolOf, setupOf, withSetup, wordsSaid } from '../core/dictionary/drill-widget';
 import { NO_MARK_LOOKUP } from '../core/dictionary/dictionary';
 import { DICT_MARKS_KEY, DictionaryMarks } from '../core/dictionary/marks-store';
@@ -23,7 +24,7 @@ const texts = (l: readonly { text: string }[]) => l.map((w) => w.text);
 describe('widget Treino', () => {
   let fixture: ComponentFixture<DrillWidget>;
   let el: HTMLElement;
-  const KEYS = [DICT_MARKS_KEY, DRILL_RESULTS_KEY, DRILL_SETUP_KEY];
+  const KEYS = [DICT_MARKS_KEY, DRILL_RESULTS_KEY, DRILL_SETUP_KEY, WIDGET_ANSWERS_KEY];
 
   beforeEach(() => {
     KEYS.forEach((k) => localStorage.removeItem(k));
@@ -191,7 +192,7 @@ describe('widget Treino', () => {
     await wait(30);
     await settle();
     expect(el.querySelector('.feito')).toBeNull();
-    expect(Object.keys(JSON.parse(localStorage.getItem(DRILL_RESULTS_KEY)!))).toEqual([]);
+    expect(TestBed.inject(WidgetAnswers).count()).toBe(0);
     await answer(box, false);
     await settle();
     expect(el.querySelector('.feito b')!.textContent).toBe('1 de 2');
@@ -213,16 +214,27 @@ describe('widget Treino', () => {
       expect(key('Um', `palavras: 来る#JP0242`, 'treinar: pt-jp')).not.toBe(base);
     });
 
-    it('guarda, lê de volta sem o lixo, junta pelo mais novo e tem um teto', () => {
+    it('com o id, mudar as palavras não perde o carimbo; o treino que ganhou id continua com o de antes', () => {
       const r = TestBed.inject(DrillResults);
-      r.put('t1x1', 18, 20, new Date(2026, 10, 30, 10));
-      expect(sanitizeResults(JSON.parse(localStorage.getItem(DRILL_RESULTS_KEY)!))['t1x1']).toEqual(jasmine.objectContaining({ right: 18, total: 20, day: '2026-11-30' }));
-      expect(sanitizeResults({ a: { right: 3, total: 2, day: '2026-01-01', at: 1 }, b: null, 'C!': { right: 1, total: 2, day: '2026-01-01', at: 1 }, d: { right: 1, total: 2, day: 'ontem', at: 1 } })).toEqual({});
-      const one = (at: number, right: number) => ({ right, total: 5, day: '2026-11-30', at });
-      expect(mergeResults({ a: one(2, 1) }, { a: one(1, 5), b: one(3, 2) })).toEqual({ b: one(3, 2), a: one(2, 1) });
-      const many = Object.fromEntries(Array.from({ length: RESULTS_MAX + 30 }, (_, i) => [`k${i}`, one(i + 1, 1)]));
-      expect(Object.keys(sanitizeResults(many)).length).toBe(RESULTS_MAX);
-      expect(sanitizeResults(many)['k0']).toBeUndefined();
+      const sem = leTreino(['Um', 'palavras: 来る#JP0242']);
+      r.put(drillPlace(sem), 18, 20, new Date(2026, 10, 30, 10));
+      const comId = leTreino(['Um', 'palavras: 来る#JP0242', 'id: k3f9a2']);
+      expect(drillPlace(comId).key).toBe('t:k3f9a2');
+      expect(r.of(drillPlace(comId))).toEqual(jasmine.objectContaining({ right: 18, total: 20, day: '2026-11-30' }));
+      r.put(drillPlace(comId), 19, 20, new Date(2026, 11, 1, 10));
+      const outras = leTreino(['Um', 'palavras: 来る#JP0242, 行く', 'id: k3f9a2']);
+      expect(r.of(drillPlace(outras))).toEqual(jasmine.objectContaining({ right: 19, total: 20, day: '2026-12-01' }));
+      // o Desfazer sem nada antes apaga, e o de antes do id não volta no lugar
+      r.back(drillPlace(outras), null);
+      expect(r.of(drillPlace(comId))).toBeNull();
+    });
+
+    it('os carimbos guardados à moda antiga entram nas respostas uma vez, e a chave velha sai', () => {
+      localStorage.setItem(DRILL_RESULTS_KEY, JSON.stringify({ t1x1: { right: 3, total: 4, day: '2026-11-29', at: Date.UTC(2026, 10, 29) }, lixo: { right: 9, total: 2 } }));
+      const r = TestBed.inject(DrillResults);
+      expect(r.of({ key: 't1x1', old: 't1x1' })).toEqual({ right: 3, total: 4, day: '2026-11-29', at: Date.UTC(2026, 10, 29) });
+      expect(localStorage.getItem(DRILL_RESULTS_KEY)).toBeNull();
+      expect(JSON.parse(localStorage.getItem(WIDGET_ANSWERS_KEY)!).answers.map((a: { id: string }) => a.id)).toEqual(['t1x1']);
     });
   });
 
