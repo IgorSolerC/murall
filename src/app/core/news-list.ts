@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-07-mais-no-feltro',
+    id: '2026-12-07-data-sem-adesivo',
     version: '1.66.1',
     kind: 'ajustes',
     date: '2026-12-07',
@@ -39,6 +39,7 @@ export const NEWS: NewsEntry[] = [
       'O pé da anotação maximizada foi refeito: os botões falam numa letra só, com os desenhos do tamanho dos da barra de cima, e o Editar perdeu o amarelo. O pé dos Comentários, ao lado, tem a mesma altura e o mesmo fio fino em cima, e os tracejados das duas folhas viraram esse fio.',
       'No celular, o pé da anotação maximizada é uma fileira só, com os desenhos do tamanho dos da barra de cima: o Mais, os Detalhes e os Comentários sem as caixas pretas, o Finalizar e o Editar (o lápis); a finalizada diz "✓ Finalizada" na mesma fileira. Com duas anotações lado a lado, os Detalhes e os Comentários do pé também perderam as caixas.',
       'O Mais da anotação maximizada abre o mesmo menu de feltro do botão direito, com o nome da anotação no alto e o Apagar sozinho no fim; na leitura escura, o feltro é grafite. O Lado a lado ligado leva o tique.',
+      'Nos Detalhes da anotação, a data é escrita como as outras linhas ("1 de novembro de 2026"), no lugar do adesivo preto de etiqueta; o dia em que todos finalizaram a compartilhada também.',
       'A Questão ficou com cara de prova: a pergunta vai no alto do card, no lugar de "Questão 1", e as alternativas são a), b), c) numa folha lisa, sem caixas em volta.',
       'Escolher passa o marca-texto na resposta. Respondida, a correção vem na letra: o visto na que você marcou certa, o xis e o risco na errada, e um círculo verde na certa que ficou de fora.',
       'O resultado ficou mais direto e vem sublinhado: "Correto!" ou "Incorreto · A certa era a B", e "1/2 certas · 1 errada marcada" nas de várias certas. O Responder e o Tentar de novo ficam à esquerda.',

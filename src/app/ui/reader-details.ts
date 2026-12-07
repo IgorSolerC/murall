@@ -27,8 +27,11 @@ export interface ReaderDetailsData {
   group: { label: string; look: CategoryLook; color: string | null } | null;
   /** A pasta: o id e o caminho, da de cima para a dela. */
   folder: { id: string; label: string; parts: readonly string[]; opens: boolean } | null;
-  /** A data na fita (null: sem data), a frase inteira e o que vem embaixo (fixada, finalizada). */
-  date: { tape: string | null; long: string; pinned: boolean; notes: readonly string[] };
+  /**
+   * A data, em texto, como as outras linhas (PLANO-PE-DA-LEITURA.md, rodada 5: o adesivo de rotular era o único da
+   * folha), e o que vem embaixo (fixada, finalizada).
+   */
+  date: { long: string; pinned: boolean; notes: readonly string[] };
   /** Quem vê: a frase e o desenho (a sua), ou as pessoas da compartilhada. */
   who: { icon: LucideIconData; line: string; people: readonly DetailsPerson[]; sub: string | null; opens: boolean } | null;
   /**
@@ -44,15 +47,6 @@ export interface ReaderDetailsData {
   study: { deckId: string; deck: string; more: number; icon: LucideIconData; color: string; level: string; levelLabel: string; when: string; fresh: boolean } | null;
   reminders: readonly { id: string; day: string; when: string; title: string; past: boolean; icon: LucideIconData; color: string | null }[];
   moreReminders: number;
-}
-
-const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
-
-/** A data da fita de rotular: "21 NOV 2026" (de "2026-11-21"); null sem data ou com uma que não se lê. */
-export function tapeDate(iso: string | null | undefined): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
-  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
-  return m && month ? `${Number(m[3])} ${month} ${m[1]}` : null;
 }
 
 /** Os gomos do medidor das tarefas: um por tarefa até 10; mais que isso, a barra contínua (null). */

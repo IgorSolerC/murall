@@ -104,7 +104,7 @@ import { ReviewEditor, SavedEvent } from './review-editor';
 import { SharedStore } from '../core/shared-store';
 import { SyncConflicts } from '../core/sync-conflicts';
 import { accessSummary, namesOf } from '../core/access';
-import { DetailsPerson, ReaderDetails, ReaderDetailsData, tapeDate } from './reader-details';
+import { DetailsPerson, ReaderDetails, ReaderDetailsData } from './reader-details';
 import { SharedGroupsStore } from '../core/shared-groups-store';
 import { SharedDone } from '../core/shared-done';
 import { plural } from '../core/text';
@@ -1919,7 +1919,7 @@ export class ReviewReader implements Room {
     const nameOf = (code: string) => (code === me ? 'você' : (names.get(code) ?? code));
     const { done, missing } = doneCount(e.view, writers);
     const people: DetailsPerson[] = done.map((code) => ({ code, name: code === me ? 'Você' : nameOf(code), face: faces.get(code) ?? null }));
-    const day = e.view.doneAt ? tapeDate(e.view.doneAt) : null;
+    const day = e.view.doneAt ? formatReviewDateLong(e.view.doneAt.slice(0, 10)) : null;
     const sub = day
       ? `${missing.length ? 'finalizada para todos' : 'todos finalizaram'} em ${day}`
       : missing.length
@@ -1945,7 +1945,7 @@ export class ReviewReader implements Room {
     return {
       group: this.groupEar(),
       folder: folder ? { id: folder.id, label: folder.label, parts: folder.parts, opens: !this.solta() } : null,
-      date: { tape: tapeDate(r.completedAt), long: r.completedAt === null ? this.noDay : this.date(), pinned: this.owner() === null && r.noteRank === 'fixada', notes },
+      date: { long: r.completedAt === null ? this.noDay : this.date(), pinned: this.owner() === null && r.noteRank === 'fixada', notes },
       who: this.who(),
       finished,
       tasks: this.tasks(),

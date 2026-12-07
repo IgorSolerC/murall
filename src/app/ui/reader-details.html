@@ -37,11 +37,7 @@
     <dt><lucide-icon [img]="I.data" [size]="15" aria-hidden="true" />Data</dt>
     <dd>
       <span class="fileira">
-        @if (d.date.tape; as tape) {
-          <span class="fita" [title]="d.date.long"><span aria-hidden="true">{{ tape }}</span><span class="sr-only">{{ d.date.long }}</span></span>
-        } @else {
-          <span class="valor">{{ d.date.long }}</span>
-        }
+        <span class="valor">{{ d.date.long }}</span>
         @if (d.date.pinned) {
           <span class="miudo fixada"><lucide-icon [img]="I.fixada" [size]="13" aria-hidden="true" />fixada no topo</span>
         }

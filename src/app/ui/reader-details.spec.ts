@@ -1,18 +1,10 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ICON } from './icons';
-import { ReaderDetails, ReaderDetailsData, priorityArrow, tapeDate, taskSegments } from './reader-details';
+import { ReaderDetails, ReaderDetailsData, priorityArrow, taskSegments } from './reader-details';
 
 /** Os Detalhes da anotação (PLANO-LEITURA-UNIFICADA.md, D7): a peça só desenha o que a leitura dá e devolve os toques. */
 describe('Os Detalhes da anotação (ReaderDetails)', () => {
-  it('a data da fita: dia, mês curto e ano; sem dia (ou sem data), nenhuma fita', () => {
-    expect(tapeDate('2026-11-21')).toBe('21 NOV 2026');
-    expect(tapeDate('2026-01-05')).toBe('5 JAN 2026');
-    expect(tapeDate('2026-11')).toBeNull();
-    expect(tapeDate('2026')).toBeNull();
-    expect(tapeDate(null)).toBeNull();
-  });
-
   it('os gomos das tarefas: um por tarefa até dez; mais que isso, a barra', () => {
     expect(taskSegments(1, 3)).toEqual([true, false, false]);
     expect(taskSegments(10, 10)).toEqual(Array(10).fill(true));
@@ -34,7 +26,7 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
     const empty: ReaderDetailsData = {
       group: null,
       folder: null,
-      date: { tape: null, long: 'Sem data', pinned: false, notes: [] },
+      date: { long: 'Sem data', pinned: false, notes: [] },
       who: null,
       finished: null,
       tasks: null,
@@ -47,7 +39,7 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
     const full: ReaderDetailsData = {
       group: { label: 'Viagens', look: {}, color: '#2d8bd6' },
       folder: { id: 'pfranca001', label: 'Viagens › 2027 › França', parts: ['Viagens', '2027', 'França'], opens: true },
-      date: { tape: '21 NOV 2026', long: '21 de novembro de 2026', pinned: true, notes: [] },
+      date: { long: '21 de novembro de 2026', pinned: true, notes: [] },
       who: {
         icon: ICON.pessoas,
         line: 'Bia, Cris e Davi',
@@ -88,7 +80,7 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
       fixture.detectChanges();
     }
 
-    it('sem nada além da data, só a linha da data, sem fita', () => {
+    it('sem nada além da data, só a linha da data', () => {
       show(empty);
       expect(keys()).toEqual(['data']);
       expect(el.querySelector('.fita')).toBeNull();
@@ -102,9 +94,13 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
       const group = el.querySelector<HTMLElement>('[data-k="grupo"] app-cat-label')!;
       expect(group.classList).toContain('tingido');
       expect(group.style.getPropertyValue('--cat-cor')).toBe('#2d8bd6');
-      // a data na fita, com a frase inteira para o leitor de tela, e "fixada no topo" ao lado, com a tachinha
-      expect(el.querySelector('.fita .sr-only')?.textContent).toBe('21 de novembro de 2026');
-      expect(el.querySelector('.fita')!.nextElementSibling?.textContent?.trim()).toBe('fixada no topo');
+      // a data em texto, como as outras linhas (sem o adesivo de rotular, PLANO-PE-DA-LEITURA.md, rodada 5), e
+      // "fixada no topo" ao lado, com a tachinha
+      const data = el.querySelector<HTMLElement>('[data-k="data"] .valor')!;
+      expect(data.textContent?.trim()).toBe('21 de novembro de 2026');
+      expect(getComputedStyle(data).fontFamily).toBe(getComputedStyle(el.querySelector('[data-k="quem"] .valor') ?? data).fontFamily);
+      expect(el.querySelector('[data-k="data"] [class*="fita"]')).toBeNull();
+      expect(data.nextElementSibling?.textContent?.trim()).toBe('fixada no topo');
       expect(el.querySelector('.fixada lucide-icon')).not.toBeNull();
       // a pasta: as partes do caminho, com a setinha entre elas
       expect([...el.querySelectorAll('.caminho .parte')].map((x) => x.textContent)).toEqual(['Viagens', '2027', 'França']);
@@ -163,7 +159,7 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
       expect(el.querySelector('[data-k="finalizada"] .rostos')).toBeNull();
       expect(el.querySelectorAll('[data-k="finalizada"] .gomos i.acesa').length).toBe(0);
       // todos: em verde, com o dia
-      show({ ...full, finished: { people: full.finished!.people, done: 3, total: 3, sub: 'todos finalizaram em 3 DEZ 2026', said: '' } });
+      show({ ...full, finished: { people: full.finished!.people, done: 3, total: 3, sub: 'todos finalizaram em 3 de dezembro de 2026', said: '' } });
       expect(el.querySelector('[data-k="finalizada"] .fileira .miudo')!.classList).toContain('todas');
     });
 
