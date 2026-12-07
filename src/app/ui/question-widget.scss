@@ -2,8 +2,9 @@
 
 /* O widget Questão (ui/question-widget.ts): o papel do card do texto (ui/_formatado.scss, os mixins cartao-*), no jeito
    Pergunta. A faixa da cor com o nome e o que se pede; a folha clara por cima com a pergunta, as alternativas e o pé.
-   As folgas são as do card (--cartao-*): a folha lisa e a pautada já dizem as delas. A tinta é sempre a escura: o papel
-   é claro também numa cartolina escura. Limpo, como o card: nada de papelaria. */
+   As folgas são as do card (--cartao-*): a folha lisa e a pautada já dizem as delas. A tinta é a escura, também numa
+   cartolina escura (o papel é claro, como o dos cards); na leitura no escuro, o card escuro dos cards (no fim). Limpo,
+   como o card: nada de papelaria. */
 
 :host {
   display: block;
@@ -275,5 +276,57 @@
     font-family: var(--f-ui);
     font-size: 0.85em;
     font-weight: 600;
+  }
+}
+
+/* ===== Na leitura no escuro (o botão da lua): o card escuro dos cards do texto (src/styles.scss, o @scope da
+   .leitura-escura): a faixa no tom fosco do jeito, a folha um tom acima do grafite, o texto creme e a tinta pastel
+   clara do jeito. O que está escrito nela (o marca-texto, o spoiler) segue o do texto escuro: o @scope passa por
+   dentro da peça da questão. As alternativas certas e erradas, no tom escuro do Feito e do Perigo. ===== */
+:host-context(.leitura-escura) {
+  .questao,
+  .alt[data-jeito] {
+    --c-tinta: var(--c-escuro-tinta);
+  }
+  .questao {
+    color: var(--ink);
+    background: var(--c-escuro);
+  }
+  .miolo {
+    background: color-mix(in srgb, var(--c-escuro) 16%, #1d1b19);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  }
+  @media (hover: hover) {
+    .questao:not(.respondida) .alt:hover {
+      background: color-mix(in srgb, var(--c-escuro-tinta) 9%, transparent);
+    }
+  }
+  .alt.marcada:not([data-estado]) {
+    background: color-mix(in srgb, var(--c-escuro-tinta) 15%, transparent);
+  }
+  .alt.marcada:not([data-estado]) .alt-marca,
+  .alt:is([data-estado='acertou'], [data-estado='errou']) .alt-marca,
+  .responder {
+    color: #1d1b19;
+  }
+  .alt:is([data-estado='acertou'], [data-estado='errou']) {
+    background: color-mix(in srgb, var(--c-escuro) 78%, #1d1b19);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-escuro-tinta) 22%, transparent);
+  }
+  .alt[data-estado='neutra'] .alt-marca {
+    border-color: rgb(236 230 219 / 0.28);
+    color: rgb(236 230 219 / 0.55);
+  }
+  .porque {
+    color: rgb(236 230 219 / 0.74);
+  }
+  .de-novo:hover {
+    background: color-mix(in srgb, var(--c-escuro-tinta) 12%, transparent);
+  }
+  .deu[data-deu='certo'] {
+    color: #b4dc9b;
+  }
+  .deu[data-deu='errado'] {
+    color: #f2aba2;
   }
 }

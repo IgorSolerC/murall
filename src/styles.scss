@@ -2124,9 +2124,10 @@ img.revelada {
 /* ===== A leitura no escuro (a maximizada, ui/review-reader.scss: o botão da lua) =====
    O que está escrito na folha, na tinta clara, como nas cartolinas escuras (ver ui/rich-text.ts), e também dentro dos
    cards, que no escuro escurecem junto. Só o texto da própria folha: a peça colada nele (o widget, a Nota com a
-   cartolina dela) é papel claro e fica como sempre (to (app-note-widget), e a tinta escura de volta embaixo). O
+   cartolina dela) é papel claro e fica como sempre (to (app-note-widget), e a tinta escura de volta embaixo); a
+   Questão, que é um card, escurece junto (ui/question-widget.scss), e o texto dela segue o da folha. O
    :scope com as duas classes passa à frente das regras de sempre do texto, que são do componente. */
-@scope (.leitura-escura) to (app-note-widget, .tabela-peca[data-papel-proprio]) {
+@scope (.leitura-escura) to (app-note-widget:not(:has(app-question-widget)), .tabela-peca[data-papel-proprio]) {
   :scope.cartolina.leitura-escura {
     /* marca-texto calmo em azul-petróleo: mescla com o fundo grafite sem brigar com a letra creme */
     .marca {

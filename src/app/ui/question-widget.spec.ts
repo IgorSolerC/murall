@@ -1,8 +1,10 @@
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { linhaDaQuestao } from '../../../contrato/api-v1/widget-questao';
-import { parseWidgetLine } from '../core/widgets';
+import { CORES_DA_QUESTAO, escreveQuestao, leQuestao, linhaDaQuestao, montarQuestao } from '../../../contrato/api-v1/widget-questao';
+import { CALLOUT_CARTOLINA, CALLOUT_PAPERS } from '../core/callouts';
+import { parseWidgetLine, widgetDef } from '../core/widgets';
+import { answerPlace, questionWhat } from '../core/widget-answers-store';
 import { WIDGET_ANSWERS_KEY, WidgetAnswers } from '../core/widget-answers-store';
 import { QuestionWidget } from './question-widget';
 import { RichText } from './rich-text';
@@ -182,6 +184,55 @@ describe('widget Questão', () => {
     await settle();
     expect(up).toBe(0);
     expect(alts()[0]!.classList.contains('marcada')).toBeTrue();
+  });
+
+  it('a cor: as dos cards do texto, de ida e volta na linha (o amarelo não se escreve), e trocá-la não perde a resposta', async () => {
+    // a lista do contrato é a dos cards, na mesma ordem, e a da cartolina
+    expect<string[]>([...CORES_DA_QUESTAO]).toEqual([...CALLOUT_PAPERS, CALLOUT_CARTOLINA].map((c) => c.word));
+    const q = leQuestao(['P?', 'certa: a', 'errada: b', 'cor: Verde água', 'id: k3f9a2']);
+    expect(q.cor).toBe('verde-agua');
+    expect(escreveQuestao(q)).toEqual(['P?', 'certa: a', 'errada: b', 'cor: verde-agua', 'id: k3f9a2']);
+    expect(escreveQuestao({ ...q, cor: 'amarelo' })).toEqual(['P?', 'certa: a', 'errada: b', 'id: k3f9a2']);
+    // "Cor: …" que não é uma cor continua sendo a pergunta
+    expect(leQuestao(['Cor: qual é a do céu?', 'certa: azul', 'errada: verde']).pergunta).toBe('Cor: qual é a do céu?');
+    expect(escreveQuestao({ pergunta: 'cor: azul', modo: 'uma', alternativas: [{ texto: 'a', certa: true, porque: '' }, { texto: 'b', certa: false, porque: '' }] })![0]).toBe('pergunta: cor: azul');
+    // a folha: o campo da cor, com o amarelo quando nada se escreveu
+    const def = widgetDef('questao')!;
+    expect(def.fields.find((f) => f.key === 'cor')?.display).toBe('colors');
+    expect(def.read(['P?', 'certa: a', 'errada: b'])['cor']).toBe('amarelo');
+    expect(def.write({ ...def.read(['P?', 'certa: a', 'errada: b']), cor: 'rosa' })).toEqual(['P?', 'certa: a', 'errada: b', 'cor: rosa']);
+    // a API
+    const m = montarQuestao({ pergunta: 'P?', cor: 'lilás', alternativas: [{ texto: 'a', certa: true }, { texto: 'b', certa: false }] });
+    expect(m.ok && m.valor.linha).toContain('| cor: lilas |');
+    expect(montarQuestao({ pergunta: 'P?', cor: 'roxo', alternativas: [{ texto: 'a', certa: true }, { texto: 'b', certa: false }] })).toEqual(jasmine.objectContaining({ ok: false, campo: 'cor' }));
+    // a resposta da questão sem id não se perde quando a cor muda
+    expect(questionWhat(['P?', 'certa: a', 'cor: verde'])).toBe(questionWhat(['P?', 'certa: a']));
+    expect(answerPlace('questao', null, questionWhat(['P?', 'cor: rosa'])).key).toBe(answerPlace('questao', null, questionWhat(['P?'])).key);
+
+    // o papel do card é o da cor
+    await open(UMA.replace('}}', ' | cor: verde}}'));
+    expect(el.querySelector('.questao')!.getAttribute('data-jeito')).toBe('feito');
+    el.remove();
+    await open(UMA.replace('}}', ' | cor: cartolina}}'));
+    expect(el.querySelector('.questao')!.getAttribute('data-jeito')).toBe('cartolina');
+  });
+
+  it('na leitura no escuro, o card escuro dos cards: a faixa no tom do jeito, a folha grafite e o texto claro', async () => {
+    const box = document.createElement('div');
+    box.className = 'cartolina leitura-escura';
+    document.body.appendChild(box);
+    await open(UMA);
+    box.appendChild(el);
+    await settle();
+    const card = getComputedStyle(el.querySelector('.questao')!);
+    // o --c-escuro do jeito Pergunta (src/styles.scss)
+    expect(card.backgroundColor).toBe('rgb(67, 62, 43)');
+    const miolo = getComputedStyle(el.querySelector('.miolo')!).backgroundColor;
+    const [r, g, b] = miolo.match(/[\d.]+/g)!.map(Number);
+    expect(r + g + b).toBeLessThan(150);
+    // a tinta da faixa, a pastel clara do jeito
+    expect(getComputedStyle(el.querySelector('.faixa')!).color).toBe('rgb(228, 214, 158)');
+    box.remove();
   });
 
   it('as questões de um texto se numeram sozinhas', async () => {

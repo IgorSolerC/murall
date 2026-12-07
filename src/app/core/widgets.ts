@@ -20,7 +20,8 @@ import {
   lePalavras,
   palavrasDitas,
 } from '../../../contrato/api-v1/widgets-dicionario';
-import { Questao, certasDitas, escreveQuestao, leQuestao, letraDa, questaoDita } from '../../../contrato/api-v1/widget-questao';
+import { COR_DA_QUESTAO_PADRAO, Questao, certasDitas, corDaQuestao, escreveQuestao, leQuestao, letraDa, questaoDita } from '../../../contrato/api-v1/widget-questao';
+import { CALLOUT_CARTOLINA, CALLOUT_PAPERS } from './callouts';
 import { DAY_MS } from './dates';
 import type { AnswerKind } from './widget-answers';
 import { DEFAULT_PIXEL_LOOK, PALETTES, PIXEL_LOOKS, PIXEL_MAX, clampSide, gridOf, inkCount, paletteWord, parseColors, parseInkGroups, pixelLookWord, pixelSummary, readPixelArt, readPixelRef, writeColors, writeGrid, writePixelRef, writeInkGroups, writePixelArt } from './pixel-art';
@@ -67,8 +68,8 @@ export interface WidgetField {
   checks?(values: WidgetValues): readonly { value: string; label: string }[];
   /** Sem ele, o widget não sai (o editor leva o foco para o primeiro que falta). */
   required?: true;
-  /** As escolhas de `choice` (a primeira é a de quando nada foi escolhido). */
-  options?: readonly { value: string; label: string }[];
+  /** As escolhas de `choice` (a primeira é a de quando nada foi escolhido); `jeito`, o papel da amostra de `colors`. */
+  options?: readonly { value: string; label: string; jeito?: string }[];
   /** Uma linha miúda embaixo do campo (ou ao lado da caixinha). */
   hint?: string;
   /** Até quantas letras (os textos). */
@@ -76,9 +77,10 @@ export interface WidgetField {
   /**
    * Como a folha do widget mostra a escolha: `tiles`, as miniaturas desenhadas de cada jeito (vão para a
    * parte "Aparência"); `segments`, os recortes do tamanho, também na Aparência; `select`, uma lista
-   * que abre; `days`, os dias da semana em bolinhas. Sem ele, o seletor de recortes.
+   * que abre; `days`, os dias da semana em bolinhas; `colors`, as amostras de cor dos cards do texto (o `jeito` de
+   * cada escolha), na Aparência. Sem ele, o seletor de recortes.
    */
-  display?: 'tiles' | 'select' | 'days' | 'segments';
+  display?: 'tiles' | 'select' | 'days' | 'segments' | 'colors';
   /** Os campos com o mesmo `row` ficam lado a lado, numa linha só (o repete, o dia e a hora do contador). */
   row?: string;
   /** O que a folha diz quando ele falta ("Falta o dia"). */
@@ -1434,6 +1436,9 @@ const DRILL: WidgetDef = {
 
 // ===== A questão de múltipla escolha (PLANO-QUESTAO.md; a linha mora em contrato/api-v1/widget-questao.ts) =====
 
+/** As cores da questão: as dos cards do texto, na ordem deles, e a da cartolina (`jeito` é o papel de cada uma). */
+const QUESTION_COLORS = [...CALLOUT_PAPERS, CALLOUT_CARTOLINA].map((c) => ({ value: c.word, label: c.name, jeito: c.paper }));
+
 /**
  * Na folha, o campo `question` (ui/question-field.ts) guarda a questão inteira em JSON (a pergunta, o modo e as
  * alternativas), porque as alternativas são uma lista; os parâmetros escritos são os de `escreveQuestao`.
@@ -1464,12 +1469,15 @@ const QUESTION: WidgetDef = {
   what: 'A questão',
   put: 'Pôr a questão',
   swap: 'Salvar a questão',
-  fields: [{ key: 'question', label: 'A questão', kind: 'question', required: true, missing: 'Falta a pergunta' }],
+  fields: [
+    { key: 'question', label: 'A questão', kind: 'question', required: true, missing: 'Falta a pergunta' },
+    { key: 'cor', label: 'Cor', kind: 'choice', options: QUESTION_COLORS, display: 'colors' },
+  ],
   read(args) {
-    const { id, ...q } = leQuestao(args);
-    return { question: JSON.stringify(q), ...(id ? { wid: id } : {}) };
+    const { id, cor, ...q } = leQuestao(args);
+    return { question: JSON.stringify(q), cor: cor ?? COR_DA_QUESTAO_PADRAO, ...(id ? { wid: id } : {}) };
   },
-  write: (v) => escreveQuestao({ ...questionOf(v), id: v['wid'] || undefined }),
+  write: (v) => escreveQuestao({ ...questionOf(v), cor: corDaQuestao(v['cor'] ?? '') ?? undefined, id: v['wid'] || undefined }),
   unsized: true,
   summary(v) {
     const q = questionOf(v);

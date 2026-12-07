@@ -8,7 +8,8 @@
  * A 1ª parte sem nome é a pergunta; `uma` (o de sempre, não se escreve) ou `várias` diz quantas podem ser certas; cada
  * alternativa é `certa: …` ou `errada: …`, e o `por quê: …` logo depois dela é a explicação dela. A pergunta, as
  * alternativas e as explicações são markdown, e podem ter várias linhas: a quebra se escreve `\n` (ver `guardaTexto`).
- * O `id: k3f9a2` do fim é o da resposta de quem lê (contrato/api-v1/widget-id.ts): mexer na questão não a perde.
+ * O `cor: verde` é a cor do card, a mesma dos cards do texto (sem ela, o amarelo do jeito Pergunta). O `id: k3f9a2` do fim
+ * é o da resposta de quem lê (contrato/api-v1/widget-id.ts): mexer na questão não a perde.
  */
 import { idDeWidget, novoIdDeWidget } from './widget-id';
 
@@ -27,9 +28,19 @@ export interface Questao {
   pergunta: string;
   modo: ModoDaQuestao;
   alternativas: Alternativa[];
+  /** A cor do card (`cor: …`); sem, o amarelo de sempre. */
+  cor?: CorDaQuestao;
   /** O id da resposta de quem lê (`id: …`); sem, a resposta é achada pelo conteúdo. */
   id?: string;
 }
+
+/**
+ * As cores da questão: as dos cards do texto (src/app/core/callouts.ts, CALLOUT_PAPERS, na mesma ordem) e a da
+ * cartolina em que ela está. O amarelo é o de sempre (o do jeito Pergunta) e não se escreve.
+ */
+export const CORES_DA_QUESTAO = ['pardo', 'azul', 'verde-agua', 'verde', 'amarelo', 'laranja', 'vermelho', 'lilas', 'rosa', 'cinza', 'cartolina'] as const;
+export type CorDaQuestao = (typeof CORES_DA_QUESTAO)[number];
+export const COR_DA_QUESTAO_PADRAO: CorDaQuestao = 'amarelo';
 
 /** De A a L. */
 export const ALTERNATIVAS_MAX = 12;
@@ -92,9 +103,16 @@ const MODO: Readonly<Record<string, ModoDaQuestao>> = {
 };
 export const modoDaQuestao = (t: string): ModoDaQuestao | null => (Object.hasOwn(MODO, dobra(t)) ? MODO[dobra(t)]! : null);
 
-type Nome = 'pergunta' | 'certa' | 'errada' | 'porque' | 'id';
+/** A cor escrita ("Verde água", "lilás") como a questão a guarda; null se não é uma delas. */
+export function corDaQuestao(t: string): CorDaQuestao | null {
+  const k = dobra(t).replace(/[\s_]+/g, '-');
+  return (CORES_DA_QUESTAO as readonly string[]).includes(k) ? (k as CorDaQuestao) : null;
+}
+
+type Nome = 'pergunta' | 'certa' | 'errada' | 'porque' | 'cor' | 'id';
 const NOMES: Readonly<Record<string, Nome>> = {
   id: 'id',
+  cor: 'cor',
   pergunta: 'pergunta',
   questao: 'pergunta',
   enunciado: 'pergunta',
@@ -138,13 +156,15 @@ export function leQuestao(args: readonly string[]): Questao {
   // a última alternativa lida ficou? (a 13ª sai, e o por quê dela não pode ir parar na 12ª)
   let ficou = false;
   for (const a of args) {
-    // "id:" só é o id quando o que vem depois é um id ("ID: o que é?" continua sendo a pergunta)
+    // "id:" e "cor:" só valem com um id e uma cor ("ID: o que é?" e "Cor: qual é a do céu?" continuam a pergunta)
     const lido = comNome(a);
-    const nome = lido && (lido[0] !== 'id' || idDeWidget(lido[1])) ? lido : null;
+    const nome = lido && (lido[0] === 'id' ? idDeWidget(lido[1]) : lido[0] === 'cor' ? corDaQuestao(lido[1]) : true) ? lido : null;
     if (nome) {
       const [k, v] = nome;
       if (k === 'id') {
         q.id ??= idDeWidget(v) ?? undefined;
+      } else if (k === 'cor') {
+        q.cor ??= corDaQuestao(v) ?? undefined;
       } else if (k === 'pergunta') {
         if (!temPergunta) q.pergunta = leTexto(v);
         temPergunta = true;
@@ -228,6 +248,8 @@ function partes(q: Questao): string[] {
     out.push(`${a.certa ? 'certa' : 'errada'}: ${guardaTexto(a.texto.trim())}`);
     if (a.porque.trim()) out.push(`por quê: ${guardaTexto(a.porque.trim())}`);
   }
+  const cor = corDaQuestao(q.cor ?? '');
+  if (cor && cor !== COR_DA_QUESTAO_PADRAO) out.push(`cor: ${cor}`);
   const id = idDeWidget(q.id ?? '');
   if (id) out.push(`id: ${id}`);
   return out;
@@ -299,8 +321,11 @@ export function montarQuestao(raw: unknown): Montada {
     if (typeof porque !== 'string' || porque.length > PORQUE_MAX) return erro(`alternativas[${i}].explicacao`, `Um texto de até ${PORQUE_MAX} letras.`);
     alternativas.push({ texto: a['texto'], certa: a['certa'], porque });
   }
+  const corDita = r['cor'] ?? null;
+  const cor = corDita === null ? null : typeof corDita === 'string' ? corDaQuestao(corDita) : null;
+  if (corDita !== null && !cor) return erro('cor', `Uma destas: ${CORES_DA_QUESTAO.join(', ')} (sem, ${COR_DA_QUESTAO_PADRAO}).`);
   // a linha já sai com o id: a resposta de quem lê fica com a questão, mesmo que ela mude depois
-  const q: Questao = { pergunta, modo, alternativas, id: novoIdDeWidget() };
+  const q: Questao = { pergunta, modo, alternativas, ...(cor ? { cor } : {}), id: novoIdDeWidget() };
   const certas = alternativas.filter((a) => a.certa).length;
   if (modo === 'uma' && certas !== 1) return erro('alternativas', certas ? 'Com tipo uma, só uma alternativa é certa (para várias, mande tipo varias).' : 'Marque a certa (certa: true).');
   const problema = problemaDaQuestao(q);

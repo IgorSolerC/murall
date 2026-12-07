@@ -578,6 +578,60 @@ div.bloco {
   }
 }
 
+/* a cor (a da Questão): as amostras dos cards do texto, na cor da faixa (--c-forte do [data-jeito]); a da cartolina é
+   a roda das cores, porque muda com a cartolina; a escolhida ganha o anel de tinta, como no card do Quadro livre */
+.cores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cor {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(21 21 21 / 0.28);
+  background: var(--c-forte);
+  cursor: pointer;
+  transition: scale var(--t-ui) var(--ease-ui);
+
+  &[data-jeito='cartolina'] {
+    background: conic-gradient(#fce782, #fcca9d, #f4b9b2, #fcb9d1, #dac9f7, #b6dffa, #ace7d8, #c8e8b0, #fce782);
+  }
+
+  input {
+    @include a11y.radio-escondido;
+  }
+
+  &:hover {
+    scale: 1.1;
+  }
+
+  &.on {
+    box-shadow:
+      inset 0 0 0 1.5px rgb(21 21 21 / 0.28),
+      0 0 0 2.5px var(--paper),
+      0 0 0 4.5px var(--ink);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 6px;
+  }
+}
+
+.cores + .dica {
+  margin: 8px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cor {
+    transition: none;
+  }
+}
+
 /* o jeito: uma miniatura desenhada de cada um, como as amostras de cartolina do editor; a escolhida
    descola, entorta e fica presa com a tachinha */
 .jeitos {

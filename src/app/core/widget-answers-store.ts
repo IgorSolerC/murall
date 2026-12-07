@@ -50,8 +50,8 @@ export function answerPlace(kind: AnswerKind, id: string | null | undefined, wha
   return { key: id ? answerIdKey(kind, id) : old, old };
 }
 
-/** O conteúdo de uma Questão para a chave: a linha dela sem o id. */
-export const questionWhat = (args: readonly string[]): string => semId(args).join('\u001f');
+/** O conteúdo de uma Questão para a chave: a linha dela sem o id e sem a cor (trocar a cor não perde a resposta). */
+export const questionWhat = (args: readonly string[]): string => semId(args).filter((a) => !/^\s*cor\s*:/i.test(a)).join('\u001f');
 
 /**
  * As respostas de quem lê aos widgets (a Questão, o Treino; ver core/widget-answers.ts): guardadas neste navegador e,

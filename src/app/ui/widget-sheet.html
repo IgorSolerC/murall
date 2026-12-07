@@ -331,6 +331,21 @@
                 </div>
               </fieldset>
             }
+            @for (f of colors(); track f.key) {
+              <!-- as cores dos cards do texto, em amostras da cor da faixa; a escolhida, com o anel de tinta -->
+              <fieldset class="bloco">
+                <legend class="rotulo">{{ f.label }}</legend>
+                <div class="cores">
+                  @for (o of f.options ?? []; track o.value) {
+                    @let on = valueOf(f) === o.value;
+                    <label class="cor" [class.on]="on" [title]="o.label" [attr.data-jeito]="o.jeito">
+                      <input type="radio" [name]="ids + '-' + f.key" [value]="o.value" [checked]="on" [attr.aria-label]="o.label" [attr.data-campo]="$first ? f.key : null" (change)="set(f.key, o.value)" />
+                    </label>
+                  }
+                </div>
+                <p class="dica">{{ labelOf(f) }}</p>
+              </fieldset>
+            }
             @for (f of segs(); track f.key) {
               <!-- uma escolha em recortes, como o tamanho (o texto inteiro da Nota: aberto ou fechado) -->
               <fieldset class="bloco">

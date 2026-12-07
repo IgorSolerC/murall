@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input } from '@angular/core';
 import { Questao, certasDitas, leQuestao, letraDa } from '../../../contrato/api-v1/widget-questao';
+import { calloutPaper } from '../core/callouts';
 import { ICON, IconModule } from './icons';
 import { WidgetAnswers, answerPlace, questionWhat } from '../core/widget-answers-store';
 import { snapToLines } from './line-snap';
@@ -12,8 +13,9 @@ type Estado = 'acertou' | 'errou' | 'faltou' | 'neutra';
 
 /**
  * O widget QUESTÃO (PLANO-QUESTAO.md, seção 3): uma questão de múltipla escolha colada no texto, no papel do card do
- * texto (o jeito Pergunta: a faixa amarela de recado e a folha clara por cima). A pergunta, as alternativas e as
- * explicações são o texto formatado de verdade (`RichText`), com todo o markdown.
+ * texto (o jeito Pergunta: a faixa amarela de recado e a folha clara por cima; `cor:` troca o papel, como nos cards;
+ * na leitura no escuro, o card escuro deles). A pergunta, as alternativas e as explicações são o texto formatado de
+ * verdade (`RichText`), com todo o markdown.
  *
  * Quem lê escolhe (uma, ou várias no verdadeiro ou falso) e aperta Responder: a certa fica verde, a escolhida errada
  * vermelha, a certa que faltou marcar com o contorno verde, e cada uma mostra a explicação dela. "Tentar de novo"
@@ -33,7 +35,7 @@ type Estado = 'acertou' | 'errou' | 'faltou' | 'neutra';
     @let q = questao();
     @let feita = sent();
     <div class="lugar">
-      <section class="questao" data-jeito="pergunta" data-colado [class.respondida]="feita" [class.chave]="editavel()" [attr.aria-labelledby]="id + '-nome ' + id + '-p'">
+      <section class="questao" [attr.data-jeito]="jeito()" data-colado [class.respondida]="feita" [class.chave]="editavel()" [attr.aria-labelledby]="id + '-nome ' + id + '-p'">
         <header class="faixa">
           <span class="icone" aria-hidden="true"><lucide-icon [img]="QuestionIcon" [size]="18" /></span>
           <span class="nome" [id]="id + '-nome'">Questão</span>
@@ -126,6 +128,8 @@ export class QuestionWidget {
 
   protected readonly questao = computed<Questao>(() => leQuestao(this.args()), { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) });
   protected readonly certas = computed(() => certasDitas(this.questao()));
+  /** O papel do card: o da cor escrita (as dos cards do texto) ou, sem ela, o do jeito Pergunta. */
+  protected readonly jeito = computed(() => calloutPaper('pergunta', this.questao().cor ?? ''));
   /** Onde mora a resposta: pelo `id:` da questão e, sem, pela linha dela sem o id (a de antes do id continua). */
   private readonly key = computed(() => answerPlace('questao', this.questao().id, questionWhat(this.args())), { equal: (a, b) => a.key === b.key && a.old === b.old });
   private readonly answer = computed(() => {
