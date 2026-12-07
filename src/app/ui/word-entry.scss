@@ -293,7 +293,7 @@
     background-color: rgb(243 236 224 / 0.22);
   }
   &:hover svg {
-    stroke: #ffd23f;
+    stroke: #ffd162;
   }
   /* o anel por dentro: a fita encosta no alto do cartão, que corta o que passa da borda (overflow) */
   &:focus-visible {
@@ -319,8 +319,8 @@
     border-color: rgb(122 90 0 / 0.32);
   }
   &.ligado svg {
-    fill: #755d05;
-    stroke: #755d05;
+    fill: #785b05;
+    stroke: #785b05;
   }
   &.ligado.agora svg {
     animation: estrela-salta 500ms 300ms both;
@@ -723,6 +723,6 @@
 @keyframes chegou {
   0%,
   35% {
-    filter: drop-shadow(0 0 0 rgb(255 218 66 / 0)) drop-shadow(0 0 10px rgb(255 218 66 / 0.95));
+    filter: drop-shadow(0 0 0 rgb(240 188 49 / 0)) drop-shadow(0 0 10px rgb(240 188 49 / 0.95));
   }
 }

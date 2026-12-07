@@ -4,13 +4,13 @@
 // existe igual em `src/styles.scss`: se o Murall mudar um, o teste avisa.
 @mixin tokens {
   --ink: #151515;
-  --hi: #ffda42;
+  --hi: #f0bc31;
   --paper: #f7f4ec;
   --wall-ink: #f3efe6;
   --wall-ink-2: #bdb5a8;
-  --stock-rosa: #ff79a8;
+  --stock-rosa: #f061ba;
   --stock-azul: #70cdff;
-  --stock-amarelo: #ffda42;
+  --stock-amarelo: #f0bc31;
   --red-deep: #b81d1c;
   --raio-cartolina: 5px;
   --shadow-card: 0 1px 1px rgb(0 0 0 / 0.35), 0 10px 18px -6px rgb(0 0 0 / 0.55), 0 22px 40px -18px rgb(0 0 0 / 0.6);

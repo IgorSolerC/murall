@@ -823,7 +823,7 @@ describe('Quadro livre: a tela (o motor de ver)', () => {
       // trocar a ferramenta passa o amarelo adiante
       key('m');
       await settle();
-      expect(getComputedStyle(grupo('modos').querySelectorAll('button')[1]).backgroundColor).toBe('rgb(255, 218, 66)');
+      expect(getComputedStyle(grupo('modos').querySelectorAll('button')[1]).backgroundColor).toBe('rgb(240, 188, 49)');
       expect(getComputedStyle(grupo('modos').querySelectorAll('button')[0]).backgroundColor).toBe('rgb(21, 21, 21)');
     });
 

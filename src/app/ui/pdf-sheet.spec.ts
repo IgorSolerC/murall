@@ -256,7 +256,7 @@ describe('a ficha em PDF (ui/pdf-sheet.ts)', () => {
     expect(css(fecha.querySelector('summary')!).display).toBe('none');
     expect(css(fecha).paddingTop).toBe('4px');
     expect(estudo.querySelector('.cartao-icone svg')).not.toBeNull();
-    expect(css(estudo).backgroundColor).toBe('rgb(251, 220, 228)');
+    expect(css(estudo).backgroundColor).toBe('rgb(252, 215, 234)');
     fixture.nativeElement.remove();
   });
 

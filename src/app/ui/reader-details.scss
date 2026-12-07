@@ -105,7 +105,7 @@ dd {
   transition: background-color var(--t-ui) var(--ease-ui);
 
   &:hover {
-    background: rgb(255 218 66 / 0.5);
+    background: rgb(240 188 49 / 0.5);
   }
 
   &:focus-visible {
@@ -362,7 +362,7 @@ span.caminho .parte {
 :host-context(.leitura-escura) {
   .elo:hover,
   .mais:hover {
-    background: rgb(255 218 66 / 0.18);
+    background: rgb(240 188 49 / 0.18);
   }
 
   .gomos,
@@ -388,10 +388,10 @@ span.caminho .parte {
     --col-cor: #a69f95;
 
     &[data-cor='rosa'] {
-      --col-cor: #f881a9;
+      --col-cor: #ef83c2;
     }
     &[data-cor='amarelo'] {
-      --col-cor: #e6bf4c;
+      --col-cor: #ebbd4c;
     }
     &[data-cor='verde'] {
       --col-cor: #60d46e;
@@ -421,7 +421,7 @@ span.caminho .parte {
       --imp: #ffad66;
     }
     &[data-imp='medio'] {
-      --imp: #f0ca5c;
+      --imp: #f5c85c;
     }
     &[data-imp='baixo'] {
       --imp: #73c8f6;

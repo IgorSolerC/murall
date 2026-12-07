@@ -183,7 +183,7 @@ const HORIZONS = [
         border: 0;
         border-bottom: 2px dotted rgb(21 21 21 / 0.5);
         border-radius: 2px 2px 0 0;
-        background: linear-gradient(rgb(255 218 66 / 0.38) 0 0) bottom / 100% 24px no-repeat;
+        background: linear-gradient(rgb(240 188 49 / 0.38) 0 0) bottom / 100% 24px no-repeat;
         color: inherit;
         font-size: 1.06rem;
         font-weight: 800;
@@ -196,7 +196,7 @@ const HORIZONS = [
         &:focus-visible {
           border-bottom: 2px solid var(--ink);
           outline: 0;
-          background-image: linear-gradient(rgb(255 218 66 / 0.8) 0 0);
+          background-image: linear-gradient(rgb(240 188 49 / 0.8) 0 0);
         }
         @media (pointer: coarse) {
           /* 16px: o iOS não dá zoom ao tocar */

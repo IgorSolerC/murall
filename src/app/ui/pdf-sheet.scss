@@ -628,7 +628,7 @@
 
   // o marca-texto: a passada amarela da altura das letras
   .marca:not(app-note-widget *) {
-    --marca-cor: rgb(255 212 38 / 0.5);
+    --marca-cor: rgb(255 203 74 / 0.5);
     background: linear-gradient(var(--marca-cor), var(--marca-cor)) no-repeat 0 55% / 100% 1.05em;
   }
 
@@ -678,7 +678,7 @@
     text-decoration-color: currentColor !important;
   }
   .spoiler:not(app-note-widget *) .spoiler-texto .marca {
-    background: linear-gradient(rgb(255 212 38 / 0.5), rgb(255 212 38 / 0.5)) no-repeat 0 55% / 100% 1.05em !important;
+    background: linear-gradient(rgb(255 203 74 / 0.5), rgb(255 203 74 / 0.5)) no-repeat 0 55% / 100% 1.05em !important;
   }
 
   // ===== Os widgets: a cara que eles têm na leitura (a letra à mão, a linha da pauta da leitura,

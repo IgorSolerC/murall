@@ -151,7 +151,7 @@
 
   &[aria-pressed='true'] {
     color: var(--ink);
-    background: rgb(255 218 66 / 0.6);
+    background: rgb(240 188 49 / 0.6);
   }
 }
 
@@ -245,7 +245,7 @@
     -webkit-box-decoration-break: clone;
     color: var(--ink);
     font-weight: 600;
-    background: linear-gradient(transparent 55%, rgb(255 218 66 / 0.6) 55%, rgb(255 218 66 / 0.6) 92%, transparent 92%);
+    background: linear-gradient(transparent 55%, rgb(240 188 49 / 0.6) 55%, rgb(240 188 49 / 0.6) 92%, transparent 92%);
   }
 }
 
@@ -352,7 +352,7 @@
   margin-top: 14px;
   padding: 10px 14px;
   border-radius: 2px;
-  background: rgb(255 218 66 / 0.45);
+  background: rgb(240 188 49 / 0.45);
   font-size: 0.95rem;
   line-height: 1.45;
   color: var(--ink);

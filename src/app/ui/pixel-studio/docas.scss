@@ -279,7 +279,7 @@
   /* embaixo, a fileira é larga: a escolhida leva o tom de marca-texto inteiro (o traço viraria uma barra) */
   .doca[data-doca='embaixo'] {
     .camada-linha.on {
-      background: rgb(255 218 66 / 0.17);
+      background: rgb(240 188 49 / 0.17);
     }
 
     .camada-escolher[aria-current='true'] {
@@ -416,7 +416,7 @@
     }
 
     &.on {
-      background: rgb(255 218 66 / 0.2);
+      background: rgb(240 188 49 / 0.2);
       outline-color: var(--hi);
     }
   }

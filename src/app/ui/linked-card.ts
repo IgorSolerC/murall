@@ -470,7 +470,7 @@ const EAR_GAP = 0.2;
       --elo-marca: #{formatado.$elo-marca};
     }
     :host .inteira .folha ::ng-deep .formatado .marca {
-      --marca-cor: rgb(255 218 66 / 0.62);
+      --marca-cor: rgb(240 188 49 / 0.62);
     }
     :host .inteira .folha ::ng-deep .formatado .spoiler {
       --tarja: #151515;
@@ -531,7 +531,7 @@ const EAR_GAP = 0.2;
       padding: 0.55em 0.9em 0.6em 0.75em;
       rotate: -1.2deg;
       background: #e9dcc0;
-      color: #4a3b26;
+      color: #473d25;
       box-shadow:
         0 1px 1px rgb(0 0 0 / 0.2),
         0 3px 6px -2px rgb(0 0 0 / 0.2);

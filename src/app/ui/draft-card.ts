@@ -179,7 +179,7 @@ import { daysAgoLabel } from '../core/dates';
       background:
         linear-gradient(rgb(190 62 52 / 0.78) 0 0) 0 0 / 100% 4px no-repeat,
         repeating-linear-gradient(to top, transparent 0 14px, rgb(90 90 90 / 0.2) 14px 15px, transparent 15px var(--rule)),
-        #fdf6d6;
+        #fff3d7;
       /* arrancado do bloco: a beirada de cima picotada, onde a folha soltou da cola */
       -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 6px 100%;
       mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 6px 100%;

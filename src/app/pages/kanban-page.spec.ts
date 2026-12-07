@@ -374,7 +374,7 @@ describe('página do Kanban', () => {
     kanban.state.set(state(b));
     await go(TRAB_URL);
     const costura = (id: string) => getComputedStyle(column(id), '::after').borderTopColor;
-    expect(costura('fazendo')).toBe('rgb(177, 142, 8)');
+    expect(costura('fazendo')).toBe('rgb(182, 139, 9)');
     expect(costura('afazer')).toBe('rgb(157, 150, 140)');
     expect(costura('feito')).toBe('rgb(217, 211, 199)');
     // a etiqueta continua com a tinta escura da cor (a do papel branco)

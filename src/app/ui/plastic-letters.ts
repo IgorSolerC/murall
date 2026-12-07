@@ -48,11 +48,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     }
 
     :host([data-cor='amarela']) {
-      color: #ffd84a;
+      color: #ffd266;
     }
 
     :host([data-cor='rosa']) {
-      color: #ffb3c8;
+      color: #f8b4d9;
     }
 
     /* uma palavra não quebra no meio; as letras dela ficam juntas, com o vãozinho de peça para peça */

@@ -184,7 +184,7 @@ $linha-lisa: 0.8;
      e não a da caixa da fonte: a da letra à mão é bem mais alta que a linha e cobria a de cima e a
      de baixo, e as faixas de duas linhas seguidas se encostavam */
   .marca {
-    --marca-cor: rgb(255 218 66 / 0.62);
+    --marca-cor: rgb(240 188 49 / 0.62);
     background: linear-gradient(var(--marca-cor), var(--marca-cor)) no-repeat 0 52% / 100% 0.7em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
@@ -993,7 +993,7 @@ $item-lugar: 1.35em;
 
 // o marca-texto passado só no que está escrito no cabeçalho (como o ==marca-texto== do texto)
 @mixin quadriculada-cabeca-texto {
-  --marca-cor: rgb(255 218 66 / 0.62);
+  --marca-cor: rgb(240 188 49 / 0.62);
   background: linear-gradient(var(--marca-cor), var(--marca-cor)) no-repeat 0 56% / 100% 0.72em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;

@@ -159,7 +159,7 @@ let seq = 0;
     .campo:focus-within {
       box-shadow:
         inset 0 0 0 2px var(--ink),
-        0 0 0 3px rgb(255 218 66 / 0.6);
+        0 0 0 3px rgb(240 188 49 / 0.6);
     }
     .campo input {
       flex: 1;
@@ -218,7 +218,7 @@ let seq = 0;
     }
     /* a escolhida: o marca-texto amarelo e o tique, como no menu do card */
     .menu-op[aria-checked='true'] {
-      background: rgb(255 218 66 / 0.4);
+      background: rgb(240 188 49 / 0.4);
     }
     .nome {
       display: grid;

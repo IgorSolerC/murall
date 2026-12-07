@@ -146,7 +146,7 @@ describe('o editor com o Visual', () => {
     for (const a of document.getAnimations()) a.finish();
     const traco = getComputedStyle(ligado, '::before');
     expect(traco.opacity).toBe('1');
-    expect(traco.backgroundColor).toBe('rgb(255, 218, 66)');
+    expect(traco.backgroundColor).toBe('rgb(240, 188, 49)');
     expect(getComputedStyle(ligado).rotate).toBe('none');
     expect(getComputedStyle(ligado).backgroundColor).toBe('rgba(0, 0, 0, 0)');
     expect(getComputedStyle(button('Itálico'), '::before').opacity).toBe('0');

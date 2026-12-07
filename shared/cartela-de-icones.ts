@@ -342,12 +342,12 @@ export type IdDoIcone = (typeof CARTELA_DE_ICONES)[number]['id'];
 export const CORES_DA_CARTELA = [
   { id: 'vermelho', label: 'Vermelho', hex: '#d63934' },
   { id: 'laranja', label: 'Laranja', hex: '#db7703' },
-  { id: 'amarelo', label: 'Amarelo', hex: '#c8a10b' },
+  { id: 'amarelo', label: 'Amarelo', hex: '#ce9e0c' },
   { id: 'verde', label: 'Verde', hex: '#31a144' },
   { id: 'azul', label: 'Azul', hex: '#0791c7' },
   { id: 'roxo', label: 'Roxo', hex: '#8d57d7' },
-  { id: 'rosa', label: 'Rosa', hex: '#e7558d' },
-  { id: 'vinho', label: 'Vinho', hex: '#ad2463' },
+  { id: 'rosa', label: 'Rosa', hex: '#dd59ab' },
+  { id: 'vinho', label: 'Vinho', hex: '#a5297b' },
   { id: 'cinza', label: 'Cinza', hex: '#7a756c', sorteavel: false },
   { id: 'preto', label: 'Preto', hex: '#1f1f1f', sorteavel: false },
 ] as const;

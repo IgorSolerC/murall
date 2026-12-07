@@ -48,8 +48,8 @@ import { TableLook } from '../core/tables';
         @for (y of [10, 14, 18, 22, 26, 30, 34, 38]; track y) {
           <svg:line x1="6" [attr.y1]="y" x2="58" [attr.y2]="y" stroke="#4084d2" stroke-opacity=".22" stroke-width=".5" />
         }
-        <svg:rect x="12" y="12" width="16" height="4" fill="#ffda42" fill-opacity=".75" />
-        <svg:rect x="34" y="12" width="16" height="4" fill="#ffda42" fill-opacity=".75" />
+        <svg:rect x="12" y="12" width="16" height="4" fill="#f0bc31" fill-opacity=".75" />
+        <svg:rect x="34" y="12" width="16" height="4" fill="#f0bc31" fill-opacity=".75" />
         <svg:rect x="10" y="10" width="44" height="28" fill="none" stroke="#3070c4" stroke-opacity=".7" stroke-width="1.1" />
         <svg:line x1="32" y1="10" x2="32" y2="38" stroke="#3070c4" stroke-opacity=".7" stroke-width="1.1" />
         @for (y of [17, 24, 31]; track y) {

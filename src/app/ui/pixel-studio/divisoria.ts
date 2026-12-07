@@ -54,7 +54,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, inp
     }
     .divisoria-fio {
       position: absolute;
-      background: var(--hi, #ffda42);
+      background: var(--hi, #f0bc31);
       opacity: 0;
       transition: opacity var(--t-ui, 0.15s) var(--ease-ui, ease);
       pointer-events: none;
@@ -74,7 +74,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, inp
       left: 4px;
       width: 16px;
       height: 16px;
-      border: solid var(--hi, #ffda42);
+      border: solid var(--hi, #f0bc31);
       border-width: 0 0 4px 4px;
       background: none;
       filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.7));
@@ -86,7 +86,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, inp
       opacity: 1;
     }
     :host(:focus-visible) {
-      box-shadow: 0 0 0 2px rgb(255 218 66 / 0.55);
+      box-shadow: 0 0 0 2px rgb(240 188 49 / 0.55);
     }
     @media (prefers-reduced-motion: reduce) {
       .divisoria-fio {

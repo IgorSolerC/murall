@@ -106,7 +106,7 @@ import { CurveNote, CurvePoint, SpendingCurve } from './spending-curve';
         outline-offset: -1px;
       }
       &[aria-pressed='true'] {
-        background: rgb(255 218 66 / 0.38);
+        background: rgb(240 188 49 / 0.38);
       }
       @media (pointer: coarse) {
         min-height: 36px;

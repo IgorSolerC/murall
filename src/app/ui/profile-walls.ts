@@ -14,8 +14,8 @@ const WALL_COLOR: Record<Kind, string> = {
   livros: '#31a144',
   filmes: '#8d57d7',
   series: '#0791c7',
-  animes: '#e7558d',
-  musicas: '#c8a10b',
+  animes: '#dd59ab',
+  musicas: '#ce9e0c',
   anotacoes: '#db7703',
 };
 

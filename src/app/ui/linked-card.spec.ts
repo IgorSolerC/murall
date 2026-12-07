@@ -507,7 +507,7 @@ describe('a nota colada no texto (o widget Nota)', () => {
       dark.appendChild(el);
       await fixture.whenStable();
       const mark = el.querySelector<HTMLElement>('.folha .marca')!;
-      expect(getComputedStyle(mark).getPropertyValue('--marca-cor').trim()).toBe('rgb(255 218 66 / 0.62)');
+      expect(getComputedStyle(mark).getPropertyValue('--marca-cor').trim()).toBe('rgb(240 188 49 / 0.62)');
       expect(getComputedStyle(el.querySelector('.folha')!).color).toBe('rgb(21, 21, 21)');
       dark.remove();
     });

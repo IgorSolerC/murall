@@ -20,20 +20,20 @@
   --caneta: #e62e2d;
   --verde: #247932;
   --erro: #6b0000;
-  --hi: #ffda42;
+  --hi: #f0bc31;
   --fita: rgb(222 205 160 / 0.86);
   --manilha-atras: #ae9a6c;
   /* o grão do papel (um ruído desenhado, sem arquivo de fora) */
   --grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --azul: #70cdff;
-  --amarelo: #ffda42;
+  --amarelo: #f0bc31;
   --verde-cartolina: #7be986;
   --listra-prf: #10a64a;
   --listra-servidor: #ff8a1f;
   --f-marker: 'Permanent Marker', 'Comic Sans MS', cursive;
   /* o "ALL" do cartaz, a letra de manchete de revista */
   --f-didone: 'Abril Fatface', 'Bodoni MT', serif;
-  --rosa: #ff79a8;
+  --rosa: #f061ba;
   --f-mao: 'Kalam', 'Segoe Print', cursive;
   --f-rotulo: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --f-texto: 'Barlow', system-ui, sans-serif;
@@ -41,7 +41,7 @@
   --f-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, Menlo, 'Roboto Mono', 'DejaVu Sans Mono', monospace;
   --tinta-numero: #0a4f9c;
   --papel-ficha: #fbf9f2;
-  --manilha: #ecdcaa;
+  --manilha: #f0daaa;
   /* a pasta de um grupo na lista: manilha mais escura que a faixa onde ela fica */
   --pasta: #d6c391;
   /* a orelha com cor: o papel claro das orelhas das anotações (o mesmo do Murall) */
@@ -49,11 +49,11 @@
   --laranja: #ffa358;
   --lilas: #c4a5fb;
   /* as cartolinas que só se escolhem no selo de uma senha (não saem do nome) */
-  --vermelho-cartolina: #ef7d73;
+  --vermelho-cartolina: #f55e51;
   --cinza-cartolina: #c9c3bc;
   --preto-cartolina: #100f0e;
   --rosa-tinta: #fbe7e3;
-  --bilhete-amarelo: #fff1b8;
+  --bilhete-amarelo: #ffe9b9;
   /* o campo e o papel solto do Murall (as mesmas linhas de src/styles.scss: regras.test.mjs confere) */
   --campo-papel: #fffdf8;
   --campo-linha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2.3C70 1.5 130 2.7 205 2s140-.9 194 .4' fill='none' stroke='%23151515' stroke-opacity='.5' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");

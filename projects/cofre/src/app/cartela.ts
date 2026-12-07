@@ -174,7 +174,7 @@ import { Icone, type NomeDoIcone } from './icone';
     }
     .cor[aria-pressed='true'],
     .selo[aria-pressed='true'] {
-      background: rgb(255 218 66 / 0.55);
+      background: rgb(240 188 49 / 0.55);
     }
     /* a cor do selo: o quadradinho de cartolina, como o da senha; a do nome com o contorno tracejado */
     .selo::before {

@@ -2037,7 +2037,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       cursor: pointer;
     }
     .tamanho-q.aceso {
-      background-color: rgb(255 218 66 / 0.6);
+      background-color: rgb(240 188 49 / 0.6);
       box-shadow: inset 0 0 0 1.5px rgb(21 21 21 / 0.55);
     }
     .tamanho-q:focus-visible {
@@ -2130,7 +2130,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       text-decoration-thickness: 2px;
     }
     .menu-op-nome mark {
-      background: linear-gradient(transparent 4%, rgb(255 218 66 / 0.62) 4%, rgb(255 218 66 / 0.62) 96%, transparent 96%);
+      background: linear-gradient(transparent 4%, rgb(240 188 49 / 0.62) 4%, rgb(240 188 49 / 0.62) 96%, transparent 96%);
       color: inherit;
     }
     /* a amostra do spoiler: a palavra na tarja preta, em claro para ler o nome */
@@ -2223,7 +2223,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     /* o estilo da linha: o marca-texto amarelo e o tique, no lugar do atalho */
     .menu-op[aria-checked='true'] {
-      background: rgb(255 218 66 / 0.4);
+      background: rgb(240 188 49 / 0.4);
     }
     .menu-op kbd {
       font-family: var(--f-label);
@@ -2368,7 +2368,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     /* a escolhida: o marca-texto amarelo, o mesmo do link na leitura */
     .elo-op.ativa {
-      background: rgb(255 218 66 / 0.55);
+      background: rgb(240 188 49 / 0.55);
     }
     .elo-nome {
       overflow: hidden;

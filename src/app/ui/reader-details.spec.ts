@@ -59,7 +59,7 @@ describe('Os Detalhes da anotação (ReaderDetails)', () => {
       },
       tasks: { done: 1, total: 3 },
       tags: [
-        { label: 'férias', color: '#c8a10b' },
+        { label: 'férias', color: '#ce9e0c' },
         { label: 'com a Ana', color: null },
       ],
       board: { id: 'q-viagens', column: 'Fazendo', color: 'laranja', importance: 'baixissimo', status: 'esperando o visto', deps: false },

@@ -19,8 +19,8 @@
 
   /* Cartolinas neon, afinadas em OKLCH para pesarem igual na parede:
      nenhuma grita mais que a outra (L 0,78–0,90, croma alto mas parecido). */
-  --stock-rosa: #ff79a8;
-  --stock-amarelo: #ffda42;
+  --stock-rosa: #f061ba;
+  --stock-amarelo: #f0bc31;
   --stock-verde: #7be986;
   --stock-laranja: #ffa358;
   --stock-azul: #70cdff;
@@ -28,33 +28,33 @@
   /* as duas que a pessoa pediu: vermelho de cartolina, claro o bastante para a tinta (5,3:1),
      e um cinza quente, no mesmo eixo do papel */
   /* pastel: menos saturado, para o texto preto ter mais contraste */
-  --stock-vermelho: #ef7d73;
+  --stock-vermelho: #f55e51;
   --stock-cinza: #c9c3bc;
   /* o branco de cartolina: um off-white quente, nunca o branco de tela */
   --stock-branco: #f6f1e7;
   /* As escuras: cada cor, no mesmo matiz (OKLCH), com a luz lá embaixo (L 0,31) e o croma contido.
      A luminosidade caiu 9%, preservando o cinza original. A tinta clara fica legível sobre todas.
      A preta é mais funda que a parede, para a ficha não sumir nela. */
-  --stock-vermelho-escuro: #511d19;
+  --stock-vermelho-escuro: #581410;
   --stock-laranja-escuro: #4a2603;
-  --stock-amarelo-escuro: #3a2f03;
+  --stock-amarelo-escuro: #3e2e04;
   --stock-verde-escuro: #083b14;
   --stock-azul-escuro: #043449;
   --stock-lilas-escuro: #36264e;
-  --stock-rosa-escuro: #54162e;
+  --stock-rosa-escuro: #50173b;
   --stock-cinza-escuro: #403c38;
   --stock-preto: #100f0e;
   /* As pastéis (25/nov/2026): o matiz de cada clara (OKLCH), com a luz em 0,875 e o croma baixo (0,055; o
      amarelo, para não virar bege, 0,925 e 0,085); no lugar do branco e do preto, o bege e o marrom do papel
      kraft. Todas com a tinta escura (12:1; o marrom, 6,5:1). */
-  --stock-vermelho-pastel: #f8c9c3;
+  --stock-vermelho-pastel: #ffbab0;
   --stock-laranja-pastel: #f3ceb3;
-  --stock-amarelo-pastel: #f6e7a5;
+  --stock-amarelo-pastel: #f9e0aa;
   --stock-verde-pastel: #c0e0c1;
   --stock-azul-pastel: #b3ddf5;
   --stock-lilas-pastel: #dbcef5;
-  --stock-rosa-pastel: #f6c7d4;
-  --stock-bege: #e7d9c1;
+  --stock-rosa-pastel: #f4c7df;
+  --stock-bege: #e5dac1;
   /* O verde de "feito" (a finalizada: a fita das fichas, o pé da leitura, os Detalhes, o Dicionário, as Novidades) e
      o claro dele, das cartolinas escuras e da leitura escura: no matiz da cartolina verde (146°, PLANO-MATIZES.md),
      com a luz de antes (4,9:1 no papel; o claro, 10,7:1 no grafite). */
@@ -90,7 +90,7 @@
   /* se a saída precisava, nos Gastos: o vermelho do luxo, o magenta do conforto e a caneta azul do
      indispensável (todas acima de 6:1 no papel de ficha) */
   --tinta-indispensavel: var(--caneta-azul);
-  --tinta-conforto: #a3245e;
+  --tinta-conforto: #9c2974;
   --tinta-luxo: var(--red-deep);
   /* papel: todos os neutros claros moram no mesmo eixo quente, do papel à fita */
   --paper: #f7f4ec;
@@ -99,13 +99,13 @@
   /* o papel claro das orelhas, etiquetas e tags com cor */
   --papel-orelha: #fffcf2;
   /* a cartolina parda das pastas e das abas de divisória */
-  --manilha: #f3e5bb;
+  --manilha: #f6e4bb;
   /* as orelhas de trás numa ficha de papel claro (a da dona, na visita): um creme mais escuro que ela */
   --orelha-clara-atras: #d9cdab;
   --orelha-clara-hover: #e1d6b8;
   /* o erro escrito no papel, embaixo do campo */
   --error-ink: #6b0000;
-  --hi: #ffda42;
+  --hi: #f0bc31;
 
   /* Abas de divisória: plástico marfim, do mesmo eixo quente do papel; ativa em amarelo */
 
@@ -224,7 +224,7 @@
   --foil-gold-ink: #3b2a00;
   --foil-gold:
     repeating-linear-gradient(100deg, rgb(255 255 255 / 0.16) 0 1px, transparent 1px 3px),
-    linear-gradient(105deg, #c99a3c 0%, #f3d27a 18%, #fff4c4 30%, #d8ab48 46%, #f7dc8a 62%, #c99a3c 80%, #f0cf73 100%);
+    linear-gradient(105deg, #c99a3c 0%, #f3d27a 18%, #fff4c4 30%, #d8ab48 46%, #f7dc8a 62%, #c99a3c 80%, #f4cd73 100%);
   /* a palavra Masterpiece em folha de ouro (o fundo recortado na letra) */
   --foil-gold-word: linear-gradient(100deg, #d8ab48 0%, #f7dc8a 30%, #fff4c4 45%, #e3b857 65%, #f3d27a 100%);
   --verdict-recomendo: #0b7a3b;
@@ -367,7 +367,7 @@ body {
   color: #151515;
 }
 [data-cor='verde'] ::highlight(busca) {
-  background-color: #fe9fbd;
+  background-color: #f6a0d1;
 }
 
 /* a folha do conflito (ui/conflict-sheet.ts, ui/mark-changes.ts): a linha que mudou numa faixa clara
@@ -376,11 +376,11 @@ body {
    formatado (ui/rich-text.ts), de outro componente */
 .conflito .mudou {
   border-radius: 3px;
-  background-color: rgb(255 218 66 / 0.3);
-  box-shadow: 0 0 0 4px rgb(255 218 66 / 0.3);
+  background-color: rgb(240 188 49 / 0.3);
+  box-shadow: 0 0 0 4px rgb(240 188 49 / 0.3);
 }
 ::highlight(conflito) {
-  background-color: rgb(255 206 38 / 0.95);
+  background-color: rgb(255 205 81 / 0.95);
   color: #151515;
 }
 
@@ -1461,14 +1461,14 @@ dialog.na-sala::backdrop {
   font-variant-numeric: tabular-nums;
   color: var(--foil-gold-ink);
   /* estampado: a luz pega a borda de baixo do número afundado na folha */
-  text-shadow: 0 0.05em 0 rgb(255 244 205 / 0.7);
+  text-shadow: 0 0.05em 0 rgb(255 239 204 / 0.7);
   background:
     radial-gradient(circle at 32% 24%, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0) 42%),
     repeating-conic-gradient(from 8deg, rgb(255 255 255 / 0.12) 0deg 5deg, rgb(120 70 0 / 0.07) 5deg 10deg),
     linear-gradient(160deg, #ffe68e 0%, #f5c93e 38%, #e2a91d 70%, #c28a0c 100%);
   box-shadow:
     inset 0 0 0 0.07em rgb(160 105 0 / 0.55),
-    inset 0 0 0 0.11em rgb(255 240 180 / 0.55),
+    inset 0 0 0 0.11em rgb(255 232 182 / 0.55),
     0 0 0 0.1em #fffdf5,
     0.5px 1.5px 2.5px 0.1em rgb(0 0 0 / 0.3);
   rotate: var(--selo-giro, -7deg);
@@ -2032,13 +2032,13 @@ $papeis-dos-cards: (
   dica: (#d6efe6, #0f6658, #2b3e3d, #acd8d2, #ace7d8, #0f6658),
   /* o verde: 10% mais forte que os outros, que o creme da folha (amarelado) engolia (o dono, 07/dez) */
   feito: (#ceedcf, #1f6a2c, #303f31, #b4d9b8, #b7eebd, #1f6a2c),
-  pergunta: (#ffeca5, #6d5704, #443e2b, #e5d69e, #ffe585, #6d5704),
+  pergunta: (#ffe4a8, #715504, #463d2b, #ebd39e, #ffdd8f, #715504),
   aviso: (#ffddc5, #8c4a02, #48382c, #e8c2a6, #ffc8a0, #874702),
-  perigo: (#f7d9d5, #9d201e, #4b312e, #e8b6b0, #f4b9b2, #97201e),
+  perigo: (#fcd1ca, #9d201e, #5b221c, #f0a99f, #feb0a6, #97201e),
   exemplo: (#e4dcf6, #5b3290, #3a3446, #cdc1e7, #d9c9f8, #5b3290),
   citacao: (#e7e4de, #4b463e, #33312e, #d4cec4, #ddd8d2, #4b463e),
   /* (o do Estudo, e uma das cores que se escolhem) */
-  rosa: (#fbdce4, #982254, #473439, #e0b8c3, #fdb9cd, #982254),
+  rosa: (#fcd7ea, #90276b, #4e2b3f, #e0acc8, #f7add6, #90276b),
   /* (só da cartolina: o bege e o marrom do kraft, um pardo mais claro que o do Nota) */
   kraft: (#f1e8d8, #6a4818, #423a2d, #e2cfa8, #e5cd99, #6a4818),
 );

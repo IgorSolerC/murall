@@ -324,13 +324,13 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
     @include formatado.enfases;
     :host-context(app-review-card[data-cor='amarelo']) .marca:not(.cartao *),
     :host-context(.verso.cartolina[data-cor='amarelo']) .marca:not(.cartao *) {
-      --marca-cor: rgb(255 112 168 / 0.45);
+      --marca-cor: rgb(246 115 194 / 0.45);
     }
     :host-context(app-review-card[data-cor$='-escuro']) .marca:not(.cartao *),
     :host-context(.verso.cartolina[data-cor$='-escuro']) .marca:not(.cartao *),
     :host-context(app-review-card[data-cor='preto']) .marca:not(.cartao *),
     :host-context(.verso.cartolina[data-cor='preto']) .marca:not(.cartao *) {
-      --marca-cor: rgb(255 218 66 / 0.32);
+      --marca-cor: rgb(240 188 49 / 0.32);
     }
     /* o spoiler: a tarja de caneta preta da altura das letras (como a do marca-texto, só que cobrindo
        tudo), cada linha com a sua; o texto embaixo fica transparente, com as marcas dele. Numa

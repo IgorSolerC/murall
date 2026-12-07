@@ -55,11 +55,11 @@
 /* a escolhida: o marca-texto na tecla, sem um bloco claro no meio do escuro */
 .topo .tecla.on,
 .ferramentas .ferr.on {
-  background: rgb(255 218 66 / 0.17);
+  background: rgb(240 188 49 / 0.17);
   color: var(--hi);
 
   &:hover {
-    background: rgb(255 218 66 / 0.24);
+    background: rgb(240 188 49 / 0.24);
   }
 }
 

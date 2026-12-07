@@ -51,7 +51,7 @@ describe('a miniatura do quadro (board-sketch.ts)', () => {
 
   it('o giz das setas vem antes das peças (por baixo do papel), na curva do quadro, com a ponta', () => {
     const items = draw(board(MAP, [{ i: 'e1', a: 'x1', b: 'w1', c: 'rosa' }]));
-    const chalk = items.findIndex((i) => i.t === 'p' && i.stroke === '#ff79a8');
+    const chalk = items.findIndex((i) => i.t === 'p' && i.stroke === '#f061ba');
     const firstPiece = items.findIndex((i) => i.t === 'r' && i.w === 420);
     expect(chalk).toBeGreaterThan(-1);
     expect(chalk).toBeLessThan(firstPiece);

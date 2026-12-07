@@ -35,7 +35,7 @@ export function cardPaper(): string {
 
 /** O papel manilha (a orelha da pasta). */
 export function manilha(): string {
-  return rootColor('--manilha', '#f3e5bb');
+  return rootColor('--manilha', '#f6e4bb');
 }
 
 export interface JeitoInks {
@@ -117,13 +117,13 @@ export function resetFarPalette(): void {
 
 /** As cartolinas (as mesmas variáveis `--stock-*` de styles.scss), para o canvas, que não lê CSS. */
 export const STOCK_HEX: Readonly<Record<FbColor, string>> = {
-  vermelho: '#ef7d73',
+  vermelho: '#f55e51',
   laranja: '#ffa358',
-  amarelo: '#ffda42',
+  amarelo: '#f0bc31',
   verde: '#7be986',
   azul: '#70cdff',
   lilas: '#c4a5fb',
-  rosa: '#ff79a8',
+  rosa: '#f061ba',
   cinza: '#c9c3bc',
   branco: '#f6f1e7',
 };
@@ -133,13 +133,13 @@ export const STOCK_HEX: Readonly<Record<FbColor, string>> = {
  * escura, é um feltro cinza claro de parede.
  */
 export const FELT_HEX: Readonly<Record<FbColor, string>> = {
-  vermelho: '#511d19',
+  vermelho: '#581410',
   laranja: '#4a2603',
-  amarelo: '#3a2f03',
+  amarelo: '#3e2e04',
   verde: '#083b14',
   azul: '#043449',
   lilas: '#36264e',
-  rosa: '#54162e',
+  rosa: '#50173b',
   cinza: '#403c38',
   branco: '#57534c',
 };
@@ -150,12 +150,12 @@ export const CALLOUT_HEX: Readonly<Record<CalloutPaper, string>> = {
   info: '#d8eaf5',
   dica: '#d6efe6',
   feito: '#ceedcf',
-  pergunta: '#ffeca5',
+  pergunta: '#ffe4a8',
   aviso: '#ffddc5',
-  perigo: '#f7d9d5',
+  perigo: '#fcd1ca',
   exemplo: '#e4dcf6',
   citacao: '#e7e4de',
-  rosa: '#fbdce4',
+  rosa: '#fcd7ea',
   cartolina: '#e7e4de',
 };
 
@@ -165,12 +165,12 @@ export const CALLOUT_STRONG_HEX: Readonly<Record<CalloutPaper, string>> = {
   info: '#b5e0f9',
   dica: '#ace7d8',
   feito: '#b7eebd',
-  pergunta: '#ffe585',
+  pergunta: '#ffdd8f',
   aviso: '#ffc8a0',
-  perigo: '#f4b9b2',
+  perigo: '#feb0a6',
   exemplo: '#d9c9f8',
   citacao: '#ddd8d2',
-  rosa: '#fdb9cd',
+  rosa: '#f7add6',
   cartolina: '#ddd8d2',
 };
 

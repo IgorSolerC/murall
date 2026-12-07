@@ -251,7 +251,7 @@ legend.parte-titulo {
   align-items: flex-start;
   padding: 12px 14px;
   border-radius: 2px;
-  background: #fff1b8;
+  background: #ffe9b9;
   box-shadow: var(--campo-sombra);
   font-size: 0.98rem;
   line-height: 1.45;
@@ -288,7 +288,7 @@ legend.parte-titulo {
   }
 
   input::selection {
-    background: rgb(255 218 66 / 0.85);
+    background: rgb(240 188 49 / 0.85);
     color: var(--ink);
   }
 }
@@ -323,7 +323,7 @@ legend.parte-titulo {
 
     &::selection,
     *::selection {
-      background: rgb(255 218 66 / 0.85);
+      background: rgb(240 188 49 / 0.85);
     }
   }
 }

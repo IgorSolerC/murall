@@ -67,7 +67,7 @@ export function expectEtiquetaPadrao(
     // o desenho apagado
     const on = !!opts.ligadaAmarela && button.getAttribute('aria-pressed') === 'true';
     const off = (button as HTMLButtonElement).disabled;
-    expect(b.backgroundColor).withContext(`${label}: a tinta`).toBe(on ? 'rgb(255, 218, 66)' : 'rgb(21, 21, 21)');
+    expect(b.backgroundColor).withContext(`${label}: a tinta`).toBe(on ? 'rgb(240, 188, 49)' : 'rgb(21, 21, 21)');
     if (!off) expect(b.color).withContext(`${label}: o desenho`).toBe(on ? 'rgb(21, 21, 21)' : 'rgb(241, 241, 236)');
     expect(b.borderRadius).withContext(`${label}: os cantos`).toBe('3px');
     expect(b.boxShadow).withContext(`${label}: a sombra própria`).toContain('rgba(0, 0, 0, 0.4)');

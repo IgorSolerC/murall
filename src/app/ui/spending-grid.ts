@@ -195,11 +195,11 @@ const SHOWN = 8;
       background: rgb(21 21 21 / 0.05);
     }
     tr.escolhida td.resumo {
-      background: #f5e594;
+      background: #ffe09b;
     }
     /* a linha toda acende; o botão do nome não soma outro amarelo */
     tr.escolhida .cat {
-      background-color: #f5e594;
+      background-color: #ffe09b;
     }
     tr.escolhida .nome {
       background: none;

@@ -142,7 +142,7 @@ const SHOWN = 5;
       flex: 1 1 0;
       max-width: 22px;
       border-radius: 1px;
-      background: #f1e3b5;
+      background: #f5e1b5;
       box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.22);
 
       &.pago {

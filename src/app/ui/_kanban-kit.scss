@@ -11,7 +11,7 @@
     --imp: var(--tinta-laranja);
   }
   &[data-imp='medio'] {
-    --imp: #775f05;
+    --imp: #7b5d05;
   }
   &[data-imp='baixo'] {
     --imp: #1f4fc4;
@@ -97,10 +97,10 @@
 @mixin coluna-cores {
   --col-cor: #8a837b;
   &[data-cor='rosa'] {
-    --col-cor: #e7558d;
+    --col-cor: #dd59ab;
   }
   &[data-cor='amarelo'] {
-    --col-cor: #b18e08;
+    --col-cor: #b68b09;
   }
   &[data-cor='verde'] {
     --col-cor: #31a144;

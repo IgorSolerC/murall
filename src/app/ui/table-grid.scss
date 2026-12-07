@@ -121,7 +121,7 @@
 
 /* onde está o cursor: a letra e o número passados com marca-texto */
 .aqui {
-  background: rgb(255 218 66 / 0.62);
+  background: rgb(240 188 49 / 0.62);
   color: var(--ink);
 }
 
@@ -183,7 +183,7 @@
   }
 
   &::selection {
-    background: rgb(255 218 66 / 0.7);
+    background: rgb(240 188 49 / 0.7);
     color: var(--ink);
   }
 }

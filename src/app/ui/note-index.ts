@@ -147,7 +147,7 @@ interface Row {
       cursor: pointer;
 
       &:hover {
-        background: rgb(255 218 66 / 0.24);
+        background: rgb(240 188 49 / 0.24);
       }
       &:focus-visible {
         outline: 3px solid var(--focus);

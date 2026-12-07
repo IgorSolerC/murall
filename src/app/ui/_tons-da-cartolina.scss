@@ -9,9 +9,12 @@
    para passar outra, como a --sum-cor da leitura escura). */
 
 /* A cor de uma fita de papel na cor da cartolina (o nome na capa e a fita pequena): um tom mais claro e mais calmo
-   que a cartolina, como era a mistura com o bege (62%), sem o bege. */
+   que a cartolina, como era a mistura com o bege (62%), sem o bege. As cartolinas claras e fortes (luz entre 0,5 e
+   0,75: a vermelha e a rosa) clareiam menos e guardam o croma: o vermelho clareado e esmaecido virava coral e lia
+   rosa (pedido do dono em 07/dez: "o vermelho deveria ser bem vermelho"). As outras ficam como eram. */
+$forte: 'clamp(0, (0.75 - l) * 10, 1) * clamp(0, (l - 0.5) * 10, 1)';
 @function fita($cor: var(--stock)) {
-  @return string.unquote('oklch(from #{$cor} calc(l * 0.62 + 0.34) calc(c * 0.75) h)');
+  @return string.unquote('oklch(from #{$cor} calc(l * 0.62 + 0.34 - 0.1 * #{$forte}) calc(c * (0.75 + 0.25 * #{$forte})) h)');
 }
 
 /* Um fundo claro na cor da cartolina, sobre o papel: a luz dada e o croma da cartolina vezes $fator, até $teto

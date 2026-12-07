@@ -598,7 +598,7 @@ div.bloco {
   transition: scale var(--t-ui) var(--ease-ui);
 
   &[data-jeito='cartolina'] {
-    background: conic-gradient(#ffe585, #ffc8a0, #f4b9b2, #fdb9cd, #d9c9f8, #b5e0f9, #ace7d8, #b7eebd, #ffe585);
+    background: conic-gradient(#ffdd8f, #ffc8a0, #feb0a6, #f7add6, #d9c9f8, #b5e0f9, #ace7d8, #b7eebd, #ffdd8f);
   }
 
   input {

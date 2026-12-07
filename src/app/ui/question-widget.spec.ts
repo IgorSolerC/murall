@@ -342,12 +342,12 @@ describe('widget Questão', () => {
     await settle();
     const card = getComputedStyle(el.querySelector('.questao')!);
     // o --c-escuro do jeito Pergunta (src/styles.scss)
-    expect(card.backgroundColor).toBe('rgb(68, 62, 43)');
+    expect(card.backgroundColor).toBe('rgb(70, 61, 43)');
     const miolo = getComputedStyle(el.querySelector('.miolo')!).backgroundColor;
     const [r, g, b] = miolo.match(/[\d.]+/g)!.map(Number);
     expect(r + g + b).toBeLessThan(150);
     // a tinta da faixa, a pastel clara do jeito
-    expect(getComputedStyle(el.querySelector('.faixa')!).color).toBe('rgb(229, 214, 158)');
+    expect(getComputedStyle(el.querySelector('.faixa')!).color).toBe('rgb(235, 211, 158)');
     box.remove();
   });
 

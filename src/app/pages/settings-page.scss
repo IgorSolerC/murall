@@ -407,7 +407,7 @@ fieldset.linha .previa-linha {
 
 /* com as listas, os números ganham o marca-texto de quem dá para abrir */
 .pv-gente.abre .pv-gente-item {
-  background: linear-gradient(transparent 52%, rgb(255 218 66 / 0.75) 52% 92%, transparent 92%);
+  background: linear-gradient(transparent 52%, rgb(240 188 49 / 0.75) 52% 92%, transparent 92%);
 }
 
 /* o pé da folha de comentários, como quem não pode comentar o lê: uma tira do papel dela, com o
@@ -858,7 +858,7 @@ fieldset.linha,
 
   /* atrasado ou com problema: o bilhete amarelo de recado colado no lugar do papel branco */
   &.problema.cartao {
-    background: #fff1b8;
+    background: #ffe9b9;
   }
 }
 

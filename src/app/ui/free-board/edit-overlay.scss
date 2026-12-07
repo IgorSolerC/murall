@@ -138,14 +138,14 @@
   outline: calc(2.5px * var(--iz)) dashed var(--hi);
   outline-offset: calc(6px * var(--iz));
   border-radius: calc(4px * var(--iz));
-  background: rgb(255 218 66 / 0.08);
+  background: rgb(240 188 49 / 0.08);
 }
 
 .caixa {
   position: absolute;
   pointer-events: none;
   border: calc(1.5px * var(--iz)) dashed var(--hi);
-  background: rgb(255 218 66 / 0.07);
+  background: rgb(240 188 49 / 0.07);
 }
 
 /* a moldura sendo desenhada: o feltro ainda sem cor, com o pesponto */
@@ -196,7 +196,7 @@
   caret-color: var(--red);
 
   &::selection {
-    background: rgb(255 218 66 / 0.6);
+    background: rgb(240 188 49 / 0.6);
   }
 }
 

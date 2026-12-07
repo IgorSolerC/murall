@@ -190,6 +190,7 @@ const MATERIAIS_SOLTOS = [
   ['src/app/ui/search-strip.ts', /rgb\(60 40 10\b/, 'a sombra quente do papel'],
   ['src/app/ui/shelf.scss', /rgb\((255 240 210|255 232 196)\b/, 'a luz na madeira da prateleira'],
   ['src/app/ui/spending-grid.ts', /rgb\(168 131 80\b/, 'o kraft do mapa de calor dos Gastos'],
+  ['src/app/ui/markup-guide.ts', /#(e43b44|ffcc00)/i, 'o exemplo de paleta da pixel art (cores do usuário)'],
   ['src/app/ui/_pasta-enfeites.scss', /#(ecd2a0|a9803f|5e4319|cfa865|3f2c0e|f7c9a6|c7764a|7f3f1f|e3a07a|4d230f|fde3db|d39488|8c4d45|f0bdb2|5a2b25|f6e29d|c99a3a|8a6420|e3c06a|6b5320)/i, 'o metal das cantoneiras (cobre, ouro rosé, ouro)'],
 ];
 

@@ -144,8 +144,8 @@
    trás, passando um pouco das beiradas */
 .respondendo > .fala,
 .fala.chegou {
-  background-color: rgb(255 218 66 / 0.32);
-  box-shadow: 0 0 0 6px rgb(255 218 66 / 0.32);
+  background-color: rgb(240 188 49 / 0.32);
+  box-shadow: 0 0 0 6px rgb(240 188 49 / 0.32);
 }
 
 .fala.chegou {
@@ -827,8 +827,8 @@ p.vazio {
 :host-context(.leitura-escura) {
   .respondendo > .fala,
   .fala.chegou {
-    background-color: rgb(255 218 66 / 0.14);
-    box-shadow: 0 0 0 6px rgb(255 218 66 / 0.14);
+    background-color: rgb(240 188 49 / 0.14);
+    box-shadow: 0 0 0 6px rgb(240 188 49 / 0.14);
   }
 
   .foto {

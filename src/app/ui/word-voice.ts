@@ -81,7 +81,7 @@ import { ICON, IconModule } from './icons';
     /* dizendo: aceso, com o pontinho laranja dos fones de "Ouvir a nota" embaixo do desenho */
     .ouvir-palavra.ligado {
       background: var(--ink);
-      color: #ffd23f;
+      color: #ffd162;
     }
     .ouvir-palavra.ligado::after {
       content: '';

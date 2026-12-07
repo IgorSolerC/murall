@@ -27,11 +27,11 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-07-cada-cor-no-escuro',
+    id: '2026-12-07-mostarda-magenta-vermelho',
     version: '1.66.1',
     kind: 'ajustes',
     date: '2026-12-07',
-    title: 'A fita das anotações finalizadas, a Questão com cara de prova e cada cor num tom só',
+    title: 'A fita das anotações finalizadas, a Questão com cara de prova, cada cor num tom só e o amarelo mostarda',
     melhorias: [
       'A anotação finalizada ganhou uma fita verde atravessada na quina de baixo, com o visto e FINALIZADA, no lugar do carimbo redondo; na Visão geral e nas fichas simples, uma fita fina só com o visto (antes a Visão geral só riscava o título). Aberta, ela diz no pé, junto do Abrir de novo: "✓ Finalizada · 5 de dez", com o pé num verde fraco.',
       'A anotação maximizada ocupa sempre a tela toda, também no celular: a curta não fica mais numa folha baixinha.',
@@ -49,6 +49,7 @@ export const NEWS: NewsEntry[] = [
       'O resultado ficou mais direto e vem sublinhado: "Correto!" ou "Incorreto · A certa era a B", e "1/2 certas · 1 errada marcada" nas de várias certas. O Responder e o Tentar de novo ficam à esquerda.',
       'No escuro, as alternativas marcadas não ganham mais o contorno de outra cor.',
       'Cada cor ficou num tom só, o da cartolina dela: numa anotação aberta, a fita do nome, os tópicos, o fio dos Detalhes (mais forte e mais longe da beirada) e os cards seguem a cartolina, e o pé da finalizada é verde inteiro, com o fio de cima verde. O card na cor da cartolina e o card da mesma cor viraram um só, e acompanham a cartolina as pastas, os grupos, as tags, as colunas do Kanban, os Gastos, as etiquetas dos botões, o Dicionário, os Flashcards, a fita das finalizadas, os post-its e o Cofre, na leitura clara e na escura (o fio dos Detalhes da cartolina amarela e das escuras, e os tópicos da azul, puxavam para outra cor).',
+      'O amarelo virou mostarda em todo o site: a cartolina, a aba e o foco, o logo, o marca-texto, as pastas e os post-its. O rosa foi para o magenta, e o vermelho ficou vermelho de verdade (antes, quase coral, lia rosa), também na fita do nome da anotação e na pasta vermelha.',
     ],
     correcoes: ['O espaço entre duas Questões seguidas é sempre o mesmo: não diminui mais depois de responder uma delas.', 'Os Detalhes de uma anotação compartilhada abrem mesmo quando o dia em que todos a finalizaram chega num formato que não se lê (ficam sem o dia).'],
   },

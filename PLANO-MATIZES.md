@@ -103,3 +103,18 @@ Impeccable e `/code-review high`.
     pastel mais cinza que o card). Ficou para o dono decidir: ele pediu o matiz e disse que a claridade pode variar.
     `/code-review high`: dois pontos do teste novo, corrigidos.
   - Feito o fechamento: memória do projeto e o cartão "Padronização de cores e HUEs" no Feito.
+
+## 4. Parte 2: mostarda, magenta e vermelho (07/dez)
+
+Pedido do dono depois da rodada 3: "Amo a cor amarelo mostarda, quero que todo amarelo puxe para o mostarda";
+"o vermelho parece o rosa agora. O rosa devia ir um pouco mais para um magenta, enquanto o vermelho deveria ser bem
+vermelho". Escopo confirmado: tudo, inclusive o amarelo de estado (`--hi`: aba, foco, botões acesos, logo).
+
+- Cartolinas: amarelo `#f0bc31` (86°), pastel `#f9e0aa`, escura `#3e2e04`; rosa `#f061ba` (345°), `#f4c7df`,
+  `#50173b`; vermelho `#f55e51` (28°, L 0,675 C 0,19: o mais escuro que ainda dá 4,5:1 à letra preta na fita do código; era coral, `#ef7d73`, C 0,14), `#ffbab0`, `#581410`. `--hi` = `#f0bc31`.
+- Cada peça amarela e rosa girou para o matiz novo guardando luz e croma (`.angular/cores-lab/rumo.mjs` lista e gira;
+  os amarelos bem claros descem até 0,06 de luz para não perder a cor no sRGB); os cremes de papel que já passavam
+  ficaram. A pasta vermelha ficou vermelha (`#d86357`/`#ba5045`), no peso das outras.
+- A fita do nome (`tons.fita`): as cartolinas claras e fortes (luz 0,5–0,75: vermelha e rosa) clareiam menos e
+  guardam o croma; o vermelho clareado e esmaecido virava coral. As outras ficam como eram (`fitas.mjs`).
+- Feito: BUILD 1284, id `2026-12-07-mostarda-magenta-vermelho`.
