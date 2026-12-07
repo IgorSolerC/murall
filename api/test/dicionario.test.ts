@@ -109,6 +109,6 @@ describe('o Dicionário na API', () => {
   });
 
   it('as duas ferramentas não escrevem nada e valem para qualquer chave', () => {
-    for (const nome of ['buscar_no_dicionario', 'montar_widget_do_dicionario']) expect(FERRAMENTAS.find((f) => f.nome === nome)).toEqual(expect.objectContaining({ escopo: null, somenteLeitura: true, destrutiva: false }));
+    for (const nome of ['buscar_no_dicionario', 'montar_widget_do_dicionario', 'montar_questao']) expect(FERRAMENTAS.find((f) => f.nome === nome)).toEqual(expect.objectContaining({ escopo: null, somenteLeitura: true, destrutiva: false }));
   });
 });

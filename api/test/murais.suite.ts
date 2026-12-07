@@ -621,7 +621,7 @@ export function muraisSuite(label: string, getDb: () => Db) {
     it('cada permissão mostra as ferramentas dela; tirar é destrutiva', async () => {
       const t = await setup();
       const { me } = await t.ready(['desejos:ler']);
-      const names = async (scopes: string[]) => (await rpc(t, (await t.newKey(me.token, scopes)).segredo, 'tools/list')).result.tools.map((x: { name: string }) => x.name).filter((n: string) => !n.endsWith('_dicionario'));
+      const names = async (scopes: string[]) => (await rpc(t, (await t.newKey(me.token, scopes)).segredo, 'tools/list')).result.tools.map((x: { name: string }) => x.name).filter((n: string) => !n.endsWith('_dicionario') && n !== 'montar_questao');
       expect(await names(['desejos:ler'])).toEqual(['guia_do_murall', 'ver_contexto', 'buscar', 'ver_wishlist', 'ver_pedidos']);
       expect(await names(['desejos:escrever'])).toEqual(['guia_do_murall', 'ver_contexto', 'por_na_wishlist', 'mudar_desejo', 'tirar_da_wishlist', 'ver_pedidos']);
       expect(await names(['pra-depois:escrever'])).toEqual(['guia_do_murall', 'ver_contexto', 'por_no_pra_depois', 'tirar_do_pra_depois', 'ver_pedidos']);

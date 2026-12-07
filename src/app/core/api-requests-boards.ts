@@ -122,7 +122,7 @@ export function addToBoard(board: FreeBoard, d: AcrescentarNoQuadroV1, ctx: Boar
       node = { i, t: 'w', ...place(HOLE * 12, HOLE * 7, near), src: `{{nota: #${p.nota}${clean ? ` | ${clean}` : ''}}}` };
     } else if (p.widget) {
       // (o tamanho de nascer dos dois, como em ui/free-board/edit-ops.ts; a peça acerta a altura pelo que mostra)
-      node = { i, t: 'w', ...place(HOLE * 14, HOLE * (/^\{\{\s*treino/.test(p.widget) ? 6 : 10), near), src: p.widget };
+      node = { i, t: 'w', ...place(HOLE * 14, HOLE * (/^\{\{\s*treino/.test(p.widget) ? 6 : /^\{\{\s*questao/.test(p.widget) ? 12 : 10), near), src: p.widget };
     } else {
       const lines = (p.bilhete ?? '').split('\n').length;
       node = { i, t: 'x', ...place(HOLE * 8, snap(Math.max(HOLE * 4, Math.min(HOLE * 20, HOLE * (2 + lines)))), near), txt: p.bilhete ?? '', ic: '' };

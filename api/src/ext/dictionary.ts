@@ -13,6 +13,7 @@ import {
 } from '../../../contrato/api-v1/dicionario';
 import { MARCAS_DO_DICIONARIO, type MarcasDoDicionarioV1 } from '../../../contrato/api-v1/dicionario-marcas';
 import { ESCRITAS } from '../../../contrato/api-v1/widgets-dicionario';
+import { montarQuestao } from '../../../contrato/api-v1/widget-questao';
 import { authenticateKey, requireScope } from '../domain/api-key';
 import { HttpError } from '../errors';
 import { Deps } from '../ports';
@@ -67,6 +68,14 @@ export function dictionaryRoutes(app: Hono, deps: Deps): void {
   app.post('/ext/v1/dicionario/widget', async (c) => {
     await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     const r = montarWidget(await readJson(c, 64_000));
+    if (!r.ok) throw new HttpError(422, 'widget-invalido', `${r.erro} (campo ${r.campo})`);
+    return c.json(r.valor);
+  });
+
+  // a Questão (PLANO-QUESTAO.md, seção 5): monta a linha, como a dos widgets do dicionário; nada aqui escreve
+  app.post('/ext/v1/widgets/questao', async (c) => {
+    await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
+    const r = montarQuestao(await readJson(c, 128_000));
     if (!r.ok) throw new HttpError(422, 'widget-invalido', `${r.erro} (campo ${r.campo})`);
     return c.json(r.valor);
   });

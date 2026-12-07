@@ -6,6 +6,7 @@
  */
 
 import { ESTADOS } from './operacoes';
+import { ALTERNATIVAS_MAX, ALTERNATIVAS_MIN, ALTERNATIVA_MAX, CORES_DA_QUESTAO, PERGUNTA_MAX, PORQUE_MAX } from './widget-questao';
 import { COBRIR, DE_ONDE, DICAS, ERRADAS, ESCRITAS, FORMAS_DE_TREINAR, JEITOS_DA_PALAVRA, JEITOS_DO_TREINO, LISTAS, MOSTRAR, ORDENS, PALAVRAS_DO_TREINO_MAX, PALAVRAS_MAX, PARTES, QUANTAS_MAX, TITULO_DO_TREINO_MAX } from './widgets-dicionario';
 
 /** O subconjunto de JSON Schema que o contrato usa (seção 13.1). */
@@ -528,6 +529,43 @@ export const FERRAMENTAS_DO_DICIONARIO: readonly Ferramenta[] = [
   },
 ];
 
+/** Os widgets que não são do dicionário: a Questão (PLANO-QUESTAO.md, seção 5). */
+export const FERRAMENTAS_DOS_WIDGETS: readonly Ferramenta[] = [
+  {
+    nome: 'montar_questao',
+    titulo: 'Montar uma questão',
+    descricao:
+      'Monta a linha de uma Questão de múltipla escolha, pronta para pôr no texto de uma nota, de uma ficha ou num canvas: a pergunta (markdown, pode ter várias linhas), as alternativas (a certa marcada) e a explicação de cada uma, que aparece depois que a pessoa responde. Quem lê escolhe e aperta Responder; a resposta é dela, guardada na conta dela. Não escreve nada: copie a linha que voltar, sem mudar, numa linha só dela, no texto de criar_nota, acrescentar_na_nota ou editar_nota (ou em widget de acrescentar_no_quadro). As questões de um texto se numeram sozinhas: não escreva "1." na pergunta.',
+    escopo: null,
+    somenteLeitura: true,
+    destrutiva: false,
+    entrada: obj(
+      {
+        pergunta: { type: 'string', minLength: 1, maxLength: PERGUNTA_MAX, description: 'A pergunta, em markdown. Pode ter várias linhas, listas, código e o resto do markdown das notas.' },
+        tipo: { type: 'string', enum: ['uma', 'varias'], description: 'uma (o padrão): só uma alternativa é certa, e a pessoa escolhe uma. varias: verdadeiro ou falso, a pessoa marca todas as certas (pode ser nenhuma).' },
+        alternativas: {
+          type: 'array',
+          minItems: ALTERNATIVAS_MIN,
+          maxItems: ALTERNATIVAS_MAX,
+          items: obj(
+            {
+              texto: { type: 'string', minLength: 1, maxLength: ALTERNATIVA_MAX, description: 'O texto da alternativa (markdown), sem a letra: o A), B) é do Murall.' },
+              certa: { type: 'boolean', description: 'true se ela é certa.' },
+              explicacao: { type: 'string', maxLength: PORQUE_MAX, description: 'Opcional: por que ela é (ou não é) a certa, em markdown. Aparece depois de responder.' },
+            },
+            ['texto', 'certa'],
+          ),
+          description: `De ${ALTERNATIVAS_MIN} a ${ALTERNATIVAS_MAX} alternativas, na ordem em que aparecem.`,
+        },
+        cor: { type: 'string', enum: [...CORES_DA_QUESTAO], description: 'Opcional: a cor do card, uma das dos cards do texto (sem, amarelo; cartolina é o matiz da cartolina da nota).' },
+      },
+      ['pergunta', 'alternativas'],
+    ),
+    metodo: 'POST',
+    caminho: '/ext/v1/widgets/questao',
+  },
+];
+
 export const FERRAMENTAS_DO_QUADRO_LIVRE: readonly Ferramenta[] = [
   {
     nome: 'ver_quadros',
@@ -590,7 +628,7 @@ export const FERRAMENTAS_DO_QUADRO_LIVRE: readonly Ferramenta[] = [
           items: obj({
             bilhete: { type: 'string', maxLength: 4000, description: 'Um bilhete: o texto (com a formatação das anotações).' },
             nota: { type: 'string', pattern: '^[\\w-]{1,64}$', description: 'Ou uma anotação: o id dela (vira o widget Nota).' },
-            widget: { type: 'string', maxLength: 8000, description: 'Ou um widget do Dicionário Japonês: a linha que montar_widget_do_dicionario devolve.' },
+            widget: { type: 'string', maxLength: 8000, description: 'Ou um widget: a linha que montar_widget_do_dicionario ou montar_questao devolve.' },
             perto: refDePeca,
           }),
         },
@@ -1407,6 +1445,7 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
   ...FERRAMENTAS_DOS_ESTUDOS,
   ...FERRAMENTAS_DO_QUADRO_LIVRE,
   ...FERRAMENTAS_DO_DICIONARIO,
+  ...FERRAMENTAS_DOS_WIDGETS,
   ...FERRAMENTAS_DO_CALENDARIO,
   ...FERRAMENTAS_DOS_GASTOS,
   ...FERRAMENTAS_DOS_MURAIS,

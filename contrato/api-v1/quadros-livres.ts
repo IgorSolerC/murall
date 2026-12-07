@@ -6,6 +6,7 @@
  * `notas:ler`; criar e acrescentar, `notas:criar`; a chave limitada a alguns grupos só vê os quadros deles.
  */
 
+import { escreveQuestao, leQuestao } from './widget-questao';
 import { textoLimpo } from './escopos';
 import { escrevePalavra, escreveTreino, lePalavra, leTreino } from './widgets-dicionario';
 
@@ -118,10 +119,16 @@ const refOk = (v: unknown): v is string => typeof v === 'string' && (ID_PECA.tes
 
 export const WIDGET_NO_QUADRO_MAX = 8_000;
 
-/** A linha de um widget do Dicionário Japonês (`{{palavra: …}}` ou `{{treino: …}}`), com palavra; null, não é uma. */
+/**
+ * A linha de um widget que a AI monta: os do Dicionário Japonês (`{{palavra: …}}` ou `{{treino: …}}`, com palavra) e a
+ * Questão (`{{questao: …}}`, que sai: a pergunta e duas alternativas, a certa marcada); null, não é uma.
+ */
 export function widgetDoDicionario(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length > WIDGET_NO_QUADRO_MAX) return null;
   const linha = raw.trim();
+  // a questão pode ter chaves no markdown (o "}}" vem escapado, `}\}`): só não pode ter quebra
+  const q = /^\{\{\s*questao\s*:([^\n]*)\}\}$/.exec(linha);
+  if (q) return escreveQuestao(leQuestao(q[1]!.split(/(?<!\\)\|/).map((a) => a.replace(/\\\|/g, '|').trim()))) ? linha : null;
   const m = /^\{\{\s*(palavra|treino)\s*:([^\n{}]*)\}\}$/.exec(linha);
   if (!m) return null;
   const args = m[2]!.split(/(?<!\\)\|/).map((a) => a.replace(/\\\|/g, '|').trim());
@@ -148,7 +155,7 @@ export function conferirOpQuadro(op: OpQuadro, raw: unknown): Conferido<DadosDoQ
       const bilhete = typeof x['bilhete'] === 'string' ? x['bilhete'].replace(/\r\n?/g, '\n').slice(0, BILHETE_MAX) : undefined;
       const nota = typeof x['nota'] === 'string' && ID_NOTA.test(x['nota']) ? x['nota'] : undefined;
       const widget = x['widget'] === undefined || x['widget'] === null ? undefined : widgetDoDicionario(x['widget']);
-      if (widget === null) return erro(`pecas[${k}].widget`, 'A linha de um widget do Dicionário Japonês (a que montar_widget_do_dicionario devolve).');
+      if (widget === null) return erro(`pecas[${k}].widget`, 'A linha de um widget (a que montar_widget_do_dicionario ou montar_questao devolve).');
       if ([bilhete?.trim(), nota, widget].filter(Boolean).length !== 1) return erro(`pecas[${k}]`, 'Cada peça tem um bilhete (texto), uma nota (o id dela) ou um widget (a linha dele), um só.');
       if (x['perto'] !== undefined && !refOk(x['perto'])) return erro(`pecas[${k}].perto`, 'O id de uma peça do quadro.');
       pecas.push({ ...(bilhete ? { bilhete } : {}), ...(nota ? { nota } : {}), ...(widget ? { widget } : {}), ...(typeof x['perto'] === 'string' ? { perto: x['perto'] } : {}) });

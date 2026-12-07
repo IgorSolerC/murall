@@ -89,7 +89,7 @@ export function mcpSuite(label: string, getDb: () => Db) {
     it('tools/list mostra só o que a chave pode, com os esquemas e as marcas', async () => {
       const t = await setup(['notas:ler']);
       const tools = (await t.body(t.rpc('tools/list'))).result.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
-      expect(tools.map((x) => x.name)).toEqual(['guia_do_murall', 'ver_contexto', 'buscar', 'listar_notas', 'ler_nota', 'ver_imagem', 'ver_quadros', 'ler_quadro', 'buscar_no_dicionario', 'montar_widget_do_dicionario', 'ver_pedidos']);
+      expect(tools.map((x) => x.name)).toEqual(['guia_do_murall', 'ver_contexto', 'buscar', 'listar_notas', 'ler_nota', 'ver_imagem', 'ver_quadros', 'ler_quadro', 'buscar_no_dicionario', 'montar_widget_do_dicionario', 'montar_questao', 'ver_pedidos']);
       expect(tools.every((x) => x.annotations.readOnlyHint)).toBe(true);
       // sem a permissão, chamar também não dá
       expect((await t.body(t.rpc('tools/call', { name: 'criar_nota', arguments: { titulo: 'x' } }))).error.code).toBe(-32602);
@@ -118,6 +118,28 @@ export function mcpSuite(label: string, getDb: () => Db) {
       expect(linha).toMatch(/ \| id: [a-z0-9]{6}\}\}$/);
       expect(linha.replace(/ \| id: [a-z0-9]+\}\}$/, '}}')).toBe('{{treino: Dia 1 \\| verbos | treinar: pt-jp | palavras: 来る#JP0242 | ema}}');
       const note = await t.tool('criar_nota', { titulo: 'Estudo do dia', texto: `## Treino\n\n${linha}`, grupo: 'Trabalho' });
+      expect(note.isError).toBeUndefined();
+      expect(note.structuredContent.nota.texto).toContain(linha);
+    });
+
+    it('a Questão de ponta a ponta: a linha montada (com a cor e o id), o erro com o campo e a nota criada com ela', async () => {
+      const t = await setup(['notas:ler', 'notas:criar']);
+      const made = await t.tool('montar_questao', {
+        pergunta: 'Qual é a **capital**?\nPense em 1960.',
+        cor: 'verde',
+        alternativas: [
+          { texto: 'São Paulo', certa: false, explicacao: 'A maior | não a capital.' },
+          { texto: 'Brasília', certa: true },
+        ],
+      });
+      expect(made.isError).toBeUndefined();
+      const linha = made.structuredContent.linha as string;
+      expect(made.structuredContent.certas).toBe('B');
+      expect(linha.replace(/ \| id: [a-z0-9]+\}\}$/, '}}')).toBe('{{questao: Qual é a **capital**?\\nPense em 1960. | errada: São Paulo | por quê: A maior \\| não a capital. | certa: Brasília | cor: verde}}');
+      const bad = await t.tool('montar_questao', { pergunta: 'P?', alternativas: [{ texto: 'a', certa: false }, { texto: 'b', certa: false }] });
+      expect(bad.isError).toBe(true);
+      expect(bad.content[0].text).toContain('alternativas');
+      const note = await t.tool('criar_nota', { titulo: 'Prova', texto: `Para começar:\n\n${linha}`, grupo: 'Trabalho' });
       expect(note.isError).toBeUndefined();
       expect(note.structuredContent.nota.texto).toContain(linha);
     });

@@ -464,7 +464,7 @@ export function kanbanSuite(label: string, getDb: () => Db) {
     it('cada permissão do Kanban mostra as ferramentas dela; o contexto vale para qualquer uma', async () => {
       const t = await setup();
       const { me } = await t.ready();
-      const names = async (scopes: string[]) => (await rpc(t, (await t.newKey(me.token, scopes)).segredo, 'tools/list')).result.tools.map((x: { name: string }) => x.name).filter((n: string) => !n.endsWith('_dicionario'));
+      const names = async (scopes: string[]) => (await rpc(t, (await t.newKey(me.token, scopes)).segredo, 'tools/list')).result.tools.map((x: { name: string }) => x.name).filter((n: string) => !n.endsWith('_dicionario') && n !== 'montar_questao');
       expect(await names(['kanban:ler'])).toEqual(['guia_do_murall', 'ver_contexto', 'ver_kanban', 'ver_pedidos']);
       expect(await names(['kanban:mover'])).toEqual(['guia_do_murall', 'ver_contexto', 'mover_cartao', 'tirar_do_quadro', 'ver_pedidos']);
       expect(await names(['kanban:colunas'])).toEqual(['guia_do_murall', 'ver_contexto', 'criar_coluna', 'editar_coluna', 'apagar_coluna', 'ver_pedidos']);

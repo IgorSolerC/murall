@@ -140,6 +140,13 @@ Uma nota nova nasce privada. Um grupo que não existe é recusado (422 \`grupo-n
 - Para uma anotação de estudo do dia: \`ver_contexto\` (o grupo e a pasta), \`buscar_no_dicionario\` (as palavras: \`marcadas: aprendidas\` com \`ordem: aleatoria\` para revisar, \`aprendidas_desde\` para as novas, \`marcadas: para-aprender\` para as próximas), \`montar_widget_do_dicionario\` uma vez por widget (por exemplo, a lista do vocabulário, um treino de escrita e um de leitura) e \`criar_nota\` com as linhas no texto. Ponha cada widget depois de um título ou de uma frase que diga para que ele serve.
 - Num canvas: \`acrescentar_no_quadro\` com \`pecas: [{ "widget": "<a linha>" }]\`.
 
+## Questões de múltipla escolha
+
+- A **Questão** é um widget de prova: a pergunta, as alternativas e a explicação de cada uma, que aparece quando a pessoa responde. Com \`tipo: uma\`, ela escolhe uma; com \`varias\`, marca todas as certas, como num verdadeiro ou falso. A resposta é de quem lê, guardada na conta dela, e não muda o texto.
+- **Não escreva a linha de cabeça**: peça a \`montar_questao\` (a pergunta e as alternativas em markdown, com várias linhas se quiser) e copie a \`linha\` sem mudar, numa linha só dela. Ela já sai com o \`id\`, que guarda a resposta da pessoa mesmo que a questão mude: ao editar uma questão, mantenha o \`id: …\` do fim da linha.
+- As questões de um texto se numeram sozinhas (Questão 1, Questão 2): não numere a pergunta. Para uma prova, ponha uma frase antes de cada uma, ou um título antes do grupo. \`cor\` dá a cor do card, como no callout (\`cartolina\` acompanha a nota); sem, amarelo.
+- Num canvas, a linha vai em \`acrescentar_no_quadro\`, como a do Dicionário.
+
 ## Erros
 
 Sempre JSON: \`{"erro": "codigo", "mensagem": "em português"}\`. 400 (a forma errada; na agenda, \`fora-da-janela\`), 401 (chave inválida, vencida ou apagada), 403 (falta permissão, ou o grupo está fora dos da chave), 404 (não achei, ou fora do alcance da chave), 409 (versão velha, Idempotency-Key repetido noutro pedido), 422 (grupo novo, tarefa que não existe, texto grande demais, o lembrete que não combina ou é do Google), 429 (pedidos demais: 300 por chave e 1000 por conta em 24 horas), 503 (a cota do dia acabou; tente depois das 21h, horário de Brasília).

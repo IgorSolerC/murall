@@ -130,6 +130,10 @@ describe('Quadro livre na API: os widgets do Dicionário', () => {
   it('só a linha de um widget do Dicionário com palavra; ele entra como uma peça', () => {
     expect(widgetDoDicionario(' {{palavra: 来る#JP0242 | lista}} ')).toBe('{{palavra: 来る#JP0242 | lista}}');
     for (const x of ['{{contador: 25/12}}', '{{palavra: lista}}', '{{treino: só título}}', '{{palavra: a}}\n{{palavra: b}}', 'texto', 5]) expect(widgetDoDicionario(x)).withContext(String(x)).toBeNull();
+    // a Questão (com chaves no markdown e o "|" escapado), e a que não sai
+    const q = '{{questao: Em `{a: 1}`, quanto vale a? | certa: 1 | errada: 2 \\| 3 | id: k3f9a2}}';
+    expect(widgetDoDicionario(q)).toBe(q);
+    for (const x of ['{{questao: P? | errada: a | errada: b}}', '{{questao: P? | certa: a}}', '{{questao: P? | certa: a\n| errada: b}}']) expect(widgetDoDicionario(x)).withContext(x).toBeNull();
     expect(conferirOpQuadro('quadro-livre.acrescentar', { pecas: [{ widget: '{{palavra: 来る}}', bilhete: 'x' }] }).ok).toBeFalse();
     const r = conferirOpQuadro('quadro-livre.acrescentar', { pecas: [{ widget: '{{palavra: 来る}}' }, { widget: '{{treino: T | palavras: 来る}}' }] });
     if (!r.ok) throw new Error(r.erro);
