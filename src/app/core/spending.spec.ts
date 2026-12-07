@@ -16,11 +16,13 @@ import {
   mergeSpending,
   monthsBetween,
   openPlans,
+  moneyInput,
   moneyShort,
   parseMoney,
   refundKey,
   refundsByExpense,
   rowIn,
+  rowsByMonths,
   rowsIn,
   sanitizeEntry,
   sanitizeSpending,
@@ -59,6 +61,16 @@ describe('Gastos: dinheiro', () => {
     expect(parseMoney('0')).toBeNull();
     expect(parseMoney('abc')).toBeNull();
     expect(parseMoney('1,2,3')).toBeNull();
+    // aritmética inteira exata nos limites e em valores chatos de ponto flutuante
+    expect(parseMoney('0,01')).toBe(1);
+    expect(parseMoney('19,99')).toBe(1999);
+    expect(parseMoney('1.15')).toBe(115);
+    expect(parseMoney('9.999.999,99')).toBe(999_999_999);
+    expect(parseMoney('10.000.000,00')).toBe(1_000_000_000);
+    expect(parseMoney('10.000.000,01')).toBeNull();
+    expect(moneyInput(1)).toBe('0,01');
+    expect(moneyInput(1999)).toBe('19,99');
+    expect(moneyInput(1_000_000_000)).toBe('10000000,00');
   });
 
   it('escreve com o R$ e o sinal na frente', () => {
@@ -71,8 +83,23 @@ describe('Gastos: meses', () => {
   it('anda pelos meses e conta a distância', () => {
     expect(shiftMonth('2026-11', 3)).toBe('2027-02');
     expect(shiftMonth('2026-01', -1)).toBe('2025-12');
+    expect(shiftMonth('0026-01', -1)).toBe('0025-12');
+    expect(shiftMonth('0000-01', -5)).toBe('0000-01');
     expect(monthsBetween('2026-05', '2027-02')).toBe(9);
     expect(dayIn('2027-02', '2026-01-31')).toBe('2027-02-28');
+    expect(dayIn('2028-02', '2026-01-31')).toBe('2028-02-29');
+  });
+
+  it('rowsByMonths produz o mesmo resultado exato de rowsIn em vários meses (virada de ano, fatura, parcelas e fixos)', () => {
+    const list = [
+      entry({ title: 'Avulso', amount: 1500, date: '2026-12-15' }),
+      entry({ title: 'Fatura +1', amount: 2500, date: '2026-12-30', shift: 1 }),
+      entry({ title: 'Parcela -1', amount: 3000, installments: 3, pay: 'parcelado', date: '2027-01-03', shift: -1 }),
+      entry({ title: 'Fixo', amount: 4000, monthly: true, date: '2026-11-31', values: { '2027-01': 4500 }, skip: ['2026-12'], until: '2027-02' }),
+    ];
+    const months = ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03'];
+    const grouped = rowsByMonths(list, months, true);
+    for (const m of months) expect(grouped.get(m)).withContext(m).toEqual(rowsIn(list, m));
   });
 });
 
@@ -279,6 +306,7 @@ describe('Gastos: com quem', () => {
   it('divide em partes iguais, em centavos que somam o valor', () => {
     expect(splitAmount(60000, 3)).toEqual([20000, 20000, 20000]);
     expect(splitAmount(10000, 3)).toEqual([3334, 3333, 3333]);
+    expect(splitAmount(10000, 0)).toEqual([]);
     expect(shareOf({ people: ['eu', 'bruna', 'biel'] }, 60000, 'biel')).toBe(20000);
     expect(shareOf({}, 60000, 'eu')).toBe(60000);
     expect(shareOf({}, 60000, 'biel')).toBe(0);
@@ -423,6 +451,11 @@ describe('Gastos: revisão (28/out)', () => {
     // o Investimento não guarda limite (vindo da API ou de outro aparelho)
     const kept = sanitizeSpending({ entries: [], categories: [{ ...DEFAULT_CATEGORIES.find((c) => c.id === INVESTMENT)!, budget: 100000, at: '2026-12-01T10:00:00.000Z' }], people: [], removed: {} });
     expect(kept.categories.find((c) => c.id === INVESTMENT)!.budget).toBeUndefined();
+    // mesmo que apareçam em removed (de um aparelho antigo ou backup), as categorias fixas nunca somem
+    const protectedState = sanitizeSpending({
+      removed: { outros: '2026-12-01T00:00:00.000Z', 'outras-entradas': '2026-12-01T00:00:00.000Z', [INVESTMENT]: '2026-12-01T00:00:00.000Z', [REDEMPTION]: '2026-12-01T00:00:00.000Z' },
+    });
+    for (const id of ['outros', 'outras-entradas', INVESTMENT, REDEMPTION]) expect(protectedState.categories.some((c) => c.id === id)).withContext(id).toBeTrue();
   });
 
   it('um dia que não existe não passa, e o guardado de antes cai no último dia do mês', () => {

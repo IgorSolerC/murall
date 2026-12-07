@@ -214,6 +214,18 @@ describe('os pedidos dos Gastos aplicados pelo site', () => {
     expect(applySpendingRequest(store, { op: 'gasto.editar', alvo: 'merc', dados: { titulo: 'Feira', versao: mine } }, { ...CTX, stamps }).estado).toBe('aplicado');
   });
 
+  it('recusa reembolso_de em saída, ate antes do início e limpa valores/pulados ao desligar mensal', () => {
+    const { fake, store } = bookOf();
+    expect(applySpendingRequest(store, { op: 'gasto.editar', alvo: 'ifood', dados: { reembolso_de: 'merc', versao: AT } }, CTX).estado).toBe('falhou');
+    expect(applySpendingRequest(store, { op: 'gasto.editar', alvo: 'merc', dados: { ate: '2026-12', versao: AT } }, CTX).estado).toBe('falhou');
+    fake.save({ ...fake.get('merc')!, monthly: true, values: { '2026-11': 25000 }, skip: ['2026-12'] });
+    const v1 = fake.get('merc')!.at;
+    expect(applySpendingRequest(store, { op: 'gasto.editar', alvo: 'merc', dados: { ate: '2026-09', versao: v1 } }, CTX).estado).toBe('falhou');
+    const off = applySpendingRequest(store, { op: 'gasto.editar', alvo: 'merc', dados: { mensal: false, versao: v1 } }, CTX);
+    expect(off.estado).toBe('aplicado');
+    expect([fake.get('merc')!.monthly, fake.get('merc')!.values, fake.get('merc')!.skip]).toEqual([undefined, undefined, undefined]);
+  });
+
   it('em palavras, para a folha e o histórico, e o nome que a pessoa reconhece', () => {
     const { store } = bookOf();
     expect(spendingWords('gasto.lancar', { titulo: 'Padaria', centavos: 1850 }, 'Padaria')).toBe('Lançar “Padaria”, R$ 18,50');

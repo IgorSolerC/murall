@@ -156,14 +156,22 @@ function fieldsOn(
     } else {
       delete next.monthly;
       delete next.until;
+      delete next.values;
+      delete next.skip;
     }
   }
   if (c.ate !== undefined) {
-    if (c.ate) next.until = c.ate;
-    else delete next.until;
+    if (c.ate) {
+      if (!next.monthly) return { erro: 'ate só vale no mensal.' };
+      if (c.ate < monthOfDay(next.date)) return { erro: 'O último mês (ate) não pode ser antes do mês de início.' };
+      next.until = c.ate;
+    } else delete next.until;
   }
   if (c.reembolso_de !== undefined) {
     if (c.reembolso_de) {
+      if (flow !== 'entrada') return { erro: 'Só uma entrada paga de volta um gasto.' };
+      if (next.monthly) return { erro: 'Um lançamento mensal não pode ser reembolso de um gasto.' };
+      if (c.reembolso_de === next.id) return { erro: 'Um lançamento não pode ser reembolso de si mesmo.' };
       const of = store.get(c.reembolso_de);
       if (!of || of.flow !== 'saida') return { erro: `Não achei o gasto ${c.reembolso_de} para o reembolso.` };
       // outro gasto: o mês que o reembolso devolvia era do de antes

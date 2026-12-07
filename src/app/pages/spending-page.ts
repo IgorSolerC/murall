@@ -255,10 +255,10 @@ export class SpendingPage {
   protected readonly dimensions = computed(() => this.breakdownOf(this.counted(), [this.open()]));
 
   /** As divisões dos meses dados, cada uma com o livro filtrado pelos grupos das outras. */
-  private breakdownOf(entries: readonly Entry[], months: readonly string[]) {
+  private breakdownOf(entries: readonly Entry[], months: readonly string[], only?: readonly DimensionId[]) {
     const filter = this.filter();
     const ctx = this.filterContext();
-    return breakdown((id?: DimensionId) => (id ? filterEntries(entries, filter, ctx, id) : entries), months, this.book());
+    return breakdown((id?: DimensionId) => (id ? filterEntries(entries, filter, ctx, id) : entries), months, this.book(), only);
   }
 
   /** O terceiro número do saldo: no mês de hoje, com saldo, quanto ainda dá por dia até o fim do mês. */
@@ -310,7 +310,7 @@ export class SpendingPage {
   /** O mesmo, dos meses somados (a categoria já está na tabela). */
   protected readonly periodDimensions = computed(() => {
     const months = this.wholePeriod().map((m) => m.month);
-    return this.breakdownOf(this.counting(), months).filter((d) => d.id !== 'category');
+    return this.breakdownOf(this.counting(), months, ['need', 'pay', 'person']);
   });
 
   protected readonly showPlans = computed(() => openPlans(this.counting(), this.end()).length > 0);

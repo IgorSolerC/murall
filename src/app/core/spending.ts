@@ -305,13 +305,15 @@ export function parseMoney(raw: string): number | null {
   }
   if (s.endsWith('.')) s = s.slice(0, -1);
   if (!/^\d+(\.\d{0,2})?$/.test(s)) return null;
-  const cents = Math.round(parseFloat(s) * 100);
-  return cents > 0 && cents <= AMOUNT_MAX ? cents : null;
+  const [whole, frac = ''] = s.split('.');
+  const cents = Number(whole) * 100 + Number(frac.padEnd(2, '0'));
+  return Number.isSafeInteger(cents) && cents > 0 && cents <= AMOUNT_MAX ? cents : null;
 }
 
 /** O valor no campo, para editar: "1234,56" (sem os pontos de milhar, que atrapalham ao apagar). */
 export function moneyInput(cents: number): string {
-  return (cents / 100).toFixed(2).replace('.', ',');
+  const abs = Math.abs(Math.trunc(cents));
+  return `${cents < 0 ? '-' : ''}${Math.floor(abs / 100)},${String(abs % 100).padStart(2, '0')}`;
 }
 
 // ── Meses ───────────────────────────────────────────────────────────────────────────────────────────
@@ -333,35 +335,42 @@ export function monthOfDay(day: string): string {
   return day.slice(0, 7);
 }
 
-/** O mês `n` meses depois (ou antes, com `n` negativo). */
+/** O mês `n` meses depois (ou antes, com `n` negativo). Sempre 'AAAA-MM' (mínimo '0000-01'). */
 export function shiftMonth(month: string, n: number): string {
-  const [y, m] = month.split('-').map(Number);
-  const i = y * 12 + (m - 1) + n;
-  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
+  const i = Math.max(0, y * 12 + (m - 1) + n);
+  return `${String(Math.floor(i / 12)).padStart(4, '0')}-${String((i % 12) + 1).padStart(2, '0')}`;
 }
 
 /** Quantos meses de `from` até `to` (negativo se `to` vem antes). */
 export function monthsBetween(from: string, to: string): number {
-  const [y1, m1] = from.split('-').map(Number);
-  const [y2, m2] = to.split('-').map(Number);
+  const y1 = Number(from.slice(0, 4));
+  const m1 = Number(from.slice(5, 7));
+  const y2 = Number(to.slice(0, 4));
+  const m2 = Number(to.slice(5, 7));
   return (y2 - y1) * 12 + (m2 - m1);
 }
 
 /** "outubro de 2026". */
 export function monthLabel(month: string): string {
-  const [y, m] = month.split('-').map(Number);
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
   return `${MONTHS_LONG[m - 1]} de ${y}`;
 }
 
 /** "out" (e "out/25" quando o ano não é `year`). */
 export function monthShort(month: string, year?: number): string {
-  const [y, m] = month.split('-').map(Number);
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
   return MONTHS_SHORT[m - 1] + (year !== undefined && y !== year ? `/${String(y).slice(2)}` : '');
 }
 
 function daysIn(month: string): number {
-  const [y, m] = month.split('-').map(Number);
-  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
+  if (m === 2) return y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 29 : 28;
+  return m === 4 || m === 6 || m === 9 || m === 11 ? 30 : 31;
 }
 
 /** O mesmo dia do mês em outro mês (o 31 cai no último dia dos meses mais curtos). */
@@ -416,6 +425,8 @@ export function rowIn(e: Entry, month: string): Row | null {
   return first === month ? { entry: e, day: e.date, amount: e.amount } : null;
 }
 
+const byRowOrder = (a: Row, b: Row): number => (a.day !== b.day ? (a.day < b.day ? 1 : -1) : a.entry.createdAt < b.entry.createdAt ? 1 : -1);
+
 /** Os lançamentos do mês, do dia mais recente para o mais antigo (no mesmo dia, o lançado por último antes). */
 export function rowsIn(entries: readonly Entry[], month: string): Row[] {
   const out: Row[] = [];
@@ -423,7 +434,69 @@ export function rowsIn(entries: readonly Entry[], month: string): Row[] {
     const r = rowIn(e, month);
     if (r) out.push(r);
   }
-  return out.sort((a, b) => (a.day !== b.day ? (a.day < b.day ? 1 : -1) : a.entry.createdAt < b.entry.createdAt ? 1 : -1));
+  return out.sort(byRowOrder);
+}
+
+/**
+ * Os lançamentos agrupados para vários meses numa passada única sobre `entries` (evita O(M × E) na Visão geral e
+ * no Para onde foi): avulsos caem direto no mês deles, parcelados só percorrem as parcelas dentro do intervalo.
+ */
+export function rowsByMonths(entries: readonly Entry[], months: readonly string[], sort = true): Map<string, Row[]> {
+  const out = new Map<string, Row[]>();
+  if (!months.length) return out;
+  let min = months[0];
+  let max = months[0];
+  for (const m of months) {
+    out.set(m, []);
+    if (m < min) min = m;
+    if (m > max) max = m;
+  }
+  for (const e of entries) {
+    const first = firstMonth(e);
+    if (first > max) continue;
+    if (e.monthly) {
+      const end = e.until && e.until < max ? e.until : max;
+      if (end < min) continue;
+      const skipped = e.skip?.length ? new Set(e.skip) : null;
+      for (const m of months) {
+        if (m < first || m > end || skipped?.has(m)) continue;
+        out.get(m)!.push({ entry: e, day: dayIn(m, e.date), amount: fixedValue(e, m), fixed: true });
+      }
+    } else if (e.installments && e.installments > 1) {
+      const last = shiftMonth(first, e.installments - 1);
+      if (last < min) continue;
+      const startK = Math.max(0, monthsBetween(first, min));
+      const endK = Math.min(e.installments - 1, monthsBetween(first, max));
+      const shiftBack = -(e.shift ?? 0);
+      for (let k = startK; k <= endK; k++) {
+        const m = shiftMonth(first, k);
+        const bucket = out.get(m);
+        if (bucket) bucket.push({ entry: e, day: dayIn(shiftBack ? shiftMonth(m, shiftBack) : m, e.date), amount: e.amount, part: { n: k + 1, of: e.installments } });
+      }
+    } else {
+      const bucket = out.get(first);
+      if (bucket) bucket.push({ entry: e, day: e.date, amount: e.amount });
+    }
+  }
+  if (sort) for (const rows of out.values()) rows.sort(byRowOrder);
+  return out;
+}
+
+/** Índice por id dos lançamentos, para reutilizar entre várias contas sem recriar o Map. */
+export type EntryIndex = ReadonlyMap<string, Entry>;
+
+export function indexEntries(entries: readonly Entry[]): EntryIndex {
+  return new Map(entries.map((e) => [e.id, e]));
+}
+
+const EMPTY_INDEX: EntryIndex = new Map();
+
+/** Só monta o índice quando `rows` tem algum reembolso ligado e o chamador ainda não passou o Map. */
+function resolveIndex(rows: readonly Row[], entries: readonly Entry[] | EntryIndex): EntryIndex {
+  if (!Array.isArray(entries)) return entries as EntryIndex;
+  if (!entries.length) return EMPTY_INDEX;
+  for (const r of rows) if (r.entry.flow === 'entrada' && r.entry.refundOf) return indexEntries(entries);
+  return EMPTY_INDEX;
 }
 
 /** Os meses em que há algum lançamento lançado de fato (o primeiro mês de cada um), do mais antigo ao mais novo. */
@@ -453,8 +526,8 @@ export interface MonthTotals {
  * nunca abaixo de zero: o que passa do que saiu naquela categoria no mês conta como entrada. O saldo é o
  * mesmo de um jeito ou de outro. Sem `entries`, todo reembolso conta como entrada.
  */
-export function totals(rows: readonly Row[], entries: readonly Entry[] = []): MonthTotals {
-  const byId = new Map(entries.map((e) => [e.id, e]));
+export function totals(rows: readonly Row[], entries: readonly Entry[] | EntryIndex = []): MonthTotals {
+  const byId = resolveIndex(rows, entries);
   const byCategory = new Map<string, number>();
   let income = 0;
   let spent = 0;
@@ -515,12 +588,12 @@ export interface CategorySum {
  * Quanto saiu em cada categoria no mês, do maior para o menor, já sem o que voltou: um reembolso ligado a
  * um gasto tira o valor dele da categoria do gasto, no mês em que o dinheiro voltou (nunca abaixo de zero).
  */
-export function spentByCategory(rows: readonly Row[], entries: readonly Entry[]): CategorySum[] {
+export function spentByCategory(rows: readonly Row[], entries: readonly Entry[] | EntryIndex): CategorySum[] {
   return [...spentBy(rows, entries, (e) => e.category)].map(([id, amount]) => ({ id, amount })).sort((a, b) => b.amount - a.amount || (a.id < b.id ? -1 : 1));
 }
 
 /** Quanto saiu no mês em cada necessidade (`null`: sem resposta), já sem o que voltou. Só as que tiveram gasto. */
-export function spentByNeed(rows: readonly Row[], entries: readonly Entry[]): Map<Need | null, number> {
+export function spentByNeed(rows: readonly Row[], entries: readonly Entry[] | EntryIndex): Map<Need | null, number> {
   return spentBy(rows, entries, (e) => e.need ?? null);
 }
 
@@ -534,6 +607,7 @@ export function peopleOf(e: Pick<Entry, 'people'>): string[] {
  * que sobram vão um para cada, a começar pela primeira (R$ 100 entre três: 33,34 + 33,33 + 33,33).
  */
 export function splitAmount(amount: number, n: number): number[] {
+  if (n <= 0) return [];
   const base = Math.floor(amount / n);
   return Array.from({ length: n }, (_, i) => base + (i < amount - base * n ? 1 : 0));
 }
@@ -550,8 +624,8 @@ export function shareOf(e: Pick<Entry, 'people'>, amount: number, persons: strin
  * dele, já sem o que voltou: o reembolso ligado desconta das mesmas pessoas, na mesma divisão (nunca abaixo
  * de zero). Só as pessoas que tiveram gasto.
  */
-export function spentByPerson(rows: readonly Row[], entries: readonly Entry[]): Map<string, number> {
-  const byId = new Map(entries.map((e) => [e.id, e]));
+export function spentByPerson(rows: readonly Row[], entries: readonly Entry[] | EntryIndex): Map<string, number> {
+  const byId = resolveIndex(rows, entries);
   const sums = new Map<string, number>();
   for (const r of rows) {
     if (r.entry.flow !== 'saida') continue;
@@ -570,8 +644,8 @@ export function spentByPerson(rows: readonly Row[], entries: readonly Entry[]): 
 }
 
 /** Quanto saiu no mês em cada pedaço (`keyOf`), já sem o que voltou: o reembolso desconta do pedaço do gasto. */
-export function spentBy<K>(rows: readonly Row[], entries: readonly Entry[], keyOf: (e: Entry) => K): Map<K, number> {
-  const byId = new Map(entries.map((e) => [e.id, e]));
+export function spentBy<K>(rows: readonly Row[], entries: readonly Entry[] | EntryIndex, keyOf: (e: Entry) => K): Map<K, number> {
+  const byId = resolveIndex(rows, entries);
   const sums = new Map<K, number>();
   for (const r of rows) {
     if (r.entry.flow === 'saida') sums.set(keyOf(r.entry), (sums.get(keyOf(r.entry)) ?? 0) + r.amount);
@@ -605,14 +679,16 @@ export interface DayBalance {
  */
 export function dailyBalance(rows: readonly Row[], month: string, until?: string): DayBalance[] {
   const byDay = new Map<string, number>();
-  const last = `${month}-${String(daysIn(month)).padStart(2, '0')}`;
+  const totalDays = daysIn(month);
+  const first = `${month}-01`;
+  const last = `${month}-${String(totalDays).padStart(2, '0')}`;
   for (const r of rows) {
-    const day = r.day > last ? last : r.day < `${month}-01` ? `${month}-01` : r.day;
+    const day = r.day > last ? last : r.day < first ? first : r.day;
     byDay.set(day, (byDay.get(day) ?? 0) + (r.entry.flow === 'entrada' ? r.amount : -r.amount));
   }
   const out: DayBalance[] = [];
   let balance = 0;
-  for (let d = 1; d <= daysIn(month); d++) {
+  for (let d = 1; d <= totalDays; d++) {
     const day = `${month}-${String(d).padStart(2, '0')}`;
     if (until && day > until) break;
     balance += byDay.get(day) ?? 0;
@@ -903,7 +979,7 @@ export function sanitizeSpending(raw: unknown): SpendingState {
     const c = sanitizeCategory(item);
     if (c && newer(categories.get(c.id), c)) categories.set(c.id, c);
   }
-  for (const [id, c] of categories) if (removed[id] && removed[id] >= c.at) categories.delete(id);
+  for (const [id, c] of categories) if (!isFixedCategory(id) && removed[id] && removed[id] >= c.at) categories.delete(id);
   const people = new Map<string, SpendingPerson>([[ME, DEFAULT_PERSON]]);
   for (const item of Array.isArray(r['people']) ? r['people'].slice(0, MAX_PERSONS) : []) {
     const p = sanitizePerson(item);

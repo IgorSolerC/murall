@@ -46,6 +46,9 @@ export class SpendingStore {
   readonly state = signal<SpendingState>(read());
   readonly entries = computed(() => this.state().entries);
   readonly categories = computed(() => this.state().categories);
+  private readonly entriesById = computed(() => new Map(this.entries().map((e) => [e.id, e])));
+  private readonly categoriesById = computed(() => new Map(this.categories().map((c) => [c.id, c])));
+  private readonly peopleById = computed(() => new Map(this.state().people.map((p) => [p.id, p])));
   /** As pessoas dos gastos: você primeiro, as outras pelo nome. */
   readonly people = computed(() => {
     const [me, ...rest] = [...this.state().people].sort((a, b) => (a.id === ME ? -1 : b.id === ME ? 1 : a.name.localeCompare(b.name, 'pt-BR')));
@@ -191,15 +194,15 @@ export class SpendingStore {
   }
 
   get(id: string): Entry | undefined {
-    return this.entries().find((e) => e.id === id);
+    return this.entriesById().get(id);
   }
 
   category(id: string): SpendingCategory | undefined {
-    return this.categories().find((c) => c.id === id);
+    return this.categoriesById().get(id);
   }
 
   person(id: string): SpendingPerson | undefined {
-    return this.state().people.find((p) => p.id === id);
+    return this.peopleById().get(id);
   }
 
   /**

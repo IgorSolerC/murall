@@ -205,27 +205,32 @@ export function onlyIn(f: SpendingFilter, key: FilterKey): string | null {
  */
 export function filterGroups(entries: readonly Entry[], f: SpendingFilter, ctx: FilterContext): FilterGroup[] {
   const groups: FilterGroup[] = [];
+  const hasOut = entries.some((e) => e.flow === 'saida');
+  const catIds = new Set(ctx.categories.map((c) => c.id));
   for (const key of ORDER) {
     // um lançamento se escolhe nos gráficos (e se tira no adesivo dele), não na cartela
     if (key === 'entry') continue;
-    const pool = entries.filter((e) => passes(e, f, ctx, key));
-    const count = (value: string) => pool.filter((e) => valuesOf(e, key, ctx).includes(value)).length;
+    const counts = new Map<string, number>();
+    for (const e of entries) {
+      if (!passes(e, f, ctx, key)) continue;
+      for (const v of valuesOf(e, key, ctx)) counts.set(v, (counts.get(v) ?? 0) + 1);
+    }
     const on = f[key] ?? [];
     let options: { value: string; label: string; color?: string }[];
     if (key === 'category') {
       const seen = new Set(entries.map((e) => e.category));
       options = ctx.categories.filter((c) => seen.has(c.id) || on.includes(c.id)).map((c) => ({ value: c.id, label: c.name, color: c.color }));
       // a categoria que sumiu do livro
-      if (entries.some((e) => !ctx.categories.some((c) => c.id === e.category))) options.push(...[...seen].filter((id) => !ctx.categories.some((c) => c.id === id)).map((id) => ({ value: id, label: 'Sem categoria' })));
+      for (const id of seen) if (!catIds.has(id)) options.push({ value: id, label: 'Sem categoria' });
     } else if (key === 'person') {
       const seen = new Set(entries.flatMap((e) => valuesOf(e, 'person', ctx)));
       options = ctx.people.filter((p) => seen.has(p.id) || on.includes(p.id)).map((p) => ({ value: p.id, label: p.name }));
       // só você nos gastos do mês: nada a separar
       if (options.length < 2 && !on.length) continue;
     } else options = [...FIXED[key]];
-    const built = options.map((o) => ({ ...o, n: count(o.value), on: on.includes(o.value) }));
+    const built = options.map((o) => ({ ...o, n: counts.get(o.value) ?? 0, on: on.includes(o.value) }));
     if (key === 'other' && built.every((o) => !o.n && !o.on)) continue;
-    if ((key === 'pay' || key === 'need') && !entries.some((e) => e.flow === 'saida') && !on.length) continue;
+    if ((key === 'pay' || key === 'need') && !hasOut && !on.length) continue;
     groups.push({ key, title: TITLES[key], desc: DESC[key], options: built });
   }
   return groups;

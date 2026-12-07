@@ -7,7 +7,7 @@ import { CloudAccount } from './cloud-account';
 import { KanbanStore } from './kanban-store';
 import { ReviewStore } from './review-store';
 import { Settings } from './settings';
-import { DEFAULT_CATEGORIES, DEFAULT_PERSON, Entry, SpendingState, monthOfDay, rowsIn, spentByCategory, totals } from './spending';
+import { DEFAULT_CATEGORIES, DEFAULT_PERSON, Entry, INVESTMENT, REDEMPTION, SpendingState, monthOfDay, rowsIn, spentByCategory, totals } from './spending';
 import { SpendingStore } from './spending-store';
 import { todayISO } from './dates';
 
@@ -112,6 +112,34 @@ describe('os Gastos no espelho da API: o v1', () => {
     ]);
     // o cinema conta em novembro (a fatura de depois), com o dia de verdade
     expect(mesV1(s, '2026-11').linhas.find((l) => l.id === 'cine')).toEqual(jasmine.objectContaining({ dia: '2026-10-11', envelope: null }));
+  });
+
+  it('respeita o modo investimentos à parte vs 100% reais no espelho, igual à tela', () => {
+    const base = book();
+    const withSavings: SpendingState = {
+      ...base,
+      entries: [
+        ...base.entries,
+        entry('inv', { title: 'Tesouro', amount: 100000, category: INVESTMENT, date: '2026-10-15' }),
+        entry('resg', { title: 'CDB', amount: 40000, flow: 'entrada', category: REDEMPTION, date: '2026-10-16' }),
+        entry('taxa-inv', { title: 'Estorno taxa', amount: 500, flow: 'entrada', category: 'reembolso', date: '2026-10-17', refundOf: 'inv' }),
+      ],
+    };
+    const apart = mesV1(withSavings, '2026-10');
+    const baseOct = mesV1(base, '2026-10');
+    // no padrão (à parte), os totais e divisões ignoram Investimento, Resgate e reembolso de investimento, mas as linhas mostram tudo
+    expect([apart.entradas, apart.saidas, apart.saldo]).toEqual([baseOct.entradas, baseOct.saidas, baseOct.saldo]);
+    expect(apart.por_envelope.some((e) => e.id === INVESTMENT)).toBeFalse();
+    expect(apart.linhas.map((l) => l.id)).toContain('inv');
+    expect(apart.linhas.map((l) => l.id)).toContain('resg');
+    // no modo 100% reais, entram nos totais e envelopes
+    const real = mesV1({ ...withSavings, settings: { real: true, at: AT } }, '2026-10');
+    expect(real.saidas).toBe(baseOct.saidas + 99500);
+    expect(real.entradas).toBe(baseOct.entradas + 40000);
+    expect(real.por_envelope.find((e) => e.id === INVESTMENT)?.centavos).toBe(99500);
+    // spendingMirror produz exatamente o mesmo MesV1 pré-calculado
+    const mirrored = spendingMirror(withSavings, '2026-10-27').find((i) => i.tipo === 'visao' && i.id === 'gastos-2026-10')!.dados as MesV1;
+    expect(mirrored).toEqual(apart);
   });
 
   it('os meses que vão: os 24 mais recentes com lançamento até hoje (hoje sempre) e os 3 seguintes', () => {

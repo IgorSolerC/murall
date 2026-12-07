@@ -1,12 +1,14 @@
 import {
   CategorySum,
   Entry,
+  EntryIndex,
   INVESTMENT,
   Row,
+  indexEntries,
   isMonth,
   monthLabel,
   monthsBetween,
-  rowsIn,
+  rowsByMonths,
   shiftMonth,
   spentBy,
   spentByCategory,
@@ -98,20 +100,23 @@ export interface PeriodMonth {
 
 /** Os `n` meses que acabam em `end`, o mais antigo primeiro. */
 export function periodMonths(entries: readonly Entry[], end: string, n: number): PeriodMonth[] {
+  const months: string[] = [];
+  for (let i = n - 1; i >= 0; i--) months.push(shiftMonth(end, -i));
+  const grouped = rowsByMonths(entries, months, true);
+  const byId = indexEntries(entries);
   const out: PeriodMonth[] = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const month = shiftMonth(end, -i);
-    const rows = rowsIn(entries, month);
-    const t = totals(rows, entries);
+  for (const month of months) {
+    const rows = grouped.get(month) ?? [];
+    const t = totals(rows, byId);
     // o investido é uma parte só dele, nunca também um fixo ou uma parcela: as partes somam o que saiu
-    const how = spentBy(rows, entries, (e) => (e.category === INVESTMENT ? 'investido' : howOf(e)));
+    const how = spentBy(rows, byId, (e) => (e.category === INVESTMENT ? 'investido' : howOf(e)));
     out.push({
       month,
       rows,
       ...t,
       planned: (how.get('parcela') ?? 0) + (how.get('fixo') ?? 0),
       invested: how.get('investido') ?? 0,
-      byCategory: spentByCategory(rows, entries),
+      byCategory: spentByCategory(rows, byId),
     });
   }
   return out;
@@ -152,7 +157,7 @@ export function howOf(e: Pick<Entry, 'monthly' | 'installments' | 'pay'>): How {
 }
 
 /** Como o que saiu foi pago (à vista, Pix, parcelado ou todo mês), já sem o que voltou. */
-export function spentByHow(rows: readonly Row[], entries: readonly Entry[]): Map<How, number> {
+export function spentByHow(rows: readonly Row[], entries: readonly Entry[] | EntryIndex): Map<How, number> {
   return spentBy(rows, entries, howOf);
 }
 
@@ -171,13 +176,23 @@ export interface CategoryLine {
  * com lançamento (`active`: com os filtros ligados, os meses do livro, e não só os que sobraram).
  */
 export function categoryLines(months: readonly PeriodMonth[], active = months.filter((m) => m.rows.length).length): CategoryLine[] {
-  const ids = new Set(months.flatMap((m) => m.byCategory.filter((c) => c.amount > 0).map((c) => c.id)));
-  return [...ids]
-    .map((id) => {
-      const cells = months.map((m) => m.byCategory.find((c) => c.id === id)?.amount ?? 0);
-      const total = cells.reduce((s, v) => s + v, 0);
-      return { id, cells, total, avg: Math.round(total / Math.max(1, active)) };
-    })
+  const byCat = new Map<string, { cells: number[]; total: number }>();
+  const len = months.length;
+  for (let i = 0; i < len; i++) {
+    for (const c of months[i].byCategory) {
+      if (c.amount <= 0) continue;
+      let line = byCat.get(c.id);
+      if (!line) {
+        line = { cells: new Array<number>(len).fill(0), total: 0 };
+        byCat.set(c.id, line);
+      }
+      line.cells[i] = c.amount;
+      line.total += c.amount;
+    }
+  }
+  const denom = Math.max(1, active);
+  return [...byCat]
+    .map(([id, { cells, total }]) => ({ id, cells, total, avg: Math.round(total / denom) }))
     .sort((a, b) => b.total - a.total || (a.id < b.id ? -1 : 1));
 }
 
@@ -193,8 +208,7 @@ export interface PeriodSpend {
 }
 
 /** Os gastos do período, o maior primeiro: cada lançamento uma vez, com tudo o que saiu dele nos meses. */
-export function periodSpends(months: readonly PeriodMonth[], entries: readonly Entry[]): PeriodSpend[] {
-  const byId = new Map(entries.map((e) => [e.id, e]));
+export function periodSpends(months: readonly PeriodMonth[], _entries?: readonly Entry[]): PeriodSpend[] {
   const sums = new Map<string, PeriodSpend>();
   for (const m of months) {
     for (const r of m.rows) {
@@ -209,8 +223,8 @@ export function periodSpends(months: readonly PeriodMonth[], entries: readonly E
   }
   for (const m of months) {
     for (const r of m.rows) {
-      const of = r.entry.flow === 'entrada' && r.entry.refundOf ? byId.get(r.entry.refundOf) : undefined;
-      const s = of && sums.get(of.id);
+      if (r.entry.flow !== 'entrada' || !r.entry.refundOf) continue;
+      const s = sums.get(r.entry.refundOf);
       if (s) s.total = Math.max(0, s.total - r.amount);
     }
   }

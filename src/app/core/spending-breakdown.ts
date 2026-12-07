@@ -1,5 +1,5 @@
 import { Stock } from './review';
-import { Entry, ME, NEEDS, NEED_LABEL, Row, SpendingCategory, SpendingPerson, rowsIn, spentByCategory, spentByNeed, spentByPerson } from './spending';
+import { Entry, EntryIndex, ME, NEEDS, NEED_LABEL, Row, SpendingCategory, SpendingPerson, indexEntries, rowsByMonths, spentByCategory, spentByNeed, spentByPerson } from './spending';
 import { SpendingFilter, isOn } from './spending-filter';
 import { HOW, HOW_LABEL, spentByHow } from './spending-period';
 
@@ -36,17 +36,22 @@ export interface Dimension {
 
 type Book = { categories: readonly SpendingCategory[]; people: readonly SpendingPerson[] };
 type Draft = Omit<BreakdownPart, 'share'>;
+type Prepared = { byMonth: Map<string, Row[]>; index: EntryIndex };
 
-/** Os pedaços de uma divisão nos meses dados, do livro dado. */
-function draftOf(id: DimensionId, entries: readonly Entry[], months: readonly string[], book: Book): Draft[] {
-  const sum = <K>(of: (rows: readonly Row[]) => Iterable<[K, number]>): Map<K, number> => {
+/** Os pedaços de uma divisão nos meses dados, do livro já agrupado por mês. */
+function draftOf(id: DimensionId, prepared: Prepared, months: readonly string[], book: Book, personNames: ReadonlyMap<string, string>): Draft[] {
+  const sum = <K>(of: (rows: readonly Row[], index: EntryIndex) => Iterable<[K, number]>): Map<K, number> => {
     const out = new Map<K, number>();
-    for (const m of months) for (const [k, v] of of(rowsIn(entries, m))) out.set(k, (out.get(k) ?? 0) + v);
+    for (const m of months) {
+      const rows = prepared.byMonth.get(m);
+      if (!rows?.length) continue;
+      for (const [k, v] of of(rows, prepared.index)) out.set(k, (out.get(k) ?? 0) + v);
+    }
     return out;
   };
   switch (id) {
     case 'category': {
-      const sums = sum((rows) => spentByCategory(rows, entries).map((s): [string, number] => [s.id, s.amount]));
+      const sums = sum((rows, idx) => spentByCategory(rows, idx).map((s): [string, number] => [s.id, s.amount]));
       const out: Draft[] = [];
       for (const c of book.categories) {
         if (c.flow !== 'saida') continue;
@@ -59,16 +64,16 @@ function draftOf(id: DimensionId, entries: readonly Entry[], months: readonly st
       return out.sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'pt-BR'));
     }
     case 'need': {
-      const sums = sum((rows) => spentByNeed(rows, entries));
+      const sums = sum((rows, idx) => spentByNeed(rows, idx));
       return [...NEEDS, null].map((n) => ({ id: n ?? 'sem', name: n ? NEED_LABEL[n] : 'Sem resposta', amount: sums.get(n) ?? 0, values: [n ?? 'sem'] }));
     }
     case 'pay': {
-      const sums = sum((rows) => spentByHow(rows, entries));
+      const sums = sum((rows, idx) => spentByHow(rows, idx));
       return HOW.map((how) => ({ id: how, name: HOW_LABEL[how], amount: sums.get(how) ?? 0, values: [how] }));
     }
     case 'person':
-      return [...sum((rows) => spentByPerson(rows, entries))]
-        .map(([p, amount]) => ({ id: p, name: book.people.find((x) => x.id === p)?.name ?? (p === ME ? 'Eu' : 'Alguém'), amount, values: [p] }))
+      return [...sum((rows, idx) => spentByPerson(rows, idx))]
+        .map(([p, amount]) => ({ id: p, name: personNames.get(p) ?? (p === ME ? 'Eu' : 'Alguém'), amount, values: [p] }))
         .sort((a, b) => b.amount - a.amount || (a.id === ME ? -1 : b.id === ME ? 1 : a.name.localeCompare(b.name, 'pt-BR')));
   }
 }
@@ -79,17 +84,32 @@ function draftOf(id: DimensionId, entries: readonly Entry[], months: readonly st
  * (`of()`): a Categoria sempre (é nela que se ajustam as categorias), o resto só com o que separar. Um pedaço sem
  * nada some, a não ser a categoria com limite, quando nenhum filtro a esconde.
  */
-export function breakdown(of: (id?: DimensionId) => readonly Entry[], months: readonly string[], book: Book): Dimension[] {
+export function breakdown(of: (id?: DimensionId) => readonly Entry[], months: readonly string[], book: Book, only: readonly DimensionId[] = DIMENSIONS): Dimension[] {
+  const whole = of();
+  const cache = new Map<readonly Entry[], Prepared>();
+  const prepare = (list: readonly Entry[]): Prepared => {
+    let p = cache.get(list);
+    if (!p) {
+      p = { byMonth: rowsByMonths(list, months, false), index: indexEntries(list) };
+      cache.set(list, p);
+    }
+    return p;
+  };
+  const personNames = new Map(book.people.map((p) => [p.id, p.name]));
   const out: Dimension[] = [];
-  for (const id of DIMENSIONS) {
+  for (const id of only) {
     const entries = of(id);
-    const whole = of();
     // só você em tudo (no livro sem filtro): nada a separar
-    if (id === 'person' && !months.some((m) => rowsIn(whole, m).some((r) => r.entry.flow === 'saida' && !!r.entry.people))) continue;
-    const drafts = draftOf(id, entries, months, book);
+    if (id === 'person') {
+      const wholePrepared = prepare(whole);
+      if (!months.some((m) => wholePrepared.byMonth.get(m)?.some((r) => r.entry.flow === 'saida' && !!r.entry.people))) continue;
+    }
+    const drafts = draftOf(id, prepare(entries), months, book, personNames);
     const total = drafts.reduce((t, p) => t + p.amount, 0);
     const parts = drafts.filter((p) => p.amount > 0 || (p.budget && entries === whole)).map((p) => ({ ...p, share: p.amount / (total || 1) }));
-    if (id === 'category' || parts.length || (entries !== whole && draftOf(id, whole, months, book).some((p) => p.amount > 0))) out.push({ id, name: NAMES[id], parts });
+    if (id === 'category' || parts.length || (entries !== whole && draftOf(id, prepare(whole), months, book, personNames).some((p) => p.amount > 0))) {
+      out.push({ id, name: NAMES[id], parts });
+    }
   }
   return out;
 }

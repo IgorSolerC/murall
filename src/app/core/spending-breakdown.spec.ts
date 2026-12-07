@@ -136,6 +136,9 @@ describe('Gastos: Para onde foi', () => {
   it('vários meses: os pedaços somados', () => {
     const list = dims(book3, book, ['2026-09', '2026-10']);
     expect(brief(list.find((d) => d.id === 'pay')!).at(-1)).toEqual(['Todo mês', 120000, 75]);
+    const onlyThree = breakdown(() => book3, ['2026-09', '2026-10'], book, ['need', 'pay', 'person']);
+    expect(onlyThree.map((d) => d.id)).toEqual(['need', 'pay', 'person']);
+    expect(onlyThree).toEqual(list.filter((d) => d.id !== 'category'));
   });
 
   it('o reembolso desconta do pedaço do gasto em todas as divisões', () => {

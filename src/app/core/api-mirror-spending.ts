@@ -11,22 +11,27 @@ import {
 } from '../../../contrato/api-v1/gastos';
 import {
   Entry,
+  EntryIndex,
   ME,
+  Row,
   SpendingCategory,
   SpendingState,
   activeMonths,
   firstMonth,
   incomeByCategory,
+  indexEntries,
   installmentsAhead,
   monthOfDay,
   openPlans,
   peopleOf,
+  rowsByMonths,
   rowsIn,
   shiftMonth,
   spentByCategory,
   spentByNeed,
   spentByPerson,
   totals,
+  withoutSavings,
 } from './spending';
 
 /**
@@ -35,29 +40,42 @@ import {
  * (core/spending.ts). A API não refaz conta nenhuma: serve o que vai daqui.
  */
 
-/** O nome de quem está no livro (você, pelo nome que deu nos Gastos). */
-function nameOf(state: SpendingState, id: string): string {
-  return state.people.find((p) => p.id === id)?.name ?? (id === ME ? 'Eu' : 'Alguém');
+interface MirrorLookups {
+  categories: ReadonlyMap<string, SpendingCategory>;
+  people: ReadonlyMap<string, string>;
 }
 
-function envelopeRef(state: SpendingState, id: string): { id: string; nome: string } | null {
-  const c = state.categories.find((x) => x.id === id);
+function lookupsOf(state: SpendingState): MirrorLookups {
+  return {
+    categories: new Map(state.categories.map((c) => [c.id, c])),
+    people: new Map(state.people.map((p) => [p.id, p.name])),
+  };
+}
+
+/** O nome de quem está no livro (você, pelo nome que deu nos Gastos). */
+function nameOf(people: ReadonlyMap<string, string>, id: string): string {
+  return people.get(id) ?? (id === ME ? 'Eu' : 'Alguém');
+}
+
+function envelopeRef(categories: ReadonlyMap<string, SpendingCategory>, id: string): { id: string; nome: string } | null {
+  const c = categories.get(id);
   return c ? { id: c.id, nome: c.name } : null;
 }
 
 /** Um lançamento em v1. */
-export function lancamentoV1(e: Entry, state: SpendingState): LancamentoV1 {
+export function lancamentoV1(e: Entry, state: SpendingState, lookups?: MirrorLookups): LancamentoV1 {
+  const l = lookups ?? lookupsOf(state);
   const out = e.flow === 'saida';
   return {
     id: e.id,
     titulo: e.title,
     centavos: e.amount,
     tipo: e.flow,
-    envelope: envelopeRef(state, e.category),
+    envelope: envelopeRef(l.categories, e.category),
     pagamento: out ? (e.pay ?? null) : null,
     parcelas: e.installments && e.installments > 1 ? e.installments : null,
     precisava: out ? (e.need ?? null) : null,
-    pessoas: out ? peopleOf(e).map((id) => nameOf(state, id)) : [],
+    pessoas: out ? peopleOf(e).map((id) => nameOf(l.people, id)) : [],
     dia: e.date,
     mes: firstMonth(e),
     fatura: e.monthly ? 0 : (e.shift ?? 0),
@@ -82,45 +100,56 @@ export function contextoGastosV1(state: SpendingState): ContextoGastosV1 {
   };
 }
 
+interface MonthPrepared {
+  lookups: MirrorLookups;
+  counting: readonly Entry[];
+  countingIndex: EntryIndex;
+  countingRows: readonly Row[];
+  allRows: readonly Row[];
+}
+
 /** O mês como a tela mostra: os totais, os envelopes, o Precisava?, as pessoas, os carnês e as linhas. */
-export function mesV1(state: SpendingState, month: string): MesV1 {
-  const entries = state.entries;
-  const rows = rowsIn(entries, month);
-  const t = totals(rows, entries);
-  const nome = (id: string) => state.categories.find((c) => c.id === id)?.name ?? 'Sem categoria';
-  const need = spentByNeed(rows, entries);
-  const ahead = installmentsAhead(entries, month);
+export function mesV1(state: SpendingState, month: string, prepared?: MonthPrepared): MesV1 {
+  const lookups = prepared?.lookups ?? lookupsOf(state);
+  const counting = prepared?.counting ?? (state.settings?.real ? state.entries : withoutSavings(state.entries));
+  const countingIndex = prepared?.countingIndex ?? indexEntries(counting);
+  const countingRows = prepared?.countingRows ?? rowsIn(counting, month);
+  const allRows = prepared?.allRows ?? (counting === state.entries ? countingRows : rowsIn(state.entries, month));
+  const t = totals(countingRows, countingIndex);
+  const nome = (id: string) => lookups.categories.get(id)?.name ?? 'Sem categoria';
+  const need = spentByNeed(countingRows, countingIndex);
+  const ahead = installmentsAhead(counting, month);
   return {
     mes: month,
     entradas: t.income,
     saidas: t.spent,
     saldo: t.balance,
     comprometido: t.committed,
-    por_envelope: spentByCategory(rows, entries).map((s) => ({
+    por_envelope: spentByCategory(countingRows, countingIndex).map((s) => ({
       id: s.id,
       nome: nome(s.id),
       centavos: s.amount,
-      limite_centavos: state.categories.find((c) => c.id === s.id)?.budget ?? null,
+      limite_centavos: lookups.categories.get(s.id)?.budget ?? null,
     })),
-    entradas_por_envelope: incomeByCategory(rows).map((s) => ({ id: s.id, nome: nome(s.id), centavos: s.amount })),
+    entradas_por_envelope: incomeByCategory(countingRows).map((s) => ({ id: s.id, nome: nome(s.id), centavos: s.amount })),
     precisava: {
       luxo: need.get('luxo') ?? 0,
       conforto: need.get('conforto') ?? 0,
       indispensavel: need.get('indispensavel') ?? 0,
       sem_resposta: need.get(null) ?? 0,
     },
-    por_pessoa: [...spentByPerson(rows, entries)]
+    por_pessoa: [...spentByPerson(countingRows, countingIndex)]
       .sort((a, b) => (a[0] === ME ? -1 : b[0] === ME ? 1 : b[1] - a[1]))
-      .map(([id, centavos]) => ({ nome: nameOf(state, id), centavos })),
-    carnes: openPlans(entries, month).map((p) => ({ id: p.entry.id, titulo: p.entry.title, parcela: p.current, de: p.of, falta: p.left, ultimo_mes: p.last })),
+      .map(([id, centavos]) => ({ nome: nameOf(lookups.people, id), centavos })),
+    carnes: openPlans(counting, month).map((p) => ({ id: p.entry.id, titulo: p.entry.title, parcela: p.current, de: p.of, falta: p.left, ultimo_mes: p.last })),
     parcelas_a_frente: { total: ahead.total, proximo_mes: ahead.nextMonth, ultimo_mes: ahead.last },
-    linhas: rows.map((r) => ({
+    linhas: allRows.map((r) => ({
       id: r.entry.id,
       titulo: r.entry.title,
       dia: r.day,
       centavos: r.amount,
       tipo: r.entry.flow,
-      envelope: state.categories.find((c) => c.id === r.entry.category)?.name ?? null,
+      envelope: lookups.categories.get(r.entry.category)?.name ?? null,
       parcela: r.part ? { n: r.part.n, de: r.part.of } : null,
       mensal: !!r.fixed,
     })),
@@ -140,9 +169,25 @@ export function mirrorMonths(entries: readonly Entry[], today: string): string[]
 
 /** O que os Gastos mandam ao espelho, sem as impressões: os lançamentos, as visões e o contexto. */
 export function spendingMirror(state: SpendingState, today: string): { tipo: 'lancamento' | 'visao' | 'contexto-gastos'; id: string; dados: LancamentoV1 | MesV1 | ContextoGastosV1 }[] {
+  const lookups = lookupsOf(state);
+  const months = mirrorMonths(state.entries, today);
+  const counting = state.settings?.real ? state.entries : withoutSavings(state.entries);
+  const countingIndex = indexEntries(counting);
+  const countingByMonth = rowsByMonths(counting, months, true);
+  const allByMonth = counting === state.entries ? countingByMonth : rowsByMonths(state.entries, months, true);
   return [
-    ...state.entries.map((e) => ({ tipo: 'lancamento' as const, id: e.id, dados: lancamentoV1(e, state) })),
-    ...mirrorMonths(state.entries, today).map((m) => ({ tipo: 'visao' as const, id: visaoDoMes(m), dados: mesV1(state, m) })),
+    ...state.entries.map((e) => ({ tipo: 'lancamento' as const, id: e.id, dados: lancamentoV1(e, state, lookups) })),
+    ...months.map((m) => ({
+      tipo: 'visao' as const,
+      id: visaoDoMes(m),
+      dados: mesV1(state, m, {
+        lookups,
+        counting,
+        countingIndex,
+        countingRows: countingByMonth.get(m) ?? [],
+        allRows: allByMonth.get(m) ?? [],
+      }),
+    })),
     { tipo: 'contexto-gastos' as const, id: CONTEXTO_GASTOS, dados: contextoGastosV1(state) },
   ];
 }
