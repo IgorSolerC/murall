@@ -19,7 +19,7 @@
 @mixin grupo {
   --etiqueta: #151515;
   --etiqueta-tinta: #f1f1ec;
-  --etiqueta-verde: #8fe3ad;
+  --etiqueta-verde: var(--verde-feito-claro);
   --etiqueta-vermelho: #ff8f80;
   --etiqueta-amarelo: #ffda42;
   --etiqueta-azul: #8cc8ff;

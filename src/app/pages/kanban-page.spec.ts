@@ -364,8 +364,8 @@ describe('página do Kanban', () => {
     expect(header.classList).not.toContain('cartolina');
     expect(header.getAttribute('data-cor')).toBe('verde');
     expect(getComputedStyle(header).backgroundColor).toBe('rgb(255, 252, 242)');
-    expect(getComputedStyle(header, '::before').borderTopColor).toBe('rgb(94, 156, 28)');
-    expect(getComputedStyle(header.querySelector('.etiqueta-icone')!).color).toBe('rgb(94, 156, 28)');
+    expect(getComputedStyle(header, '::before').borderTopColor).toBe('rgb(49, 161, 68)');
+    expect(getComputedStyle(header.querySelector('.etiqueta-icone')!).color).toBe('rgb(49, 161, 68)');
   });
 
   it('no feltro, tinta clara: a costura na cor da coluna (linha clara na cinza e na branca), o X do Adicionar e o foco amarelo', async () => {

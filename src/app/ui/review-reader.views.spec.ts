@@ -9,6 +9,7 @@ import { Settings } from '../core/settings';
 import { Review, sanitizeReview } from '../core/review';
 import { SHARED_AUTO } from '../core/shared-store';
 import { CARD_ZOOM_MAX, CARD_ZOOM_MIN, ReviewReader, cardZoomFor } from './review-reader';
+import { distanciaDeMatiz, matiz } from '../testing/matiz';
 
 /**
  * Os jeitos de ver a ficha aberta: a leitura de sempre, a tela cheia (só o nome e o texto, para ler
@@ -172,8 +173,9 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
         const editar = getComputedStyle(q('.foot .actions .btn-ink')!);
         expect(editar.color).toBe(getComputedStyle(q('.par > article')!).color);
         expect(editar.boxShadow).toBe('none');
-        const alfa = editar.backgroundColor.match(/[\d.]+/g)!.map(Number)[3] ?? 1;
-        expect(alfa).toBeLessThan(0.3);
+        // (no pé verde da finalizada, o fundo leve é do verde dela, não o cinza translúcido: PLANO-MATIZES.md)
+        const verde = matiz(getComputedStyle(document.documentElement).getPropertyValue('--verde-feito'));
+        expect(distanciaDeMatiz(matiz(editar.backgroundColor), verde)).withContext(editar.backgroundColor).toBeLessThan(3);
         // os discretos na tinta a 70%, como os da barra de cima
         expect(Number(getComputedStyle(q('.foot .finalizar')!).opacity)).toBeLessThan(0.8);
         expect(Number(getComputedStyle(q('app-more-menu .mais')!).opacity)).toBeLessThan(0.8);
@@ -239,7 +241,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     // o dia inteiro no title e no leitor de tela
     expect(aviso.title).toBe('Finalizada em 2 de janeiro de 2026');
     expect(aviso.querySelector('.sr-only')!.textContent!.trim()).toBe('Finalizada em 2 de janeiro de 2026');
-    expect(getComputedStyle(aviso).color).toBe('rgb(31, 122, 69)');
+    expect(getComputedStyle(aviso).color).toBe('rgb(50, 121, 59)');
     expect(getComputedStyle(pe).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
     // antes das ações, e o "Abrir de novo" numa linha só: o pé continua fino
     expect(aviso.compareDocumentPosition(q('.foot .actions')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -283,9 +285,37 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     try {
       fixture.componentInstance.open(note('n-pe-e', 'Mercado', { doneAt: '2026-01-02T12:00:00.000Z' }));
       await settle();
-      expect(getComputedStyle(q('.foot .pe-feita')!).color).toBe('rgb(143, 227, 173)');
+      expect(getComputedStyle(q('.foot .pe-feita')!).color).toBe('rgb(157, 225, 161)');
     } finally {
       TestBed.inject(Settings).readerDark.set(false);
+    }
+  });
+
+  // PLANO-MATIZES.md (o dono, 07/dez): oito verdes diferentes numa anotação verde; os tons da cartolina ficam no matiz dela
+  it('um matiz só: a fita do título, os tópicos e o fio dos Detalhes no matiz da cartolina; o pé da finalizada, fundo e fio, no verde dela', async () => {
+    for (const stock of ['verde-pastel', 'verde', 'azul-pastel', 'amarelo', 'rosa-escuro'] as const) {
+      fixture.componentInstance.open(note('n-mat-' + stock, 'Palavras aprendidas', { stock, doneAt: '2026-01-02T12:00:00.000Z', text: '## Dezembro\n\nTexto.\n\n## Teste\n\nMais.' }));
+      await settle();
+      q<HTMLElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
+      await settle();
+      const cartolina = matiz(getComputedStyle(q('.ficha')!).getPropertyValue('--stock').trim());
+      const tons = {
+        fita: getComputedStyle(q('.capa-fita') ?? q('.capa-nome')!).backgroundColor,
+        faixaDosTopicos: getComputedStyle(q('.sum-tela')!).backgroundColor,
+        fio: getComputedStyle(q('.lado-titulo')!, '::before').backgroundColor,
+      };
+      for (const [peca, cor] of Object.entries(tons)) {
+        expect(distanciaDeMatiz(matiz(cor), cartolina)).withContext(`${stock}: ${peca} ${cor}`).toBeLessThan(5);
+      }
+      const verde = matiz(getComputedStyle(document.documentElement).getPropertyValue('--verde-feito').trim());
+      const pe = getComputedStyle(q('.foot.feita')!);
+      for (const cor of [pe.backgroundColor, pe.borderTopColor, getComputedStyle(q('.foot .pe-feita')!).color]) {
+        expect(distanciaDeMatiz(matiz(cor), verde)).withContext(`${stock}: o pé ${cor}`).toBeLessThan(3);
+      }
+      // o verde é o da cartolina verde
+      expect(distanciaDeMatiz(verde, matiz(getComputedStyle(document.documentElement).getPropertyValue('--stock-verde').trim()))).toBeLessThan(3);
+      fixture.componentInstance.close();
+      await settle();
     }
   });
 

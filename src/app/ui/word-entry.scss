@@ -33,7 +33,7 @@
 }
 :host([data-familia='adjetivo']) {
   --faixa: var(--stock-verde-escuro);
-  --tom: #1f7a45;
+  --tom: var(--verde-feito);
 }
 :host([data-familia='adverbio']) {
   --faixa: var(--stock-lilas-escuro);
@@ -687,7 +687,7 @@
   }
   /* o dia em que foi aprendida, no verde do carimbo */
   .quando {
-    color: #1f7a45;
+    color: var(--verde-feito);
   }
 }
 

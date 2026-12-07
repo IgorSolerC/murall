@@ -1206,7 +1206,7 @@ export const CARD_STYLES = `
       margin-right: 3px;
     }
     .tarefas-conta.todas {
-      color: #1f7a45;
+      color: var(--verde-feito);
     }
     /* sem descrição (só no quadro): o lápis e o aviso na mesma tinta da linha, um pouco mais ralos */
     .sem-texto {
@@ -1215,7 +1215,7 @@ export const CARD_STYLES = `
     }
     :host([data-cor$='escuro']) .tarefas-conta.todas,
     :host([data-cor='preto']) .tarefas-conta.todas {
-      color: #8fe3ad;
+      color: var(--verde-feito-claro);
     }
     /* o selo da anotação pública: o selinho de tinta com o desenho de pessoas */
     .publica-selo {

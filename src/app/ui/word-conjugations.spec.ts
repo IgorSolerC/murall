@@ -124,7 +124,7 @@ describe('A folha de conjugações do Dicionário Japonês', () => {
   it('os adjetivos: a mesma folha, no verde do verbete, com a tabela deles', async () => {
     await open('高い');
     expect(el.getAttribute('data-familia')).toBe('adjetivo');
-    expect(getComputedStyle(el).getPropertyValue('--tom').trim()).toBe('#1f7a45');
+    expect(getComputedStyle(el).getPropertyValue('--tom').trim()).toBe(getComputedStyle(document.documentElement).getPropertyValue('--verde-feito').trim());
     expect(q('.grupo-verbo')!.textContent).toContain('Adjetivo-i · 28 formas');
     expect([...el.querySelectorAll('.grupo-nome')].map((h) => h.textContent!.trim())).toEqual(['Tempos básicos', 'Forma -te', 'Com substantivos e verbos', 'Formas modais', 'Condicionais']);
     expect([...el.querySelectorAll('.indice .ir')].map((b) => b.textContent!.trim())).toEqual(['Tempos básicos', 'Forma -te', 'Substantivos e verbos', 'Modais', 'Condicionais']);

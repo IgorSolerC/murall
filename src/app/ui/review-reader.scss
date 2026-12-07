@@ -3,6 +3,7 @@
 @use 'felt';
 @use 'kanban-kit' as kk;
 @use 'etiqueta-acoes' as et;
+@use 'tons-da-cartolina' as tons;
 
 :host {
   display: contents;
@@ -834,7 +835,9 @@ app-judge-label {
   align-items: center;
   gap: 8px;
   min-height: 54px;
-  padding: 10px 22px 10px 10px;
+  /* o fio da cor na mesma beirada das linhas dos Detalhes (os 22px do corpo) e dos Comentários (PLANO-MATIZES.md:
+     colado na beirada, ele parecia apertado) */
+  padding: 10px 22px;
   box-shadow: inset 0 -1px 0 rgb(21 21 21 / 0.08);
 }
 
@@ -843,7 +846,7 @@ app-judge-label {
   align-items: center;
   /* à esquerda, como o "Comentários" (o título da própria folha) */
   justify-content: flex-start;
-  gap: 10px;
+  gap: 12px;
   color: var(--ink);
   font-size: calc(1.42rem * var(--titulo-escala, 1));
 
@@ -853,7 +856,7 @@ app-judge-label {
     width: 4px;
     height: 1.05em;
     border-radius: 2px;
-    background: var(--sum-cor, var(--stock));
+    background: tons.fio(var(--sum-cor, var(--stock)));
   }
 }
 
@@ -1090,7 +1093,7 @@ dialog.reader.so-o-lado dialog.reader.ao-lado {
   width: 20px;
   height: 20px;
   border-radius: 4px;
-  background: #1f7a45;
+  background: var(--verde-feito);
   color: #f6f0e1;
   font-family: 'Klee One', 'Yu Mincho', serif;
   font-size: 0.72rem;
@@ -1505,11 +1508,26 @@ dialog.reader.lendo.ao-lado {
    fraco. O dia inteiro vai no title e no leitor de tela. Na leitura escura, o verde claro da fita das cartolinas
    escuras. Acabou de finalizar com a leitura aberta: o verde acende. */
 .foot.feita {
-  --verde-feita: #1f7a45;
-  background: color-mix(in srgb, var(--verde-feita) 12%, transparent);
+  --verde-feita: var(--verde-feito);
+  /* o fundo e o fio de cima no verde da finalizada (opacos: translúcido sobre o creme, o verde puxava para o amarelo;
+     o fio cinza separava o papel do verde, PLANO-MATIZES.md) */
+  background: oklch(from var(--verde-feito) 0.945 0.03 h);
+}
+.lendo .foot.feita {
+  border-top-color: oklch(from var(--verde-feito) 0.84 0.06 h);
+}
+/* o principal, no pé verde, num fundo do mesmo verde (o cinza translúcido virava um cinza-esverdeado) */
+.lendo .foot.feita .btn-ink:not(.danger) {
+  background: oklch(from var(--verde-feito) 0.89 0.045 h);
+
+  &:hover:not(:disabled) {
+    background: oklch(from var(--verde-feito) 0.85 0.055 h);
+  }
 }
 .leitura-escura .foot.feita {
-  --verde-feita: #8fe3ad;
+  --verde-feita: var(--verde-feito-claro);
+  background: oklch(from var(--verde-feito) 0.3 0.03 h);
+  border-top-color: oklch(from var(--verde-feito) 0.42 0.05 h);
 }
 .pe-feita {
   display: flex;
@@ -1655,7 +1673,7 @@ dialog.reader.lendo.ao-lado {
   font-family: var(--f-titulo-leitura);
   font-weight: var(--w-titulo-leitura);
   color: #151515;
-  background-color: color-mix(in srgb, var(--stock) 62%, rgb(232 220 186));
+  background-color: tons.fita();
   background-image: var(--paper-grain);
   background-blend-mode: multiply;
   clip-path: polygon(0 6%, 8px 28%, 1px 50%, 9px 74%, 0 96%, 100% 100%, calc(100% - 6px) 72%, 100% 48%, calc(100% - 9px) 24%, 100% 2%);
@@ -1803,7 +1821,7 @@ dialog.reader.lendo.ao-lado {
        alta que a fita de uma peça só); a folga de baixo devolve a das pernas (g, j, p) e a da entrelinha de antes */
     text-box: trim-both cap alphabetic;
     padding: calc(0.42rem + 0.268em) 1.6rem calc(0.3rem + 0.241em);
-    background-color: color-mix(in srgb, var(--stock) 62%, rgb(232 220 186));
+    background-color: tons.fita();
     background-image: var(--paper-grain);
     background-blend-mode: multiply;
     -webkit-box-decoration-break: clone;
@@ -1947,7 +1965,7 @@ dialog.reader.lendo.ao-lado {
   right: 0;
   height: 0;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--stock) 24%, transparent);
+  background: tons.fundo(0.925, 0.5, 0.05);
   opacity: 0;
   transition: translate 0.25s ease-out, height 0.25s ease-out, opacity 0.2s;
 }
@@ -1994,11 +2012,11 @@ dialog.reader.lendo.ao-lado {
 }
 
 .body.com-sumario:not(.sum-lado) > .sumario li.na-tela button {
-  background: color-mix(in srgb, var(--stock) 18%, transparent);
+  background: tons.fundo(0.94, 0.4, 0.04);
 }
 
 .body.com-sumario:not(.sum-lado) > .sumario li.aqui button {
-  background: color-mix(in srgb, var(--stock) 40%, transparent);
+  background: tons.fundo(0.9, 0.7, 0.07);
 }
 
 .body.com-sumario:not(.sum-lado) > .sumario li button::before {

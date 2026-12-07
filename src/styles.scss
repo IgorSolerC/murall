@@ -1,3 +1,5 @@
+@use 'sass:map';
+@use 'sass:list';
 @use 'app/ui/paper-kit' as kit;
 @use 'app/ui/divisorias' as div;
 @use 'app/ui/a11y';
@@ -53,6 +55,11 @@
   --stock-lilas-pastel: #dbcef5;
   --stock-rosa-pastel: #f6c7d4;
   --stock-bege: #e7d9c1;
+  /* O verde de "feito" (a finalizada: a fita das fichas, o pé da leitura, os Detalhes, o Dicionário, as Novidades) e
+     o claro dele, das cartolinas escuras e da leitura escura: no matiz da cartolina verde (146°, PLANO-MATIZES.md),
+     com a luz de antes (5,3:1 no papel; o claro, 9:1 no grafite). */
+  --verde-feito: #32793b;
+  --verde-feito-claro: #9de1a1;
   --stock-marrom: #b99372;
 
   /* Tintas */
@@ -2010,122 +2017,85 @@ img.revelada {
 }
 
 /* ===== O card do texto (ver core/callouts.ts): o papel e a tinta de cada jeito, no [data-jeito] da
-   leitura, do Visual, do menu do card e do PDF (ui/_formatado.scss desenha o resto) ===== */
+   leitura, do Visual, do menu do card e do PDF (ui/_formatado.scss desenha o resto) =====
+   Uma tabela só (PLANO-MATIZES.md): cada papel com a tinta, o par do escuro e a cor forte (a do card do texto do
+   canvas, a caminho da cartolina da mesma cor, e a tinta que lê sobre ela). O papel de cada cor fica no matiz da
+   cartolina dela (a 5° no máximo, PLANO-MATIZES.md). O pardo (o Nota) é o de sempre, sem jeito escrito. */
+$papeis-dos-cards: (
+  nota: (#ecdcb3, #6a4818, #423a2d, #e2cfa8, #e5cd99, #6a4818),
+  info: (#dce8f7, #1e4f8e, #333b45, #c2d4e8, #b6dffa, #1e4f8e),
+  dica: (#d6efe6, #0f6658, #2b3e3d, #acd8d2, #ace7d8, #0f6658),
+  /* o verde: 10% mais forte que os outros, que o creme da folha (amarelado) engolia (o dono, 07/dez) */
+  feito: (#ceedcf, #1f6a2c, #303f31, #b4d9b8, #b7eebd, #1f6a2c),
+  pergunta: (#faeea4, #735400, #433e2b, #e4d69e, #fce782, #735400),
+  aviso: (#fbdfc2, #934407, #48382c, #e6c3a4, #fcca9d, #8d4208),
+  perigo: (#f7d9d4, #9d2118, #4b3130, #e8b6b0, #f4b9b2, #972118),
+  exemplo: (#e6dcf5, #553594, #3b3446, #cfc0e6, #dac9f7, #553594),
+  citacao: (#e7e4de, #4b463e, #33312e, #d4cec4, #ddd8d2, #4b463e),
+  /* (o do Estudo, e uma das cores que se escolhem) */
+  rosa: (#fadce7, #99214f, #473439, #e0b8c3, #fcb9d1, #99214f),
+  /* (só da cartolina: o bege e o marrom do kraft, um pardo mais claro que o do Nota) */
+  kraft: (#f1e8d8, #6a4818, #423a2d, #e2cfa8, #e5cd99, #6a4818),
+);
+
+@mixin papel-do-card($jeito) {
+  $p: map.get($papeis-dos-cards, $jeito);
+  --c-papel: #{list.nth($p, 1)};
+  --c-tinta: #{list.nth($p, 2)};
+  --c-escuro: #{list.nth($p, 3)};
+  --c-escuro-tinta: #{list.nth($p, 4)};
+  /* (a cor forte de cada jeito também em variáveis, para quem a usa fora da leitura: o card do texto do canvas.
+     Na anotação aberta ela valeu de 25/nov até a ★ Final, 02/dez, que voltou ao papel pastel de sempre, como na
+     cartolina; o dono, V2: "cores mais pastel", PLANO-LEITURA-FINAL.md) */
+  --c-forte: #{list.nth($p, 5)};
+  --c-tinta-forte: #{list.nth($p, 6)};
+}
+
 [data-jeito] {
-  --c-papel: #ecdcb3;
-  --c-tinta: #6a4818;
-  --c-escuro: #423a2d;
-  --c-escuro-tinta: #e2cfa8;
+  @include papel-do-card(nota);
 }
-[data-jeito='info'] {
-  --c-papel: #dce8f7;
-  --c-tinta: #1e4f8e;
-  --c-escuro: #333b45;
-  --c-escuro-tinta: #c2d4e8;
+@each $jeito in (info, dica, feito, pergunta, aviso, perigo, exemplo, citacao, rosa) {
+  [data-jeito='#{$jeito}'] {
+    @include papel-do-card($jeito);
+  }
 }
-[data-jeito='dica'] {
-  --c-papel: #d6efe6;
-  --c-tinta: #0f6658;
-  --c-escuro: #2b3e3d;
-  --c-escuro-tinta: #acd8d2;
-}
-[data-jeito='feito'] {
-  --c-papel: #deefd3;
-  --c-tinta: #2b681b;
-  --c-escuro: #303f31;
-  --c-escuro-tinta: #bad9b6;
-}
-[data-jeito='pergunta'] {
-  --c-papel: #faeea4;
-  --c-tinta: #735400;
-  --c-escuro: #433e2b;
-  --c-escuro-tinta: #e4d69e;
-}
-[data-jeito='aviso'] {
-  --c-papel: #fbdfc2;
-  --c-tinta: #934407;
-  --c-escuro: #48382c;
-  --c-escuro-tinta: #e6c3a4;
-}
-[data-jeito='perigo'] {
-  --c-papel: #f7d9d4;
-  --c-tinta: #9d2118;
-  --c-escuro: #4b3130;
-  --c-escuro-tinta: #e8b6b0;
-}
-[data-jeito='exemplo'] {
-  --c-papel: #e6dcf5;
-  --c-tinta: #553594;
-  --c-escuro: #3b3446;
-  --c-escuro-tinta: #cfc0e6;
-}
-[data-jeito='citacao'] {
-  --c-papel: #e7e4de;
-  --c-tinta: #4b463e;
-  --c-escuro: #33312e;
-  --c-escuro-tinta: #d4cec4;
-}
-/* (o do Estudo, e uma das cores que se escolhem) */
-[data-jeito='rosa'] {
-  --c-papel: #fadce7;
-  --c-tinta: #99214f;
-  --c-escuro: #473439;
-  --c-escuro-tinta: #e0b8c3;
-}
-/* A cor da cartolina ([!aviso|cartolina]): o papel e a tinta do mesmo matiz da cartolina em volta, vindos
-   da cartolina mais perto, por herança (uma ficha colada num texto fica com a dela). Clara ou escura, o
-   papel do card é claro; cada matiz é o de um dos papéis que se escolhem, menos o verde: o do Feito puxa
-   para o amarelo (30° longe da cartolina), e o daqui é só daqui.
-   data-cartolina diz a cor onde data-cor vestiria o que tem dentro (a folha creme da ficha colada, o PDF).
-   Fora de uma cartolina, o cinza. */
+
+/* A cor da cartolina ([!aviso|cartolina]): o papel do mesmo matiz da cartolina em volta, vindo da cartolina mais
+   perto, por herança (uma ficha colada num texto fica com a dela). Clara ou escura, o papel do card é claro, e é o
+   mesmo da cor que se escolhe pelo nome: o card na cor da cartolina verde é o card Verde (o dono, 07/dez: eram dois
+   verdes diferentes). data-cartolina diz a cor onde data-cor vestiria o que tem dentro (a folha creme da ficha
+   colada, o PDF). Fora de uma cartolina, o cinza. */
 [data-jeito='cartolina'] {
   --c-papel: var(--cartolina-papel, #e7e4de);
   --c-tinta: var(--cartolina-tinta, #4b463e);
   --c-escuro: var(--cartolina-escuro, #33312e);
   --c-escuro-tinta: var(--cartolina-escuro-tinta, #d4cec4);
+  --c-forte: var(--cartolina-fundo, #ddd8d2);
+  --c-tinta-forte: var(--cartolina-tinta-forte, #4b463e);
 }
-/* (e o fundo forte e a tinta dele, para a anotação aberta: ver abaixo) */
-@each $cores, $papel, $tinta, $fundo, $tinta-forte, $escuro, $escuro-tinta in
-  ((vermelho vermelho-escuro vermelho-pastel) #f7d9d4 #9d2118 #f4b9b2 #972118 #4b3130 #e8b6b0),
-  ((laranja laranja-escuro laranja-pastel) #fbdfc2 #934407 #fcca9d #8d4208 #48382c #e6c3a4),
-  ((amarelo amarelo-escuro amarelo-pastel) #faeea4 #735400 #fce782 #735400 #433e2b #e4d69e),
-  ((verde verde-escuro verde-pastel) #d8f0db #1f6a2c #b7eebd #1f6a2c #2d3f33 #b4d9b8),
-  ((azul azul-escuro azul-pastel) #dce8f7 #1e4f8e #b6dffa #1e4f8e #333b45 #c2d4e8),
-  ((lilas lilas-escuro lilas-pastel) #e6dcf5 #553594 #dac9f7 #553594 #3b3446 #cfc0e6),
-  ((rosa rosa-escuro rosa-pastel) #fadce7 #99214f #fcb9d1 #99214f #473439 #e0b8c3),
-  ((cinza cinza-escuro branco preto) #e7e4de #4b463e #ddd8d2 #4b463e #33312e #d4cec4),
-  ((bege marrom) #f1e8d8 #6a4818 #e5cd99 #6a4818 #423a2d #e2cfa8)
+@each $cores, $jeito in
+  ((vermelho vermelho-escuro vermelho-pastel) perigo),
+  ((laranja laranja-escuro laranja-pastel) aviso),
+  ((amarelo amarelo-escuro amarelo-pastel) pergunta),
+  ((verde verde-escuro verde-pastel) feito),
+  ((azul azul-escuro azul-pastel) info),
+  ((lilas lilas-escuro lilas-pastel) exemplo),
+  ((rosa rosa-escuro rosa-pastel) rosa),
+  ((cinza cinza-escuro branco preto) citacao),
+  ((bege marrom) kraft)
 {
+  $p: map.get($papeis-dos-cards, $jeito);
   @each $cor in $cores {
     [data-cor='#{$cor}'],
     [data-cartolina='#{$cor}'] {
-      --cartolina-papel: #{$papel};
-      --cartolina-tinta: #{$tinta};
-      --cartolina-fundo: #{$fundo};
-      --cartolina-tinta-forte: #{$tinta-forte};
-      --cartolina-escuro: #{$escuro};
-      --cartolina-escuro-tinta: #{$escuro-tinta};
+      --cartolina-papel: #{list.nth($p, 1)};
+      --cartolina-tinta: #{list.nth($p, 2)};
+      --cartolina-escuro: #{list.nth($p, 3)};
+      --cartolina-escuro-tinta: #{list.nth($p, 4)};
+      --cartolina-fundo: #{list.nth($p, 5)};
+      --cartolina-tinta-forte: #{list.nth($p, 6)};
     }
   }
-}
-
-/* A cor mais forte do papel de cada jeito, a caminho da cartolina da mesma cor (35% do caminho do papel claro até
-   ela), e a tinta que lê sobre ela (4,8:1): o card do texto do canvas usa. Na anotação aberta ela valeu de 25/nov
-   até a ★ Final (02/dez), que voltou ao papel pastel de sempre, como na cartolina (o dono, V2: "cores mais
-   pastel"; PLANO-LEITURA-FINAL.md). */
-@each $jeito, $fundo, $tinta in (nota #e5cd99 #6a4818), (info #b6dffa #1e4f8e), (dica #ace7d8 #0f6658), (feito #c8e8b0 #2b681b),
-  (pergunta #fce782 #735400), (aviso #fcca9d #8d4208), (perigo #f4b9b2 #972118), (exemplo #dac9f7 #553594), (citacao #ddd8d2 #4b463e),
-  (rosa #fcb9d1 #99214f)
-{
-  /* (a cor forte de cada jeito também em variáveis, para quem a usa fora da leitura: o card do texto do canvas) */
-  [data-jeito='#{$jeito}'] {
-    --c-forte: #{$fundo};
-    --c-tinta-forte: #{$tinta};
-  }
-}
-[data-jeito='cartolina'] {
-  --c-forte: var(--cartolina-fundo, #ddd8d2);
-  --c-tinta-forte: var(--cartolina-tinta-forte, #4b463e);
 }
 
 /* (o card do texto do canvas usa a cor forte também: ver free-board-piece.scss e text-sheet.scss) */

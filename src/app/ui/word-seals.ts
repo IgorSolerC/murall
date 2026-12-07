@@ -89,13 +89,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         repeating-linear-gradient(180deg, rgb(21 21 21 / 0.36) 0 4px, transparent 4px 7px) right / 1.5px 100% no-repeat;
     }
     .aprendida:not(.ligado):hover {
-      color: #1f7a45;
+      color: var(--verde-feito);
     }
     .aprendida.ligado {
-      background: #1f7a45;
+      background: var(--verde-feito);
       color: #f6f0e1;
       box-shadow:
-        inset 0 0 0 2px #1f7a45,
+        inset 0 0 0 2px var(--verde-feito),
         inset 0 0 0 3px rgb(246 240 225 / 0.8),
         0 1px 2px rgb(0 0 0 / 0.25);
       rotate: -6deg;

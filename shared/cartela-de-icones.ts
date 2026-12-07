@@ -343,7 +343,7 @@ export const CORES_DA_CARTELA = [
   { id: 'vermelho', label: 'Vermelho', hex: '#d63a2f' },
   { id: 'laranja', label: 'Laranja', hex: '#e46f0c' },
   { id: 'amarelo', label: 'Amarelo', hex: '#cf9d00' },
-  { id: 'verde', label: 'Verde', hex: '#5e9c1c' },
+  { id: 'verde', label: 'Verde', hex: '#31a144' },
   { id: 'azul', label: 'Azul', hex: '#2d8bd6' },
   { id: 'roxo', label: 'Roxo', hex: '#8c58d8' },
   { id: 'rosa', label: 'Rosa', hex: '#e2579f' },

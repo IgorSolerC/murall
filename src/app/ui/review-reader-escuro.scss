@@ -1,3 +1,5 @@
+@use 'tons-da-cartolina' as tons;
+
 /* ===== A leitura no escuro (o botão da lua na barra da maximizada; core/settings.ts, leituraEscura) =====
    Folha de estilo separada de review-reader.scss (mesmo padrão de review-editor-palcos.scss e study-card-objetos.scss)
    para manter o tema escuro coeso e cada folha dentro do orçamento de CSS do componente.
@@ -99,7 +101,7 @@
 }
 
 .leitura-escura .sum-tela {
-  background: color-mix(in srgb, var(--sum-cor) 11%, transparent);
+  background: tons.fundo(0.29, 0.3, 0.03, var(--sum-cor));
 }
 
 .leitura-escura .body.com-sumario:not(.sum-lado) > .sumario {
@@ -111,12 +113,12 @@
 }
 
 .leitura-escura .body.com-sumario:not(.sum-lado) > .sumario li.na-tela button {
-  background: color-mix(in srgb, var(--sum-cor) 12%, transparent);
+  background: tons.fundo(0.3, 0.3, 0.035, var(--sum-cor));
 }
 
 .leitura-escura .body.com-sumario:not(.sum-lado) > .sumario li.aqui button {
-  background: color-mix(in srgb, var(--sum-cor) 20%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sum-cor) 45%, transparent);
+  background: tons.fundo(0.34, 0.4, 0.045, var(--sum-cor));
+  box-shadow: inset 0 0 0 1px #{tons.fundo(0.52, 0.6, 0.08, var(--sum-cor))};
 }
 
 /* o botão de tinta (o Editar, o Escolher a versão) é tinta com a letra amarela; no escuro, a tinta vira o amarelo e a letra, o preto */
@@ -132,6 +134,15 @@
 
   &:hover:not(:disabled) {
     background: color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+}
+
+/* no pé verde da finalizada, o fundo do principal no mesmo verde (review-reader.scss, .foot.feita) */
+.leitura-escura .foot.feita .btn-ink:not(.danger) {
+  background: oklch(from var(--verde-feito) 0.38 0.045 h);
+
+  &:hover:not(:disabled) {
+    background: oklch(from var(--verde-feito) 0.43 0.055 h);
   }
 }
 

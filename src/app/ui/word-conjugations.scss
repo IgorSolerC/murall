@@ -19,7 +19,7 @@
 /* os adjetivos: os dois tons deles no verbete (ui/word-entry.scss) */
 :host([data-familia='adjetivo']) {
   --faixa: var(--stock-verde-escuro);
-  --tom: #1f7a45;
+  --tom: var(--verde-feito);
 }
 
 .folha-conjugacoes {

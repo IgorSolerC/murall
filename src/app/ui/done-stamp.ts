@@ -48,7 +48,7 @@ export function doneSaid(r: { doneAt?: string; doneMine?: string }, word: string
   `,
   styles: `
     :host {
-      --verde: #1f7a45;
+      --verde: var(--verde-feito);
       --sobre: #fff;
       /* o lado da caixa da quina e o quanto o meio da fita fica para dentro da quina, nos dois eixos. A caixa tem de
          caber a fita até a beira do papel (2a + grossa/√2), senão a ponta de cima sai cortada reta, quadrada */
@@ -67,7 +67,7 @@ export function doneSaid(r: { doneAt?: string; doneMine?: string }, word: string
     }
     /* na cartolina escura, a fita clara com a letra do papel escuro */
     :host(.clara) {
-      --verde: #8fe3ad;
+      --verde: var(--verde-feito-claro);
       --sobre: #10241a;
     }
     /* a compacta: a fita fina, só com o visto (a ficha é pequena) */

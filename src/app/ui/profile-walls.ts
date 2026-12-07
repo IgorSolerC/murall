@@ -11,7 +11,7 @@ import { MiniCartolina } from './mini-cartolina';
 /** A cor de cada mural na borda da divisória e na contagem da pasta (da cartela das categorias). */
 const WALL_COLOR: Record<Kind, string> = {
   jogos: '#d63a2f',
-  livros: '#5e9c1c',
+  livros: '#31a144',
   filmes: '#8c58d8',
   series: '#2d8bd6',
   animes: '#e2579f',

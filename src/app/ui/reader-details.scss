@@ -222,7 +222,7 @@ span.caminho .parte {
 
 .gomos i.acesa,
 .barra i {
-  background: #1f7a45;
+  background: var(--verde-feito);
 }
 
 .barra {
@@ -236,7 +236,7 @@ span.caminho .parte {
 }
 
 .todas {
-  color: #1f7a45;
+  color: var(--verde-feito);
 }
 
 /* o Kanban: o quadradinho na cor da coluna (a legenda das tags), a seta da importância e a observação */
@@ -380,7 +380,7 @@ span.caminho .parte {
   }
 
   .todas {
-    color: #8fe3ad;
+    color: var(--verde-feito-claro);
   }
 
   .coluna,

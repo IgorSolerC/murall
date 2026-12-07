@@ -1,5 +1,6 @@
 @use 'felt';
 @use 'paper-kit' as kit;
+@use 'tons-da-cartolina' as tons;
 
 /* A folha de comentários: papel creme reto, tudo escrito direto nele. Nenhum comentário ganha caixa:
    quem separa um do outro é o tracejado a caneta, como nas outras folhas do site. */
@@ -31,7 +32,7 @@
 .titulo-nome {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 
   &::before {
     content: '';
@@ -39,7 +40,8 @@
     width: 4px;
     height: 1.05em;
     border-radius: 2px;
-    background: var(--sum-cor, var(--stock, var(--ink)));
+    /* o fio na cor da cartolina, o mesmo dos Detalhes (ui/_tons-da-cartolina.scss) */
+    background: tons.fio(var(--sum-cor, var(--stock, var(--ink))));
   }
 }
 

@@ -1,0 +1,73 @@
+# Um matiz por família de cor
+
+Pedido do dono em 07/dez/2026 (nota "Padronização de cores e HUEs", Dev Murall): numa anotação verde maximizada, oito
+verdes diferentes brigam entre si (a faixa da finalizada, os cards, os tópicos, a fita do título, o botão aceso, o ícone
+do grupo e o fio dos Detalhes). "Não estou falando que tudo tinha que ser a mesma cor", mas tudo o que é de uma cor
+(cartolinas, ícones, colunas do Kanban, grupos, cards) deve ter **o mesmo matiz**. No meio do trabalho: o card na "Cor da
+cartolina" e o card "Verde" são diferentes ("padronize isso também") e "padronize todas as cores, não só o verde".
+
+Laboratório em `.angular/cores-lab/` (servidor 4828 sobre o `ng serve` de 4825): `node foto.mjs nome` com `LADO`,
+`ESCURA`, `PAUTA`, `CEL`, `NOTA`, `ABA` (o grupo) e `EVAL=$(cat medir.js)`, que mede as cores de cada peça.
+
+## 0. O que é verdade aqui
+
+- **A cartolina manda.** O matiz de cada família (em OKLCH) é o da cartolina dela, que já é o mesmo nas três versões
+  (clara, pastel, escura): vermelho 27°, laranja 58°, amarelo 95°, verde 146°, azul 234°, lilás 300°, rosa 0°. Tudo o
+  que é da família fica a no máximo 5° dele; muda a luz e o croma, nunca o matiz.
+- **Dois motivos para o desvio**, medidos na anotação da foto:
+  1. **Tintas fixas desalinhadas.** O verde dos ícones (cartela, 133°), o da finalizada (153°), o da etiqueta verde
+     (155°) e o do card Verde (133°, puxado para o amarelo de propósito em 25/nov) contra a cartolina (146°). Nas outras
+     famílias: o azul dos ícones (247°) e do card Azul (254°–256°), o laranja do card (50°–68°), o amarelo dos ícones e
+     da tinta (84°–86°), o rosa dos ícones (351°).
+  2. **Misturas com o creme em sRGB.** A fita do título (`color-mix` da cartolina com o bege, 128°), os tópicos (a
+     cartolina translúcida sobre o papel, 118°–134°) e o pé da finalizada: o papel é amarelado, e a mistura em sRGB
+     puxa o matiz para ele. A troca é `oklch(from var(--stock) L C h)`: a luz e o croma escolhidos, o matiz da
+     cartolina inteiro (o site já usa assim nas pastas, `_pasta-enfeites.scss`).
+- **Só aparência.** Nada muda no que se guarda (os ids das cores, `stock`, `categoryLooks`, as colunas do Kanban, o texto
+  `[!nota|verde]`), na sincronização ou na API. Uma anotação compartilhada mostra para cada um as cores da versão do
+  site de cada um; não há dado novo.
+- **O que fica de fora, de propósito:** as tintas dos vereditos (DESIGN.md, "Harmonia de cor": foram tiradas do matiz das
+  cartolinas para não ficarem tom sobre tom), o verde-água do card Dica (uma família própria, 170°, sem cartolina), o
+  pardo, os cinzas, o branco e o preto (sem matiz), as paletas da pixel art e os papéis desenhados (aparência congelada).
+
+## 1. Condições do dono → como cumpre
+
+| Condição | Como cumpre |
+| --- | --- |
+| Reaproveitar, sem repetir | A cor da finalizada vira `--verde-feito` (e `--verde-feito-claro`) em `styles.scss`, no lugar das cópias em nove arquivos; a tabela dos cards da cartolina sai da mesma tabela dos papéis que se escolhem (era uma cópia, e só o verde tinha saído diferente); os tons derivados da cartolina são `oklch(from var(--stock) …)`, o jeito que o site já usa. |
+| Compartilhados e sincronização | Só CSS e as tintas da cartela; nenhum dado. |
+| Todos os lugares | A cartela aparece nos ícones dos grupos, orelhas, abas, tags, colunas do Kanban, Gastos, perfil (as cores dos murais) e filtros; o verde da finalizada nas fichas, na leitura, nos Detalhes, no Dicionário e nas Novidades; os cards nas anotações, no Visual, no PDF e no canvas. Fotos de cada um. |
+| Performance | Nada roda em JS; `oklch(from …)` é calculado uma vez pelo navegador, como o `color-mix` de antes. |
+| Pauta ligada e desligada | A leitura muda só nas cores; conferir as duas. |
+| Impeccable | Plano com o colorize; `craft-floor.md` antes de editar; crítica no fim. |
+| Uma por vez | Três rodadas, cada uma com specs, `/code-review medium`, commit e push. No fim, a crítica e `/code-review high`. |
+
+## 2. Rodadas
+
+### Rodada 1: a anotação da foto (o verde e os tons da cartolina)
+
+1. **Tons da cartolina pelo matiz dela** (`review-reader.scss`): a fita do título (capa e fita pequena), os tópicos (o em
+   que se está, os que estão na tela, a faixa do sumário ao lado) e o fio dos Detalhes passam a `oklch(from var(--stock)
+   …)`. Vale para toda cor de cartolina de uma vez.
+2. **O fio dos Detalhes** (o enfeite na cor da cartolina antes do título da folha ao lado): mais forte (mal se via na
+   pastel) e com mais folga dos lados.
+3. **O verde da finalizada** vira `--verde-feito` (146°) e `--verde-feito-claro`, usados em todo lugar que tinha a
+   cópia: a fita das fichas, o pé da leitura, os Detalhes, o Dicionário, as Novidades, o Pomodoro e a etiqueta verde.
+4. **O pé da finalizada:** o fundo verde opaco no matiz certo e o fio de cima verde, no lugar do cinza.
+5. **O card Verde e o da cor da cartolina verde são um papel só**, 10% mais forte (luz 0,93 → 0,915, croma 0,04 →
+   0,052), e a tabela da cartolina passa a ser gerada da tabela dos papéis.
+6. **O verde da cartela** (ícones, grupos, tags, Kanban, perfil): 133° → 146°.
+
+### Rodada 2: as outras famílias
+
+Os mesmos acertos nas tintas fixas de cada família, mantendo luz e croma: azul (cartela, card Azul, etiqueta azul,
+escuros), laranja (card, cartela, tinta), amarelo (cartela, tinta, a coluna do Kanban), rosa (cartela, card). Um teste
+(`scripts/matizes.test.mjs`, no `test:ci`) lê as cartolinas de `styles.scss`, a cartela, os papéis dos cards, as
+etiquetas e as cópias da cartela (Kanban, perfil) e falha se alguma cor de uma família sair mais de 5° do matiz da
+cartolina dela, ou se uma cópia da cartela divergir da cartela.
+
+### Rodada 3: a leitura escura e o fechamento
+
+A leitura escura (o fundo dos tópicos e do pé, `review-reader-escuro.scss`), as fotos de todos os lugares da lista
+acima no claro e no escuro, no computador e no celular, com e sem pauta; DESIGN.md (a regra do matiz); a crítica do
+Impeccable e `/code-review high`.

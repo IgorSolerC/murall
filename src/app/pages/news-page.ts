@@ -186,7 +186,7 @@ const TILTS = [-0.4, 0.3, -0.2, 0.45, -0.3, 0.2];
       rotate: -3deg;
 
       &[data-tipo='melhoria'] {
-        color: #1f7a45;
+        color: var(--verde-feito);
         rotate: 2deg;
       }
       &[data-tipo='correcao'] {
@@ -240,7 +240,7 @@ const TILTS = [-0.4, 0.3, -0.2, 0.45, -0.3, 0.2];
       line-height: var(--line);
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: #1f7a45;
+      color: var(--verde-feito);
 
       &[data-tipo='correcao'] {
         color: var(--red-deep);

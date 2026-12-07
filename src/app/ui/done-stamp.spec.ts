@@ -29,7 +29,7 @@ describe('DoneStamp: a fita da finalizada', () => {
     const fita = el.querySelector<HTMLElement>('.fita')!;
     expect(fita.querySelector('.visto')).not.toBeNull();
     expect(fita.querySelector('.nome')!.textContent!.trim()).toBe('Finalizada');
-    expect(getComputedStyle(fita).backgroundColor).toBe('rgb(31, 122, 69)');
+    expect(getComputedStyle(fita).backgroundColor).toBe('rgb(50, 121, 59)');
     expect(getComputedStyle(fita).rotate).toBe('-45deg');
     expect(getComputedStyle(el).overflow).toBe('hidden');
     // a quina segue o canto arredondado da cartolina (a fita não sai quadrada da ficha)
@@ -73,7 +73,7 @@ describe('DoneStamp: a fita da finalizada', () => {
     await show({ dark: true });
     expect(el.classList).toContain('clara');
     const fita = el.querySelector<HTMLElement>('.fita')!;
-    expect(getComputedStyle(fita).backgroundColor).toBe('rgb(143, 227, 173)');
+    expect(getComputedStyle(fita).backgroundColor).toBe('rgb(157, 225, 161)');
     expect(getComputedStyle(fita).color).toBe('rgb(16, 36, 26)');
   });
 
