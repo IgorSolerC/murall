@@ -67,7 +67,6 @@ import { DoneScope, NoteDone } from '../core/note-done';
 import { NotePin } from '../core/note-pin';
 import { napWall } from '../core/wall-settle';
 import { WallState, WallView } from '../core/wall-view';
-import { DoneStamp } from './done-stamp';
 import { categoryColorHex, tagColorHex } from '../core/category-looks';
 import { CloudAccount } from '../core/cloud-account';
 import { CommentTarget, Comments, QuoteRequest } from '../core/comments';
@@ -199,7 +198,7 @@ interface Handover {
 
 @Component({
   selector: 'app-review-reader',
-  imports: [BackdropClose, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, DoneStamp, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
+  imports: [BackdropClose, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // cada leitura é a sala das peças ampliadas dela (ui/room.ts): com duas abertas, o zoom fica no lado dela
   providers: [{ provide: ROOM, useExisting: forwardRef(() => ReviewReader) }],
@@ -232,7 +231,7 @@ interface Handover {
           @if (!lendo()) {<app-pin class="pin" [color]="pin().pinColor" />}
           <!-- a faixa da cartolina é a orelha da ficha de fichário: o nome vai escrito nela, a pincel, e
                o resto da folha fica para o que se lê -->
-          <header class="head faixa-nome" [class.feita]="note() && !!doneOf(r) && lendo() && !comCapa()" [class.com-volta]="!!backTo()" [class.com-capa]="comCapa()" [class.rolou]="comCapa() && rolou()" [style]="headPaper()">
+          <header class="head faixa-nome" [class.com-volta]="!!backTo()" [class.com-capa]="comCapa()" [class.rolou]="comCapa() && rolou()" [style]="headPaper()">
             <!-- veio por um link de outra anotação: o caminho de volta, na ponta da faixa -->
             @if (backTo(); as from) {
               <button type="button" class="icon-btn voltar-elo" (click)="back()" [attr.aria-label]="'Voltar para “' + from.game.name + '”'" [title]="'Voltar para “' + from.game.name + '”'">
@@ -251,10 +250,6 @@ interface Handover {
               </h2>
             } @else {
               <h2 #nomeFicha [id]="'leitura-titulo' + sufixo()" class="title" [title]="r.game.name" [class.longo]="r.game.name.length > 44" tabindex="-1">{{ r.game.name }}</h2>
-            }
-            <!-- finalizada: o carimbo redondo batido na emenda da faixa com a folha (com a capa, ele vai com ela) -->
-            @if (note() && doneOf(r) && lendo() && !comCapa()) {
-              <span class="carimbo"><app-done-stamp size="big" [at]="doneOf(r)!" [hit]="stampedNow()" [dark]="escura()" /></span>
             }
             <!-- o jeito de ver a ficha, pequeno, antes do X: só a cartolina (como fica no mural). A
                  ficha aberta pelo link é a página inteira: não há para onde fechar, então não tem o X, e
@@ -311,15 +306,12 @@ interface Handover {
           </header>
 
           <div #corpo class="body" appLuz [class.com-sumario]="comCapa() && topicos().length > 0" [class.sum-lado]="sumLado()">
-            <!-- a capa (rodada 6): o nome na fita grande, o subtítulo (o que vem depois do ":") embaixo, e o carimbo da
-                 finalizada; rola junto com o texto, e nada muda de tamanho (a fita pequena só aparece por cima) -->
+            <!-- a capa (rodada 6): o nome na fita grande e o subtítulo (o que vem depois do ":") embaixo (a finalizada
+                 diz isso no pé); rola junto com o texto, e nada muda de tamanho (a fita pequena só aparece por cima) -->
             @if (comCapa()) {
-              <div #capaFicha class="capa" [class.com-carimbo]="note() && !!doneOf(r)">
+              <div #capaFicha class="capa">
                 <span class="capa-nome" aria-hidden="true" data-voz>{{ partesDoNome().nome }}</span>
                 @if (partesDoNome().sub; as sub) {<span class="capa-sub" aria-hidden="true" data-voz>{{ sub }}</span>}
-                @if (note() && doneOf(r)) {
-                  <span class="carimbo"><app-done-stamp size="big" [at]="doneOf(r)!" [hit]="stampedNow()" [dark]="escura()" /></span>
-                }
               </div>
               <!-- o sumário (rodada 7): os títulos do texto; o traço marca o tópico em que se está e a faixa, os que estão
                    na tela. Ao lado do texto numa folha larga (parado no alto enquanto rola); na estreita, fichas no alto -->
@@ -371,7 +363,7 @@ interface Handover {
                  e o texto logo embaixo, que é o que importa -->
             <!-- a anotação: só a capa, se tiver (a data, o grupo, as tags e os lugares estão nos Detalhes, PLANO-LEITURA-UNIFICADA.md) -->
             @if (!note() || r.game.coverUrl) {
-            <div class="top" [class.nota]="note()" [class.com-carimbo]="note() && !!doneOf(r)">
+            <div class="top" [class.nota]="note()">
               @if (!note() || r.game.coverUrl) {
               <div class="cover" [class.disco]="music()">
                 @if (music()) {

@@ -396,7 +396,7 @@ export const CARD_TEMPLATE = `
         <app-boletim class="boletim" data-queima [review]="review()" [highlight]="masked() ? null : highlight()" [masked]="masked()" />
       }
 
-      <!-- finalizada: o carimbo redondo batido no canto da ficha, por cima do papel (some com o estrago) -->
+      <!-- finalizada: a fita verde atravessada na quina de baixo, por cima do papel (some com o estrago) -->
       <ng-container *ngTemplateOutlet="carimboTpl" />
       <!-- a anotação que está só no Kanban, à mostra no mural ("Mostrar" na pasta): a etiqueta de tinta
            presa na quina de baixo, do lado oposto às reações -->
@@ -454,7 +454,7 @@ export const CARD_TEMPLATE = `
             class="feito"
             [class.marcado]="finished()"
             [attr.aria-label]="(finished() ? 'Reabrir: ' : 'Finalizar: ') + review().game.name"
-            [title]="finished() ? 'Abrir a anotação de novo' : 'Finalizar a anotação (bate o carimbo)'"
+            [title]="finished() ? 'Abrir a anotação de novo' : 'Finalizar a anotação'"
             (click)="finish()"
           >
             <lucide-icon [img]="finished() ? ReopenIcon : FinishIcon" [size]="16" aria-hidden="true" />
@@ -476,8 +476,8 @@ export const CARD_TEMPLATE = `
     }
     </ng-template>
     <ng-template #carimboTpl>
-    @if (!capas() && !overview() && doneAt(); as at) {
-      <span class="carimbo" [class.clara]="dark()" data-queima>
+    @if (!capas() && doneAt(); as at) {
+      <span class="carimbo" data-queima>
         <app-done-stamp [at]="at" [size]="compact() ? 'compact' : 'card'" [dark]="dark()" [hit]="stamping()" />
       </span>
     }
@@ -1256,47 +1256,25 @@ export const CARD_STYLES = `
       -webkit-line-clamp: 5;
     }
 
-    /* O carimbo da finalizada: batido no canto de baixo, por cima do que está escrito (a tinta
-       escurece o papel e a letra continua lendo-se por baixo). Não pega toque: a ficha abre. */
+    /* A fita da finalizada (PLANO-SELO-FINALIZADA.md): atravessada na quina de baixo, encostada no canto da ficha (a
+       peça é a caixa da quina e recorta a fita na beira do papel; com o papel recortado ou com orelha, o data-queima
+       recorta a fita junto). Não pega toque: a ficha abre. */
     .carimbo {
       position: absolute;
-      right: 14px;
-      bottom: 12px;
+      right: 0;
+      bottom: 0;
       /* por cima de tudo o que está escrito, até do texto que se toca (callouts, widgets: z 5); vem
-         depois dele na ficha, então o empate fica com o carimbo. As reações (6) seguem por cima */
+         depois dele na ficha, então o empate fica com a fita. As reações (6) seguem por cima */
       z-index: 5;
-      mix-blend-mode: multiply;
       pointer-events: none;
     }
-    .carimbo.clara {
-      mix-blend-mode: normal;
-    }
-    /* a finalizada curta (só o título) cresce o bastante para o carimbo caber embaixo do título */
+    /* a finalizada curta (só o título) cresce o bastante para a fita caber embaixo do título */
     :host(.feita:not(.compact)) {
       min-height: 150px;
     }
-    /* na ficha simples (uma tira baixa), no canto do pé da tira; o título não passa por baixo */
-    :host(.compact) .carimbo {
-      right: 12px;
-      bottom: 6px;
-    }
+    /* na ficha simples (uma tira baixa), o título não passa por baixo da fita */
     :host(.compact.feita) .words > :first-child {
-      margin-right: 72px;
-    }
-    /* o carimbo bateu: a ficha sente o tranco (na ficha, não no corpo: um corpo com
-       transformação passaria a medir as camadas do papel) */
-    :host(.carimbando) {
-      animation: tranco 420ms 240ms var(--ease-physical);
-    }
-    @keyframes tranco {
-      30% {
-        translate: 0 3px;
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      :host(.carimbando) {
-        animation: none;
-      }
+      margin-right: 52px;
     }
 
     /* o balão das reações: preso na quina de baixo, metade para fora da ficha, por cima de tudo */
@@ -1586,8 +1564,8 @@ export const CARD_STYLES = `
     /* ===== Visão geral (mural de anotações): a ficha de relance =====
        Para ver o quadro inteiro de uma vez, como fichas espalhadas na mesa para escolher uma: pequenas,
        soltas, quase retas e todas na mesma linha da fileira (sem o desnível da
-       parede), com só o que se reconhece de longe: a orelha, o título e as tags. A finalizada tem o
-       título riscado, como na lista, no lugar do carimbo. Vem depois das regras do celular: vale lá
+       parede), com só o que se reconhece de longe: a orelha, o título e as tags. A finalizada tem a
+       fita fina, só com o visto, na quina. Vem depois das regras do celular: vale lá
        também. */
     :host(.geral) {
       padding: 13px 12px 11px;
@@ -1614,15 +1592,6 @@ export const CARD_STYLES = `
     }
     :host(.geral.feita) .words > :first-child {
       margin-right: 0;
-    }
-    /* a finalizada tem o título riscado em todo jeito de ficha (na visão geral, no lugar do carimbo) */
-    /* (o apagado na tinta e no risco, e não num opacity: o opacity fazia do título uma camada só dele, que, com o
-       recorte do papel por cima (data-queima) e o filtro da sombra que a recortada ganha no hover, o Chrome
-       desenhava sem as letras da primeira linha, só com o risco; o dono, 03/dez) */
-    :host(.feita) .title {
-      color: color-mix(in srgb, var(--ink) 72%, transparent);
-      text-decoration: line-through 2px;
-      text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent);
     }
     /* as tags numa fileira só, no pé da ficha: as que não cabem ficam no +N */
     :host(.geral) .categorias {
@@ -1731,12 +1700,6 @@ export const CARD_STYLES = `
     /* a orelha vai até perto do canto (o da direita é do Finalizar e do Fixar) */
     :host(.canvas) .aba-cat {
       max-width: calc(100% - 14px - 96px);
-    }
-    /* o carimbo da finalizada por cima do eucatex, no canto de baixo, longe da fita */
-    :host(.canvas) .carimbo {
-      right: 16px;
-      bottom: 16px;
-      mix-blend-mode: normal;
     }
     :host(.canvas.feita:not(.compact)) {
       min-height: 0;

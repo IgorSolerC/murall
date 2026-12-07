@@ -125,7 +125,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(dialog().classList.contains('lendo')).toBeTrue();
     expect(q('.foot')).not.toBeNull();
     expect(q('.trilho')).not.toBeNull();
-    expect(q('.carimbo app-done-stamp')).not.toBeNull();
+    expect(q('app-done-stamp')).toBeNull();
     // a letra da anotação é 6% menor: a escala do papel "texto da anotação", --e-texto-nota em styles.scss
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const nota = 0.94;
@@ -294,7 +294,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     }
   });
 
-  it('no escuro: bilhete do Mais, etiqueta acesa do trilho, carimbo e elementos da análise mantêm contraste', async () => {
+  it('no escuro: bilhete do Mais, etiqueta acesa do trilho e elementos da análise mantêm contraste', async () => {
     const luz = (cor: string) => {
       const [r, g, b] = cor.match(/[\d.]+/g)!.map(Number);
       const avg = (r + g + b) / 3;
@@ -302,11 +302,10 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     };
     TestBed.inject(Settings).readerDark.set(true);
     try {
-      // anotação finalizada na cartolina amarela: bilhete do Mais escuro, carimbo claro, etiqueta acesa com tinta escura
+      // anotação finalizada na cartolina amarela: bilhete do Mais escuro, etiqueta acesa com tinta escura
       fixture.componentInstance.open(note('n-e3', 'Mercado', { stock: 'amarelo', doneAt: '2026-01-02T00:00:00.000Z' }));
       await settle();
       expect(band('.tema').title).toBe('Ler no claro');
-      expect(q('.carimbo app-done-stamp')!.classList).toContain('clara');
 
       q<HTMLButtonElement>('app-more-menu .mais')!.click();
       await settle();

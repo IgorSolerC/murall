@@ -92,28 +92,6 @@ dialog.reader {
   margin: -6px 0 0;
 }
 
-/* a anotação finalizada: o carimbo redondo batido na emenda da faixa com a folha, metade em cada
-   uma, e o nome não passa por baixo dele */
-.faixa-nome.feita .title {
-  padding-right: 96px;
-}
-
-.carimbo {
-  position: absolute;
-  right: 58px;
-  bottom: -30px;
-  z-index: 3;
-  pointer-events: none;
-
-  app-done-stamp {
-    --tam: 102px;
-  }
-}
-
-.top.com-carimbo {
-  padding-right: 136px;
-}
-
 .body {
   padding-top: 22px;
   /* a coluna é a largura que sobra: a tabela larga (que rola por dentro) a esticava até a largura dela
@@ -515,23 +493,6 @@ app-judge-label {
 
   .faixa-nome .title.longo {
     font-size: calc(1.18rem * var(--titulo-escala, 1));
-  }
-
-  .faixa-nome.feita .title {
-    padding-right: 74px;
-  }
-
-  .carimbo {
-    right: 46px;
-    bottom: -24px;
-
-    app-done-stamp {
-      --tam: 80px;
-    }
-  }
-
-  .top.com-carimbo {
-    padding-right: 96px;
   }
 
   .vezes {
@@ -1391,50 +1352,6 @@ dialog.reader.solta[open] > .par {
   margin-right: -4px;
 }
 
-/* finalizada: o carimbo anda para a esquerda dos três botões (dos dois, na ficha aberta pelo link), e
-   o nome e a linha da data guardam o lugar dele */
-.carimbo {
-  right: 144px;
-}
-
-.solta .carimbo {
-  right: 106px;
-}
-
-.faixa-nome.feita .title {
-  padding-right: 120px;
-}
-
-.top.com-carimbo {
-  padding-right: 226px;
-}
-
-/* no celular, menor (64px), para caber na emenda entre o nome, a tachinha e os botões; a linha da
-   data desce um tico, para a ponta dele não encostar nela */
-@media (max-width: 600px) {
-  .carimbo {
-    right: 134px;
-    bottom: -20px;
-
-    app-done-stamp {
-      --tam: 64px;
-    }
-  }
-
-  .solta .carimbo {
-    right: 96px;
-  }
-
-  .faixa-nome.feita .title {
-    padding-right: 70px;
-  }
-
-  .top.com-carimbo {
-    padding-right: 0;
-    margin-top: 6px;
-  }
-}
-
 /* ===== A leitura: a medida da tela cheia de antes (PLANO-LEITURA-UNIFICADA.md, D1) =====
    Uma vista só: a folha é a coluna do texto com 1cm de papel de cada lado (a tela menos 24px de cada lado,
    até o teto da coluna; de 900px, menos o lugar do trilho na beirada direita), só da altura do texto, até a
@@ -1491,19 +1408,6 @@ dialog.reader.lendo.ao-lado {
 .solta.lendo .par,
 .solta.lendo .par > .ficha {
   max-height: calc(100dvh - 72px - var(--remendo, 0px));
-}
-
-/* o carimbo da finalizada, menor na faixa fina, na emenda dela com a folha */
-.lendo .carimbo {
-  bottom: -26px;
-
-  app-done-stamp {
-    --tam: 76px;
-  }
-}
-
-.lendo .faixa-nome.feita .title {
-  padding-right: 76px;
 }
 
 /* ===== O pé fino (D4) =====
@@ -1603,7 +1507,7 @@ dialog.reader.lendo.ao-lado {
 
 /* ===== A capa e a fita pequena (★ Final, PLANO-LEITURA-FINAL.md, rodada 6) =====
    O nome sai da faixa e vai para a capa, no alto da folha: uma fita-crepe na cor da cartolina, o subtítulo (o que
-   vem depois do ":") embaixo, e o carimbo da finalizada ao lado. A capa rola com o texto; quando ela passa, a barra
+   vem depois do ":") embaixo (a finalizada diz isso no pé, PLANO-SELO-FINALIZADA.md). A capa rola com o texto; quando ela passa, a barra
    de cima (só os botões, no papel da folha) mostra a fita pequena com o tópico em que se está. Só opacidade e um
    deslize de 6px: nada muda de tamanho, então nada pula. Os tamanhos são os da Final na escala de títulos padrão
    (1,16): quem aumenta ou diminui a escala nos Ajustes muda a capa junto. */
@@ -1733,10 +1637,6 @@ dialog.reader.lendo.ao-lado {
   overflow-wrap: anywhere;
 }
 
-.capa.com-carimbo .capa-nome {
-  max-width: calc(100% - 90px);
-}
-
 .capa-sub {
   display: block;
   max-width: 40rem;
@@ -1744,13 +1644,6 @@ dialog.reader.lendo.ao-lado {
   font: 600 calc(1.12rem * var(--titulo-escala, 1)) / 1.25 var(--f-titulo-leitura);
   color: rgb(21 21 21 / 0.62);
   text-wrap: pretty;
-}
-
-/* o carimbo da finalizada, batido ao lado da fita */
-.lendo .capa .carimbo {
-  right: 0;
-  top: -8px;
-  bottom: auto;
 }
 
 /* ===== o sumário "Nesta nota" (★ Final, rodada 7) =====
@@ -1770,8 +1663,7 @@ dialog.reader.lendo.ao-lado {
 
 /* ao lado, a vaga de altura zero não conta como mais uma peça da folha: devolve o vão da grade (24px, ui/_sheet.scss),
    e o texto fica no mesmo lugar com e sem sumário. E a capa continua da largura da folha inteira, por cima da coluna
-   do sumário: o carimbo fica na ponta da direita, onde estaria sem ele (o dono, 02/dez: nada se mexe quando o
-   sumário chega). Na grade, a margem negativa de uma peça de altura zero não puxa nada: quem sobe é a peça de baixo */
+   do sumário (o dono, 02/dez: nada se mexe quando o sumário chega). Na grade, a margem negativa de uma peça de altura zero não puxa nada: quem sobe é a peça de baixo */
 .sum-lado > .sumario + * {
   margin-top: -24px;
 }
@@ -1987,14 +1879,6 @@ dialog.reader.lendo.ao-lado {
   .capa-sub {
     font-size: calc(0.93rem * var(--titulo-escala, 1));
     margin-left: 0.4rem;
-  }
-
-  .lendo .capa .carimbo app-done-stamp {
-    --tam: 64px;
-  }
-
-  .capa.com-carimbo .capa-nome {
-    max-width: calc(100% - 70px);
   }
 }
 

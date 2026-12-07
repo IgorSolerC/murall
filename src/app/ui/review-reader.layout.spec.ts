@@ -239,7 +239,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(q('.mini-secao')?.dataset['texto']).toBe('Segundo');
   });
 
-  it('o sumário já vem no primeiro desenho, e nada se mexe por ele: a capa, o carimbo e o alto do texto no mesmo lugar sem ele', async () => {
+  it('o sumário já vem no primeiro desenho, e nada se mexe por ele: a capa e o alto do texto no mesmo lugar sem ele', async () => {
     const corpo = ['Começo', '# Primeiro', 'Texto', '## Segundo', 'Mais'].join('\n\n');
     // sem esperar quadro nenhum: o sumário e a coluna dele já estão lá quando a tela mostra a folha
     fixture.componentInstance.open(note('n-com', 'Mercado', { text: corpo, doneAt: '2026-11-01T12:00:00.000Z' }));
@@ -259,7 +259,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     fixture.componentInstance.open(note('n-sem-titulos', 'Mercado', { text: 'Começo\n\nTexto', doneAt: '2026-11-01T12:00:00.000Z' }));
     await settle();
     expect(q('.sumario')).toBeNull();
-    // ao lado, a capa (e o carimbo nela) vai até a mesma beirada e o texto começa à mesma distância dela; nas fichas do
+    // ao lado, a capa vai até a mesma beirada e o texto começa à mesma distância dela; nas fichas do
     // alto, o texto desce o que elas ocupam
     // (um pixel de arredondamento)
     const sem = medida();
@@ -427,11 +427,11 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(qa('app-reader-details .gomos i').map((i) => i.classList.contains('acesa'))).toEqual([true, false]);
   });
 
-  it('a finalizada leva o carimbo na capa, ao lado do nome (e não na barra)', async () => {
+  it('a finalizada não leva mais o carimbo redondo, nem na capa nem na barra (PLANO-SELO-FINALIZADA.md)', async () => {
     fixture.componentInstance.open(note('n-mercado', 'Mercado', { doneAt: '2026-01-02T10:00:00.000Z' }));
     await settle();
-    expect(q('.capa.com-carimbo .carimbo app-done-stamp')).not.toBeNull();
-    expect(q('header.head .carimbo')).toBeNull();
+    expect(q('app-done-stamp')).toBeNull();
+    expect(q('.carimbo')).toBeNull();
     await openDetails();
     expect(words(det('data'))).toContain('finalizada em 2 de janeiro de 2026');
   });

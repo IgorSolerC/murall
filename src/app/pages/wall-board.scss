@@ -286,15 +286,16 @@
 /* ===== Sem resultados ===== */
 @include sem.cartao;
 
-/* "Tudo finalizado": o cartão leva o carimbo verde no canto, batido por cima do papel */
+/* "Tudo finalizado": o cartão leva a fita da finalizada atravessada na quina de baixo */
 .tudo-feito {
   --stock: var(--stock-verde);
+  /* os botões ficam acima da fita: com o pé de sempre, ela cobria o fim do "Mostrar finalizadas" */
+  padding-bottom: 58px;
 }
 .carimbo-geral {
   position: absolute;
-  top: -18px;
-  right: -14px;
-  mix-blend-mode: multiply;
+  right: 0;
+  bottom: 0;
   pointer-events: none;
 }
 

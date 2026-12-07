@@ -51,7 +51,7 @@ describe('a ficha na Visão geral e a orelha do assunto', () => {
 
   const ear = () => el.querySelector('.aba-cat app-cat-label .nome')?.textContent?.trim() ?? null;
 
-  it('só a orelha, o título e as tags: sem tachinha, capa, linha da data, texto, carimbo nem reações', async () => {
+  it('só a orelha, o título, as tags e a fita da finalizada: sem tachinha, capa, linha da data, texto nem reações', async () => {
     await show(note({ doneAt: '2026-10-02T10:00:00.000Z' }), { compact: true, overview: true });
     expect(el.classList).toContain('geral');
     expect(el.classList).toContain('sem-capa');
@@ -59,29 +59,47 @@ describe('a ficha na Visão geral e a orelha do assunto', () => {
     expect(el.querySelector('.cover')).toBeNull();
     expect(el.querySelector('.meta')).toBeNull();
     expect(el.querySelector('.nota-texto')).toBeNull();
-    expect(el.querySelector('.carimbo')).toBeNull();
     expect(el.querySelector('.reacoes')).toBeNull();
     expect(el.querySelector('.title')!.textContent!.trim()).toBe('Daily de segunda');
     expect(ear()).toBe('Trabalho');
     // duas tags e o resto no +N, como na ficha simples
     expect(el.querySelectorAll('.categorias app-note-tag').length).toBe(2);
     expect(el.querySelector('.categorias .mais')!.textContent!.trim()).toBe('+1');
-    // a finalizada fica com o título riscado (no lugar do carimbo)
+    // a finalizada ganha a fita fina na quina, só com o visto (PLANO-SELO-FINALIZADA.md: antes, só o título riscado)
     expect(el.classList).toContain('feita');
-    expect(getComputedStyle(el.querySelector('.title')!).textDecorationLine).toContain('line-through');
+    const fita = el.querySelector<HTMLElement>('.carimbo app-done-stamp')!;
+    expect(fita.dataset['size']).toBe('compact');
+    expect(fita.querySelector('.visto')).not.toBeNull();
+    expect(fita.querySelector('.nome')).toBeNull();
+    // o título não é mais riscado: a fita diz o que o risco dizia
+    expect(getComputedStyle(el.querySelector('.title')!).textDecorationLine).toBe('none');
+    // encostada na quina de baixo da ficha
+    const ficha = el.getBoundingClientRect();
+    const quina = el.querySelector('.carimbo')!.getBoundingClientRect();
+    expect(Math.abs(ficha.right - quina.right)).toBeLessThan(1.5);
+    expect(Math.abs(ficha.bottom - quina.bottom)).toBeLessThan(1.5);
   });
 
-  it('a ficha cheia finalizada risca o título e bate o carimbo por cima do texto que se toca (callouts, tarefas)', async () => {
+  it('a aberta não tem fita', async () => {
+    await show(note(), { compact: true, overview: true });
+    expect(el.classList).not.toContain('feita');
+    expect(el.querySelector('.carimbo')).toBeNull();
+  });
+
+  it('a ficha cheia finalizada leva a fita com o visto e FINALIZADA por cima do texto que se toca (callouts, tarefas)', async () => {
     await show(note({ doneAt: '2026-10-02T10:00:00.000Z', text: '> [!dialogo] O diálogo\n> A: おはよう\n\n- [ ] Hoje: testes' }));
     expect(el.classList).toContain('feita');
-    expect(getComputedStyle(el.querySelector('.title')!).textDecorationLine).toContain('line-through');
+    expect(getComputedStyle(el.querySelector('.title')!).textDecorationLine).toBe('none');
+    const fita = el.querySelector<HTMLElement>('.carimbo app-done-stamp')!;
+    expect(fita.dataset['size']).toBe('card');
+    expect(fita.querySelector('.nome')!.textContent!.trim()).toBe('Finalizada');
     const texto = el.querySelector('.nota-texto.marcavel')!;
     const carimbo = el.querySelector('.carimbo')!;
     expect(texto).not.toBeNull();
-    // o carimbo vem depois do texto, no mesmo andar ou acima: ganha o empate e fica por cima
+    // a fita vem depois do texto, no mesmo andar ou acima: ganha o empate e fica por cima
     expect(texto.compareDocumentPosition(carimbo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(Number(getComputedStyle(carimbo).zIndex)).toBeGreaterThanOrEqual(Number(getComputedStyle(texto).zIndex));
-    // as reações seguem por cima do carimbo
+    // as reações seguem por cima da fita
     expect(Number(getComputedStyle(carimbo).zIndex)).toBeLessThan(6);
   });
 

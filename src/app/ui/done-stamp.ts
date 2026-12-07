@@ -1,12 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { longDayFmt, MONTHS_SHORT } from '../core/dates';
+import { longDayFmt } from '../core/dates';
 
-
-/** "07 OUT 2026": o dia no fuso de quem vê, como um carimbo datador imprime. */
-export function stampDay(iso: string): string {
-  const d = new Date(iso);
-  return `${String(d.getDate()).padStart(2, '0')} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
-}
 
 /** "7 de outubro de 2026". */
 export function doneDayLong(iso: string): string {
@@ -22,14 +16,11 @@ export function doneSaid(r: { doneAt?: string; doneMine?: string }, word: string
   return r.doneMine ? `${word} para você em ${doneDayLong(r.doneMine)}` : '';
 }
 
-/** Cada carimbo tem um id próprio para o caminho do texto em volta (o SVG mora no documento). */
-let seq = 0;
-
 /**
- * O carimbo da anotação finalizada: um selo redondo de borracha, batido no canto da ficha por cima
- * do papel, como o "PAGO" numa conta. "FINALIZADA" corre em volta, o check à mão fica no meio e o
- * dia numa faixa embaixo dele. Tinta verde (a cor do que deu certo), que falha aqui e ali e
- * escurece o papel em vez de cobrir; nas cartolinas escuras, verde-clara. Com `hit`, ele bate.
+ * A fita da anotação finalizada (PLANO-SELO-FINALIZADA.md): uma fita verde atravessada na quina de baixo da ficha,
+ * a 5a do laboratório. Na ficha, o visto e FINALIZADA; na compacta (visão geral, ficha simples), fina e só com o
+ * visto (a 5b). O elemento é a caixa da quina: encostado no canto de baixo da ficha, ele recorta a fita na beira do
+ * papel. Nas cartolinas escuras, a fita verde-clara. Com `hit` (acabou de ser finalizada), a fita entra pela quina.
  */
 @Component({
   selector: 'app-done-stamp',
@@ -42,133 +33,100 @@ let seq = 0;
     '[attr.aria-label]': '"Finalizada em " + longDay()',
   },
   template: `
-    <svg class="tinta" viewBox="0 0 100 100" aria-hidden="true">
-      <defs>
-        <path [attr.id]="ring" d="M50 50 m-38.5 0 a38.5 38.5 0 1 1 77 0 a38.5 38.5 0 1 1 -77 0" />
-      </defs>
-      <circle cx="50" cy="50" r="46" class="borda" />
-      <circle cx="50" cy="50" r="31.5" class="borda fina" />
-      <text class="volta"><textPath [attr.href]="'#' + ring" startOffset="0" textLength="236" lengthAdjust="spacing">FINALIZADA ✦ FINALIZADA ✦</textPath></text>
-      <path class="check" d="M33 48.5 45 60 70 33.5" />
-      <rect x="23" y="63" width="54" height="11" rx="1.5" class="faixa" />
-      <text x="50" y="71.4" class="dia">{{ day() }}</text>
-    </svg>
+    <span class="fita" aria-hidden="true">
+      <svg class="visto" viewBox="0 0 24 24"><path d="M4.2 12.9c1.9 1.4 3.5 3 4.9 5 2.9-5.3 6.6-9.4 10.8-12.2" /></svg>
+      @if (size() === 'card') {
+        <span class="nome">Finalizada</span>
+      }
+    </span>
   `,
   styles: `
     :host {
-      --tinta: #1f7a45;
-      --tam: 92px;
+      --verde: #1f7a45;
+      --sobre: #fff;
+      /* o lado da caixa da quina e o quanto o meio da fita fica para dentro da quina, nos dois eixos. A caixa tem de
+         caber a fita até a beira do papel (2a + grossa/√2), senão a ponta de cima sai cortada reta, quadrada */
+      --w: 7.6em;
+      --a: 2.95em;
+      --grossa: 1.9em;
       display: block;
-      width: var(--tam);
-      height: var(--tam);
-      rotate: -13deg;
-      /* a tinta entra no papel: escurece a cartolina em vez de cobrir */
-      mix-blend-mode: multiply;
+      position: relative;
+      width: var(--w);
+      height: var(--w);
+      overflow: hidden;
+      /* o canto arredondado da cartolina: a ponta da fita segue a curva em vez de sair quadrada da ficha */
+      border-bottom-right-radius: var(--raio-cartolina, 5px);
+      font-size: 16px;
       pointer-events: none;
     }
-    /* na cartolina escura, a tinta clara não escurece nada: fica por cima, um pouco transparente */
+    /* na cartolina escura, a fita clara com a letra do papel escuro */
     :host(.clara) {
-      --tinta: #8fe3ad;
-      mix-blend-mode: normal;
-      opacity: 0.9;
+      --verde: #8fe3ad;
+      --sobre: #10241a;
     }
+    /* a compacta: a fita fina, só com o visto (a ficha é pequena) */
     :host([data-size='compact']) {
-      --tam: 58px;
+      --w: 4.6em;
+      --a: 1.65em;
+      --grossa: 1.4em;
+      font-size: 12px;
     }
-    :host([data-size='big']) {
-      --tam: 124px;
-      rotate: -10deg;
+    .fita {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.36em;
+      width: 20em;
+      height: var(--grossa);
+      margin: calc(var(--grossa) / -2) 0 0 -10em;
+      /* do meio da caixa até o meio da fita, na diagonal, e deitada nela */
+      translate: calc(var(--w) / 2 - var(--a)) calc(var(--w) / 2 - var(--a));
+      rotate: -45deg;
+      color: var(--sobre);
+      background: var(--verde);
+      box-shadow: 0 2px 4px -1px rgb(0 0 0 / 0.32);
     }
-    .tinta {
-      display: block;
-      width: 100%;
-      height: 100%;
+    .visto {
+      flex: none;
+      width: 1.05em;
+      height: 1.05em;
       overflow: visible;
-      color: var(--tinta);
-      /* a tinta que não pegou: falhas miúdas de um carimbo batido à mão */
-      -webkit-mask: var(--falha) 0 0 / 70px 70px;
-      mask: var(--falha) 0 0 / 70px 70px;
-      --falha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 5.3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23f)'/%3E%3C/svg%3E");
     }
-    .borda {
+    .visto path {
       fill: none;
       stroke: currentColor;
-      stroke-width: 3.4;
-    }
-    .borda.fina {
-      stroke-width: 1.6;
-    }
-    .volta {
-      fill: currentColor;
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 9.6px;
-      letter-spacing: 0.06em;
-    }
-    .check {
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 7;
+      stroke-width: 3.6;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
-    .faixa {
-      fill: currentColor;
+    /* na compacta, o visto em pé (a fita está deitada) */
+    :host([data-size='compact']) .visto {
+      width: 0.95em;
+      height: 0.95em;
+      rotate: 45deg;
     }
-    .dia {
-      fill: #fff;
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 7.6px;
-      letter-spacing: 0.08em;
-      text-anchor: middle;
+    .nome {
+      padding-top: 0.1em;
+      font: 800 0.72em/1 var(--f-label);
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-    }
-    /* na tinta clara, a letra da faixa é a do papel escuro */
-    :host(.clara) .dia {
-      fill: #10241a;
+      white-space: nowrap;
     }
 
-    /* Batendo no papel: desce grande e torto, encosta com força e assenta */
-    :host(.batendo) {
-      animation: bate 560ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+    /* Acabou de ser finalizada: a fita entra pela quina e assenta (o "para dentro" da fita, deitada, é a quina) */
+    :host(.batendo) .fita {
+      animation: entra 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    :host(.batendo) .tinta {
-      animation: tinge 560ms ease-out both;
-    }
-    @keyframes bate {
-      0% {
-        scale: 2.4;
-        rotate: -32deg;
-        opacity: 0;
-      }
-      45% {
-        scale: 0.9;
-        opacity: 1;
-      }
-      62% {
-        scale: 1.05;
-      }
-      100% {
-        scale: 1;
-      }
-    }
-    /* encostou: a tinta sai carregada e assenta no tom de carimbo */
-    @keyframes tinge {
-      0%,
-      40% {
-        filter: blur(0.6px);
-      }
-      55% {
-        filter: blur(0) saturate(1.5) brightness(0.85);
-      }
-      100% {
-        filter: none;
+    @keyframes entra {
+      from {
+        transform: translateY(calc(var(--w) * 0.75));
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      :host(.batendo),
-      :host(.batendo) .tinta {
+      :host(.batendo) .fita {
         animation: none;
       }
     }
@@ -177,14 +135,12 @@ let seq = 0;
 export class DoneStamp {
   /** Quando foi finalizada (ISO). */
   readonly at = input.required<string>();
-  /** O tamanho: na ficha, na ficha simples ou na leitura. */
-  readonly size = input<'card' | 'compact' | 'big'>('card');
-  /** Na cartolina escura: a tinta clara. */
+  /** O tamanho: a fita da ficha ou a fina da compacta. */
+  readonly size = input<'card' | 'compact'>('card');
+  /** Na cartolina escura: a fita clara. */
   readonly dark = input(false);
-  /** Acabou de ser finalizada: o carimbo bate. */
+  /** Acabou de ser finalizada: a fita entra. */
   readonly hit = input(false);
 
-  protected readonly ring = `carimbo-volta-${++seq}`;
-  protected readonly day = computed(() => stampDay(this.at()));
   protected readonly longDay = computed(() => doneDayLong(this.at()));
 }
