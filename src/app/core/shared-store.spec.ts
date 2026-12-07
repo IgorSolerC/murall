@@ -3278,4 +3278,48 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
       expect(mergeNote(base, a, b).merged.updatedAt).toBe('2026-10-16T15:00:00.000Z');
     });
   });
+
+  describe('rebaixamento de papel e proteção contra polling excessivo', () => {
+    it('gestora rebaixada a editora com mudança de privacidade e texto pendentes: limpa a privacidade e sobe o texto sem tomar 403', async () => {
+      const { ana, bia } = await sharedNote();
+      await ana.shared.setRole('nota-1', USERS['bia'].codigo, 'gestor');
+      await sync(bia);
+      expect(bia.shared.role('nota-1')).toBe('gestor');
+
+      // Bia (offline) muda privacidade e texto ao mesmo tempo
+      cloud.offline = true;
+      bia.edit('nota-1', { text: 'arroz\nfeijão\ncafé', private: true });
+      cloud.offline = false;
+
+      // Ana rebaixa Bia para editora antes de Bia subir
+      await ana.shared.setRole('nota-1', USERS['bia'].codigo, 'editor');
+      await sync(bia);
+      await sync(ana);
+
+      // O texto de Bia subiu, e a privacidade continuou como a dona deixou (pública)
+      expect(ana.store.get('nota-1')?.text).toBe('arroz\nfeijão\ncafé');
+      expect(ana.store.get('nota-1')?.private).toBeUndefined();
+      expect(bia.store.get('nota-1')?.text).toBe('arroz\nfeijão\ncafé');
+      expect(bia.store.get('nota-1')?.private).toBeUndefined();
+      expect(bia.shared.get('nota-1')?.local).toBeNull();
+    });
+
+    it('abrir outra compartilhada logo depois de uma conferida não dispara novo pedido imediato', async () => {
+      const { ana } = await sharedNote();
+      await ana.shared.sync();
+      const s = ana.shared as unknown as { auto: boolean; schedule: (ms: number) => void; nextPoll: (failed: boolean) => void };
+      const prevAuto = s.auto;
+      s.auto = true;
+      const sched = spyOn(s, 'schedule');
+      const poll = spyOn(s, 'nextPoll');
+      try {
+        ana.shared.watch('nota-1', true);
+        expect(sched).not.toHaveBeenCalled();
+        expect(poll).toHaveBeenCalledWith(false);
+        ana.shared.watch('nota-1', false);
+      } finally {
+        s.auto = prevAuto;
+      }
+    });
+  });
 });

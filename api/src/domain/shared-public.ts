@@ -67,8 +67,8 @@ export interface Related {
 
 export async function relatedNotes(db: Db, userId: string): Promise<Related> {
   // a anotação guardada é sempre JSON (domain/shared-note.ts), mas o json_valid poupa a consulta inteira
-  // de uma linha estragada
-  const priv = "CASE WHEN json_valid(n.dados) THEN json_extract(n.dados, '$.private') = 1 ELSE 0 END";
+  // de uma linha estragada; as de grupo compartilhado nunca vão no mural público individual
+  const priv = "CASE WHEN n.grupo_id IS NOT NULL THEN 1 WHEN json_valid(n.dados) THEN json_extract(n.dados, '$.private') = 1 ELSE 0 END";
   const rows = await db.all<{ id: string; privada: number }>(
     `SELECT n.id, ${priv} AS privada FROM notas n WHERE n.dono_id = ? ` +
       `UNION ALL SELECT n.id, ${priv} AS privada FROM nota_membros m JOIN notas n ON n.id = m.nota_id WHERE m.usuario_id = ? LIMIT ?`,

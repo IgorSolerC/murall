@@ -341,4 +341,25 @@ describe('anotações compartilhadas: a folha Compartilhar', () => {
     expect(deleteAsk('Relatório', ['Bia'], null).text).toBe('“Relatório” sai do seu mural e do mural de Bia com quem você compartilhou. Não dá para desfazer.');
     expect(deleteAsk('Relatório', [], null)).toEqual({ text: '“Relatório” sai do mural, com o texto. Não dá para desfazer.', confirm: 'Apagar anotação' });
   });
+
+  it('digitar o código de quem já está na anotação ou o próprio código avisa claramente em vez de dizer que não achou', async () => {
+    const f = render('dono');
+    await settle(f);
+    const el = f.nativeElement as HTMLElement;
+    const input = el.querySelector<HTMLInputElement>('input[type="text"]')!;
+
+    input.value = BIA.codigo;
+    input.dispatchEvent(new Event('input'));
+    await settle(f);
+    expect(el.querySelector('.vazio')?.textContent?.trim()).toBe('Bia já está na anotação.');
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    await settle(f);
+    expect(el.querySelector('.erro')?.textContent?.trim()).toBe('Bia já está na anotação.');
+
+    input.value = ANA.codigo;
+    input.dispatchEvent(new Event('input'));
+    await settle(f);
+    expect(el.querySelector('.vazio')?.textContent?.trim()).toBe('Esse código é o seu.');
+  });
 });

@@ -345,6 +345,7 @@ export function mergeDoneBy(o: unknown, a: unknown, b: unknown): Record<string, 
   for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) {
     const inA = typeof x[k] === 'string';
     const inB = typeof y[k] === 'string';
+    if (!inA && !inB) continue;
     if (k in base && (!inA || !inB)) continue;
     // (as duas mantiveram a marca: a do lado que a refez, se um refez; as duas novas, a mais antiga)
     if (k in base && x[k] !== base[k] && y[k] === base[k]) out[k] = x[k] as string;

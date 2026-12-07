@@ -385,7 +385,11 @@ export class SharedStore implements SharedSink {
       });
     });
     if (typeof window !== 'undefined') {
-      const onVisible = () => document.visibilityState === 'visible' && this.active() && this.schedule(0);
+      const onVisible = () => {
+        if (document.visibilityState !== 'visible' || !this.active()) return;
+        if (Date.now() - this.lastPull >= FRESH_ENOUGH || this.unsent()) this.schedule(0);
+        else this.nextPoll(false);
+      };
       const onOnline = () => this.active() && this.schedule(0);
       document.addEventListener('visibilitychange', onVisible);
       window.addEventListener('online', onOnline);
@@ -592,7 +596,10 @@ export class SharedStore implements SharedSink {
     else if (n > 1) next.set(id, n - 1);
     else next.delete(id);
     this.watching.set(next);
-    if (on && this.auto) this.schedule(0);
+    if (on && this.auto && this.active()) {
+      if (Date.now() - this.lastPull >= FRESH_ENOUGH) this.schedule(0);
+      else this.nextPoll(false);
+    }
   }
 
   /** Confere já (ao abrir uma compartilhada, ao chegar o aviso de que compartilharam algo). */
@@ -910,7 +917,7 @@ export class SharedStore implements SharedSink {
         for (const id of ids) {
           const e = this.entries().get(id);
           if (!e) continue;
-          if (modo === 'sair' && e.local && !sameShared(e.local, e.base)) kept.push(withPersonal(e.local, e.pessoal));
+          if (modo === 'sair' && e.local && !sameShared(e.local, e.base, !!e.grupo)) kept.push(withPersonal(e.local, e.pessoal));
           this.leaving.set(id, { modo, em: new Date().toISOString(), entry: e, place: this.places().get(id) ?? null });
           this.goneAt.set(id, this.removals);
           this.drop(id);
@@ -1067,6 +1074,7 @@ export class SharedStore implements SharedSink {
   }
 
   private async syncOnce(): Promise<void> {
+    clearTimeout(this.pushTimer);
     const account = this.accountId();
     if (!account || !this.active()) return;
     // outra aba pode ter gravado enquanto esta esperava a vez, e o aviso dela pode não ter chegado: sem
@@ -1374,7 +1382,7 @@ export class SharedStore implements SharedSink {
     if (d.rev !== e.rev && (local || outra)) {
       if (resolver && !d.conflito) {
         // outra pessoa escolheu antes: vale a escolha dela (a daqui, se era outra, fica guardada)
-        if (local && !sameShared(local, d.dados)) this.store.keepVersions([withPersonal(local, e.pessoal)], 'compartilhada', false);
+        if (local && !sameShared(local, d.dados, !!d.grupo)) this.store.keepVersions([withPersonal(local, e.pessoal)], 'compartilhada', false);
         this.notice.set({ tipo: 'escolhido', id: d.id, titulo: d.dados.game.name, por: d.atualizadoPor?.nome ?? 'Outra pessoa', at: Date.now() });
         local = null;
         outra = null;
@@ -1392,6 +1400,14 @@ export class SharedStore implements SharedSink {
         local = sameShared(m.merged, d.dados, !!d.grupo) && !m.other ? null : m.merged;
         outra = m.other;
         if (outra) resolver = false;
+      }
+    }
+    // deixou de gerir (virou editor) com mudança de quem vê pendente: limpa só a estrutura para não tomar 403 e perder o texto
+    if (!canManage(d.papel) && !resolver) {
+      if (outra) outra = withStructureOf(outra, d.dados);
+      if (local) {
+        const cleaned = withStructureOf(local, d.dados);
+        local = !outra && sameShared(cleaned, d.dados, !!d.grupo) ? null : cleaned;
       }
     }
     // a escolha daqui num conflito que ainda não subiu: o conflito continua resolvido aqui

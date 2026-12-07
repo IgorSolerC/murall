@@ -114,6 +114,14 @@ export class AccessPanel {
     if (!code || this.rows().some((r) => r.codigo === code)) return null;
     return this.suggestions().some((s) => s.codigo === code) ? null : code;
   });
+  /** Quem já está na anotação/grupo e bate com o que foi digitado (para não dizer "não achei ninguém"). */
+  protected readonly alreadyIn = computed<AccessRow | null>(() => {
+    const raw = this.query().trim();
+    if (!raw) return null;
+    const code = normalizeCode(raw);
+    const q = fold(raw);
+    return this.rows().find((r) => (code && r.codigo === code) || fold(r.nome) === q) ?? null;
+  });
   private readonly me = computed(() => this.rows().find((r) => r.voce)?.codigo ?? '');
 
   constructor() {
@@ -136,7 +144,9 @@ export class AccessPanel {
   protected onEnter(e: Event): void {
     e.preventDefault();
     const code = this.suggestions()[0]?.codigo ?? this.typedCode();
+    const inside = this.alreadyIn();
     if (code) void this.add(code, this.suggestions()[0]?.nome ?? code);
+    else if (inside) this.error.set(inside.voce ? 'Esse código é o seu.' : `${inside.nome} já está ${this.inIt()}.`);
     else if (this.query().trim()) this.error.set('Não achei ninguém com esse nome entre quem você segue. Escreva o código da pessoa (como ABCD-1234).');
   }
 

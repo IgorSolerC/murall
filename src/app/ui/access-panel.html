@@ -68,6 +68,8 @@
           </li>
         }
       </ul>
+    } @else if (alreadyIn(); as row) {
+      <p class="vazio">{{ row.voce ? 'Esse código é o seu.' : row.nome + ' já está ' + inIt() + '.' }}</p>
     } @else if (query().trim()) {
       <p class="vazio">Ninguém com esse nome entre quem você segue. O código da pessoa (como ABCD-1234) também serve.</p>
     }

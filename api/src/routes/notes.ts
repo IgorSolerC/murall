@@ -479,7 +479,7 @@ export function noteRoutes(app: Hono, deps: Deps): void {
     // conflito, vale a estrutura de uma das duas versões (a outra pode ter vindo de um gestor).
     if (!canManage(access)) {
       const allowed = new Set([structureOf(n.dados)]);
-      if (body['resolver'] === true && pending) for (const v of [pending.a, pending.b]) allowed.add(structureOf(JSON.stringify(v)));
+      if (body['resolver'] === true && other === null && pending) for (const v of [pending.a, pending.b]) allowed.add(structureOf(JSON.stringify(v)));
       if (!allowed.has(structureOf(dados)) || (other !== null && structureOf(other) !== structureOf(n.dados))) {
         throw new HttpError(403, 'so-gestor', 'Só o dono e os gestores mudam quem vê esta anotação.');
       }
@@ -524,10 +524,11 @@ export function noteRoutes(app: Hono, deps: Deps): void {
       2 + 2 * people + 2 * imageIdsIn(dados + (conflict ?? ''), 200).length,
     );
     if (!result || result.changes === 0) {
-      // outra gravação entrou entre a leitura e esta: a de agora volta para juntar
+      // outra gravação entrou entre a leitura e esta: a de agora volta para juntar (reconfere o papel, que pode ter mudado)
       const current = await note(id);
-      if (!current) throw notFound();
-      return c.json({ erro: 'conflito', mensagem: 'Outra pessoa gravou antes. Juntando as duas edições.', nota: await detail(current, access) }, 409);
+      const nowAccess = current ? await accessOf(current, s.userId) : null;
+      if (!current || !nowAccess) throw notFound();
+      return c.json({ erro: 'conflito', mensagem: 'Outra pessoa gravou antes. Juntando as duas edições.', nota: await detail(current, nowAccess) }, 409);
     }
     const saved = await note(id);
     return c.json({ nota: await detail(saved!, access) });
@@ -590,9 +591,14 @@ export function noteRoutes(app: Hono, deps: Deps): void {
       throw new HttpError(400, 'e-o-dono', target === s.userId ? 'Você é o dono: para tirar a anotação de todos, apague-a.' : 'Ninguém tira o dono da anotação.');
     }
     if (target !== s.userId && !canManage(access)) throw new HttpError(403, 'so-gestor', 'Só o dono e os gestores tiram alguém desta anotação.');
+    const isMember = !!(await deps.db.first('SELECT 1 AS x FROM nota_membros WHERE nota_id = ? AND usuario_id = ?', [id, target]));
+    // quem só está pelo grupo não sai de uma anotação dele por aqui (sai do grupo)
+    if (target === s.userId && !isMember) {
+      throw new HttpError(403, 'pelo-grupo', 'Você está nesta anotação pelo grupo: para sair dela, saia do grupo.');
+    }
     // quem já não está (tirado por outro gestor, o mesmo pedido de novo): nada a gravar, e a versão de
     // todos não sobe à toa (cada um baixaria a anotação inteira de novo)
-    if (target !== s.userId && !(await deps.db.first('SELECT 1 AS x FROM nota_membros WHERE nota_id = ? AND usuario_id = ?', [id, target]))) {
+    if (target !== s.userId && !isMember) {
       return c.json({ nota: await detail(n, access) });
     }
     await write(
@@ -643,6 +649,9 @@ export function noteRoutes(app: Hono, deps: Deps): void {
     }
     const dados = noteData(stored, id, !!target);
     const at = deps.now().toISOString();
+    // entrando num grupo compartilhado: a nota deixa de ir no mural público individual de quem estava nela
+    const enteringGroup = !n.grupo_id && !!target;
+    const membersCount = enteringGroup ? ((await deps.db.first<{ n: number }>('SELECT COUNT(*) AS n FROM nota_membros WHERE nota_id = ?', [id]))?.n ?? 0) + 1 : 0;
     const [result] = await write(
       deps,
       [
@@ -660,10 +669,16 @@ export function noteRoutes(app: Hono, deps: Deps): void {
               sql: `UPDATE ${table} SET dono_id = ? WHERE dono_id = ? AND ref = ? AND EXISTS (SELECT 1 FROM notas WHERE id = ? AND rev = ? AND dono_id = ?)`,
               params: [owner, n.dono_id, id, id, n.rev + 1, owner],
             }))),
+        ...(enteringGroup
+          ? markStatements(everyone(id), deps.now(), id, {
+              sql: 'SELECT 1 FROM notas WHERE id = ? AND rev = ?',
+              params: [id, n.rev + 1],
+            })
+          : []),
         // o canvas: quem estava e quem passa a estar (as pessoas dela e as dos dois grupos)
         ...boardsFollow(id, everyone(id), ...[n.grupo_id, target].flatMap((g) => (g ? [groupWho(g)] : []))),
       ],
-      (owner === n.dono_id ? 1 : 4) + (id.startsWith('cv-') ? 3 * MAX_MEMBERS : 0),
+      (owner === n.dono_id ? 1 : 4) + 2 * membersCount + (id.startsWith('cv-') ? 3 * MAX_MEMBERS : 0),
     );
     const saved = await note(id);
     if (!saved) throw notFound();

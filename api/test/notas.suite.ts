@@ -773,6 +773,40 @@ export function notasSuite(label: string, getDb: () => Db) {
         await w.drop(ana.token, 'nota-2', bia.codigo);
         expect((await w.visit(bia.codigo)).ids).toEqual(['nota-1', 'dela-1', 'minha-1']);
       });
+
+      it('nota solta pública movida para um grupo compartilhado sai imediatamente do mural público e das fichas à mostra', async () => {
+        const w = await world();
+        const { ana, bia } = w;
+        await w.share(ana.token, 'nota-1', [{ codigo: bia.codigo, papel: 'editor' }]);
+        const g = await w.res(w.json('POST', '/v1/grupos', { id: 'gEquipe00001', dados: { nome: 'Equipe' }, membros: [{ codigo: bia.codigo, papel: 'editor' }] }, ana.token));
+        expect(g.status).toBe(201);
+        const grupoId = g.body.grupo.id as string;
+        await w.push(ana.token, [nota('nota-1'), nota('comum-1')]);
+        await w.push(bia.token, [deOutra('nota-1', ana), nota('comum-2')]);
+        expect((await w.visit(ana.codigo)).ids).toEqual(['nota-1', 'comum-1']);
+        expect((await w.visit(bia.codigo)).ids).toEqual(['nota-1', 'comum-2']);
+
+        const moved = await w.res(w.json('PUT', '/v1/notas/nota-1/grupo', { grupo: grupoId }, ana.token));
+        expect(moved.status).toBe(200);
+        // limpa fichas_publicas na hora para dono e membros
+        expect(await w.shownOf(ana.id)).toEqual(['comum-1']);
+        expect(await w.shownOf(bia.id)).toEqual(['comum-2']);
+        // e remove do mural público na próxima visita
+        expect((await w.visit(ana.codigo)).ids).toEqual(['comum-1']);
+        expect((await w.visit(bia.codigo)).ids).toEqual(['comum-2']);
+      });
+
+      it('dona apaga a conta: limpa imediatamente as fichas à mostra dos membros e remove do mural público', async () => {
+        const w = await world();
+        const { ana, bia } = w;
+        await w.share(ana.token, 'nota-1', [{ codigo: bia.codigo, papel: 'editor' }]);
+        await w.push(bia.token, [deOutra('nota-1', ana), nota('minha-1')]);
+        expect(await w.shownOf(bia.id)).toEqual(['nota-1', 'minha-1']);
+
+        await eraseNow(w.deps, ana.token);
+        expect(await w.shownOf(bia.id)).toEqual(['minha-1']);
+        expect((await w.visit(bia.codigo)).ids).toEqual(['minha-1']);
+      });
     });
 
     describe('sair, apagar e ir embora', () => {
@@ -784,6 +818,42 @@ export function notasSuite(label: string, getDb: () => Db) {
         expect(await index(ana.token)).toEqual([]);
         expect(await index(bia.token)).toEqual([]);
         expect((await feed(bia.token)).itens).toEqual([]);
+      });
+
+      it('editor não muda quem vê combinando resolver com novo conflito', async () => {
+        const { db, share, put, advance, ana, bia } = await three();
+        await share(ana.token, 'nota-1', [{ codigo: bia.codigo, papel: 'editor' }], nota('nota-1', { private: false }));
+        // há um conflito pendente onde uma versão era privada
+        await db.batch([
+          {
+            sql: 'UPDATE notas SET conflito = ? WHERE id = ?',
+            params: [JSON.stringify({ a: nota('nota-1', { private: false }), b: nota('nota-1', { private: true }), autorA: ana.id, autorB: ana.id, em: NOW.toISOString() }), 'nota-1'],
+          },
+        ]);
+        advance(MIN_EDIT_MS + 1);
+        const r = await put(bia.token, 'nota-1', {
+          base: 1,
+          dados: nota('nota-1', { private: true }),
+          conflito: { b: nota('nota-1', { private: false, text: 'outra' }) },
+          resolver: true,
+        });
+        expect(r.status).toBe(403);
+        expect(r.body.erro).toBe('so-gestor');
+      });
+
+      it('sair via DELETE /membros/eu em nota onde só está pelo grupo recusa com 403 pelo-grupo sem subir versão', async () => {
+        const { res, json, index, ana, bia } = await three();
+        const g = await res(json('POST', '/v1/grupos', { id: 'gEquipe00001', dados: { nome: 'Equipe' }, membros: [{ codigo: bia.codigo, papel: 'editor' }] }, ana.token));
+        expect(g.status).toBe(201);
+        const grupoId = g.body.grupo.id as string;
+        const created = await res(json('POST', '/v1/notas', { id: 'nota-g1', grupo: grupoId, dados: nota('nota-g1') }, ana.token));
+        expect(created.status).toBe(201);
+        const before = (await index(ana.token)).find((n) => n.id === 'nota-g1')!.versao;
+
+        const r = await res(json('DELETE', '/v1/notas/nota-g1/membros/eu', undefined, bia.token));
+        expect(r.status).toBe(403);
+        expect(r.body.erro).toBe('pelo-grupo');
+        expect((await index(ana.token)).find((n) => n.id === 'nota-g1')!.versao).toBe(before);
       });
 
       it('a dona apaga a conta: as anotações dela somem para todos', async () => {

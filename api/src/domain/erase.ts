@@ -141,6 +141,11 @@ export async function eraseAccount(deps: Deps, id: string, vault = false): Promi
   // as imagens: os bytes saem antes, do outro banco (nunca sobra byte sem dono); os dados, no lote de baixo
   const images = await deps.db.all<{ id: string }>('SELECT id FROM imagens WHERE dono_id = ?', [id]);
   await dropBytes(deps, images.map((i) => i.id));
+  // as anotações compartilhadas dela (para limpar fichas_publicas dos membros na hora)
+  const sharedNotes = await deps.db.all<{ id: string }>(
+    `SELECT DISTINCT nota_id AS id FROM nota_membros WHERE nota_id IN (${NOTES_OF})`,
+    [id],
+  );
   // a permissão do Google Agenda volta ao Google (antes de a apagar daqui, senão não há como)
   const agenda = await deps.db.first<{ refresh: string }>('SELECT refresh FROM agenda_google WHERE usuario_id = ?', [id]);
   if (agenda) await revokeAgenda(deps, agenda.refresh);
@@ -194,8 +199,21 @@ export async function eraseAccount(deps: Deps, id: string, vault = false): Promi
       // as anotações compartilhadas: as dela somem para todos; nas dos outros, ela sai (e eles veem a lista nova)
       { sql: 'UPDATE notas SET versao = versao + 1 WHERE id IN (SELECT nota_id FROM nota_membros WHERE usuario_id = ?)', params: [id] },
       { sql: `DELETE FROM atividades WHERE tipo = 'compartilhou' AND ref IN (${NOTES_OF})`, params: [id] },
-      // as dela saem também do mural público de quem estava nelas (ver domain/shared-public.ts)
-      ...markStatements({ sql: `SELECT usuario_id FROM nota_membros WHERE nota_id IN (${NOTES_OF})`, params: [id] }, deps.now()),
+      // as dela saem também do mural público (e das fichas à mostra) de quem estava nelas (ver domain/shared-public.ts)
+      ...markStatements(
+        { sql: `SELECT usuario_id FROM nota_membros WHERE nota_id IN (${NOTES_OF})`, params: [id] },
+        deps.now(),
+        sharedNotes.map((n) => n.id),
+      ),
+      // os canvas compartilhados dela: quem estava neles atualiza a lista de quadros
+      ...(sharedNotes.some((n) => n.id.startsWith('cv-'))
+        ? [
+            {
+              sql: `UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE id IN (SELECT usuario_id FROM nota_membros WHERE nota_id IN (SELECT id FROM notas WHERE dono_id = ? AND id LIKE 'cv-%'))`,
+              params: [id],
+            },
+          ]
+        : []),
       { sql: `DELETE FROM nota_membros WHERE usuario_id = ? OR nota_id IN (${NOTES_OF})`, params: [id, id] },
       { sql: `DELETE FROM nota_imagens WHERE nota_id IN (${NOTES_OF})`, params: [id] },
       { sql: 'DELETE FROM notas WHERE dono_id = ?', params: [id] },
