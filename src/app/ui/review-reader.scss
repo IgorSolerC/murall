@@ -1438,6 +1438,100 @@ dialog.reader.lendo.ao-lado {
   }
 }
 
+/* ===== A finalizada: o aviso no pé (PLANO-SELO-FINALIZADA.md, a D do laboratório) =====
+   O visto, FINALIZADA e o dia curto, em verde, junto do "Abrir de novo" (ou do Fechar, na visita), e o pé num verde
+   fraco. O dia inteiro vai no title e no leitor de tela. Na leitura escura, o verde claro da fita das cartolinas
+   escuras. Acabou de finalizar com a leitura aberta: o verde acende. */
+.foot.feita {
+  --verde-feita: #1f7a45;
+  background: color-mix(in srgb, var(--verde-feita) 12%, transparent);
+}
+.leitura-escura .foot.feita {
+  --verde-feita: #8fe3ad;
+}
+.pe-feita {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.42em;
+  min-width: 0;
+  margin: 0 0.6em 0 auto;
+  color: var(--verde-feita);
+  font: 800 0.86rem/1 var(--f-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  .visto {
+    flex: none;
+    width: 1.15em;
+    height: 1.15em;
+    overflow: visible;
+  }
+  .visto path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pe-nome,
+  .pe-dia {
+    padding-top: 0.08em;
+  }
+  .pe-dia {
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+}
+/* com o aviso, as ações vêm logo depois dele (o aviso já empurra tudo para a direita) e nada quebra a linha */
+.foot.feita > .actions {
+  margin-left: 0;
+}
+.foot.feita .actions button,
+.foot.feita > .btn-ink {
+  white-space: nowrap;
+}
+.foot.feita.acendeu {
+  animation: pe-acende 700ms var(--ease-out, ease-out) both;
+}
+.foot.feita.acendeu .pe-feita {
+  animation: pe-entra 520ms 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes pe-acende {
+  from {
+    background-color: transparent;
+  }
+}
+@keyframes pe-entra {
+  from {
+    opacity: 0;
+    translate: 0.6em 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foot.feita.acendeu,
+  .foot.feita.acendeu .pe-feita {
+    animation: none;
+  }
+}
+/* no celular a fileira do pé já vai cheia (o Mais, o trilho, o Abrir de novo e o Editar): o aviso ganha uma linha só
+   dele, inteira, em cima dos botões */
+@media (max-width: 560px) {
+  .foot.feita,
+  .foot.feita:has(> .mais-menu) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .pe-feita {
+    /* antes do Mais (-2) e do trilho (-1) */
+    order: -3;
+    flex: 1 0 100%;
+    justify-content: center;
+    margin: 4px 0 0;
+  }
+}
+
 /* sem a vaga fixa da barra de rolagem: ela só aparece no texto comprido, na beirada da direita. À esquerda, a margem
    da ★ Final: é nela que os números e os pontos das listas ficam pendurados (ver .lendo .text) */
 .lendo .body {

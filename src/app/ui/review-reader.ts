@@ -1,4 +1,5 @@
 import { BESIDE_MEDIA, DICTIONARY_ROW } from './beside';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 import { NoteFolders } from '../core/note-folders';
 import { NO_FOLDERS, pathLabel } from '../core/folders';
@@ -67,6 +68,7 @@ import { DoneScope, NoteDone } from '../core/note-done';
 import { NotePin } from '../core/note-pin';
 import { napWall } from '../core/wall-settle';
 import { WallState, WallView } from '../core/wall-view';
+import { doneDayShort, doneSaid } from './done-stamp';
 import { categoryColorHex, tagColorHex } from '../core/category-looks';
 import { CloudAccount } from '../core/cloud-account';
 import { CommentTarget, Comments, QuoteRequest } from '../core/comments';
@@ -198,7 +200,7 @@ interface Handover {
 
 @Component({
   selector: 'app-review-reader',
-  imports: [BackdropClose, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
+  imports: [NgTemplateOutlet, BackdropClose, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // cada leitura é a sala das peças ampliadas dela (ui/room.ts): com duas abertas, o zoom fica no lado dela
   providers: [{ provide: ROOM, useExisting: forwardRef(() => ReviewReader) }],
@@ -504,7 +506,7 @@ interface Handover {
           </div>
 
           @if (lendo()) {
-          <footer class="foot">
+          <footer class="foot" [class.feita]="note() && !!doneOf(r)" [class.acendeu]="stampedNow()">
             <!-- o trilho (PLANO-LEITURA-UNIFICADA.md, D5): as etiquetas de tinta que abrem a folha ao lado. Mora no pé: no
                  computador sai pela beirada direita da ficha; no celular (e com duas anotações) fica deitado nele -->
             @if (rail().length) {
@@ -542,6 +544,7 @@ interface Handover {
               } @else {
                 <p>{{ (note() ? 'Anotação de ' : 'Resenha de ') + name }}</p>
               }
+              <ng-container *ngTemplateOutlet="peFeitaTpl; context: { $implicit: r }" />
               @if (!solta()) {
                 <button type="button" class="btn-ink" (click)="closeOwn()">Fechar</button>
               }
@@ -549,8 +552,9 @@ interface Handover {
             <!-- o que se faz de vez em quando (fixar, compartilhar, escrever outra vez, lado a lado, apagar)
                  fica guardado no bilhete do "Mais"; no pé, só o que se usa toda hora -->
             <app-more-menu class="mais-menu com-nome" [items]="moreItems()" [label]="note() ? 'Mais ações da anotação' : 'Mais ações da ficha'" (picked)="onMore($event)" />
+            <ng-container *ngTemplateOutlet="peFeitaTpl; context: { $implicit: r }" />
             <div class="actions">
-              <!-- o check da anotação inteira: finaliza (e ela sai do mural com o carimbo) ou abre de novo -->
+              <!-- o check da anotação inteira: finaliza (e ela sai do mural com a fita) ou abre de novo -->
               @if (note() && writable()) {
                 <button type="button" class="btn-quiet finalizar" [attr.aria-pressed]="!!doneOf(r)" (click)="finish()">
                   <lucide-icon [img]="doneOf(r) ? ReopenIcon : CheckedIcon" [size]="19" aria-hidden="true" />
@@ -575,6 +579,18 @@ interface Handover {
             }
           </footer>
           }
+          <!-- finalizada (PLANO-SELO-FINALIZADA.md, a D do laboratório): o aviso no pé, junto do "Abrir de novo" (ou do
+               Fechar, na visita), com o visto, FINALIZADA e o dia curto; o dia inteiro no title e no leitor de tela -->
+          <ng-template #peFeitaTpl let-r>
+            @if (note() && doneOf(r); as at) {
+              <p class="pe-feita" [title]="doneSaid(r, 'Finalizada')">
+                <svg class="visto" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 12.9c1.9 1.4 3.5 3 4.9 5 2.9-5.3 6.6-9.4 10.8-12.2" /></svg>
+                <span class="pe-nome" aria-hidden="true">{{ r.doneAt ? 'Finalizada' : 'Finalizada para você' }}</span>
+                <span class="pe-dia" aria-hidden="true">· {{ doneDayShort(at) }}</span>
+                <span class="sr-only">{{ doneSaid(r, 'Finalizada') }}</span>
+              </p>
+            }
+          </ng-template>
         </article>
 
         <!-- a folha ao lado (PLANO-LEITURA-UNIFICADA.md, D6): os Detalhes da anotação, do trilho -->
@@ -2290,8 +2306,8 @@ export class ReviewReader implements Room {
   protected readonly doneOf = doneDate;
 
   /**
-   * O check da sua anotação inteira. Finalizar fecha a leitura: a ficha ganha o carimbo no mural e sai
-   * dele (ver ReviewCard). Abrir de novo fica aqui, com a anotação sem o carimbo.
+   * O check da sua anotação inteira. Finalizar fecha a leitura: a ficha ganha a fita no mural e sai
+   * dele (ver ReviewCard). Abrir de novo fica aqui, com a anotação sem a fita.
    */
   protected finish(): void {
     if (this.blockedAside()) return;
@@ -2313,7 +2329,7 @@ export class ReviewReader implements Room {
 
   private applyFinish(r: Review, done: boolean, scope: DoneScope): void {
     if (isDone(r) === done) return;
-    // mostrando as finalizadas, ela fica no mural: o carimbo bate aqui mesmo, e a leitura continua
+    // mostrando as finalizadas, ela fica no mural: o pé acende aqui mesmo, e a leitura continua
     const stay = !done || this.view.showDone();
     // veio por um link: volta para a anotação de antes (o bilhete com Desfazer ficaria por baixo da leitura)
     const backTo = !stay && !!this.backTo();
@@ -2325,8 +2341,11 @@ export class ReviewReader implements Room {
     } else if (backTo) this.back();
     else this.leave();
   }
-  /** Acabou de finalizar com a leitura aberta: o carimbo bate. */
+  /** Acabou de finalizar com a leitura aberta: o pé acende em verde. */
   protected readonly stampedNow = signal(false);
+  /** O aviso no pé da finalizada: "Finalizada (para você) em …" e o dia curto. */
+  protected readonly doneSaid = doneSaid;
+  protected readonly doneDayShort = doneDayShort;
   private readonly view = inject(WallView);
   /**
    * As anotações por onde se chegou até aqui, pelos links (a última é a de "Voltar"). Abrir a

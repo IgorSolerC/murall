@@ -1,10 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { longDayFmt } from '../core/dates';
+import { MONTHS_SHORT, longDayFmt } from '../core/dates';
 
 
 /** "7 de outubro de 2026". */
 export function doneDayLong(iso: string): string {
   return longDayFmt.format(new Date(iso));
+}
+
+/** "7 de out": o dia curto, no pé da anotação maximizada (o inteiro vai no title e no leitor de tela). */
+export function doneDayShort(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getDate()} de ${MONTHS_SHORT[d.getMonth()]}`;
 }
 
 /**

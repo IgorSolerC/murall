@@ -149,6 +149,63 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(q('.foot')!.getBoundingClientRect().height).toBeLessThanOrEqual(innerWidth >= 900 ? 48 : 56);
   });
 
+  // PLANO-SELO-FINALIZADA.md (a D do laboratório, escolhida pelo dono em 07/dez): sem carimbo, o aviso mora no pé
+  it('a finalizada diz no pé, junto do "Abrir de novo": o visto, FINALIZADA e o dia curto, com o pé num verde fraco', async () => {
+    fixture.componentInstance.open(note('n-pe', 'Mercado', { doneAt: '2026-01-02T12:00:00.000Z' }));
+    await settle();
+    const pe = q('.foot')!;
+    expect(pe.classList).toContain('feita');
+    const aviso = q('.foot .pe-feita')!;
+    expect(aviso.querySelector('.visto')).not.toBeNull();
+    expect(aviso.querySelector('.pe-nome')!.textContent!.trim()).toBe('Finalizada');
+    expect(aviso.querySelector('.pe-dia')!.textContent!.trim()).toBe('· 2 de jan');
+    // o dia inteiro no title e no leitor de tela
+    expect(aviso.title).toBe('Finalizada em 2 de janeiro de 2026');
+    expect(aviso.querySelector('.sr-only')!.textContent!.trim()).toBe('Finalizada em 2 de janeiro de 2026');
+    expect(getComputedStyle(aviso).color).toBe('rgb(31, 122, 69)');
+    expect(getComputedStyle(pe).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    // antes das ações, e o "Abrir de novo" numa linha só: o pé continua fino
+    expect(aviso.compareDocumentPosition(q('.foot .actions')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const abrir = q('.foot .finalizar')!;
+    expect(abrir.textContent).toContain('Abrir de novo');
+    expect(abrir.getBoundingClientRect().height).toBeCloseTo(34, 0);
+    expect(aviso.getBoundingClientRect().right).toBeLessThanOrEqual(abrir.getBoundingClientRect().left);
+    expect(pe.getBoundingClientRect().height).toBeLessThanOrEqual(innerWidth >= 900 ? 48 : 56);
+  });
+
+  it('a aberta não tem o aviso; a finalizada só para você diz "Finalizada para você"', async () => {
+    fixture.componentInstance.open(note('n-aberta', 'Mercado'));
+    await settle();
+    expect(q('.foot')!.classList).not.toContain('feita');
+    expect(q('.pe-feita')).toBeNull();
+    // (o doneMine é só da vista de quem lê: o sanitize não o guarda)
+    fixture.componentInstance.open({ ...note('n-minha', 'Mercado'), doneMine: '2026-01-02T12:00:00.000Z' });
+    await settle();
+    const aviso = q('.foot .pe-feita')!;
+    expect(aviso.querySelector('.pe-nome')!.textContent!.trim()).toBe('Finalizada para você');
+    expect(aviso.title).toBe('Finalizada para você em 2 de janeiro de 2026');
+  });
+
+  it('na visita, o mesmo aviso no pé, sem o "Abrir de novo"', async () => {
+    fixture.componentInstance.open(note('n-visita', 'Mercado', { doneAt: '2026-01-02T12:00:00.000Z' }), 'Bia', [], false, null, null, false, 'visita');
+    await settle();
+    expect(q('.foot .finalizar')).toBeNull();
+    const aviso = q('.foot .pe-feita')!;
+    expect(aviso.querySelector('.pe-nome')!.textContent!.trim()).toBe('Finalizada');
+    expect(q('.foot')!.textContent).toContain('Anotação de Bia');
+  });
+
+  it('na leitura escura, o aviso no verde claro', async () => {
+    TestBed.inject(Settings).readerDark.set(true);
+    try {
+      fixture.componentInstance.open(note('n-pe-e', 'Mercado', { doneAt: '2026-01-02T12:00:00.000Z' }));
+      await settle();
+      expect(getComputedStyle(q('.foot .pe-feita')!).color).toBe('rgb(143, 227, 173)');
+    } finally {
+      TestBed.inject(Settings).readerDark.set(false);
+    }
+  });
+
   it('a folha é a coluna do texto com as margens da ★ Final, iguais dos dois lados sem o sumário ao lado (deixando o lugar do trilho), e só da altura dele', async () => {
     const cm = 96 / 2.54;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
