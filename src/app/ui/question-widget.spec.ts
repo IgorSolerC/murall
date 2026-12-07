@@ -351,6 +351,35 @@ describe('widget Questão', () => {
     box.remove();
   });
 
+  it('no texto, o vão entre duas questões é o mesmo, respondidas ou não (a folha desce até a linha da pauta)', async () => {
+    const TERCEIRA = UMA.replace('Qual é a **capital** do Brasil?', 'E a maior cidade?');
+    @Component({ imports: [RichText], template: '<div style="width: 640px; line-height: 23px"><app-rich-text [text]="text()" /></div>' })
+    class Host {
+      readonly text = signal(`${UMA}\n\n${VARIAS}\n\n${TERCEIRA}`);
+    }
+    const f = TestBed.createComponent(Host);
+    el = f.nativeElement;
+    document.body.appendChild(el);
+    for (let i = 0; i < 6 && el.querySelectorAll('app-question-widget .questao').length < 3; i++) await settle(f);
+    const vaos = async () => {
+      await wait(120);
+      const cards = [...el.querySelectorAll('app-question-widget')].map((w) => ({ host: w.getBoundingClientRect(), card: w.querySelector('.questao')!.getBoundingClientRect() }));
+      // o card enche a peça inteira: nada sobra embaixo dele
+      for (const c of cards) expect(Math.abs(c.host.bottom - c.card.bottom)).toBeLessThan(1);
+      return [cards[1].card.top - cards[0].card.bottom, cards[2].card.top - cards[1].card.bottom];
+    };
+    const [antes] = await vaos();
+    expect((await vaos())[1]).toBeCloseTo(antes, 0);
+    // a primeira respondida (fica mais alta, com as explicações e o resultado): o vão não muda
+    const primeira = el.querySelector('app-question-widget')!;
+    (primeira.querySelectorAll('.alt input')[1] as HTMLElement).click();
+    await settle(f);
+    (primeira.querySelector('.responder') as HTMLElement).click();
+    await settle(f);
+    expect(primeira.querySelector('.respondida')).not.toBeNull();
+    for (const v of await vaos()) expect(v).toBeCloseTo(antes, 0);
+  });
+
   it('no texto, o que se pede fica à direita, na primeira linha da pergunta, e o Responder à esquerda do pé', async () => {
     @Component({ imports: [RichText], template: '<div style="width: 640px"><app-rich-text [text]="text()" /></div>' })
     class Host {

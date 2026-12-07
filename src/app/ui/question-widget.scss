@@ -91,10 +91,12 @@
   white-space: nowrap;
 }
 
-/* ===== A folha clara: o mesmo ar dos quatro lados; o fundo de cada fileira fica a --q-ar da beirada ===== */
+/* ===== A folha clara: o mesmo ar dos quatro lados; o fundo de cada fileira fica a --q-ar da beirada. Embaixo, a
+   folha desce até a linha da pauta (a --pauta-folga de ui/line-snap.ts): o vão até o que vem depois não muda com a
+   altura da questão ===== */
 .miolo {
   @include formatado.cartao-miolo;
-  padding: calc(var(--q-ar) * 0.6) var(--q-ar) var(--q-ar);
+  padding: calc(var(--q-ar) * 0.6) var(--q-ar) calc(var(--q-ar) + var(--pauta-folga, 0px));
 }
 
 /* as linhas de uma alternativa (o texto e a explicação) juntas; o vão fica entre uma alternativa e a outra */
@@ -423,6 +425,13 @@
   display: none;
 }
 @media print {
+  /* o papel não tem pauta, e a altura em linhas foi medida na tela, com o pé: a questão fica do tamanho dela */
+  :host {
+    min-height: 0 !important;
+  }
+  .miolo {
+    padding-bottom: var(--q-ar);
+  }
   .pe {
     display: none;
   }

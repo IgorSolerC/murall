@@ -22,6 +22,30 @@ class PecaPauta {
   }
 }
 
+/** A peça que cresce até a linha (o `fill`): a folga vai para dentro dela, no padding de baixo. */
+@Component({
+  selector: 'app-peca-cheia',
+  template: `<div class="peca"><div class="miolo" [style.height.px]="alto()"></div></div>`,
+  styles: `
+    :host {
+      display: block;
+      box-sizing: border-box;
+      padding: 3px 0 7px;
+      line-height: 30px;
+    }
+    .peca {
+      padding-bottom: var(--pauta-folga, 0px);
+    }
+  `,
+})
+class PecaCheia {
+  readonly alto = signal(145);
+  readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  constructor() {
+    snapToLines('.peca', undefined, true);
+  }
+}
+
 describe('A peça em linhas inteiras da pauta (snapToLines)', () => {
   const quadros = () => new Promise((r) => setTimeout(r, 80));
 
@@ -62,5 +86,50 @@ describe('A peça em linhas inteiras da pauta (snapToLines)', () => {
     expect(f.componentInstance.host.getBoundingClientRect().height).toBe(180);
     expect(piece.style.marginBottom).toBe('');
     f.destroy();
+  });
+
+  describe('com fill, o que sobra até a linha fica dentro da peça', () => {
+    async function cheia(alto: number) {
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      const fixture = TestBed.createComponent(PecaCheia);
+      fixture.componentInstance.alto.set(alto);
+      document.body.appendChild(fixture.nativeElement);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await quadros();
+      return fixture;
+    }
+    const alturas = (f: { componentInstance: PecaCheia; nativeElement: HTMLElement }) => ({
+      host: f.componentInstance.host.getBoundingClientRect().height,
+      peca: (f.nativeElement.querySelector('.peca') as HTMLElement).getBoundingClientRect().height,
+    });
+
+    it('a peça cresce até a linha seguinte, e o host não sobra embaixo dela', async () => {
+      const f = await cheia(145);
+      // 145 + 10 de padding = 155: cinco linhas e pouco, sobe a seis (180); a peça enche 170
+      expect(alturas(f)).toEqual({ host: 180, peca: 170 });
+      expect(f.componentInstance.host.style.getPropertyValue('--pauta-folga')).toBe('25px');
+      f.destroy();
+    });
+
+    it('a peça que muda de altura leva a folga junto, sem ficar com a de antes (o vão embaixo é sempre o mesmo)', async () => {
+      const f = await cheia(145);
+      for (const [alto, host] of [
+        [200, 210],
+        [120, 150],
+        [140, 150],
+      ]) {
+        f.componentInstance.alto.set(alto);
+        f.detectChanges();
+        await f.whenStable();
+        await quadros();
+        const a = alturas(f);
+        expect(a.host).withContext(`${alto}px`).toBe(host);
+        expect(a.host - a.peca).withContext(`${alto}px`).toBe(10);
+      }
+      // sem sobra, sem folga
+      expect(f.componentInstance.host.style.getPropertyValue('--pauta-folga')).toBe('');
+      f.destroy();
+    });
   });
 });

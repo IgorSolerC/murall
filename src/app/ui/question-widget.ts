@@ -180,7 +180,9 @@ export class QuestionWidget {
   });
 
   constructor() {
-    snapToLines('.lugar');
+    // o que sobra até a linha da pauta fica dentro da folha (a --pauta-folga), e não embaixo do card: o vão entre
+    // duas questões é o mesmo, respondidas ou não
+    snapToLines('.lugar', undefined, true);
   }
 
   protected dito(e: Estado | null): string {
