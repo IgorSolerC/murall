@@ -70,6 +70,11 @@ maximizada (`ui/review-reader.ts`), nas folhas ao lado (Detalhes, `ui/reader-det
    (o Firefox), a fita de antes.
 
 Varredura: depois das sete, procurar por conta própria inconsistências e melhorias na leitura (pedido do dono).
+*Feito*: no meio dela, o dono pediu o celular sem o minimizar ("praticamente ninguém usa"): até 600px a barra fica sem o
+"só a cartolina" (e, no link, sem o minimizar). Achado: o "Anotação de Bia" da visita era o único texto do pé na letra
+do corpo, o nome do perfil saía em minúsculas e o Fechar ficava colado a ele; agora na voz do pé, com o Fechar na
+ponta direita. O resto conferido em fotos (escuro com Detalhes, duas lado a lado, celular no claro e no escuro, o Mais
+no celular). A fita pequena na segunda anotação da dupla é o foco do teclado (de propósito), não um defeito.
 
 Fechamento: fotos 2x de cada lugar, crítica do Impeccable, `/code-review high`, build de produção, a suíte uma vez,
 Novidades e BUILD.

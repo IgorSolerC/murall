@@ -239,13 +239,13 @@ describe('menu da anotação no mural (NoteMenu)', () => {
     expect(isOpen()).toBeFalse();
   });
 
-  it('Copiar o conteúdo copia o título e o texto sem as marcas, como o Ctrl+C das marcadas', async () => {
+  it('Copiar o conteúdo copia o título e o texto com as marcas simples (o ** do negrito; as outras saem), como o Ctrl+C das marcadas', async () => {
     await mount();
     rightClick(row('rmenu001').querySelector('.hit')!);
     await settle();
     option('Copiar o conteúdo').click();
     await settle();
-    expect(copied).toEqual(['TÍTULO: Mercado\nDESCRIÇÃO: Pão e café link']);
+    expect(copied).toEqual(['TÍTULO: Mercado\nDESCRIÇÃO: Pão e **café** link']);
     expect(isOpen()).toBeFalse();
     expect(document.activeElement).toBe(row('rmenu001').querySelector('.hit'));
   });
@@ -265,7 +265,7 @@ describe('menu da anotação no mural (NoteMenu)', () => {
     all.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }));
     all.click();
     await settle();
-    expect(copied).toEqual(['1.\nTÍTULO: Trabalho\nDESCRIÇÃO: Relatório\n\n2.\nTÍTULO: Mercado\nDESCRIÇÃO: Pão e café link']);
+    expect(copied).toEqual(['1.\nTÍTULO: Trabalho\nDESCRIÇÃO: - [ ] Relatório\n\n2.\nTÍTULO: Mercado\nDESCRIÇÃO: Pão e **café** link']);
     expect(row('rmenu001').hasAttribute('data-marcada')).toBeTrue();
     // desmarcadas (Esc), o menu de uma só copia ela
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));

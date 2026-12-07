@@ -1240,7 +1240,7 @@ describe('página do Kanban', () => {
     expect(host.querySelector('.quadro')!.classList).not.toContain('arrastando');
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true, cancelable: true }));
     await settle();
-    expect(copied).toEqual(['1.\nTÍTULO: Sincronizar quadros\nDESCRIÇÃO:\n\n2.\nTÍTULO: Corrigir o login\nDESCRIÇÃO: Ver Sincronizar quadros']);
+    expect(copied).toEqual(['1.\nTÍTULO: Sincronizar quadros\nDESCRIÇÃO:\n\n2.\nTÍTULO: Corrigir o login\nDESCRIÇÃO: - [ ] Ver Sincronizar quadros']);
     // "Só os títulos" redesenha as fichas: as marcas continuam
     host.querySelector<HTMLElement>('button[aria-label="Só os títulos"]')!.click();
     await settle();
@@ -2059,7 +2059,7 @@ describe('página do Kanban', () => {
       expect(marked()).toEqual(['nlogin01#1']);
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true, cancelable: true }));
       await settle();
-      expect(copied).toEqual(['TÍTULO: Corrigir o login\nDESCRIÇÃO: Ver Sincronizar quadros']);
+      expect(copied).toEqual(['TÍTULO: Corrigir o login\nDESCRIÇÃO: - [ ] Ver Sincronizar quadros']);
     });
 
     it('o Esc que fecha uma tira aberta por cima (popover) não desmarca', async () => {

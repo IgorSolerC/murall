@@ -114,7 +114,8 @@ describe('Ouvir a nota na ficha aberta', () => {
     fixture.componentInstance.open(note('n-1', 'の (De / Posse)', NO));
     await settle();
     const labels = [...el.querySelectorAll<HTMLElement>('.faixa-nome button')].map((b) => b.getAttribute('aria-label'));
-    expect(labels).toEqual(['Ouvir a nota', 'Ver só a cartolina', 'Fechar']);
+    // (antes deles, o zoom do texto e o claro ou escuro da leitura maximizada)
+    expect(labels.slice(-3)).toEqual(['Ouvir a nota', 'Ver só a cartolina', 'Fechar']);
     expect(q('.faixa-nome .ouvir')!.getAttribute('aria-haspopup')).toBe('menu');
     fake.setVoices([]);
     await settle();

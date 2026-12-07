@@ -1919,7 +1919,9 @@ export class ReviewReader implements Room {
     const nameOf = (code: string) => (code === me ? 'você' : (names.get(code) ?? code));
     const { done, missing } = doneCount(e.view, writers);
     const people: DetailsPerson[] = done.map((code) => ({ code, name: code === me ? 'Você' : nameOf(code), face: faces.get(code) ?? null }));
-    const day = e.view.doneAt ? formatReviewDateLong(e.view.doneAt.slice(0, 10)) : null;
+    // (uma data que não se lê fica sem o dia, como antes: o formatador lançaria um erro e levaria os Detalhes junto)
+    const iso = /^\d{4}-\d{2}-\d{2}/.exec(e.view.doneAt ?? '')?.[0];
+    const day = iso && !Number.isNaN(Date.parse(iso)) ? formatReviewDateLong(iso) : null;
     const sub = day
       ? `${missing.length ? 'finalizada para todos' : 'todos finalizaram'} em ${day}`
       : missing.length
