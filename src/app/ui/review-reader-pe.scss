@@ -179,3 +179,12 @@
     font-size: calc(1.08rem * var(--titulo-escala, 1));
   }
 }
+
+/* ===== Sem o minimizar no celular (o dono, 07/dez: "praticamente ninguém usa e não precisa estar no cel") =====
+   O "só a cartolina" (e, na folha aberta pelo link, o minimizar no lugar dele) sai da barra no celular: sobra lugar para
+   o nome e para os botões de toda hora. O grupo fica, vazio, para continuar empurrando o X para a direita. */
+@media (max-width: 600px) {
+  .faixa-nome .vistas > .vista-btn {
+    display: none;
+  }
+}

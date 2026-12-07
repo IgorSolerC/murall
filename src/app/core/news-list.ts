@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-07-nome-comprido-na-capa',
+    id: '2026-12-07-sem-minimizar-no-celular',
     version: '1.66.1',
     kind: 'ajustes',
     date: '2026-12-07',
@@ -42,6 +42,7 @@ export const NEWS: NewsEntry[] = [
       'Nos Detalhes da anotação, a data é escrita como as outras linhas ("1 de novembro de 2026"), no lugar do adesivo preto de etiqueta; o dia em que todos finalizaram a compartilhada também.',
       'No celular, o nome da anotação maximizada fica legível ao rolar: o zoom do texto sai da barra enquanto se lê, e a fita do nome ganha o lugar dele e uma letra maior. De volta ao alto, o zoom volta.',
       'O nome comprido no alto da anotação maximizada não vira mais um bloco grande quase vazio: cada linha ganha a sua fita, do tamanho do texto, com as pontas rasgadas, e as linhas ficam parecidas no comprimento. O nome de uma linha fica como era.',
+      'No celular, a barra da anotação maximizada ficou sem o botão de minimizar (o "só a cartolina"), que quase ninguém usava: sobra lugar para o nome e para os botões de toda hora. No computador, ele continua.',
       'A Questão ficou com cara de prova: a pergunta vai no alto do card, no lugar de "Questão 1", e as alternativas são a), b), c) numa folha lisa, sem caixas em volta.',
       'Escolher passa o marca-texto na resposta. Respondida, a correção vem na letra: o visto na que você marcou certa, o xis e o risco na errada, e um círculo verde na certa que ficou de fora.',
       'O resultado ficou mais direto e vem sublinhado: "Correto!" ou "Incorreto · A certa era a B", e "1/2 certas · 1 errada marcada" nas de várias certas. O Responder e o Tentar de novo ficam à esquerda.',

@@ -989,6 +989,25 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(dialog().open).toBeTrue();
     expect(q('.assinatura')).not.toBeNull();
   });
+  it('no celular, a barra fica sem o "só a cartolina" e sem o minimizar (o dono: "não precisa estar no cel"); no computador, ficam', async () => {
+    fixture.componentInstance.open(review('r-hades', 'Hades'));
+    await settle();
+    // a janela dos testes é de computador: o botão está lá
+    expect(getComputedStyle(q('.faixa-nome .ver-cartolina')!).display).not.toBe('none');
+    // e a regra do celular (até 600px) o esconde, ao do link também, deixando o grupo que empurra o X para a direita
+    const achadas: string[] = [];
+    const walk = (list: CSSRuleList, media: string) => {
+      for (const r of Array.from(list)) {
+        if (r instanceof CSSStyleRule && media.includes('600px') && /\.vistas\S*\s*>\s*\.vista-btn/.test(r.selectorText) && r.style.display === 'none') achadas.push(r.selectorText);
+        if (r instanceof CSSMediaRule) walk(r.cssRules, media + r.conditionText);
+        else if ('cssRules' in r) walk((r as CSSGroupingRule).cssRules, media);
+      }
+    };
+    for (const sheet of [...Array.from(document.styleSheets), ...document.adoptedStyleSheets]) walk(sheet.cssRules, '');
+    expect(achadas.length).toBeGreaterThan(0);
+    // o grupo fica (vazio no celular), para o X continuar na beirada mesmo sem o zoom e o ouvir antes dele
+    expect(getComputedStyle(q('.faixa-nome .vistas')!).display).toBe('flex');
+  });
   /**
    * A altura de cada linha de texto (fora dos cards e dos widgets, e sem as que têm um corpo, a linha em branco e
    * os títulos, que na folha lisa têm a altura da letra deles: a ★ Final), em linhas: a folha não tem pauta, mas
