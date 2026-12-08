@@ -5,6 +5,7 @@ import { FolderPath } from './folder-path';
 import { SearchStrip } from './search-strip';
 import { SectionSwitch } from './section-switch';
 import { Router, provideRouter } from '@angular/router';
+import { pick, pickButton, pickLabels } from '../testing/pick';
 
 /**
  * A barra das páginas (a `.pasta` de styles.scss) desde 08/dez/2026 (PLANO-HEADER.md, H1 e H2): a janela da leitura
@@ -175,7 +176,7 @@ describe('a barra das páginas: a janela da leitura (PLANO-HEADER.md)', () => {
   });
 });
 
-describe('a barra mede a si mesma (PLANO-HEADER.md, H6)', () => {
+describe('a barra mede a si mesma (PLANO-HEADER.md, H6; PLANO-TOPO.md, T5)', () => {
   let host: HTMLElement;
   const escondido = (sel: string) => host.querySelector<HTMLElement>(sel)!.getBoundingClientRect().width <= 1;
 
@@ -216,10 +217,38 @@ describe('a barra mede a si mesma (PLANO-HEADER.md, H6)', () => {
     expect(nomes.every((n) => n.getBoundingClientRect().width > 1)).toBeTrue();
   });
 
-  it('estreita: as seções também só com o desenho', async () => {
+  it('estreita: as seções continuam com o nome (PLANO-TOPO.md, T5: "como no PC também")', async () => {
     await largura(800);
+    await new Promise((r) => requestAnimationFrame(r));
     const nomes = [...host.querySelectorAll<HTMLElement>('.secao-nome')];
-    expect(nomes.length).toBeGreaterThan(0);
-    expect(nomes.every((n) => n.getBoundingClientRect().width <= 1)).toBeTrue();
+    expect(nomes.length).toBe(3);
+    expect(nomes.every((n) => n.getBoundingClientRect().width > 1)).toBeTrue();
+    expect(host.querySelector('app-section-switch app-pick-menu')).toBeNull();
+  });
+
+  it('se os três nomes não cabem, vira o escolher: o nome da tela aberta, que abre o menu com o tique', async () => {
+    const quadro = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await largura(200);
+    await quadro();
+    const sw = host.querySelector<HTMLElement>('app-section-switch')!;
+    const botao = pickButton(sw, 'Seções das anotações');
+    expect(botao).withContext('o escolher no lugar do seletor de três').not.toBeNull();
+    expect(botao!.textContent!.trim()).toBe('Mural');
+    expect(botao!.querySelector('.campo-pre')).withContext('sem nome antes do valor').toBeNull();
+    // o seletor de três fica como a régua: fora da vista, do teclado e do leitor de tela
+    const seg = sw.querySelector<HTMLElement>('.seg')!;
+    expect(getComputedStyle(seg).visibility).toBe('hidden');
+    expect(seg.inert).toBeTrue();
+    expect(seg.getAttribute('aria-hidden')).toBe('true');
+    expect(await pickLabels(sw, 'Seções das anotações', quadro)).toEqual(['Mural', 'Kanban', 'Flashcards']);
+    await pick(sw, 'Seções das anotações', '/anotacoes/kanban', quadro);
+    expect(TestBed.inject(Router).url).toBe('/anotacoes/kanban');
+
+    // cabendo de novo, volta o seletor de três
+    await largura(800);
+    await quadro();
+    expect(sw.querySelector('app-pick-menu')).toBeNull();
+    expect(getComputedStyle(seg).visibility).toBe('visible');
+    expect(seg.inert).toBeFalse();
   });
 });

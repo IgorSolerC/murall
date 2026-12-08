@@ -87,9 +87,9 @@ describe('a linha do nome embaixo do topo (PLANO-HEADER.md, rodada 2)', () => {
     expect(sections().map((a) => a.textContent?.trim())).toEqual(['Mural', 'Kanban', 'Flashcards']);
     expect(sections().map((a) => a.getAttribute('aria-current'))).toEqual([null, 'page', null]);
     expect(host.querySelector('app-section-switch')!.classList).toContain('na-parede');
-    // ou a palavra ou o desenho, nunca os dois (o dono, 08/dez): largo, só a palavra
+    // só a palavra, sem desenho, em toda largura (PLANO-TOPO.md, T5)
     const primeira = sections()[0];
-    expect(getComputedStyle(primeira.querySelector('lucide-icon')!).display).toBe('none');
+    expect(primeira.querySelector('lucide-icon')).toBeNull();
     const nome = getComputedStyle(primeira.querySelector('.secao-nome')!);
     expect(nome.position).not.toBe('absolute');
     // no meio da cápsula: nada de fora mexe na palavra (a classe global .rotulo empurrava 8px para cima)
@@ -136,6 +136,10 @@ describe('a linha do nome embaixo do topo (PLANO-HEADER.md, rodada 2)', () => {
     // cápsula, não a etiqueta de papel de antes
     expect(parseFloat(getComputedStyle(open).borderTopLeftRadius)).toBeGreaterThan(100);
     expect(host.querySelector('app-kind-switcher')).toBeNull();
+    // as outras no creme da barra (--paper), o mesmo fundo da janela da busca (o dono, 08/dez), não o creme rebaixado
+    const other = capsules().find((b) => !b.classList.contains('on'))!;
+    expect(getComputedStyle(other).backgroundColor).toBe('rgb(247, 244, 236)');
+    expect(getComputedStyle(open).backgroundColor).not.toBe('rgb(247, 244, 236)');
   });
 
   it('tocar numa cápsula vai para o mesmo lugar do outro mural', async () => {

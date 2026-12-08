@@ -33,7 +33,9 @@ export interface PickOption {
       (click)="toggle($event)"
       (keydown)="onTriggerKey($event)"
     >
-      <span class="campo-pre">{{ label() }}</span>
+      @if (label()) {
+        <span class="campo-pre">{{ label() }}</span>
+      }
       <span class="campo-val" aria-hidden="true">{{ current() }}</span>
       <lucide-icon class="campo-chev" [img]="ChevronIcon" [size]="15" aria-hidden="true" />
     </button>
@@ -49,7 +51,7 @@ export class PickMenu {
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   private readonly menu = viewChild.required<ContextMenu>('menu');
 
-  /** O nome impresso antes do valor ("Ordenar"). */
+  /** O nome impresso antes do valor ("Ordenar"); vazio, só o valor (as seções que não cabem, ui/section-switch.ts). */
   readonly label = input.required<string>();
   /** O que se escolhe, por extenso: o leitor de tela e o alto do menu ("Ordenar por"). */
   readonly say = input.required<string>();

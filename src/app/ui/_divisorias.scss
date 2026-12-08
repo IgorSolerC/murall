@@ -196,7 +196,7 @@
    Desde 08/dez/2026 os grupos das páginas (as categorias do mural, os quadros do Kanban, os grupos dos Flashcards, as
    vistas do Calendário e dos Gastos) não são mais orelhas de pasta: são cápsulas claras na parede, numa fileira em
    cima da barra, a do grupo aberto na cor dele (`--cat-cor`, a mesma da moldura de `.orelha-cor`), as outras no creme
-   rebaixado. A letra é a do texto (Barlow 600), não o pincel: o nome do grupo é um rótulo, não um título. */
+   da barra (`--paper`, o mesmo fundo da janela da busca: o dono, 08/dez, achou feio o creme rebaixado). A letra é a do texto (Barlow 600), não o pincel: o nome do grupo é um rótulo, não um título. */
 
 /* A fileira de cápsulas, em cima da barra */
 @mixin capsulas {
@@ -218,7 +218,7 @@
   padding: 0 14px 0 12px;
   border: 0;
   border-radius: 999px;
-  background: rgb(243 239 230 / 0.84);
+  background: var(--paper);
   color: rgb(21 21 21 / 0.76);
   font: 600 0.93rem/1 var(--f-ui);
   white-space: nowrap;
@@ -238,7 +238,7 @@
   }
 
   &:hover:not(#{$aberta}):not(:disabled) {
-    background: rgb(243 239 230 / 0.96);
+    background: #fffdf8;
     color: var(--ink);
   }
 
@@ -259,8 +259,15 @@
     display: none;
   }
 
+  /* no toque, a mesma altura do computador (o dono, 08/dez: no celular ficavam mais altas e mais perto da barra); o
+     dedo acerta 40px por uma margem invisível, 3px acima e abaixo. Só na cápsula que é o próprio botão: no Mais
+     (app-tab-more), a margem cobriria o botão de dentro e o toque não o abriria */
   @media (pointer: coarse) {
-    min-height: 40px;
+    &:is(button, a)::after {
+      content: '';
+      position: absolute;
+      inset: -3px 0;
+    }
   }
 }
 

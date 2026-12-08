@@ -1,28 +1,16 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnDestroy, OnInit, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { LucideIconData } from 'lucide-angular';
 import { filter, map } from 'rxjs';
 import { AreaSection, NOTE_SECTIONS, REVIEW_SECTIONS, areaOf, isVisitPath, pathOf, reviewPath, sectionOf } from '../core/areas';
 import { Mural } from '../core/mural';
-import { ICON, IconModule } from './icons';
+import { PickMenu, PickOption } from './pick-menu';
 import { TitleDock } from './title-dock';
 
-/** O desenho de cada seção (o rascunho do dono: a folha, as colunas, a carta com "?"; o relógio e a estrela). */
-const ICONE_DA_SECAO: Record<string, LucideIconData> = {
-  'anotacoes:': ICON.secaoMural,
-  'anotacoes:kanban': ICON.secaoKanban,
-  'anotacoes:estudos': ICON.secaoFlashcards,
-  'analises:': ICON.secaoMural,
-  'analises:pra-depois': ICON.relogio,
-  'analises:wishlist': ICON.estrela,
-};
-
-/** Uma seção, já com o endereço, o desenho e se é a aberta. */
+/** Uma seção, já com o endereço e se é a aberta. */
 interface Section {
   label: string;
   link: string;
-  icon: LucideIconData;
   on: boolean;
 }
 
@@ -30,56 +18,54 @@ interface Section {
  * As seções da parte, dentro da barra, no começo (PLANO-HEADER.md, H5): Mural, Kanban e Flashcards nas Anotações;
  * Mural, Pra depois e Wishlist nas Análises. Um seletor de três, como o da leitura: a aberta é a folha clara sobre o
  * fundo de tinta rala. Acha as seções e a aberta pelo endereço, como a barra da página fazia; fora delas (a visita,
- * Outros), não aparece. Ou a palavra ou o desenho, nunca os dois (o dono, 08/dez): largo, só a palavra; no celular,
- * só o desenho (o nome vai no `title` e no leitor de tela).
+ * Outros), não aparece.
+ *
+ * Sempre com o nome, no computador e no celular (PLANO-TOPO.md, T5: o dono, 08/dez, "o seletor entre telas seja como
+ * no PC também; se não couber, faça um select"). O seletor mede a si mesmo: quando os três nomes não cabem na linha
+ * que ele tem, vira o escolher de um valor (ui/pick-menu.ts), o nome da tela aberta com a setinha, que abre o menu de
+ * feltro com o tique. O seletor de três continua lá, escondido, como a régua que diz quando volta a caber.
  *
  * Uma página sem a barra de ferramentas (o Kanban sem quadro, o mural vazio) não tem onde pô-lo: aí a linha do nome
  * (ui/area-bar.ts) traz o dela, na parede (`onWall`), para ninguém ficar sem as seções.
  */
 @Component({
   selector: 'app-section-switch',
-  imports: [IconModule, RouterLink],
+  imports: [PickMenu, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.sem-secoes]': '!sections().length', '[class.na-parede]': 'onWall()' },
+  host: { '[class.sem-secoes]': '!sections().length', '[class.na-parede]': 'onWall()', '[class.escolher]': 'compact()' },
   template: `
     @if (sections().length) {
-      <nav class="seg" [attr.aria-label]="label()">
+      <!-- não cabendo, fica como a régua: escondido, fora do teclado e do leitor de tela -->
+      <nav #seg class="seg" [attr.aria-label]="label()" [attr.aria-hidden]="compact() || null" [inert]="compact()">
         @for (s of sections(); track s.label) {
-          <a class="secao" [routerLink]="s.link" [class.on]="s.on" [attr.aria-current]="s.on ? 'page' : null" [title]="s.label">
-            <lucide-icon [img]="s.icon" [size]="16" aria-hidden="true" />
+          <a class="secao" [routerLink]="s.link" [class.on]="s.on" [attr.aria-current]="s.on ? 'page' : null">
             <span class="secao-nome">{{ s.label }}</span>
           </a>
         }
       </nav>
+      @if (compact()) {
+        <app-pick-menu label="" [say]="label()" [options]="options()" [value]="openLink()" (picked)="go($event)" />
+      }
     }
   `,
   styles: `
-    /* só os desenhos (o nome fica para o leitor de tela) */
-    @mixin so-desenho {
-      .secao {
-        width: 40px;
-        padding: 0;
-
-        lucide-icon {
-          display: inline-flex;
-        }
-      }
-      .secao-nome {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-    }
-
     :host {
       display: inline-flex;
       flex: none;
     }
     :host(.sem-secoes) {
       display: none;
+    }
+    /* a régua: o seletor de três, no tamanho dele, fora da vista */
+    :host(.escolher) {
+      position: relative;
+    }
+    :host(.escolher) .seg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      visibility: hidden;
+      pointer-events: none;
     }
 
     .seg {
@@ -107,12 +93,6 @@ interface Section {
       transition:
         background-color var(--t-ui) var(--ease-ui),
         color var(--t-ui) var(--ease-ui);
-
-      /* largo, só a palavra: o desenho fica para o celular */
-      lucide-icon {
-        display: none;
-        flex: none;
-      }
 
       &:hover:not(.on) {
         background: rgb(21 21 21 / 0.06);
@@ -152,15 +132,6 @@ interface Section {
       }
     }
 
-    /* celular, e a barra estreita (PLANO-HEADER.md, H6: ela mede a si mesma): só os desenhos */
-    @media (max-width: 720px) {
-      @include so-desenho;
-    }
-
-    @container barra (max-width: 820px) {
-      @include so-desenho;
-    }
-
     @media (prefers-reduced-motion: reduce) {
       .secao {
         transition: none;
@@ -172,6 +143,9 @@ export class SectionSwitch implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly mural = inject(Mural);
   private readonly dock = inject(TitleDock);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly seg = viewChild<ElementRef<HTMLElement>>('seg');
+  private readonly destroyRef = inject(DestroyRef);
 
   /** O da linha do nome, na parede (não conta no `TitleDock`: é ele que aparece quando a página não tem o dela). */
   readonly onWall = input(false);
@@ -196,13 +170,56 @@ export class SectionSwitch implements OnInit, OnDestroy {
     const out = list.map((s) => ({
       label: s.label,
       link: area === 'analises' ? reviewPath(kind, s.slug) : '/anotacoes' + (s.slug ? '/' + s.slug : ''),
-      icon: ICONE_DA_SECAO[`${area}:${s.slug}`] ?? ICON.secaoMural,
       on: s === open,
     }));
     return out.length < 2 ? [] : out;
   });
 
   protected readonly label = computed(() => (this.area() === 'analises' ? 'Seções das análises' : 'Seções das anotações'));
+
+  /** As seções para o escolher: o endereço de cada uma é o valor. */
+  protected readonly options = computed<PickOption[]>(() => this.sections().map((s) => ({ value: s.link, label: s.label })));
+  protected readonly openLink = computed(() => this.sections().find((s) => s.on)?.link ?? '');
+
+  /** A largura do seletor de três com os nomes, e a da linha em que ele mora (medidas ao vivo). */
+  private readonly natural = signal(0);
+  private readonly room = signal(Infinity);
+  /** Os três nomes não cabem na linha: vira o escolher. */
+  protected readonly compact = computed(() => this.natural() > this.room() + 0.5);
+
+  constructor() {
+    afterNextRender(() => {
+      const measure = () => {
+        const seg = this.seg()?.nativeElement;
+        const row = this.host.parentElement;
+        if (!seg || !row) return;
+        const cs = getComputedStyle(row);
+        this.natural.set(seg.getBoundingClientRect().width);
+        this.room.set(row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+      };
+      const watch = new ResizeObserver(measure);
+      const observe = () => {
+        watch.disconnect();
+        const seg = this.seg()?.nativeElement;
+        if (seg) watch.observe(seg);
+        if (this.host.parentElement) watch.observe(this.host.parentElement);
+        measure();
+      };
+      observe();
+      // as letras chegam depois: a largura dos nomes muda
+      void document.fonts?.ready.then(measure);
+      // trocar de parte troca os nomes (e a régua pode nascer agora)
+      const stop = this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => requestAnimationFrame(observe));
+      this.destroyRef.onDestroy(() => {
+        watch.disconnect();
+        stop.unsubscribe();
+      });
+    });
+  }
+
+  protected go(link: string): void {
+    void this.router.navigateByUrl(link);
+  }
 
   ngOnInit(): void {
     if (!this.onWall()) this.dock.sections.update((n) => n + 1);

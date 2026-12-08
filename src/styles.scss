@@ -705,6 +705,25 @@ app-page-title > :not(.nome-da-parte, .volta-da-parte, app-section-switch) {
 app-page-title > app-section-switch {
   margin-left: auto;
 }
+/* as seções na parede que não cabem viram o escolher (ui/section-switch.ts): o campo na voz da barra, no giz */
+app-section-switch.na-parede app-pick-menu .tinta {
+  --ink: var(--wall-ink);
+  @include pe.botao;
+  @include pe.quieto;
+  position: relative;
+  padding: 0 30px 0 11px;
+
+  .campo-val {
+    font-weight: 800;
+  }
+
+  lucide-icon.campo-chev {
+    position: absolute;
+    right: 9px;
+    top: calc(50% - 7.5px);
+    display: inline-flex;
+  }
+}
 @media (max-width: 720px) {
   app-page-title > :not(.nome-da-parte, .volta-da-parte, app-section-switch) {
     flex-basis: 100%;

@@ -138,6 +138,9 @@ const NOME_DE_OUTROS: Record<string, string> = {
     @media (max-width: 720px) {
       :host {
         min-height: 44px;
+        /* as cápsulas descem para a linha delas, sem a folga da linha do nome: o vão até a barra é o mesmo 12px do
+           computador (6 aqui e os 6 do pé) */
+        --capsulas-pe: 6px;
       }
       .nome-da-parte {
         font-size: 1.8rem;
