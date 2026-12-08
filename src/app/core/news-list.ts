@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-caminho-das-pastas',
+    id: '2026-12-08-filtros-em-pilulas',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -40,6 +40,7 @@ export const NEWS: NewsEntry[] = [
       'O caminho dentro de uma pasta (no mural, na Wishlist e nas Pixel arts) e o do baralho aberto nos Flashcards ficaram iguais e mais limpos: os nomes na letra das cápsulas, sem marcador nem tira de papel, e um fio fino no lugar do tracejado. A cor do baralho fica num fio ao lado do nome.',
       'Quem vê o grupo compartilhado ("Com Bruna"), ao lado da engrenagem, virou um botão como os vizinhos, sem a etiqueta de papel.',
       'A linha de anotar dos Gastos ficou igual à busca das outras páginas: uma janela creme com o campo liso.',
+      'Os filtros ligados, embaixo da barra, viraram pílulas lisas com o X na ponta, no lugar dos adesivos de papel tortos; o "Mostrando 3 de 4" e o Limpar ao lado falam na letra comum. A barra ficou mais perto dos grupos em cima dela.',
     ],
     correcoes: [
       'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',

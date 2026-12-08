@@ -1,5 +1,6 @@
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { FilterTags } from './filter-sheet';
 import { FolderPath } from './folder-path';
 import { SearchStrip } from './search-strip';
 
@@ -9,7 +10,7 @@ import { SearchStrip } from './search-strip';
  */
 @Component({
   selector: 'app-barra-teste',
-  imports: [FolderPath, SearchStrip],
+  imports: [FilterTags, FolderPath, SearchStrip],
   template: `
     <div class="pasta">
       <app-folder-path group="Japones" [path]="caminho" />
@@ -23,10 +24,15 @@ import { SearchStrip } from './search-strip';
           <div class="pasta-grupo"><button type="button" class="tinta marcar">Marcar</button></div>
         </div>
       </div>
+      <div class="pasta-linha pasta-baixo">
+        <div class="pasta-filtros"><app-filter-tags class="atalhos" [tags]="ligados" /></div>
+        <div class="pasta-estado"><p class="achados"><span>Mostrando 3 de 4</span><button type="button" class="tinta-link">Limpar</button></p></div>
+      </div>
     </div>
   `,
 })
 class BarraTeste {
+  readonly ligados = [{ key: 'tag', value: 'app', label: '#app' }];
   readonly caminho = [{ id: 'pf', group: 'japones', name: 'Frases', parent: null }] as never[];
 }
 
@@ -99,5 +105,18 @@ describe('a barra das páginas: a janela da leitura (PLANO-HEADER.md)', () => {
     expect(aqui.textContent!.trim()).toBe('Frases');
     expect(getComputedStyle(aqui).fontWeight).toBe('700');
     expect(getComputedStyle(aqui).color).toBe('rgb(21, 21, 21)');
+  });
+
+  it('os filtros ligados são pílulas lisas (o dono, 08/dez: "Os campos de filtro são muito feios"): retas, sem papel', () => {
+    const tag = getComputedStyle(host.querySelector('app-filter-tags .tag')!);
+    expect(tag.borderTopLeftRadius).toBe('999px');
+    expect(tag.rotate).toMatch(/^(none|0deg)$/);
+    expect(tag.boxShadow).toBe('none');
+    expect(tag.fontFamily).toMatch(/^"?Barlow"?,/);
+    expect(tag.textTransform).toBe('none');
+    // o que achou fala na linha de baixo da leitura, não em maiúsculas de etiqueta
+    const achados = getComputedStyle(host.querySelector('.achados')!);
+    expect(achados.fontFamily).toMatch(/^"?Barlow"?,/);
+    expect(achados.textTransform).toBe('none');
   });
 });

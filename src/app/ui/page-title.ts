@@ -62,8 +62,10 @@ const NOME_DE_OUTROS: Record<string, string> = {
       flex-wrap: wrap;
       align-items: center;
       gap: 6px 18px;
-      min-height: 52px;
-      margin-bottom: 12px;
+      /* perto da barra embaixo, mas sem encostar (o dono, 08/dez: "aproximar um pouco a faixa branca do header das
+         pilulas de cima"): 12px entre as cápsulas e a barra */
+      min-height: 46px;
+      margin-bottom: 6px;
       /* as cápsulas de dentro ficam no meio da linha, sem o vão de baixo delas */
       --capsulas-pe: 0;
     }

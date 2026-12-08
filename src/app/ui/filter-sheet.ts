@@ -210,7 +210,7 @@ export interface FilterChip {
 }
 
 /**
- * Os filtros ligados, como adesivos de papel colados na parede logo embaixo da régua: cada um com o
+ * Os filtros ligados, em pílulas lisas logo embaixo da régua (a mão limpa, PLANO-HEADER.md): cada um com o
  * seu X, para tirar um sem abrir a cartela. Os da cartela das resenhas e os da ficha dos filtros das
  * anotações e do Kanban (ver `activeFilters` em ui/filter-card.ts).
  */
@@ -220,8 +220,8 @@ export interface FilterChip {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'list', 'aria-label': 'Filtros ligados' },
   template: `
-    @for (t of tags(); track t.key + ':' + t.value; let i = $index) {
-      <span class="tag" role="listitem" [style.--tilt]="tilt(i)">
+    @for (t of tags(); track t.key + ':' + t.value) {
+      <span class="tag" role="listitem">
         <span class="txt">{{ t.label }}</span>
         <button type="button" class="tirar" (click)="remove.emit(t)" [attr.aria-label]="'Tirar o filtro ' + t.label">
           <lucide-icon [img]="XIcon" [size]="14" aria-hidden="true" />
@@ -233,45 +233,63 @@ export interface FilterChip {
     :host {
       display: contents;
     }
+    /* a pílula da mão limpa (DESIGN.md, "Chips"; PLANO-HEADER.md): reta, sem papel nem sombra, num fundo leve de
+       tinta, o nome em Barlow, e o X redondo na ponta */
     .tag {
       display: inline-flex;
       align-items: center;
       gap: 2px;
       height: 30px;
-      padding: 0 2px 0 10px;
-      border-radius: 2px;
-      background: var(--paper);
+      padding: 0 3px 0 12px;
+      border-radius: 999px;
+      background: rgb(21 21 21 / 0.07);
       color: var(--ink);
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 0.84rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      line-height: 1;
+      font: 600 0.86rem/1 var(--f-ui);
       white-space: nowrap;
-      rotate: var(--tilt);
-      box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.35), 0 4px 8px -3px rgb(0 0 0 / 0.45);
-      animation: cola var(--t-physical) var(--ease-physical);
+      animation: aparece var(--t-ui) var(--ease-ui);
     }
     .tirar {
       display: inline-grid;
       place-items: center;
-      width: 28px;
-      height: 28px;
+      width: 24px;
+      height: 24px;
       padding: 0;
       border: 0;
       border-radius: 50%;
       background: none;
-      color: var(--ink);
+      color: rgb(21 21 21 / 0.62);
       cursor: pointer;
-      transition: background-color var(--t-ui) var(--ease-ui);
+      transition:
+        background-color var(--t-ui) var(--ease-ui),
+        color var(--t-ui) var(--ease-ui);
     }
     .tirar:hover {
       background: rgb(21 21 21 / 0.1);
+      color: var(--ink);
     }
     .tirar:focus-visible {
-      outline: 3px solid var(--ink);
-      outline-offset: -3px;
+      outline: 2.5px solid var(--ink);
+      outline-offset: 0;
+    }
+    @media (pointer: coarse) {
+      .tag {
+        height: 40px;
+      }
+      .tirar {
+        width: 36px;
+        height: 36px;
+      }
+    }
+    @keyframes aparece {
+      from {
+        opacity: 0;
+        translate: 0 3px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tag {
+        animation: none;
+      }
     }
     lucide-icon {
       display: inline-flex;
@@ -282,8 +300,4 @@ export class FilterTags {
   readonly tags = input.required<readonly FilterChip[]>();
   readonly remove = output<FilterChip>();
   protected readonly XIcon = ICON.fechar;
-
-  protected tilt(i: number): string {
-    return `${[-1.2, 0.9, -0.6, 1.3, -1, 0.7][i % 6]}deg`;
-  }
 }
