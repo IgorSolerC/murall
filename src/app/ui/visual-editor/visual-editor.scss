@@ -21,20 +21,25 @@
 }
 
 .vis-folha > .ProseMirror {
-  --line: 1.75rem;
+  // a folha da leitura (ui/_formatado.scss, folha-da-nota), na unidade dela: a mesma letra, o mesmo ritmo e os mesmos
+  // respiros, para o que se escreve ficar onde se lê (PLANO-TEXTO-UNICO.md). Os dois primeiros títulos maiores, como
+  // na leitura maximizada
+  --folha: 1rem;
+  @include formatado.folha-da-nota;
+  --t1-mais: 1.14;
+  --t2-mais: 1.09;
   position: relative;
   flex: 1 0 auto;
-  min-height: calc(var(--line) * var(--linhas, 6) + 8px);
+  min-height: calc(var(--ritmo) * var(--linhas, 6) + 8px);
   max-height: 22rem;
   overflow-y: auto;
-  padding: 4px 10px;
+  // o mesmo papel em volta do texto da leitura (ui/review-reader.scss, .text)
+  padding: 6px 8px;
   border-radius: 2px;
   color: var(--ink);
   font-family: var(--f-hand);
   // a letra da folha (o recuo das descrições conta nela, mesmo num título de letra maior)
-  --vis-letra: calc(1.14rem * var(--e-texto, 1));
-  font-size: var(--vis-letra);
-  line-height: var(--line);
+  --vis-letra: var(--letra-da-folha);
   caret-color: var(--red);
   outline: none;
   overflow-wrap: anywhere;
@@ -42,9 +47,6 @@
   white-space: break-spaces;
   font-variant-ligatures: none;
   font-feature-settings: 'liga' 0;
-
-  // os marcadores das listas um tom atrás do texto, como na leitura e no PDF
-  @include formatado.marcadores-claros;
 
   // ===== O desenho da leitura =====
   @include formatado.linha;
@@ -75,6 +77,12 @@
     margin: 0;
     margin-left: calc(var(--vis-corpo, 0) * var(--vis-letra));
     text-indent: max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em)));
+  }
+
+  // a linha em branco (marcada pelo editor, ver `emBranco`) tem o ar que a folha diz para ela, como a vazia da leitura:
+  // o <br> que o ProseMirror guarda nela não a estica (o cursor continua do tamanho da letra, por cima do respiro)
+  > .linha.vis-em-branco {
+    height: 0;
   }
 
   // a citação de várias linhas seguidas é um risco só, como na leitura
@@ -405,17 +413,16 @@
   min-height: 0;
 }
 .vis-folha.vis-grande > .ProseMirror {
-  --line: 2rem;
+  // a mesma folha, maior: só a unidade muda (a letra de 1,3rem), e tudo cresce junto
+  --folha: calc(1.3rem / 1.14);
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
-  padding: 4px 18px;
-  --vis-letra: calc(1.3rem * var(--e-texto, 1));
-  font-size: var(--vis-letra);
+  padding: 6px 18px;
 }
 // enchendo, com poucas linhas de piso: o lugar vazio embaixo também é folha
 .vis-folha.vis-encher:not(.vis-grande) > .ProseMirror {
-  min-height: calc(var(--line) * 6 + 8px);
+  min-height: calc(var(--ritmo) * 6 + 8px);
 }
 // crescendo (o `grows` do RichEditor), sem teto e sem rolagem aqui dentro: quem rola é o lugar da folha, e os
 // botões da peça, grudados nele, acham o pé dele (o `clip` não vira um lugar que rola, como o `auto` viraria)
@@ -430,9 +437,17 @@
     max-height: none;
   }
   .vis-folha.vis-grande > .ProseMirror {
-    padding: 4px 10px;
-    --vis-letra: calc(1.18rem * var(--e-texto, 1));
-    font-size: var(--vis-letra);
+    padding: 6px 8px;
+  }
+}
+// na tela estreita, a folha da leitura do celular (o segundo tamanho, no mesmo corte da leitura), também na tela
+// cheia: os títulos sem o tanto a mais
+@media (max-width: 600px) {
+  .vis-folha > .ProseMirror,
+  .vis-folha.vis-grande > .ProseMirror {
+    @include formatado.folha-estreita;
+    --t1-mais: 1;
+    --t2-mais: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

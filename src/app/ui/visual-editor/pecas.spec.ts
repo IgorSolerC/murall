@@ -393,7 +393,8 @@ describe('os widgets no modo Visual', () => {
     it('só com a peça selecionada e a folha no foco, embaixo da linha de recorte', async () => {
       // os botões aparecem pelo :focus-within da folha
       needsWindowFocus();
-      await make('a\n{{contador: 25/12/2030 | Natal}}\nb');
+      // com texto embaixo da peça: sem ele, os botões grudariam no pé da folha (sobem para ficar à vista)
+      await make('a\n{{contador: 25/12/2030 | Natal}}\nb\nc\nd');
       view.focus();
       expect(getComputedStyle(controles()).display).toBe('none');
       seleciona(1);

@@ -1679,27 +1679,37 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       min-height: 0;
     }
     .visual-chegando {
-      --line: 1.75rem;
-      min-height: calc(var(--line) * var(--linhas, 6) + 8px);
+      /* a folha do Visual (ui/visual-editor/visual-editor.scss): a da leitura, na unidade dela */
+      --folha: 1rem;
+      @include formatado.folha-da-nota;
+      --t1-mais: 1.14;
+      --t2-mais: 1.09;
+      min-height: calc(var(--ritmo) * var(--linhas, 6) + 8px);
       max-height: 22rem;
       overflow-y: auto;
-      padding: 4px 10px;
+      padding: 6px 8px;
       border-radius: 2px;
       color: var(--ink);
       font-family: var(--f-hand);
-      font-size: calc(1.14rem * var(--e-texto, 1));
-      line-height: var(--line);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       outline: none;
     }
     .visual-chegando.grande {
-      --line: 2rem;
+      --folha: calc(1.3rem / 1.14);
       flex: 1 1 auto;
       min-height: 0;
       max-height: none;
-      padding: 4px 18px;
-      font-size: calc(1.3rem * var(--e-texto, 1));
+      padding: 6px 18px;
+    }
+    /* na tela estreita, o segundo tamanho da folha, como o Visual e a leitura */
+    @media (max-width: 600px) {
+      .visual-chegando,
+      .visual-chegando.grande {
+        @include formatado.folha-estreita;
+        --t1-mais: 1;
+        --t2-mais: 1;
+      }
     }
     textarea[hidden] {
       display: none;

@@ -7,7 +7,7 @@ import { RichEditor } from './rich-editor';
 import { caretBox, scrollerOf } from './caret-follow';
 import { needsWindowFocus } from '../testing/window-focus.spec';
 
-const LONGO = Array.from({ length: 120 }, (_, i) => `Linha ${i + 1} de uma nota imensa`).join('\n');
+const LONGO = Array.from({ length: 200 }, (_, i) => `Linha ${i + 1} de uma nota imensa`).join('\n');
 
 /**
  * A folha que cresce (`grows`, o editor da ficha): sem teto e sem rolagem dentro dela, com o alto da folha e

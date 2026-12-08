@@ -240,6 +240,59 @@ class CruView implements NodeView {
 
 import { localPixelId } from '../../core/images';
 
+/**
+ * A linha em branco ganha `vis-em-branco`: a do ProseMirror guarda um <br> e não fica `:empty`, e o ar da folha
+ * (ui/_formatado.scss, `$vazia`) mora nela, como na leitura. Só se refaz quando o texto muda, e só nas linhas que a
+ * mudança tocou (a nota de milhares de linhas não é relida a cada letra).
+ */
+function emBranco(): Plugin {
+  const branca = (linha: PMNode) => linha.type === N['linha'] && !linha.content.size;
+  /** A linha de cima do texto onde `pos` cai, e onde ela começa. */
+  const linhaEm = (doc: PMNode, pos: number) => {
+    const $pos = doc.resolve(Math.min(pos, doc.content.size));
+    const index = $pos.index(0);
+    return { index, offset: $pos.posAtIndex(index, 0) };
+  };
+  const marca = (doc: PMNode, de = 0, ate = doc.content.size) => {
+    const d: Decoration[] = [];
+    let { index, offset } = linhaEm(doc, de);
+    for (; index < doc.childCount && offset <= ate; index++) {
+      const linha = doc.child(index);
+      if (branca(linha)) d.push(Decoration.node(offset, offset + linha.nodeSize, { class: 'vis-em-branco' }));
+      offset += linha.nodeSize;
+    }
+    return d;
+  };
+  return new Plugin<DecorationSet>({
+    state: {
+      init: (_, state) => DecorationSet.create(state.doc, marca(state.doc)),
+      apply: (tr, antes) => {
+        if (!tr.docChanged) return antes;
+        // o trecho mudado, no texto de agora
+        let de = tr.doc.content.size;
+        let ate = 0;
+        tr.mapping.maps.forEach((m, i) =>
+          m.forEach((_a, _b, novoDe, novoAte) => {
+            const resto = tr.mapping.slice(i + 1);
+            de = Math.min(de, resto.map(novoDe, -1));
+            ate = Math.max(ate, resto.map(novoAte, 1));
+          }),
+        );
+        const set = antes.map(tr.mapping, tr.doc);
+        if (de > ate) return set;
+        // as linhas inteiras desse trecho: tira as marcas delas e marca de novo
+        const { offset: inicio } = linhaEm(tr.doc, de);
+        return set.remove(set.find(inicio, ate)).add(tr.doc, marca(tr.doc, inicio, ate));
+      },
+    },
+    props: {
+      decorations(state) {
+        return this.getState(state);
+      },
+    },
+  });
+}
+
 @Component({
   selector: 'app-visual-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -879,6 +932,7 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
       gapCursor(),
       dropCursor({ color: '#1f5fbf', width: 2 }),
       this.vazia(),
+      emBranco(),
       desenhoDasListas((doc) => this.escrever(doc)),
       cartoes(),
       falas(),

@@ -1,5 +1,9 @@
 @use 'sass:map';
 
+// A linha em branco: na leitura, a que não tem nada (`:empty`); no Visual, a que ele marca com `vis-em-branco` (a do
+// ProseMirror guarda um <br>, e não fica vazia). O peso é o do `:empty` de sempre: a leitura não muda
+$vazia: ':is(:empty, .vis-em-branco)';
+
 // O desenho do texto formatado (ver core/rich-text.ts), o mesmo na leitura (ui/rich-text.ts) e no modo
 // Visual do editor (ui/visual-editor/): as ênfases, o código, os títulos, a citação, o sutil, a
 // divisória, os links, as listas, as tarefas e a tabela. Cada parte é um mixin, incluído pela leitura no lugar onde a regra sempre
@@ -16,11 +20,11 @@
   /* a linha em branco entre dois parágrafos: quem não tem pauta pode dizer um respiro menor que uma linha
      (`--linha-vazia`, a leitura); sem dizer, uma linha inteira. A de antes de um título continua inteira:
      é ela que abre a seção. Só o parágrafo: o item de lista vazio continua da altura do marcador dele */
-  .linha.paragrafo:empty:where(:not(:has(+ .titulo))) {
+  .linha.paragrafo#{$vazia}:where(:not(:has(+ .titulo))) {
     min-height: var(--linha-vazia, var(--line, 1.5em));
   }
   /* a de antes de um título também pode sumir (a folha da nota: o ar mora na margem do título, ver `titulos`) */
-  .linha.paragrafo:empty:where(:has(+ .titulo)) {
+  .linha.paragrafo#{$vazia}:where(:has(+ .titulo)) {
     min-height: var(--linha-vazia-titulo, var(--line, 1.5em));
   }
 }
@@ -49,7 +53,9 @@ $folha-ritmo: 1.8;
   --folha-letra: initial;
   --folha-ritmo: initial;
   --ritmo: var(--folha-ritmo, calc(var(--folha) * #{$folha-ritmo}));
-  font-size: calc(var(--folha-letra, calc(var(--folha) * #{$folha-letra})) * var(--e-texto, 1));
+  /* a letra da folha, também para quem conta nela de dentro de uma letra maior (o recuo das descrições do Visual) */
+  --letra-da-folha: calc(var(--folha-letra, calc(var(--folha) * #{$folha-letra})) * var(--e-texto, 1));
+  font-size: var(--letra-da-folha);
   line-height: var(--line);
   /* a linha do texto mais junta que o ritmo da folha (o dono, 02/dez: "o espaço entre 2 linhas com texto menor, mas o
      da linha vazia o mesmo"): a letra anda em `--line`, uma fração do ritmo, e todo o ar da folha (a linha em branco,
@@ -495,25 +501,25 @@ $cod-respiro: calc(var(--line, 1.5em) / 2);
   /* o respiro em volta do título: quem usa diz quanto (a cartolina do mural, que não tem pauta);
      sem dizer, nenhum, e o título fica na linha dele (a leitura). A linha em branco já é o respiro,
      e ele não soma com ela. No :where, para pesar só como o .titulo (o PDF dá os respiros dele) */
-  .titulo:where(:not(:first-child, .linha:empty + *)) {
+  .titulo:where(:not(:first-child, .linha#{$vazia} + *)) {
     margin-top: var(--titulo-antes, 0);
   }
-  .titulo:where(:not(:last-child, :has(+ .linha:empty))) {
+  .titulo:where(:not(:last-child, :has(+ .linha#{$vazia}))) {
     margin-bottom: var(--titulo-depois, 0);
   }
   /* depois de uma linha em branco: sem dizer, nenhum (a linha já é o respiro); a folha da nota some com ela e
      põe o ar aqui */
-  .titulo:where(.linha:empty + *) {
+  .titulo:where(.linha#{$vazia} + *) {
     margin-top: var(--titulo-antes-vazia, 0);
   }
   /* o terceiro, de carimbo, com respiros próprios (menos que os outros: ele divide, não abre) */
-  .t3:where(:not(:first-child, .linha:empty + *)) {
+  .t3:where(:not(:first-child, .linha#{$vazia} + *)) {
     margin-top: var(--t3-antes, var(--titulo-antes, 0));
   }
-  .t3:where(.linha:empty + *) {
+  .t3:where(.linha#{$vazia} + *) {
     margin-top: var(--t3-antes-vazia, var(--titulo-antes-vazia, 0));
   }
-  .t3:where(:not(:last-child, :has(+ .linha:empty))) {
+  .t3:where(:not(:last-child, :has(+ .linha#{$vazia}))) {
     margin-bottom: var(--t3-depois, var(--titulo-depois, 0));
   }
   /* quem tem folha grande pode pedir os dois primeiros maiores (`--t1-mais`, `--t2-mais`: a leitura maximizada) */
@@ -631,7 +637,7 @@ $cod-respiro: calc(var(--line, 1.5em) / 2);
   }
   /* a linha em branco encostada na divisória: na folha da nota, o ar da divisória já é o respiro
      (`--divisoria-vazia`); sem dizer, a linha em branco de sempre */
-  .linha.paragrafo:empty:is(:has(+ .divisoria), .divisoria + *) {
+  .linha.paragrafo#{$vazia}:is(:has(+ .divisoria), .divisoria + *) {
     min-height: var(--divisoria-vazia, var(--linha-vazia, var(--line, 1.5em)));
   }
 }

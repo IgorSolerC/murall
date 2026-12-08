@@ -40,7 +40,10 @@ cartolina medem 0px de diferença do antes, no computador e no celular (`medidas
 `folha-pautada` do kit de papel (sem uso) saiu junto. Rodada 2 feita (BUILD 1319): `folha-da-nota` na unidade
 `--folha` e o segundo tamanho `folha-estreita`; a leitura mede 0px de diferença no computador e no celular
 (`medidas/r2*`). De propósito: a folha do widget aberta passa ao ritmo da leitura (1,8rem, era 1,75) e, no editor
-da anotação, à letra dela (com o `--e-texto`); a de conflito, a 1,12rem / 1,14. Próxima: rodada 3a.
+da anotação, à letra dela (com o `--e-texto`); a de conflito, a 1,12rem / 1,14. Rodada 3a feita (BUILD 1320): o Visual (e o que aparece
+enquanto ele chega) na `folha-da-nota`, com o padding da leitura; a linha em branco marcada `vis-em-branco`. O texto
+corrido, a linha em branco e os títulos medem igual à leitura (fora 1px de arredondamento), no computador e no
+celular. Próxima: rodada 3b (listas e tarefas).
 
 ## 3. A crítica de antes (Impeccable, medida)
 

@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-sem-pauta',
+    id: '2026-12-08-visual-como-a-leitura',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -53,6 +53,7 @@ export const NEWS: NewsEntry[] = [
       'Com uma anotação aberta, a parede atrás dela fica desfocada e não rola mais junto. Nas paredes claras, o alto do site ganhou uma sombra leve que o separa do fundo, e a sombra das cartolinas ficou mais transparente. As partes do alto que não estão abertas ficaram mais acesas, e a sua foto acende num quadrado ao passar o mouse, como Amigos e Ajustes.',
       'No alto do site, a sua foto, Amigos e Ajustes ganharam um respiro entre si, e a sombra do alto ficou mais forte e desce até depois do nome da página, que ficou mais longe das cápsulas dos grupos ao lado dele. No Perfil, em Amigos, nos Ajustes e nas Novidades o botão de adicionar some: ali não há mural para pregar.',
       'A pauta azul das anotações saiu: os interruptores Pauta no editor e Pauta na leitura deixaram os Ajustes, e o texto fica sempre na folha lisa, a mesma do PDF, ao escrever e ao ler.',
+      'No Visual, o texto fica do tamanho e no ritmo da anotação aberta: a mesma letra, as linhas mais juntas, a linha em branco como um respiro curto e os títulos com o mesmo ar em cima, para o que se escreve ficar onde se lê.',
     ],
     correcoes: [
       'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',

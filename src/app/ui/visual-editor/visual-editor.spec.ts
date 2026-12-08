@@ -1315,7 +1315,7 @@ describe('o modo Visual do texto', () => {
     });
   });
 
-  describe('a pauta', () => {
+  describe('as linhas da folha', () => {
     /** A barra de rolar que ocupa lugar (a do Windows), do mesmo tamanho em toda máquina de teste. */
     function comBarra(): HTMLStyleElement {
       const bars = document.head.appendChild(document.createElement('style'));
@@ -1327,7 +1327,28 @@ describe('o modo Visual do texto', () => {
     const folha = () => fixture.nativeElement.querySelector('.vis-folha > .ProseMirror') as HTMLElement;
     const LARGA = `| ${'coluna larga | '.repeat(14)}\n|${' --- |'.repeat(14)}\n| ${'um valor | '.repeat(14)}`;
 
-    it('nada tira o texto da pauta: as peças na linha, o bloco de código, a tabela e o card que fecha num código', async () => {
+    it('a linha que fica em branco ganha o respiro da folha, e a que ganha letras o perde, onde quer que se mexa', async () => {
+      await make('um\n\ndois\n- item\ntrês');
+      const brancas = () => [...folha().querySelectorAll(':scope > .vis-em-branco')].map((e) => [...folha().children].indexOf(e));
+      expect(brancas()).toEqual([1]);
+      // Enter no fim da primeira: uma linha nova, em branco
+      fimDaLinha(0);
+      tecla('Enter');
+      expect(brancas()).toEqual([1, 2]);
+      // escrever nela tira o respiro dela, e só dela
+      view.dispatch(view.state.tr.insertText('x'));
+      expect(brancas()).toEqual([2]);
+      // apagar as letras da última a deixa em branco; o item vazio não é linha em branco (é do marcador)
+      const fim = view.state.doc.content.size;
+      const ultima = view.state.doc.lastChild!;
+      view.dispatch(view.state.tr.delete(fim - ultima.nodeSize + 1, fim - 1));
+      expect(brancas()).toEqual([2, 5]);
+      // trocar o texto inteiro relê tudo
+      view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, view.state.schema.nodes['linha'].create()));
+      expect(brancas()).toEqual([0]);
+    });
+
+    it('as peças na linha não esticam a linha, a linha em branco é o respiro da folha, e a barra da tabela larga ocupa lugar', async () => {
       const F = '```';
       const longo = "INSERT INTO VersoesApp VALUES ('0.0.0', getdate(), 0, 0, 1, 'uma linha bem comprida que passa da folha de um lado ao outro')";
       const text = [
@@ -1392,22 +1413,22 @@ describe('o modo Visual do texto', () => {
         (fixture.nativeElement as HTMLElement).style.width = '480px';
         await espera(120);
         const pm = folha();
-        const s = getComputedStyle(pm);
-        const line = parseFloat(s.lineHeight);
-        const top0 = pm.getBoundingClientRect().top + parseFloat(s.paddingTop) - pm.scrollTop;
-        // em linhas, a partir do alto da pauta (a tabela de papel tem margem negativa para a sombra)
-        const emLinhas = (y: number) => (y - top0) / line;
+        const line = parseFloat(getComputedStyle(pm).lineHeight);
         const inteiro = (v: number) => Math.abs(v - Math.round(v));
-        // as linhas do card (e o pé dele) ficam fora da pauta de propósito: o que conta é o que vem depois dele
-        const blocos = ([...pm.children] as HTMLElement[]).filter((e) => !e.matches('.vis-cartao-topo, .vis-no-cartao, .vis-cartao-pe'));
-        expect(blocos.length).toBeGreaterThan(10);
-        for (const e of blocos) {
-          const r = e.getBoundingClientRect();
-          const cs = getComputedStyle(e);
+        // cada linha de texto (com o código, o link, o spoiler, o emoji, o kanji, o marca-texto) tem a altura de
+        // linhas inteiras do texto: nenhuma peça na linha a estica
+        const linhas = [...pm.querySelectorAll<HTMLElement>(':scope > .linha.paragrafo:not(.vis-em-branco), :scope > .vis-item')];
+        expect(linhas.length).toBeGreaterThan(8);
+        for (const e of linhas) {
           const nome = (e.textContent ?? '').trim().slice(0, 24);
-          expect(inteiro(emLinhas(r.top - parseFloat(cs.marginTop)))).withContext(`alto de "${nome}"`).toBeLessThan(0.03);
-          expect(inteiro(emLinhas(r.bottom + parseFloat(cs.marginBottom)))).withContext(`pé de "${nome}"`).toBeLessThan(0.03);
+          expect(inteiro(e.getBoundingClientRect().height / line)).withContext(`altura de "${nome}"`).toBeLessThan(0.02);
         }
+        // a linha em branco é o respiro da folha da leitura (ui/_formatado.scss, folha-da-nota: 0,59 do ritmo), não
+        // uma linha inteira: o <br> que o ProseMirror guarda nela não a estica
+        const ritmo = line / 0.8;
+        const brancas = [...pm.querySelectorAll<HTMLElement>(':scope > .linha.vis-em-branco:not(.vis-no-cartao)')].filter((e) => !e.nextElementSibling?.matches('.titulo, .divisoria') && !e.previousElementSibling?.matches('.divisoria'));
+        expect(brancas.length).toBeGreaterThan(2);
+        for (const e of brancas) expect(e.getBoundingClientRect().height).toBeCloseTo(ritmo * 0.59, 0);
         // a barra da tabela ocupa lugar (sem ela, a conta acima não provaria nada) e ganha uma linha só dela; a
         // do código é a fina desenhada, por cima (ui/code-paper.ts): a de verdade não ocupa nada
         const code = pm.querySelector<HTMLElement>('pre.codigo:not(.vis-no-cartao) > code')!;
