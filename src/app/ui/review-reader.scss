@@ -2328,36 +2328,6 @@ dialog.reader.so-a-cartolina:not(.dupla, .ao-lado) {
   rotate: -3deg;
 }
 
-/* o dicionário sozinho tem o Ao lado de pé na beirada direita, como a leitura sozinha */
-@media (min-width: 900px) {
-  .so-o-lado .dicionario-lado .trilho {
-    position: absolute;
-    top: 74px;
-    left: calc(100% + 12px);
-    z-index: 0;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .so-o-lado .dicionario-lado .etq-trilho {
-    flex-direction: column;
-    gap: 5px;
-    width: 86px;
-    height: auto;
-    padding: 10px 4px 8px;
-    font-family: var(--f-label);
-    font-weight: 800;
-    font-size: 0.76rem;
-    line-height: 1;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .so-o-lado .dicionario-lado .etq-nome {
-    display: block;
-  }
-}
-
 /* o pé do dicionário só tem o trilho (no celular, deitado nele) */
 .dicionario-lado > .foot {
   justify-content: flex-start;

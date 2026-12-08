@@ -332,6 +332,43 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     }
   });
 
+  it('nas neutras (cinza, branco, cinza escuro e preto), a fita, os tópicos e os fios ficam no cinza do card Citação, nunca rosados', async () => {
+    // o Chrome lê essas cartolinas com o matiz `none`, e o `h` de oklch(from …) virava 0°, o magenta
+    // (PLANO-LEITURA-ACABAMENTO.md, rodada 1); o fio somava ainda 0,035 de croma
+    try {
+      for (const escura of [false, true])
+      for (const stock of ['cinza', 'branco', 'cinza-escuro', 'preto'] as Stock[]) {
+        TestBed.inject(Settings).readerDark.set(escura);
+        fixture.componentInstance.open(note('n-neutra-' + stock, 'Prova', { stock, text: '## Dezembro\n\nTexto.\n\n## Teste\n\nMais.' }));
+        await settle();
+        q<HTMLElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
+        await settle();
+        const tons = {
+          fita: getComputedStyle(q('.capa-fita') ?? q('.capa-nome')!).backgroundColor,
+          faixaDosTopicos: getComputedStyle(q('.sum-tela')!).backgroundColor,
+          traco: getComputedStyle(q('.sumario li button')!, '::before').backgroundColor,
+          fio: getComputedStyle(q('.lado-titulo')!, '::before').backgroundColor,
+        };
+        for (const [peca, cor] of Object.entries(tons)) {
+          const quem = `${stock}${escura ? ' (escura)' : ''}: ${peca} ${cor}`;
+          expect(cor).withContext(quem).not.toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
+          // pintado, um cinza (croma abaixo de 0,02: sem matiz que se veja)
+          expect(matizPintado(cor)).withContext(quem).toBeNaN();
+        }
+        // uma cartolina de cor dentro da neutra (a ficha colada) volta ao matiz dela
+        const colada = document.createElement('div');
+        colada.dataset['cor'] = 'verde';
+        q('.par > article .body')!.append(colada);
+        expect(getComputedStyle(colada).getPropertyValue('--tom-h').trim()).toBe('h');
+        colada.remove();
+        fixture.componentInstance.close();
+        await settle();
+      }
+    } finally {
+      TestBed.inject(Settings).readerDark.set(false);
+    }
+  });
+
   it('a folha é a coluna do texto com as margens da ★ Final, iguais dos dois lados sem o sumário ao lado (deixando o lugar do trilho), e da altura da tela toda', async () => {
     const cm = 96 / 2.54;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);

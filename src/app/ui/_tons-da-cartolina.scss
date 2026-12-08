@@ -6,7 +6,14 @@
    cinza-esverdeados. `oklch(from …)` mantém o h da cor de origem inteiro.
 
    Uso: `@use 'tons-da-cartolina' as tons;` e `background: tons.fita();` (a cor de origem é a --stock da ficha; dá
-   para passar outra, como a --sum-cor da leitura escura). */
+   para passar outra, como a --sum-cor da leitura escura).
+
+   As neutras (cinza, branco, cinza escuro e preto, PLANO-LEITURA-ACABAMENTO.md, rodada 1): com croma ~0,01, o Chrome
+   converte a cor com o matiz `none`, e o `h` de `oklch(from …)` virava 0°, o magenta (a fita, os tópicos e os fios
+   saíam rosados). O matiz vem de `--tom-h` quando ele é dito (as neutras dizem o do card Citação, src/styles.scss), e
+   o croma que o fio soma é vezes `--tom-vivo` (0 nas neutras: o fio fica no cinza do card). */
+$h: 'var(--tom-h, h)';
+$vivo: 'var(--tom-vivo, 1)';
 
 /* A cor de uma fita de papel na cor da cartolina (o nome na capa e a fita pequena): um tom mais claro e mais calmo
    que a cartolina, como era a mistura com o bege (62%), sem o bege. As cartolinas claras e fortes (luz entre 0,5 e
@@ -14,13 +21,13 @@
    rosa (pedido do dono em 07/dez: "o vermelho deveria ser bem vermelho"). As outras ficam como eram. */
 $forte: 'clamp(0, (0.75 - l) * 10, 1) * clamp(0, (l - 0.5) * 10, 1)';
 @function fita($cor: var(--stock)) {
-  @return string.unquote('oklch(from #{$cor} calc(l * 0.62 + 0.34 - 0.1 * #{$forte}) calc(c * (0.75 + 0.25 * #{$forte})) h)');
+  @return string.unquote('oklch(from #{$cor} calc(l * 0.62 + 0.34 - 0.1 * #{$forte}) calc(c * (0.75 + 0.25 * #{$forte})) #{$h})');
 }
 
 /* Um fundo claro na cor da cartolina, sobre o papel: a luz dada e o croma da cartolina vezes $fator, até $teto
    (a neon não grita; a pastel, quase sem croma, continua lendo como a cor dela). */
 @function fundo($luz, $fator, $teto, $cor: var(--stock)) {
-  @return string.unquote('oklch(from #{$cor} #{$luz} min(c * #{$fator}, #{$teto}) h)');
+  @return string.unquote('oklch(from #{$cor} #{$luz} min(c * #{$fator}, #{$teto}) #{$h})');
 }
 
 /* O fio fino que diz a cor da cartolina (o enfeite antes do título das folhas ao lado): forte o bastante para se ver
@@ -29,5 +36,5 @@ $forte: 'clamp(0, (0.75 - l) * 10, 1) * clamp(0, (l - 0.5) * 10, 1)';
    amarela ia 5° para o laranja; o da laranja, da amarela e da azul escuras, 8° a 11°). Medido em
    .angular/cores-lab/tons.mjs. */
 @function fio($cor: var(--stock)) {
-  @return string.unquote('oklch(from #{$cor} min(l, 0.7) min(c * 0.9 + 0.035, l * 0.2, 0.135) h)');
+  @return string.unquote('oklch(from #{$cor} min(l, 0.7) min(c * 0.9 + 0.035 * #{$vivo}, l * 0.2, 0.135) #{$h})');
 }

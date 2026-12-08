@@ -84,7 +84,8 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
     --tom: color-mix(in oklab, var(--pasta) 52%, #3b2716);
     --forte: color-mix(in oklch, var(--pasta) 50%, black);
     --sutil: color-mix(in oklch, var(--forte) 52%, var(--pasta));
-    --faixa: oklch(from var(--pasta) calc(l - 0.15) calc(c * 1.7 + 0.015) h);
+    /* (a cinza: o matiz e o croma das neutras, src/styles.scss; lida pelo navegador, ela tem o matiz `none`, o magenta) */
+    --faixa: oklch(from var(--pasta) calc(l - 0.15) calc(c * 1.7 + 0.015 * var(--tom-vivo, 1)) var(--tom-h, h));
     --pano: color-mix(in oklch, var(--pasta) 58%, black);
     --fio-pano: color-mix(in oklch, var(--pano) 55%, white);
     --linha: color-mix(in oklab, var(--tom) 92%, transparent);

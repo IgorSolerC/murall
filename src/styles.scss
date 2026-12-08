@@ -2103,6 +2103,20 @@ $papeis-dos-cards: (
   }
 }
 
+/* As neutras dão aos tons tirados da cartolina (ui/_tons-da-cartolina.scss) o matiz do card delas, o Citação (79°–84°),
+   e um fio sem croma a mais: lidas pelo navegador, elas têm o matiz `none`, que virava o magenta (o dono, 07/dez: "o
+   título, tópicos e outras coisas estão rosa"). Uma cartolina de cor dentro de uma neutra (a ficha colada) volta ao
+   matiz dela. PLANO-LEITURA-ACABAMENTO.md, rodada 1. */
+$cartolinas-neutras: "[data-cor='cinza'], [data-cor='cinza-escuro'], [data-cor='branco'], [data-cor='preto']";
+:is(#{$cartolinas-neutras}) {
+  --tom-h: 80;
+  --tom-vivo: 0;
+}
+:is(#{$cartolinas-neutras}) :is([data-cor], [data-cartolina]):not(#{$cartolinas-neutras}) {
+  --tom-h: h;
+  --tom-vivo: 1;
+}
+
 /* (o card do texto do canvas usa a cor forte também: ver free-board-piece.scss e text-sheet.scss) */
 
 /* e a peça desce até a linha da pauta (o --cod-desce), dito em cada folha pautada, junto da pauta dela: a leitura
