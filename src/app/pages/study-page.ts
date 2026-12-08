@@ -49,6 +49,8 @@ import { SelectionFlow } from '../ui/selection-flow';
 import { NoteBulk } from '../core/note-bulk';
 import type { Review } from '../core/review';
 import { NOTES } from '../core/kinds';
+import { PageTitle } from '../ui/page-title';
+import { SectionSwitch } from '../ui/section-switch';
 
 /** As ordens da parede do baralho. */
 type SortId = 'proxima' | 'nivel' | 'entrada' | 'nome';
@@ -140,7 +142,7 @@ function tiltOf(id: string): number {
  */
 @Component({
   selector: 'app-study-page',
-  imports: [BulkEditSheet, SelectionTray, CardPicker, ContextMenu, IconModule, NgTemplateOutlet, Pin, RouterLink, SearchStrip, SectionHead, StudyCardWall, StudyDeckSheet, StudyGroupTabs, StudyPiles, StudyDrillPicker, StudySession, MuralConfig, TabMore],
+  imports: [BulkEditSheet, SelectionTray, CardPicker, ContextMenu, IconModule, NgTemplateOutlet, Pin, RouterLink, SearchStrip, SectionHead, StudyCardWall, StudyDeckSheet, StudyGroupTabs, StudyPiles, StudyDrillPicker, StudySession, MuralConfig, TabMore, PageTitle, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './study-page.html',
   styleUrl: './study-page.scss',

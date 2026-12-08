@@ -67,7 +67,7 @@ describe('o topo do site', () => {
       await at('/perfil');
       const el = fixture.nativeElement as HTMLElement;
       expect(el.querySelector('.logo')?.textContent?.trim()).toBe('MurALL');
-      expect(el.querySelector('app-kind-switcher')).toBeNull();
+      expect(el.querySelector('app-kind-tabs')).toBeNull();
       // as Utilidades e os Extras viraram uma parte só, Outros (PLANO-OUTROS.md)
       expect(tags().map((t) => t.textContent?.trim())).toEqual(['Anotações', 'Análises', 'Outros']);
       // as Análises abrem direto no último mural de resenhas

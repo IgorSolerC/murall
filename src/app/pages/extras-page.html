@@ -1,4 +1,4 @@
-<!-- o logo de Outros fica na barra embaixo do topo (ui/area-bar.ts); o seletor de mural, aqui, em cima do que depende dele -->
+<!-- o nome de Outros fica na linha do nome (ui/area-bar.ts); as cápsulas dos murais, aqui, em cima do que depende deles -->
 <h1 class="sr-only">Outros</h1>
 
 <!-- ===== A prateleira: o que serve para qualquer mural ===== -->
@@ -82,7 +82,7 @@
 <h2 id="extras-mural" class="sr-only">Com o mural de {{ plural() }}</h2>
 <div class="de-quem">
   <span>com o mural de</span>
-  <app-kind-switcher [kinds]="kinds" />
+  <app-kind-tabs [kinds]="kinds" />
 </div>
 
 <div class="letreiros">

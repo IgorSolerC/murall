@@ -13,6 +13,8 @@ import { FilterChip, FilterSheet, FilterTags, FilterToggle } from './filter-shee
 import { FilterCard } from './filter-card';
 import { AccessTag } from './access-tag';
 import { MuralConfig } from './mural-config';
+import { PageTitle } from './page-title';
+import { SectionSwitch } from './section-switch';
 import { NoteTabsBar } from './note-tabs-bar';
 import { NoteFilters } from './note-filters';
 import { ALL_TAB, NO_CATEGORY_TAB, isGroupTab, noteTabKey } from '../core/note-tabs';
@@ -46,7 +48,7 @@ const NOTE_SORT_OPTIONS: { value: string; label: string }[] = [
 
 @Component({
   selector: 'app-wall-toolbar',
-  imports: [AccessTag, FilterCard, FilterSheet, FilterTags, FolderPath, IconModule, MuralConfig, NgTemplateOutlet, NoteTabsBar, SearchStrip],
+  imports: [AccessTag, FilterCard, FilterSheet, FilterTags, FolderPath, IconModule, MuralConfig, NgTemplateOutlet, NoteTabsBar, PageTitle, SearchStrip, SectionSwitch],
   // a folha dos filtros das anotações, o Filtrar e os adesivos ligados leem as mesmas escolhas
   providers: [NoteFilters],
   changeDetection: ChangeDetectionStrategy.OnPush,

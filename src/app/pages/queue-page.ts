@@ -12,6 +12,7 @@ import { DraftCard } from '../ui/draft-card';
 import { focusAfterRemoval } from '../ui/focus';
 import { SearchHighlight } from '../ui/search-highlight';
 import { SearchStrip } from '../ui/search-strip';
+import { SectionSwitch } from '../ui/section-switch';
 
 
 /**
@@ -22,7 +23,7 @@ import { SearchStrip } from '../ui/search-strip';
  */
 @Component({
   selector: 'app-queue-page',
-  imports: [ContextMenu, DraftCard, IconModule, SearchHighlight, SearchStrip],
+  imports: [ContextMenu, DraftCard, IconModule, SearchHighlight, SearchStrip, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- o nome e a contagem estão no índice embaixo do topo (ui/area-bar.ts) -->
@@ -32,6 +33,7 @@ import { SearchStrip } from '../ui/search-strip';
       <!-- a pasta, como no mural: a busca, a ordem em tinta e, depois do picote, o que a busca achou -->
       <div class="pasta solta">
         <div class="pasta-linha">
+          <app-section-switch />
           <app-search-strip
             class="pasta-busca"
             inputId="busca-fila"

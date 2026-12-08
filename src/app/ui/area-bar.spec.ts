@@ -1,19 +1,12 @@
-import { studyGroupId } from '../core/study';
 import { Component, provideZonelessChangeDetection } from '@angular/core';
+import { TitleDock } from './page-title';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { routes } from '../app.routes';
 import { Mural } from '../core/mural';
-import { Draft, Wish } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
 import { AreaBar } from './area-bar';
-import { CalendarStore } from '../core/calendar-store';
-import { SpendingStore } from '../core/spending-store';
-import { StudyStore } from '../core/study-store';
-import { CloudAccount } from '../core/cloud-account';
-import { boardIdFor } from '../core/kanban';
-import { KanbanStore } from '../core/kanban-store';
 import { Review, sanitizeReview } from '../core/review';
 
 @Component({ template: '' })
@@ -25,10 +18,8 @@ const BLANK_ROUTES = routes.map(function blank(r: (typeof routes)[number]): (typ
   return { ...r, canActivate: r.path === 'extras/uso-das-apis' ? [] : r.canActivate, loadComponent: r.loadComponent ? () => Blank : undefined, children: r.children?.map(blank) };
 });
 
-/** De um celular de 320px (288px sem as margens) até a largura máxima do site, de 2 em 2 pixels. */
-const WIDTHS = Array.from({ length: (1384 - 288) / 2 + 1 }, (_, i) => 288 + i * 2);
 
-describe('o índice embaixo do topo', () => {
+describe('a linha do nome embaixo do topo (PLANO-HEADER.md, rodada 2)', () => {
   let fixture: ComponentFixture<AreaBar>;
   let host: HTMLElement;
   let router: Router;
@@ -55,82 +46,99 @@ describe('o índice embaixo do topo', () => {
     await fixture.whenStable();
   }
 
-  /** Um quadro do Kanban aberto com tantas anotações (o grupo Trabalho). */
-  function fillBoard(n: number): void {
-    const notes = Array.from({ length: n }, (_, i) =>
-      sanitizeReview({
-        id: 'nq' + String(i).padStart(6, '0'),
-        kind: 'anotacoes',
-        category: 'Trabalho',
-        game: { name: 'Nota ' + i, coverUrl: null, source: 'manual' },
-        scores: { final: 0 },
-        text: '',
-        createdAt: '2026-10-01T10:00:00.000Z',
-        updatedAt: '2026-10-01T10:00:00.000Z',
-      }),
-    ) as Review[];
-    TestBed.inject(ReviewStore).reviews.set(notes);
-    const kanban = TestBed.inject(KanbanStore);
-    const id = boardIdFor('trabalho');
-    kanban.state.set({
-      boards: [
-        {
-          id,
-          category: 'trabalho',
-          at: '2026-10-19T10:00:00.000Z',
-          columns: [{ id: 'afazer', name: 'A fazer', icon: 'circulo', color: 'cinza', finishes: false }],
-          cards: notes.map((r) => ({ note: r.id, column: 'afazer', importance: null })),
-        },
-      ],
-      removed: {},
-      legacy: [],
-    });
-    kanban.openBoard.set(id);
+  /** Tantas análises de cada mural (só o que a contagem lê). */
+  function seed(counts: Record<string, number>): void {
+    const all: Review[] = [];
+    for (const [kind, n] of Object.entries(counts)) {
+      for (let i = 0; i < n; i++) {
+        all.push(
+          sanitizeReview({
+            id: kind.slice(0, 2) + String(i).padStart(8, '0'),
+            kind,
+            game: { name: kind + ' ' + i, coverUrl: null, source: 'manual' },
+            scores: { final: 7 },
+            createdAt: '2026-10-01T10:00:00.000Z',
+            updatedAt: '2026-10-01T10:00:00.000Z',
+          }) as Review,
+        );
+      }
+    }
+    TestBed.inject(ReviewStore).reviews.set(all);
   }
 
-  const tabs = () => [...host.querySelectorAll<HTMLAnchorElement>('.secao:not(.volta)')];
-  const summary = () => host.querySelector('.resumo')?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+  const name = () => host.querySelector('.nome-da-parte')?.textContent?.trim() ?? null;
+  const back = () => host.querySelector<HTMLAnchorElement>('.volta-da-parte');
+  const capsules = () => [...host.querySelectorAll<HTMLButtonElement>('app-kind-tabs .abas:not(.medida) .aba[data-mural]')];
+  const sections = () => [...host.querySelectorAll<HTMLAnchorElement>('app-section-switch .secao')];
 
-  /** Fila e wishlist com tantos itens de jogos (só o que a contagem lê). */
-  function fill(drafts: number, wishes: number): void {
-    const store = TestBed.inject(ReviewStore);
-    const item = (id: string) => ({ id, kind: 'jogos', game: { name: id, coverUrl: null, source: 'manual', sourceId: id } });
-    store.drafts.set(Array.from({ length: drafts }, (_, i) => item('d' + i) as unknown as Draft));
-    store.wishes.set(Array.from({ length: wishes }, (_, i) => item('w' + i) as unknown as Wish));
-  }
-  const picker = () => host.querySelector<HTMLButtonElement>('app-kind-switcher button.palavra');
+  it('nas Anotações: o nome à caneta com o fio amarelo, sem logo e sem contagem', async () => {
+    await go('/anotacoes');
+    expect(name()).toBe('Anotações');
+    const nome = host.querySelector<HTMLElement>('.nome-da-parte')!;
+    expect(getComputedStyle(nome).fontFamily).toContain('Caveat');
+    expect(getComputedStyle(nome, '::before').backgroundColor).toBe('rgb(250, 193, 32)');
+    expect(host.querySelector('[class*="logo"]')).toBeNull();
+    expect(host.querySelector('.resumo')).toBeNull();
+    expect(back()).toBeNull();
+  });
 
-  it('nas Análises: o mural e as três seções, com a aberta marcada', async () => {
+  it('sem barra na página, as seções vêm na linha do nome, com a aberta marcada', async () => {
+    await go('/anotacoes/kanban');
+    expect(sections().map((a) => a.textContent?.trim())).toEqual(['Mural', 'Kanban', 'Flashcards']);
+    expect(sections().map((a) => a.getAttribute('aria-current'))).toEqual([null, 'page', null]);
+    expect(host.querySelector('app-section-switch')!.classList).toContain('na-parede');
+    // ou a palavra ou o desenho, nunca os dois (o dono, 08/dez): largo, só a palavra
+    const primeira = sections()[0];
+    expect(getComputedStyle(primeira.querySelector('lucide-icon')!).display).toBe('none');
+    expect(getComputedStyle(primeira.querySelector('.rotulo')!).position).not.toBe('absolute');
+
     await go('/analises/livros/pra-depois');
-    expect(picker()?.textContent).toContain('Livros');
-    expect(tabs().map((t) => t.textContent?.trim())).toEqual(['Mural', 'Pra depois', 'Wishlist']);
-    expect(tabs().map((t) => t.getAttribute('href'))).toEqual(['/analises/livros', '/analises/livros/pra-depois', '/analises/livros/wishlist']);
-    expect(tabs().map((t) => t.getAttribute('aria-current'))).toEqual([null, 'page', null]);
-    expect(host.querySelector('nav')?.getAttribute('aria-label')).toBe('Seções das análises');
-
+    expect(sections().map((a) => a.getAttribute('href'))).toEqual(['/analises/livros', '/analises/livros/pra-depois', '/analises/livros/wishlist']);
+    expect(host.querySelector('app-section-switch nav')?.getAttribute('aria-label')).toBe('Seções das análises');
     // o lado a lado é uma vista do mural
     await go('/analises/livros/lado-a-lado');
-    expect(tabs().map((t) => t.classList.contains('on'))).toEqual([true, false, false]);
+    expect(sections().map((a) => a.classList.contains('on'))).toEqual([true, false, false]);
   });
 
-  it('na ponta, quanto há na seção aberta (e nada quando ela está vazia)', async () => {
-    fill(35, 1);
-    await go('/analises/jogos/pra-depois');
-    expect(summary()).toContain('35');
-    expect(summary()).toContain('jogos esperando a sua opinião');
-    await go('/analises/jogos/wishlist');
-    expect(summary()).toContain('jogo que você quer jogar');
-    await go('/analises/livros/wishlist');
-    expect(summary()).withContext('a wishlist de livros está vazia').toBeNull();
-  });
-
-  it('trocar de mural nas Análises vai para o mesmo lugar do outro mural', async () => {
-    await go('/analises/jogos/wishlist');
-    picker()!.click();
+  it('a barra de ferramentas da página tem as seções: a linha do nome não repete', async () => {
+    await go('/analises/jogos');
+    const dock = TestBed.inject(TitleDock);
+    dock.sections.set(1);
     await fixture.whenStable();
-    const items = [...host.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
-    expect(items.map((b) => b.textContent?.trim().split(/\s/)[0])).toEqual(['Jogos', 'Livros', 'Filmes', 'Séries', 'Animes', 'Músicas']);
-    items.find((b) => b.textContent?.includes('Séries'))!.click();
+    expect(host.querySelector('app-section-switch')).toBeNull();
+    expect(name()).toBe('Análises');
+    dock.sections.set(0);
+  });
+
+  it('a página que põe a linha do nome nela mesma (com as cápsulas dos grupos) esconde esta', async () => {
+    await go('/anotacoes');
+    const dock = TestBed.inject(TitleDock);
+    dock.inPage.set(1);
+    await fixture.whenStable();
+    expect(name()).toBeNull();
+    expect(getComputedStyle(host).display).toBe('none');
+    dock.inPage.set(0);
+  });
+
+  it('nas Análises, os murais são cápsulas, do que tem mais análises para o que tem menos', async () => {
+    seed({ filmes: 3, jogos: 2, livros: 1 });
+    host.style.width = '1400px';
+    await go('/analises/jogos');
+    expect(name()).toBe('Análises');
+    expect(capsules().map((b) => b.dataset['mural'])).toEqual(['filmes', 'jogos', 'livros', 'series', 'animes', 'musicas']);
+    const open = capsules().find((b) => b.classList.contains('on'))!;
+    expect(open.dataset['mural']).toBe('jogos');
+    expect(open.getAttribute('aria-pressed')).toBe('true');
+    expect(open.getAttribute('aria-label')).toBe('Jogos, 2 análises');
+    // cápsula, não a etiqueta de papel de antes
+    expect(parseFloat(getComputedStyle(open).borderTopLeftRadius)).toBeGreaterThan(100);
+    expect(host.querySelector('app-kind-switcher')).toBeNull();
+  });
+
+  it('tocar numa cápsula vai para o mesmo lugar do outro mural', async () => {
+    host.style.width = '1400px';
+    await go('/analises/jogos/wishlist');
+    capsules().find((b) => b.dataset['mural'] === 'series')!.click();
     // a troca anda dentro de uma view transition: espera o endereço chegar
     for (let i = 0; i < 50 && router.url !== '/analises/series/wishlist'; i++) await new Promise((r) => setTimeout(r, 20));
     await fixture.whenStable();
@@ -138,307 +146,66 @@ describe('o índice embaixo do topo', () => {
     expect(TestBed.inject(Mural).kind()).toBe('series');
   });
 
-  it('no Uso das APIs, que não depende de mural: sem o seletor, com a volta para Outros e o logo', async () => {
-    await go('/extras/uso-das-apis');
-    expect(picker()).toBeNull();
-    expect(host.classList).not.toContain('vazio');
-    expect(host.querySelector('.volta')?.getAttribute('href')).toBe('/extras');
-    expect(host.querySelector('app-extras-logo')).not.toBeNull();
-  });
-
-  it('no Pomodoro, que também não depende de mural: sem o seletor, com a volta para Outros e o logo', async () => {
-    await go('/extras/pomodoro');
-    expect(picker()).toBeNull();
-    expect(host.classList).not.toContain('vazio');
-    expect(host.querySelector('.volta')?.getAttribute('href')).toBe('/extras');
-    expect(host.querySelector('app-extras-logo')).not.toBeNull();
-  });
-
-  it('em Outros, o mural (sem o de anotações) e a volta para Outros; no mural de um colega, nada', async () => {
-    // na própria página de Extras o seletor fica dentro dela (PLANO-EXTRAS.md): a barra traz só o logo
-    await go('/extras');
-    expect(picker()).toBeNull();
-    // o bilhete da parte diz o nome dela: Outros, de tudo um pouco
-    expect(host.querySelector('app-extras-logo .nome')?.textContent?.trim()).toBe('Outros');
-    expect([...host.querySelectorAll('app-extras-logo .canhoto span')].map((x) => x.textContent?.trim())).toEqual(['De tudo', 'um pouco']);
-    expect(host.querySelector('.volta')).toBeNull();
-    // o que é Extras é escrito na própria página, não na barra
-    expect(host.querySelector('.nota')).toBeNull();
-
-    await go('/extras/estatisticas');
-    expect(picker()).not.toBeNull();
-    expect(tabs().length).toBe(0);
-    expect(host.querySelector('.volta')?.getAttribute('href')).toBe('/extras');
-    picker()!.click();
-    await fixture.whenStable();
-    expect(host.textContent).not.toContain('Anotações');
-
-    await go('/comparar/mural');
-    expect(picker()).toBeNull();
-    expect(host.classList).toContain('vazio');
-  });
-
-  it('nas Anotações: Mural, Kanban e Estudos, sem a etiqueta do mural (o Quadro livre virou o canvas, no mural); o Kanban e os Estudos ficam acesos por dentro', async () => {
-    await go('/anotacoes');
-    expect(picker()).toBeNull();
-    expect(tabs().map((t) => t.textContent!.trim())).toEqual(['Mural', 'Kanban', 'Flashcards']);
-    expect(tabs()[0].classList).toContain('on');
-    expect(tabs()[1].getAttribute('href')).toBe('/anotacoes/kanban');
-    await go('/anotacoes/kanban/qualquer');
-    expect(tabs()[1].classList).toContain('on');
-    expect(tabs()[0].classList).not.toContain('on');
-    await go('/anotacoes/estudos/umbaralho');
-    expect(tabs()[2].classList).toContain('on');
-    expect(tabs()[2].getAttribute('href')).toBe('/anotacoes/estudos');
-    // o canvas aberto mora no mural
-    await go('/anotacoes/canvas/cv-qualquer');
-    expect(tabs()[0].classList).toContain('on');
-  });
-
-  it('os Gastos e o Calendário moram em Outros: sem abas nem seletor, com a volta para Outros e o logo de cada um', async () => {
-    const conta = TestBed.inject(CloudAccount).account;
-    // nem quem usa o cofre ganha uma aba: o cofre está na prateleira de Outros
-    conta.set({ codigo: 'G11T-G00D', nome: 'Igor', cofre: true });
-    for (const [url, logo] of [
-      ['/extras/gastos', 'app-spending-logo'],
-      ['/extras/calendario?vista=semana', 'app-calendar-logo'],
-    ]) {
-      await go(url);
-      expect(tabs()).withContext(url).toEqual([]);
-      expect(host.querySelector('app-kind-switcher')).withContext(url).toBeNull();
-      const volta = host.querySelector('.volta')!;
-      expect(volta.getAttribute('href')).withContext(url).toBe('/extras');
-      expect(volta.textContent!.trim()).withContext(url).toBe('Outros');
-      expect(host.querySelector(logo)).withContext(url).not.toBeNull();
-      expect(host.querySelector('a[href^="https://cofre"]')).withContext(url).toBeNull();
+  it('estreito, os murais que não cabem vão para o Mais de feltro (o das abas), não para o bloquinho', async () => {
+    seed({ filmes: 3, jogos: 2, livros: 1 });
+    host.style.width = '380px';
+    await go('/analises/jogos');
+    for (let i = 0; i < 20 && !host.querySelector('app-kind-tabs app-tab-more'); i++) {
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      await fixture.whenStable();
     }
-    // o cofre e o Calendário saíram das Anotações
-    await go('/anotacoes');
-    expect(tabs().map((t) => t.textContent!.trim())).toEqual(['Mural', 'Kanban', 'Flashcards']);
+    const more = host.querySelector('app-kind-tabs app-tab-more');
+    expect(more).withContext('o Mais dos murais').not.toBeNull();
+    expect(capsules().length).toBeLessThan(6);
+    // o mais cheio fica em pé
+    expect(capsules()[0].dataset['mural']).toBe('filmes');
+    // o remendo de feltro: popover, como o Mais dos grupos
+    expect(more!.querySelector('[popover]')).not.toBeNull();
+    host.style.width = '';
   });
 
-  it('nos Gastos, quantos lançamentos o mês aberto tem', async () => {
-    const gastos = TestBed.inject(SpendingStore);
-    await go('/extras/gastos');
-    expect(summary()).toBeNull();
-    gastos.save({ ...gastos.blank(), title: 'Ifood', amount: 4490 });
-    await fixture.whenStable();
-    expect(summary()).toContain('1');
-    expect(summary()).toContain('lançamento em');
-  });
-
-  it('nos Estudos, quantas cartas para hoje: as de todos em Tudo, as do baralho aberto nele', async () => {
-    const reviews = TestBed.inject(ReviewStore);
-    reviews.reviews.set([sanitizeReview({ id: 'nsol', kind: 'anotacoes', category: 'Estudos', game: { name: 'Sol' }, completedAt: '2026-10-01' })!, sanitizeReview({ id: 'nlua', kind: 'anotacoes', category: 'Estudos', game: { name: 'Lua' }, completedAt: '2026-10-01' })!]);
-    const study = TestBed.inject(StudyStore);
-    const a = study.addDeck('Kanjis', 'amarelo', null, undefined, 'Estudos');
-    const b = study.addDeck('Vazio', 'azul', null, undefined, 'Estudos');
-    study.addCard('nsol', [a]);
-    study.addCard('nlua', [a]);
-    await go('/anotacoes/estudos');
-    expect(summary()).toContain('2');
-    expect(summary()).toContain('flashcards para hoje');
-    // o endereço é /anotacoes/estudos/:grupo/:baralho: o grupo conta os baralhos dele, o baralho só ele
-    const group = studyGroupId('Estudos');
-    await go(`/anotacoes/estudos/${group}`);
-    expect(summary()).toContain('2');
-    await go(`/anotacoes/estudos/${group}/${b}`);
-    expect(summary()).toBeNull();
-    await go(`/anotacoes/estudos/${studyGroupId('Outro')}`);
-    expect(summary()).toBeNull();
-  });
-
-  it('no Calendário, quantos lembretes hoje tem', async () => {
-    const calendar = TestBed.inject(CalendarStore);
+  it('em Outros: o nome da página, a volta para Outros e a cor dela; o Dicionário pelo nome curto', async () => {
     await go('/extras/calendario');
-    expect(summary()).toBeNull();
-    calendar.save({ ...calendar.blank(calendar.today()), title: 'Dentista' });
-    calendar.save({ ...calendar.blank('2020-01-01'), title: 'Remédio', repeat: 'dia' });
-    calendar.save({ ...calendar.blank('2099-01-01'), title: 'Longe' });
-    await fixture.whenStable();
-    expect(summary()).toContain('2');
-    expect(summary()).toContain('lembretes hoje');
+    expect(name()).toBe('Calendário');
+    expect(back()?.getAttribute('href')).toBe('/extras');
+    expect(getComputedStyle(host.querySelector('.nome-da-parte')!, '::before').backgroundColor).toBe('rgb(196, 165, 251)');
+    expect(capsules().length).withContext('o Calendário não depende de mural').toBe(0);
+
+    await go('/extras/gastos');
+    expect(name()).toBe('Gastos');
+    await go('/extras/dicionario');
+    expect(name()).toBe('Dicionário');
+    await go('/extras/pomodoro');
+    expect(name()).toBe('Pomodoro');
+
+    // as páginas de dentro que dependem do mural trazem as cápsulas dos murais (sem o de anotações)
+    host.style.width = '1400px';
+    await go('/extras/estatisticas');
+    expect(name()).toBe('Estatísticas');
+    expect(capsules().map((b) => b.dataset['mural'])).not.toContain('anotacoes');
+    expect(capsules().length).toBe(6);
+
+    // a própria página de Outros: o nome, sem volta (as cápsulas ficam dentro dela)
+    await go('/extras');
+    expect(name()).toBe('Outros');
+    expect(back()).toBeNull();
+    expect(capsules().length).toBe(0);
   });
 
-  it('no Perfil e nos Ajustes não aparece', async () => {
-    for (const url of ['/perfil', '/ajustes', '/novidades', '/amigos']) {
+  it('no Perfil, nos Ajustes, em Amigos e na visita não aparece', async () => {
+    for (const url of ['/perfil', '/ajustes', '/novidades', '/amigos', '/comparar/mural']) {
       await go(url);
-      expect(host.querySelector('.indice')).withContext(url).toBeNull();
+      expect(name()).withContext(url).toBeNull();
       expect(getComputedStyle(host).display).withContext(url).toBe('none');
     }
   });
 
-  it('em Amigos, um mural por vez: o seletor aparece, com o de anotações também', async () => {
+  it('em Amigos, um mural por vez: as cápsulas, com o de anotações também', async () => {
     TestBed.inject(Settings).friendKinds.set('separado');
+    host.style.width = '1400px';
     await go('/amigos');
-    picker()!.click();
-    await fixture.whenStable();
-    expect(host.textContent).toContain('Anotações');
+    expect(name()).toBe('Amigos');
+    expect(capsules().map((b) => b.dataset['mural'])).toContain('anotacoes');
     expect(router.url).toBe('/amigos');
-  });
-
-  it('cada mural e cada seção tem o seu logo; Amigos fica sem', async () => {
-    const logos: [string, string][] = [
-      ['/analises/jogos', 'app-reviews-logo'],
-      ['/analises/jogos/lado-a-lado', 'app-reviews-logo'],
-      ['/analises/jogos/pra-depois', 'app-queue-logo'],
-      ['/analises/jogos/wishlist', 'app-wishlist-logo'],
-      ['/anotacoes', 'app-notes-logo'],
-      ['/anotacoes/kanban/qualquer', 'app-kanban-logo'],
-      ['/anotacoes/estudos', 'app-study-logo'],
-      ['/extras/calendario', 'app-calendar-logo'],
-      ['/extras', 'app-extras-logo'],
-      ['/extras/estatisticas', 'app-extras-logo'],
-    ];
-    for (const [url, tag] of logos) {
-      await go(url);
-      const shown = [...host.querySelectorAll('.pagina > *')].map((el) => el.tagName.toLowerCase());
-      expect(shown).withContext(url).toEqual([tag]);
-      // o logo é desenho: o nome da página está no h1 dela
-      expect(host.querySelector('.pagina [aria-hidden="true"]')).withContext(url).not.toBeNull();
-    }
-    TestBed.inject(Settings).friendKinds.set('separado');
-    await go('/amigos');
-    expect(host.querySelector('.pagina')).toBeNull();
-  });
-
-  it('o logo das análises diz o mural; o do Calendário, a data de hoje', async () => {
-    await go('/analises/livros');
-    expect(host.querySelector('app-reviews-logo .papel')?.textContent?.trim()).toBe('Análises');
-    expect(host.querySelector('app-reviews-logo .canhoto')?.textContent?.trim()).toBe('de livros');
-    const calendar = TestBed.inject(CalendarStore);
-    calendar.today.set('2026-03-07');
-    await go('/extras/calendario');
-    expect(host.querySelector('app-calendar-logo .data')?.textContent?.trim()).toBe('07 mar 2026');
-    calendar.today.set('2026-10-20');
-    await fixture.whenStable();
-    expect(host.querySelector('app-calendar-logo .data')?.textContent?.trim()).toBe('20 out 2026');
-  });
-
-  describe('em todas as larguras', () => {
-    let still: HTMLStyleElement;
-    const loaded: FontFace[] = [];
-
-    beforeAll(async () => {
-      // as letras do site: o teste serve os arquivos em /media
-      const faces: [string, string, FontFaceDescriptors][] = [
-        ['Permanent Marker', 'permanent-marker-latin-400-normal', { weight: '400' }],
-        ['Barlow Condensed', 'barlow-condensed-latin-800-normal', { weight: '800' }],
-      ];
-      for (const [family, file, desc] of faces) {
-        const face = new FontFace(family, `url(/media/${file}.woff2)`, desc);
-        document.fonts.add(await face.load());
-        loaded.push(face);
-      }
-      still = document.createElement('style');
-      still.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }';
-      document.head.appendChild(still);
-    });
-
-    // as letras saem junto: ficando, o resto da suíte mediria na letra de verdade só se viesse depois daqui
-    afterAll(() => {
-      still?.remove();
-      for (const face of loaded) document.fonts.delete(face);
-    });
-
-    // o mural de nome mais comprido (Músicas) e a seção mais comprida aberta; nas Anotações, as quatro
-    // seções (com a do cofre) e a contagem do Calendário e a do Kanban (a mais comprida, com três dígitos)
-    for (const url of ['/analises/musicas/pra-depois', '/analises/jogos/wishlist', '/extras', '/extras/mata-mata', '/extras/calendario', '/anotacoes/kanban']) {
-      it(url, async () => {
-        fill(135, 1);
-        if (url.startsWith('/anotacoes')) {
-          TestBed.inject(CloudAccount).account.set({ codigo: 'G11T-G00D', nome: 'Igor', cofre: true });
-          const calendar = TestBed.inject(CalendarStore);
-          calendar.save({ ...calendar.blank(calendar.today()), title: 'Dentista' });
-          fillBoard(135);
-        }
-        TestBed.inject(Mural).kind.set('jogos');
-        await go(url);
-        await document.fonts.ready;
-        expect(loaded.map((f) => f.status)).toEqual(['loaded', 'loaded']);
-
-        const problems: string[] = [];
-        for (const w of WIDTHS) {
-          host.style.width = `${w}px`;
-          const box = host.getBoundingClientRect();
-          const say = (msg: string) => problems.push(`${w}px: ${msg}`);
-          const targets = [picker(), ...host.querySelectorAll<HTMLElement>('.secao')].filter((el): el is HTMLElement => !!el);
-          const all = targets.map((el) => ({ el, r: el.getBoundingClientRect(), name: el.textContent!.trim().slice(0, 20) }));
-          // a contagem e o texto de Extras: não se tocam, mas também não podem encostar em nada
-          const text = [...host.querySelectorAll<HTMLElement>('.resumo, .nota')].map((el) => ({ el, r: el.getBoundingClientRect(), name: el.className }));
-          for (const t of text) if (t.r.left < box.left - 2 || t.r.right > box.right + 2) say(`${t.name} sai do índice`);
-
-          for (const t of all) {
-            if (t.r.left < box.left - 2 || t.r.right > box.right + 2) say(`${t.name} sai do índice`);
-            if (t.r.height < 44 || t.r.width < 40) say(`${t.name} pequeno demais (${Math.round(t.r.width)}x${Math.round(t.r.height)})`);
-            if (t.el.scrollWidth > t.el.clientWidth + 1) say(`${t.name} cortado`);
-          }
-          // o logo cabe na barra e na faixa dele, sem encostar em nada
-          const logo = host.querySelector<HTMLElement>('.logo');
-          const logos = logo ? [{ el: logo, r: logo.getBoundingClientRect(), name: logo.tagName.toLowerCase() }] : [];
-          for (const l of logos) {
-            if (l.r.left < box.left - 2 || l.r.right > box.right + 2) say(`${l.name} sai do índice`);
-            if (l.el.offsetHeight > 56) say(`${l.name} mais alto que a faixa (${l.el.offsetHeight}px)`);
-          }
-          const solid = [...all, ...text, ...logos];
-          for (let i = 0; i < solid.length; i++) {
-            for (let j = i + 1; j < solid.length; j++) {
-              const a = solid[i].r,
-                b = solid[j].r;
-              const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-              const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-              if (x > 1 && y > 1) say(`${solid[i].name} encosta em ${solid[j].name}`);
-            }
-          }
-          // as seções são uma fileira só
-          const tops = tabs().map((t) => t.getBoundingClientRect().top);
-          if (tops.length && Math.max(...tops) - Math.min(...tops) > 2) say('as seções quebraram de linha');
-        }
-        expect(problems).withContext(url).toEqual([]);
-      });
-    }
-
-    /**
-     * Trocar de página não mexe na barra: as páginas de uma parte têm a mesma altura em toda largura,
-     * e com tudo numa fileira (a partir de 900px) todas as partes têm a mesma.
-     */
-    it('a barra tem a mesma altura em toda página', async () => {
-      fill(135, 3);
-      TestBed.inject(CalendarStore).save({ ...TestBed.inject(CalendarStore).blank(TestBed.inject(CalendarStore).today()), title: 'Dentista' });
-      const areas: Record<string, string[]> = {
-        analises: ['/analises/musicas', '/analises/musicas/lado-a-lado', '/analises/musicas/pra-depois', '/analises/musicas/wishlist'],
-        anotacoes: ['/anotacoes', '/anotacoes/kanban', '/anotacoes/estudos'],
-        extras: ['/extras', '/extras/estatisticas', '/ranking'],
-        // as de Outros sem mural: a volta no lugar do seletor
-        semMural: ['/extras/gastos', '/extras/calendario', '/extras/pomodoro'],
-      };
-      const steps = WIDTHS.filter((_, i) => i % 4 === 0);
-      const heights = new Map<string, number[]>();
-      for (const urls of Object.values(areas)) {
-        for (const url of urls) {
-          await go(url);
-          await document.fonts.ready;
-          heights.set(
-            url,
-            steps.map((w) => {
-              host.style.width = `${w}px`;
-              return Math.round(host.getBoundingClientRect().height);
-            }),
-          );
-        }
-      }
-      const problems: string[] = [];
-      steps.forEach((w, i) => {
-        for (const [area, urls] of Object.entries(areas)) {
-          const hs = urls.map((u) => heights.get(u)![i]);
-          if (new Set(hs).size > 1) problems.push(`${w}px, ${area}: ${urls.map((u, j) => `${u} ${hs[j]}`).join(', ')}`);
-        }
-        if (w >= 900) {
-          const all = [...heights.values()].map((h) => h[i]);
-          if (new Set(all).size > 1) problems.push(`${w}px: alturas diferentes entre as partes (${[...new Set(all)].join(', ')})`);
-        }
-      });
-      expect(problems).toEqual([]);
-    });
   });
 });

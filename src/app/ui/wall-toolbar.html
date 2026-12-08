@@ -5,7 +5,9 @@
        traço de marca-texto). Filtrar abre embaixo da pasta a folha dos filtros, como nas resenhas (ver
        ui/filter-card.ts): o assunto, as tags e o "Mostrar também". Depois da linha picotada, os
        filtros ligados (cada um com o seu X) e o que a busca achou. -->
-  <app-note-tabs class="cadernos" (adjust)="openConfig($event)" />
+  <app-page-title>
+    <app-note-tabs class="cadernos" (adjust)="openConfig($event)" />
+  </app-page-title>
 
   <div class="pasta">
     <!-- dentro de uma pasta do grupo, o caminho de volta (PLANO-PASTAS.md, 4.1) -->
@@ -13,6 +15,7 @@
       <app-folder-path [group]="folderGroupLabel()" [path]="view.folderPath()" (go)="goFolder($event)" />
     }
     <div class="pasta-linha">
+      <app-section-switch />
       <app-search-strip
         class="pasta-busca"
         inputId="busca-mural"
@@ -128,6 +131,7 @@
   }
   <div class="pasta" [class.solta]="!artistTabs()">
     <div class="pasta-linha">
+      <app-section-switch />
       <app-search-strip
         class="pasta-busca"
         inputId="busca-mural"

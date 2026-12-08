@@ -43,6 +43,7 @@ import { GoogleAgenda } from '../core/google-agenda-sync';
 import { GoogleAgendaSheet } from '../ui/google-agenda-sheet';
 import { ClippedReviewCard } from '../ui/calendar-note';
 import { ReminderSheet } from '../ui/reminder-sheet';
+import { PageTitle } from '../ui/page-title';
 
 /** As três vistas, no endereço (`?vista=semana&dia=2026-10-18`). */
 export type CalendarView = 'mes' | 'semana' | 'dia';
@@ -103,7 +104,7 @@ function tiltOf(id: string): string {
  */
 @Component({
   selector: 'app-calendar-page',
-  imports: [CalendarMonth, ClippedReviewCard, ContextMenu, GoogleAgendaSheet, IconModule, ReminderSheet],
+  imports: [CalendarMonth, ClippedReviewCard, ContextMenu, GoogleAgendaSheet, IconModule, ReminderSheet, PageTitle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calendar-page.html',
   styleUrl: './calendar-page.scss',

@@ -62,6 +62,7 @@ import { SelectionTray, TrayAction } from '../ui/selection-tray';
 import { foldersRemovalAsk, joinMarked, markedTops, marksLabel, moveMarked, movedText } from '../core/folder-marks';
 import { notesAsText } from '../core/note-copy';
 import { Choice, Confirm } from '../ui/confirm';
+import { SectionSwitch } from '../ui/section-switch';
 
 /** O que mora na Wishlist, no singular e no plural (as contas dos marcados). */
 const WISH_WORDS = ['recorte', 'recortes'] as const;
@@ -84,7 +85,7 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
  */
 @Component({
   selector: 'app-wishlist-page',
-  imports: [ContextMenu, Pin, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, SearchHighlight, SearchStrip, SelectionTray, WishActions, WishClip, WishCover, WishNote, WishTags],
+  imports: [ContextMenu, Pin, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, SearchHighlight, SearchStrip, SelectionTray, WishActions, WishClip, WishCover, WishNote, WishTags, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'onEscape()', '[class.com-sorteio]': 'winner()', '[class.com-tira]': 'marking()' },
   template: `
@@ -100,6 +101,7 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
           <app-folder-path group="Wishlist" [path]="folderPath()" (go)="enterFolder($event)" />
         }
         <div class="pasta-linha">
+          <app-section-switch />
           <app-search-strip
             class="pasta-busca"
             inputId="busca-desejos"

@@ -57,6 +57,8 @@ import { Toasts } from '../ui/toast';
 import { readText, writeJson, writeText } from '../core/storage';
 import { reducedMotion } from '../core/motion';
 import { focusAfterRender } from '../ui/focus';
+import { PageTitle } from '../ui/page-title';
+import { SectionSwitch } from '../ui/section-switch';
 
 /** A faixa perto da beirada onde o quadro (ou a página) rola sozinho enquanto se arrasta. */
 const EDGE = 70;
@@ -145,7 +147,7 @@ interface BoardTab {
  */
 @Component({
   selector: 'app-kanban-page',
-  imports: [AccessTag, BulkEditSheet, KanbanColumnHead, SelectionTray, CardPicker, CategoryLabel, ColumnWheel, ContextMenu, TabMore, KanbanColumnSheet, KanbanNote, IconModule, MuralConfig, NearScreen, NoteMenu, PageWall, Pin, RouterLink, SearchStrip, FilterCard, FilterTags],
+  imports: [AccessTag, BulkEditSheet, KanbanColumnHead, SelectionTray, CardPicker, CategoryLabel, ColumnWheel, ContextMenu, TabMore, KanbanColumnSheet, KanbanNote, IconModule, MuralConfig, NearScreen, NoteMenu, PageWall, Pin, RouterLink, SearchStrip, FilterCard, FilterTags, PageTitle, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kanban-page.html',
   styleUrl: './kanban-page.scss',

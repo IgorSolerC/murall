@@ -35,7 +35,7 @@ import { KanbanStore } from '../core/kanban-store';
 import { OWNER_NAME_MAX, Settings } from '../core/settings';
 import { Confirm } from '../ui/confirm';
 import { CoverSleeve } from '../ui/cover-sleeve';
-import { KIND_ICON } from '../ui/kind-switcher';
+import { KIND_ICON } from '../ui/kind-tabs';
 import { Pin } from '../ui/pin';
 import { FramePicker } from '../ui/frame-picker';
 import { PageWall } from '../ui/page-wall';

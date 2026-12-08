@@ -28,6 +28,8 @@ import {
   BookmarkCheck,
   BookmarkPlus,
   Bot,
+  Kanban,
+  SquareStack,
   KeyRound,
   Brain,
   BrainCog,
@@ -94,6 +96,7 @@ import {
   FileText,
   Hash,
   FilePlus,
+  File,
   FileQuestion,
   Film,
   Fingerprint,
@@ -380,6 +383,13 @@ const KIT_TABS = {
 } satisfies Record<string, LucideIconData>;
 
 export const ICON = {
+  /**
+   * As seções na barra das páginas (ui/section-switch.ts): o Mural é a folha, o Kanban as colunas, os Flashcards o
+   * monte de cartas (a carta com "?" do rascunho já é a da anotação que sumiu, `notaSumida`).
+   */
+  secaoMural: File,
+  secaoKanban: Kanban,
+  secaoFlashcards: SquareStack,
   // ===== Ações =====
   fechar: X,
   adicionar: Plus,

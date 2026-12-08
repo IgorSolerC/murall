@@ -1,4 +1,4 @@
-<!-- o nome da seção está na barra embaixo do topo (ui/area-bar.ts) -->
+<!-- o nome da página está na linha do nome, com as vistas (ui/page-title.ts) -->
 <h1 class="sr-only">Gastos de {{ title() }}</h1>
 
 <div class="mesa" [class.em-branco]="blank()">
@@ -6,6 +6,7 @@
        nome do mês (ou do período); o Filtrar e, embaixo, a cartela e os filtros ligados -->
   <div class="topo">
     <div class="pasta-com-abas">
+      <app-page-title>
       @if (!blank()) {
         <div class="divisorias vistas" role="group" aria-label="Quantos meses ver">
           @for (v of views; track v.label) {
@@ -16,6 +17,7 @@
           }
         </div>
       }
+      </app-page-title>
       <div class="pasta" [class.solta]="blank()">
         <div class="pasta-linha">
           <div class="navegar" role="group" aria-label="Mês">

@@ -57,6 +57,7 @@ import { SpendingSaved } from '../ui/spending-saved';
 import { SpendingSavedLine } from '../ui/spending-saved-line';
 import { SpendingSummary } from '../ui/spending-summary';
 import { SpendingTape } from '../ui/spending-tape';
+import { PageTitle } from '../ui/page-title';
 
 /** "Sem os fixos" fica lembrado neste aparelho. */
 const NO_FIXED_KEY = 'meu-mural:gastos-sem-fixos:v1';
@@ -119,6 +120,7 @@ const VIEWS = [
     SpendingSavedLine,
     SpendingSummary,
     SpendingTape,
+    PageTitle,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown)': 'onKey($event)' },

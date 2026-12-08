@@ -82,7 +82,11 @@ no fim. Cada rodada com BUILD, Novidades, build de produção, fotos 2x no compu
    `_divisorias.scss`: as abas de grupo viram cápsulas e a borda da pasta some onde elas ficam. Páginas com regra
    própria (Flashcards `.estudar`, Calendário e Gastos `.hoje`, Pixel arts, Dicionário) acertadas para não voltar ao
    amarelo. Fotos de todas as páginas.
-2. **O nome e as seções** (H4, H5). `ui/page-title.ts` (o nome, o fio, a volta) e `ui/section-switch.ts` (o seletor de
+2. **O nome e as seções** (H4, H5). *Feita em 08/dez (BUILD 1301): `ui/page-title.ts` com o `TitleDock` (a página que
+   tem cápsulas de grupo põe a linha nela, com as cápsulas dentro; a página sem barra recebe as seções na linha do
+   nome, na parede), `ui/section-switch.ts`, `ui/kind-tabs.ts` (também na página de Outros, no lugar do
+   `kind-switcher`, que saiu). Os Flashcards no seletor são o monte de cartas: a carta com "?" já é a anotação que
+   sumiu.* `ui/page-title.ts` (o nome, o fio, a volta) e `ui/section-switch.ts` (o seletor de
    três); a `area-bar` deixa de ter logo e contagem e vira a linha do nome, com as cápsulas ao lado (quem tem grupos põe
    as suas na mesma linha). As Análises trocam o `kind-switcher` pelas cápsulas dos murais, pela quantidade; os que não cabem vão para o
    "Mais", no menu de feltro (`ui/context-menu.ts` / `ui/tab-more.ts`), nunca no bloquinho de papel.

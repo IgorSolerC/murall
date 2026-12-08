@@ -25,7 +25,7 @@ import { Mural } from '../core/mural';
 import { JudgeLabel } from '../ui/judge-label';
 import { BonusSticker } from '../ui/bonus';
 import { Rabisco } from '../ui/rabisco';
-import { KIND_ICON } from '../ui/kind-switcher';
+import { KIND_ICON } from '../ui/kind-tabs';
 import { Busy } from '../ui/busy';
 import { Cloud } from '../core/cloud-config';
 import { CODE_THEMES, CODE_THEME_NAMES } from '../core/code-langs';

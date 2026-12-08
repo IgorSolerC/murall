@@ -84,7 +84,7 @@ describe('a página de Extras', () => {
 
   it('o seletor de mural fica na página, logo antes dos letreiros (a prateleira vale para qualquer mural)', async () => {
     const t = await open({ signedIn: false });
-    const seletor = t.host.querySelector('.de-quem app-kind-switcher')!;
+    const seletor = t.host.querySelector('.de-quem app-kind-tabs')!;
     expect(seletor).not.toBeNull();
     const shelf = t.host.querySelector('.mao')!;
     const boards = t.host.querySelector('.letreiros')!;

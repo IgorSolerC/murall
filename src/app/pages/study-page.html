@@ -1,9 +1,11 @@
-<!-- o nome da seção está no índice embaixo do topo (ui/area-bar.ts) -->
+<!-- o nome da parte está na linha do nome, com os grupos (ui/page-title.ts); as seções, na barra -->
 <h1 class="sr-only">Flashcards{{ group() ? ": " + group()!.label : "" }}{{ deck() ? ", " + deck()!.name : "" }}</h1>
 
 <!-- as abas: Tudo e os grupos das anotações, as mesmas de quem visita o seu mural (ui/study-group-tabs.ts), com
      quantas para hoje; os escondidos (e os que não cabem) no "Mais" -->
-<app-study-group-tabs [tabs]="tabs()" [active]="group()?.id ?? null" [path]="studyPath" [ordered]="tabsOrdered()" [hidden]="tabsHidden()" create="Novo grupo" [taken]="groupNamed" (chosen)="openGroup($event)" (created)="createGroup($event)" />
+<app-page-title>
+  <app-study-group-tabs [tabs]="tabs()" [active]="group()?.id ?? null" [path]="studyPath" [ordered]="tabsOrdered()" [hidden]="tabsHidden()" create="Novo grupo" [taken]="groupNamed" (chosen)="openGroup($event)" (created)="createGroup($event)" />
+</app-page-title>
 
 <!-- a cartolina do primeiro baralho: de um grupo (o nome só), ou de todos (o nome e o grupo) -->
 <ng-template #primeiro let-g>
@@ -69,6 +71,7 @@
        num baralho com cartas, a régua do mural e do Kanban: a busca e, à direita, o nível, a ordem e o tamanho -->
   <div class="pasta">
     <div class="pasta-linha linha-estudo">
+      <app-section-switch />
       @if (deck(); as d) {
         <div class="trilha" [attr.data-baralho]="d.id">
           <!-- o grupo já está na aba aberta logo em cima: à mostra, só "Baralhos" -->

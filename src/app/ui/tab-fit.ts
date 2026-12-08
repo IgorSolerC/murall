@@ -1,8 +1,8 @@
 import { DestroyRef, Signal, afterRenderEffect, computed, inject, signal } from '@angular/core';
 import { MAX_TABS, NoteTab, splitTabs } from '../core/note-tabs';
 
-/** O vão entre duas abas (o `gap` da fileira). */
-const GAP = 3;
+/** O vão entre duas cápsulas (o `gap` da fileira, `capsulas` de ui/_divisorias.scss). */
+const GAP = 6;
 
 export interface TabFitOptions {
   /** O componente das abas: a fileira e a régua de medir moram nele. */

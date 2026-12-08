@@ -14,7 +14,7 @@ import { subjectValuesOf } from '../core/wall-filter';
 import { plural } from '../core/text';
 import { categoryIcon } from './category-label';
 import { FilterChip, FilterTags } from './filter-sheet';
-import { KIND_ICON } from './kind-switcher';
+import { KIND_ICON } from './kind-tabs';
 import { TagChip, TagChips } from './tag-chips';
 
 /** O "Sem pasta" no filtro (como no mural e no Kanban). */

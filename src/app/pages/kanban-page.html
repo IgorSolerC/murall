@@ -1,4 +1,4 @@
-<!-- o nome da seção está no índice embaixo do topo (ui/area-bar.ts) -->
+<!-- o nome da parte está na linha do nome, com os quadros (ui/page-title.ts); as seções, na barra -->
 <h1 class="sr-only">Kanban{{ category() ? ": " + category()!.label : "" }}</h1>
 
 @if (!categories().length) {
@@ -47,6 +47,7 @@
   <!-- os quadros: um por categoria, nas mesmas divisórias de manilha das abas do mural, com o ícone e a
        cor dela, na mesma ordem; os grupos escondidos nas configurações do mural (e os que não cabem)
        vão para o "Mais", como lá -->
+  <app-page-title>
   <nav #abas class="abas-quadros" aria-label="Quadros dos grupos">
     <ul class="abas">
       @for (q of shownTabs(); track q.id) {
@@ -127,10 +128,12 @@
       >
     </div>
   </nav>
+  </app-page-title>
 
   <!-- a pasta: a busca, o Filtrar, os ajustes do quadro e, depois do picote, os filtros ligados -->
   <div #pasta class="pasta">
     <div class="pasta-linha">
+      <app-section-switch />
       <app-search-strip
         class="pasta-busca"
         inputId="busca-quadro"

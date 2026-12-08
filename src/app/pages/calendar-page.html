@@ -1,21 +1,23 @@
-<!-- o nome da seção está no índice embaixo do topo (ui/area-bar.ts) -->
+<!-- o nome da página está na linha do nome, com as vistas (ui/page-title.ts) -->
 <h1 class="sr-only">Calendário</h1>
 
 <!-- as vistas: as divisórias de manilha em cima da pasta, como as abas do Comparar -->
-<div class="divisorias vistas" role="group" aria-label="Vista do calendário">
-  @for (v of views; track v.id) {
-    <button
-      type="button"
-      class="divisoria"
-      [attr.aria-pressed]="view() === v.id"
-      [attr.aria-keyshortcuts]="v.key"
-      (click)="go(v.id, day())"
-    >
-      <lucide-icon class="divisoria-icone" [img]="v.icon" [size]="16" aria-hidden="true" />
-      <span class="divisoria-nome">{{ v.label }}</span>
-    </button>
-  }
-</div>
+<app-page-title>
+  <div class="divisorias vistas" role="group" aria-label="Vista do calendário">
+    @for (v of views; track v.id) {
+      <button
+        type="button"
+        class="divisoria"
+        [attr.aria-pressed]="view() === v.id"
+        [attr.aria-keyshortcuts]="v.key"
+        (click)="go(v.id, day())"
+      >
+        <lucide-icon class="divisoria-icone" [img]="v.icon" [size]="16" aria-hidden="true" />
+        <span class="divisoria-nome">{{ v.label }}</span>
+      </button>
+    }
+  </div>
+</app-page-title>
 
 <!-- a pasta: hoje, as setas do período e o nome dele, e ir para uma data -->
 <div class="pasta">

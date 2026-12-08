@@ -30,7 +30,7 @@ import { ONE_DECIMAL as avgFmt } from '../core/review';
 import { labelKey, plural } from '../core/text';
 import { noteTabKey } from '../core/note-tabs';
 import { failedText, FollowToasts } from '../ui/follow-toasts';
-import { KIND_ICON } from '../ui/kind-switcher';
+import { KIND_ICON } from '../ui/kind-tabs';
 import { PersonFace, PersonPhoto } from '../ui/person-photo';
 
 const NO_PICKS: ReadonlyMap<string, number> = new Map();

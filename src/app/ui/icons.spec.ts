@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { CATEGORY_ICONS, sanitizeCategoryLooks } from '../core/category-looks';
 import { ICON_CHOICES, isIconChoice } from '../core/icon-choices';
 import { COLUMN_ICONS, sanitizeBoard } from '../core/kanban';
-import { KIND_ICON } from './kind-switcher';
+import { KIND_ICON } from './kind-tabs';
 import { categoryIcon } from './category-label';
 import { CALLOUT_ICON, noteIconChoice } from './callout-looks';
 import { AtSign, Baby, Check, CircleHelp, Info, List, Quote, TriangleAlert, BedDouble, Bike, Bus, Cake, Car, Cat, Cctv, ChartLine, Cloud, Code, Coffee, CreditCard, Database, Dices, Dog, Droplet, Dumbbell, FileText, FingerprintPattern, Gamepad2, Gift, Headphones, HeartPulse, House, IdCard, KeyRound, Laptop, Lock, Luggage, Mail, MapPin, MessageCircle, MonitorPlay, Newspaper, PartyPopper, Phone, PiggyBank, Pill, Plug, Printer, Receipt, School, Server, ShieldCheck, ShoppingBag, Smartphone, Sprout, SquareTerminal, Store, Ticket, TreePalm, Tv, UserRound, Utensils, Volleyball, Wallet, Wifi, Wrench, Banknote, Beer, CalendarSync, Fuel, HandCoins, Pizza, Refrigerator, Scissors, Shirt, ShoppingBasket, Sofa, TrainFront, Undo2, WashingMachine, Bath, Beef, Candy, CarTaxiFront, Church, Cigarette, Flower2, Gem, Glasses, HandHeart, IceCreamCone, Motorbike, Sandwich, Scale, Ship, SprayCan, Stethoscope, Truck, Wine } from 'lucide-angular';

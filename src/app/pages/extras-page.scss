@@ -216,6 +216,12 @@ app-shelf + app-shelf {
   color: var(--wall-ink);
   font-family: var(--f-marker);
   font-size: 1.5rem;
+  /* as cápsulas dos murais (ui/kind-tabs.ts) no meio da linha, ocupando o resto dela */
+  --capsulas-pe: 0;
+
+  app-kind-tabs {
+    flex: 1 1 320px;
+  }
 }
 
 /* ---------- os dois letreiros de feltro ---------- */

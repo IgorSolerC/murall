@@ -691,6 +691,25 @@ select optgroup {
   }
 }
 
+/* ===== A linha do nome (ui/page-title.ts) =====
+   O que a página põe dentro dela (as cápsulas dos grupos, as dos murais) ocupa o resto da linha, ao lado do nome; no
+   celular, embaixo dele, na largura toda. As seções que a linha traz quando a página não tem barra ficam no tamanho
+   delas, na ponta. */
+app-page-title > :not(.nome-da-parte, .volta-da-parte, app-section-switch) {
+  /* com menos de 260px ao lado do nome, as cápsulas descem para a linha de baixo (e o "Mais" mede a largura toda) */
+  flex: 1 1 260px;
+  min-width: 0;
+}
+app-page-title > app-section-switch {
+  margin-left: auto;
+}
+@media (max-width: 720px) {
+  app-page-title > :not(.nome-da-parte, .volta-da-parte, app-section-switch) {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
 /* ===== A barra: a busca e os controles de um mural ou de uma lista =====
    Desde 08/dez/2026 (PLANO-HEADER.md, H1 e H2) a "pasta" é a janela da leitura maximizada: o creme liso, os cantos
    de 14px, a sombra das janelas; na primeira linha, a busca (o campo liso, `app-search-strip` com `glued`) e,

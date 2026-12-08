@@ -7,7 +7,7 @@ import { belongs } from '../core/kanban';
 import { pinningFor } from '../core/wall-physics';
 import { BackdropClose } from './backdrop-close';
 import { CoverSleeve } from './cover-sleeve';
-import { KIND_ICON } from './kind-switcher';
+import { KIND_ICON } from './kind-tabs';
 import { Pin } from './pin';
 import { CardFilters, PickerFilters } from './picker-filters';
 import { NoteFolders } from '../core/note-folders';

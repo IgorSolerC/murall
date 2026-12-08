@@ -5,7 +5,7 @@ import { KINDS, Kind, countOf, profileOf } from '../core/kinds';
 import { Profile } from '../core/profile';
 import { Review, isDone, isNote, scoreOf } from '../core/review';
 import { CoverSleeve } from './cover-sleeve';
-import { KIND_ICON } from './kind-switcher';
+import { KIND_ICON } from './kind-tabs';
 import { MiniCartolina } from './mini-cartolina';
 
 /** A cor de cada mural na borda da divisória e na contagem da pasta (da cartela das categorias). */

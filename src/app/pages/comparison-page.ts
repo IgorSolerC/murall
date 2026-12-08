@@ -46,11 +46,12 @@ import { Toasts } from '../ui/toast';
 import { VerdictStamp } from '../ui/verdict';
 import { Caderno, OpenRequest } from './comparison/caderno';
 import { Dupla, DuplaWall, PickPerson } from './comparison/dupla';
-import { KIND_ICON } from '../ui/kind-switcher';
+import { KIND_ICON } from '../ui/kind-tabs';
 import { PersonFace } from '../ui/person-photo';
 import { Pin } from '../ui/pin';
 import { nameCollator } from '../core/text';
 import { reducedMotion } from '../core/motion';
+import { SectionSwitch } from '../ui/section-switch';
 
 type Tab = 'comum' | 'dicas' | 'minhas';
 type PairSort = 'briga' | 'minha' | 'colega' | 'nome';
@@ -101,6 +102,7 @@ const byName = (a: Review, b: Review) => nameCollator.compare(a.game.name, b.gam
     Skulls,
     StatusLabel,
     VerdictStamp,
+    SectionSwitch,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './comparison-page.html',

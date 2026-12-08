@@ -182,7 +182,9 @@ describe('página dos Estudos', () => {
     await go(deckUrl(kanji));
     const line = $('.linha-estudo')!;
     // numa linha só, na ordem de quem estuda: o baralho, o que estudar hoje, e os controles
-    expect([...line.children].map((c) => c.classList[0])).toEqual(['trilha', 'hoje', 'pasta-controles']);
+    // as seções primeiro (ui/section-switch.ts, PLANO-HEADER.md), depois o baralho
+    expect(line.firstElementChild!.tagName).toBe('APP-SECTION-SWITCH');
+    expect([...line.children].slice(1).map((c) => c.classList[0])).toEqual(['trilha', 'hoje', 'pasta-controles']);
     expect($('.trilha button[aria-label="Ajustes do baralho"]')).not.toBeNull();
     expect($('.pasta-controles button[aria-label="Ajustes do baralho"]')).toBeNull();
     // à mostra, só "Baralhos" (o grupo está na aba aberta); o leitor de tela e a dica dizem de qual grupo
