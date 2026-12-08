@@ -78,6 +78,34 @@ $dupla-w: min(calc(100vw - 112px), 1548px);
   min-width: 0;
 }
 
+/* A folha saiu da frente (PLANO-LADO-A-LADO-REVISAO.md, R3): ficam só as leituras projetadas, as duas dividindo a largura
+   (a da esquerda com o vão do lado de lá) ou uma, da largura da leitura sozinha */
+$sozinha-w: min(760px, calc(100vw - 24px));
+
+:host(.so-o-lado) > dialog.editor > .ficha {
+  display: none;
+}
+
+:host(.so-o-lado) > dialog.editor[open] {
+  display: flex;
+  align-items: flex-start;
+}
+
+:host(.so-o-lado) > dialog.editor > app-review-reader {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+:host(.so-o-lado:not(.com-lado)) {
+  width: $sozinha-w;
+}
+
+:host(.so-o-lado:not(.com-lado)) > dialog.editor {
+  width: $sozinha-w;
+  max-width: $sozinha-w;
+}
+
 /* o Ao lado, à esquerda do pé (depois do Apagar): a etiqueta de tinta do trilho da leitura, com o nome escrito (a folha não tem
    beirada livre para ele ficar de pé, como na leitura), lilás com a mão em cima. Só onde cabem duas (BESIDE_MEDIA) */
 .trilho-editor {

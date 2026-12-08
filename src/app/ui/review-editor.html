@@ -712,7 +712,7 @@
       <app-card-picker
         [(open)]="pickBeside"
         [withCanvas]="true"
-        [selfId]="editing()?.id ?? null"
+        [selfId]="pickerSelf()"
         [extra]="dictionaryRow"
         heading="Abrir ao lado"
         hint="Uma anotação, análise, canvas ou o dicionário, para consultar enquanto você escreve."

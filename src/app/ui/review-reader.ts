@@ -218,6 +218,8 @@ interface Handover {
       [class.e-dicionario]="dictionary()"
       [class.editando]="editingHere()"
       [class.ao-lado]="aoLado()"
+      [class.sem-vao]="aoLado() && lugar() === 'sozinha'"
+      [class.vao-a-direita]="aoLado() && lugar() === 'esquerda'"
       [attr.aria-labelledby]="review() || dictionary() ? 'leitura-titulo' + sufixo() : null"
       [attr.aria-label]="review() || dictionary() ? null : 'Lado a lado'"
       (backdropClose)="solta() || aoLado() || close()"
@@ -879,6 +881,13 @@ export class ReviewReader implements Room {
   /** (Ao lado) Só ela sai (o X dela, finalizada, saiu do mural, a pessoa saiu da compartilhada): a primeira fica. */
   readonly left = output<void>();
   /**
+   * (Ao lado, no editor de sempre que saiu da frente: PLANO-LADO-A-LADO-REVISAO.md, R3) Onde esta fica: à direita (o
+   * de sempre), à esquerda da outra, ou sozinha no lugar da folha.
+   */
+  readonly lugar = input<'direita' | 'esquerda' | 'sozinha'>('direita');
+  /** (Ao lado, sem a leitura de fora) O editor daqui ficou sozinho e pediu o Ao lado: quem usa abre o seletor. */
+  readonly besideAsked = output<void>();
+  /**
    * Há duas abertas e esta é uma delas (PLANO-LADO-A-LADO.md): cada uma é um lugar, e o que ela abre (as folhas, a
    * cartolina, o zoom) fica no lado dela; o X dela fecha só ela.
    */
@@ -1121,11 +1130,14 @@ export class ReviewReader implements Room {
   protected readonly editorAlone = computed(() => {
     if (!this.editingHere()) return false;
     if (!this.aoLado()) return !this.segunda();
-    return !!this.outer && !this.outer.review();
+    // (no editor de sempre que saiu da frente, quem diz é ele)
+    return this.outer ? !this.outer.review() : this.lugar() === 'sozinha';
   });
-  /** O Ao lado do editor sozinho: o seletor desta leitura (da primeira) ou o da de fora (da segunda). */
+  /** O Ao lado do editor sozinho: o seletor desta leitura (da primeira), o da de fora (da segunda) ou o de quem usa. */
   protected editorAsksBeside(): void {
-    (this.aoLado() ? this.outer : this)?.pickBeside.set(true);
+    if (!this.aoLado()) return this.pickBeside.set(true);
+    if (this.outer) return this.outer.pickBeside.set(true);
+    this.besideAsked.emit();
   }
   /** A ficha que o seletor deixa de fora: a aberta aqui, ou (só a segunda, editando) a dela. */
   protected readonly pickerSelf = computed(() => this.review()?.id ?? this.ladoB()?.review()?.id ?? null);
@@ -1160,7 +1172,7 @@ export class ReviewReader implements Room {
     afterNextRender(() => this.focusName(), { injector: this.injector });
   }
   /** Os ids da página: os da segunda ganham o "-2" (o nome dela é quem a anuncia). */
-  protected readonly sufixo = computed(() => (this.aoLado() ? '-2' : ''));
+  protected readonly sufixo = computed(() => (!this.aoLado() ? '' : this.lugar() === 'esquerda' ? '-3' : '-2'));
   /** O que está aberto ao lado desta (só na de fora): uma ficha, o Dicionário Japonês, ou nada. */
   protected readonly segunda = signal<Review | 'dicionario' | null>(null);
   /**
@@ -1186,7 +1198,7 @@ export class ReviewReader implements Room {
     const el = this.dialog().nativeElement;
     if (!el.open) el.show();
     // a consulta começa na busca (o dicionário, chegando depois, também a foca); sem ela ainda, o nome
-    afterNextRender(() => (el.querySelector<HTMLElement>('app-dictionary-view app-search-strip input') ?? el.querySelector<HTMLElement>('#leitura-titulo-2'))?.focus({ preventScroll: true }), { injector: this.injector });
+    afterNextRender(() => (el.querySelector<HTMLElement>('app-dictionary-view app-search-strip input') ?? el.querySelector<HTMLElement>(`#leitura-titulo${this.sufixo()}`))?.focus({ preventScroll: true }), { injector: this.injector });
   }
   /** (Ao lado, sozinho) O Ao lado do dicionário: o seletor é o da leitura de fora. */
   protected askBeside(): void {
@@ -2926,7 +2938,7 @@ export class ReviewReader implements Room {
     else {
       // ao lado: no fluxo do diálogo de fora (que é o modal), com o foco no nome dela
       if (!el.open) el.show();
-      afterNextRender(() => el.querySelector<HTMLElement>('#leitura-titulo-2')?.focus({ preventScroll: true }), { injector: this.injector });
+      afterNextRender(() => el.querySelector<HTMLElement>(`#leitura-titulo${this.sufixo()}`)?.focus({ preventScroll: true }), { injector: this.injector });
     }
     this.watchShared(owner === null ? review.id : null);
     // uma compartilhada com conflito: a pergunta abre já (para quem escreve nela)
@@ -2953,6 +2965,27 @@ export class ReviewReader implements Room {
     this.sideFirst.set(false);
     this.segunda.set(review);
     afterNextRender(() => this.ladoB()?.open(review, owner, pool, masked, code), { injector: this.injector });
+  }
+
+  /** O que esta mostra: a ficha, o dicionário, ou nada. */
+  shown(): Review | 'dicionario' | null {
+    return this.review() ?? (this.dictionary() ? 'dicionario' : null);
+  }
+
+  /**
+   * Abre as duas de uma vez, na ordem dada (o editor de sempre que saiu da frente passa o que tinha para a leitura:
+   * PLANO-LADO-A-LADO-REVISAO.md, R3). O dicionário entra ao lado da ficha, antes dela se veio primeiro; sozinho, não abre.
+   */
+  openPair(first: Review | 'dicionario' | null, second: Review | 'dicionario' | null): void {
+    const main = first && first !== 'dicionario' ? first : second && second !== 'dicionario' ? second : null;
+    if (!main) return;
+    const other = main === first ? second : first;
+    this.open(main);
+    if (!other || !this.fitsBeside()) return;
+    if (other !== 'dicionario') return this.openBeside(other);
+    this.segunda.set('dicionario');
+    this.sideFirst.set(other === first);
+    afterNextRender(() => this.ladoB()?.openDictionary(), { injector: this.injector });
   }
 
   /** Só a segunda sai (ela pediu, ou a tela estreitou): a primeira fica, com o foco nela. */

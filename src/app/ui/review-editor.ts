@@ -226,7 +226,12 @@ let editorSeq = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './review-editor.html',
   styleUrls: ['./review-editor.scss', './review-editor-palcos.scss'],
-  host: { '[class.no-lado]': 'embedded()', '[class.com-lado]': '!!beside()' },
+  host: {
+    '[class.no-lado]': 'embedded()',
+    // (a folha que saiu da frente: as duas leituras que ficaram dividem a largura; uma só, a da leitura sozinha)
+    '[class.com-lado]': 'aside() ? !!beside() && !!left() : !!beside()',
+    '[class.so-o-lado]': 'aside()',
+  },
 })
 export class ReviewEditor {
   protected readonly store = inject(ReviewStore);
@@ -260,6 +265,11 @@ export class ReviewEditor {
   protected readonly sx = computed(() => (this.embedded() ? this.uid : ''));
   /** O editor fechou (salvando ou não). */
   readonly closed = output<void>();
+  /**
+   * Fechou depois de a folha sair da frente (PLANO-LADO-A-LADO-REVISAO.md, R3), quando ninguém mais escreve: o que
+   * estava aberto, na ordem (a da esquerda, a da direita), passa para a leitura de sempre.
+   */
+  readonly handedOff = output<{ first: Review | 'dicionario' | null; second: Review | 'dicionario' | null }>();
   /** Guardou só o jogo (nome e capa) para resenhar depois. */
   readonly drafted = output<SavedEvent>();
   /** Pediu para tirar o pendente da fila. */
@@ -1479,6 +1489,9 @@ export class ReviewEditor {
     this.freshPick.set(false);
     this.openCount.update((n) => n + 1);
     this.shareOpen.set(false);
+    // (a folha que tinha saído da frente volta: a ficha ao lado fica, a da esquerda sai)
+    this.aside.set(false);
+    this.leftNow.set(null);
     // a resenha nasce pública; a anotação, como o mural manda (privada, a não ser que a pessoa mude
     // na engrenagem do mural; a categoria escolhida depois pode mudar, ver `followDefaults`)
     this.audienceTouched = false;
@@ -1659,8 +1672,8 @@ export class ReviewEditor {
    */
   protected save(e: Event | null, other = false): void {
     e?.preventDefault();
-    // salvar fecha o editor, e a ficha ao lado com ele: se ela se edita com coisa por salvar, pergunta antes
-    if (this.sideEdits()) return this.whenSideFree(() => this.save(null, other));
+    // (a folha já saiu da frente da ficha ao lado: o que salva lá é o editor de lá)
+    if (this.aside()) return;
     // o status do Kanban que ainda está sendo escrito vale também
     this.kanbanProps()?.flush();
     this.attempted.set(true);
@@ -1722,7 +1735,7 @@ export class ReviewEditor {
     const wish = this.fromWish();
     if (wish) this.store.removeWish(wish.id, false);
     this.snapshot = this.serialize();
-    this.shut();
+    this.shut(review.id);
     this.saved.emit({ id: review.id, isNew: !prev, swap });
   }
 
@@ -1844,7 +1857,7 @@ export class ReviewEditor {
     const privateInPublic = this.flashcard().enteredPublicDeck(id);
     const acted = this.toasts.current() !== toastBefore;
     this.snapshot = this.serialize();
-    this.shut();
+    this.shut(id);
     this.saved.emit({ id, isNew, ...(relinked ? { relinked } : {}), ...(slept ? { slept } : {}), ...(privateInPublic ? { privateInPublic } : {}), ...(onlyPlace ? { onlyPlace } : {}), ...(acted ? { acted } : {}) });
   }
 
@@ -1966,8 +1979,6 @@ export class ReviewEditor {
 
   /** Guarda só o nome e a capa, fora do mural, para terminar a resenha depois. */
   protected saveForLater(): void {
-    // fecha o editor, e a ficha ao lado com ele: se ela se edita com coisa por salvar, pergunta antes
-    if (this.sideEdits()) return this.whenSideFree(() => this.saveForLater());
     const game = this.game();
     if (!game) {
       this.draftError.set(true);
@@ -2025,7 +2036,6 @@ export class ReviewEditor {
   }
 
   protected async removeWish(): Promise<void> {
-    if (this.sideEdits()) return this.whenSideFree(() => void this.removeWish());
     const wish = this.fromWish();
     if (!wish) return;
     const sure = await this.confirm.ask({ text: this.removeText(wish.game.name, 'da wishlist'), confirm: 'Tirar da wishlist' });
@@ -2037,7 +2047,6 @@ export class ReviewEditor {
   }
 
   protected async removeDraft(): Promise<void> {
-    if (this.sideEdits()) return this.whenSideFree(() => void this.removeDraft());
     const draft = this.fromDraft();
     if (!draft) return;
     const sure = await this.confirm.ask({ text: this.removeText(draft.game.name, 'da fila'), confirm: 'Tirar da fila' });
@@ -2060,10 +2069,10 @@ export class ReviewEditor {
    * clique fora do cartão voltam para a folha como estava.
    */
   protected requestClose(e?: Event): void {
-    // a ficha ao lado se edita: o editor de lá pergunta antes, se tem coisa por salvar (o Esc não fecha nada até lá)
-    if (this.sideEdits()) {
+    // a folha já saiu da frente: o Esc e o fundo fecham o que ficou, como a leitura (perguntando pelo que se edita lá)
+    if (this.aside()) {
       e?.preventDefault();
-      this.whenSideFree(() => this.requestClose());
+      this.whenSideFree(() => this.shut());
       return;
     }
     // o Esc fecha com o foco ainda no campo: a observação que está sendo escrita também é coisa por salvar
@@ -2071,6 +2080,12 @@ export class ReviewEditor {
     if (this.isDirty()) {
       e?.preventDefault();
       void this.askDiscard();
+      return;
+    }
+    // a ficha ao lado se edita: a folha sai da frente dela (ver `shut`), sem perguntar por ela
+    if (this.sideEdits()) {
+      e?.preventDefault();
+      this.shut();
       return;
     }
     if (e?.type !== 'cancel') this.shut();
@@ -2081,13 +2096,13 @@ export class ReviewEditor {
    * se a pessoa confirmar o editor fecha, sem perguntar de novo pelo que não foi salvo (ver `forget`).
    */
   protected requestRemove(): void {
-    if (this.sideEdits()) return this.whenSideFree(() => this.requestRemove());
     this.desk.removeReview(this.id());
   }
 
   /** A ficha `id` saiu do mural: se é ela que está aberta aqui, o editor fecha, sem a pergunta de descartar. */
   forget(id: string): void {
-    if (!this.dialog().nativeElement.open || this.id() !== id) return;
+    // (a folha já saiu da frente: as fichas que ficaram saem sozinhas, cada uma pela leitura dela)
+    if (!this.dialog().nativeElement.open || this.id() !== id || this.aside()) return;
     this.snapshot = this.serialize();
     this.shut();
   }
@@ -2191,6 +2206,8 @@ export class ReviewEditor {
   /** Escolheu no seletor: a ficha abre ao lado (lendo; o Editar dela abre o editor no lado dela). */
   protected pickedBeside(r: Review): void {
     if (!this.fitsBeside()) return;
+    // (a folha saiu da frente e a ficha que ficou é a da esquerda: a escolhida entra no lugar vazio, à direita)
+    if (this.aside() && this.besideNow()) return this.openLeft(r);
     this.besideNow.set(r);
     afterNextRender(() => this.sideReader()?.open(r), { injector: this.injector });
   }
@@ -2198,6 +2215,7 @@ export class ReviewEditor {
   /** Escolheu o Dicionário Japonês: ele abre ao lado. */
   protected pickedDictionary(): void {
     if (!this.fitsBeside()) return;
+    if (this.aside() && this.besideNow()) return this.openLeft('dicionario');
     this.besideNow.set('dicionario');
     afterNextRender(() => this.sideReader()?.openDictionary(), { injector: this.injector });
   }
@@ -2206,8 +2224,80 @@ export class ReviewEditor {
   closeBeside(): void {
     if (!this.besideNow()) return;
     this.besideNow.set(null);
+    // (a folha já saiu da frente: fica a da esquerda, se há; sem ela, o editor fecha, pelo `settles`)
+    if (this.aside()) return;
     afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLElement>('.etq-ao-lado')?.focus({ preventScroll: true }), { injector: this.injector });
   }
+
+  // ===== A folha sai da frente (PLANO-LADO-A-LADO-REVISAO.md, R3) =====
+  /**
+   * A folha foi salva, descartada ou apagada com a ficha ao lado ainda se editando: ela sai da frente, como a primeira
+   * da leitura sai da frente da segunda que se edita, e o editor fica só com as leituras projetadas por quem o usa.
+   */
+  readonly aside = signal(false);
+  /** O que abre à esquerda da ficha que se edita: a anotação que acabou de ser salva, ou a que o Ao lado escolheu. */
+  private readonly leftNow = signal<Review | 'dicionario' | null>(null);
+  readonly left = this.leftNow.asReadonly();
+  /** A leitura da esquerda, posta por quem usa este editor (o app.html). */
+  private readonly leftReader = contentChild<ReviewReader>('esquerda');
+
+  private stepAside(saved?: string): void {
+    this.aside.set(true);
+    this.pickBeside.set(false);
+    this.shareOpen.set(false);
+    const r = saved ? this.store.get(saved) : undefined;
+    if (r) return this.openLeft(r);
+    // (a folha some com o foco nela: ele vai para o que se escreve ao lado)
+    afterNextRender(
+      () => this.dialog().nativeElement.querySelector<HTMLElement>(':scope > app-review-reader dialog.editor :is(textarea, input):not([type=hidden])')?.focus({ preventScroll: true }),
+      { injector: this.injector },
+    );
+  }
+
+  private openLeft(what: Review | 'dicionario'): void {
+    this.leftNow.set(what);
+    afterNextRender(
+      () => {
+        const left = this.leftReader();
+        if (what === 'dicionario') left?.openDictionary();
+        else left?.open(what);
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** A leitura da esquerda saiu (o X dela, ela sumiu). */
+  closeLeft(): void {
+    this.leftNow.set(null);
+  }
+
+  /** O Ao lado da leitura que ficou sozinha, editando: o seletor deste editor. */
+  openBesidePicker(): void {
+    if (this.aside()) this.pickBeside.set(true);
+  }
+
+  /** A ficha que o seletor deixa de fora: a desta folha, ou (saiu da frente) a que se edita ao lado. */
+  protected readonly pickerSelf = computed(() =>
+    this.aside() ? (this.sideReader()?.editingId() ?? this.leftReader()?.editingId() ?? null) : (this.editing()?.id ?? null),
+  );
+
+  /** Ninguém mais escreve aqui: o editor fecha, e o que estava aberto passa para a leitura de sempre. */
+  private readonly settles = effect(() => {
+    if (!this.aside() || this.holding()) return;
+    if (this.sideReader()?.editingId() || this.leftReader()?.editingId()) return;
+    untracked(() => {
+      // (fechando de vez, pelo Esc ou pelo fundo: nada passa para a leitura)
+      if (this.closing || !this.dialog().nativeElement.open) return;
+      const first = this.leftNow() ? (this.leftReader()?.shown() ?? null) : null;
+      const second = this.besideNow() ? (this.sideReader()?.shown() ?? null) : null;
+      this.handing = { first, second };
+      this.shut();
+    });
+  });
+  /** Um pedido que troca o editor (ver `whenFree`) espera a resposta: a leitura não assume no meio dele. */
+  private readonly holding = signal(false);
+  /** O que passa para a leitura quando o editor acabar de fechar. */
+  private handing: { first: Review | 'dicionario' | null; second: Review | 'dicionario' | null } | null = null;
 
   /** Ainda cabem duas (a janela pode ter estreitado com o seletor aberto). */
   private fitsBeside(): boolean {
@@ -2219,19 +2309,20 @@ export class ReviewEditor {
    * coisa por salvar, perguntar antes; sem nada lá, na hora.
    */
   private whenSideFree(then: () => void): void {
-    const side = this.sideReader();
-    if (!side?.editingId()) return then();
+    // (saiu da frente: a da esquerda também pode estar se editando)
+    const side = [this.sideReader(), this.leftReader()].find((r) => !!r?.editingId());
+    if (!side) return then();
     void side.release().then((ok) => {
       if (!ok) return;
       // já perguntou: o editor de lá sai sem perguntar de novo, e a ficha dele volta à leitura
       side.dropEditor();
-      then();
+      this.whenSideFree(then);
     });
   }
 
-  /** A ficha ao lado está sendo editada (fechar este editor a levaria junto). */
+  /** A ficha ao lado (ou a da esquerda) está sendo editada (fechar este editor a levaria junto). */
   private sideEdits(): boolean {
-    return !!this.sideReader()?.editingId();
+    return !!this.sideReader()?.editingId() || !!this.leftReader()?.editingId();
   }
 
   /**
@@ -2239,7 +2330,13 @@ export class ReviewEditor {
    * pelo que não foi salvo lá e aqui, e depois faz.
    */
   whenFree(then: () => void): void {
-    this.whenSideFree(() => void this.canLeave().then((ok) => ok && then()));
+    this.whenSideFree(() => {
+      this.holding.set(true);
+      void this.canLeave().then((ok) => {
+        if (ok) then();
+        this.holding.set(false);
+      });
+    });
   }
 
   /** A janela estreitou para não caberem duas: a ficha ao lado fecha (a que se edita fica: nada se perde). */
@@ -2274,7 +2371,12 @@ export class ReviewEditor {
     if (tab) dialog.querySelector<HTMLElement>(`#editor-modo-${tab}${this.sx()}`)?.focus();
   }
 
-  private shut(): void {
+  /**
+   * Fecha a folha. Com a ficha ao lado se editando, ela sai da frente (PLANO-LADO-A-LADO-REVISAO.md, R3): o editor fica
+   * aberto só com o que está ao lado, e a anotação `saved` (a que acabou de ser salva) abre à esquerda, para ler.
+   */
+  private shut(saved?: string): void {
+    if (!this.aside() && this.sideEdits()) return this.stepAside(saved);
     this.closing = true;
     this.dialog().nativeElement.close();
   }
@@ -2296,7 +2398,12 @@ export class ReviewEditor {
     }
     this.closing = false;
     this.besideNow.set(null);
+    this.leftNow.set(null);
+    this.aside.set(false);
     this.pickBeside.set(false);
+    const handing = this.handing;
+    this.handing = null;
+    if (handing) this.handedOff.emit(handing);
     this.closed.emit();
   }
 

@@ -2,7 +2,7 @@ import { SyncProgress } from './ui/sync-progress';
 import { NoteBulk } from './core/note-bulk';
 import { CloudSync } from './core/cloud-sync';
 import { CanvasLink } from './core/canvas-link';
-import { isCanvas } from './core/review';
+import { Review, isCanvas } from './core/review';
 import { NewerBuild } from './core/newer-build';
 import { NoteFolders } from './core/note-folders';
 import { CloudMurals } from './core/cloud-murals';
@@ -157,7 +157,8 @@ export class App {
   protected readonly notes = computed(() => areaOf(this.path()) === 'anotacoes');
 
   private readonly editor = viewChild.required(ReviewEditor);
-  private readonly reader = viewChild.required(ReviewReader);
+  // (pelo nome: as leituras postas dentro do editor de sempre vêm antes dela no molde)
+  private readonly reader = viewChild.required('leituraDeSempre', { read: ReviewReader });
   private readonly wishAdder = viewChild.required(WishAdder);
 
   /**
@@ -420,6 +421,15 @@ export class App {
     const back = this.returnTo && this.store.get(this.returnTo);
     this.returnTo = null;
     if (back) this.reader().open(back);
+  }
+
+  /**
+   * O editor de sempre fechou depois de a folha sair da frente (PLANO-LADO-A-LADO-REVISAO.md, R3): o que ele tinha aberto
+   * passa para a leitura, na mesma ordem (e a leitura de antes de um link não volta por cima).
+   */
+  protected handOff(first: Review | 'dicionario' | null, second: Review | 'dicionario' | null): void {
+    this.returnTo = null;
+    this.reader().openPair(first, second);
   }
 
   protected editReview(id: string, tab?: EditorTab, part?: EditorPart): void {

@@ -898,6 +898,17 @@ dialog.reader.so-o-lado dialog.reader.ao-lado {
   animation: none;
 }
 
+/* no editor de sempre que saiu da frente (PLANO-LADO-A-LADO-REVISAO.md, R3): a que fica sozinha no lugar da folha, e a
+   que entra à esquerda da outra (o vão passa para o lado de lá) */
+dialog.reader.ao-lado.sem-vao {
+  padding-left: 0;
+}
+
+dialog.reader.ao-lado.vao-a-direita {
+  padding-left: 0;
+  padding-right: 28px;
+}
+
 /* a ficha em segredo: antes da conversa, o aviso */
 .guarda {
   display: grid;
