@@ -137,6 +137,11 @@
   flex: none;
   color: var(--ink-2);
   opacity: 0.5;
+
+  /* o svg de dentro, solto na linha, sentava na linha de base e a seta subia: em flex, ela fica no meio do texto */
+  &:is(lucide-icon) {
+    display: inline-flex;
+  }
 }
 
 /* o fio da cor (o baralho aberto): a barrinha de 4px da cor dele antes do nome, como o nome da página */

@@ -119,8 +119,10 @@
 
   /* O canto de toda cartolina (a ficha do mural, a tira do Kanban, a ficha colada, os vazios e avisos
      das páginas): cortado um pouco arredondado, nunca menos que isto. Quem é cartolina usa a classe
-     .cartolina (que já arredonda) ou este valor; o tracejado em volta soma a folga a ele. */
-  --raio-cartolina: 5px;
+     .cartolina (que já arredonda) ou este valor; o tracejado em volta soma a folga a ele. O mesmo canto
+     da barra das páginas (.pasta), pedido do dono em 08/dez/2026; a vista compacta do mural guarda os
+     5px (wall-board.scss e review-card.ts). */
+  --raio-cartolina: 14px;
 
   /* Sombras: luz fluorescente vinda de cima */
   --shadow-card: 0 1px 1px rgb(0 0 0 / 0.35), 0 10px 18px -6px rgb(0 0 0 / 0.55), 0 22px 40px -18px rgb(0 0 0 / 0.6);

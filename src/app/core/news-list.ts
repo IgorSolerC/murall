@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-adicionar-diz-o-que',
+    id: '2026-12-08-canto-da-barra',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -46,6 +46,7 @@ export const NEWS: NewsEntry[] = [
       'O Ordenar (e o Nível dos Flashcards) abre o menu de feltro do site, com um tique na ordem de agora, no lugar da lista do navegador. Vale no mural, nos Flashcards, na Wishlist, no Pra depois, nas pixel arts, no Dicionário e na comparação com amigos.',
       'Em telas médias, a barra das páginas cabe numa linha: as ferramentas ficam só com o desenho (o nome aparece ao parar o mouse em cima), e, mais estreita, as seções também. No celular, os botões da barra são caixas de toque.',
       'O botão de adicionar do alto diz o que cria na página (anotação, resenha, lembrete, gasto, pixel art) e some onde não há o que criar por ele: nos Flashcards, que têm o Novo na barra, e nas páginas de Outros como o Dicionário e o Pomodoro. A tecla N faz o mesmo. A coluna da ordem na tabela do Dicionário deixou o marca-texto amarelo.',
+      'As cartolinas ganharam o canto arredondado da barra das páginas (a vista compacta do mural guarda o canto de antes). No caminho dentro de uma pasta, a seta de voltar se afastou da borda, e as setinhas entre as pastas ficaram no meio do texto.',
     ],
     correcoes: [
       'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',

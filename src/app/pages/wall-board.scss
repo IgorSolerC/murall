@@ -24,6 +24,8 @@
   gap: 64px var(--in-col);
 
   &.compact {
+    /* a vista compacta guarda o canto de antes (o resto do site usa o da barra das páginas) */
+    --raio-cartolina: 5px;
     --card-w: var(--simples-w);
     --in-col: 30px;
     --in-gap: 34px var(--in-col);

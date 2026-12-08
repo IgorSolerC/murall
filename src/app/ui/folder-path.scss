@@ -19,10 +19,9 @@
   min-width: 0;
 }
 
-/* a seta na mesma vertical da busca, embaixo (o respiro do botão fica para fora) */
+/* a seta com o respiro do botão por dentro, longe da borda da barra (pedido do dono em 08/dez/2026) */
 .subir {
   flex: none;
-  margin-left: -10px;
 }
 
 .migalhas {

@@ -33,7 +33,8 @@ const corners = (el: Element) => {
   return [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius];
 };
 
-/** Toda cartolina tem o canto de pelo menos 5px (--raio-cartolina, styles.scss), pedido de 13/nov/2026. */
+/** Toda cartolina tem o canto arredondado (--raio-cartolina, styles.scss), pedido de 13/nov/2026: desde 08/dez/2026, o
+ *  mesmo da barra das páginas (14px); a vista compacta do mural guarda os 5px de antes. */
 describe('o canto das cartolinas', () => {
   let fixture: ComponentFixture<ReviewCard> | undefined;
   const extras: Element[] = [];
@@ -45,8 +46,8 @@ describe('o canto das cartolinas', () => {
     localStorage.clear();
   });
 
-  it('o token vale 5px', () => {
-    expect(getComputedStyle(document.documentElement).getPropertyValue('--raio-cartolina').trim()).toBe('5px');
+  it('o token vale 14px, o canto da barra das páginas', () => {
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--raio-cartolina').trim()).toBe('14px');
   });
 
   it('a classe .cartolina já arredonda: a cartolina nova não precisa escrever o canto', () => {
@@ -54,7 +55,7 @@ describe('o canto das cartolinas', () => {
     el.className = 'cartolina';
     document.body.append(el);
     extras.push(el);
-    expect(corners(el)).toEqual(['5px', '5px', '5px', '5px']);
+    expect(corners(el)).toEqual(['14px', '14px', '14px', '14px']);
   });
 
   it('o botão de cartolina em branco também', () => {
@@ -62,7 +63,7 @@ describe('o canto das cartolinas', () => {
     el.className = 'btn-cartolina';
     document.body.append(el);
     extras.push(el);
-    expect(corners(el)).toEqual(['5px', '5px', '5px', '5px']);
+    expect(corners(el)).toEqual(['14px', '14px', '14px', '14px']);
   });
 
   for (const [vista, inputs] of [
@@ -79,14 +80,16 @@ describe('o canto das cartolinas', () => {
       await fixture.whenStable();
       const host = fixture.nativeElement as HTMLElement;
       expect(host.classList).toContain('cartolina');
-      expect(corners(host)).toEqual(['5px', '5px', '5px', '5px']);
+      // a compacta (simples e visão geral) guarda os 5px; as outras, o canto da barra
+      const r = 'compact' in inputs ? '5px' : '14px';
+      expect(corners(host)).toEqual([r, r, r, r]);
       // as camadas do papel (sem o canto, a cartolina pintava quadrada por cima dele), o botão que cobre a
       // ficha (o anel do foco) e a vaga tracejada que espera o papel
       const layers = host.querySelectorAll('app-paper-art .camada');
       expect(layers.length).toBeGreaterThan(0);
-      for (const l of Array.from(layers)) expect(corners(l)).toEqual(['5px', '5px', '5px', '5px']);
-      expect(corners(host.querySelector('.hit')!)).toEqual(['5px', '5px', '5px', '5px']);
-      expect(getComputedStyle(host, '::before').borderTopLeftRadius).toBe('5px');
+      for (const l of Array.from(layers)) expect(corners(l)).toEqual([r, r, r, r]);
+      expect(corners(host.querySelector('.hit')!)).toEqual([r, r, r, r]);
+      expect(getComputedStyle(host, '::before').borderTopLeftRadius).toBe(r);
     });
   }
 
@@ -95,7 +98,7 @@ describe('o canto das cartolinas', () => {
     fixture = TestBed.createComponent(ReviewCard);
     fixture.componentRef.setInput('review', review({ id: 'raio0002', kind: 'jogos', scores: { final: 8 }, stock: 'verde' }));
     await fixture.whenStable();
-    expect(corners(fixture.nativeElement as HTMLElement)).toEqual(['5px', '5px', '5px', '5px']);
+    expect(corners(fixture.nativeElement as HTMLElement)).toEqual(['14px', '14px', '14px', '14px']);
   });
 
   it('a ficha colada no texto: a tira e a faixa do texto inteiro, com a folha creme no mesmo canto', async () => {
@@ -112,10 +115,10 @@ describe('o canto das cartolinas', () => {
       extras.push(el);
       await f.whenStable();
       if (look === 'tira') {
-        expect(corners(el.querySelector('.tira.cartolina')!)).toEqual(['5px', '5px', '5px', '5px']);
+        expect(corners(el.querySelector('.tira.cartolina')!)).toEqual(['14px', '14px', '14px', '14px']);
       } else {
-        expect(corners(el.querySelector('.inteira')!)).toEqual(['5px', '5px', '5px', '5px']);
-        expect(corners(el.querySelector('.faixa.cartolina')!)).toEqual(['5px', '5px', '0px', '0px']);
+        expect(corners(el.querySelector('.inteira')!)).toEqual(['14px', '14px', '14px', '14px']);
+        expect(corners(el.querySelector('.faixa.cartolina')!)).toEqual(['14px', '14px', '0px', '0px']);
       }
       f.destroy();
     }

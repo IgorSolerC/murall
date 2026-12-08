@@ -1346,6 +1346,8 @@ export const CARD_STYLES = `
        a data e a etiqueta. A foto, na proporção de sempre, ocupa essa altura inteira, e o nome
        e a etiqueta ficam empilhados ao lado dela. */
     :host(.compact) {
+      /* a ficha compacta guarda o canto de antes, 5px (o resto do site usa o da barra das páginas) */
+      --raio-cartolina: 5px;
       --title-fs: 1.24rem;
       /* a altura de duas linhas do nome na letra de agora (com a escala): toda tira continua da mesma altura */
       --strip-h: calc(6px + var(--title-fs) * var(--titulo-escala, 1) * 2.14 + 4px + 20px + 8px + 42px);

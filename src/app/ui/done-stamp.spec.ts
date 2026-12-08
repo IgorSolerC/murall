@@ -33,7 +33,7 @@ describe('DoneStamp: a fita da finalizada', () => {
     expect(getComputedStyle(fita).rotate).toBe('-45deg');
     expect(getComputedStyle(el).overflow).toBe('hidden');
     // a quina segue o canto arredondado da cartolina (a fita não sai quadrada da ficha)
-    expect(getComputedStyle(el).borderBottomRightRadius).toBe('5px');
+    expect(getComputedStyle(el).borderBottomRightRadius).toBe('14px');
     // o nome inteiro cabe dentro da quina (no laboratório, a primeira fita cortava o "FI")
     const caixa = el.getBoundingClientRect();
     const nome = fita.querySelector('.nome')!.getBoundingClientRect();
