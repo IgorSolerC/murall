@@ -935,7 +935,7 @@ export function desligarForno(): void {
 /** As variáveis que os desenhos usam no próprio SVG (a letra dos rabiscos com texto), fora das regras. */
 const VARIAVEIS_DOS_DESENHOS = ['--f-label', '--f-hand'];
 
-let doPapel: { folhas: number; variaveis: string[]; classes: Set<string> } | null = null;
+let doPapel: { folhas: number; variaveis: string[]; classes: Set<string>; paleta: string } | null = null;
 
 /**
  * O que, na página, chega ao papel: as variáveis que as regras do papel usam (a fibra, a textura
@@ -944,18 +944,19 @@ let doPapel: { folhas: number; variaveis: string[]; classes: Set<string> } | nul
  * dono, 07/dez) e as classes que aparecem nos seletores delas (o lápis liso). Lido das folhas de estilo,
  * de novo quando chega uma folha nova.
  */
-function lidoPeloPapel(): { variaveis: string[]; classes: Set<string> } {
+function lidoPeloPapel(): { variaveis: string[]; classes: Set<string>; paleta: string } {
   const folhas = document.styleSheets.length;
   if (doPapel?.folhas === folhas) return doPapel;
   // a peça da silhueta da sombra: a orelha (a tachinha saiu das fichas em 25/nov/2026)
   const daSilhueta = (sel: string) => /\.aba-cat(?![\w-])/.test(sel);
   const variaveis = new Set(VARIAVEIS_DOS_DESENHOS);
+  const cores = new Set<string>();
   const classes = new Set<string>();
   const andar = (lista: CSSRuleList) => {
     for (const r of Array.from(lista)) {
       if (r instanceof CSSStyleRule) {
         const sel = r.selectorText;
-        for (const p of Array.from(r.style)) if (p.startsWith('--stock-')) variaveis.add(p);
+        for (const p of Array.from(r.style)) if (p.startsWith('--stock-')) cores.add(p);
         // (a sombra das recortadas também: a opção "Sem sombra na cartolina" é uma classe da página)
         // (a classe inteira: `.papel-folha` do editor ou `.camada-nome` do ateliê não são o papel da ficha)
         if (!/app-paper-art|\.(?:papel|cartolina|camada|recortada)(?![\w-])/.test(sel) && !daSilhueta(sel)) continue;
@@ -971,16 +972,19 @@ function lidoPeloPapel(): { variaveis: string[]; classes: Set<string> } {
       /* folha de outro endereço */
     }
   }
-  doPapel = { folhas, variaveis: [...variaveis].sort(), classes };
+  // (a paleta só muda com as folhas: lida uma vez aqui, e não a cada mudança da página)
+  const cs = getComputedStyle(document.body);
+  const paleta = [...cores].sort().map((v) => `${v}:${cs.getPropertyValue(v)}`).join('|');
+  doPapel = { folhas, variaveis: [...variaveis].sort(), classes, paleta };
   return doPapel;
 }
 
 /** A página do jeito que o papel a enxerga: muda só quando o desenho das fichas mudaria. */
 export function assinaturaDaPagina(): string {
-  const { variaveis, classes } = lidoPeloPapel();
+  const { variaveis, classes, paleta } = lidoPeloPapel();
   const cs = getComputedStyle(document.body);
   const nossas = (el: Element) => Array.from(el.classList).filter((c) => classes.has(c)).sort().join(' ');
-  return [nossas(document.documentElement), nossas(document.body), ...variaveis.map((v) => `${v}:${cs.getPropertyValue(v)}`)].join('|');
+  return [nossas(document.documentElement), nossas(document.body), paleta, ...variaveis.map((v) => `${v}:${cs.getPropertyValue(v)}`)].join('|');
 }
 
 let vigiando = false;
