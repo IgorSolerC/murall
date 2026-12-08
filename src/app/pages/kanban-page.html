@@ -149,7 +149,7 @@
           <button
             #filterTab
             type="button"
-            class="tinta"
+            class="tinta" title="Filtrar"
             [attr.aria-expanded]="filtersOpen()"
             aria-controls="cartela-filtros"
             (click)="toggleFilters($event)"
@@ -197,7 +197,7 @@
           <div class="pasta-grupo" role="group" aria-label="Quadro">
             <button
               type="button"
-              class="tinta"
+              class="tinta" title="Nova coluna"
               [disabled]="b.columns.length >= maxColumns"
               (click)="newColumn()"
             >
@@ -206,7 +206,7 @@
                 [size]="18"
                 aria-hidden="true"
               />
-              Nova coluna
+              <span class="tinta-nome">Nova coluna</span>
             </button>
           </div>
         }

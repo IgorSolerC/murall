@@ -48,7 +48,7 @@
 
       <div class="pasta-controles">
         <div class="pasta-grupo">
-          <button #filterBtn type="button" class="tinta" [attr.aria-expanded]="filterOpen()" aria-controls="cartela-pixel" (click)="toggleFilter($event)">
+          <button #filterBtn type="button" class="tinta" title="Filtrar" [attr.aria-expanded]="filterOpen()" aria-controls="cartela-pixel" (click)="toggleFilter($event)">
             <lucide-icon [img]="FilterIcon" [size]="18" aria-hidden="true" />
             <span>Filtrar</span>
             @if (chips().length) {

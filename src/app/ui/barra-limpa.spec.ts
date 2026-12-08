@@ -1,8 +1,10 @@
-import { Component, provideZonelessChangeDetection } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FilterTags } from './filter-sheet';
 import { FolderPath } from './folder-path';
 import { SearchStrip } from './search-strip';
+import { SectionSwitch } from './section-switch';
+import { Router, provideRouter } from '@angular/router';
 
 /**
  * A barra das páginas (a `.pasta` de styles.scss) desde 08/dez/2026 (PLANO-HEADER.md, H1 e H2): a janela da leitura
@@ -35,6 +37,29 @@ class BarraTeste {
   readonly ligados = [{ key: 'tag', value: 'app', label: '#app' }];
   readonly caminho = [{ id: 'pf', group: 'japones', name: 'Frases', parent: null }] as never[];
 }
+
+/** A barra em três larguras (PLANO-HEADER.md, H6): as seções, uma ferramenta com o nome e o Ordenar. */
+@Component({
+  selector: 'app-larguras-teste',
+  imports: [SectionSwitch],
+  // (o lucide-icon vazio: a regra só quer o elemento ao lado do nome)
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <div class="pasta">
+      <div class="pasta-linha">
+        <app-section-switch />
+        <div class="pasta-controles">
+          <div class="pasta-grupo">
+            <button type="button" class="tinta filtrar"><lucide-icon aria-hidden="true"></lucide-icon><span>Filtrar</span><span class="tinta-n">2</span></button>
+            <button type="button" class="tinta treinar"><span class="novo-dentro"><lucide-icon aria-hidden="true"></lucide-icon><span class="tinta-nome">Treinar</span></span></button>
+            <button type="button" class="tinta campo"><span class="campo-pre">Ordenar</span><span class="campo-val">Data</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `,
+})
+class LargurasTeste {}
 
 /** O aviso do topo (o app.scss desenha o de backup e os do site com este mixin). */
 @Component({
@@ -147,5 +172,54 @@ describe('a barra das páginas: a janela da leitura (PLANO-HEADER.md)', () => {
     const achados = getComputedStyle(host.querySelector('.achados')!);
     expect(achados.fontFamily).toMatch(/^"?Barlow"?,/);
     expect(achados.textTransform).toBe('none');
+  });
+});
+
+describe('a barra mede a si mesma (PLANO-HEADER.md, H6)', () => {
+  let host: HTMLElement;
+  const escondido = (sel: string) => host.querySelector<HTMLElement>(sel)!.getBoundingClientRect().width <= 1;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), provideRouter([{ path: '**', children: [] }])] });
+    // as seções das anotações aparecem pelo endereço
+    await TestBed.inject(Router).navigateByUrl('/anotacoes');
+    const f = TestBed.createComponent(LargurasTeste);
+    host = f.nativeElement;
+    document.body.appendChild(host);
+    await f.whenStable();
+  });
+
+  afterEach(() => host.remove());
+
+  async function largura(px: number): Promise<void> {
+    host.querySelector<HTMLElement>('.pasta')!.style.width = `${px}px`;
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+
+  it('larga: as ferramentas com o nome, e o "Ordenar" antes do valor', async () => {
+    await largura(1200);
+    expect(escondido('.filtrar > span:not(.tinta-n)')).toBeFalse();
+    expect(escondido('.treinar .tinta-nome')).toBeFalse();
+    expect(escondido('.campo-pre')).toBeFalse();
+  });
+
+  it('média: só os desenhos (o nome escondido, mas lido), a conta e o valor do Ordenar ficam; as seções com o nome', async () => {
+    await largura(1000);
+    expect(escondido('.filtrar > span:not(.tinta-n)')).toBeTrue();
+    expect(host.querySelector('.filtrar')!.textContent).toContain('Filtrar');
+    expect(escondido('.filtrar .tinta-n')).toBeFalse();
+    expect(escondido('.treinar .tinta-nome')).toBeTrue();
+    expect(escondido('.campo-pre')).toBeTrue();
+    expect(escondido('.campo-val')).toBeFalse();
+    const nomes = [...host.querySelectorAll<HTMLElement>('.secao-nome')];
+    expect(nomes.length).toBe(3);
+    expect(nomes.every((n) => n.getBoundingClientRect().width > 1)).toBeTrue();
+  });
+
+  it('estreita: as seções também só com o desenho', async () => {
+    await largura(800);
+    const nomes = [...host.querySelectorAll<HTMLElement>('.secao-nome')];
+    expect(nomes.length).toBeGreaterThan(0);
+    expect(nomes.every((n) => n.getBoundingClientRect().width <= 1)).toBeTrue();
   });
 });

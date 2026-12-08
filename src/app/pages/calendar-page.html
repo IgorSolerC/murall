@@ -35,16 +35,16 @@
     <div class="pasta-controles">
       @if (googleShown()) {
         <div class="pasta-grupo">
-          <button type="button" class="tinta google" aria-haspopup="dialog" [attr.aria-pressed]="google.status() === 'ligada'" (click)="googleOpen.set(true)">
+          <button type="button" class="tinta google" title="Google Agenda" aria-haspopup="dialog" [attr.aria-pressed]="google.status() === 'ligada'" (click)="googleOpen.set(true)">
             <lucide-icon [class.girando]="google.syncing()" [img]="GoogleIcon" [size]="18" aria-hidden="true" />
-            Google Agenda
+            <span class="tinta-nome">Google Agenda</span>
           </button>
         </div>
       }
       <div class="pasta-grupo ir">
-        <button type="button" class="tinta" (click)="openJump()">
+        <button type="button" class="tinta" title="Ir para" (click)="openJump()">
           <lucide-icon [img]="JumpIcon" [size]="18" aria-hidden="true" />
-          Ir para
+          <span class="tinta-nome">Ir para</span>
         </button>
         <input #ir type="date" class="ir-data" [class.aberto]="jumpShown()" [attr.tabindex]="jumpShown() ? 0 : -1" aria-label="Ir para a data" (change)="jump($any($event.target).value)" (blur)="jumpShown.set(false)" />
       </div>

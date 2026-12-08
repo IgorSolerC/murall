@@ -134,25 +134,25 @@
           @if (deck(); as d) {
             @if (!deckReadOnly()) {
               <!-- o Novo do baralho: um flashcard escrito agora ou as anotações que você já tem, no remendo de feltro -->
-              <app-tab-more class="tinta novo-cartas" [groups]="newCardItems" active="" label="Novo: um flashcard ou anotações" groupsLabel="Novo" (chosen)="newInDeck($event, d.id)">
+              <app-tab-more class="tinta novo-cartas" title="Novo" [groups]="newCardItems" active="" label="Novo: um flashcard ou anotações" groupsLabel="Novo" (chosen)="newInDeck($event, d.id)">
                 <span class="novo-dentro">
                   <lucide-icon [img]="AddIcon" [size]="18" aria-hidden="true" />
-                  Novo
+                  <span class="tinta-nome">Novo</span>
                   <lucide-icon class="novo-chev" [img]="ChevronIcon" [size]="15" aria-hidden="true" />
                 </span>
               </app-tab-more>
             }
           } @else if (group()?.decks?.length && !groupReadOnly()) {
-            <button type="button" class="tinta novo-baralho" aria-haspopup="dialog" (click)="newDeck()">
+            <button type="button" class="tinta novo-baralho" title="Novo baralho" aria-haspopup="dialog" (click)="newDeck()">
               <lucide-icon [img]="AddIcon" [size]="18" aria-hidden="true" />
-              Novo baralho
+              <span class="tinta-nome">Novo baralho</span>
             </button>
           } @else if (!group() && groups().length) {
             <!-- em Tudo: o mesmo Novo baralho, que pergunta o grupo no remendo de feltro do "Mais" (ui/tab-more.ts) -->
-            <app-tab-more class="tinta novo-baralho" [groups]="newDeckItems()" active="" label="Novo baralho: em qual grupo" caption="Em qual grupo?" (chosen)="newDeck($event)">
+            <app-tab-more class="tinta novo-baralho" title="Novo baralho" [groups]="newDeckItems()" active="" label="Novo baralho: em qual grupo" caption="Em qual grupo?" (chosen)="newDeck($event)">
               <span class="novo-dentro">
                 <lucide-icon [img]="AddIcon" [size]="18" aria-hidden="true" />
-                Novo baralho
+                <span class="tinta-nome">Novo baralho</span>
               </span>
             </app-tab-more>
           }
@@ -207,7 +207,7 @@
               (click)="toggleMarking()"
             >
               <lucide-icon [img]="MarkIcon" [size]="18" aria-hidden="true" />
-              Marcar
+              <span class="tinta-nome">Marcar</span>
             </button>
           </div>
           <!-- o tamanho das cartas: os mesmos botões de tinta do "Tipo de ficha" dos murais -->
@@ -290,10 +290,10 @@
      flashcards cada um traria. O treino não guarda nada (core/study-drill.ts) -->
 <ng-template #treinar>
   @if (drillItems().length) {
-    <app-tab-more #treino class="tinta treinar" [groups]="drillItems()" active="" label="Treinar" groupsLabel="Treinar com" caption="Treinar com quais? Não conta no progresso." (chosen)="train($event)">
+    <app-tab-more #treino class="tinta treinar" title="Treinar" [groups]="drillItems()" active="" label="Treinar" groupsLabel="Treinar com" caption="Treinar com quais? Não conta no progresso." (chosen)="train($event)">
       <span class="novo-dentro">
         <lucide-icon [img]="TrainIcon" [size]="18" aria-hidden="true" />
-        Treinar
+        <span class="tinta-nome">Treinar</span>
       </span>
     </app-tab-more>
   }

@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-ordenar-no-menu',
+    id: '2026-12-08-barra-nas-larguras',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -44,6 +44,7 @@ export const NEWS: NewsEntry[] = [
       'O Filtrar abre uma janela lisa, como a barra, no lugar da cartela de papel com fita-crepe: as opções viraram pílulas (a escolhida com um fio escuro), as tags têm um pontinho da cor delas, e o Pronto e o Limpar tudo falam como os outros botões. Vale para as anotações, o Kanban, as análises, os Gastos e o Dicionário.',
       'Os avisos do alto (o lembrete de backup, as novidades, o convite para entrar e a conta marcada para sair) viraram a mesma janela lisa, com a letra comum, no lugar do bilhete serrilhado escrito à mão.',
       'O Ordenar (e o Nível dos Flashcards) abre o menu de feltro do site, com um tique na ordem de agora, no lugar da lista do navegador. Vale no mural, nos Flashcards, na Wishlist, no Pra depois, nas pixel arts, no Dicionário e na comparação com amigos.',
+      'Em telas médias, a barra das páginas cabe numa linha: as ferramentas ficam só com o desenho (o nome aparece ao parar o mouse em cima), e, mais estreita, as seções também. No celular, os botões da barra são caixas de toque.',
     ],
     correcoes: [
       'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',

@@ -118,7 +118,7 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
               <button
                 #filterBtn
                 type="button"
-                class="tinta"
+                class="tinta" title="Filtrar"
                 [attr.aria-expanded]="filterOpen()"
                 aria-controls="cartela-desejos"
                 (click)="toggleFilter($event)"
@@ -181,9 +181,9 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
             </div>
 
             <div class="pasta-grupo">
-              <button #drawBtn type="button" class="tinta" [disabled]="drawPool().length < 2" (click)="draw()">
+              <button #drawBtn type="button" class="tinta" title="Sortear" [disabled]="drawPool().length < 2" (click)="draw()">
                 <lucide-icon [img]="DiceIcon" [size]="18" aria-hidden="true" />
-                Sortear
+                <span class="tinta-nome">Sortear</span>
               </button>
             </div>
           </div>

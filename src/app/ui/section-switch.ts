@@ -54,6 +54,26 @@ interface Section {
     }
   `,
   styles: `
+    /* só os desenhos (o nome fica para o leitor de tela) */
+    @mixin so-desenho {
+      .secao {
+        width: 40px;
+        padding: 0;
+
+        lucide-icon {
+          display: inline-flex;
+        }
+      }
+      .secao-nome {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
+
     :host {
       display: inline-flex;
       flex: none;
@@ -132,24 +152,13 @@ interface Section {
       }
     }
 
-    /* celular: só os desenhos */
+    /* celular, e a barra estreita (PLANO-HEADER.md, H6: ela mede a si mesma): só os desenhos */
     @media (max-width: 720px) {
-      .secao {
-        width: 40px;
-        padding: 0;
+      @include so-desenho;
+    }
 
-        lucide-icon {
-          display: inline-flex;
-        }
-      }
-      .secao-nome {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
+    @container barra (max-width: 820px) {
+      @include so-desenho;
     }
 
     @media (prefers-reduced-motion: reduce) {

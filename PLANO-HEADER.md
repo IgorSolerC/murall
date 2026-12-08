@@ -112,7 +112,12 @@ no fim. Cada rodada com BUILD, Novidades, build de produção, fotos 2x no compu
      com o texto em Barlow, o botão principal e o Depois quieto.
    - *Feita (BUILD 1307).* **O Ordenar e o Nível** (e os outros `.campo` com `<select>` nativo): escolher um valor é o menu de feltro com o
      tique (DESIGN.md, "Menus"), não a lista do sistema.
-4. **As larguras e o celular** (H6): os nomes das ferramentas somem na média, as seções viram desenho na estreita; no
+4. *Feita em 08/dez (BUILD 1308): a `.pasta` é o container `barra`; até 1100px as ferramentas ficam só com o desenho
+   (o nome em `span.tinta-nome` ou no span ao lado do desenho, escondido mas lido, e no `title`; o valor do Ordenar e as
+   contagens ficam); até 820px as seções também (ui/section-switch.ts). O principal (Estudar, Retomar, Copiar baralho)
+   guarda o nome. No celular, a mesma regra, em caixas de 44px; as cápsulas seguem numa fileira só com o Mais medido
+   (nada fica escondido rolando de lado), e o mural de anotações, com nove controles, usa duas fileiras.*
+   **As larguras e o celular** (H6): os nomes das ferramentas somem na média, as seções viram desenho na estreita; no
    celular, cápsulas que correm e a barra em caixas de 44px.
 5. **O botão de adicionar diz o objeto**, e a limpeza: os logos ficam só onde são conteúdo; DESIGN.md com a seção nova
    no lugar de "A barra da página" e "Logos das seções".
