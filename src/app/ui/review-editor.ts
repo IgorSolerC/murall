@@ -243,6 +243,18 @@ export class ReviewEditor {
    * um sufixo só dele.
    */
   readonly embedded = input(false);
+  /**
+   * (Ao lado) Quem tem este editor diz que ele ficou sozinho (a outra coisa aberta saiu): ele ganha o Ao lado do pé, o
+   * mesmo do editor de sempre, e o pedido vai para quem o tem (`besideAsked`), que abre o seletor dele
+   * (PLANO-LADO-A-LADO-REVISAO.md, R2).
+   */
+  readonly besideAsk = input(false);
+  readonly besideAsked = output<void>();
+  /** O Ao lado do pé: o seletor daqui (o editor de sempre) ou o de quem tem este editor (ao lado). */
+  protected askBeside(): void {
+    if (this.embedded()) this.besideAsked.emit();
+    else this.pickBeside.set(true);
+  }
   /** O sufixo dos ids: nenhum no editor de sempre (os ids de sempre); um só deste, ao lado. */
   private readonly uid = `-lado${++editorSeq}`;
   protected readonly sx = computed(() => (this.embedded() ? this.uid : ''));

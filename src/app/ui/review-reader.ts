@@ -703,7 +703,7 @@ interface Handover {
         <!-- com duas abertas, o Editar abre o editor aqui, no lugar da ficha (PLANO-LADO-A-LADO.md, D7): o mesmo
              editor, sem o modal, com o jeito pela largura do lado; salvar ou fechar volta à leitura -->
         @if (editingHere()) {
-          <app-review-editor #editorLado class="editor-lado" [embedded]="true" (saved)="editorSaved($event)" (closed)="editorClosed()" />
+          <app-review-editor #editorLado class="editor-lado" [embedded]="true" [besideAsk]="editorAlone()" (besideAsked)="editorAsksBeside()" (saved)="editorSaved($event)" (closed)="editorClosed()" />
         }
 
         <!-- só a cartolina: a ficha como fica pregada no mural, grande, no meio da tela, com os mesmos
@@ -819,12 +819,12 @@ interface Handover {
             <app-card-picker
               [(open)]="pickBeside"
               [withCanvas]="true"
-              [selfId]="review()?.id ?? null"
+              [selfId]="pickerSelf()"
               [source]="owner() === null ? null : pool()"
               [folderTree]="owner() === null ? null : folderTree()"
-              [extra]="segunda() === 'dicionario' ? null : dictionaryRow"
+              [extra]="segunda() === 'dicionario' || !review() ? null : dictionaryRow"
               heading="Abrir ao lado"
-              [hint]="segunda() === 'dicionario' ? 'Uma anotação, análise ou canvas, para ver ao lado do dicionário.' : 'Uma anotação, análise, canvas ou o dicionário, para ver ao lado desta.'"
+              [hint]="segunda() === 'dicionario' ? 'Uma anotação, análise ou canvas, para ver ao lado do dicionário.' : !review() ? 'Uma anotação, análise ou canvas, para ver ao lado desta.' : 'Uma anotação, análise, canvas ou o dicionário, para ver ao lado desta.'"
               footHint="Toque numa para abrir ao lado."
               [emptyText]="owner() === null ? 'Você ainda não tem outras fichas.' : 'Não há outras fichas à mostra aqui.'"
               (picked)="pickedBeside($event)"
@@ -1113,6 +1113,22 @@ export class ReviewReader implements Room {
     // (a análise e o canvas também, e há sempre o dicionário para abrir: PLANO-LADO-A-LADO.md, D3)
     return this.lendo() && !this.aoLado() && !this.segunda() && !this.solta();
   });
+  /**
+   * O editor daqui ficou sozinho (PLANO-LADO-A-LADO-REVISAO.md, R2): a outra saiu (a primeira, sem a segunda), ou a
+   * primeira saiu da frente desta (a segunda). O "+" mora na ficha, escondida enquanto se edita: o editor ganha o Ao
+   * lado do pé, o mesmo do editor de sempre.
+   */
+  protected readonly editorAlone = computed(() => {
+    if (!this.editingHere()) return false;
+    if (!this.aoLado()) return !this.segunda();
+    return !!this.outer && !this.outer.review();
+  });
+  /** O Ao lado do editor sozinho: o seletor desta leitura (da primeira) ou o da de fora (da segunda). */
+  protected editorAsksBeside(): void {
+    (this.aoLado() ? this.outer : this)?.pickBeside.set(true);
+  }
+  /** A ficha que o seletor deixa de fora: a aberta aqui, ou (só a segunda, editando) a dela. */
+  protected readonly pickerSelf = computed(() => this.review()?.id ?? this.ladoB()?.review()?.id ?? null);
   /** As pastas de quem é a ficha: as suas, ou as de quem você visita. */
   protected readonly folderTree = computed(() => (this.owner() === null ? this.ownFolders.tree() : (this.visitFolders?.folders() ?? NO_FOLDERS)));
   /** Ainda cabem duas: a tela pode ter estreitado com o seletor aberto. */
@@ -1121,14 +1137,16 @@ export class ReviewReader implements Room {
   }
   /** Escolheu no seletor do "+": abre ao lado, se ainda couber; senão, abre no lugar desta. */
   protected pickedBeside(r: Review): void {
-    // o dicionário sozinho: a escolhida entra à direita dele (D6)
-    if (!this.review() && this.segunda() === 'dicionario') return this.adoptBesideDictionary(r);
+    // o dicionário (ou a segunda que se edita) sozinho: a escolhida entra à direita dele (D6, R2)
+    if (!this.review() && this.segunda()) return this.adoptBeside(r);
     if (this.fitsBeside()) this.openBeside(r);
+    // (o editor sozinho com a tela que estreitou: a escolhida não toma o lugar do que se escreve)
+    else if (this.editingHere()) return;
     else this.followCard(r);
   }
 
-  /** Com o dicionário sozinho, a escolhida vira a leitura desta, à direita dele. */
-  private adoptBesideDictionary(r: Review): void {
+  /** Com o dicionário (ou a segunda que se edita) sozinho, a escolhida vira a leitura desta, à direita dele. */
+  private adoptBeside(r: Review): void {
     const owner = this.owner();
     this.forceMask.set(owner !== null && this.shield.hiddenIn([r]).has(r.id));
     this.revealed.set(false);

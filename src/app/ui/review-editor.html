@@ -542,11 +542,11 @@
           </button>
         }
         <!-- o Ao lado (o do trilho da leitura, deitado no pé, depois do Apagar): outra coisa para consultar enquanto se
-             escreve, à direita da folha. Só no editor de sempre, sem nada ao lado ainda, e onde cabem duas (o CSS
-             esconde abaixo de 1180px) -->
-        @if (!embedded() && !beside()) {
+             escreve, à direita da folha. No editor de sempre, sem nada ao lado ainda; ao lado, quando ele ficou sozinho
+             (quem o tem diz, e abre o seletor). Só onde cabem duas (o CSS esconde abaixo de 1180px) -->
+        @if (embedded() ? besideAsk() : !beside()) {
           <nav class="trilho-editor" aria-label="Mais do editor">
-            <button type="button" class="etq-ao-lado" aria-haspopup="dialog" title="Abrir uma anotação, análise, canvas ou o dicionário ao lado, para consultar" (click)="pickBeside.set(true)">
+            <button type="button" class="etq-ao-lado" aria-haspopup="dialog" title="Abrir uma anotação, análise, canvas ou o dicionário ao lado, para consultar" (click)="askBeside()">
               <lucide-icon [img]="BesideIcon" [size]="18" aria-hidden="true" />
               <span>Ao lado</span>
             </button>

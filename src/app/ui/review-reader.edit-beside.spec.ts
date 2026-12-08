@@ -9,6 +9,7 @@ import { Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SHARED_AUTO } from '../core/shared-store';
 import { Confirm, ConfirmOptions } from './confirm';
+import { BESIDE_MEDIA } from './beside';
 import { ReviewReader } from './review-reader';
 import { Toasts } from './toast';
 
@@ -415,6 +416,110 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     await settle();
     expect(asked.length).toBe(1);
     expect(asked[0].options.text).toContain('“Cronograma”');
+  });
+
+  // ===== O Ao lado no editor que ficou sozinho (PLANO-LADO-A-LADO-REVISAO.md, R2) =====
+
+  const besideOf = (editor: HTMLDialogElement | null) => editor?.querySelector<HTMLButtonElement>('.etq-ao-lado') ?? null;
+
+  /** A janela dos testes é estreita: aqui, cabem duas (o seletor abre ao lado, e não no lugar). */
+  function wide(): void {
+    const real = window.matchMedia.bind(window);
+    spyOn(window, 'matchMedia').and.callFake((q: string) =>
+      q === BESIDE_MEDIA ? ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList) : real(q),
+    );
+  }
+
+  /** Escolhe `name` (ou o dicionário) no "Abrir ao lado" aberto. */
+  async function pick(name: string | 'dicionario'): Promise<void> {
+    for (let i = 0; i < 40 && !document.querySelector('app-card-picker dialog[open]'); i++) await settle();
+    const rows = [...document.querySelectorAll<HTMLButtonElement>('app-card-picker .escolha')];
+    const row = name === 'dicionario' ? rows.find((r) => r.classList.contains('extra')) : rows.find((r) => r.textContent?.includes(name));
+    expect(row).withContext('a linha de ' + name).toBeDefined();
+    row!.click();
+    await settle();
+    await wait(30);
+    await settle();
+  }
+
+  it('com duas abertas, nenhum editor tem o Ao lado (já há duas)', async () => {
+    await both();
+    await edit(beside()!);
+    await edit(outer());
+    expect(besideOf(editorA())).toBeNull();
+    expect(besideOf(editorB())).toBeNull();
+  });
+
+  it('a primeira editando e a segunda fechando: o editor que ficou ganha o Ao lado, e a escolhida abre à direita dele', async () => {
+    wide();
+    await both();
+    await edit(outer());
+    retitle(editorA()!, 'Escrevendo');
+    await settle();
+    beside()!.querySelector<HTMLElement>('.faixa-nome .fecha')!.click();
+    await settle();
+    const btn = besideOf(editorA());
+    expect(btn).withContext('o Ao lado do editor sozinho').not.toBeNull();
+    expect(btn!.getAttribute('aria-haspopup')).toBe('dialog');
+    btn!.click();
+    await settle();
+    // a que se edita fica de fora do seletor, e o dicionário está nele
+    for (let i = 0; i < 40 && !document.querySelector('app-card-picker dialog[open]'); i++) await settle();
+    const rows = [...document.querySelectorAll<HTMLButtonElement>('app-card-picker .escolha')];
+    expect(rows.some((r) => r.textContent?.includes('Receita de pão'))).toBeFalse();
+    expect(rows.some((r) => r.classList.contains('extra'))).toBeTrue();
+    await pick('Cronograma');
+    expect(nameOf(beside())).toBe('Cronograma');
+    expect(outer().classList).toContain('dupla');
+    expect(outer().classList).not.toContain('lado-primeiro');
+    // o que se escrevia, intacto; e com duas, o Ao lado sai
+    expect(editorA()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!.value).toBe('Escrevendo');
+    expect(besideOf(editorA())).toBeNull();
+  });
+
+  it('a primeira editando sozinha abre o dicionário ao lado', async () => {
+    wide();
+    await both();
+    await edit(outer());
+    beside()!.querySelector<HTMLElement>('.faixa-nome .fecha')!.click();
+    await settle();
+    besideOf(editorA())!.click();
+    await settle();
+    await pick('dicionario');
+    expect(beside()?.classList).toContain('e-dicionario');
+    expect(editorA()?.open).toBeTrue();
+  });
+
+  it('a segunda editando e a primeira saindo da frente: o editor dela ganha o Ao lado, e a escolhida entra à direita dele', async () => {
+    wide();
+    await both();
+    await edit(beside()!);
+    retitle(editorB()!, 'Escrevendo');
+    await settle();
+    outer().querySelector<HTMLElement>(':scope > .par .faixa-nome .fecha')!.click();
+    await settle();
+    expect(outer().classList).toContain('so-o-lado');
+    besideOf(editorB())!.click();
+    await settle();
+    for (let i = 0; i < 40 && !document.querySelector('app-card-picker dialog[open]'); i++) await settle();
+    const rows = [...document.querySelectorAll<HTMLButtonElement>('app-card-picker .escolha')];
+    // a que se edita fica de fora; o dicionário, aqui, não (a primeira não o mostra)
+    expect(rows.some((r) => r.textContent?.includes('Cronograma'))).toBeFalse();
+    expect(rows.some((r) => r.classList.contains('extra'))).toBeFalse();
+    await pick('Com link');
+    expect(outer().classList).toContain('dupla');
+    expect(outer().classList).toContain('lado-primeiro');
+    expect(nameOf(outer())).toBe('Com link');
+    expect(editorB()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!.value).toBe('Escrevendo');
+    expect(besideOf(editorB())).toBeNull();
+    // salvando, as duas leem, a que se editava ainda à esquerda
+    editorB()!.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await settle();
+    await wait(50);
+    await settle();
+    expect(nameOf(beside())).toBe('Escrevendo');
+    expect(nameOf(outer())).toBe('Com link');
+    expect(outer().classList).toContain('lado-primeiro');
   });
 
   it('editando ao lado, a sala das peças ampliadas é o editor (a ficha está escondida)', async () => {
