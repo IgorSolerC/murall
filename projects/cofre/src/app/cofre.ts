@@ -82,7 +82,8 @@ import { VigiaDoDom } from './vigia-do-dom';
       min-height: 100dvh;
       max-width: 1480px;
       margin: 0 auto;
-      padding: 28px clamp(16px, 4vw, 48px) 64px;
+      /* no celular, mais o pé do topo (--pe-do-site, styles.scss) */
+      padding: 28px clamp(16px, 4vw, 48px) calc(64px + var(--pe-do-site, 0px));
     }
     @media (max-width: 720px) {
       :host {
@@ -91,7 +92,7 @@ import { VigiaDoDom } from './vigia-do-dom';
     }
     /* com o quadro das senhas, a mesa cabe na tela e embaixo dela fica só a folga dela (--mesa-pe, aberto.scss) */
     :host:has(.na-mesa) {
-      padding-bottom: 20px;
+      padding-bottom: calc(20px + var(--pe-do-site, 0px));
     }
     .fluxo {
       width: 100%;

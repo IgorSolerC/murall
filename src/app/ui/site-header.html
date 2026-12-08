@@ -30,7 +30,7 @@
     </a>
     @if (friends()) {
       <a
-        class="botao-voce"
+        class="botao-voce amigos"
         [routerLink]="botton.amigos.caminho"
         [class.on]="onFriends()"
         [attr.aria-current]="onFriends() ? 'page' : null"
@@ -68,3 +68,31 @@
     </button>
   }
 </div>
+
+<!-- o pé do celular (PLANO-TOPO.md, T4): uma doca creme solta embaixo, sempre à mão. As três partes, com o "+" da página
+     no meio e Amigos na ponta (o dono, 08/dez: "tente adicionar o botão de Amigos e Nova Anotação também"); a parte
+     aberta com a pílula na cor dela. Só um dos dois aparece: as partes do alto no computador, a doca no celular -->
+<nav class="pe" aria-label="Partes do site">
+  @for (s of sections(); track s.area) {
+    @if ($index === 2 && addButton(); as b) {
+      <button type="button" class="pe-mais" (click)="add()" aria-keyshortcuts="n" [attr.aria-label]="b.say" [title]="b.say">
+        <lucide-icon [img]="PlusIcon" [size]="20" aria-hidden="true" />
+      </button>
+    }
+    <a class="pe-parte" [routerLink]="s.path" [class.on]="s.on" [attr.aria-current]="s.on ? 'page' : null" [style.--cor]="s.cor">
+      <span class="pilula"><lucide-icon [img]="s.icon" [size]="19" aria-hidden="true" /></span>
+      <span class="pe-nome">{{ s.label }}</span>
+    </a>
+  }
+  @if (friends()) {
+    <a class="pe-parte" [routerLink]="botton.amigos.caminho" [class.on]="onFriends()" [attr.aria-current]="onFriends() ? 'page' : null" [attr.title]="unseen() ? botton.amigos.title + ': ' + unseen() + (unseen() === 1 ? ' novidade' : ' novidades') : null">
+      <span class="pilula">
+        <lucide-icon [img]="FriendsIcon" [size]="19" aria-hidden="true" />
+        @if (unseen(); as n) {
+          <span class="selo">{{ n > 99 ? '99+' : n }}<span class="sr-only"> {{ n === 1 ? 'nova' : 'novas' }}</span></span>
+        }
+      </span>
+      <span class="pe-nome">{{ botton.amigos.label }}</span>
+    </a>
+  }
+</nav>

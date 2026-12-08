@@ -45,7 +45,7 @@ const TRACO = (2 * 24) / TAMANHO;
       <!-- você: o que vale para todos os murais -->
       <nav class="voce" aria-label="Você">
         @for (b of bottons; track b.id) {
-          <a class="botao-voce" [href]="b.href" rel="noreferrer" [title]="b.title">
+          <a class="botao-voce" [class.amigos]="b.id === 'amigos'" [href]="b.href" rel="noreferrer" [title]="b.title">
             <svg
               class="desenho"
               xmlns="http://www.w3.org/2000/svg"
@@ -75,6 +75,50 @@ const TRACO = (2 * 24) / TAMANHO;
         }
       </nav>
     </div>
+
+    <!-- o pé do celular, como no Murall: a doca com as três partes (Outros aberta) e Amigos (PLANO-TOPO.md, T4 e T6) -->
+    <nav class="pe" aria-label="Partes do site">
+      @for (p of partes; track p.area) {
+        <a class="pe-parte" [href]="p.href" rel="noreferrer" [class.on]="p.on" [style.--cor]="p.cor">
+          <span class="pilula">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" [attr.stroke-width]="tracoPe" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              @for (n of p.desenho; track $index) {
+                @switch (n[0]) {
+                  @case ('path') {
+                    <path [attr.d]="n[1]['d']" />
+                  }
+                  @case ('circle') {
+                    <circle [attr.cx]="n[1]['cx']" [attr.cy]="n[1]['cy']" [attr.r]="n[1]['r']" />
+                  }
+                  @case ('rect') {
+                    <rect [attr.x]="n[1]['x']" [attr.y]="n[1]['y']" [attr.width]="n[1]['width']" [attr.height]="n[1]['height']" [attr.rx]="n[1]['rx']" />
+                  }
+                }
+              }
+            </svg>
+          </span>
+          <span class="pe-nome">{{ p.label }}</span>
+        </a>
+      }
+      <!-- Amigos desce para o pé, como no Murall -->
+      <a class="pe-parte" [href]="amigos.href" rel="noreferrer">
+        <span class="pilula">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" [attr.stroke-width]="tracoPe" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            @for (n of amigos.desenho; track $index) {
+              @switch (n[0]) {
+                @case ('path') {
+                  <path [attr.d]="n[1]['d']" />
+                }
+                @case ('circle') {
+                  <circle [attr.cx]="n[1]['cx']" [attr.cy]="n[1]['cy']" [attr.r]="n[1]['r']" />
+                }
+              }
+            }
+          </svg>
+        </span>
+        <span class="pe-nome">{{ amigos.label }}</span>
+      </a>
+    </nav>
 
     <!-- embaixo do topo, como a barra das páginas de dentro de Outros no Murall: a volta e o logo do Cofre -->
     <div class="indice">
@@ -121,8 +165,13 @@ export class Topo {
     href: enderecoNoMurall('/' + p.area),
     on: p.area === 'extras',
     cor: `var(--stock-${p.cor})`,
+    desenho: DESENHOS[p.area] as Desenho,
   }));
+  /** O traço de 2px nos desenhos de 19px do pé. */
+  protected readonly tracoPe = (2 * 24) / 19;
   protected readonly bottons = BOTTONS.map((b) => ({ ...b, href: enderecoNoMurall(b.caminho), desenho: DESENHO_DO_BOTTON[b.id] }));
+  /** Amigos, no pé do celular. */
+  protected readonly amigos = this.bottons.find((b) => b.id === 'amigos')!;
   /** A volta para Outros, a parte onde o cofre mora, com a seta da barra do Murall. */
   protected readonly outros = { label: PARTE_OUTROS.label, href: enderecoNoMurall('/' + PARTE_OUTROS.area) };
   protected readonly voltar = DESENHOS.voltar;

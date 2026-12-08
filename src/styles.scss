@@ -262,6 +262,17 @@
   accent-color: var(--hi);
 }
 
+/* O pé do site no celular (shared/topo/_topo-do-murall.scss, .pe; PLANO-TOPO.md T4): a altura dele, com a borda
+   segura de baixo. O que fica preso embaixo (o aviso, a tira de marcadas, o relógio do Pomodoro, o sorteio da Wishlist)
+   sobe por cima dele com `calc(Npx + var(--pe-do-site, env(safe-area-inset-bottom)))`, e a página ganha esse tanto no
+   pé (app.scss). Sem o topo (a ficha aberta pelo link), não há pé. */
+@media (max-width: 639px) {
+  :root:has(app-site-header) {
+    /* a doca de 58px, 8px acima da borda */
+    --pe-do-site: calc(66px + env(safe-area-inset-bottom));
+  }
+}
+
 /* abaixo de 4 × 320px cabem três, depois duas, depois uma */
 @media (max-width: 1485px) {
   :root {

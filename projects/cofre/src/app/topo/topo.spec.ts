@@ -27,6 +27,17 @@ describe('o topo do cofre', () => {
     expect(el.querySelector('.cartaz, .barbante, .prendedor, .tachinha')).toBeNull();
   });
 
+  it('o pé do celular: as três partes com o desenho e o nome, Outros aberta, links para o Murall (PLANO-TOPO.md, T6)', async () => {
+    const el = await montar();
+    expect(textos(el, '.pe .pe-parte')).toEqual([...PARTES_DO_SITE.map((p) => p.label), 'Amigos']);
+    expect(enderecos(el, '.pe .pe-parte').slice(0, 3)).toEqual(enderecos(el, '.partes .parte'));
+    expect(enderecos(el, '.pe .pe-parte').at(-1)).toBe('https://murall.igorsc.com.br/#/amigos');
+    expect(textos(el, '.pe .pe-parte.on')).toEqual(['Outros']);
+    // o desenho de cada parte: o caderno, a estrela e as formas (a de Outros tem o quadrado)
+    expect(el.querySelectorAll('.pe .pilula svg').length).toBe(4);
+    expect(el.querySelector('.pe .pe-parte.on svg rect')).not.toBeNull();
+  });
+
   it('você: Perfil com uma pessoa no lugar da foto, Amigos sem número, Ajustes', async () => {
     const el = await montar();
     expect(textos(el, '.botao-voce .legenda')).toEqual(BOTTONS.map((b) => b.label));
@@ -53,9 +64,9 @@ describe('o topo do cofre', () => {
     const cartaz = el.querySelector<HTMLAnchorElement>('.marca')!;
     expect(cartaz.getAttribute('href')).toBe('https://murall.igorsc.com.br/');
     expect(cartaz.getAttribute('aria-label')).toBe('Murall');
-    const fora = [...el.querySelectorAll<HTMLAnchorElement>('a')].filter((a) => !a.classList.contains('on') || a.classList.contains('parte'));
-    // o cartaz, as 3 partes, os 3 bottons e a volta para Outros
-    expect(fora.length).toBe(1 + 3 + 3 + 1);
+    const fora = [...el.querySelectorAll<HTMLAnchorElement>('a')];
+    // o nome, as 3 partes, os 3 de você, as 3 partes e Amigos no pé do celular, e a volta para Outros
+    expect(fora.length).toBe(1 + 3 + 3 + 4 + 1);
     expect(fora.every((a) => a.getAttribute('rel') === 'noreferrer' && !a.hasAttribute('target'))).toBe(true);
   });
 });

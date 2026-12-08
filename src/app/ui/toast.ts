@@ -237,7 +237,7 @@ export class Toasts {
     .live {
       position: fixed;
       left: 50%;
-      bottom: calc(18px + env(safe-area-inset-bottom));
+      bottom: calc(18px + var(--pe-do-site, env(safe-area-inset-bottom)));
       translate: -50% 0;
       z-index: 50;
       width: max-content;
@@ -257,11 +257,11 @@ export class Toasts {
     }
     /* com a tira de marcação no pé da tela, o bilhete sai por cima dela */
     :host-context(body.has-tray) .live {
-      bottom: calc(96px + env(safe-area-inset-bottom));
+      bottom: calc(96px + var(--pe-do-site, env(safe-area-inset-bottom)));
     }
     @media (max-width: 560px) {
       :host-context(body.has-tray) .live {
-        bottom: calc(150px + env(safe-area-inset-bottom));
+        bottom: calc(150px + var(--pe-do-site, env(safe-area-inset-bottom)));
       }
     }
     .bilhete {

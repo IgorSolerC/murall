@@ -36,7 +36,7 @@ const SCENES: { name: string; kind: Kind; url: string; friends: boolean; unseen:
 type Box = { name: string; r: DOMRect; el: Element };
 
 /** A partir desta largura o topo é uma linha só (shared/topo/_topo-do-murall.scss, PLANO-TOPO.md T3). */
-const ONE_ROW = 640;
+const ONE_ROW = 560;
 
 describe('o topo do site', () => {
   describe('as partes do site', () => {
@@ -115,6 +115,53 @@ describe('o topo do site', () => {
       expect(getComputedStyle(el.querySelector('.topo')!).borderBottomWidth).toBe('1px');
       still.remove();
       el.remove();
+    });
+
+    it('o pé do celular: as três partes com o desenho e a aberta na pílula da cor dela (PLANO-TOPO.md, T4)', async () => {
+      const el = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(el);
+      const still = document.createElement('style');
+      still.textContent = '*, *::before, *::after { transition: none !important; }';
+      document.head.appendChild(still);
+      await at('/analises/jogos');
+      const pe = [...el.querySelectorAll<HTMLAnchorElement>('.pe .pe-parte')];
+      // as três partes e Amigos na ponta (o dono, 08/dez)
+      expect(pe.map((a) => a.textContent?.trim())).toEqual(['Anotações', 'Análises', 'Outros', 'Amigos']);
+      // os mesmos endereços das partes do alto, e a mesma aberta
+      expect(pe.slice(0, 3).map((a) => a.getAttribute('href'))).toEqual(tags().map((a) => a.getAttribute('href')));
+      expect(pe.map((a) => a.getAttribute('aria-current'))).toEqual([null, 'page', null, null]);
+      // o "+" da página no meio, entre as Análises e Outros
+      const mais = el.querySelector<HTMLButtonElement>('.pe .pe-mais')!;
+      expect(mais.getAttribute('aria-label')).toBe('Nova resenha');
+      expect(mais.previousElementSibling).toBe(pe[1]);
+      expect(mais.nextElementSibling).toBe(pe[2]);
+      expect(pe.every((a) => a.querySelector('.pilula lucide-icon svg'))).toBeTrue();
+      // a pílula da aberta na cor dela (a rosa das Análises, a 55%), as outras sem fundo
+      const rosa = getComputedStyle(pe[1].querySelector('.pilula')!).backgroundColor;
+      expect(rosa).withContext(rosa).toMatch(/^color\(srgb 0\.99\d* 0\.51\d* 0\.8 \/ 0\.55\)$/);
+      expect(getComputedStyle(pe[0].querySelector('.pilula')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      // num computador, o pé não existe (a janela do teste é larga)
+      expect(getComputedStyle(el.querySelector('.pe')!).display).toBe('none');
+      expect(getComputedStyle(el.querySelector('.partes')!).display).not.toBe('none');
+      still.remove();
+      el.remove();
+    });
+
+    it('no celular, o pé preso embaixo no lugar das partes do alto, e o que fica preso embaixo sobe por cima dele', () => {
+      const regras = [...document.styleSheets].flatMap((f) => {
+        try {
+          return [...f.cssRules];
+        } catch {
+          return [];
+        }
+      });
+      const celular = regras.filter((r): r is CSSMediaRule => r instanceof CSSMediaRule && r.conditionText.replace(/\s/g, '') === '(max-width:639px)');
+      const texto = celular.map((r) => r.cssText.replace(/\s+/g, ' ')).join('\n');
+      // o topo (o desenho compartilhado): as partes do alto somem, o pé fica preso embaixo
+      expect(texto).toMatch(/\.partes\[[^\]]+\] \{ display: none; \}|\.partes\[[^\]]+\] \{ display: none/);
+      expect(texto).toMatch(/\.pe\[[^\]]+\] \{ position: fixed;/);
+      // e a altura dele, que ergue o resto (src/styles.scss)
+      expect(texto).toContain('--pe-do-site: calc(66px + env(safe-area-inset-bottom))');
     });
 
     it('acende a parte aberta', async () => {
@@ -322,6 +369,46 @@ describe('o topo do site', () => {
       const letras = base - m.actualBoundingBoxAscent / 2;
       const b = btn.getBoundingClientRect();
       expect(Math.abs(letras - (b.top + b.height / 2))).toBeLessThan(0.6);
+    });
+
+    // a bolinha de novidades: um pouco menor, no amarelo do Murall e com o número no meio dela (o dono, 08/dez),
+    // a mesma no topo do computador e no pé do celular
+    it('a bolinha de novidades é amarela, pequena e com o número no meio, no topo e no pé', async () => {
+      available.set(true);
+      unseen.set(3);
+      choose.set(0);
+      host.style.width = '1384px';
+      await TestBed.inject(Router).navigateByUrl('/anotacoes');
+      await fixture.whenStable();
+      await document.fonts.ready;
+      // o --hi do site, pintado numa sonda para comparar na mesma forma
+      const sonda = document.body.appendChild(document.createElement('i'));
+      sonda.style.color = 'var(--hi)';
+      const amarelo = getComputedStyle(sonda).color;
+      sonda.remove();
+      expect(amarelo).toBe('rgb(240, 188, 49)');
+      for (const selo of host.querySelectorAll<HTMLElement>('.selo')) {
+        // o pé só aparece no celular: aqui ele fica à mostra só para medir
+        const pe = selo.closest<HTMLElement>('.pe');
+        if (pe) pe.style.display = 'grid';
+        const cs = getComputedStyle(selo);
+        expect(cs.backgroundColor).toBe(amarelo);
+        const b = selo.getBoundingClientRect();
+        expect(b.height).toBeLessThanOrEqual(16);
+        const ctx = document.createElement('canvas').getContext('2d')!;
+        ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const m = ctx.measureText('3');
+        const r = document.createRange();
+        r.selectNodeContents(selo.firstChild!);
+        const t = r.getBoundingClientRect();
+        const base = t.top + m.fontBoundingBoxAscent;
+        const meioY = base - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+        const meioX = t.left + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
+        expect(Math.abs(meioY - (b.top + b.height / 2))).withContext(`${pe ? 'no pé' : 'no topo'}, de cima a baixo: ${meioY - (b.top + b.height / 2)}`).toBeLessThan(0.4);
+        expect(Math.abs(meioX - (b.left + b.width / 2))).withContext(`${pe ? 'no pé' : 'no topo'}, de lado: ${meioX - (b.left + b.width / 2)}`).toBeLessThan(0.4);
+        if (pe) pe.style.display = '';
+      }
+      expect(host.querySelectorAll('.selo').length).toBe(2);
     });
 
     // o botão de adicionar muda de nome com a página (e some onde não há o que criar), mas o topo não muda de

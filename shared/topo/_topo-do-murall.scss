@@ -14,7 +14,9 @@ $com-adicionar: true !default;
 
 /* o giz: a letra clara na parede */
 $giz: var(--wall-ink);
-$giz-apagado: rgb(243 239 230 / 0.58);
+/* as partes fechadas, quase no giz cheio: o dono (08/dez) achou as de 58% "muito apagadas, nem parece que são
+   selecionáveis"; a aberta se distingue pelo giz cheio e pelo fio da cor dela */
+$giz-apagado: rgb(243 239 230 / 0.84);
 $foco: var(--focus, var(--hi));
 
 /* Some para os olhos e fica para o leitor de tela (o mesmo de src/app/ui/_a11y.scss: o cofre não o vê). */
@@ -284,23 +286,30 @@ $foco: var(--focus, var(--hi));
   @include escondido;
 }
 
-/* quantas novidades chegaram: a bolinha vermelha com o número, recortada na parede */
+/* quantas novidades chegaram: a bolinha amarela do Murall (o --hi) com o número no meio, recortada na parede
+   (o dono, 08/dez: "um pouco menor, o fundo amarelo murall e o número centralizado") */
 .selo {
   position: absolute;
-  top: 3px;
-  right: 1px;
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  top: 4px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 15px;
+  height: 15px;
+  /* o número sobe e puxa para a esquerda na caixa da letra: 2px em cima e meio pixel a mais à esquerda o põem
+     no meio da bolinha (medido em site-header.spec) */
+  padding: 2px 3.5px 0 4.5px;
   border-radius: 999px;
-  background: var(--red, #e62e2d);
-  color: #fff;
+  background: var(--hi, #f0bc31);
+  color: #151515;
   font-family: var(--f-label);
-  font-size: 0.74rem;
+  font-size: 0.62rem;
   font-weight: 700;
   line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 2px #1f1c1a;
 }
@@ -384,8 +393,8 @@ $foco: var(--focus, var(--hi));
   }
 }
 
-/* ===== Médio: uma linha só, 66px. O botão diz o verbo ("Nova", "Guardar") ===== */
-@container topo (min-width: 640px) {
+/* ===== Uma linha só, 66px (a janela de 640px já dá ao topo uns 590: é aqui que o pé do celular sai) ===== */
+@container topo (min-width: 560px) {
   .topo {
     grid-template-columns: auto auto minmax(0, 1fr) auto auto;
     grid-template-areas: 'marca partes . voce adicionar';
@@ -395,7 +404,7 @@ $foco: var(--focus, var(--hi));
 
   .marca {
     min-height: 0;
-    margin-right: 22px;
+    margin-right: 14px;
     font-size: 1.5rem;
   }
 
@@ -405,19 +414,19 @@ $foco: var(--focus, var(--hi));
 
   .partes ul {
     display: flex;
-    gap: 2px;
+    gap: 0;
     height: 100%;
   }
 
   .parte {
     min-height: 0;
     height: 100%;
-    padding: 2px 10px 0;
-    font-size: 0.9rem;
+    padding: 2px 8px 0;
+    font-size: 0.86rem;
 
     &::after {
-      left: 10px;
-      right: 10px;
+      left: 8px;
+      right: 8px;
     }
   }
 
@@ -433,6 +442,33 @@ $foco: var(--focus, var(--hi));
   .foto {
     width: 32px;
     height: 32px;
+  }
+
+  @if $com-adicionar {
+    .adicionar {
+      margin-left: 8px;
+    }
+  }
+}
+
+/* ===== Médio: mais folga, e o botão diz o verbo ("Nova", "Guardar") ===== */
+@container topo (min-width: 640px) {
+  .marca {
+    margin-right: 22px;
+  }
+
+  .partes ul {
+    gap: 2px;
+  }
+
+  .parte {
+    padding: 2px 10px 0;
+    font-size: 0.9rem;
+
+    &::after {
+      left: 10px;
+      right: 10px;
+    }
   }
 
   @if $com-adicionar {
@@ -481,6 +517,141 @@ $foco: var(--focus, var(--hi));
   }
 }
 
+/* ===== O pé do celular (PLANO-TOPO.md, T4): uma doca creme solta embaixo, com o canto da barra das páginas. As três
+   partes com o desenho e o nome, a aberta com a pílula na cor dela; no meio, o "+" da página em tinta; na ponta, Amigos
+   (o dono, 08/dez: o pé "muito grande e meio feio", e "tente adicionar o botão de Amigos e Nova Anotação"). Fora do
+   celular ela não existe ===== */
+.pe {
+  display: none;
+}
+
+/* a mesma largura que ergue as coisas presas embaixo e dá à página o espaço do pé (--pe-do-site, src/styles.scss) */
+@media (max-width: 639px) {
+  .partes {
+    display: none;
+  }
+
+  /* o "+" e Amigos descem para a doca: no alto, só o nome, a foto e os Ajustes */
+  .botao-voce.amigos,
+  .topo .adicionar {
+    display: none;
+  }
+
+  .pe {
+    position: fixed;
+    z-index: 1;
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: center;
+    height: 58px;
+    padding: 0 4px;
+    border-radius: 16px;
+    background: var(--paper);
+    color: rgb(21 21 21 / 0.58);
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.6) inset,
+      0 12px 28px -10px rgb(0 0 0 / 0.85),
+      0 2px 6px rgb(0 0 0 / 0.35);
+  }
+}
+
+.pe-parte {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  height: 52px;
+  border-radius: 12px;
+  color: inherit;
+  @include voz;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus, var(--ink));
+    outline-offset: -2px;
+  }
+
+  &.on {
+    color: var(--ink);
+  }
+}
+
+.pe-nome {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* a pílula: o desenho dentro; na aberta, a cor da parte */
+.pilula {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  transition: background-color var(--t-ui) var(--ease-ui);
+
+  lucide-icon,
+  svg {
+    display: inline-flex;
+  }
+
+  /* o número de Amigos: a mesma bolinha no canto de cima do desenho, recortada no creme da doca */
+  .selo {
+    top: -2px;
+    left: calc(50% + 3px);
+    right: auto;
+    box-shadow: 0 0 0 2px var(--paper);
+  }
+}
+
+.pe-parte:active:not(.on) .pilula {
+  background: rgb(21 21 21 / 0.07);
+}
+
+.pe-parte.on .pilula {
+  background: color-mix(in srgb, var(--cor, var(--hi)) 55%, transparent);
+}
+
+/* o "+" da página, no meio: o principal, em tinta (DESIGN.md, primary = ink) */
+.pe-mais {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--t-ui) var(--ease-ui);
+
+  lucide-icon {
+    display: inline-flex;
+  }
+
+  &:active {
+    background: #2c2a28;
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus, var(--ink));
+    outline-offset: 2px;
+  }
+}
+
 /* no toque, os botões de você com a caixa de 44px */
 @media (pointer: coarse) {
   .botao-voce {
@@ -498,7 +669,8 @@ $foco: var(--focus, var(--hi));
   .parte,
   .parte::after,
   .botao-voce,
-  .foto {
+  .foto,
+  .pilula {
     transition: none;
   }
 }

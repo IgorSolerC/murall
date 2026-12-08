@@ -80,6 +80,7 @@ export class SiteHeader {
       path: s.area === 'analises' ? reviewPath(this.mural.reviewKind()) : '/' + s.area,
       on: s.area === open,
       cor: `var(--stock-${s.cor})`,
+      icon: DESENHOS[s.area] as unknown as LucideIconData,
     }));
   });
 

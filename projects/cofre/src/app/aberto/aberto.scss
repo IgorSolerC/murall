@@ -125,8 +125,10 @@ cofre-icone {
   margin-inline: calc((100% - var(--largura)) / 2);
 }
 .mesa {
-  --mesa-pe: 20px;
-  --mesa-min: min(400px, calc(100dvh - 2 * var(--mesa-pe)));
+  /* a folga embaixo da mesa, e no celular o pé do topo (--pe-do-site, styles.scss) */
+  --mesa-folga: 20px;
+  --mesa-pe: calc(var(--mesa-folga) + var(--pe-do-site, 0px));
+  --mesa-min: min(400px, calc(100dvh - var(--mesa-folga) - var(--mesa-pe)));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   height: max(var(--mesa-min), calc(100dvh - var(--mesa-topo, 0px) - var(--mesa-pe)));
@@ -134,7 +136,7 @@ cofre-icone {
 /* no celular, a mesa enche a tela quando a página chega nela */
 @media (max-width: 600px) {
   .mesa {
-    --mesa-min: calc(100dvh - 2 * var(--mesa-pe));
+    --mesa-min: calc(100dvh - var(--mesa-folga) - var(--mesa-pe));
   }
 }
 .lado-lista {
@@ -383,7 +385,7 @@ kbd {
 .bilhete {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  bottom: calc(18px + var(--pe-do-site, 0px));
   z-index: 5;
   max-width: min(92vw, 460px);
   margin: 0;

@@ -24,12 +24,12 @@
 
   &.canto-id {
     right: max(var(--gutter), env(safe-area-inset-right));
-    bottom: max(var(--gutter), env(safe-area-inset-bottom));
+    bottom: max(calc(var(--gutter) + var(--pe-do-site, 0px)), env(safe-area-inset-bottom));
   }
 
   &.canto-ie {
     left: max(var(--gutter), env(safe-area-inset-left));
-    bottom: max(var(--gutter), env(safe-area-inset-bottom));
+    bottom: max(calc(var(--gutter) + var(--pe-do-site, 0px)), env(safe-area-inset-bottom));
     justify-items: start;
   }
 
@@ -69,7 +69,7 @@
 
 /* com a tira de marcação no pé da tela, os cantos de baixo sobem junto com o recado */
 :host-context(body.has-tray) .relogio:is(.canto-id, .canto-ie) {
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(96px + var(--pe-do-site, env(safe-area-inset-bottom)));
 }
 
 @keyframes toca {

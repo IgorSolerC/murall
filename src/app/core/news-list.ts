@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-topo-na-parede',
+    id: '2026-12-08-pe-do-celular',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -49,6 +49,7 @@ export const NEWS: NewsEntry[] = [
       'As cartolinas ganharam o canto arredondado da barra das páginas (a vista compacta do mural guarda o canto de antes). No caminho dentro de uma pasta, a seta de voltar se afastou da borda, e as setinhas entre as pastas ficaram no meio do texto.',
       'No celular, Mural, Kanban e Flashcards (e Mural, Pra depois e Wishlist) mostram o nome, como no computador; se os nomes não couberem, viram um campo com a tela aberta, que abre a lista para escolher. As cápsulas dos grupos ficaram no creme claro da barra e, no celular, com a mesma altura e a mesma distância da barra do computador.',
       'O alto do site ficou mais leve e mais longe da página: o nome Murall direto na parede, Anotações, Análises e Outros numa linha, a aberta com um fio da cor dela embaixo (a mesma do nome da página), a sua foto e Amigos e Ajustes só com o desenho, e um botão só de adicionar. Um fio fino separa o alto do resto. O cofre de senhas tem o mesmo alto.',
+      'No celular, Anotações, Análises e Outros ficam numa barra creme presa embaixo da tela, sempre à mão, com o botão de adicionar no meio e Amigos na ponta (a bolinha vermelha com o número de novidades); a parte aberta fica marcada na cor dela. O que aparece embaixo (os avisos, a tira das marcadas, o relógio do Pomodoro, o sorteio da Wishlist) sobe para não ficar atrás dela. O cofre de senhas tem a mesma barra.',
     ],
     correcoes: [
       'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',

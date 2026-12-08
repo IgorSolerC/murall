@@ -436,8 +436,8 @@ $folga-sombra: 30px;
      colunas (`--kb-topo`, medido pela página), uma folga em cima das abas e a folga das sombras embaixo
      do quadro. As anotações rolam dentro dela (ver .rolo), e a página não cresce com a coluna mais
      comprida. svh, e não dvh: a barra do navegador do celular indo e vindo não estica as colunas a cada
-     rolagem */
-  max-height: max(360px, calc(100svh - var(--kb-topo, 300px) - #{$folga-alto + $folga-pe}));
+     rolagem. No celular, sem o pé do site (--pe-do-site, styles.scss) */
+  max-height: max(360px, calc(100svh - var(--kb-topo, 300px) - #{$folga-alto + $folga-pe} - var(--pe-do-site, 0px)));
   @include kk.coluna-papel;
   transition: background-color var(--t-ui) var(--ease-ui);
 

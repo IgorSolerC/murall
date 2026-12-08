@@ -6,7 +6,9 @@
   margin: 0 auto;
   /* a folga no pé de toda página; o Kanban a desfaz (as colunas é que vão até o pé da tela) */
   --pe-pagina: 120px;
-  padding: 28px var(--gutter) var(--pe-pagina);
+  /* o pé da página, e o do site no celular (--pe-do-site, styles.scss): fora dele, as páginas que descontam o pé
+     (o Kanban, o Pomodoro) continuam acima dele */
+  padding: 28px var(--gutter) calc(var(--pe-pagina) + var(--pe-do-site, 0px));
 }
 
 /* a parede escolhida no perfil: presa atrás de tudo, por cima do eucatex do site */

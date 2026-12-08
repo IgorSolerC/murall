@@ -64,7 +64,10 @@ export const SECOES_DAS_ANOTACOES: readonly SecaoDasAnotacoes[] = [
 /** Um desenho de traço (o formato dos ícones Lucide): a lista de elementos do SVG, 24×24. */
 export type Desenho = readonly (readonly [string, Readonly<Record<string, string>>])[];
 
-/** Os desenhos dos bottons, copiados dos ícones Lucide (os mesmos do acervo do Murall). */
+/**
+ * Os desenhos do topo, copiados dos ícones Lucide (os mesmos do acervo do Murall): os botões de você e as partes no pé
+ * do celular (pela `area` de cada parte).
+ */
 export const DESENHOS = {
   /** A volta para Outros, na barra do cofre (a mesma seta da barra do Murall). Lucide ArrowLeft. */
   voltar: [
@@ -75,6 +78,30 @@ export const DESENHOS = {
   pessoa: [
     ['circle', { cx: '12', cy: '8', r: '5' }],
     ['path', { d: 'M20 21a8 8 0 0 0-16 0' }],
+  ],
+  /** As Anotações, no pé do celular. Lucide NotebookPen. */
+  anotacoes: [
+    ['path', { d: 'M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4' }],
+    ['path', { d: 'M2 6h4' }],
+    ['path', { d: 'M2 10h4' }],
+    ['path', { d: 'M2 14h4' }],
+    ['path', { d: 'M2 18h4' }],
+    ['path', { d: 'M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z' }],
+  ],
+  /** As Análises, no pé do celular. Lucide Star. */
+  analises: [
+    [
+      'path',
+      {
+        d: 'M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z',
+      },
+    ],
+  ],
+  /** Outros, no pé do celular. Lucide Shapes. */
+  extras: [
+    ['path', { d: 'M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z' }],
+    ['rect', { x: '3', y: '14', width: '7', height: '7', rx: '1' }],
+    ['circle', { cx: '17.5', cy: '17.5', r: '3.5' }],
   ],
   /** Amigos. Lucide UsersRound. */
   amigos: [

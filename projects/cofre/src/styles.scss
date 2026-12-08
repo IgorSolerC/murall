@@ -134,3 +134,11 @@ body {
     inset: 0;
   }
 }
+
+/* O pé do topo no celular (shared/topo/_topo-do-murall.scss, .pe; PLANO-TOPO.md T4 e T6): a altura dele, que a página
+   ganha no pé (cofre.ts) e que ergue o que fica preso embaixo (o bilhete, aberto.scss), como no Murall */
+@media (max-width: 639px) {
+  :root:has(cofre-topo) {
+    --pe-do-site: calc(66px + env(safe-area-inset-bottom));
+  }
+}

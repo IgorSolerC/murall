@@ -76,7 +76,8 @@ export interface TrayAction {
     :host {
       position: fixed;
       left: 50%;
-      bottom: calc(14px + env(safe-area-inset-bottom));
+      /* por cima do pé do site no celular (--pe-do-site, styles.scss) */
+      bottom: calc(14px + var(--pe-do-site, env(safe-area-inset-bottom)));
       translate: -50% 0;
       z-index: 40;
       width: min(880px, calc(100vw - 24px));
@@ -188,7 +189,7 @@ export interface TrayAction {
     @media (max-width: 560px) {
       :host {
         width: calc(100vw - 20px);
-        bottom: calc(10px + env(safe-area-inset-bottom));
+        bottom: calc(10px + var(--pe-do-site, env(safe-area-inset-bottom)));
       }
       .tira {
         padding: 10px 12px 12px 14px;

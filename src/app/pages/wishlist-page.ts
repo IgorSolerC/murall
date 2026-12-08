@@ -638,7 +638,8 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
       position: fixed;
       z-index: 40;
       left: 50%;
-      bottom: 22px;
+      /* por cima do pé do site no celular (--pe-do-site, styles.scss) */
+      bottom: calc(22px + var(--pe-do-site, 0px));
       isolation: isolate;
       display: flex;
       flex-wrap: wrap;
@@ -769,7 +770,7 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
         padding-bottom: 210px;
       }
       .sorteio {
-        bottom: 12px;
+        bottom: calc(12px + var(--pe-do-site, 0px));
         padding: 16px 48px 18px 18px;
       }
     }

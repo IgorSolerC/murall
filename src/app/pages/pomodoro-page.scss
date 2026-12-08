@@ -16,7 +16,8 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  min-height: max(420px, calc(100dvh - var(--topo, 190px) - 28px));
+  /* sem a altura do pé do site no celular (--pe-do-site, styles.scss) */
+  min-height: max(420px, calc(100dvh - var(--topo, 190px) - 28px - var(--pe-do-site, 0px)));
 }
 
 /* ===== A prateleira ===== */
