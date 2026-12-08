@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-topo-fechamento',
+    id: '2026-12-08-nome-longe-das-capsulas',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -51,7 +51,7 @@ export const NEWS: NewsEntry[] = [
       'O alto do site ficou mais leve e mais longe da página: o nome Murall direto na parede, Anotações, Análises e Outros numa linha, a aberta com um fio da cor dela embaixo (a mesma do nome da página), a sua foto e Amigos e Ajustes só com o desenho, e um botão só de adicionar. Um fio fino separa o alto do resto. O cofre de senhas tem o mesmo alto.',
       'No celular, Anotações, Análises e Outros ficam numa barra creme presa embaixo da tela, sempre à mão, com o botão de adicionar no meio e Amigos na ponta (a bolinha amarela com o número de novidades, também no alto do computador); a parte aberta fica marcada na cor dela. O que aparece embaixo (os avisos, a tira das marcadas, o relógio do Pomodoro, o sorteio da Wishlist) sobe para não ficar atrás dela. O cofre de senhas tem a mesma barra.',
       'Com uma anotação aberta, a parede atrás dela fica desfocada e não rola mais junto. Nas paredes claras, o alto do site ganhou uma sombra leve que o separa do fundo, e a sombra das cartolinas ficou mais transparente. As partes do alto que não estão abertas ficaram mais acesas, e a sua foto acende num quadrado ao passar o mouse, como Amigos e Ajustes.',
-      'No alto do site, a sua foto, Amigos e Ajustes ganharam um respiro entre si, e a sombra do alto ficou mais forte e desce até depois do nome da página, que se afastou um pouco da barra. No Perfil, em Amigos, nos Ajustes e nas Novidades o botão de adicionar some: ali não há mural para pregar.',
+      'No alto do site, a sua foto, Amigos e Ajustes ganharam um respiro entre si, e a sombra do alto ficou mais forte e desce até depois do nome da página, que ficou mais longe das cápsulas dos grupos ao lado dele. No Perfil, em Amigos, nos Ajustes e nas Novidades o botão de adicionar some: ali não há mural para pregar.',
     ],
     correcoes: [
       'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',
