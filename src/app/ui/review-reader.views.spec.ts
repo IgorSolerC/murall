@@ -514,6 +514,8 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     const luz = (cor: string) => {
       const [r, g, b] = cor.match(/[\d.]+/g)!.map(Number);
       const avg = (r + g + b) / 3;
+      // (o oklch dos tons da cartolina: a luz, de 0 a 1)
+      if (cor.startsWith('oklch(')) return r * 255;
       return cor.startsWith('color(') ? avg * 255 : avg;
     };
     TestBed.inject(Settings).readerDark.set(true);
@@ -539,20 +541,19 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       await settle();
       const etq = q('.etq-trilho[data-trilho="detalhes"]')!;
       expect(etq.getAttribute('aria-pressed')).toBe('true');
-      // de pé, na beirada, a etiqueta acesa é a cartolina com a tinta escura; deitada no pé (abaixo de 900px,
-      // PLANO-PE-DA-LEITURA.md, rodada 3), é o desenho creme da leitura escura, num fundo leve dele
+      // acesa, o desenho creme da leitura escura: deitada no pé (abaixo de 900px), num fundo leve dele; de pé, na janela
+      // do trilho, no tom escuro da cartolina do sumário (PLANO-LEITURA-ACABAMENTO.md, rodada 3)
       const deitado = innerWidth < 900;
-      if (deitado) expect(luz(getComputedStyle(etq).color)).toBeGreaterThan(200);
-      else expect(luz(getComputedStyle(etq).color)).toBeLessThan(40);
+      expect(luz(getComputedStyle(etq).color)).toBeGreaterThan(200);
 
-      // cartolina escura: etiqueta acesa continua papel claro (não fundo grafite sobre tinta escura); deitada, o creme
+      // cartolina escura: a acesa continua com o creme sobre um fundo escuro (nada de papel claro com tinta escura)
       fixture.componentInstance.open(note('n-e4', 'Noite', { stock: 'azul-escuro' }));
       await settle();
       q<HTMLButtonElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
       await settle();
       const acesa = getComputedStyle(q('.etq-trilho[data-trilho="detalhes"]')!);
-      if (deitado) expect(luz(acesa.color)).toBeGreaterThan(200);
-      else expect(luz(acesa.backgroundColor)).toBeGreaterThan(220);
+      expect(luz(acesa.color)).toBeGreaterThan(200);
+      if (!deitado) expect(luz(acesa.backgroundColor)).toBeLessThan(90);
 
       // análise no escuro: adesivos de veredito e bônus não invertem; fita rasgada fica preta; borda do pé clara
       const r1 = review('r-e1', 'Hades', {

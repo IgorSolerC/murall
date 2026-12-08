@@ -2,8 +2,8 @@
 @use 'formatado';
 @use 'felt';
 @use 'kanban-kit' as kk;
-@use 'etiqueta-acoes' as et;
 @use 'tons-da-cartolina' as tons;
+@use 'botoes-do-pe' as pe;
 
 :host {
   display: contents;
@@ -623,110 +623,16 @@ app-judge-label {
   min-width: 0;
 }
 
-/* ===== O trilho (PLANO-LEITURA-UNIFICADA.md, D5) =====
-   As etiquetas de tinta que abrem a folha ao lado: Detalhes, Comentários e Ao lado. Moram no pé da ficha; no computador
-   saem pela beirada direita, de pé, uma embaixo da outra, cada uma com o desenho e o nome (a fileira e a etiqueta são as
-   das ações dos cards: separadas, crescem e ganham cor com a mão em cima). A da folha aberta fica acesa, na cartolina
-   da ficha (a mesma da faixa da folha). No celular e com duas anotações, deitam no pé, só com os desenhos. */
-.trilho {
-  @include et.grupo;
-  order: -1;
-}
-
+/* (o trilho, as etiquetas que abrem a folha ao lado, mora no review-reader-pe.scss) */
 .foot .mais-menu {
   order: -2;
 }
 
-.etq-trilho {
-  @include et.botao;
-  @include et.mostra;
-  width: 44px;
-  height: 40px;
-
-  lucide-icon {
-    display: inline-flex;
-  }
-
-  &[data-trilho='detalhes'] {
-    @include et.cor-na-mao(var(--etiqueta-amarelo));
-  }
-
-  &[data-trilho='comentarios'] {
-    @include et.cor-na-mao(var(--etiqueta-azul));
-  }
-
-  &[data-trilho='ao-lado'] {
-    @include et.cor-na-mao(var(--etiqueta-lilas));
-  }
-
-  /* acesa: a folha dela está aberta (tinta fixa, para o escuro não pintar creme sobre o amarelo da cartolina) */
-  &[aria-pressed='true'] {
-    background: var(--stock);
-    color: #151515;
-  }
-}
-
-.ficha:is([data-cor$='-escuro'], [data-cor='preto']) .etq-trilho[aria-pressed='true'] {
-  background: #f7f4ec;
-  color: var(--stock);
-}
-
-@media (hover: none) {
-  .etq-trilho {
-    width: 44px;
-    height: 44px;
-  }
-}
-
-/* o nome: só no trilho de pé (deitado, fica para o leitor de tela, no aria-label) */
-.etq-nome {
-  display: none;
-}
-
-/* quantos comentários: o disco amarelo no ombro da etiqueta (na acesa, o de tinta) */
-.etq-n {
-  position: absolute;
-  top: -7px;
-  right: -6px;
-  display: grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 9px;
-  background: var(--hi);
-  color: #151515;
-  font-family: var(--f-label);
-  font-weight: 800;
-  font-size: 0.72rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.etq-trilho[aria-pressed='true'] .etq-n {
-  background: #151515;
-  color: var(--hi);
-}
-
-/* "Ao lado" só onde cabem duas (BESIDE_MEDIA, em review-reader.ts) */
-.etq-trilho[data-trilho='ao-lado'] {
-  display: none;
-}
-
 @media (min-width: 1180px) {
-  .etq-trilho[data-trilho='ao-lado'] {
-    display: inline-flex;
-  }
-
-  /* com a folha ao lado, o trilho vai para a beirada dela (a largura dela é a --lado-w) e a leitura cede o lugar dele */
   .par {
     --lado-w: clamp(360px, 31vw, 430px);
-    /* o vão entre a leitura e a folha ao lado: duas janelas, perto */
+    /* o vão entre a leitura e a folha ao lado: duas janelas, perto (o mesmo do trilho) */
     --lado-vao: 14px;
-  }
-
-  .reader.com-lado:not(.dupla, .ao-lado) .trilho {
-    left: calc(100% + var(--lado-vao) + var(--lado-w) + 12px);
   }
 
   /* abrir a folha ao lado alarga a leitura: ela anda, em vez de pular */
@@ -744,36 +650,8 @@ app-judge-label {
   }
 }
 
+/* a ficha curta fica alta o bastante para o trilho não passar do pé dela */
 @media (min-width: 900px) {
-  /* de pé, fora da ficha, na beirada direita (a ficha é o lugar dele: o pé não tem posição) */
-  .reader:not(.dupla, .ao-lado) .trilho {
-    position: absolute;
-    top: 74px;
-    left: calc(100% + 12px);
-    z-index: 0;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .reader:not(.dupla, .ao-lado) .etq-trilho {
-    flex-direction: column;
-    gap: 5px;
-    width: 86px;
-    height: auto;
-    padding: 10px 4px 8px;
-    font-family: var(--f-label);
-    font-weight: 800;
-    font-size: 0.76rem;
-    line-height: 1;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .reader:not(.dupla, .ao-lado) .etq-nome {
-    display: block;
-  }
-
-  /* a ficha curta fica alta o bastante para o trilho não passar do pé dela */
   .reader:not(.dupla, .ao-lado) .par > article:has(.trilho) {
     min-height: min(340px, calc(100dvh - 24px));
   }
@@ -1445,62 +1323,16 @@ dialog.reader.lendo.ao-lado {
 }
 
 .lendo .foot :is(.btn-quiet, .btn-ink) {
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink);
-  box-shadow: none;
-  font: 700 0.82rem/1 var(--f-label);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition:
-    opacity var(--t-ui) var(--ease-ui),
-    background-color var(--t-ui) var(--ease-ui);
-
-  lucide-icon {
-    display: inline-flex;
-    flex: none;
-  }
-
-  &:hover:not(:disabled) {
-    transform: none;
-    background: color-mix(in srgb, var(--ink) 9%, transparent);
-  }
-
-  &:active:not(:disabled) {
-    transform: translateY(1px);
-  }
-
-  &:focus-visible {
-    outline: 2.5px solid var(--focus);
-    outline-offset: 1px;
-  }
+  @include pe.botao;
 }
 
 .lendo .foot .btn-quiet {
-  opacity: 0.72;
-
-  &:is(:hover, :focus-visible) {
-    opacity: 1;
-  }
+  @include pe.quieto;
 }
 
 /* o principal: a tinta inteira, num fundo leve dela (no escuro, o creme sobre o grafite) */
 .lendo .foot .btn-ink {
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-
-  &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ink) 16%, transparent);
-  }
-}
-
-@media (pointer: coarse) {
-  .lendo .foot :is(.btn-quiet, .btn-ink) {
-    min-height: 44px;
-  }
+  @include pe.principal;
 }
 
 /* ===== A finalizada: o aviso no pé (PLANO-SELO-FINALIZADA.md, a D do laboratório) =====

@@ -1,86 +1,149 @@
-/* O pé da leitura no celular e o trilho deitado nele (PLANO-PE-DA-LEITURA.md, rodada 3). À parte do review-reader.scss
-   (o orçamento de 40 kB por arquivo): vem depois dele, por cima das etiquetas e do pé de lá, e antes do escuro. */
+@use 'botoes-do-pe' as pe;
+@use 'tons-da-cartolina' as tons;
 
-/* deitado no pé (no celular, abaixo de 900px, e com duas anotações), o trilho é dos botões do pé (PLANO-PE-DA-LEITURA.md,
-   rodada 3; o dono: "não precisam estar em caixas"): o desenho de 16px na tinta a 70%, que acende com a mão, sem a
-   etiqueta de tinta; a da folha aberta fica acesa, num fundo leve da tinta. De pé, na beirada, continua etiqueta. */
-@mixin trilho-deitado {
-  .trilho {
-    rotate: none;
-    gap: 2px;
+/* O trilho e o pé da leitura no celular (PLANO-PE-DA-LEITURA.md, rodada 3; PLANO-LEITURA-ACABAMENTO.md, rodada 3). À
+   parte do review-reader.scss (o orçamento de 40 kB por arquivo): vem depois dele, por cima do pé de lá, e antes do
+   escuro. */
+
+/* ===== O trilho: Detalhes, Comentários e Ao lado, os botões que abrem a folha ao lado =====
+   Mora no pé da ficha. Os botões falam a voz do pé (ui/_botoes-do-pe.scss): o desenho de 16px na tinta a 70%, que
+   acende com a mão no mesmo fundo leve da tinta para os três (o dono, 07/dez: "odeio que cada um tem uma cor de hover
+   diferente"). Deitado (no celular, abaixo de 900px, e com duas anotações), só os desenhos, entre os botões do pé; a
+   da folha aberta, num fundo leve da tinta. De pé (ver trilho-de-pe), uma janela pequena da leitura. */
+.trilho {
+  display: flex;
+  gap: 2px;
+  order: -1;
+}
+
+.etq-trilho {
+  @include pe.botao;
+  @include pe.quieto;
+  position: relative;
+  width: 38px;
+  padding: 0;
+
+  &[aria-pressed='true'] {
+    opacity: 1;
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
   }
 
-  /* (.trilho na frente: passa da acesa na cartolina escura, que é da etiqueta de pé) */
-  .trilho .etq-trilho {
-    width: 38px;
-    height: 38px;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ink);
-    box-shadow: none;
-    opacity: 0.72;
-    transition:
-      opacity var(--t-ui) var(--ease-ui),
-      background-color var(--t-ui) var(--ease-ui);
+  @media (pointer: coarse) {
+    width: 44px;
+  }
+}
 
-    /* o desenho de 16px dos botões do pé (o de pé, com o nome, fica com 18px) */
-    lucide-icon ::ng-deep svg {
-      width: 16px;
-      height: 16px;
+/* o nome: só no trilho de pé (deitado, fica para o leitor de tela, no aria-label) */
+.etq-nome {
+  display: none;
+}
+
+/* quantos comentários: o disco de tinta no ombro do desenho, com a letra do papel (segue a leitura clara e a escura) */
+.etq-n {
+  position: absolute;
+  top: 3px;
+  right: 1px;
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 0.64rem/1 var(--f-label);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Ao lado" só onde cabem duas (BESIDE_MEDIA, em review-reader.ts) */
+.etq-trilho[data-trilho='ao-lado'] {
+  display: none;
+}
+
+@media (min-width: 1180px) {
+  .etq-trilho[data-trilho='ao-lado'] {
+    display: inline-flex;
+  }
+}
+
+/* De pé, fora da ficha, na beirada direita: uma janela pequena da leitura, no papel da folha (creme no claro, grafite
+   no escuro), com o canto e a sombra das janelas, a 14px dela (o vão da folha ao lado) e no alto, rente ao topo das
+   duas. Cada botão tem o desenho sobre o nome; o aceso é o do sumário "Nesta nota": um fundo leve na cor da cartolina e
+   o traço de 3px dela à esquerda (o dono, 07/dez: as etiquetas pretas "parecem meio soltas, ignoram o tema"). */
+@mixin trilho-de-pe {
+  .trilho {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 14px);
+    z-index: 0;
+    flex-direction: column;
+    padding: 6px;
+    border-radius: 14px;
+    background: var(--paper);
+    box-shadow:
+      0 2px 2px rgb(0 0 0 / 0.3),
+      0 14px 24px -10px rgb(0 0 0 / 0.55);
+  }
+
+  .etq-trilho {
+    flex-direction: column;
+    gap: 7px;
+    width: 84px;
+    min-height: 60px;
+    padding: 10px 4px 9px;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+
+    &[aria-pressed='true'] {
+      background: #{tons.fundo(0.9, 0.7, 0.07)};
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 4px;
+        top: 12px;
+        bottom: 12px;
+        width: 3px;
+        border-radius: 2px;
+        background: #{tons.fio()};
+      }
     }
+  }
+
+  /* na leitura escura, o fundo e o traço no tom da cartolina que o sumário usa lá */
+  .leitura-escura .etq-trilho[aria-pressed='true'] {
+    background: #{tons.fundo(0.34, 0.4, 0.045, var(--sum-cor))};
 
     &::before {
-      inset: -3px -1px;
-    }
-
-    &:hover,
-    &:focus-visible,
-    &[aria-pressed='true'] {
-      opacity: 1;
-      scale: none;
-      color: var(--ink);
-    }
-
-    &:hover {
-      background: color-mix(in srgb, var(--ink) 9%, transparent);
-    }
-
-    &[aria-pressed='true'] {
-      background: color-mix(in srgb, var(--ink) 14%, transparent);
-      color: var(--ink);
-    }
-
-    &:focus-visible {
-      outline: 2.5px solid var(--focus);
-      outline-offset: 1px;
-      box-shadow: none;
-    }
-
-    @media (pointer: coarse) {
-      width: 44px;
-      height: 44px;
+      background: var(--sum-cor);
     }
   }
 
-  /* o número de comentários, menor, no ombro do desenho (dentro do pé) */
+  .etq-nome {
+    display: block;
+  }
+
   .etq-n {
-    top: 3px;
-    right: 1px;
-    min-width: 15px;
-    height: 15px;
-    padding: 0 3px;
-    font-size: 0.64rem;
+    top: 5px;
+    right: calc(50% - 25px);
   }
 }
 
-@media (max-width: 899px) {
-  .foot {
-    @include trilho-deitado;
+@media (min-width: 900px) {
+  .reader:not(.dupla, .ao-lado) {
+    @include trilho-de-pe;
   }
-}
 
-.reader:is(.dupla, .ao-lado) .foot {
-  @include trilho-deitado;
+  /* com a folha ao lado, o trilho vai para a beirada dela (a largura dela é a --lado-w) */
+  .reader.com-lado:not(.dupla, .ao-lado) .trilho {
+    left: calc(100% + 2 * var(--lado-vao, 14px) + var(--lado-w));
+  }
+
+  /* o dicionário sozinho tem o Ao lado de pé na beirada direita, como a leitura sozinha */
+  .so-o-lado .dicionario-lado {
+    @include trilho-de-pe;
+  }
 }
 
 /* no celular o aviso fica na fileira (PLANO-PE-DA-LEITURA.md, rodada 3), curto: o visto e FINALIZADA; o dia e o "para
@@ -212,35 +275,5 @@
 @media (max-width: 600px) {
   .faixa-nome .vistas > .vista-btn {
     display: none;
-  }
-}
-
-/* o dicionário sozinho tem o Ao lado de pé na beirada direita, como a leitura sozinha */
-@media (min-width: 900px) {
-  .so-o-lado .dicionario-lado .trilho {
-    position: absolute;
-    top: 74px;
-    left: calc(100% + 12px);
-    z-index: 0;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .so-o-lado .dicionario-lado .etq-trilho {
-    flex-direction: column;
-    gap: 5px;
-    width: 86px;
-    height: auto;
-    padding: 10px 4px 8px;
-    font-family: var(--f-label);
-    font-weight: 800;
-    font-size: 0.76rem;
-    line-height: 1;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .so-o-lado .dicionario-lado .etq-nome {
-    display: block;
   }
 }

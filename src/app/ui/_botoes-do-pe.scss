@@ -1,0 +1,87 @@
+/* ===== A voz dos botões da leitura maximizada =====
+   A do pé (PLANO-PE-DA-LEITURA.md, rodada 2): a letra de etiqueta, 700, em maiúsculas, os desenhos de 16px da barra de
+   cima, 38px de altura (44px no toque) e o canto de 8px. Uma mão só para todos: o fundo leve da tinta; nada de
+   amarelo, de pincel ou de cor própria por botão. Usada pelo pé da leitura, pelo trilho (Detalhes, Comentários, Ao
+   lado) e pelo pé dos Comentários (PLANO-LEITURA-ACABAMENTO.md), para as três falarem igual, no claro e no escuro
+   (a tinta é a da folha: creme na leitura escura).
+
+     .botao { @include pe.botao; }
+     .botao.discreto { @include pe.quieto; }
+     .botao.principal { @include pe.principal; } */
+
+@mixin botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  font: 700 0.82rem/1 var(--f-label);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    opacity var(--t-ui) var(--ease-ui),
+    background-color var(--t-ui) var(--ease-ui);
+
+  lucide-icon {
+    display: inline-flex;
+    flex: none;
+  }
+
+  &:hover:not(:disabled) {
+    transform: none;
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* o discreto (Mais, Finalizar, Fechar): a tinta a 70%, que acende com a mão ou o foco */
+@mixin quieto {
+  opacity: 0.72;
+
+  &:is(:hover, :focus-visible):not(:disabled) {
+    opacity: 1;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+  }
+}
+
+/* o principal (Editar, Comentar): a tinta inteira, num fundo leve dela */
+@mixin principal {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+}

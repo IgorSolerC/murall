@@ -522,7 +522,7 @@ interface Handover {
                     [attr.aria-label]="x.label"
                     (click)="railPicked(x.id)"
                   >
-                    <lucide-icon [img]="x.icon" [size]="18" aria-hidden="true" />
+                    <lucide-icon [img]="x.icon" [size]="16" aria-hidden="true" />
                     <span class="etq-nome" aria-hidden="true">{{ x.name }}</span>
                     @if (x.count; as n) {
                       <span class="etq-n" aria-hidden="true">{{ n }}</span>
@@ -802,7 +802,7 @@ interface Handover {
               <footer class="foot">
                 <nav class="trilho" aria-label="Mais do dicionário">
                   <button type="button" class="etq-trilho" data-trilho="ao-lado" aria-haspopup="dialog" aria-label="Abrir outra coisa ao lado" (click)="askBeside()">
-                    <lucide-icon [img]="AddIcon" [size]="18" aria-hidden="true" />
+                    <lucide-icon [img]="AddIcon" [size]="16" aria-hidden="true" />
                     <span class="etq-nome" aria-hidden="true">Ao lado</span>
                   </button>
                 </nav>
