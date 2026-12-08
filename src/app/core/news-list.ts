@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-secoes-com-nome',
+    id: '2026-12-08-topo-na-parede',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -48,6 +48,7 @@ export const NEWS: NewsEntry[] = [
       'O botão de adicionar do alto diz o que cria na página (anotação, resenha, lembrete, gasto, pixel art) e some onde não há o que criar por ele: nos Flashcards, que têm o Novo na barra, e nas páginas de Outros como o Dicionário e o Pomodoro. A tecla N faz o mesmo. A coluna da ordem na tabela do Dicionário deixou o marca-texto amarelo.',
       'As cartolinas ganharam o canto arredondado da barra das páginas (a vista compacta do mural guarda o canto de antes). No caminho dentro de uma pasta, a seta de voltar se afastou da borda, e as setinhas entre as pastas ficaram no meio do texto.',
       'No celular, Mural, Kanban e Flashcards (e Mural, Pra depois e Wishlist) mostram o nome, como no computador; se os nomes não couberem, viram um campo com a tela aberta, que abre a lista para escolher. As cápsulas dos grupos ficaram no creme claro da barra e, no celular, com a mesma altura e a mesma distância da barra do computador.',
+      'O alto do site ficou mais leve e mais longe da página: o nome Murall direto na parede, Anotações, Análises e Outros numa linha, a aberta com um fio da cor dela embaixo (a mesma do nome da página), a sua foto e Amigos e Ajustes só com o desenho, e um botão só de adicionar. Um fio fino separa o alto do resto. O cofre de senhas tem o mesmo alto.',
     ],
     correcoes: [
       'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',

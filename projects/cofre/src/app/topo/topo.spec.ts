@@ -16,18 +16,22 @@ describe('o topo do cofre', () => {
   const textos = (el: HTMLElement, seletor: string) => [...el.querySelectorAll<HTMLElement>(seletor)].map((a) => a.textContent!.trim());
   const enderecos = (el: HTMLElement, seletor: string) => [...el.querySelectorAll<HTMLAnchorElement>(seletor)].map((a) => a.getAttribute('href'));
 
-  it('o varal: as partes do site, da mesma lista do topo do Murall, com Outros marcado (o cofre mora lá)', async () => {
+  it('as partes do site, da mesma lista do topo do Murall, com Outros aberto (o cofre mora lá) e o fio da cor dela', async () => {
     const el = await montar();
-    expect(textos(el, '.etiqueta')).toEqual(PARTES_DO_SITE.map((p) => p.label));
-    expect(enderecos(el, '.etiqueta')).toEqual(['https://murall.igorsc.com.br/#/anotacoes', 'https://murall.igorsc.com.br/#/analises', 'https://murall.igorsc.com.br/#/extras']);
-    expect(textos(el, '.etiqueta.on')).toEqual(['Outros']);
+    expect(textos(el, '.parte')).toEqual(PARTES_DO_SITE.map((p) => p.label));
+    expect(enderecos(el, '.parte')).toEqual(['https://murall.igorsc.com.br/#/anotacoes', 'https://murall.igorsc.com.br/#/analises', 'https://murall.igorsc.com.br/#/extras']);
+    expect(textos(el, '.parte.on')).toEqual(['Outros']);
+    // a cor de cada parte vem da mesma lista (PLANO-TOPO.md, T2)
+    expect([...el.querySelectorAll<HTMLElement>('.parte')].map((a) => a.style.getPropertyValue('--cor'))).toEqual(PARTES_DO_SITE.map((p) => `var(--stock-${p.cor})`));
+    // a linha na parede: nada do varal de antes
+    expect(el.querySelector('.cartaz, .barbante, .prendedor, .tachinha')).toBeNull();
   });
 
-  it('os bottons: Perfil com uma pessoa no lugar da foto, Amigos sem número, Ajustes', async () => {
+  it('você: Perfil com uma pessoa no lugar da foto, Amigos sem número, Ajustes', async () => {
     const el = await montar();
-    expect(textos(el, '.botton .legenda')).toEqual(BOTTONS.map((b) => b.label));
-    expect(enderecos(el, '.botton')).toEqual(['https://murall.igorsc.com.br/#/perfil', 'https://murall.igorsc.com.br/#/amigos', 'https://murall.igorsc.com.br/#/ajustes']);
-    const desenhos = [...el.querySelectorAll('.botton svg.desenho')];
+    expect(textos(el, '.botao-voce .legenda')).toEqual(BOTTONS.map((b) => b.label));
+    expect(enderecos(el, '.botao-voce')).toEqual(['https://murall.igorsc.com.br/#/perfil', 'https://murall.igorsc.com.br/#/amigos', 'https://murall.igorsc.com.br/#/ajustes']);
+    const desenhos = [...el.querySelectorAll('.botao-voce svg.desenho')];
     expect(desenhos.length).toBe(3);
     // a pessoa do Perfil: a cabeça e os ombros
     expect([...desenhos[0]!.children].map((c) => c.tagName)).toEqual(['circle', 'path']);
@@ -46,10 +50,10 @@ describe('o topo do cofre', () => {
 
   it('o cartaz leva de volta ao Murall; os links para fora não levam o endereço daqui nem abrem outra aba', async () => {
     const el = await montar();
-    const cartaz = el.querySelector<HTMLAnchorElement>('.logo-link')!;
+    const cartaz = el.querySelector<HTMLAnchorElement>('.marca')!;
     expect(cartaz.getAttribute('href')).toBe('https://murall.igorsc.com.br/');
     expect(cartaz.getAttribute('aria-label')).toBe('Murall');
-    const fora = [...el.querySelectorAll<HTMLAnchorElement>('a')].filter((a) => !a.classList.contains('on') || a.classList.contains('etiqueta'));
+    const fora = [...el.querySelectorAll<HTMLAnchorElement>('a')].filter((a) => !a.classList.contains('on') || a.classList.contains('parte'));
     // o cartaz, as 3 partes, os 3 bottons e a volta para Outros
     expect(fora.length).toBe(1 + 3 + 3 + 1);
     expect(fora.every((a) => a.getAttribute('rel') === 'noreferrer' && !a.hasAttribute('target'))).toBe(true);

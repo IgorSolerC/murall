@@ -191,12 +191,13 @@ export class PageTitle implements OnInit, OnDestroy {
     return null;
   });
 
-  /** A cor do fio: a da etiqueta da parte no varal (as páginas de Outros têm a delas). */
+  /** A cor do fio: a da parte no topo (as páginas de Outros têm a delas). */
   protected readonly color = computed(() => {
     const area = this.area();
-    if (area === 'anotacoes') return 'var(--stock-amarelo)';
-    if (area === 'analises') return 'var(--stock-rosa)';
-    return COR_DE_OUTROS[this.path()] ?? 'var(--stock-azul)';
+    // a cor da parte é a do topo (shared/topo-do-murall.ts, PLANO-TOPO.md T2); as páginas de Outros com a delas
+    if (area === 'extras' && COR_DE_OUTROS[this.path()]) return COR_DE_OUTROS[this.path()];
+    const parte = PARTES_DO_SITE.find((p) => p.area === (area ?? 'extras'));
+    return `var(--stock-${parte?.cor ?? 'azul'})`;
   });
 
   /** O título da rota aberta (o da aba do navegador, sem o nome do site). */

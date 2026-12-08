@@ -1,5 +1,5 @@
 /**
- * O topo do Murall em dados, num lugar só (PLANO-COFRE.md, 17.12 e 17.14): as partes do varal, os bottons,
+ * O topo do Murall em dados, num lugar só (PLANO-COFRE.md, 17.12 e 17.14): as partes do site e as cores delas, os bottons,
  * os desenhos deles e as seções das Anotações. O Murall monta o topo e a barra das Anotações com isto
  * (`src/app/ui/site-header.ts`, `src/app/core/areas.ts`, `src/app/ui/area-bar.ts`), e o cofre, o topo dele
  * (`projects/cofre/src/app/topo`): mudar aqui muda nos dois. O desenho mora ao lado, em
@@ -20,28 +20,30 @@ export function enderecoNoMurall(caminho: string): string {
   return `${MURALL_URL}/#${caminho}`;
 }
 
-/** Uma etiqueta do varal: uma parte do site. */
+/** Uma parte do site, no topo. */
 export interface ParteDoSite {
   readonly area: 'anotacoes' | 'analises' | 'extras';
   readonly label: string;
+  /**
+   * A cor da parte (o nome da cartolina, `--stock-<cor>`): o fio de 4px dela no topo e o fio do nome da página
+   * (`src/app/ui/page-title.ts`) são a mesma cor (PLANO-TOPO.md, T2).
+   */
+  readonly cor: 'amarelo' | 'rosa' | 'azul';
 }
 
 /**
- * As três partes do site, na ordem do varal. A terceira se chama Outros (PLANO-OUTROS.md): o Calendário, os Gastos,
+ * As três partes do site, na ordem do topo. A terceira se chama Outros (PLANO-OUTROS.md): o Calendário, os Gastos,
  * o Cofre, o Pomodoro, as Pixel arts, os jogos e os números, que antes se dividiam entre as Utilidades e os Extras.
  * No código e nos endereços ela continua `extras` (`/extras/...`), para nenhum link guardado quebrar.
  */
 export const PARTES_DO_SITE: readonly ParteDoSite[] = [
-  { area: 'anotacoes', label: 'Anotações' },
-  { area: 'analises', label: 'Análises' },
-  { area: 'extras', label: 'Outros' },
+  { area: 'anotacoes', label: 'Anotações', cor: 'amarelo' },
+  { area: 'analises', label: 'Análises', cor: 'rosa' },
+  { area: 'extras', label: 'Outros', cor: 'azul' },
 ];
 
 /** A parte de Outros, a do cofre: a volta da barra dele e das páginas de dentro dela. */
 export const PARTE_OUTROS: ParteDoSite = PARTES_DO_SITE.find((p) => p.area === 'extras')!;
-
-/** Cada etiqueta pende de um jeito no barbante, sempre o mesmo (o prendedor é o eixo). */
-export const INCLINACOES = [-2.2, 1.6, -1.2, 2];
 
 export interface SecaoDasAnotacoes {
   /** O pedaço do caminho depois de `/anotacoes`; vazio é o próprio mural. */

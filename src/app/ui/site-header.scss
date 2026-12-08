@@ -1,2 +1,8 @@
 // O desenho mora em shared/topo/_topo-do-murall.scss: o topo do cofre de senhas usa o mesmo.
 @use '../../../shared/topo/topo-do-murall';
+
+/* perto do teto da página (o dono, 08/dez: "muito longe do teto"): a linha de 66px já tem o vão dela em volta das
+   peças, então o topo sobe 16px da folga de cima da página (app.scss): ~25px até as peças */
+:host {
+  margin-top: -16px;
+}

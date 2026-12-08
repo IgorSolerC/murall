@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { BOTTONS, DESENHOS, type Desenho, INCLINACOES, MURALL_URL, PARTES_DO_SITE, PARTE_OUTROS, enderecoNoMurall } from '../../../../../shared/topo-do-murall';
+import { BOTTONS, DESENHOS, type Desenho, MURALL_URL, PARTES_DO_SITE, PARTE_OUTROS, enderecoNoMurall } from '../../../../../shared/topo-do-murall';
 
-/** O desenho de cada botton: o Perfil sem a foto (o cofre não tem a conta do Murall) é uma pessoa. */
+/** O desenho de cada botão de você: o Perfil sem a foto (o cofre não tem a conta do Murall) é uma pessoa. */
 const DESENHO_DO_BOTTON: Record<(typeof BOTTONS)[number]['id'], Desenho> = { perfil: DESENHOS.pessoa, amigos: DESENHOS.amigos, ajustes: DESENHOS.ajustes };
 
-/** O tamanho dos desenhos nos bottons, e o traço de 2px em qualquer tamanho (como o acervo do Murall). */
-const TAMANHO = 21;
+/** O tamanho dos desenhos nos botões de você, e o traço de 2px em qualquer tamanho (como o acervo do Murall). */
+const TAMANHO = 20;
 const TRACO = (2 * 24) / TAMANHO;
 
 /**
- * O topo do cofre (PLANO-COFRE.md, 17.14; PLANO-OUTROS.md): o mesmo do Murall, com Outros marcado no varal e, embaixo,
+ * O topo do cofre (PLANO-COFRE.md, 17.14; PLANO-OUTROS.md; PLANO-TOPO.md, T6): o mesmo do Murall, com Outros aberto e, embaixo,
  * a volta para Outros, como nas páginas de dentro dela no Murall. Os textos, os links e os desenhos vêm de
  * `shared/topo-do-murall.ts`, e o desenho
  * de `shared/topo/_topo-do-murall.scss`, os mesmos do topo do Murall: os dois nunca se desencontram.
@@ -26,62 +26,50 @@ const TRACO = (2 * 24) / TAMANHO;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="topo">
-      <div class="cartaz cartolina">
-        <span class="pin pin-l tachinha" aria-hidden="true"></span>
-        <span class="pin pin-r tachinha branca" aria-hidden="true"></span>
-        <!-- Murall: o mural (a pincel, no cartaz) de tudo ("all", um recorte de revista colado por cima) -->
-        <p class="logo">
-          <a class="logo-link" [href]="murall" rel="noreferrer" aria-label="Murall"
-            ><span class="mur" aria-hidden="true">Mur</span><span class="all" aria-hidden="true"><span class="recorte">ALL</span></span></a
-          >
-        </p>
-      </div>
+      <!-- Murall: o mural (a pincel, na parede) de tudo ("all", um recorte de revista colado por cima) -->
+      <a class="marca" [href]="murall" rel="noreferrer" aria-label="Murall"
+        ><span class="mur" aria-hidden="true">Mur</span><span class="all" aria-hidden="true"><span class="recorte">ALL</span></span></a
+      >
 
-      <!-- o varal: as partes do site; o cofre mora em Outros -->
-      <nav class="varal" aria-label="Partes do site">
-        <span class="barbante" aria-hidden="true"></span>
-        <ul class="etiquetas">
+      <!-- as partes do site; o cofre mora em Outros -->
+      <nav class="partes" aria-label="Partes do site">
+        <ul>
           @for (p of partes; track p.area) {
             <li>
-              <a class="etiqueta" [href]="p.href" rel="noreferrer" [class.on]="p.on" [style.--tilt]="p.tilt">
-                <span class="prendedor" aria-hidden="true"></span>
-                {{ p.label }}
-              </a>
+              <a class="parte" [href]="p.href" rel="noreferrer" [class.on]="p.on" [style.--cor]="p.cor">{{ p.label }}</a>
             </li>
           }
         </ul>
       </nav>
 
-      <!-- os bottons: o que é seu e vale para todos os murais -->
-      <nav class="bottons" aria-label="Você">
+      <!-- você: o que vale para todos os murais -->
+      <nav class="voce" aria-label="Você">
         @for (b of bottons; track b.id) {
-          <a class="botton" [href]="b.href" rel="noreferrer" [title]="b.title">
-            <span class="face">
-              <svg
-                class="desenho"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                [attr.width]="tamanho"
-                [attr.height]="tamanho"
-                fill="none"
-                stroke="currentColor"
-                [attr.stroke-width]="traco"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                @for (n of b.desenho; track $index) {
-                  @switch (n[0]) {
-                    @case ('path') {
-                      <path [attr.d]="n[1]['d']" />
-                    }
-                    @case ('circle') {
-                      <circle [attr.cx]="n[1]['cx']" [attr.cy]="n[1]['cy']" [attr.r]="n[1]['r']" />
-                    }
+          <a class="botao-voce" [href]="b.href" rel="noreferrer" [title]="b.title">
+            <svg
+              class="desenho"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              [attr.width]="tamanho"
+              [attr.height]="tamanho"
+              fill="none"
+              stroke="currentColor"
+              [attr.stroke-width]="traco"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              @for (n of b.desenho; track $index) {
+                @switch (n[0]) {
+                  @case ('path') {
+                    <path [attr.d]="n[1]['d']" />
+                  }
+                  @case ('circle') {
+                    <circle [attr.cx]="n[1]['cx']" [attr.cy]="n[1]['cy']" [attr.r]="n[1]['r']" />
                   }
                 }
-              </svg>
-            </span>
+              }
+            </svg>
             <span class="legenda">{{ b.label }}</span>
           </a>
         }
@@ -127,12 +115,12 @@ export class Topo {
   protected readonly murall = MURALL_URL + '/';
   protected readonly tamanho = TAMANHO;
   protected readonly traco = TRACO;
-  protected readonly partes = PARTES_DO_SITE.map((p, i) => ({
+  protected readonly partes = PARTES_DO_SITE.map((p) => ({
     area: p.area,
     label: p.label,
     href: enderecoNoMurall('/' + p.area),
     on: p.area === 'extras',
-    tilt: INCLINACOES[i % INCLINACOES.length],
+    cor: `var(--stock-${p.cor})`,
   }));
   protected readonly bottons = BOTTONS.map((b) => ({ ...b, href: enderecoNoMurall(b.caminho), desenho: DESENHO_DO_BOTTON[b.id] }));
   /** A volta para Outros, a parte onde o cofre mora, com a seta da barra do Murall. */

@@ -35,8 +35,8 @@ const SCENES: { name: string; kind: Kind; url: string; friends: boolean; unseen:
 
 type Box = { name: string; r: DOMRect; el: Element };
 
-/** A partir desta largura o topo é uma fileira só (ver site-header.scss). */
-const ONE_ROW = 1010;
+/** A partir desta largura o topo é uma linha só (shared/topo/_topo-do-murall.scss, PLANO-TOPO.md T3). */
+const ONE_ROW = 640;
 
 describe('o topo do site', () => {
   describe('as partes do site', () => {
@@ -57,16 +57,18 @@ describe('o topo do site', () => {
 
     afterEach(() => localStorage.clear());
 
-    const tags = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.etiqueta')];
+    const tags = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('.parte')];
     const at = async (url: string) => {
       await TestBed.inject(Router).navigateByUrl(url);
       await fixture.whenStable();
     };
 
-    it('o cartaz é só "Murall", sem trocar de mural, e o varal tem as três partes', async () => {
+    it('o nome é só "Murall", sem trocar de mural, e o topo tem as três partes', async () => {
       await at('/perfil');
       const el = fixture.nativeElement as HTMLElement;
-      expect(el.querySelector('.logo')?.textContent?.trim()).toBe('MurALL');
+      expect(el.querySelector('.marca')?.textContent?.trim()).toBe('MurALL');
+      // a linha na parede (PLANO-TOPO.md): nada do cartaz, do varal, dos bottons nem dos três materiais do adicionar
+      expect(el.querySelector('.cartaz, .varal, .barbante, .prendedor, .botton, .stack, .anotar, .cupom, app-pin')).toBeNull();
       expect(el.querySelector('app-kind-tabs')).toBeNull();
       // as Utilidades e os Extras viraram uma parte só, Outros (PLANO-OUTROS.md)
       expect(tags().map((t) => t.textContent?.trim())).toEqual(['Anotações', 'Análises', 'Outros']);
@@ -78,7 +80,7 @@ describe('o topo do site', () => {
     it('o logo é "Mur" a pincel e um recorte só com o "ALL", e o leitor de tela ouve "Murall"', async () => {
       await at('/perfil');
       const el = fixture.nativeElement as HTMLElement;
-      const link = el.querySelector<HTMLAnchorElement>('.logo-link')!;
+      const link = el.querySelector<HTMLAnchorElement>('.marca')!;
       expect(link.getAttribute('aria-label')).toBe('Murall');
       expect(link.getAttribute('href')).toBe('/');
       expect(el.querySelector('.mur')?.textContent).toBe('Mur');
@@ -87,6 +89,32 @@ describe('o topo do site', () => {
       expect(cuts[0].textContent).toBe('ALL');
       // o que se vê não é lido letra por letra: o nome do link já diz tudo
       for (const part of el.querySelectorAll('.mur, .all')) expect(part.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('a parte aberta acende com o fio da cor dela, a mesma do nome da página (PLANO-TOPO.md, T2)', async () => {
+      const el = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(el);
+      // o fio cresce numa transição: medido já no lugar final
+      const still = document.createElement('style');
+      still.textContent = '*, *::before, *::after { transition: none !important; }';
+      document.head.appendChild(still);
+      const cores: Record<string, string> = { '/anotacoes': 'rgb(250, 193, 32)', '/analises/jogos': 'rgb(254, 132, 204)', '/extras': 'rgb(112, 205, 255)' };
+      for (const [url, cor] of Object.entries(cores)) {
+        await at(url);
+        const on = el.querySelector<HTMLElement>('.parte.on')!;
+        const fio = getComputedStyle(on, '::after');
+        expect(fio.backgroundColor).withContext(url).toBe(cor);
+        expect(fio.height).toBe('4px');
+        expect(fio.opacity).toBe('1');
+        // as outras, só o giz apagado
+        const off = el.querySelector<HTMLElement>('.parte:not(.on)')!;
+        expect(getComputedStyle(off, '::after').opacity).toBe('0');
+        expect(getComputedStyle(off).color).not.toBe(getComputedStyle(on).color);
+      }
+      // o fio de giz embaixo do topo, de ponta a ponta
+      expect(getComputedStyle(el.querySelector('.topo')!).borderBottomWidth).toBe('1px');
+      still.remove();
+      el.remove();
     });
 
     it('acende a parte aberta', async () => {
@@ -107,7 +135,7 @@ describe('o topo do site', () => {
 
     it('o botão de adicionar segue a página, não o mural aberto', async () => {
       const mural = TestBed.inject(Mural);
-      const button = () => (fixture.nativeElement as HTMLElement).querySelector('.adicionar button')!.getAttribute('aria-label');
+      const button = () => (fixture.nativeElement as HTMLElement).querySelector('button.adicionar')!.getAttribute('aria-label');
       mural.kind.set('anotacoes');
       await at('/anotacoes');
       expect(button()).toBe('Nova anotação');
@@ -119,10 +147,14 @@ describe('o topo do site', () => {
       expect(button()).toBe('Guardar livro pra depois');
       await at('/analises/livros/wishlist');
       expect(button()).toBe('Adicionar livro à wishlist');
+      // um botão só para todas as páginas: o verbo e o objeto
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelectorAll('button.adicionar').length).toBe(1);
+      expect(el.querySelector('button.adicionar')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Adicionar livro');
     });
 
     it('diz o objeto da página, ou some (PLANO-HEADER.md, rodada 5): nada nos Flashcards nem no Dicionário', async () => {
-      const add = () => (fixture.nativeElement as HTMLElement).querySelector('.adicionar button');
+      const add = () => (fixture.nativeElement as HTMLElement).querySelector('button.adicionar');
       for (const url of ['/anotacoes/estudos', '/anotacoes/estudos/japones/verbos', '/extras/dicionario', '/extras/pomodoro', '/extras']) {
         await at(url);
         expect(add()).withContext(url).toBeNull();
@@ -141,7 +173,7 @@ describe('o topo do site', () => {
       await at('/extras/calendario?vista=semana');
       // o Calendário mora em Outros: a etiqueta acesa é a dela
       expect(tags().filter((t) => t.classList.contains('on')).map((t) => t.textContent?.trim())).toEqual(['Outros']);
-      const btn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.adicionar button')!;
+      const btn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.adicionar')!;
       expect(btn.getAttribute('aria-label')).toBe('Novo lembrete');
       expect(btn.textContent!.replace(/\s+/g, ' ').trim()).toBe('Novo lembrete');
       btn.click();
@@ -230,15 +262,14 @@ describe('o topo do site', () => {
         for (const w of WIDTHS) {
           host.style.width = `${w}px`;
           const top = host.getBoundingClientRect();
-          // o que se toca, e o cartaz inteiro (ele não pode cobrir um botão)
-          const targets = boxes('.logo-link, .etiqueta, .botton, .adicionar button');
-          const solid = [...targets, ...boxes('.cartaz')];
+          // o que se toca
+          const targets = boxes('.marca, .parte, .botao-voce, button.adicionar');
+          const solid = targets;
           const say = (msg: string) => problems.push(`${w}px: ${msg}`);
 
           for (const t of targets) {
-            if (t.r.left < top.left - 4 || t.r.right > top.right + 4) say(`${t.name} sai do topo`);
-            // o link "Murall" é texto do cartaz: basta a altura da linha
-            const [minW, minH] = t.el.matches('.logo-link') ? [24, 18] : [40, 40];
+            if (t.r.left < top.left - 1 || t.r.right > top.right + 1) say(`${t.name} sai do topo`);
+            const [minW, minH] = t.el.matches('.marca') ? [60, 24] : [40, 40];
             if (t.r.width < minW || t.r.height < minH) say(`${t.name} pequeno demais (${Math.round(t.r.width)}x${Math.round(t.r.height)})`);
           }
           for (let i = 0; i < solid.length; i++) {
@@ -248,32 +279,53 @@ describe('o topo do site', () => {
               if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
               const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
               const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-              if (x > 2 && y > 2) say(`${a.name} encosta em ${b.name} (${Math.round(x)}x${Math.round(y)})`);
+              if (x > 0.5 && y > 0.5) say(`${a.name} encosta em ${b.name} (${Math.round(x)}x${Math.round(y)})`);
             }
           }
 
-          // o varal é uma fileira só, e nenhum nome é cortado
-          const tags = boxes('.etiqueta');
-          if (Math.max(...tags.map((t) => t.r.top)) - Math.min(...tags.map((t) => t.r.top)) > 6) say('as etiquetas quebraram de linha');
+          // as partes numa fileira só, e nenhum nome é cortado
+          const tags = boxes('.parte');
+          if (Math.max(...tags.map((t) => t.r.top)) - Math.min(...tags.map((t) => t.r.top)) > 1) say('as partes quebraram de linha');
           for (const t of tags) if (t.el.scrollWidth > t.el.clientWidth + 1) say(`${t.name} cortada`);
 
-          // a partir de ONE_ROW é uma fileira só; abaixo, o varal fica embaixo do cartaz
-          const cartaz = boxes('.cartaz')[0].r;
-          const varal = boxes('.barbante')[0].r;
-          if (w >= ONE_ROW ? varal.top > cartaz.bottom || varal.bottom < cartaz.top : varal.top < cartaz.bottom - 4) {
-            say(`varal fora do lugar (${w >= ONE_ROW ? 'devia estar ao lado do cartaz' : 'devia estar embaixo do cartaz'})`);
+          // a partir de ONE_ROW é uma linha só, de 66px; abaixo, as partes ficam embaixo do nome
+          const marca = boxes('.marca')[0].r;
+          const partes = boxes('.partes')[0].r;
+          if (w >= ONE_ROW ? partes.top > marca.bottom || partes.bottom < marca.top : partes.top < marca.bottom - 1) {
+            say(`partes fora do lugar (${w >= ONE_ROW ? 'deviam estar ao lado do nome' : 'deviam estar embaixo do nome'})`);
           }
-          // o barbante não passa da beira do topo
-          if (varal.left < top.left - 1 || varal.right > top.right + 1) say('o barbante sai do topo');
-          // a última etiqueta fica antes do gancho da ponta
-          if (Math.max(...tags.map((t) => t.r.right)) > varal.right) say('a última etiqueta passa do gancho');
+          if (w >= ONE_ROW && Math.round(boxes('.topo')[0].r.height) !== 66) say(`a linha tem ${Math.round(boxes('.topo')[0].r.height)}px`);
+          // o fio da parte aberta pousa na linha de baixo do topo
+          const on = host.querySelector<HTMLElement>('.parte.on');
+          if (on && Math.abs(on.getBoundingClientRect().bottom - boxes('.topo')[0].r.bottom) > 1.5) say('o fio da parte aberta fora da linha');
         }
         expect(problems).withContext(scene.name).toEqual([]);
       });
     }
 
-    // o botão de adicionar muda com a página (a pilha de fichas, a folha do Pra depois, o cupom da
-    // Wishlist), mas o topo não muda de altura: trocar de página não empurra nada
+    it('o nome do botão de adicionar fica no meio dele, na altura do "+" (o dono, 08/dez)', async () => {
+      available.set(true);
+      host.style.width = '1384px';
+      await TestBed.inject(Router).navigateByUrl('/anotacoes');
+      await fixture.whenStable();
+      await document.fonts.ready;
+      const btn = host.querySelector<HTMLElement>('button.adicionar')!;
+      const nome = btn.querySelector<HTMLElement>('.verbo')!;
+      const cs = getComputedStyle(nome);
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const m = ctx.measureText('NOVA');
+      // a linha de base: o alto da área do texto mais a subida da letra
+      const r = document.createRange();
+      r.selectNodeContents(nome.firstChild!);
+      const base = r.getBoundingClientRect().top + m.fontBoundingBoxAscent;
+      const letras = base - m.actualBoundingBoxAscent / 2;
+      const b = btn.getBoundingClientRect();
+      expect(Math.abs(letras - (b.top + b.height / 2))).toBeLessThan(0.6);
+    });
+
+    // o botão de adicionar muda de nome com a página (e some onde não há o que criar), mas o topo não muda de
+    // altura: trocar de página não empurra nada
     it('tem a mesma altura em toda página', async () => {
       available.set(true);
       const urls = ['/analises/jogos', '/analises/jogos/pra-depois', '/analises/jogos/wishlist', '/anotacoes', '/extras'];

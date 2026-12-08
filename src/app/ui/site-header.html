@@ -1,59 +1,42 @@
+<!-- a linha na parede (PLANO-TOPO.md): o nome a pincel, as partes, você e o botão de adicionar, numa linha só sobre um fio -->
 <div class="topo">
-  <div class="cartaz cartolina">
-    <app-pin class="pin pin-l" />
-    <app-pin class="pin pin-r" color="#f4f4f0" />
-    <!-- Murall: o mural (a pincel, no cartaz) de tudo ("all", um recorte de revista colado por cima) -->
-    <p class="logo">
-      <a class="logo-link" routerLink="/" aria-label="Murall"><span class="mur" aria-hidden="true">Mur</span><span class="all" aria-hidden="true"><span class="recorte">ALL</span></span></a>
-    </p>
-  </div>
+  <!-- Murall: o mural (a pincel, na parede) de tudo ("all", um recorte de revista colado por cima): o único gesto à mão do topo -->
+  <a class="marca" routerLink="/" aria-label="Murall"><span class="mur" aria-hidden="true">Mur</span><span class="all" aria-hidden="true"><span class="recorte">ALL</span></span></a>
 
-  <!-- o varal: as partes do site, etiquetas de kraft presas por prendedores no barbante -->
-  <nav class="varal" aria-label="Partes do site">
-    <span class="barbante" aria-hidden="true"></span>
-    <ul class="etiquetas">
+  <!-- as partes do site, na voz dos controles; a aberta com o fio da cor dela sobre a linha -->
+  <nav class="partes" aria-label="Partes do site">
+    <ul>
       @for (s of sections(); track s.area) {
         <li>
-          <a
-            class="etiqueta"
-            [routerLink]="s.path"
-            [class.on]="s.on"
-            [attr.aria-current]="s.on ? 'page' : null"
-            [style.--tilt]="s.tilt"
-          >
-            <span class="prendedor" aria-hidden="true"></span>
-            {{ s.label }}
-          </a>
+          <a class="parte" [routerLink]="s.path" [class.on]="s.on" [attr.aria-current]="s.on ? 'page' : null" [style.--cor]="s.cor">{{ s.label }}</a>
         </li>
       }
     </ul>
   </nav>
 
-  <!-- os bottons: o que é seu e vale para todos os murais -->
-  <nav class="bottons" aria-label="Você">
+  <!-- você: a sua foto, Amigos e Ajustes, o que vale para todos os murais -->
+  <nav class="voce" aria-label="Você">
     <a
-      class="botton"
+      class="botao-voce perfil"
       [routerLink]="botton.perfil.caminho"
       [class.on]="onProfile()"
       [attr.aria-current]="onProfile() ? 'page' : null"
       [title]="botton.perfil.title"
     >
-      <span class="face foto" [attr.data-cor]="profiles.profile().photo" [style.--stock]="'var(--stock-' + profiles.profile().photo + ')'">
+      <span class="foto" [attr.data-cor]="profiles.profile().photo" [style.--stock]="'var(--stock-' + profiles.profile().photo + ')'">
         <span class="emoji" aria-hidden="true">{{ profiles.profile().emoji }}</span>
       </span>
       <span class="legenda">{{ botton.perfil.label }}</span>
     </a>
     @if (friends()) {
       <a
-        class="botton"
+        class="botao-voce"
         [routerLink]="botton.amigos.caminho"
         [class.on]="onFriends()"
         [attr.aria-current]="onFriends() ? 'page' : null"
         [attr.title]="unseen() ? botton.amigos.title + ': ' + unseen() + (unseen() === 1 ? ' novidade' : ' novidades') : botton.amigos.title"
       >
-        <span class="face">
-          <lucide-icon class="desenho" [class.balanca]="nudge()" [img]="FriendsIcon" [size]="21" aria-hidden="true" />
-        </span>
+        <lucide-icon class="desenho" [class.balanca]="nudge()" [img]="FriendsIcon" [size]="20" aria-hidden="true" />
         @if (unseen(); as n) {
           <span class="selo">{{ n > 99 ? '99+' : n }}<span class="sr-only"> {{ n === 1 ? 'nova' : 'novas' }}</span></span>
         }
@@ -61,16 +44,14 @@
       </a>
     }
     <a
-      class="botton"
+      class="botao-voce"
       [routerLink]="botton.ajustes.caminho"
       [queryParams]="settingsQuery()"
       [class.on]="onSettings()"
       [attr.aria-current]="onSettings() ? 'page' : null"
       [title]="toChoose() ? botton.ajustes.title + ': ' + (toChoose() === 1 ? '1 versão para escolher' : toChoose() + ' versões para escolher') : botton.ajustes.title"
     >
-      <span class="face">
-        <lucide-icon class="desenho" [img]="GearIcon" [size]="21" aria-hidden="true" />
-      </span>
+      <lucide-icon class="desenho" [img]="GearIcon" [size]="20" aria-hidden="true" />
       @if (toChoose(); as n) {
         <span class="selo" data-conflitos>{{ n > 99 ? '99+' : n }}<span class="sr-only"> {{ n === 1 ? 'versão para escolher' : 'versões para escolher' }}</span></span>
       }
@@ -78,40 +59,12 @@
     </a>
   </nav>
 
-  <!-- o botão de adicionar muda com a página: a ficha em branco no mural, a folha de caderno no Pra
-       depois, o cupom de catálogo na Wishlist -->
-  <div class="adicionar">
-    @switch (onList()) {
-      @case ('fila') {
-        <button type="button" class="anotar" (click)="desk.newDraft()" aria-keyshortcuts="n" [attr.aria-label]="'Guardar ' + mural.profile().singular + ' pra depois'">
-          <lucide-icon class="lapis" [img]="NoteIcon" [size]="20" aria-hidden="true" />
-          <span class="anotar-txt">
-            <small aria-hidden="true">Anote aqui</small>
-            <span>Guardar<span class="long"> {{ mural.profile().singular }}</span></span>
-          </span>
-        </button>
-      }
-      @case ('wishlist') {
-        <button type="button" class="cupom" (click)="desk.newWish()" aria-keyshortcuts="n" [attr.aria-label]="'Adicionar ' + mural.profile().singular + ' à wishlist'">
-          <lucide-icon class="tesoura" [img]="CutIcon" [size]="20" aria-hidden="true" />
-          <span class="cupom-txt">
-            <small aria-hidden="true">Recorte aqui</small>
-            <span>Adicionar<span class="long"> {{ mural.profile().singular }}</span></span>
-          </span>
-        </button>
-      }
-      @default {
-        <!-- o objeto da página (core/areas.ts, addTargetOf); onde não há o que criar pelo topo, o botão some -->
-        @if (addTarget()) {
-          <span class="stack">
-            @let a = addLabel();
-            <button type="button" class="btn-cartolina" (click)="add()" aria-keyshortcuts="n" [attr.aria-label]="a.verb + ' ' + a.noun">
-              <lucide-icon [img]="PlusIcon" [size]="22" aria-hidden="true" />
-              {{ a.verb }}<span class="long">&nbsp;{{ a.noun }}</span>
-            </button>
-          </span>
-        }
-      }
-    }
-  </div>
+  <!-- o botão de adicionar da página, um só para todas (core/areas.ts, addTargetOf; no Pra depois e na Wishlist, a
+       lista): o bloco de giz com a tinta escura. Onde não há o que criar pelo topo, ele some -->
+  @if (addButton(); as b) {
+    <button type="button" class="adicionar" (click)="add()" aria-keyshortcuts="n" [attr.aria-label]="b.say">
+      <lucide-icon [img]="PlusIcon" [size]="18" aria-hidden="true" />
+      <span class="verbo">{{ b.verb }}<span class="long">&nbsp;{{ b.noun }}</span></span>
+    </button>
+  }
 </div>

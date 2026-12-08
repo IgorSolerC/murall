@@ -166,7 +166,7 @@
                 "input": "projects/cofre/public"
               },
               {
-                "glob": "{tachinhas,cartolina-fibra}.png",
+                "glob": "cartolina-fibra.png",
                 "input": "public/textures",
                 "output": "textures"
               }
