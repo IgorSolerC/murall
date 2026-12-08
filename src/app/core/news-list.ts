@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-07-amarelo-mais-vivo',
+    id: '2026-12-07-forno-com-a-paleta',
     version: '1.66.1',
     kind: 'ajustes',
     date: '2026-12-07',
@@ -55,7 +55,7 @@ export const NEWS: NewsEntry[] = [
       'A cartolina verde ficou um pouco mais funda, para não sumir perto das outras cores, e a amarela um pouco mais clara e viva.',
       'Os botões dos Comentários falam como os do pé da anotação: o Fechar e o Tentar de novo discretos, e o Comentar, o Responder, o Salvar e o Seguir com o desenho e um fundo leve, sem o pincel amarelo, no claro e no escuro.',
     ],
-    correcoes: ['Nas anotações cinza, brancas, cinza escuro e pretas, a fita do nome, os tópicos e os fios das folhas ao lado saíam rosados; agora ficam no cinza do card delas. A faixa da pasta cinza também.', 'Na Questão, o marca-texto da alternativa errada voltou a ser vermelho na leitura clara (estava rosa).', 'O espaço entre duas Questões seguidas é sempre o mesmo: não diminui mais depois de responder uma delas.', 'Os Detalhes de uma anotação compartilhada abrem mesmo quando o dia em que todos a finalizaram chega num formato que não se lê (ficam sem o dia).', 'Nas cartolinas amarelo pastel e laranja pastel, o card do texto na cor da cartolina (e o Pergunta e o Aviso) tinha a cor da própria cartolina e sumia nela; as duas ficaram um pouco mais fundas.', 'Na janelinha dos Detalhes, Comentários e Ao lado, o nome do botão aberto não fica mais colado no traço da cor; e, com a folha ao lado aberta numa tela menor, a janelinha não sai mais pela beirada da tela.'],
+    correcoes: ['Nas anotações cinza, brancas, cinza escuro e pretas, a fita do nome, os tópicos e os fios das folhas ao lado saíam rosados; agora ficam no cinza do card delas. A faixa da pasta cinza também.', 'Na Questão, o marca-texto da alternativa errada voltou a ser vermelho na leitura clara (estava rosa).', 'O espaço entre duas Questões seguidas é sempre o mesmo: não diminui mais depois de responder uma delas.', 'Os Detalhes de uma anotação compartilhada abrem mesmo quando o dia em que todos a finalizaram chega num formato que não se lê (ficam sem o dia).', 'As fichas guardadas no aparelho antes de uma cor de cartolina mudar voltavam na cor antiga (o vermelho e o rosa de antes, no Kanban e no mural), enquanto as novas saíam na cor de hoje; agora todas seguem a cor atual.', 'Nas cartolinas amarelo pastel e laranja pastel, o card do texto na cor da cartolina (e o Pergunta e o Aviso) tinha a cor da própria cartolina e sumia nela; as duas ficaram um pouco mais fundas.', 'Na janelinha dos Detalhes, Comentários e Ao lado, o nome do botão aberto não fica mais colado no traço da cor; e, com a folha ao lado aberta numa tela menor, a janelinha não sai mais pela beirada da tela.'],
   },
   {
     id: '2026-12-07-conjugacoes-adjetivos',

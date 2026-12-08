@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { paperVars } from '../core/paper-art';
-import { CamadaInfo, agrupar, alcanceDaSombra, assar, chaveDe, desligarForno, marcarUrls, materializar, embutirUrls, filaDoForno, fornoCache, fornoEpoca, fornoErro, pegarSombra, grupos, pegar, receita, resetForno, soltar } from './forno';
+import { CamadaInfo, agrupar, alcanceDaSombra, assar, assinaturaDaPagina, chaveDe, desligarForno, marcarUrls, materializar, embutirUrls, filaDoForno, fornoCache, fornoEpoca, fornoErro, pegarSombra, grupos, pegar, receita, resetForno, soltar } from './forno';
 import { ASLEEP, PaperArtLayer, PaperDefs, REVELANDO, SOMBRA_ASSADA, filtroParado } from './paper-layer';
 import { FORNO_DB, atalhosGuardados, fornoGuardado, guardarNoForno, lerDoForno } from '../core/forno-store';
 import { deleteDatabase } from '../core/erase-save';
@@ -769,4 +769,20 @@ describe('o forno nas fichas do mural', () => {
     fixture.destroy();
     card.remove();
   }, 30000);
+});
+
+describe('o forno: a página que o papel enxerga', () => {
+  it('a cor de uma cartolina mudou (a paleta, numa build nova): a assinatura muda, e a ficha assada antes não volta na cor velha', () => {
+    const antes = assinaturaDaPagina();
+    const folha = document.createElement('style');
+    // (:root:root: passa à frente do :root das folhas do site, que podem vir depois no documento)
+    folha.textContent = ':root:root { --stock-vermelho: #f55e51; }';
+    document.head.append(folha);
+    try {
+      expect(assinaturaDaPagina()).not.toBe(antes);
+    } finally {
+      folha.remove();
+    }
+    expect(assinaturaDaPagina()).toBe(antes);
+  });
 });

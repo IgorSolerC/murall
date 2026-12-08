@@ -939,8 +939,10 @@ let doPapel: { folhas: number; variaveis: string[]; classes: Set<string> } | nul
 
 /**
  * O que, na página, chega ao papel: as variáveis que as regras do papel usam (a fibra, a textura
- * fotográfica, o lápis) e as classes que aparecem nos seletores delas (o lápis liso). Lido das folhas
- * de estilo, de novo quando chega uma folha nova.
+ * fotográfica, o lápis), as cores das cartolinas (as `--stock-*`, que chegam à ficha pelo `--stock` dela,
+ * fora dessas regras: sem elas, a ficha assada antes de uma cor mudar voltava do aparelho na cor velha; o
+ * dono, 07/dez) e as classes que aparecem nos seletores delas (o lápis liso). Lido das folhas de estilo,
+ * de novo quando chega uma folha nova.
  */
 function lidoPeloPapel(): { variaveis: string[]; classes: Set<string> } {
   const folhas = document.styleSheets.length;
@@ -953,6 +955,7 @@ function lidoPeloPapel(): { variaveis: string[]; classes: Set<string> } {
     for (const r of Array.from(lista)) {
       if (r instanceof CSSStyleRule) {
         const sel = r.selectorText;
+        for (const p of Array.from(r.style)) if (p.startsWith('--stock-')) variaveis.add(p);
         // (a sombra das recortadas também: a opção "Sem sombra na cartolina" é uma classe da página)
         // (a classe inteira: `.papel-folha` do editor ou `.camada-nome` do ateliê não são o papel da ficha)
         if (!/app-paper-art|\.(?:papel|cartolina|camada|recortada)(?![\w-])/.test(sel) && !daSilhueta(sel)) continue;
