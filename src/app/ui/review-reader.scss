@@ -1947,7 +1947,9 @@ dialog.reader.lendo.ao-lado {
   bottom: 0.5rem;
   width: 3px;
   border-radius: 2px;
-  background: #151515;
+  /* na cor da cartolina, como no escuro (o dono, 07/dez: era preto no claro); o fio dos Detalhes, que se vê
+     no papel claro e guarda o matiz */
+  background: tons.fio();
   opacity: 0;
   transition: opacity 0.2s;
 }

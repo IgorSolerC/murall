@@ -687,6 +687,10 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(parseFloat(getComputedStyle(q('.titulo.t1')!).marginBottom)).toBeGreaterThanOrEqual(15);
       expect(parseFloat(getComputedStyle(q('.titulo.t2')!).marginBottom)).toBeGreaterThanOrEqual(15);
 
+      // claro: o traço vertical do sumário também na cor da cartolina (o dono, 07/dez: era preto)
+      const barraClara = getComputedStyle(q('.sumario li.aqui button')!, '::before').backgroundColor;
+      expect(distanciaDeMatiz(matizPintado(barraClara), matiz('#f0bc31'))).toBeLessThanOrEqual(5);
+
       // escuro, sem pauta: mantém margem generosa e o traço vertical do sumário pega o amarelo da cartolina
       settings.readerDark.set(true);
       await settle();
