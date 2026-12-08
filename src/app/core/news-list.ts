@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-lado-a-lado-editor-sai-da-frente',
+    id: '2026-12-08-lado-a-lado-revisado',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -37,6 +37,7 @@ export const NEWS: NewsEntry[] = [
       'Com duas anotações lado a lado, finalizar, apagar ou sair de uma fecha só ela: a outra fica aberta, e a pergunta de descartar não aparece mais por ela.',
       'Editando uma anotação ao lado de outra, fechar a outra deixava o editor sem o Ao lado: agora ele tem o Ao lado no pé, como o editor de sempre, e a escolhida abre ao lado dele.',
       'Escrevendo com uma anotação ao lado sendo editada, salvar, cancelar ou apagar a que se escreve não pergunta mais pela outra: a folha sai da frente, a salva fica à esquerda para ler, e a outra continua editando.',
+      'Apagar uma anotação que não estava aberta não fecha mais a leitura de outra.',
     ],
   },
   {

@@ -338,6 +338,17 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     expect(editorB()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!.value).toBe('Mudou');
   });
 
+  it('apagar outra anotação (que não está aberta) não fecha a leitura', async () => {
+    reader.open(store.get('nota-a')!);
+    await settle();
+    await removeNote('nota-c');
+    expect(outer().open).toBeTrue();
+    await both();
+    await removeNote('nota-t-inexistente');
+    expect(outer().open).toBeTrue();
+    expect(beside()?.open).toBeTrue();
+  });
+
   it('apagar a segunda (pelo Mais dela ou pelo editor), com a primeira editando: sai só a segunda', async () => {
     await both();
     await edit(outer());

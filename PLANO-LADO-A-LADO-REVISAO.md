@@ -73,3 +73,22 @@ a leitura inteira (Esc, o fundo, um caminho para fora, abrir outro editor por ci
 
 Cada rodada: os specs tocados, `npx ng build`, BUILD, Novidades (uma entrada de ajustes de hoje), `/code-review medium`,
 commit e push. A suíte inteira uma vez, no fim.
+
+## 5. Fechamento (08/dez)
+
+Feitas as rodadas 1 (BUILD 1296), 2 (1297) e 3 (1298). Crítica do fim, com as fotos a 1440px, com e sem pauta:
+
+- **Sem pergunta pelo outro lado**: salvar, cancelar e apagar a folha com a ficha ao lado editando não abrem mais
+  nenhum aviso; a única pergunta que sobra é a do que tira a tela inteira (o Esc, o fundo), e ela diz o nome.
+- **O que fica na tela é o molde da leitura**: a folha que sai deixa as duas leituras lado a lado (a salva à esquerda,
+  a que se edita à direita), com o mesmo vão de 28px e a mesma largura da dupla; sozinha, a largura da leitura
+  sozinha. Ao terminar, a leitura de sempre assume na mesma ordem, sem piscar o mural.
+- **O Ao lado é um só**: a mesma etiqueta lilás no pé de todo editor que ficou sozinho (na leitura e no editor de
+  sempre), abrindo o mesmo "Abrir ao lado".
+- **Foco**: a folha que some passa o foco ao editor de lá (ou ao nome da salva, à esquerda).
+- Ficou como está: o dicionário sozinho à esquerda, quando ninguém mais edita, fecha junto (a leitura não tem o
+  dicionário sozinho).
+
+`/code-review high`: apagar outra anotação, que não estava aberta, fechava a leitura sozinha (`forget` sem conferir o
+id); corrigido. Achado no caminho: `viewChild(ReviewReader)` do app pegava a leitura posta dentro do editor de sempre;
+agora pelo nome (`#leituraDeSempre`).

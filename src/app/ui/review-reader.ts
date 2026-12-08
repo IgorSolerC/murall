@@ -3066,6 +3066,8 @@ export class ReviewReader implements Room {
     const b = this.segunda() ? this.ladoB() : undefined;
     const here = this.shows(id);
     const there = !!b?.shows(id);
+    // (outra ficha saiu, não uma daqui: nada muda)
+    if (!here && !there) return;
     // (a segunda sozinha, a primeira já fora da frente dela: sem ela, não sobra nada)
     if (!b || (here && there) || (there && !this.review())) {
       // (sem perguntar: o editor aberto aqui era o da que saiu)

@@ -330,7 +330,8 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       // um erro no meio não deixa a leitura escura ligada para os testes seguintes
       TestBed.inject(Settings).readerDark.set(false);
     }
-  });
+  // (42 fichas abertas uma a uma: com a máquina carregada, passa dos 5 s de sempre, e o resto do laço seguia sobre a ficha já desmontada)
+  }, 60000);
 
   it('nas neutras (cinza, branco, cinza escuro e preto), a fita, os tópicos e os fios ficam no cinza do card Citação, nunca rosados', async () => {
     // o Chrome lê essas cartolinas com o matiz `none`, e o `h` de oklch(from …) virava 0°, o magenta
