@@ -19,28 +19,42 @@
   .linha.paragrafo:empty:where(:not(:has(+ .titulo))) {
     min-height: var(--linha-vazia, var(--line, 1.5em));
   }
-  /* a de antes de um título também pode sumir (a folha lisa: o ar mora na margem do título, ver `titulos`) */
+  /* a de antes de um título também pode sumir (a folha da nota: o ar mora na margem do título, ver `titulos`) */
   .linha.paragrafo:empty:where(:has(+ .titulo)) {
     min-height: var(--linha-vazia-titulo, var(--line, 1.5em));
   }
 }
 
-// a fração do ritmo que a linha do texto ocupa na folha lisa (ver folha-lisa)
+// a fração do ritmo que a linha do texto ocupa na folha (ver folha-da-nota)
 $linha-lisa: 0.8;
+
+// A medida da folha da nota, todas na unidade `--folha` (1rem é a leitura maximizada do computador, a régua): a letra
+// é 1,14 dela e o ritmo, 1,8. Quem quer a folha maior ou menor (o Visual em tela cheia, a cartolina) muda só a unidade,
+// e a letra, o ritmo e cada respiro (o card, a Fala, a divisória) crescem ou encolhem juntos (PLANO-TEXTO-UNICO.md, D1)
+$folha-letra: 1.14;
+$folha-ritmo: 1.8;
 
 // A folha de uma nota (a leitura e as que mostram o texto como ela: a folha do widget aberta, a nota inteira colada, a
 // folha de conflito). Lisa, no ritmo do PDF (ui/pdf-sheet.scss) na medida da letra à mão: a linha em branco entre
 // parágrafos é meia linha (a de antes de um título fica inteira, e abre a seção), o título tem mais ar em cima que
 // embaixo, o item com algo embaixo se afasta do próximo, e os marcadores das listas ficam um tom atrás do texto (o
 // número em cinza, o ponto mais claro; da tinta do texto, para valer também no papel colorido de um card). Os
-// respiros são os botões que o RichText já dá a quem não tem pauta (ui/rich-text.ts). Quem usa diz o `--ritmo`.
+// respiros são os botões que o RichText dá (ui/rich-text.ts). Quem usa diz a unidade, `--folha` (ver $folha-letra); a
+// leitura do celular, que não é a do computador em escala, é o segundo tamanho (`folha-estreita`). O mesmo desenho, o
+// mesmo tamanho: é isso que deixa o Visual escrever exatamente onde a leitura mostra.
 
-@mixin folha-lisa {
+@mixin folha-da-nota {
+  /* a letra e o ritmo saem da unidade (o celular diz os dois dele, ver folha-estreita). Os dois do celular não descem
+     de uma folha para outra dentro dela: cada folha só os tem se disser folha-estreita (numa regra depois desta) */
+  --folha-letra: initial;
+  --folha-ritmo: initial;
+  --ritmo: var(--folha-ritmo, calc(var(--folha) * #{$folha-ritmo}));
+  font-size: calc(var(--folha-letra, calc(var(--folha) * #{$folha-letra})) * var(--e-texto, 1));
+  line-height: var(--line);
   /* a linha do texto mais junta que o ritmo da folha (o dono, 02/dez: "o espaço entre 2 linhas com texto menor, mas o
-     da linha vazia o mesmo"): quem usa diz o `--ritmo` (o passo da antiga pauta), a letra
-     anda em `--line`, uma fração dele, e todo o ar da folha (a linha em branco, os títulos, a divisória, os itens) se
-     mede no ritmo, do mesmo tamanho de antes. A linha em branco cresce o que a linha encolheu: de um parágrafo ao
-     outro, a mesma distância (1,39 do ritmo) */
+     da linha vazia o mesmo"): a letra anda em `--line`, uma fração do ritmo, e todo o ar da folha (a linha em branco,
+     os títulos, a divisória, os itens) se mede no ritmo. A linha em branco cresce o que a linha encolheu: de um
+     parágrafo ao outro, a mesma distância (1,39 do ritmo) */
   --line: calc(var(--ritmo) * #{$linha-lisa});
   /* o ritmo da ★ Final do laboratório (PLANO-LEITURA-FINAL.md, medido na linha de 1,8rem dela): a linha em branco
      é um respiro de 0,7rem, a de antes de um título some e o ar dele vai para cima do título (2,1rem; o terceiro,
@@ -65,34 +79,43 @@ $linha-lisa: 0.8;
   --corpo-respiro: calc(var(--ritmo) * 0.25);
   /* o card com a faixa justa e a folha clara com o ar da Final (sem pauta, ele não precisa de linhas inteiras), e
      um respiro curto depois dele */
-  --cartao-topo-cima: 0.55rem;
-  --cartao-topo-baixo: 0.5rem;
-  --cartao-topo-lado: 0.9rem;
-  --cartao-miolo-cima: 0.55rem;
-  --cartao-miolo-baixo: 0.7rem;
-  --cartao-miolo-lado: 1rem;
+  --cartao-topo-cima: calc(var(--folha) * 0.55);
+  --cartao-topo-baixo: calc(var(--folha) * 0.5);
+  --cartao-topo-lado: calc(var(--folha) * 0.9);
+  --cartao-miolo-cima: calc(var(--folha) * 0.55);
+  --cartao-miolo-baixo: calc(var(--folha) * 0.7);
+  --cartao-miolo-lado: calc(var(--folha) * 1);
   --cartao-entre: calc(var(--ritmo) * 0.22);
-  --cartao-depois: 0.4rem;
+  --cartao-depois: calc(var(--folha) * 0.4);
   /* a divisória não ocupa uma linha inteira: só a altura do traço, com o mesmo ar em cima e embaixo (menos
      logo depois de um título), e a linha em branco encostada nela não soma mais ar */
-  --divisoria-altura: 8px;
+  --divisoria-altura: calc(var(--folha) * 0.5);
   --divisoria-ar: calc(var(--ritmo) * 0.54);
   --divisoria-ar-titulo: calc(var(--ritmo) * 0.33);
   --divisoria-vazia: 0px;
   /* a Fala com os vãos da leitura do laboratório (a ficha fica com os dela, um pouco menores) */
-  --fala-topo-cima: 0.55rem;
-  --fala-topo-baixo: 0.55rem;
-  --fala-topo-lado: 1.15rem;
-  --fala-quem-vao: 0.44rem;
-  --fala-quem-lado: 0.6rem;
-  --fala-ar: 2.3rem;
-  --fala-ar-1: 2.75rem;
-  --fala-ar-divisoria: 2.4rem;
-  --fala-ar-card: 2.45rem;
+  --fala-topo-cima: calc(var(--folha) * 0.55);
+  --fala-topo-baixo: calc(var(--folha) * 0.55);
+  --fala-topo-lado: calc(var(--folha) * 1.15);
+  --fala-quem-vao: calc(var(--folha) * 0.44);
+  --fala-quem-lado: calc(var(--folha) * 0.6);
+  --fala-ar: calc(var(--folha) * 2.3);
+  --fala-ar-1: calc(var(--folha) * 2.75);
+  --fala-ar-divisoria: calc(var(--folha) * 2.4);
+  --fala-ar-card: calc(var(--folha) * 2.45);
   @include marcadores-claros;
 }
 
-// os marcadores das listas um tom atrás do texto (a folha lisa e o Visual)
+// O segundo tamanho da folha: a leitura do celular (1,06rem em 1,66rem; o dono, a ★ Final), um pouco mais folgada que a
+// do computador em escala. Os respiros ficam os do computador (`--folha` 1rem). Quem mostra o texto como a leitura usa
+// este mesmo no celular (o Visual também), para os dois continuarem iguais ali
+@mixin folha-estreita {
+  --folha: 1rem;
+  --folha-letra: 1.06rem;
+  --folha-ritmo: 1.66rem;
+}
+
+// os marcadores das listas um tom atrás do texto (a folha da nota e o Visual)
 @mixin marcadores-claros {
   --numero-tinta: color-mix(in srgb, currentColor 55%, transparent);
   --ponto-tinta: color-mix(in srgb, currentColor 42%, transparent);
@@ -464,7 +487,7 @@ $cod-respiro: calc(var(--line, 1.5em) / 2);
   .titulo {
     font-family: var(--f-titulo-texto);
     font-weight: var(--w-titulo-texto);
-    /* uma linha da pauta; a folha lisa diz menos (`--titulo-linha`, `--titulo-min`) */
+    /* uma linha inteira; a folha da nota diz menos (`--titulo-linha`, `--titulo-min`) */
     min-height: var(--titulo-min, var(--line, 1.5em));
     line-height: var(--titulo-linha, var(--line, 1.5em));
     overflow-wrap: anywhere;
@@ -478,7 +501,7 @@ $cod-respiro: calc(var(--line, 1.5em) / 2);
   .titulo:where(:not(:last-child, :has(+ .linha:empty))) {
     margin-bottom: var(--titulo-depois, 0);
   }
-  /* depois de uma linha em branco: sem dizer, nenhum (a linha já é o respiro); a folha lisa some com ela e
+  /* depois de uma linha em branco: sem dizer, nenhum (a linha já é o respiro); a folha da nota some com ela e
      põe o ar aqui */
   .titulo:where(.linha:empty + *) {
     margin-top: var(--titulo-antes-vazia, 0);
@@ -595,8 +618,8 @@ $cod-respiro: calc(var(--line, 1.5em) / 2);
 
 @mixin divisoria {
   /* ===== A divisória: um traço fino de caneta, quase reto, que some nas pontas =====
-     No meio de uma linha, da altura dela (a ficha, o editor); a folha lisa diz
-     uma altura menor (`--divisoria-altura`) e o ar em volta (`--divisoria-ar`, ver folha-lisa) */
+     No meio de uma linha, da altura dela (a ficha, o editor); a folha da nota diz
+     uma altura menor (`--divisoria-altura`) e o ar em volta (`--divisoria-ar`, ver folha-da-nota) */
   .divisoria {
     min-height: var(--divisoria-altura, var(--line, 1.5em));
     margin-block: var(--divisoria-ar, 0px);
@@ -606,7 +629,7 @@ $cod-respiro: calc(var(--line, 1.5em) / 2);
   .titulo + .divisoria {
     margin-top: var(--divisoria-ar-titulo, var(--divisoria-ar, 0px));
   }
-  /* a linha em branco encostada na divisória: na folha lisa, o ar da divisória já é o respiro
+  /* a linha em branco encostada na divisória: na folha da nota, o ar da divisória já é o respiro
      (`--divisoria-vazia`); sem dizer, a linha em branco de sempre */
   .linha.paragrafo:empty:is(:has(+ .divisoria), .divisoria + *) {
     min-height: var(--divisoria-vazia, var(--linha-vazia, var(--line, 1.5em)));

@@ -465,15 +465,14 @@ mark,
 }
 
 .texto-formatado {
-  --ritmo: 1.76rem;
-  @include formatado.folha-lisa;
+  /* a folha da leitura, na letra de 1,12rem (as duas versões lado a lado) */
+  --folha: calc(1.12rem / 1.14);
+  @include formatado.folha-da-nota;
   --caixa-sobe: 3px;
   padding: 6px 8px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: var(--f-hand);
-  font-size: 1.12rem;
-  line-height: var(--line);
 }
 
 .iguais {
@@ -605,8 +604,7 @@ mark,
   }
 
   .texto-formatado {
-    --ritmo: 1.66rem;
-    font-size: 1.06rem;
+    @include formatado.folha-estreita;
   }
 }
 

@@ -409,21 +409,19 @@ app-judge-label {
 }
 
 
-/* A folha da leitura: papel liso, sem pauta (o dono, 02/dez: as linhas poluíam, e o PDF, sem elas, ficava
-   mais bonito), no ritmo da folha lisa (ui/_formatado.scss, folha-lisa). A caixinha da tarefa (e o tique das
-   feitas) sobe 3px, para ficar no meio das letras, não abaixo delas. A letra é a da tela cheia (1,12rem em
-   1,76rem; no celular, 1,06rem em 1,66rem): a ficha aberta também serve para ver muito de uma vez. O texto vai
-   de uma beirada da folha à outra (o dono pediu o texto na folha inteira, 18/nov). */
+/* A folha da leitura: papel liso (o dono, 02/dez: as linhas poluíam, e o PDF, sem elas, ficava mais bonito), na folha
+   da nota (ui/_formatado.scss, folha-da-nota) na unidade da régua, 1rem: a letra de 1,14rem em 1,8rem (a ★ Final; no
+   celular, o segundo tamanho, folha-estreita). A caixinha da tarefa (e o tique das feitas) sobe 3px, para ficar no
+   meio das letras, não abaixo delas. O texto vai de uma beirada da folha à outra (o dono pediu o texto na folha
+   inteira, 18/nov). */
 .text {
-  --ritmo: 1.76rem;
-  @include formatado.folha-lisa;
+  --folha: 1rem;
+  @include formatado.folha-da-nota;
   --caixa-sobe: 3px;
   padding: 6px 8px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: var(--f-hand);
-  font-size: calc(1.12rem * var(--e-texto, 1));
-  line-height: var(--line);
 }
 
 /* A anotação: a foto (quando tem) menor, e ao lado a data, o grupo e as tags; sem foto, tudo numa
@@ -461,8 +459,7 @@ app-judge-label {
   }
 
   .text {
-    --ritmo: 1.66rem;
-    font-size: calc(1.06rem * var(--e-texto, 1));
+    @include formatado.folha-estreita;
   }
 
   .body {
@@ -1442,17 +1439,14 @@ dialog.reader.lendo.ao-lado {
   --margem-dir: var(--margem-esq);
 }
 
-/* a coluna larga, na letra e na linha da ★ Final (1,14rem em 1,8rem; no celular, a da leitura: ver abaixo), com as
-   listas penduradas na margem */
+/* a coluna larga (a letra e a linha são as da folha, ver .text), com as listas penduradas na margem */
 .lendo .text {
-  --ritmo: 1.8rem;
   --lista-pendura: 1;
   /* os dois primeiros títulos maiores, como na Final (1,9 e 1,55rem com o texto de 1,14rem) */
   --t1-mais: 1.14;
   --t2-mais: 1.09;
   width: 100%;
   max-width: var(--medida);
-  font-size: calc(1.14rem * var(--e-texto, 1));
 }
 
 /* a faixa fina: só o nome e os botões, sem o alto que a tachinha pede na ficha aberta. Os botões continuam
@@ -1932,14 +1926,12 @@ dialog.reader.lendo.ao-lado {
     padding: calc(7px + env(safe-area-inset-top)) 8px 7px 24px;
   }
 
-  /* a tela estreita não ganha coluna larga: a letra fica a da leitura, e as listas na coluna (sem margem para
-     pendurar) */
+  /* a tela estreita não ganha coluna larga: as listas na coluna (sem margem para pendurar), e os títulos sem o tanto
+     a mais (a letra é a do segundo tamanho da folha, ver .text) */
   .lendo .text {
-    --ritmo: 1.66rem;
     --lista-pendura: 0;
     --t1-mais: 1;
     --t2-mais: 1;
-    font-size: calc(1.06rem * var(--e-texto, 1));
   }
 
   .lendo .par > article > .faixa-nome.com-volta {

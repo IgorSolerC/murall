@@ -178,10 +178,10 @@ dialog.wfolha {
   line-height: var(--line);
 }
 
-/* aberta: a folha da leitura (ui/_formatado.scss, folha-lisa) */
+/* aberta: a folha da leitura (ui/_formatado.scss, folha-da-nota), na unidade dela */
 .folha-aberta {
-  --ritmo: 1.75rem;
-  @include formatado.folha-lisa;
+  --folha: 1rem;
+  @include formatado.folha-da-nota;
   width: 100%;
   padding: 0 14px;
   border-radius: 2px;
@@ -189,8 +189,6 @@ dialog.wfolha {
   box-shadow: var(--shadow-card);
   color: var(--ink);
   font-family: var(--f-hand);
-  font-size: 1.14rem;
-  line-height: var(--line);
 }
 
 /* sem o que ele precisa: o desenho do jeito escolhido, apagado, e o que falta */

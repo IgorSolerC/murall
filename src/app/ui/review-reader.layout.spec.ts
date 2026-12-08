@@ -62,9 +62,16 @@ function note(id: string, name: string, extra: Partial<Review> = {}): Review {
   return review(id, name, { kind: 'anotacoes', scores: { final: 0 }, text: '- [ ] Pão\n- [x] Leite', ...extra });
 }
 
-/** O ritmo da folha, em px: o passo de onde sai todo o ar (na folha lisa, a linha do texto é uma fração dele). */
+/** O ritmo da folha, em px: o passo de onde sai todo o ar (na folha da nota, a linha do texto é uma fração dele). É uma
+ * conta na unidade da folha (`--folha`), então se mede numa sonda da altura dele. */
 function ritmoDe(el: Element): number {
-  return parseFloat(getComputedStyle(el).getPropertyValue('--ritmo')) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const sonda = document.createElement('div');
+  sonda.style.cssText = 'position:absolute;visibility:hidden;height:var(--ritmo)';
+  el.appendChild(sonda);
+  // o valor da folha (o computado), sem o zoom de A− e A+ que a caixa do texto ganha
+  const px = parseFloat(getComputedStyle(sonda).height);
+  sonda.remove();
+  return px;
 }
 
 describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {

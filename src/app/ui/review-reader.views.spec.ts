@@ -160,7 +160,11 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(innerWidth).toBeGreaterThan(600);
     expect(parseFloat(getComputedStyle(q('.text')!).fontSize)).toBeCloseTo(1.14 * rem * nota, 1);
     // o ritmo da Final (1,8rem), com a linha do texto mais junta (0,8 dele, o dono em 02/dez)
-    expect(getComputedStyle(q('.text')!).getPropertyValue('--ritmo').trim()).toBe('1.8rem');
+    const sonda = document.createElement('div');
+    sonda.style.cssText = 'position:absolute;visibility:hidden;height:var(--ritmo)';
+    q('.text')!.appendChild(sonda);
+    expect(parseFloat(getComputedStyle(sonda).height) / rem).toBeCloseTo(1.8, 3);
+    sonda.remove();
     expect(parseFloat(getComputedStyle(q('.text')!).lineHeight)).toBeCloseTo(1.8 * 0.8 * rem, 1);
     // a faixa fina (a barra da ★ Final, de 54px, com o nome na capa), com os botões do mesmo tamanho, inteiros nela
     const faixa = q('.faixa-nome')!.getBoundingClientRect();

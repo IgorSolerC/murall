@@ -37,7 +37,10 @@ Condições do dono (as de sempre):
 
 Rodada 0 feita (medição e crítica de antes). Rodada 1 feita (BUILD 1318): a pauta saiu, e a leitura, o Visual e a
 cartolina medem 0px de diferença do antes, no computador e no celular (`medidas/r1-*`, `compara.mjs --px`); o mixin
-`folha-pautada` do kit de papel (sem uso) saiu junto. Próxima: rodada 2.
+`folha-pautada` do kit de papel (sem uso) saiu junto. Rodada 2 feita (BUILD 1319): `folha-da-nota` na unidade
+`--folha` e o segundo tamanho `folha-estreita`; a leitura mede 0px de diferença no computador e no celular
+(`medidas/r2*`). De propósito: a folha do widget aberta passa ao ritmo da leitura (1,8rem, era 1,75) e, no editor
+da anotação, à letra dela (com o `--e-texto`); a de conflito, a 1,12rem / 1,14. Próxima: rodada 3a.
 
 ## 3. A crítica de antes (Impeccable, medida)
 
