@@ -903,7 +903,7 @@ describe('página do Kanban', () => {
     // sem seletor: as etiquetas depois do picote, como as do mural de anotações
     expect(host.querySelector('.pasta select')).toBeNull();
     const chips = () => [...host.querySelectorAll<HTMLButtonElement>('app-filter-card app-tag-chips .atalho')];
-    expect(chips().map((b) => b.querySelector('app-note-tag .txt')!.textContent!.trim())).toEqual(['Correção', 'Sincronização']);
+    expect(chips().map((b) => b.querySelector('.txt')!.textContent!.trim())).toEqual(['Correção', 'Sincronização']);
     expect(chips().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
     chips()[0].click();
     await settle();
@@ -1068,7 +1068,7 @@ describe('página do Kanban', () => {
     await go(TRAB_URL);
     await openFilters();
     const chips = () => [...host.querySelectorAll<HTMLButtonElement>('app-filter-card app-tag-chips .atalho')];
-    const chip = (label: string) => chips().find((b) => b.querySelector('app-note-tag .txt')!.textContent!.trim() === label)!;
+    const chip = (label: string) => chips().find((b) => b.querySelector('.txt')!.textContent!.trim() === label)!;
     // ligada e depois escondida: sai das ligadas
     chip('Correção').click();
     await settle();
@@ -1122,7 +1122,7 @@ describe('página do Kanban', () => {
     await go(TRAB_URL);
     await openFilters();
     expect(namesIn('afazer')).toEqual(['nsync001']);
-    const fora = [...host.querySelectorAll('app-filter-card .atalho.fora app-note-tag .txt')].map((t) => t.textContent!.trim());
+    const fora = [...host.querySelectorAll('app-filter-card .atalho.fora .txt')].map((t) => t.textContent!.trim());
     expect(fora).toEqual(['Correção']);
     host.querySelector<HTMLButtonElement>('.achados .tinta-link')!.click();
     await settle();

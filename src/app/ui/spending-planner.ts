@@ -9,16 +9,13 @@ import { focusAfterRender } from './focus';
  * O planner da Visão geral dos Gastos: quais meses ver. Uma linha por ano, com os doze meses à vista, do primeiro com
  * lançamento ao fim do ano que vem, e o intervalo numa passada de marca-texto. Arrasta-se de um mês a outro, ou
  * toca-se no primeiro e depois no último (o mesmo duas vezes: só ele); Esc desiste do começo. Em cima, os prontos, que
- * rolam com o tempo. Vale na hora, na cartela que abre embaixo da pasta (a do Filtrar).
+ * rolam com o tempo. Vale na hora, na janela que abre embaixo da barra (a do Filtrar).
  */
 @Component({
   selector: 'app-spending-planner',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'region', 'aria-label': 'Quais meses ver', '(keydown.escape)': 'escape($event)', '(document:pointerup)': 'release()', '(document:pointercancel)': 'cancel()' },
   template: `
-    <span class="fita fita-l" aria-hidden="true"></span>
-    <span class="fita fita-r" aria-hidden="true"></span>
-
     <div class="prontos" role="group" aria-label="Intervalos prontos">
       @for (p of presets; track p.id) {
         <button type="button" class="pronto" [attr.aria-pressed]="preset() === p.id" (click)="pickPreset(p.id)">{{ p.label }}</button>
@@ -63,7 +60,6 @@ import { focusAfterRender } from './focus';
       padding: 20px 28px 22px;
       container: planner / inline-size;
     }
-    @include kit.cartela-fitas('.fita-l', '.fita-r');
 
     .prontos {
       display: flex;
@@ -77,10 +73,8 @@ import { focusAfterRender } from './focus';
     }
     .conta {
       margin: 0 8px 0 auto;
-      font-family: var(--f-hand);
-      font-size: 1.08rem;
-      line-height: 1.2;
-      color: var(--ink-2);
+      color: rgb(21 21 21 / 0.66);
+      font: 500 0.92rem/1.2 var(--f-ui);
     }
 
     .anos {

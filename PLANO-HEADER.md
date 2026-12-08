@@ -95,6 +95,23 @@ no fim. Cada rodada com BUILD, Novidades, build de produção, fotos 2x no compu
    study-page.scss. E o pedido do dono no meio: as seções com a palavra no meio (a classe global `.rotulo` empurrava
    8px).* **Os Flashcards** (item 6 da tabela do DESIGN.md): os lugares fixos, um medidor de hoje, o menu Novo, a engrenagem na
    ponta; o mesmo na visita.
+3a. *Feitas em 08/dez, pedidos do dono no meio, com prints:* (BUILD 1303) o caminho das pastas e o do baralho, quem vê
+   o grupo ("Com Bruna") e a linha de anotar dos Gastos na mão limpa, em `ui/_mao-limpa.scss` (janela, campo, migalha);
+   as seções nos Flashcards sem baralho (a linha do nome traz as suas quando nenhuma barra as tem; `ui/title-dock.ts`).
+   (BUILD 1304) os filtros ligados em pílulas; a barra a 12px das cápsulas.
+3b. **A varredura do alto das páginas** (o dono, 08/dez: "faça uma varredura para encontrar todos os itens assim nos
+   headers de páginas que não se encaixam na nova filosofia"). Fotos de todas as páginas, no computador e no celular,
+   com o Filtrar aberto e com filtros ligados (`.angular/header-lab/r5`, `estados`). O que é conteúdo (as cartolinas da
+   primeira vez, as folhas do Calendário, as cabeças de seção do mural, o botão de adicionar) fica na mão artesanal. Na
+   máquina, o que destoa, cada um numa rodada:
+   - *Feita (BUILD 1305).* **A cartela do Filtrar** (`ui/filter-card.ts`, `ui/filter-sheet.ts`, `_paper-kit.scss` `cartela`,
+     `_filtro-linhas.scss`): papel granulado com fita-crepe, linhas e recortes tracejados em maiúsculas de etiqueta, a
+     conta à mão e o Pronto de marcador amarelo. Vira a janela: fios de 1px, recortes em pílulas (o escolhido no fundo
+     de tinta), a conta em Barlow, o Pronto `pe.principal` e o Limpar tudo `pe.quieto`.
+   - **O aviso de backup** (e os outros avisos do topo): papel serrilhado com o botão de marcador. Vira a janela creme
+     com o texto em Barlow, o botão principal e o Depois quieto.
+   - **O Ordenar e o Nível** (e os outros `.campo` com `<select>` nativo): escolher um valor é o menu de feltro com o
+     tique (DESIGN.md, "Menus"), não a lista do sistema.
 4. **As larguras e o celular** (H6): os nomes das ferramentas somem na média, as seções viram desenho na estreita; no
    celular, cápsulas que correm e a barra em caixas de 44px.
 5. **O botão de adicionar diz o objeto**, e a limpeza: os logos ficam só onde são conteúdo; DESIGN.md com a seção nova

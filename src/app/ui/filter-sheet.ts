@@ -38,9 +38,6 @@ const DESC: Partial<Record<FacetKey, string>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'region', 'aria-label': 'Filtros', '(keydown.escape)': 'onEscape($event)' },
   template: `
-    <span class="fita fita-l" aria-hidden="true"></span>
-    <span class="fita fita-r" aria-hidden="true"></span>
-
     @for (f of facets(); track f.key) {
       <div class="linha" role="group" [attr.aria-labelledby]="'cf-' + f.key">
         <div class="linha-texto">
@@ -117,7 +114,6 @@ const DESC: Partial<Record<FacetKey, string>> = {
       padding-top: 12px;
     }
 
-    @include kit.cartela-fitas('.fita-l', '.fita-r');
 
     .pe {
       @include kit.cartela-pe;
@@ -129,19 +125,13 @@ const DESC: Partial<Record<FacetKey, string>> = {
 
     /* a faixa da Média: o número em itálico condensado, como na etiqueta da ficha */
     .nota {
-      font-size: 1rem;
-      font-style: italic;
-      letter-spacing: 0;
       font-variant-numeric: tabular-nums;
     }
 
-    /* as caveiras: no adesivo de tinta, em papel */
+    /* as caveiras */
     app-skulls {
       gap: 0;
       align-self: center;
-    }
-    .recorte:has(input:checked) app-skulls {
-      color: var(--paper);
     }
 
     /* "Sem veredito", "Sem data": o resto, na mesma letra, mais leve */

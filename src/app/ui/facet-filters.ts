@@ -16,9 +16,6 @@ let folhas = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'region', '[attr.aria-label]': 'label()', '(keydown.escape)': '$event.stopPropagation(); done.emit()' },
   template: `
-    <span class="fita fita-l" aria-hidden="true"></span>
-    <span class="fita fita-r" aria-hidden="true"></span>
-
     @for (g of groups(); track g.key) {
       <div class="linha" role="group" [attr.aria-labelledby]="ids + g.key">
         <div class="linha-texto">
@@ -60,7 +57,6 @@ let folhas = 0;
       padding-top: 12px;
     }
 
-    @include kit.cartela-fitas('.fita-l', '.fita-r');
 
     .pe {
       @include kit.cartela-pe;
@@ -73,9 +69,6 @@ let folhas = 0;
     /* o selinho da categoria, como na fita e nos envelopes (no adesivo de tinta, com a borda clara) */
     .selo {
       @include gk.selo(11px);
-    }
-    .recorte:has(input:checked) .selo {
-      box-shadow: 0 0 0 1px rgb(255 255 255 / 0.55);
     }
 
     /* "Sem resposta" é o resto: a mesma letra, mais leve */

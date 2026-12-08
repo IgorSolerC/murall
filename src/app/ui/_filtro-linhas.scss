@@ -1,10 +1,11 @@
 @use 'paper-kit' as kit;
+@use 'mao-limpa' as limpa;
 
 /* As linhas da folha de filtros (a das Anotações e do Kanban, a das Análises e a dos Gastos): cada filtro
-   uma linha, o nome e o que ele faz à esquerda, as escolhas à direita, um fio tracejado embaixo. As
-   escolhas são os recortes da cartela (o tracejado ainda na folha); a escolhida, o adesivo de tinta
-   colado, torto. Ao lado de cada uma, quantas mostraria; a que não mostraria nada fica desbotada. No
-   celular, as linhas empilham. Quem inclui usa estes nomes de classe. */
+   uma linha, o nome e o que ele faz à esquerda, as escolhas à direita, um fio de 1px embaixo. As escolhas
+   são as pílulas da mão limpa (ui/_mao-limpa.scss, PLANO-HEADER.md); a escolhida, no fundo de tinta com o
+   fio. Ao lado de cada uma, quantas mostraria; a que não mostraria nada fica desbotada. No celular, as
+   linhas empilham. Quem inclui usa estes nomes de classe. */
 @mixin linhas {
   .linha {
     display: grid;
@@ -12,9 +13,9 @@
     align-items: start;
     gap: 10px 32px;
     padding: 16px 0;
-    border-bottom: 1.5px dashed rgb(21 21 21 / 0.2);
+    border-bottom: 1px solid rgb(21 21 21 / 0.1);
 
-    /* (o pé tem o picote dele) */
+    /* (o pé tem o fio dele) */
     &:last-of-type {
       border-bottom: 0;
     }
@@ -30,7 +31,7 @@
     font-size: 0.88rem;
   }
 
-  /* ===== Os recortes da cartela, o escolhido o adesivo de tinta colado, torto ===== */
+  /* ===== As pílulas, a escolhida no fundo de tinta com o fio ===== */
   .recortes {
     display: flex;
     flex-wrap: wrap;
@@ -39,29 +40,18 @@
   }
 
   .recorte {
-    @include kit.segmento;
-    display: inline-flex;
-    align-items: baseline;
-    gap: 7px;
-    min-height: 40px;
-    padding: 10px 13px 8px;
+    @include limpa.pilula;
   }
 
   .recorte-nome {
-    @include kit.seg-nome;
-    font-size: 0.86rem;
+    font: inherit;
   }
 
   .recorte-n {
-    font-family: var(--f-label);
-    font-weight: 600;
-    font-size: 0.86rem;
+    font-weight: 500;
+    font-size: 0.82rem;
     font-variant-numeric: tabular-nums;
-    color: var(--ink-2);
-  }
-
-  .recorte:has(input:checked) .recorte-n {
-    color: var(--hi);
+    color: rgb(21 21 21 / 0.6);
   }
 
   /* o que, com o resto do filtro, não mostraria nada: desbotado (ainda dá para escolher) */
@@ -77,9 +67,6 @@
       padding: 14px 0;
     }
 
-    .recorte {
-      padding: 9px 10px 7px;
-    }
   }
 }
 

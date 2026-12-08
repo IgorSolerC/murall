@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { NoteTag } from './note-tag';
 import { plural } from '../core/text';
 
 /** Quantas tags ficam à mão; as outras aparecem no "+N". */
@@ -18,7 +17,7 @@ export interface TagChip {
   n: number;
   on: boolean;
   out?: boolean;
-  /** A cor que o dono deu à tag no grupo dela (o hex), ou null: a etiqueta de papel pardo. */
+  /** A cor que o dono deu à tag no grupo dela (o hex), o pontinho antes do nome; null: sem pontinho. */
   color?: string | null;
 }
 
@@ -26,9 +25,9 @@ let nextId = 0;
 
 /**
  * O filtro por tags: o da ficha dos filtros do mural de anotações e do Kanban (ver `FilterCard`) e o
- * do seletor de fichas. Um toque liga ou desliga a tag (ligadas várias, vale qualquer uma delas). A desligada é o
- * contorno tracejado de uma etiqueta em branco; a ligada é a etiqueta de papel kraft amarrada, como na
- * ficha. Quantas anotações cada uma mostra vai escrito na própria etiqueta. Chegam na ordem em que aparecem (as mais usadas primeiro); com mais de dez, o "+N" mostra as
+ * do seletor de fichas. Um toque liga ou desliga a tag (ligadas várias, vale qualquer uma delas). Cada tag é a pílula
+ * da mão limpa (ui/_mao-limpa.scss, PLANO-HEADER.md), com o pontinho da cor que o dono deu a ela; a ligada fica no
+ * fundo de tinta com o fio. Quantas anotações cada uma mostra vai escrito na própria pílula. Chegam na ordem em que aparecem (as mais usadas primeiro); com mais de dez, o "+N" mostra as
  * outras, e as ligadas e as escondidas ficam sempre à mão.
  *
  * O clique direito (no teclado, a tecla de menu ou Shift+F10; no dedo, segurar meio segundo) esconde
@@ -37,12 +36,11 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-tag-chips',
-  imports: [NoteTag],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shortcuts(); as s) {
       <ul class="atalhos" aria-label="Filtrar pelas tags">
-        @for (t of s.tags; track t.value; let i = $index) {
+        @for (t of s.tags; track t.value) {
           <li>
             <button
               type="button"
@@ -61,7 +59,11 @@ let nextId = 0;
               (pointercancel)="cancelHold()"
               (pointerleave)="cancelHold()"
             >
-              <app-note-tag [class.tingida]="!!t.color" [label]="t.label" [count]="t.n" [ghost]="!t.on" [index]="t.on ? i : null" [color]="t.color ?? null" />
+              @if (t.color) {
+                <span class="cor-da-tag" [style.--tag-cor]="t.color" aria-hidden="true"></span>
+              }
+              <span class="txt">{{ t.label }}</span>
+              <span class="n">{{ t.n }}</span>
               @if (t.out) {
                 <span class="sr-only">, escondida</span>
               }
@@ -83,6 +85,8 @@ let nextId = 0;
     }
   `,
   styles: `
+    @use 'mao-limpa' as limpa;
+
     :host {
       display: block;
     }
@@ -98,88 +102,66 @@ let nextId = 0;
     }
 
     .atalho {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      min-height: 36px;
-      padding: 4px;
+      @include limpa.pilula;
       border: 0;
-      border-radius: 4px;
-      background: none;
-      cursor: pointer;
       /* segurar o dedo esconde a tag: sem o menu nem a seleção do navegador no caminho */
       -webkit-touch-callout: none;
       user-select: none;
 
-      &:hover {
-        background: rgb(21 21 21 / 0.07);
+      &[aria-pressed='true'] {
+        background: color-mix(in srgb, var(--ink) 16%, transparent);
+        box-shadow: inset 0 0 0 1.5px var(--ink);
+        color: var(--ink);
+        font-weight: 700;
       }
       &:focus-visible {
         outline: 2.5px solid var(--ink);
-        outline-offset: 1px;
+        outline-offset: 2px;
       }
     }
 
-    /* a tag com cor, ainda não ligada: o contorno tracejado e a letra na cor dela (ligada, a etiqueta
-       com a cor por dentro da beirada, como na ficha) */
-    app-note-tag.tingida.ghost {
-      outline-color: var(--tag-cor);
-      color: color-mix(in srgb, var(--tag-cor) 78%, #151515);
+    /* a cor que o dono deu à tag: um pontinho antes do nome */
+    .cor-da-tag {
+      flex: none;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--tag-cor);
+      box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+    }
+
+    .n {
+      font-weight: 500;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: rgb(21 21 21 / 0.6);
     }
 
     /* a que, com o resto do filtro, não mostraria nada: desbotada (ainda dá para ligar) */
-    .zero:not(:hover) app-note-tag {
+    .zero:not(:hover) {
       opacity: 0.5;
     }
 
-    /* escondida: a etiqueta e a contagem desbotam, e um risco de caneta atravessa as duas, torto,
-       como quem cortou a tag da lista */
-    .fora app-note-tag {
-      opacity: 0.6;
-    }
+    /* escondida: o nome riscado e a pílula desbotada */
+    .fora {
+      color: rgb(21 21 21 / 0.6);
 
-    .fora::after {
-      content: '';
-      position: absolute;
-      left: 2px;
-      right: 2px;
-      top: calc(50% - 1.25px);
-      height: 2.5px;
-      border-radius: 2px;
-      background: var(--ink);
-      rotate: -2.5deg;
-      transform-origin: left center;
-      pointer-events: none;
-      animation: risca 220ms var(--ease-ui);
-    }
-
-    @keyframes risca {
-      from {
-        scale: 0 1;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .fora::after {
-        animation: none;
+      .txt {
+        text-decoration: line-through 1.5px var(--ink);
       }
     }
 
     .mais {
-      font-family: var(--f-label);
-      font-weight: 700;
-      font-size: 0.88rem;
-      letter-spacing: 0.06em;
+      font: 600 0.88rem/1 var(--f-ui);
       font-variant-numeric: tabular-nums;
-      min-height: 36px;
-      padding: 4px 8px;
+      min-height: 34px;
+      padding: 0 10px;
       border: 0;
-      border-radius: 4px;
+      border-radius: 999px;
       background: none;
       color: var(--ink);
-      text-transform: uppercase;
-      text-decoration: underline 2px var(--ink);
-      text-underline-offset: 4px;
+      text-decoration: underline 1.5px rgb(21 21 21 / 0.4);
+      text-underline-offset: 3px;
       white-space: nowrap;
       cursor: pointer;
 

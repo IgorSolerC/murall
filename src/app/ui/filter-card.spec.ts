@@ -51,20 +51,24 @@ describe('FilterCard', () => {
     expect(calls).toEqual(['assunto:null', 'tag:Prova', 'tag:Urgente', 'mostrar:kanban']);
   });
 
-  it('a tag com cor vai pintada na etiqueta: o contorno tracejado, e a cor por dentro quando ligada', async () => {
+  it('cada tag é a pílula da mão limpa, com o pontinho da cor que o dono deu a ela; a ligada no fundo de tinta com o fio', async () => {
     await mount({ tags: [{ ...tags[0], color: '#2f6fd1' }, { ...tags[1], color: '#2f6fd1' }, tags[2]] });
-    const notes = [...el.querySelectorAll<HTMLElement>('app-note-tag')];
-    expect(notes[0].classList).toContain('cor');
-    expect(notes[1].classList).toContain('tingida');
-    expect(notes[1].classList).toContain('ghost');
-    expect(getComputedStyle(notes[1]).outlineColor).toBe('rgb(47, 111, 209)');
-    expect(notes[2].classList).not.toContain('tingida');
+    const chips = [...el.querySelectorAll<HTMLElement>('.atalho')];
+    expect(chips.map((c) => !!c.querySelector('.cor-da-tag'))).toEqual([true, true, false]);
+    expect(getComputedStyle(chips[0].querySelector('.cor-da-tag')!).backgroundColor).toBe('rgb(47, 111, 209)');
+    expect(el.querySelector('app-note-tag')).toBeNull();
+    const chip = getComputedStyle(chips[2]);
+    expect(chip.borderTopLeftRadius).toBe('999px');
+    expect(chip.fontFamily).toMatch(/^"?Barlow"?,/);
+    expect(chip.textTransform).toBe('none');
+    const ligada = chips.find((c) => c.getAttribute('aria-pressed') === 'true')!;
+    expect(getComputedStyle(ligada).boxShadow).toContain('inset');
   });
 
   it('cada tag traz o número na própria etiqueta, e a que não mostraria nada desbota', async () => {
     await mount({ tags });
     const chip = (name: string) => [...el.querySelectorAll<HTMLElement>('.atalho')].find((b) => b.querySelector('.txt')!.textContent!.trim() === name)!;
-    expect(chip('Prova').querySelector('app-note-tag .n')!.textContent).toBe('3');
+    expect(chip('Prova').querySelector('.n')!.textContent).toBe('3');
     expect(chip('Resumo').classList).toContain('zero');
     expect(chip('Prova').classList).not.toContain('zero');
     // a escondida conta quantas tira, e não desbota pelo zero
@@ -113,10 +117,23 @@ describe('FilterCard', () => {
     expect(done).toBe(2);
   });
 
-  it('é a cartela das resenhas: a folha branca com as duas fitas', async () => {
-    await mount({ subjects });
-    expect(el.querySelectorAll('.fita').length).toBe(2);
+  it('é a janela da mão limpa (o dono, 08/dez: "Os campos de filtro são muito feios"): sem fita, sem grão, pílulas', async () => {
+    await mount({ subjects, tags });
+    expect(el.querySelectorAll('.fita').length).toBe(0);
     expect(el.getAttribute('role')).toBe('region');
+    const janela = getComputedStyle(el);
+    expect(janela.borderTopLeftRadius).toBe('14px');
+    expect(janela.backgroundImage).toBe('none');
+    const recorte = getComputedStyle(el.querySelector('.recorte')!);
+    expect(recorte.borderTopLeftRadius).toBe('999px');
+    expect(recorte.outlineStyle).toBe('none');
+    expect(recorte.rotate).toMatch(/^(none|0deg)$/);
+    expect(getComputedStyle(el.querySelector('.linha')!).borderBottomStyle).toBe('solid');
+    // o pé: a conta na letra comum, o Pronto na voz do pé, sem o pincel amarelo
+    expect(getComputedStyle(el.querySelector('.conta')!).fontFamily).toMatch(/^"?Barlow"?,/);
+    const pronto = getComputedStyle(el.querySelector('.pronto')!);
+    expect(pronto.fontFamily).toContain('Barlow Condensed');
+    expect(pronto.color).toBe('rgb(21, 21, 21)');
   });
 
   it('sem assunto que separe, sem tags e sem o que mostrar, a folha diz que não há o que filtrar', async () => {
