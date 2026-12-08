@@ -26,6 +26,8 @@ describe('PickMenu (escolher um valor na barra)', () => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     fixture = TestBed.createComponent(Host);
     el = fixture.nativeElement;
+    // no alto da janela, para o menu ter onde abrir embaixo (na suíte, outras specs deixam coisas na página)
+    el.style.cssText = 'position: fixed; top: 8px; left: 8px;';
     document.body.appendChild(el);
     await settle();
   });

@@ -63,7 +63,7 @@ import { foldersRemovalAsk, joinMarked, markedTops, marksLabel, moveMarked, move
 import { notesAsText } from '../core/note-copy';
 import { Choice, Confirm } from '../ui/confirm';
 import { SectionSwitch } from '../ui/section-switch';
-import { PickMenu, PickOption } from '../ui/pick-menu';
+import { PickMenu } from '../ui/pick-menu';
 
 /** O que mora na Wishlist, no singular e no plural (as contas dos marcados). */
 const WISH_WORDS = ['recorte', 'recortes'] as const;

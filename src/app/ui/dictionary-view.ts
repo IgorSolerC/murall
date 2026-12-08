@@ -50,7 +50,7 @@ import { WordEntry, daySaid, entryHeightGuess } from './word-entry';
 import { markFavorite, markLearned } from './word-marking';
 import { WordSeals } from './word-seals';
 import { WordVoice } from './word-voice';
-import { PickMenu, PickOption } from './pick-menu';
+import { PickMenu } from './pick-menu';
 
 type View = DictState['view'];
 

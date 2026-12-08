@@ -89,7 +89,8 @@ const byName = (a: Review, b: Review) => nameCollator.compare(a.game.name, b.gam
  */
 @Component({
   selector: 'app-comparison-page',
-  imports: [PickMenu, 
+  imports: [
+    PickMenu,
     BonusSticker,
     Caderno,
     Dupla,

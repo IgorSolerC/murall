@@ -13,7 +13,7 @@ import { focusAfterRemoval } from '../ui/focus';
 import { SearchHighlight } from '../ui/search-highlight';
 import { SearchStrip } from '../ui/search-strip';
 import { SectionSwitch } from '../ui/section-switch';
-import { PickMenu, PickOption } from '../ui/pick-menu';
+import { PickMenu } from '../ui/pick-menu';
 
 
 /**

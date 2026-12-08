@@ -125,4 +125,18 @@ no fim. Cada rodada com BUILD, Novidades, build de produção, fotos 2x no compu
    DESIGN.md tem "A barra da página (header pass, 2026-12-08)" no lugar das duas seções velhas.*
    **O botão de adicionar diz o objeto**, e a limpeza: os logos ficam só onde são conteúdo; DESIGN.md com a seção nova
    no lugar de "A barra da página" e "Logos das seções".
-6. **Fechamento:** `/code-review high`, a crítica do Impeccable, fotos.
+6. *Feita em 08/dez (BUILD 1310): o `/code-review high` achou só imports sobrando (`PickOption` em quatro páginas), já
+   tirados; o teste do PickMenu prende o campo no alto da janela (na suíte, o menu subia por falta de espaço). A crítica
+   (`.impeccable/critique/2026-12-08T16-38-35Z__src-app-ui-page-title-ts.md`) dá 24/36 nas nove heurísticas da de 06:32
+   (que deu 20/36), 27/40 com a 9. Fotos em `.angular/header-lab/final`.*
+   **Fechamento:** `/code-review high`, a crítica do Impeccable, fotos.
+
+### O que a crítica de 16:38 deixa para depois (P1 e P2, nenhuma feita)
+
+1. O principal e o ligado diferentes no tipo, não em 4% de tinta; o principal sempre na ponta (a engrenagem dos
+   Flashcards antes dele).
+2. Na largura média: as quatro vistas num PickMenu "Vista", Kanban e Flashcards redesenhados, a direção dentro do Ordenar.
+3. O celular: a barra numa linha de 44px (seção num menu, busca que abre, Filtrar e um Mais), as seções com 44px; depois
+   o cartaz do topo (item 13 do DESIGN.md).
+4. A barra não quebra em linhas: o tab-fit nas ferramentas, com um Mais.
+5. O Ordenar em levas com legenda (Sua ordem, Datas, Conteúdo, Pessoas); no celular, a folha de baixo.

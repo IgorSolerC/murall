@@ -84,7 +84,7 @@ import { SearchHighlight } from '../ui/search-highlight';
 import { SearchStrip } from '../ui/search-strip';
 import { TagChip } from '../ui/tag-chips';
 import { Toasts } from '../ui/toast';
-import { PickMenu, PickOption } from '../ui/pick-menu';
+import { PickMenu } from '../ui/pick-menu';
 
 /**
  * O fim do aviso de quando o widget copiado passa do tamanho de uma anotação (`TEXT_MAX`): com obras de até
