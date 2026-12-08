@@ -120,6 +120,33 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     expect(q('.faixa-nome .vistas')?.getAttribute('role')).toBe('group');
   });
 
+  it('com a nota aberta, a parede atrás fica desfocada e não rola; ao fechar, volta a rolar (o dono, 08/dez)', async () => {
+    const html = document.documentElement;
+    expect(getComputedStyle(html).overflowY).not.toBe('hidden');
+    fixture.componentInstance.open(note('n-1', 'Mercado'));
+    await settle();
+    expect(dialog().matches(':modal')).toBeTrue();
+    expect(getComputedStyle(dialog(), '::backdrop').backdropFilter).toBe('blur(20px)');
+    expect(getComputedStyle(html).overflowY).toBe('hidden');
+    // a página do teste não rola: o vão da barra não é guardado (a folha não estreita)
+    expect(getComputedStyle(html).scrollbarGutter).toBe('auto');
+    fixture.componentInstance.close();
+    await settle();
+    expect(getComputedStyle(html).overflowY).not.toBe('hidden');
+  });
+
+  it('com a parede rolando, a nota aberta guarda o vão da barra de rolagem: a parede não pula de lado', async () => {
+    const alta = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'height: 3000px' }));
+    try {
+      fixture.componentInstance.open(note('n-1', 'Mercado'));
+      await settle();
+      expect(getComputedStyle(document.documentElement).scrollbarGutter).toBe('stable');
+    } finally {
+      fixture.componentInstance.close();
+      alta.remove();
+    }
+  });
+
   it('a leitura tem a faixa fina, a letra da ★ Final, e o pé fino com o trilho', async () => {
     fixture.componentInstance.open(note('n-1', 'Mercado', { category: 'Casa', tags: ['Feira'], doneAt: '2026-01-02T00:00:00.000Z' }));
     await settle();

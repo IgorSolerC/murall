@@ -49,6 +49,22 @@ $foco: var(--focus, var(--hi));
   margin-bottom: 44px;
 }
 
+/* a sombra do teto: um degradê escuro e meio transparente de ponta a ponta da janela, do alto da página até um
+   pouco abaixo do fio, que deixa o giz do topo legível nas paredes claras (o dono, 08/dez: "um degradezinho meio
+   transparente para fazer ele ser um pouco mais escuro que o fundo e ter contraste"). Atrás das peças, sem pegar
+   o toque */
+:host::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -40px;
+  bottom: -36px;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  background: linear-gradient(to bottom, rgb(12 10 9 / 0.32), rgb(12 10 9 / 0.2) 62%, rgb(12 10 9 / 0));
+  pointer-events: none;
+}
+
 /* ===== A disposição =====
    Estreito (o celular): o nome e você em cima; as partes embaixo, em três colunas iguais. Mais largo, uma linha só. */
 .topo {
@@ -260,22 +276,10 @@ $foco: var(--focus, var(--hi));
   height: 30px;
   border-radius: 50%;
   background: var(--face);
-  transition: box-shadow var(--t-ui) var(--ease-ui);
 }
 
-.botao-voce.perfil:hover,
-.botao-voce.perfil.on {
-  background: transparent;
-}
-
-.botao-voce.perfil:hover .foto {
-  box-shadow: 0 0 0 2px rgb(243 239 230 / 0.35);
-}
-
-/* no seu perfil, o aro de giz em volta da foto */
-.botao-voce.perfil.on .foto {
-  box-shadow: 0 0 0 2px $giz;
-}
+/* a foto acende como Amigos e Ajustes: o quadrado de giz em volta dela, sem aro (o dono, 08/dez: "o perfil seja um
+   quadrado arredondado também, SEM bordas") */
 
 .emoji {
   font-size: 16px;

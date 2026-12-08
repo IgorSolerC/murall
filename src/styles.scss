@@ -125,7 +125,9 @@
   --raio-cartolina: 14px;
 
   /* Sombras: luz fluorescente vinda de cima */
-  --shadow-card: 0 1px 1px rgb(0 0 0 / 0.35), 0 10px 18px -6px rgb(0 0 0 / 0.55), 0 22px 40px -18px rgb(0 0 0 / 0.6);
+  /* a sombra do papel na parede: só mais transparente que a de antes (.35/.55/.6), o mesmo alcance (o dono, 08/dez,
+     nas paredes claras: "a sombra das cartolinas é muito intensa e escura") */
+  --shadow-card: 0 1px 1px rgb(0 0 0 / 0.24), 0 10px 18px -6px rgb(0 0 0 / 0.34), 0 22px 40px -18px rgb(0 0 0 / 0.36);
   --shadow-lift: 0 2px 2px rgb(0 0 0 / 0.3), 0 20px 28px -8px rgb(0 0 0 / 0.55), 0 40px 60px -24px rgb(0 0 0 / 0.65);
   /* a sombra do que é escrito a giz direto na parede: lê sobre os furos do eucatex */
   --chalk-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
@@ -1184,6 +1186,22 @@ dialog.sheet {
 
   &[open]::backdrop {
     animation: fade-in var(--t-ui) var(--ease-ui);
+  }
+}
+
+/* a nota maximizada (ui/review-reader.ts): a parede atrás fica desfocada e parada (o dono, 08/dez: "o fundo com
+   blur(20px)" e "impedir o scroll da página de trás"). Só a leitura modal: a ficha pelo link (.solta) é a página
+   inteira, e a anotação ao lado mora dentro de outra leitura. Se a parede rolava (a leitura marca o data-rolava ao
+   abrir), o vão da barra de rolagem fica, para ela não pular de lado ao travar */
+dialog.sheet.reader:not(.solta)::backdrop {
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+html:has(dialog.sheet.reader:not(.solta):modal) {
+  overflow: hidden;
+
+  &[data-rolava] {
+    scrollbar-gutter: stable;
   }
 }
 

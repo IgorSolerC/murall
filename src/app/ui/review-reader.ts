@@ -2934,8 +2934,12 @@ export class ReviewReader implements Room {
     // as fichas montadas fora da tela dormem: o navegador recalcula a página inteira quando um diálogo abre
     napWall();
     const el = this.dialog().nativeElement;
-    if (!this.aoLado()) el.showModal();
-    else {
+    if (!this.aoLado()) {
+      // a parede trava atrás da nota (styles.scss): se ela rolava, o vão da barra fica, para não pular de lado
+      const html = document.documentElement;
+      html.toggleAttribute('data-rolava', html.scrollHeight > html.clientHeight);
+      el.showModal();
+    } else {
       // ao lado: no fluxo do diálogo de fora (que é o modal), com o foco no nome dela
       if (!el.open) el.show();
       afterNextRender(() => el.querySelector<HTMLElement>(`#leitura-titulo${this.sufixo()}`)?.focus({ preventScroll: true }), { injector: this.injector });
