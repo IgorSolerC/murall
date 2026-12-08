@@ -1,0 +1,42 @@
+// A sombra do teto: um degradê escuro de ponta a ponta da janela, do alto da página até além do topo, que deixa o giz
+// do topo e o nome da página legíveis nas paredes claras (o dono, 08/dez: "um degradezinho meio transparente para
+// fazer ele ser um pouco mais escuro que o fundo", e depois "mais forte e mais longo, para além de só o header").
+//
+// Mora na casca da página (src/app/app.scss e o cofre-root do cofre), não no topo: o topo é uma camada por cima da
+// página (z-index 20), e uma sombra dele que descesse até o nome da página e a barra ficaria por cima deles. Aqui ela
+// fica atrás de tudo, logo acima da parede: quem inclui é o :host da casca, que precisa ter `position: relative` e não
+// abrir uma camada própria (sem z-index), e o ::after vem depois da parede (.parede-site) na ordem da página.
+/* a cor da sombra, e quanto dela cobre a parede na altura do topo (uns 45%, entre os 50% do teto e os 36% a 90px):
+   o que fica em volta do topo precisa casar com a parede já sombreada (o aro da bolinha de novidades) */
+$cor: rgb(12 10 9);
+$no-topo: 45%;
+
+/* a parede já sombreada na altura do topo: --wall, a base da parede escolhida (app.ts), coberta pela sombra */
+$parede-no-topo: color-mix(in srgb, var(--wall) calc(100% - #{$no-topo}), #{$cor});
+
+@mixin sombra-do-teto {
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: 320px;
+    background: linear-gradient(
+      to bottom,
+      rgb(12 10 9 / 0.5),
+      rgb(12 10 9 / 0.36) 28%,
+      rgb(12 10 9 / 0.16) 62%,
+      rgb(12 10 9 / 0)
+    );
+    pointer-events: none;
+  }
+
+  /* no celular o topo é mais baixo, e a doca fica embaixo: a sombra desce menos */
+  @media (max-width: 639px) {
+    &::after {
+      height: 240px;
+    }
+  }
+}

@@ -9,6 +9,8 @@
 // resto é a mão limpa do DESIGN.md ("The two hands"): as partes na voz dos controles, você em botões quietos, o
 // adicionar num bloco de giz.
 
+@use 'sombra-do-teto' as teto;
+
 /* Com o botão de adicionar (o Murall) ou sem (o cofre): `@use ... with ($com-adicionar: false)`. */
 $com-adicionar: true !default;
 
@@ -49,21 +51,8 @@ $foco: var(--focus, var(--hi));
   margin-bottom: 44px;
 }
 
-/* a sombra do teto: um degradê escuro e meio transparente de ponta a ponta da janela, do alto da página até um
-   pouco abaixo do fio, que deixa o giz do topo legível nas paredes claras (o dono, 08/dez: "um degradezinho meio
-   transparente para fazer ele ser um pouco mais escuro que o fundo e ter contraste"). Atrás das peças, sem pegar
-   o toque */
-:host::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: -40px;
-  bottom: -36px;
-  left: calc(50% - 50vw);
-  width: 100vw;
-  background: linear-gradient(to bottom, rgb(12 10 9 / 0.32), rgb(12 10 9 / 0.2) 62%, rgb(12 10 9 / 0));
-  pointer-events: none;
-}
+/* a sombra do teto mora na casca da página, atrás de tudo (shared/topo/_sombra-do-teto.scss): daqui ela ficaria por
+   cima do nome da página e da barra */
 
 /* ===== A disposição =====
    Estreito (o celular): o nome e você em cima; as partes embaixo, em três colunas iguais. Mais largo, uma linha só. */
@@ -315,7 +304,8 @@ $foco: var(--focus, var(--hi));
   letter-spacing: 0;
   text-transform: none;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 2px #1f1c1a;
+  /* recortada na parede de agora (a escolhida no perfil, já sob a sombra do teto), não num marrom fixo */
+  box-shadow: 0 0 0 2px teto.$parede-no-topo;
 }
 
 /* Chegou algo: as pessoas do desenho dão uma balançada, como quem acena */
@@ -368,7 +358,9 @@ $foco: var(--focus, var(--hi));
     font-size: 0.9rem;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color var(--t-ui) var(--ease-ui);
+    transition:
+      background-color var(--t-ui) var(--ease-ui),
+      filter var(--t-ui) var(--ease-ui);
 
     lucide-icon {
       display: inline-flex;
@@ -381,8 +373,9 @@ $foco: var(--focus, var(--hi));
       translate: 0 0.07em;
     }
 
+    /* o giz acende um pouco, sem sair da tinta do site */
     &:hover {
-      background: #fff;
+      filter: brightness(1.05);
     }
 
     &:focus-visible {
@@ -439,8 +432,10 @@ $foco: var(--focus, var(--hi));
     height: 40px;
   }
 
-  .botao-voce.perfil {
-    margin-right: 4px;
+  /* um vão igual entre a foto, Amigos e Ajustes: o quadrado de giz de um nunca encosta no do outro (o dono, 08/dez:
+     "o hover entre o settings e amigos se encosta"). Mais estreito não cabe, e ali é o toque, sem o quadrado do mouse */
+  .voce {
+    gap: 4px;
   }
 
   .foto {
@@ -646,8 +641,9 @@ $foco: var(--focus, var(--hi));
     display: inline-flex;
   }
 
+  /* apertado, a tinta clareia um pouco no creme */
   &:active {
-    background: #2c2a28;
+    background: color-mix(in srgb, var(--ink) 90%, var(--paper));
   }
 
   &:focus-visible {

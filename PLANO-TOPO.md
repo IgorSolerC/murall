@@ -71,3 +71,17 @@ no fim. Cada rodada com BUILD, Novidades, build de produção, fotos 2x no compu
    Testes do pé (as três partes, a aberta, o lugar das coisas presas embaixo).
 4. **Fechamento**: DESIGN.md ("Topo: varal e bottons" e o item 13 de "What still contradicts it"), a crítica do
    Impeccable, `/code-review high`, a suíte inteira uma vez.
+
+---
+
+## 5. O que mudou no caminho (feito, 08/dez)
+
+| Rodada | Commit | BUILD | O que entrou além do plano |
+|---|---|---|---|
+| 1 | 1f350bbd | 1312 | As cápsulas dos grupos no `--paper` da barra (o dono achou feio o creme rebaixado); no toque, 34px como no computador, com a margem invisível de 40px só em `:is(button, a)` |
+| 2 | 26c22e4c | 1313 | O topo 16px mais perto do teto (~25px até as peças) e 44px até o nome da página ("muito longe do teto", "muito perto do conteúdo"); o nome do botão desce 0.07em para a caixa alta ficar no meio |
+| 3 | 2d34c05b | 1314 | O pé virou uma **doca** solta (58px, 8px das bordas, canto de 16px; o de 70px colado embaixo era "muito grande e meio feio"), com o "+" em tinta no meio e Amigos na ponta; uma linha só já a partir de 560px; a bolinha de novidades no `--hi`, 15px, com o número medido no meio; as partes fechadas em giz a 84% (58% eram "muito apagadas") |
+| depois | 2608e87a | 1315 | A sombra do teto (degradê de 32% a 0 atrás do topo, para as paredes claras); o perfil acende no quadrado, sem aro; a nota aberta com a parede em `blur(20px)` e travada; a sombra das cartolinas mais transparente |
+| 4 | — | 1316 | DESIGN.md ("Topo: a linha na parede", o item 13 feito, as sombras e o véu), a crítica (25/36), `/code-review high`, a suíte. E os pedidos do dono no fechamento: 4px entre a foto, Amigos e Ajustes; a sombra do teto mais forte (50%) e mais longa (320px), que sai do topo para a casca da página (`shared/topo/_sombra-do-teto.scss`) para passar por trás do nome e da barra; 20px entre as cápsulas e a barra; o botão de adicionar some no Perfil, em Amigos, nos Ajustes e nas Novidades |
+
+Ficou de fora de propósito: o pé não some na tela cheia por conta própria (ele mora no topo, que já some ali); a bolinha amarela é a exceção do dono ao "amarelo só para foco e seleção".

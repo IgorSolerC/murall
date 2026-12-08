@@ -181,14 +181,17 @@ export type AddTarget = 'mural' | 'lembrete' | 'gasto' | 'pixel';
  * O objeto da página, que o adicionar cria (PLANO-HEADER.md, rodada 5: "diz o objeto da página, ou some"): o lembrete no
  * Calendário, o gasto nos Gastos, a pixel art nas Pixel arts, a anotação ou a resenha no mural. Nada (null) onde não há
  * o que criar pelo topo: as páginas de Outros sem um objeto delas (o Dicionário, o Pomodoro, os jogos, as
- * Estatísticas, a prateleira) e os Flashcards, que têm o Novo deles na barra.
+ * Estatísticas, a prateleira), os Flashcards, que têm o Novo deles na barra, e as páginas que não são de parte nenhuma
+ * (o Perfil, Amigos, os Ajustes, as Novidades), que não têm mural para pregar (a crítica do topo, 08/dez: ali o botão
+ * dizia "Nova resenha").
  */
 export function addTargetOf(path: string): AddTarget | null {
   const p = pathOf(path);
   if (p === CALENDAR_PATH) return 'lembrete';
   if (p === SPENDING_PATH) return 'gasto';
   if (p === PIXEL_ARTS_PATH) return 'pixel';
-  if (areaOf(p) === 'extras') return null;
+  const area = areaOf(p);
+  if (area !== 'anotacoes' && area !== 'analises') return null;
   const study = studyPath();
   if (p === study || p.startsWith(study + '/')) return null;
   return 'mural';

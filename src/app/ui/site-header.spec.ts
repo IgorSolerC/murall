@@ -186,9 +186,12 @@ describe('o topo do site', () => {
       mural.kind.set('anotacoes');
       await at('/anotacoes');
       expect(button()).toBe('Nova anotação');
-      // saindo das anotações para o Perfil, o botão já é de resenha
-      await at('/perfil');
-      expect(button()).toBe('Nova resenha');
+      // no Perfil, em Amigos, nos Ajustes e nas Novidades não há mural para pregar: o botão some, no alto e na doca
+      // (a crítica do topo, 08/dez: ali ele dizia "Nova resenha")
+      for (const p of ['/perfil', '/amigos', '/ajustes', '/novidades']) {
+        await at(p);
+        expect((fixture.nativeElement as HTMLElement).querySelector('button.adicionar, .pe-mais')).withContext(p).toBeNull();
+      }
       mural.kind.set('livros');
       await at('/analises/livros/pra-depois');
       expect(button()).toBe('Guardar livro pra depois');
@@ -342,6 +345,15 @@ describe('o topo do site', () => {
             say(`partes fora do lugar (${w >= ONE_ROW ? 'deviam estar ao lado do nome' : 'deviam estar embaixo do nome'})`);
           }
           if (w >= ONE_ROW && Math.round(boxes('.topo')[0].r.height) !== 66) say(`a linha tem ${Math.round(boxes('.topo')[0].r.height)}px`);
+          // na linha, a foto, Amigos e Ajustes com o mesmo vão: o quadrado do mouse de um não encosta no do outro
+          // (o dono, 08/dez: "o hover entre o settings e amigos se encosta")
+          if (w >= ONE_ROW) {
+            const voce = boxes('.botao-voce').filter((b) => b.r.width > 0);
+            for (let i = 1; i < voce.length; i++) {
+              const vao = voce[i].r.left - voce[i - 1].r.right;
+              if (vao < 3.5) say(`${voce[i - 1].name} e ${voce[i].name} com ${vao.toFixed(1)}px entre eles`);
+            }
+          }
           // o fio da parte aberta pousa na linha de baixo do topo
           const on = host.querySelector<HTMLElement>('.parte.on');
           if (on && Math.abs(on.getBoundingClientRect().bottom - boxes('.topo')[0].r.bottom) > 1.5) say('o fio da parte aberta fora da linha');

@@ -198,7 +198,10 @@ export class SectionSwitch implements OnInit, OnDestroy {
         this.room.set(row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
       };
       const watch = new ResizeObserver(measure);
+      // destruída antes do quadro marcado pela navegação, não volta a vigiar o que já saiu da página
+      let gone = false;
       const observe = () => {
+        if (gone) return;
         watch.disconnect();
         const seg = this.seg()?.nativeElement;
         if (seg) watch.observe(seg);
@@ -211,6 +214,7 @@ export class SectionSwitch implements OnInit, OnDestroy {
       // trocar de parte troca os nomes (e a régua pode nascer agora)
       const stop = this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => requestAnimationFrame(observe));
       this.destroyRef.onDestroy(() => {
+        gone = true;
         watch.disconnect();
         stop.unsubscribe();
       });

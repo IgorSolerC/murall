@@ -4,6 +4,7 @@
 // existe igual em `src/styles.scss`: se o Murall mudar um, o teste avisa.
 @mixin tokens {
   --ink: #151515;
+  --wall: #1f1c1a;
   --hi: #f0bc31;
   --paper: #f7f4ec;
   --wall-ink: #f3efe6;

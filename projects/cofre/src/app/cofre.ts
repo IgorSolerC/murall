@@ -76,8 +76,12 @@ import { VigiaDoDom } from './vigia-do-dom';
     </main>
   `,
   styles: `
+    @use '../../../../shared/topo/sombra-do-teto' as teto;
     /* a mesma folga de página do Murall (src/app/app.scss e --gutter em src/styles.scss) */
     :host {
+      /* relative sem z-index: a sombra do teto (::after) fica atrás da página, como no Murall */
+      position: relative;
+      @include teto.sombra-do-teto;
       display: block;
       min-height: 100dvh;
       max-width: 1480px;

@@ -1,6 +1,9 @@
 @use './ui/mao-limpa' as limpa;
 @use './ui/botoes-do-pe' as pe;
+@use '../../shared/topo/sombra-do-teto' as teto;
 :host {
+  /* relative sem z-index: a sombra do teto (::after) fica atrás da página e por cima da parede */
+  position: relative;
   display: block;
   max-width: 1480px;
   margin: 0 auto;
@@ -9,6 +12,11 @@
   /* o pé da página, e o do site no celular (--pe-do-site, styles.scss): fora dele, as páginas que descontam o pé
      (o Kanban, o Pomodoro) continuam acima dele */
   padding: 28px var(--gutter) calc(var(--pe-pagina) + var(--pe-do-site, 0px));
+}
+
+/* a sombra do teto (shared/topo/_sombra-do-teto.scss), só com o topo: a ficha aberta pelo link não tem teto */
+:host:has(> app-site-header) {
+  @include teto.sombra-do-teto;
 }
 
 /* a parede escolhida no perfil: presa atrás de tudo, por cima do eucatex do site */
@@ -30,8 +38,9 @@
   }
 }
 
+/* presa na janela, não na coluna do site (que é relative por causa da sombra do teto) */
 .skip {
-  position: absolute;
+  position: fixed;
   left: 12px;
   top: -60px;
   z-index: 60;

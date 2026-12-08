@@ -203,7 +203,13 @@ describe('addTargetOf: o que o adicionar do topo (e a tecla N) cria na página',
     expect(addTargetOf('/anotacoes')).toBe('mural');
     expect(addTargetOf('/anotacoes/kanban/q1')).toBe('mural');
     expect(addTargetOf('/analises/jogos')).toBe('mural');
-    expect(addTargetOf('/perfil')).toBe('mural');
+    expect(addTargetOf('/analises/jogos/pra-depois')).toBe('mural');
+  });
+
+  it('nada nas páginas que não são de parte nenhuma: lá não há mural para pregar (a crítica do topo, 08/dez)', () => {
+    for (const p of ['/perfil', '/perfil/ABCD-1234', '/perfil/editar', '/amigos', '/ajustes', '/novidades', '/comparar/mural']) {
+      expect(addTargetOf(p)).withContext(p).toBeNull();
+    }
   });
 
   it('nada onde a página não tem o que criar pelo topo: os Flashcards e as de Outros sem objeto', () => {

@@ -63,9 +63,10 @@ const NOME_DE_OUTROS: Record<string, string> = {
       align-items: center;
       gap: 6px 18px;
       /* perto da barra embaixo, mas sem encostar (o dono, 08/dez: "aproximar um pouco a faixa branca do header das
-         pilulas de cima"): 12px entre as cápsulas e a barra */
+         pilulas de cima", e depois "o título da página é muito colado com as opções"): 20px entre as cápsulas e a
+         barra, e o nome, que desce mais que elas, fica a uns 16px */
       min-height: 46px;
-      margin-bottom: 6px;
+      margin-bottom: 14px;
       /* as cápsulas de dentro ficam no meio da linha, sem o vão de baixo delas */
       --capsulas-pe: 0;
     }
@@ -138,8 +139,8 @@ const NOME_DE_OUTROS: Record<string, string> = {
     @media (max-width: 720px) {
       :host {
         min-height: 44px;
-        /* as cápsulas descem para a linha delas, sem a folga da linha do nome: o vão até a barra é o mesmo 12px do
-           computador (6 aqui e os 6 do pé) */
+        /* as cápsulas descem para a linha delas, sem a folga da linha do nome: o vão até a barra é o mesmo 20px do
+           computador (6 aqui e os 14 do pé) */
         --capsulas-pe: 6px;
       }
       .nome-da-parte {
