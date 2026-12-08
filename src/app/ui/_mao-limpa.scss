@@ -208,3 +208,22 @@
     transition: none;
   }
 }
+
+/* ===== O aviso do topo (o backup, a novidade, o convite da nuvem, a conta a apagar) =====
+   A janela creme lisa, larga até 760px, com o texto na letra comum e as ações na voz do pé à direita; nada de
+   bilhete serrilhado, de giro ou de letra à mão (DESIGN.md: avisos são máquina). */
+@mixin aviso {
+  @include janela;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  max-width: 760px;
+  padding: 12px 14px 12px 18px;
+
+  p {
+    flex: 1 1 280px;
+    margin: 0;
+    font: 500 0.98rem/1.4 var(--f-ui);
+  }
+}

@@ -108,7 +108,7 @@ no fim. Cada rodada com BUILD, Novidades, build de produção, fotos 2x no compu
      `_filtro-linhas.scss`): papel granulado com fita-crepe, linhas e recortes tracejados em maiúsculas de etiqueta, a
      conta à mão e o Pronto de marcador amarelo. Vira a janela: fios de 1px, recortes em pílulas (o escolhido no fundo
      de tinta), a conta em Barlow, o Pronto `pe.principal` e o Limpar tudo `pe.quieto`.
-   - **O aviso de backup** (e os outros avisos do topo): papel serrilhado com o botão de marcador. Vira a janela creme
+   - *Feita (BUILD 1306).* **O aviso de backup** (e os outros avisos do topo): papel serrilhado com o botão de marcador. Vira a janela creme
      com o texto em Barlow, o botão principal e o Depois quieto.
    - **O Ordenar e o Nível** (e os outros `.campo` com `<select>` nativo): escolher um valor é o menu de feltro com o
      tique (DESIGN.md, "Menus"), não a lista do sistema.

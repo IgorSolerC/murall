@@ -1,3 +1,5 @@
+@use './ui/mao-limpa' as limpa;
+@use './ui/botoes-do-pe' as pe;
 :host {
   display: block;
   max-width: 1480px;
@@ -78,30 +80,23 @@ main {
   }
 }
 
-/* Lembrete de backup: um bilhete de bloquinho preso acima do mural, destacado no serrilhado.
-   O aviso do site (novidade ou aviso da nuvem) é o mesmo bilhete, com o megafone e um X. */
+/* Lembrete de backup e os avisos do site (novidade, convite da nuvem, conta a apagar): a janela lisa da mão limpa
+   (ui/_mao-limpa.scss, PLANO-HEADER.md), com as ações na voz do pé: a principal com o fundo de tinta, o Depois quieto */
 .lembrete,
 .aviso {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 18px;
-  max-width: 760px;
-  margin: -8px 0 28px;
-  padding: 14px 18px 20px;
-  background: var(--paper);
-  color: var(--ink);
-  rotate: -0.4deg;
-  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
-  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.45));
+  @include limpa.aviso;
+  margin: -8px 0 22px;
+}
 
-  p {
-    flex: 1 1 280px;
-    font-family: var(--f-hand);
-    font-size: 1.12rem;
-    line-height: 1.35;
-  }
+.aviso-acao {
+  @include pe.botao;
+  @include pe.principal;
+  padding: 0 16px;
+}
+
+.aviso-depois {
+  @include pe.botao;
+  @include pe.quieto;
 }
 
 .lembrete-acoes {
@@ -115,7 +110,6 @@ main {
   --focus: var(--ink);
   position: relative;
   padding-right: 58px;
-  rotate: 0.35deg;
 
   p {
     flex-basis: 240px;
@@ -125,14 +119,8 @@ main {
 .aviso-icone {
   flex: none;
   align-self: flex-start;
-  margin-top: 2px;
-}
-
-.aviso-ver {
-  min-height: 44px;
-  padding: 8px 16px 7px;
-  font-size: 1.05rem;
-  text-decoration: none;
+  margin-top: 1px;
+  opacity: 0.7;
 }
 
 .aviso-fechar {
@@ -141,17 +129,19 @@ main {
   right: 6px;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ink);
+  opacity: 0.72;
   transition: background-color var(--t-ui) var(--ease-ui);
 
   &:hover {
     background: rgb(21 21 21 / 0.08);
+    opacity: 1;
   }
 }
 
@@ -169,16 +159,13 @@ main {
 
 .aviso-entrando {
   flex: 0 0 auto;
-  font-family: var(--f-label);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 0.92rem/1.2 var(--f-ui);
 }
 
-/* o aviso logo acima do lembrete: os dois bilhetes ficam um sob o outro */
+/* o aviso logo acima do lembrete: as duas janelas, uma sob a outra, a 10px */
 .aviso + .lembrete,
 .aviso + .aviso {
-  margin-top: -14px;
+  margin-top: -12px;
 }
 
 @media (max-width: 600px) {
@@ -195,7 +182,7 @@ main {
     display: none;
   }
 
-  .aviso-ver {
-    width: 100%;
+  .aviso-acao {
+    flex: 1 1 auto;
   }
 }

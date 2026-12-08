@@ -25,7 +25,7 @@
         A sua conta do Murall vai ser apagada em {{ eraseDayLabel(at) }}, com tudo o que está na nuvem. Se não foi você que pediu, cancele agora e
         saia de todos os aparelhos em <a routerLink="/ajustes">Ajustes › Conta</a>.
       </p>
-      <button type="button" class="btn-ink aviso-ver" (click)="cancelErase()" [disabled]="cancelingErase()">
+      <button type="button" class="aviso-acao" (click)="cancelErase()" [disabled]="cancelingErase()">
         {{ cancelingErase() ? 'Cancelando…' : 'Não apagar' }}
       </button>
     </aside>
@@ -37,7 +37,7 @@
       <lucide-icon class="aviso-icone" [img]="NoticeIcon" [size]="22" aria-hidden="true" />
       <p>{{ notice.text }}</p>
       @if (notice.news) {
-        <a class="btn-ink aviso-ver" routerLink="/novidades">Ver o que mudou</a>
+        <a class="aviso-acao" routerLink="/novidades">Ver o que mudou</a>
       }
       <button type="button" class="aviso-fechar" (click)="closeNotice(notice.key)" aria-label="Fechar o aviso" title="Fechar">
         <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
@@ -67,8 +67,8 @@
     <aside class="lembrete" aria-label="Lembrete de backup">
       <p>{{ backupDays(backupDue) }} As resenhas só existem neste navegador.</p>
       <div class="lembrete-acoes">
-        <button type="button" class="btn-ink" (click)="backup.download()">Baixar backup</button>
-        <button type="button" class="btn-quiet" (click)="backup.snooze()">Depois</button>
+        <button type="button" class="aviso-acao" (click)="backup.download()">Baixar backup</button>
+        <button type="button" class="aviso-depois" (click)="backup.snooze()">Depois</button>
       </div>
     </aside>
   }

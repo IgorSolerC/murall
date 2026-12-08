@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-janela-do-filtrar',
+    id: '2026-12-08-avisos-lisos',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -42,6 +42,7 @@ export const NEWS: NewsEntry[] = [
       'A linha de anotar dos Gastos ficou igual à busca das outras páginas: uma janela creme com o campo liso.',
       'Os filtros ligados, embaixo da barra, viraram pílulas lisas com o X na ponta, no lugar dos adesivos de papel tortos; o "Mostrando 3 de 4" e o Limpar ao lado falam na letra comum. A barra ficou mais perto dos grupos em cima dela.',
       'O Filtrar abre uma janela lisa, como a barra, no lugar da cartela de papel com fita-crepe: as opções viraram pílulas (a escolhida com um fio escuro), as tags têm um pontinho da cor delas, e o Pronto e o Limpar tudo falam como os outros botões. Vale para as anotações, o Kanban, as análises, os Gastos e o Dicionário.',
+      'Os avisos do alto (o lembrete de backup, as novidades, o convite para entrar e a conta marcada para sair) viraram a mesma janela lisa, com a letra comum, no lugar do bilhete serrilhado escrito à mão.',
     ],
     correcoes: [
       'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',

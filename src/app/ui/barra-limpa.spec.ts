@@ -36,6 +36,35 @@ class BarraTeste {
   readonly caminho = [{ id: 'pf', group: 'japones', name: 'Frases', parent: null }] as never[];
 }
 
+/** O aviso do topo (o app.scss desenha o de backup e os do site com este mixin). */
+@Component({
+  selector: 'app-aviso-teste',
+  template: `<aside class="aviso"><p>Você ainda não baixou nenhum backup.</p><button type="button">Baixar backup</button></aside>`,
+  styles: `
+    @use 'mao-limpa' as limpa;
+    .aviso {
+      @include limpa.aviso;
+    }
+  `,
+})
+class AvisoTeste {}
+
+describe('o aviso do topo: a janela lisa, não o bilhete serrilhado (PLANO-HEADER.md, 3b)', () => {
+  it('cantos de 14px, sem máscara nem giro, o texto na letra comum', async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const f = TestBed.createComponent(AvisoTeste);
+    document.body.appendChild(f.nativeElement);
+    await f.whenStable();
+    const aviso = getComputedStyle(f.nativeElement.querySelector('.aviso'));
+    expect(aviso.borderTopLeftRadius).toBe('14px');
+    expect(aviso.maskImage).toBe('none');
+    expect(aviso.rotate).toMatch(/^(none|0deg)$/);
+    expect(aviso.backgroundColor).toBe('rgb(247, 244, 236)');
+    expect(getComputedStyle(f.nativeElement.querySelector('.aviso p')).fontFamily).toMatch(/^"?Barlow"?,/);
+    f.nativeElement.remove();
+  });
+});
+
 describe('a barra das páginas: a janela da leitura (PLANO-HEADER.md)', () => {
   let host: HTMLElement;
 
