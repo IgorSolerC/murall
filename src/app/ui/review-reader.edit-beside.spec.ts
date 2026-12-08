@@ -295,7 +295,18 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     expect(editorA()?.open).toBeTrue();
   });
 
-  it('o Apagar de uma, com a outra editando, pergunta pelo que não foi salvo antes de pedir para apagar', async () => {
+  // ===== Um lado não derruba o outro (PLANO-LADO-A-LADO-REVISAO.md, R1 e R4) =====
+
+  /** Como o app faz depois da pergunta de apagar: a ficha sai do mural, e a leitura esquece dela. */
+  async function removeNote(id: string): Promise<void> {
+    store.remove(id);
+    reader.forget(id);
+    await settle();
+    await wait(30);
+    await settle();
+  }
+
+  it('o Remover da primeira, com a segunda editando, não pergunta pela de lá; apagada, sai só ela, e a segunda segue escrevendo', async () => {
     await both();
     await edit(beside()!);
     retitle(editorB()!, 'Mudou');
@@ -304,11 +315,106 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     reader.remove.subscribe((id) => removed.push(id));
     (reader as unknown as { onMore(id: string): void }).onMore('remover');
     await settle();
-    expect(removed).toEqual([]);
-    expect(asked.length).toBe(1);
-    asked[0].answer(true);
-    await settle();
     expect(removed).toEqual(['nota-a']);
+    await removeNote('nota-a');
+    expect(asked.length).withContext('nenhuma pergunta pela de lá').toBe(0);
+    expect(outer().open).toBeTrue();
+    expect(outer().classList).toContain('so-o-lado');
+    expect(editorB()?.open).toBeTrue();
+    expect(editorB()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!.value).toBe('Mudou');
+  });
+
+  it('o Apagar do editor da primeira, com a segunda editando: sai só a primeira, sem pergunta por nenhuma', async () => {
+    await both();
+    await edit(beside()!);
+    retitle(editorB()!, 'Mudou');
+    await edit(outer());
+    retitle(editorA()!, 'Também mudou');
+    await settle();
+    await removeNote('nota-a');
+    expect(asked.length).toBe(0);
+    expect(outer().classList).toContain('so-o-lado');
+    expect(editorB()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!.value).toBe('Mudou');
+  });
+
+  it('apagar a segunda (pelo Mais dela ou pelo editor), com a primeira editando: sai só a segunda', async () => {
+    await both();
+    await edit(outer());
+    retitle(editorA()!, 'Mudou');
+    await edit(beside()!);
+    await settle();
+    const removed: string[] = [];
+    reader.remove.subscribe((id) => removed.push(id));
+    (reader as unknown as { sideRemove(id: string): void }).sideRemove('nota-b');
+    expect(removed).toEqual(['nota-b']);
+    await removeNote('nota-b');
+    expect(asked.length).toBe(0);
+    expect(beside()).toBeNull();
+    expect(editorA()?.open).toBeTrue();
+    expect(editorA()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!.value).toBe('Mudou');
+  });
+
+  it('apagada a segunda que editava sozinha (a primeira já saiu da frente dela), a leitura fecha sem perguntar', async () => {
+    await both();
+    await edit(beside()!);
+    retitle(editorB()!, 'Mudou');
+    await settle();
+    outer().querySelector<HTMLElement>(':scope > .par .faixa-nome .fecha')!.click();
+    await settle();
+    expect(outer().classList).toContain('so-o-lado');
+    await removeNote('nota-b');
+    expect(asked.length).toBe(0);
+    expect(outer().open).toBeFalse();
+  });
+
+  it('apagada a que está nos dois lados (uma lê, a outra edita), a leitura fecha sem perguntar', async () => {
+    await both('nota-a', 'nota-c');
+    await edit(outer());
+    retitle(editorA()!, 'Mudou');
+    beside()!.querySelector<HTMLElement>('.text .elo[role=link]')!.click();
+    await settle();
+    expect(nameOf(beside())).toBe('Receita de pão');
+    await removeNote('nota-a');
+    expect(asked.length).toBe(0);
+    expect(outer().open).toBeFalse();
+  });
+
+  it('Finalizar a primeira, com a segunda editando (as finalizadas escondidas): sai só a primeira, sem perguntar pela de lá', async () => {
+    await both();
+    await edit(beside()!);
+    retitle(editorB()!, 'Mudou');
+    await settle();
+    outer().querySelector<HTMLElement>(':scope > .par .foot .finalizar')!.click();
+    await settle();
+    await wait(30);
+    await settle();
+    expect(store.get('nota-a')!.doneAt).toBeTruthy();
+    expect(asked.length).toBe(0);
+    expect(outer().open).toBeTrue();
+    expect(outer().classList).toContain('so-o-lado');
+    expect(editorB()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!.value).toBe('Mudou');
+  });
+
+  it('Finalizar a primeira, com a segunda lendo: a segunda fica sozinha, no lugar dela', async () => {
+    await both();
+    outer().querySelector<HTMLElement>(':scope > .par .foot .finalizar')!.click();
+    await settle();
+    await wait(30);
+    await settle();
+    expect(outer().open).toBeTrue();
+    expect(beside()).toBeNull();
+    expect(nameOf(outer())).toBe('Cronograma');
+  });
+
+  it('com duas abertas, a pergunta de descartar do editor de um lado diz de qual anotação é', async () => {
+    await both();
+    await edit(beside()!);
+    retitle(editorB()!, 'Mudou');
+    await settle();
+    editorB()!.querySelector<HTMLButtonElement>('.cancelar')!.click();
+    await settle();
+    expect(asked.length).toBe(1);
+    expect(asked[0].options.text).toContain('“Cronograma”');
   });
 
   it('editando ao lado, a sala das peças ampliadas é o editor (a ficha está escondida)', async () => {

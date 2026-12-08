@@ -1010,10 +1010,11 @@ export class ReviewReader implements Room {
     this.ladoB()?.dropEditor();
   }
 
-  /** O que a segunda pede e fecha a leitura (apagar, escrever outra vez, criar a nota do link), depois de perguntar. */
+  /** Apagar a segunda: sai só ela (ver `forget`), sem perguntar pelo editor desta (R1). */
   protected sideRemove(id: string): void {
-    this.whenFree(() => this.remove.emit(id));
+    this.remove.emit(id);
   }
+  /** O que a segunda pede e troca a leitura por outra coisa (escrever outra vez, criar a nota do link), depois de perguntar. */
   protected sideRevisit(id: string): void {
     this.whenFree(() => this.revisit.emit(id));
   }
@@ -1487,7 +1488,8 @@ export class ReviewReader implements Room {
     else if (id === 'organizar') this.organizeOpen.set(true);
     else if (id === 'outra-vez') this.whenFree(() => this.revisit.emit(r.id));
     else if (id === 'lado-a-lado') this.side.toggle(r.id);
-    else if (id === 'remover') this.whenFree(() => this.remove.emit(r.id));
+    // (apagar esta não pergunta pelo editor da outra: ela fica, R1)
+    else if (id === 'remover') this.remove.emit(r.id);
     else if (id === 'pdf') void this.savePdf();
     else if (id === 'configurar') this.configOpen.set(true);
   }
@@ -2335,7 +2337,8 @@ export class ReviewReader implements Room {
     const stay = !done || this.view.showDone();
     // veio por um link: volta para a anotação de antes (o bilhete com Desfazer ficaria por baixo da leitura)
     const backTo = !stay && !!this.backTo();
-    // a segunda que sai deixa a primeira aberta: o bilhete com Desfazer também ficaria por baixo dela
+    // a segunda que sai deixa a primeira aberta: o bilhete com Desfazer também ficaria por baixo dela (a primeira que
+    // sai com a segunda aberta mostra o Desfazer, como sozinha: o bilhete fica na camada de cima)
     this.noteDone.set(r.id, done, { quiet: stay || backTo || this.aoLado(), scope });
     if (stay) {
       this.review.set(this.store.get(r.id) ?? r);
@@ -2984,10 +2987,47 @@ export class ReviewReader implements Room {
     };
   }
 
-  /** Esta anotação sai da leitura sem fechar a outra (a segunda: o X dela, finalizada), ou fecha a leitura (a primeira). */
+  /**
+   * Esta anotação sai da leitura (finalizada, a pessoa saiu da compartilhada, a versão escolhida foi apagar): com duas
+   * abertas, sai só ela, sem perguntar pelo editor da outra (PLANO-LADO-A-LADO-REVISAO.md, R1); sozinha, a leitura fecha.
+   */
   protected leave(): void {
     if (this.aoLado()) this.left.emit();
-    else this.close();
+    else if (this.segunda() && this.review()) {
+      // (o editor desta anotação, se aberto, vai junto: ela não está mais aqui para salvar)
+      this.editingHere.set(false);
+      this.closeOwn();
+    } else this.close();
+  }
+
+  /** Esta leitura mostra a ficha `id`. */
+  shows(id: string): boolean {
+    return this.review()?.id === id;
+  }
+
+  /**
+   * A ficha `id` saiu do mural (apagada aqui, ou a pessoa saiu da compartilhada): com duas abertas, sai só o lado que a
+   * mostra, sem perguntar pelo outro (R1); o editor dela fecha sem perguntar (não há mais onde salvar). Sozinha, ou com
+   * ela nos dois lados, a leitura fecha.
+   */
+  forget(id: string): void {
+    if (!this.dialog().nativeElement.open) return;
+    const b = this.segunda() ? this.ladoB() : undefined;
+    const here = this.shows(id);
+    const there = !!b?.shows(id);
+    // (a segunda sozinha, a primeira já fora da frente dela: sem ela, não sobra nada)
+    if (!b || (here && there) || (there && !this.review())) {
+      // (sem perguntar: o editor aberto aqui era o da que saiu)
+      this.leaving = true;
+      try {
+        this.close();
+      } finally {
+        this.leaving = false;
+      }
+      return;
+    }
+    if (here) this.leave();
+    else if (there) this.closeBeside();
   }
 
   /**

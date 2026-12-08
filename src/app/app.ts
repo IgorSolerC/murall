@@ -500,7 +500,8 @@ export class App {
       confirm: 'Remover do mural',
     });
     if (!sure || !this.store.get(id)) return;
-    this.reader().close();
+    // com duas abertas, sai só o lado dela: a outra fica, sem a pergunta pelo editor de lá
+    this.reader().forget(id);
     this.editor().forget(id);
     // O leitor devolveu o foco à ficha, que vai sumir: o teclado segue para a vizinha (ou o Desfazer)
     // (a cópia da mesma ficha, ordenando por tag, sai junto: a vizinha é outra)
@@ -553,7 +554,8 @@ export class App {
     if (!sure || !this.shared.get(id)) return;
     // sai na hora; se a nuvem recusar, ela volta com o aviso (ver o efeito do `returned`)
     this.shared.remove(mine ? { apagar: [id] } : { sair: [id] });
-    this.reader().close();
+    // com duas abertas, sai só o lado dela: a outra fica, sem a pergunta pelo editor de lá
+    this.reader().forget(id);
     this.editor().forget(id);
     this.toasts.show(mine ? `“${name}” foi apagada${others.length ? ' para todos' : ''}` : `Você saiu de “${name}”`);
   }

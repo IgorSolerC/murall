@@ -27,6 +27,17 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-08-lado-a-lado-um-lado-so',
+    version: '1.66.2',
+    kind: 'ajustes',
+    date: '2026-12-08',
+    title: 'Lado a lado: um lado não derruba o outro',
+    melhorias: ['Editando ao lado, a pergunta de descartar diz de qual anotação é o que não foi salvo.'],
+    correcoes: [
+      'Com duas anotações lado a lado, finalizar, apagar ou sair de uma fecha só ela: a outra fica aberta, e a pergunta de descartar não aparece mais por ela.',
+    ],
+  },
+  {
     id: '2026-12-07-marca-texto-verde',
     version: '1.66.1',
     kind: 'ajustes',

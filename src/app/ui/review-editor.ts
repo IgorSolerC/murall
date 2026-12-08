@@ -95,7 +95,7 @@ import { NoteTag } from './note-tag';
 import { categoryLibrary, tagLibrary } from '../core/note-labels';
 import { Settings } from '../core/settings';
 import { CardKit } from './card-kit';
-import { Confirm } from './confirm';
+import { Confirm, ConfirmOptions } from './confirm';
 import { categoryColorHex, lookKey, randomCategoryColor, tagColorHex } from '../core/category-looks';
 import { asksTag, newNoteAudience, prefsOf } from '../core/mural-config';
 import { CoverPicker } from './cover-picker';
@@ -2083,18 +2083,36 @@ export class ReviewEditor {
   /** A pergunta de descartar já está na tela: outro X (ou o fundo) não abre uma segunda. */
   private askingDiscard = false;
 
+  /**
+   * A pergunta de descartar. `named`: com mais de uma ficha na tela (ou a leitura inteira fechando), diz de qual é o que
+   * não foi salvo (PLANO-LADO-A-LADO-REVISAO.md, R4).
+   */
+  private discardQuestion(named: boolean): ConfirmOptions {
+    // só o quadro ou a carta mudaram: não há nada escrito para perder
+    const adjusted = !!this.editing() && this.noteUnchanged();
+    const name = this.editing()?.game.name || this.noteTitle().trim() || this.game()?.name || '';
+    const what = this.notes() ? 'A anotação' : 'A resenha';
+    const text = !named
+      ? adjusted
+        ? 'Os ajustes ainda não foram salvos. Fechando agora, eles se perdem.'
+        : `${what} ainda não foi salva. Fechando agora, o que você escreveu se perde.`
+      : name
+        ? `${adjusted ? 'Os ajustes de' : 'O que você escreveu em'} “${name}” ainda não foi salvo. Fechando agora, se perde.`
+        : `${adjusted ? 'Os ajustes desta ficha ainda não foram salvos' : `${what} nova ainda não foi salva`}. Fechando agora, se perde.`;
+    return {
+      title: adjusted ? 'Descartar os ajustes?' : 'Descartar o que você escreveu?',
+      text,
+      confirm: 'Descartar',
+      cancel: adjusted ? 'Continuar ajustando' : 'Continuar escrevendo',
+    };
+  }
+
   private async askDiscard(): Promise<void> {
     if (this.askingDiscard) return;
     this.askingDiscard = true;
     try {
-      // só o quadro ou a carta mudaram: não há nada escrito para perder
-      const adjusted = !!this.editing() && this.noteUnchanged();
-      const sure = await this.confirm.ask({
-        title: adjusted ? 'Descartar os ajustes?' : 'Descartar o que você escreveu?',
-        text: adjusted ? 'Os ajustes ainda não foram salvos. Fechando agora, eles se perdem.' : `${this.notes() ? 'A anotação' : 'A resenha'} ainda não foi salva. Fechando agora, o que você escreveu se perde.`,
-        confirm: 'Descartar',
-        cancel: adjusted ? 'Continuar ajustando' : 'Continuar escrevendo',
-      });
+      // com outra coisa na tela ao lado (este editor num lado, ou uma ficha ao lado dele), a pergunta diz de qual
+      const sure = await this.confirm.ask(this.discardQuestion(this.embedded() || !!this.beside()));
       if (sure) this.discard();
     } finally {
       this.askingDiscard = false;
@@ -2120,13 +2138,7 @@ export class ReviewEditor {
     if (this.askingDiscard) return false;
     this.askingDiscard = true;
     try {
-      const adjusted = !!this.editing() && this.noteUnchanged();
-      const sure = await this.confirm.ask({
-        title: adjusted ? 'Descartar os ajustes?' : 'Descartar o que você escreveu?',
-        text: `${adjusted ? 'Os ajustes de' : 'O que você escreveu em'} “${this.editing()?.game.name || this.noteTitle().trim() || this.game()?.name || 'esta ficha'}” ainda não foi salvo. Fechando agora, se perde.`,
-        confirm: 'Descartar',
-        cancel: adjusted ? 'Continuar ajustando' : 'Continuar escrevendo',
-      });
+      const sure = await this.confirm.ask(this.discardQuestion(true));
       if (sure) this.snapshot = this.serialize();
       return sure;
     } finally {
