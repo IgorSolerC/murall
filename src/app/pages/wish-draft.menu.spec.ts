@@ -19,7 +19,7 @@ describe('menu do botão direito no Pra depois e na Wishlist', () => {
   let store: ReviewStore;
   let calls: string[];
 
-  const panel = () => host.querySelector<HTMLElement>('.menu-contexto')!;
+  const panel = () => host.querySelector<HTMLElement>('.menu-contexto:not(app-pick-menu *)')!; // (o da página: o Ordenar da barra tem o dele)
   // o nome da opção: o impresso, ou o do leitor de tela (o adesivo da vontade não tem nome impresso)
   const nameOf = (b: Element) => (b.querySelector('.nome') ?? b.querySelector('.sr-only'))!.textContent!.trim();
   const labels = () => [...panel().querySelectorAll('.escolha')].map(nameOf);

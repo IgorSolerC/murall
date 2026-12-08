@@ -63,6 +63,7 @@ import { foldersRemovalAsk, joinMarked, markedTops, marksLabel, moveMarked, move
 import { notesAsText } from '../core/note-copy';
 import { Choice, Confirm } from '../ui/confirm';
 import { SectionSwitch } from '../ui/section-switch';
+import { PickMenu, PickOption } from '../ui/pick-menu';
 
 /** O que mora na Wishlist, no singular e no plural (as contas dos marcados). */
 const WISH_WORDS = ['recorte', 'recortes'] as const;
@@ -85,7 +86,7 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
  */
 @Component({
   selector: 'app-wishlist-page',
-  imports: [ContextMenu, Pin, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, SearchHighlight, SearchStrip, SelectionTray, WishActions, WishClip, WishCover, WishNote, WishTags, SectionSwitch],
+  imports: [PickMenu, ContextMenu, Pin, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, SearchHighlight, SearchStrip, SelectionTray, WishActions, WishClip, WishCover, WishNote, WishTags, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'onEscape()', '[class.com-sorteio]': 'winner()', '[class.com-tira]': 'marking()' },
   template: `
@@ -132,16 +133,7 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
             </div>
 
             <div class="pasta-grupo" role="group" aria-label="Ordenar">
-              <label class="tinta campo">
-                <span class="campo-pre">Ordenar</span>
-                <span class="campo-val" aria-hidden="true">{{ orderLabel() }}</span>
-                <lucide-icon class="campo-chev" [img]="ChevronIcon" [size]="15" aria-hidden="true" />
-                <select aria-label="Ordenar por" (change)="sort($any($event.target).value)">
-                  @for (o of orders; track o.value) {
-                    <option [value]="o.value" [selected]="o.value === prefs().ordem">{{ o.label }}</option>
-                  }
-                </select>
-              </label>
+              <app-pick-menu label="Ordenar" say="Ordenar por" [options]="orders" [value]="prefs().ordem" (picked)="sort($any($event))" />
               <button type="button" class="tinta so-icone" (click)="flip()" [attr.aria-label]="directionLabel() + '. Inverter ordem'" [title]="directionLabel()">
                 <lucide-icon [img]="prefs().direcao === 'desc' ? DescIcon : AscIcon" [size]="18" aria-hidden="true" />
               </button>
@@ -796,7 +788,6 @@ export class WishlistPage {
   protected readonly g = g;
   protected readonly CutIcon = ICON.tesoura;
   protected readonly DiceIcon = ICON.sortear;
-  protected readonly ChevronIcon = ICON.abrir;
   protected readonly FilterIcon = ICON.filtrar;
   protected readonly DescIcon = ICON.ordenarDecrescente;
   protected readonly AscIcon = ICON.ordenarCrescente;
@@ -813,7 +804,6 @@ export class WishlistPage {
   /** A busca e os filtros: valem só nesta visita, e cada mural começa sem eles (as tags e a vontade são de um mural). */
   protected readonly filter = linkedSignal<unknown, WishFilter>({ source: () => this.mural.kind(), computation: () => NO_WISH_FILTER });
   protected readonly filterOpen = linkedSignal({ source: () => this.mural.kind(), computation: () => false });
-  protected readonly orderLabel = computed(() => WISH_ORDERS.find((o) => o.value === this.prefs().ordem)!.label);
   protected readonly directionLabel = computed(() => wishDirectionLabel(this.prefs().ordem, this.prefs().direcao));
   protected readonly mustLabel = computed(() => relevanceLabel(this.mural.kind(), 'must'));
   /** O id sorteado; o bilhete some quando ele sai da lista. */

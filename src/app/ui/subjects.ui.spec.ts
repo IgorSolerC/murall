@@ -10,6 +10,7 @@ import { Settings } from '../core/settings';
 import { WallView } from '../core/wall-view';
 import { ReviewCard } from './review-card';
 import { WallToolbar } from './wall-toolbar';
+import { pickLabels } from '../testing/pick';
 
 /** O assunto nas telas do mural: a ficha dos filtros da pasta, a linha miúda da ficha e a ordem. */
 
@@ -166,7 +167,7 @@ describe('o assunto nas telas do mural', () => {
 
   it('ordenar pela pasta (o assunto) está no Ordenar das anotações, depois do Grupo', async () => {
     const bar = await mount(WallToolbar);
-    const options = [...(bar.nativeElement as HTMLElement).querySelectorAll('select[aria-label="Ordenar por"] option')].map((o) => o.textContent!.trim());
+    const options = await pickLabels(bar.nativeElement as HTMLElement, 'Ordenar por', () => bar.whenStable());
     expect(options).toContain('Pasta');
     expect(options.indexOf('Pasta')).toBe(options.indexOf('Grupo') + 1);
   });

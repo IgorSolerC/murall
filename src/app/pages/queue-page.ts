@@ -13,6 +13,7 @@ import { focusAfterRemoval } from '../ui/focus';
 import { SearchHighlight } from '../ui/search-highlight';
 import { SearchStrip } from '../ui/search-strip';
 import { SectionSwitch } from '../ui/section-switch';
+import { PickMenu, PickOption } from '../ui/pick-menu';
 
 
 /**
@@ -23,7 +24,7 @@ import { SectionSwitch } from '../ui/section-switch';
  */
 @Component({
   selector: 'app-queue-page',
-  imports: [ContextMenu, DraftCard, IconModule, SearchHighlight, SearchStrip, SectionSwitch],
+  imports: [PickMenu, ContextMenu, DraftCard, IconModule, SearchHighlight, SearchStrip, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- o nome e a contagem estão no índice embaixo do topo (ui/area-bar.ts) -->
@@ -46,16 +47,7 @@ import { SectionSwitch } from '../ui/section-switch';
 
           <div class="pasta-controles">
             <div class="pasta-grupo" role="group" aria-label="Ordenar">
-              <label class="tinta campo">
-                <span class="campo-pre">Ordenar</span>
-                <span class="campo-val" aria-hidden="true">{{ orderLabel() }}</span>
-                <lucide-icon class="campo-chev" [img]="ChevronIcon" [size]="15" aria-hidden="true" />
-                <select aria-label="Ordenar por" (change)="sort($any($event.target).value)">
-                  @for (o of orders; track o.value) {
-                    <option [value]="o.value" [selected]="o.value === order()">{{ o.label }}</option>
-                  }
-                </select>
-              </label>
+              <app-pick-menu label="Ordenar" say="Ordenar por" [options]="orders" [value]="order()" (picked)="sort($any($event))" />
             </div>
           </div>
         </div>
@@ -188,13 +180,11 @@ export class QueuePage {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly g = g;
   protected readonly NoteIcon = ICON.praDepois;
-  protected readonly ChevronIcon = ICON.abrir;
   protected readonly orders = SHELF_ORDERS;
 
   /** Busca pelo nome, sem ligar para acento nem maiúscula; some ao sair da página. */
   protected readonly query = signal('');
   protected readonly order = signal<ShelfOrder>('recentes');
-  protected readonly orderLabel = computed(() => SHELF_ORDERS.find((o) => o.value === this.order())!.label);
   protected readonly visible = computed(() => {
     const needle = fold(this.query().trim());
     const list = this.mural.drafts();

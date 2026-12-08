@@ -52,6 +52,7 @@ import { Pin } from '../ui/pin';
 import { nameCollator } from '../core/text';
 import { reducedMotion } from '../core/motion';
 import { SectionSwitch } from '../ui/section-switch';
+import { PickMenu, PickOption } from '../ui/pick-menu';
 
 type Tab = 'comum' | 'dicas' | 'minhas';
 type PairSort = 'briga' | 'minha' | 'colega' | 'nome';
@@ -88,7 +89,7 @@ const byName = (a: Review, b: Review) => nameCollator.compare(a.game.name, b.gam
  */
 @Component({
   selector: 'app-comparison-page',
-  imports: [
+  imports: [PickMenu, 
     BonusSticker,
     Caderno,
     Dupla,
@@ -275,10 +276,29 @@ export class ComparisonPage {
   protected readonly pairSort = signal<PairSort>('briga');
   protected readonly listSort = signal<ListSort>('nota');
   /** O nome da ordem escolhida, escrito na aba (o select por cima é invisível). */
-  protected readonly sortLabel = computed(() => {
-    if (this.tab() !== 'comum') return { nota: 'Maior nota', recente: 'Mais recentes', nome: 'A–Z' }[this.tab() === 'dicas' ? this.tipSort() : this.listSort()];
-    return { briga: 'Maior briga', minha: 'Maior nota sua', colega: `Maior nota de ${this.name()}`, nome: 'A–Z' }[this.pairSort()];
+  /** O Ordenar da aba: as obras em comum têm as delas; as dicas e as suas, as da lista. */
+  protected readonly sortOptions = computed<PickOption[]>(() => {
+    if (this.tab() === 'comum') {
+      return [
+        { value: 'briga', label: 'Maior briga' },
+        { value: 'minha', label: 'Maior nota sua' },
+        { value: 'colega', label: `Maior nota de ${this.name()}` },
+        { value: 'nome', label: 'A–Z' },
+      ];
+    }
+    const list = [
+      { value: 'nota', label: 'Maior nota' },
+      { value: 'recente', label: 'Mais recentes' },
+      { value: 'nome', label: 'A–Z' },
+    ];
+    // com dicas em segredo, ordenar por nota contaria o segredo
+    return this.tab() === 'dicas' && this.hidden().size ? list.slice(1) : list;
   });
+  protected readonly sortValue = computed(() => (this.tab() === 'comum' ? this.pairSort() : this.tab() === 'dicas' ? this.tipSort() : this.listSort()));
+  protected pickSort(v: string): void {
+    if (this.tab() === 'comum') this.pairSort.set(v as PairSort);
+    else this.listSort.set(v as ListSort);
+  }
   protected readonly simple = computed(() => this.phone() || this.view.density() === 'simples');
   protected readonly paired = this.phone;
 

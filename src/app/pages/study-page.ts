@@ -51,6 +51,7 @@ import type { Review } from '../core/review';
 import { NOTES } from '../core/kinds';
 import { PageTitle } from '../ui/page-title';
 import { SectionSwitch } from '../ui/section-switch';
+import { PickMenu, PickOption } from '../ui/pick-menu';
 
 /** As ordens da parede do baralho. */
 type SortId = 'proxima' | 'nivel' | 'entrada' | 'nome';
@@ -142,7 +143,7 @@ function tiltOf(id: string): number {
  */
 @Component({
   selector: 'app-study-page',
-  imports: [BulkEditSheet, SelectionTray, CardPicker, ContextMenu, IconModule, NgTemplateOutlet, Pin, RouterLink, SearchStrip, SectionHead, StudyCardWall, StudyDeckSheet, StudyGroupTabs, StudyPiles, StudyDrillPicker, StudySession, MuralConfig, TabMore, PageTitle, SectionSwitch],
+  imports: [PickMenu, BulkEditSheet, SelectionTray, CardPicker, ContextMenu, IconModule, NgTemplateOutlet, Pin, RouterLink, SearchStrip, SectionHead, StudyCardWall, StudyDeckSheet, StudyGroupTabs, StudyPiles, StudyDrillPicker, StudySession, MuralConfig, TabMore, PageTitle, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './study-page.html',
   styleUrl: './study-page.scss',
@@ -178,8 +179,6 @@ export class StudyPage {
   protected readonly iconOf = ICON_CHOICE;
   protected readonly sorts = SORTS;
   protected readonly cardSizes = CARD_SIZES;
-  protected readonly levels = LEVELS;
-  protected readonly levelPlural = LEVEL_PLURAL;
   protected readonly nameMax = DECK_NAME_MAX;
   protected readonly studyPath = studyPath;
 
@@ -217,12 +216,9 @@ export class StudyPage {
   protected readonly sort = signal<SortId>('proxima');
   /** O tamanho das cartas na parede do baralho, lembrado neste aparelho (vale para todos os baralhos). */
   protected readonly cardSize = signal<CardSize>(readText(STUDY_SIZE_KEY) === 'pequenas' ? 'pequenas' : 'grandes');
-  /** O que os campos impressos da pasta dizem: o nível e a ordem escolhidos. */
-  protected readonly levelLabel = computed(() => {
-    const l = this.level();
-    return l ? LEVEL_PLURAL[l] : 'Todos';
-  });
-  protected readonly sortLabel = computed(() => SORTS.find((s) => s.id === this.sort())!.label);
+  /** O que se escolhe na régua das cartas: o nível e a ordem. */
+  protected readonly levelOptions: PickOption[] = [{ value: '', label: 'Todos os níveis' }, ...LEVELS.map((l) => ({ value: l, label: LEVEL_PLURAL[l] }))];
+  protected readonly sortOptions: PickOption[] = SORTS.map((s) => ({ value: s.id, label: s.label }));
   /** A folha do baralho aberta (`fresh`: acabou de nascer, o nome vem selecionado). */
   protected readonly sheet = signal<{ id: string; fresh: boolean } | null>(null);
   /**

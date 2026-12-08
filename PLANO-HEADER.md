@@ -110,7 +110,7 @@ no fim. Cada rodada com BUILD, Novidades, build de produção, fotos 2x no compu
      de tinta), a conta em Barlow, o Pronto `pe.principal` e o Limpar tudo `pe.quieto`.
    - *Feita (BUILD 1306).* **O aviso de backup** (e os outros avisos do topo): papel serrilhado com o botão de marcador. Vira a janela creme
      com o texto em Barlow, o botão principal e o Depois quieto.
-   - **O Ordenar e o Nível** (e os outros `.campo` com `<select>` nativo): escolher um valor é o menu de feltro com o
+   - *Feita (BUILD 1307).* **O Ordenar e o Nível** (e os outros `.campo` com `<select>` nativo): escolher um valor é o menu de feltro com o
      tique (DESIGN.md, "Menus"), não a lista do sistema.
 4. **As larguras e o celular** (H6): os nomes das ferramentas somem na média, as seções viram desenho na estreita; no
    celular, cápsulas que correm e a barra em caixas de 44px.

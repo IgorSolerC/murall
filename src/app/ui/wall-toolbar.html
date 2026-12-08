@@ -31,16 +31,7 @@
         </div>
 
         <div class="pasta-grupo" role="group" aria-label="Ordenar">
-          <label class="tinta campo">
-            <span class="campo-pre">Ordenar</span>
-            <span class="campo-val" aria-hidden="true">{{ sortLabel() }}</span>
-            <lucide-icon class="campo-chev" [img]="ChevronIcon" [size]="15" aria-hidden="true" />
-            <select aria-label="Ordenar por" [value]="sortValue()" (change)="setSortValue($any($event.target).value)">
-              @for (o of sortOptions(); track o.value) {
-                <option [value]="o.value" [selected]="o.value === sortValue()">{{ o.label }}</option>
-              }
-            </select>
-          </label>
+          <app-pick-menu label="Ordenar" say="Ordenar por" [options]="sortOptions()" [value]="sortValue()" (picked)="setSortValue($event)" />
           <button
             type="button"
             class="tinta so-icone"
@@ -162,24 +153,7 @@
         </div>
 
         <div class="pasta-grupo" role="group" aria-label="Ordenar">
-          <label class="tinta campo">
-            <span class="campo-pre">Ordenar</span>
-            <span class="campo-val" aria-hidden="true">{{ sortLabel() }}</span>
-            <lucide-icon class="campo-chev" [img]="ChevronIcon" [size]="15" aria-hidden="true" />
-            <select aria-label="Ordenar por" [value]="sortValue()" (change)="setSortValue($any($event.target).value)">
-              @for (o of sortOptions(); track o.value) {
-                <option [value]="o.value" [selected]="o.value === sortValue()">{{ o.label }}</option>
-              }
-              <!-- com notas em segredo, ordenar por nota entregaria o ranking -->
-              @if (!view.guarding()) {
-                <optgroup label="Nota">
-                  @for (o of scoreOptions(); track o.value) {
-                    <option [value]="o.value" [selected]="o.value === sortValue()">{{ o.label }}</option>
-                  }
-                </optgroup>
-              }
-            </select>
-          </label>
+          <app-pick-menu label="Ordenar" say="Ordenar por" [options]="allSortOptions()" [value]="sortValue()" (picked)="setSortValue($event)" />
           <button
             type="button"
             class="tinta so-icone"

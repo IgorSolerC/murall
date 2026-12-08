@@ -812,13 +812,9 @@ app-page-title > app-section-switch {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Ordenar: o campo impresso "Ordenar: Data", com o <select> nativo, invisível, por cima */
+  /* Ordenar, Nível: o campo impresso "Ordenar: Data", que abre o menu de feltro com o tique (ui/pick-menu.ts) */
   .campo {
     padding-right: 30px;
-
-    select {
-      @include kit.select-por-cima;
-    }
   }
 
   .campo-pre {

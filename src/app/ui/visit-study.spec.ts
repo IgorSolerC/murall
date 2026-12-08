@@ -9,6 +9,7 @@ import { studyGroupId } from '../core/study';
 import { expectEtiquetaPadrao } from '../testing/etiqueta-acoes.spec';
 import { SPEECH, UTTERANCE, Voz } from '../core/voz';
 import { FakeSpeech, GOOGLE_JA, fakeUtterance } from '../testing/fala-falsa';
+import { pickButton } from '../testing/pick';
 import { setEverythingNear } from './near-screen';
 import { VisitStudy } from './visit-study';
 
@@ -104,7 +105,7 @@ describe('Os Estudos de quem se visita (VisitStudy)', () => {
     expect(cards.length).toBe(2);
     expect(cards[0]).toContain('日, Dominado');
     expect(cards[1]).toBe('月, Desconhecido');
-    expect(el.querySelector('select[aria-label="Nível"]')).not.toBeNull();
+    expect(pickButton(el, 'Nível')).not.toBeNull();
     // o Copiar abre a folha com o baralho e só as cartas que têm anotação (a 火 não veio)
     el.querySelector<HTMLButtonElement>('.copiar')!.click();
     const asked = (fixture.componentInstance as unknown as { copying: () => { request: { deck: { id: string }; cards: { note: string }[] }; sample: { title: string } } }).copying();
@@ -116,8 +117,9 @@ describe('Os Estudos de quem se visita (VisitStudy)', () => {
   it('com o progresso escondido: sem nível nas cartas, sem filtro de nível, na ordem de entrada', async () => {
     const { el } = await render(marina(false), studyGroupId('Japonês'), 'dkanji');
     expect([...el.querySelectorAll('.carta-btn')].map((b) => b.getAttribute('aria-label'))).toEqual(['日', '月']);
-    expect(el.querySelector('select[aria-label="Nível"]')).toBeNull();
-    expect(text(el.querySelector('select[aria-label="Ordenar por"] option'))).toBe('Ordem de entrada');
+    expect(pickButton(el, 'Nível')).toBeNull();
+    // sem o progresso, as ordens dele saem: fica a de entrada
+    expect(pickButton(el, 'Ordenar por')!.getAttribute('aria-label')).toBe('Ordenar por: Ordem de entrada');
   });
 
   it('a carta só nos Estudos dela aparece pela anotação que veio à parte', async () => {

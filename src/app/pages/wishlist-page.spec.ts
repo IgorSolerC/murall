@@ -9,6 +9,7 @@ import { Settings } from '../core/settings';
 import { WISHLIST_PREFS_KEY } from '../core/wishlist-view';
 import { Toasts } from '../ui/toast';
 import { expectEtiquetaPadrao } from '../testing/etiqueta-acoes.spec';
+import { pick } from '../testing/pick';
 import { WishlistPage } from './wishlist-page';
 
 /** A pasta da Wishlist (PLANO-WISHLIST.md, rodada 2): Filtrar, a ordem, a vista e as tags no recorte e na capa. */
@@ -73,10 +74,7 @@ describe('a pasta da Wishlist', () => {
     button('MUST PLAY na frente').click();
     await settle();
     expect(shown()).toEqual(['w2', 'w1', 'w3']);
-    const select = host.querySelector<HTMLSelectElement>('select[aria-label="Ordenar por"]')!;
-    select.value = 'nome';
-    select.dispatchEvent(new Event('change'));
-    await settle();
+    await pick(host, 'Ordenar por', 'nome', settle);
     expect(shown()).toEqual(['w1', 'w2', 'w3']);
     host.querySelector<HTMLButtonElement>('[aria-label$="Inverter ordem"]')!.click();
     await settle();
@@ -246,7 +244,7 @@ describe('a pasta da Wishlist', () => {
   });
 
   describe('o recorte no padrão (rodada 3)', () => {
-    const menuPanel = () => host.querySelector<HTMLElement>('.menu-contexto')!;
+    const menuPanel = () => host.querySelector<HTMLElement>('.menu-contexto:popover-open')!; // (o aberto: o Ordenar da barra também tem o dele)
     const menuNames = () => [...menuPanel().querySelectorAll('.escolha')].map((b) => (b.querySelector('.nome') ?? b.querySelector('.sr-only'))!.textContent!.trim());
 
     it('a etiqueta de hover no padrão, no recorte e na capa; o adesivo da quina não é mais botão', async () => {

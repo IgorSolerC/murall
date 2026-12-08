@@ -191,29 +191,10 @@
         <app-search-strip class="pasta-busca" inputId="busca-cartas" [glued]="true" label="Procurar nos flashcards" placeholder="Procurar nos flashcards…" [value]="query()" (valueChange)="query.set($event)" />
         <div class="pasta-controles">
           <div class="pasta-grupo">
-            <label class="tinta campo escolha">
-              <span class="campo-pre">Nível</span>
-              <span class="campo-val" aria-hidden="true">{{ levelLabel() }}</span>
-              <lucide-icon class="campo-chev" [img]="ChevronIcon" [size]="15" aria-hidden="true" />
-              <select aria-label="Nível" [value]="level()" (change)="level.set($any($event.target).value)">
-                <option value="" [selected]="!level()">Todos os níveis</option>
-                @for (l of levels; track l) {
-                  <option [value]="l" [selected]="l === level()">{{ levelPlural[l] }}</option>
-                }
-              </select>
-            </label>
+            <app-pick-menu label="Nível" say="Nível" [options]="levelOptions" [value]="level()" (picked)="level.set($any($event))" />
           </div>
           <div class="pasta-grupo">
-            <label class="tinta campo escolha">
-              <span class="campo-pre">Ordenar</span>
-              <span class="campo-val" aria-hidden="true">{{ sortLabel() }}</span>
-              <lucide-icon class="campo-chev" [img]="ChevronIcon" [size]="15" aria-hidden="true" />
-              <select aria-label="Ordenar por" [value]="sort()" (change)="sort.set($any($event.target).value)">
-                @for (s of sorts; track s.id) {
-                  <option [value]="s.id" [selected]="s.id === sort()">{{ s.label }}</option>
-                }
-              </select>
-            </label>
+            <app-pick-menu label="Ordenar" say="Ordenar por" [options]="sortOptions" [value]="sort()" (picked)="sort.set($any($event))" />
           </div>
           <!-- marcar vários flashcards para editar juntos (o mesmo Marcar da pasta do mural; no toque, o jeito sem o Ctrl) -->
           <div class="pasta-grupo">

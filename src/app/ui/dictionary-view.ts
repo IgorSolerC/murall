@@ -50,6 +50,7 @@ import { WordEntry, daySaid, entryHeightGuess } from './word-entry';
 import { markFavorite, markLearned } from './word-marking';
 import { WordSeals } from './word-seals';
 import { WordVoice } from './word-voice';
+import { PickMenu, PickOption } from './pick-menu';
 
 type View = DictState['view'];
 
@@ -130,7 +131,7 @@ function rowGuessOf(w: Word): number {
  */
 @Component({
   selector: 'app-dictionary-view',
-  imports: [FacetFilters, FilterTags, IconModule, NearScreen, Pin, SearchHighlight, SearchStrip, SectionHead, ThumbIndex, WordBoard, WordConjugations, WordDrill, WordDrillSetup, WordEntry, WordSeals, WordVoice],
+  imports: [PickMenu, FacetFilters, FilterTags, IconModule, NearScreen, Pin, SearchHighlight, SearchStrip, SectionHead, ThumbIndex, WordBoard, WordConjugations, WordDrill, WordDrillSetup, WordEntry, WordSeals, WordVoice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dictionary-view.html',
   styleUrl: './dictionary-view.scss',
@@ -156,7 +157,6 @@ export class DictionaryView {
   protected readonly TrainIcon = ICON.alvo;
 
   protected readonly FilterIcon = ICON.filtrar;
-  protected readonly ChevronIcon = ICON.abrir;
   protected readonly DescIcon = ICON.ordenarDecrescente;
   protected readonly AscIcon = ICON.ordenarCrescente;
   protected readonly views: readonly { value: View; label: string; hint: string; icon: typeof ICON.livros }[] = [
@@ -570,7 +570,6 @@ export class DictionaryView {
 
   /** As ordens do select: a Relevância só enquanto busca. */
   protected readonly sorts = computed(() => SORTS.filter((s) => s.value !== 'relevance' || this.searching()));
-  protected readonly sortLabel = computed(() => SORTS.find((s) => s.value === this.sort())!.label);
   protected readonly directionLabel = computed(() => {
     const o = SORTS.find((s) => s.value === this.sort())!;
     return this.state().dir === 'desc' ? o.flipped : o.natural;

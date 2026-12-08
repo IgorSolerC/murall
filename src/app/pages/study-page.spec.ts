@@ -16,6 +16,7 @@ import { Confirm } from '../ui/confirm';
 import { setEverythingNear } from '../ui/near-screen';
 import { StudyPage } from './study-page';
 import { newGroupIn } from '../testing/new-group';
+import { pick } from '../testing/pick';
 
 /** A página dos Estudos: a primeira vez, as abas, as pilhas de Tudo, a parede do baralho e a folha. */
 
@@ -440,14 +441,9 @@ describe('página dos Estudos', () => {
 
     it('outra ordem: as cartas que chegam à tela já vêm montadas, sem passar por uma tela de vagas', async () => {
       await until(() => isCard(0), 'a primeira');
-      const select = $<HTMLSelectElement>('select[aria-label="Ordenar por"]')!;
-      select.value = 'nome';
-      select.dispatchEvent(new Event('change'));
-      await settle();
+      await pick(document, 'Ordenar por', 'nome', settle);
       expect(isCard(0)).toBeTrue();
-      select.value = 'entrada';
-      select.dispatchEvent(new Event('change'));
-      await settle();
+      await pick(document, 'Ordenar por', 'entrada', settle);
       expect(isCard(0)).toBeTrue();
     });
 
@@ -1021,20 +1017,12 @@ describe('página dos Estudos', () => {
     search.value = '';
     search.dispatchEvent(new Event('input'));
     await settle();
-    const [level, sort] = $$('.escolha select') as HTMLSelectElement[];
-    level.value = 'desconhecida';
-    level.dispatchEvent(new Event('change'));
-    await settle();
+    await pick(document, 'Nível', 'desconhecida', settle);
     expect(titles()).toEqual(['月', 'Fogo']);
-    level.value = 'dominada';
-    level.dispatchEvent(new Event('change'));
-    await settle();
+    await pick(document, 'Nível', 'dominada', settle);
     expect(text($('.nada'))).toBe('Nenhum flashcard com esse filtro.');
-    level.value = '';
-    level.dispatchEvent(new Event('change'));
-    sort.value = 'nome';
-    sort.dispatchEvent(new Event('change'));
-    await settle();
+    await pick(document, 'Nível', '', settle);
+    await pick(document, 'Ordenar por', 'nome', settle);
     expect(titles()).toEqual(['Fogo', '日', '月']);
   });
 

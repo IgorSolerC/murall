@@ -20,6 +20,7 @@ import { NoteFilters } from './note-filters';
 import { ALL_TAB, NO_CATEGORY_TAB, isGroupTab, noteTabKey } from '../core/note-tabs';
 import { SearchStrip } from './search-strip';
 import { FolderPath } from './folder-path';
+import { PickMenu, PickOption } from './pick-menu';
 
 /** Ordenar é um controle só: data, nome, status ou uma das notas. */
 const SORT_OPTIONS: { value: string; label: string }[] = [
@@ -48,7 +49,7 @@ const NOTE_SORT_OPTIONS: { value: string; label: string }[] = [
 
 @Component({
   selector: 'app-wall-toolbar',
-  imports: [AccessTag, FilterCard, FilterSheet, FilterTags, FolderPath, IconModule, MuralConfig, NgTemplateOutlet, NoteTabsBar, PageTitle, SearchStrip, SectionSwitch],
+  imports: [PickMenu, AccessTag, FilterCard, FilterSheet, FilterTags, FolderPath, IconModule, MuralConfig, NgTemplateOutlet, NoteTabsBar, PageTitle, SearchStrip, SectionSwitch],
   // a folha dos filtros das anotações, o Filtrar e os adesivos ligados leem as mesmas escolhas
   providers: [NoteFilters],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,7 +82,6 @@ export class WallToolbar {
     { value: 'simples', label: 'Visão geral: só o título, as tags e a orelha', icon: ICON.simples },
     { value: 'lista', label: 'Lista: o máximo de anotações de uma vez', icon: ICON.lista },
   ];
-  protected readonly ChevronIcon = ICON.abrir;
   protected readonly MarkIcon = ICON.marcado;
   protected readonly FilterIcon = ICON.filtrar;
   protected readonly PinIcon = ICON.fixar;
@@ -157,6 +157,10 @@ export class WallToolbar {
   /** A Média e as quatro notas do mural aberto. */
   protected readonly scoreOptions = computed(() =>
     scoreKeys(this.mural.kind()).map((k) => ({ value: `nota:${k}`, label: SCORE_LABEL[k] })),
+  );
+  /** O Ordenar das obras, com as notas numa leva só delas (com notas em segredo, ordenar por nota entregaria o ranking). */
+  protected readonly allSortOptions = computed<PickOption[]>(() =>
+    this.view.guarding() ? [...this.sortOptions()] : [...this.sortOptions(), ...this.scoreOptions().map((o) => ({ ...o, group: 'Nota' }))],
   );
   protected readonly sortValue = computed(() =>
     this.view.shownSort() === 'nota' ? `nota:${this.view.activeScore()}` : this.view.shownSort(),

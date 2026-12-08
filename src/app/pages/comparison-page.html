@@ -101,28 +101,13 @@
 
               <div class="pasta-controles">
                 <div class="pasta-grupo" role="group" aria-label="Ordenar">
-                  <label class="tinta campo">
-                    <span class="campo-pre">Ordenar</span>
-                    <span class="campo-val" aria-hidden="true">{{ sortLabel() }}</span>
-                    <lucide-icon class="campo-chev" [img]="ChevronIcon" [size]="15" aria-hidden="true" />
-                    @if (tab() === 'comum') {
-                      <select aria-label="Ordenar as obras em comum" [value]="pairSort()" (change)="pairSort.set($any($event.target).value)">
-                        <option value="briga">Maior briga</option>
-                        <option value="minha">Maior nota sua</option>
-                        <option value="colega">Maior nota de {{ c.name }}</option>
-                        <option value="nome">A–Z</option>
-                      </select>
-                    } @else {
-                      <select aria-label="Ordenar as dicas" [value]="tab() === 'dicas' ? tipSort() : listSort()" (change)="listSort.set($any($event.target).value)">
-                        <!-- com dicas em segredo, ordenar por nota contaria o segredo -->
-                        @if (!(tab() === 'dicas' && hidden().size)) {
-                          <option value="nota">Maior nota</option>
-                        }
-                        <option value="recente">Mais recentes</option>
-                        <option value="nome">A–Z</option>
-                      </select>
-                    }
-                  </label>
+                  <app-pick-menu
+                    label="Ordenar"
+                    [say]="tab() === 'comum' ? 'Ordenar as obras em comum' : 'Ordenar as dicas'"
+                    [options]="sortOptions()"
+                    [value]="sortValue()"
+                    (picked)="pickSort($event)"
+                  />
                 </div>
 
                 <div class="pasta-grupo" role="group" aria-label="Tipo de ficha">

@@ -84,6 +84,7 @@ import { SearchHighlight } from '../ui/search-highlight';
 import { SearchStrip } from '../ui/search-strip';
 import { TagChip } from '../ui/tag-chips';
 import { Toasts } from '../ui/toast';
+import { PickMenu, PickOption } from '../ui/pick-menu';
 
 /**
  * O fim do aviso de quando o widget copiado passa do tamanho de uma anotação (`TEXT_MAX`): com obras de até
@@ -193,7 +194,7 @@ export function droppedText(made: readonly Pick<PixelPiece, 'title'>[], where: s
  */
 @Component({
   selector: 'app-pixel-arts-page',
-  imports: [NgTemplateOutlet, PixelDraftTile, ContextMenu, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, Pin, PixelBulkTags, PixelDownloadSheet, PixelDropSheet, PixelImportSheet, LeftSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
+  imports: [PickMenu, NgTemplateOutlet, PixelDraftTile, ContextMenu, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, Pin, PixelBulkTags, PixelDownloadSheet, PixelDropSheet, PixelImportSheet, LeftSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.com-tira]': 'marking()' },
   templateUrl: './pixel-arts-page.html',
@@ -210,7 +211,6 @@ export class PixelArtsPage {
 
   protected readonly AddIcon = ICON.pixelArt;
   protected readonly ImageIcon = ICON.imagem;
-  protected readonly ChevronIcon = ICON.abrir;
   protected readonly FilterIcon = ICON.filtrar;
   protected readonly MarkIcon = ICON.marcado;
   protected readonly DescIcon = ICON.ordenarDecrescente;
@@ -226,7 +226,6 @@ export class PixelArtsPage {
   /** A busca e os filtros: valem só nesta visita. */
   protected readonly filter = signal<PixelFilter>(NO_PIXEL_FILTER);
   protected readonly filterOpen = signal(false);
-  protected readonly orderLabel = computed(() => PIXEL_ORDERS.find((o) => o.value === this.prefs().ordem)!.label);
   protected readonly directionLabel = computed(() => pixelDirectionLabel(this.prefs().ordem, this.prefs().direcao));
 
   // ===== As pastas =====

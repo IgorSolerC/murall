@@ -19,6 +19,7 @@ import { StudyCardWall, WallCard } from './study-card-wall';
 import { StudyGroupTabs, StudyTab } from './study-group-tabs';
 import { StudyPile, StudyPiles } from './study-piles';
 import { CopySample, StudyCopySheet } from './study-copy-sheet';
+import { PickMenu, PickOption } from './pick-menu';
 
 /** As ordens da parede do baralho; as duas primeiras só com o progresso à mostra. */
 type SortId = 'proxima' | 'nivel' | 'entrada' | 'nome';
@@ -84,7 +85,7 @@ function tiltOf(id: string): number {
  */
 @Component({
   selector: 'app-visit-study',
-  imports: [ContextMenu, IconModule, RouterLink, SearchStrip, SectionHead, StudyCardWall, StudyCopySheet, StudyGroupTabs, StudyPiles],
+  imports: [PickMenu, ContextMenu, IconModule, RouterLink, SearchStrip, SectionHead, StudyCardWall, StudyCopySheet, StudyGroupTabs, StudyPiles],
   // as peças dos Flashcards (o verso, a maximizada) leem as cartas dela, não as suas
   providers: [{ provide: STUDY_SOURCE, useExisting: forwardRef(() => VisitStudy) }],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,10 +118,7 @@ export class VisitStudy implements StudySource {
   protected readonly BackIcon = ICON.voltar;
   protected readonly SepIcon = ICON.proximo;
   protected readonly CopyIcon = ICON.copiar;
-  protected readonly ChevronIcon = ICON.abrir;
   protected readonly cardSizes = CARD_SIZES;
-  protected readonly levels = LEVELS;
-  protected readonly levelPlural = LEVEL_PLURAL;
   protected readonly path = visitStudyPath;
 
   /** Agora, de minuto em minuto: o progresso da frente ("volta em 3 dias") anda. */
@@ -142,11 +140,8 @@ export class VisitStudy implements StudySource {
     const c = this.sortChoice();
     return c && this.sorts().some((s) => s.id === c) ? c : this.sorts()[0].id;
   });
-  protected readonly sortLabel = computed(() => SORTS.find((s) => s.id === this.sort())!.label);
-  protected readonly levelLabel = computed(() => {
-    const l = this.level();
-    return l ? LEVEL_PLURAL[l] : 'Todos';
-  });
+  protected readonly sortOptions = computed<PickOption[]>(() => this.sorts().map((s) => ({ value: s.id, label: s.label })));
+  protected readonly levelOptions: PickOption[] = [{ value: '', label: 'Todos os níveis' }, ...LEVELS.map((l) => ({ value: l, label: LEVEL_PLURAL[l] }))];
 
   /** As anotações dela que as cartas usam: as do mural e as só fora dele. */
   private readonly notesById = computed(() => {

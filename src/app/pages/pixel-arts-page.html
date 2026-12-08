@@ -59,16 +59,7 @@
         </div>
 
         <div class="pasta-grupo" role="group" aria-label="Ordenar">
-          <label class="tinta campo">
-            <span class="campo-pre">Ordenar</span>
-            <span class="campo-val" aria-hidden="true">{{ orderLabel() }}</span>
-            <lucide-icon class="campo-chev" [img]="ChevronIcon" [size]="15" aria-hidden="true" />
-            <select aria-label="Ordenar por" (change)="sort($any($event.target).value)">
-              @for (o of orders; track o.value) {
-                <option [value]="o.value" [selected]="o.value === prefs().ordem">{{ o.label }}</option>
-              }
-            </select>
-          </label>
+          <app-pick-menu label="Ordenar" say="Ordenar por" [options]="orders" [value]="prefs().ordem" (picked)="sort($any($event))" />
           <button type="button" class="tinta so-icone" (click)="flip()" [attr.aria-label]="directionLabel() + '. Inverter ordem'" [title]="directionLabel()">
             <lucide-icon [img]="prefs().direcao === 'desc' ? DescIcon : AscIcon" [size]="18" aria-hidden="true" />
           </button>

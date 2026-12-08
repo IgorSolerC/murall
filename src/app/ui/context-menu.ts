@@ -22,7 +22,8 @@ export const MENU_CLASS = 'menu-contexto';
 export interface MenuItem {
   id: string;
   label: string;
-  icon: LucideIconData;
+  /** O desenho de 18px antes do nome (sem ele, só o nome: as opções de um escolher, ui/pick-menu.ts). */
+  icon?: LucideIconData;
   run: () => void;
   /** Apagar, sair: por último, depois da costura, na tinta vermelha. */
   danger?: boolean;
@@ -111,7 +112,7 @@ export interface MenuAt {
       (contextmenu)="$event.preventDefault()"
     >
       @if (at()) {
-        <p class="legenda" [id]="menuId + '-nome'"><span class="sr-only">Ações de </span>{{ caption() }}</p>
+        <p class="legenda" [id]="menuId + '-nome'">@if (captionSay()) {<span class="sr-only">{{ captionSay() }} </span>}{{ caption() }}</p>
         <!-- o lembrete do que se segurou com o dedo (no toque, não há a folha que a mão revela) -->
         @if (note() && at()!.by === 'toque') {
           <p class="lembrete"><span class="sr-only">Lembrete: </span>{{ note() }}</p>
@@ -147,6 +148,7 @@ export interface MenuAt {
                 [attr.role]="x.checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
                 [attr.aria-checked]="x.checked === undefined ? null : x.checked"
                 class="escolha"
+                [class.on]="x.on"
                 [class.perigo]="x.danger"
                 [attr.data-k]="x.id"
                 [attr.aria-haspopup]="x.dialog ? 'dialog' : null"
@@ -161,7 +163,9 @@ export interface MenuAt {
                   <app-relevance-sticker class="adesivo" size="mini" [relevance]="st.relevance" [kind]="st.kind" aria-hidden="true" />
                   <span class="sr-only">{{ x.label }}</span>
                 } @else {
-                  <lucide-icon class="ico" [img]="x.icon" [size]="18" aria-hidden="true" />
+                  @if (x.icon) {
+                    <lucide-icon class="ico" [img]="x.icon" [size]="18" aria-hidden="true" />
+                  }
                   <span class="nome">{{ x.label }}</span>
                 }
                 @if (x.on) {
@@ -186,6 +190,8 @@ export interface MenuAt {
 export class ContextMenu {
   /** O nome do que se clicou, impresso miúdo no alto. */
   readonly caption = input('');
+  /** O que o leitor de tela diz antes do nome ("Ações de Anotações"); vazio, só o nome (o "Ordenar por" de um escolher). */
+  readonly captionSay = input('Ações de');
   /** As opções, em levas. */
   readonly sections = input<MenuSections>([]);
   /** Um lembrete do que se clicou, escrito a caneta embaixo do nome, só quando o dedo abriu o menu. */
@@ -322,7 +328,8 @@ export class ContextMenu {
     const up = top < a.y;
     el.style.transformOrigin = `${touch ? 'center' : left < a.x ? 'right' : 'left'} ${up ? 'bottom' : 'top'}`;
     el.classList.toggle('em-cima', up);
-    if (a.by === 'teclado') this.focusAt(0);
+    // pelo teclado, o foco começa na de agora (a que tem o tique), se houver; senão na primeira
+    if (a.by === 'teclado') this.focusAt(Math.max(0, this.enabled().findIndex((b) => b.classList.contains('on'))));
     else el.focus({ preventScroll: true });
   }
 
@@ -409,10 +416,15 @@ export class ContextMenu {
     this.focusAt(next);
   }
 
-  private focusAt(i: number): void {
-    const el = this.options()
+  /** As opções que valem agora (as setas pulam as apagadas). */
+  private enabled(): HTMLButtonElement[] {
+    return this.options()
       .map((o) => o.nativeElement)
-      .filter((b) => !b.disabled)[i];
+      .filter((b) => !b.disabled);
+  }
+
+  private focusAt(i: number): void {
+    const el = this.enabled()[i];
     el?.focus({ preventScroll: true });
     el?.scrollIntoView({ block: 'nearest' });
   }
