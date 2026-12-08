@@ -252,12 +252,16 @@
   }
 }
 
-/* o Estudar (e o Retomar, no lugar dele no baralho pausado): o traço de marca-texto sempre à mostra, como o Este
-   mês dos Gastos (o que mais se aperta aqui) */
-.pasta .estudar::before,
-.pasta .retomar::before {
+/* o Estudar (e o Retomar, no lugar dele no baralho pausado): o principal da barra, a tinta inteira num fundo leve dela,
+   como o principal do pé da leitura (PLANO-HEADER.md, H2), nunca o amarelo */
+.pasta .estudar,
+.pasta .retomar {
   opacity: 1;
-  scale: 1 1;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 16%, transparent);
+  }
 }
 
 .em-dia {

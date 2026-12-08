@@ -15,7 +15,7 @@ import { ICON, IconModule } from './icons';
       <span class="tape tape-l" aria-hidden="true"></span>
       <span class="tape tape-r" aria-hidden="true"></span>
     }
-    <lucide-icon [img]="SearchIcon" [size]="20" aria-hidden="true" />
+    <lucide-icon [img]="SearchIcon" [size]="glued() ? 16 : 20" aria-hidden="true" />
     <label [for]="inputId()" class="sr-only">{{ label() }}</label>
     <input
       #field
@@ -58,23 +58,54 @@ import { ICON, IconModule } from './icons';
         var(--shadow-card);
     }
 
-    /* colada: a etiqueta de papel branco colada reta na pasta das anotações, sem fita; o foco é a
-       tinta preta (o amarelo sumiria no manilha) */
+    /* colada: o campo liso da barra (PLANO-HEADER.md, desde 08/dez/2026), o da leitura maximizada: sem papel nem
+       fita, um fundo leve de tinta que clareia e ganha o fio de tinta no foco */
     :host(.colada) {
-      min-height: 44px;
+      gap: 10px;
+      min-height: 40px;
+      padding: 0 8px 0 12px;
       rotate: 0deg;
-      border-radius: 3px;
-      box-shadow:
-        inset 0 0 0 1px rgb(21 21 21 / 0.14),
-        0 1px 2px rgb(60 40 10 / 0.28);
+      border-radius: 10px;
+      background: rgb(21 21 21 / 0.06);
+      box-shadow: none;
+      transition: background-color var(--t-ui) var(--ease-ui);
+    }
+    :host(.colada:hover) {
+      background: rgb(21 21 21 / 0.08);
     }
     :host(.colada:focus-within) {
-      box-shadow:
-        inset 0 0 0 1px rgb(21 21 21 / 0.14),
-        0 0 0 2.5px var(--ink);
+      background: #fffdf8;
+      box-shadow: 0 0 0 1.5px var(--ink);
+    }
+    :host(.colada) > lucide-icon {
+      opacity: 0.55;
     }
     :host(.colada) input {
-      height: 42px;
+      height: 38px;
+      font-weight: 400;
+      font-size: 1rem;
+      caret-color: var(--ink);
+    }
+    :host(.colada) input::placeholder {
+      color: rgb(21 21 21 / 0.6);
+    }
+    :host(.colada) kbd {
+      min-width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.24);
+      color: rgb(21 21 21 / 0.55);
+      font: 600 0.8rem var(--f-ui);
+    }
+    :host(.colada) .clear {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host(.colada) {
+        transition: none;
+      }
     }
 
     input {
@@ -161,7 +192,7 @@ export class SearchStrip {
   readonly label = input.required<string>();
   readonly placeholder = input.required<string>();
   readonly inputId = input.required<string>();
-  /** Colada reta, sem fita (na pasta das anotações). */
+  /** O campo liso da barra (a `.pasta`), sem papel nem fita. */
   readonly glued = input(false);
 
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');

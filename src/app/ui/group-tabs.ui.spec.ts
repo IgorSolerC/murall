@@ -105,8 +105,10 @@ describe('as orelhas dos grupos: iguais no mural e no Kanban', () => {
       const kanban = looks(tab(kanbanTabs, label));
       expect(kanban).withContext(label).toEqual(mural);
     }
-    // a letra do nome é a do mural, 1,08rem
-    expect(getComputedStyle(tab(kanbanTabs, 'Estudos').querySelector('app-cat-label')!).fontSize).toBe(`${1.08 * parseFloat(getComputedStyle(document.documentElement).fontSize)}px`);
+    // a letra do nome é a da cápsula (PLANO-HEADER.md, H3): a do texto, 0,93rem, e a cápsula é redonda
+    expect(getComputedStyle(tab(kanbanTabs, 'Estudos').querySelector('app-cat-label')!).fontSize).toBe(`${0.93 * parseFloat(getComputedStyle(document.documentElement).fontSize)}px`);
+    expect(getComputedStyle(tab(kanbanTabs, 'Estudos').querySelector('app-cat-label')!).fontFamily).toContain('Barlow');
+    expect(parseFloat(getComputedStyle(tab(muralTabs, 'Estudos')).borderTopLeftRadius)).toBeGreaterThan(100);
   });
 });
 

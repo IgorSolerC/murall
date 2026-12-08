@@ -33,13 +33,13 @@
   gap: 2px;
 }
 
-/* o nome do mês, a pincel, como o título de uma folha */
+/* o nome do período à caneta, como o título de uma janela da leitura (PLANO-HEADER.md) */
 .periodo-nome {
   min-width: 0;
-  margin: 0;
-  font-family: var(--f-marker);
-  font-weight: 400;
-  font-size: 1.5rem;
+  margin: 0 0 0 6px;
+  font-family: var(--f-caneta);
+  font-weight: 700;
+  font-size: 1.7rem;
   line-height: 1.1;
   text-wrap: balance;
 }
@@ -83,10 +83,10 @@
   }
 }
 
-/* Este mês marcado a marca-texto enquanto o mês aberto é o de hoje (como o Hoje do Calendário) */
-.pasta .hoje[aria-current]::before {
+/* Este mês ligado (o fundo de tinta da barra) enquanto o mês aberto é o de hoje (como o Hoje do Calendário) */
+.pasta .hoje[aria-current] {
   opacity: 1;
-  scale: 1 1;
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
 }
 
 .previsto {

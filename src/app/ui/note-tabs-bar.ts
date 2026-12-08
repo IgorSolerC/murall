@@ -138,19 +138,14 @@ function autoOf(key: string): AutoTab {
     @use 'divisorias' as div;
     @use 'paper-kit' as kit;
 
-    /* As camadas: as abas de trás (0) ficam atrás da borda da pasta (1), que passa por cima do pé
-       delas; só a aberta (2) vem para a frente, emendada na borda. */
+    /* As cápsulas dos grupos, em cima da barra (PLANO-HEADER.md, H3) */
     :host {
-      @include div.pasta;
       display: block;
-    }
-    :host::after {
-      @include div.borda-da-pasta;
     }
 
     .abas {
       position: relative;
-      @include div.abas-de-grupo;
+      @include div.capsulas;
     }
 
     /* a régua de medir: no lugar, sem ocupar espaço nem aparecer */
@@ -161,9 +156,9 @@ function autoOf(key: string): AutoTab {
       pointer-events: none;
     }
 
-    /* a orelha dos grupos, igual à dos quadros do Kanban (ver _divisorias.scss) */
+    /* a cápsula dos grupos, igual à dos quadros do Kanban e dos grupos dos Flashcards (ver _divisorias.scss) */
     .aba {
-      @include div.aba-de-grupo('.on', '.nome, .rotulo-cat', '.n');
+      @include div.capsula('.on');
     }
 
     /* soltando textos do computador em cima (pages/wall-file-drop.ts): o tracejado de marca-texto do caminho */
@@ -177,25 +172,23 @@ function autoOf(key: string): AutoTab {
     }
 
     .nome {
-      @include div.nome-de-grupo;
+      @include div.nome-da-capsula;
     }
     .rotulo-cat {
-      @include div.rotulo-de-grupo;
+      @include div.rotulo-da-capsula;
     }
 
     .n {
-      @include div.numero-de-grupo;
+      @include div.numero-da-capsula;
     }
 
-    /* "Sem categoria" escrito a lápis, não a pincel: não é uma categoria */
+    /* "Sem categoria" em itálico: não é uma categoria */
     .sem .nome {
-      font-family: var(--f-hand);
-      font-weight: 700;
-      font-size: 1.05rem;
+      font-style: italic;
     }
 
     .mais {
-      @include div.mais-de-grupo;
+      @include div.mais-da-capsula;
 
       .chev {
         transition: rotate var(--t-ui) var(--ease-ui);

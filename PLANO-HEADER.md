@@ -1,0 +1,95 @@
+# O alto das páginas: a mistura escolhida (08/dez/2026)
+
+Pedido do dono (cartão "Repensar header de busca principal das páginas"): o alto de cada página (o logo, a contagem, as
+orelhas e a pasta de ferramentas) rouba a atenção e é pouco intuitivo, e os botões dos Flashcards estão mal arrumados.
+Antes de mexer, a varredura e a crítica (`.impeccable/critique/2026-12-08T06-32-36Z__src-app-ui-area-bar-ts.md`, 20/36),
+a filosofia nova no DESIGN.md ("The two hands": o que é técnico pende para o limpo, no molde da leitura maximizada) e
+dez alternativas (`.angular/header-lab/dez-headers.html`).
+
+**A escolha (08/dez), uma mistura da 4, da 2 e da 1** (molde em `.angular/header-lab/mistura.html`, fotos em
+`.angular/header-lab/fotos-mistura/`):
+
+- **Da 4:** sem os logos no alto; o nome da parte escrito à caneta, com o fio de 4px da cor dela, **fora da barra**, na
+  parede. Os grupos viram **cápsulas** na mesma linha do nome; claras, e a do grupo aberto com a cor dele.
+- **Da 2:** a escolha entre Mural, Kanban e Flashcards (e Mural, Pra depois e Wishlist) **dentro da barra**, no começo.
+- **Da 1:** o formato geral da barra: a janela creme da leitura, com a busca lisa.
+- **Análises:** os murais (Jogos, Filmes, Livros…) são **cápsulas como as dos grupos das Anotações**, do que tem mais
+  análises para o que tem menos (mudou de ideia depois do print 2: nada de seletor à parte).
+- **O menu dos murais** (o bloquinho de papel rasgado que o `kind-switcher` abre hoje) passa a ser o menu de botão
+  direito (`ui/context-menu.ts`, o feltro), como o "Mais" dos grupos: é o que se abre no "Mais" das cápsulas dos
+  murais quando nem todos cabem (pedido do dono em 08/dez, com o print do menu de hoje).
+- O rascunho dele mostra a barra em três larguras: larga com os nomes das ferramentas; média só com os desenhos;
+  estreita com as seções também em desenho (folha, colunas, carta com "?").
+
+Processo pedido: este plano; uma rodada por vez, cada uma com `/code-review medium` antes da próxima; `/code-review high`
+no fim. Cada rodada com BUILD, Novidades, build de produção, fotos 2x no computador e no celular, commit e push.
+
+---
+
+## 1. Como é hoje (o que muda)
+
+| Peça | Onde | Hoje | Vira |
+|---|---|---|---|
+| A pasta de ferramentas | `.pasta` em `src/styles.scss` (≈ linha 690), usada por `ui/wall-toolbar.html` (mural de anotações e de análises, e a visita), `pages/kanban-page.html`, `pages/study-page.html`, `ui/visit-study.html`, `pages/calendar-page.html`, `pages/spending-page.html`, `pages/pixel-arts-page.html`, `ui/dictionary-view.html`, `pages/queue-page.ts`, `pages/wishlist-page.ts` | papel manilha com grão, cantos de 6px, picote tracejado entre os grupos, botões "impressos" com marca-texto amarelo no ligado | a janela da leitura: creme liso (`--paper`), cantos de 14px, a sombra das janelas, 54px; fios de 1px; os botões na voz do pé (`ui/_botoes-do-pe.scss`); ligado = fundo de tinta a 13% |
+| A busca | `ui/search-strip.ts` com `glued` | etiqueta de papel colada, torta, com fita | o campo liso: 40px, cantos de 10px, fundo de tinta a 6%, a lupa a 55%, a tecla `/` |
+| As orelhas dos grupos | mixins `abas-de-grupo`, `aba-de-grupo`, `mais-de-grupo` de `ui/_divisorias.scss`: `ui/note-tabs-bar.ts`, `ui/study-group-tabs.scss`, os quadros do Kanban, as vistas do Calendário e dos Gastos | abas de pasta manilha de pé sobre a pasta | cápsulas (999px) claras, Barlow 600; a aberta na cor do grupo; o Mais é mais uma cápsula |
+| A barra da página | `ui/area-bar.ts` (em `app.html`) | etiqueta do mural, seções a giz com marca-texto, o logo da seção na ponta direita e a contagem | o nome da parte à caneta com o fio de 4px, e as cápsulas ao lado; sem logo, sem contagem |
+| As seções | `ui/area-bar.ts` | fora da pasta, em cima | um seletor de três no começo da barra (`.seg`), com o nome; estreito, só o desenho |
+| O seletor de mural das Análises | `ui/kind-switcher.ts` na `area-bar` | etiqueta com bloquinho que abre | cápsulas, uma por mural, da que tem mais análises para a que tem menos |
+| Os Flashcards | `pages/study-page.html` (≈ linhas 62–241) | 13 itens numa linha, três números de "hoje", lápis e engrenagem lado a lado | lugares fixos: as seções, a trilha, um medidor de hoje, Treinar, Novo (menu), Estudar 6, a engrenagem na ponta; a segunda linha da barra com as cartas |
+| O botão de adicionar | `ui/site-header.ts` (`addLabel`) | "Nova anotação" num baralho, "Nova resenha" no Dicionário | diz o objeto da página, ou some |
+
+## 2. Decisões
+
+- **H1. Uma barra só, a mesma em toda página.** A barra é a `.pasta` de sempre, com o desenho trocado num lugar só
+  (`styles.scss`): todas as páginas mudam juntas e nenhuma fica com o papel velho. As classes ficam (`.pasta`,
+  `.pasta-linha`, `.pasta-grupo`, `.tinta`, `.campo`), porque os testes e as páginas as usam; o que muda é o desenho.
+- **H2. Ligado não é amarelo.** O botão ligado (vista, Marcar, Must 1º, Hoje, Este mês) ganha o fundo de tinta a 13% e a
+  tinta cheia; o principal (Estudar) é tinta cheia sobre 9%. Amarelo fica para o foco e a seleção.
+- **H3. Os grupos são cápsulas, em toda página que os tem.** O desenho mora nos mixins de `_divisorias.scss` (que
+  todas as abas de grupo usam); o menu de cada uma (segurar, botão direito, arrastar, o Mais medido por `tab-fit.ts`)
+  não muda.
+- **H4. O nome da parte, uma vez, fora da barra.** "Anotações" nas três seções das Anotações, "Análises" nas três das
+  Análises; nas páginas de Outros, o nome delas com a volta "← Outros". Caveat com o fio de 4px da cor da parte (a do
+  varal). Os logos saem do alto (ficam nos vazios e na prateleira de Outros); as contagens saem de vez.
+- **H5. As seções dentro da barra.** Um seletor de três no começo da linha de cima da barra. A peça é uma só
+  (`ui/section-switch.ts`), que acha as seções e a aberta pelo endereço, como a `area-bar` faz hoje; quem tem barra a
+  põe como primeiro item.
+- **H6. As larguras do rascunho.** A barra mede a si mesma (container query): larga, as ferramentas com o nome; média,
+  só o desenho (o nome vai para o leitor de tela e o `title`); estreita, as seções também só com o desenho. No celular,
+  a mesma regra da estreita, e as cápsulas numa fileira que corre de lado.
+- **H7. A visita usa as mesmas peças** (regra do CLAUDE.md): a visita monta a `WallToolbar` e as `StudyGroupTabs`;
+  muda junto. O que é do dono (engrenagem, Marcar) continua só dele.
+
+## 3. Condições do dono → como cumpre
+
+| Condição | Como |
+|---|---|
+| Estética e uso intuitivo; reaproveitar | Os números vêm da leitura maximizada (`_botoes-do-pe.scss`: `pe.botao`, `pe.quieto`, `pe.principal`); a barra é a `.pasta` de sempre redesenhada; as cápsulas são os mixins de `_divisorias.scss`; as seções saem da `area-bar` para uma peça só |
+| Compartilhados | Nada novo grava; os grupos compartilhados continuam com a marca de quem vê (`app-access-tag`) dentro da barra |
+| Várias telas | A barra aparece em 11 lugares (tabela do item 1) e na visita; cada rodada fotografa todos, computador e celular |
+| Visita | H7; `scripts/visita-mesmas-pecas.test.mjs` continua passando, e a seção nova entra em `PECAS` |
+| Botões de hover dos cards | Não mexe nos cards |
+| Logout apaga tudo | Nada novo no armazenamento |
+| Impeccable | Crítica antes (feita) e no fim |
+| Uma por vez | As rodadas abaixo |
+
+## 4. As rodadas
+
+1. **A barra limpa e as cápsulas** (H1, H2, H3). `styles.scss`: a `.pasta` vira a janela (cantos de 14px, `--paper`, a
+   sombra da leitura, fios de 1px no lugar do picote, o `.pasta-baixo` com o fio); `.tinta` na voz do pé, o ligado com o
+   fundo de tinta; o `.campo` do Ordenar sem o sublinhado pontilhado. `search-strip` com `glued`: o campo liso.
+   `_divisorias.scss`: as abas de grupo viram cápsulas e a borda da pasta some onde elas ficam. Páginas com regra
+   própria (Flashcards `.estudar`, Calendário e Gastos `.hoje`, Pixel arts, Dicionário) acertadas para não voltar ao
+   amarelo. Fotos de todas as páginas.
+2. **O nome e as seções** (H4, H5). `ui/page-title.ts` (o nome, o fio, a volta) e `ui/section-switch.ts` (o seletor de
+   três); a `area-bar` deixa de ter logo e contagem e vira a linha do nome, com as cápsulas ao lado (quem tem grupos põe
+   as suas na mesma linha). As Análises trocam o `kind-switcher` pelas cápsulas dos murais, pela quantidade; os que não cabem vão para o
+   "Mais", no menu de feltro (`ui/context-menu.ts` / `ui/tab-more.ts`), nunca no bloquinho de papel.
+3. **Os Flashcards** (item 6 da tabela do DESIGN.md): os lugares fixos, um medidor de hoje, o menu Novo, a engrenagem na
+   ponta; o mesmo na visita.
+4. **As larguras e o celular** (H6): os nomes das ferramentas somem na média, as seções viram desenho na estreita; no
+   celular, cápsulas que correm e a barra em caixas de 44px.
+5. **O botão de adicionar diz o objeto**, e a limpeza: os logos ficam só onde são conteúdo; DESIGN.md com a seção nova
+   no lugar de "A barra da página" e "Logos das seções".
+6. **Fechamento:** `/code-review high`, a crítica do Impeccable, fotos.

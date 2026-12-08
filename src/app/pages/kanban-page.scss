@@ -108,13 +108,9 @@
   }
 }
 
-/* ===== Os quadros: divisórias de pasta de papel manilha em cima da pasta ===== */
+/* ===== Os quadros: as cápsulas em cima da barra, as mesmas do mural (PLANO-HEADER.md, H3) ===== */
 .abas-quadros {
-  @include div.pasta;
-
-  &::after {
-    @include div.borda-da-pasta;
-  }
+  position: relative;
 }
 
 .abas {
@@ -122,7 +118,7 @@
   list-style: none;
   overflow-x: auto;
   scrollbar-width: none;
-  @include div.abas-de-grupo;
+  @include div.capsulas;
 
   &::-webkit-scrollbar {
     display: none;
@@ -134,19 +130,19 @@
   }
 }
 
-/* a orelha dos grupos, igual à das abas do mural (ver _divisorias.scss) */
+/* a cápsula dos grupos, igual à do mural (ver _divisorias.scss) */
 .aba {
   text-decoration: none;
-  @include div.aba-de-grupo('.on', '.rotulo-cat, .mais-nome', '.aba-n');
+  @include div.capsula('.on');
 }
 
-/* o nome do grupo com o ícone dele, como nas abas do mural */
+/* o nome do grupo com o ícone dele, como nas cápsulas do mural */
 .rotulo-cat {
-  @include div.rotulo-de-grupo;
+  @include div.rotulo-da-capsula;
 }
 
 .aba-n {
-  @include div.numero-de-grupo;
+  @include div.numero-da-capsula;
 }
 
 /* a régua de medir (ver ui/tab-fit.ts): no lugar, sem ocupar espaço nem aparecer */
@@ -159,10 +155,10 @@
 
 /* o "Mais": os grupos escondidos e os que não cabem, na lista de feltro (ui/tab-more.ts), como no mural */
 .aba-mais {
-  @include div.mais-de-grupo;
+  @include div.mais-da-capsula;
 
   .mais-nome {
-    @include div.nome-de-grupo;
+    @include div.nome-da-capsula;
   }
 
   .chev {

@@ -1,0 +1,86 @@
+import { Component, provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { SearchStrip } from './search-strip';
+
+/**
+ * A barra das páginas (a `.pasta` de styles.scss) desde 08/dez/2026 (PLANO-HEADER.md, H1 e H2): a janela da leitura
+ * maximizada, com a busca lisa e os controles na voz do pé; o ligado no fundo de tinta, nunca o marca-texto amarelo.
+ */
+@Component({
+  selector: 'app-barra-teste',
+  imports: [SearchStrip],
+  template: `
+    <div class="pasta">
+      <div class="pasta-linha">
+        <app-search-strip class="pasta-busca" inputId="busca-teste" [glued]="true" label="Procurar" placeholder="Procurar…" />
+        <div class="pasta-controles">
+          <div class="pasta-grupo">
+            <button type="button" class="tinta so-icone desligado" aria-pressed="false">A</button>
+            <button type="button" class="tinta so-icone ligado" aria-pressed="true">B</button>
+          </div>
+          <div class="pasta-grupo"><button type="button" class="tinta marcar">Marcar</button></div>
+        </div>
+      </div>
+    </div>
+  `,
+})
+class BarraTeste {}
+
+describe('a barra das páginas: a janela da leitura (PLANO-HEADER.md)', () => {
+  let host: HTMLElement;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const f = TestBed.createComponent(BarraTeste);
+    host = f.nativeElement;
+    document.body.appendChild(host);
+    await f.whenStable();
+  });
+
+  afterEach(() => host.remove());
+
+  it('é a janela creme lisa: cantos de 14px, sem grão, sem picote entre os grupos', () => {
+    const pasta = getComputedStyle(host.querySelector('.pasta')!);
+    expect(pasta.borderTopLeftRadius).toBe('14px');
+    expect(pasta.backgroundImage).toBe('none');
+    expect(pasta.backgroundColor).toBe('rgb(247, 244, 236)');
+    const segundo = getComputedStyle(host.querySelectorAll('.pasta-grupo')[1]);
+    expect(segundo.borderLeftStyle).toBe('none');
+  });
+
+  it('o ligado ganha o fundo de tinta e a tinta cheia; nada de marca-texto amarelo', () => {
+    const ligado = host.querySelector<HTMLElement>('.ligado')!;
+    const desligado = host.querySelector<HTMLElement>('.desligado')!;
+    expect(getComputedStyle(ligado).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(ligado).opacity).toBe('1');
+    expect(getComputedStyle(desligado).opacity).toBe('0.72');
+    // o traço amarelo antigo morava no ::before
+    expect(getComputedStyle(ligado, '::before').content).toBe('none');
+  });
+
+  it('o ligado continua ligado com o mouse em cima', () => {
+    const ligado = host.querySelector<HTMLElement>('.ligado')!;
+    const fundo = getComputedStyle(ligado).backgroundColor;
+    // o mesmo seletor do hover, aplicado à mão (o Karma não passa o mouse)
+    const regra = [...document.styleSheets]
+      .flatMap((f) => { try { return [...f.cssRules]; } catch { return []; } })
+      .some((r) => r.cssText.includes("[aria-pressed=\"true\"]:hover:not(:disabled)") && r.cssText.includes('13%'));
+    expect(regra).toBeTrue();
+    expect(fundo).not.toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('os botões falam a voz do pé da leitura', () => {
+    const marcar = getComputedStyle(host.querySelector('.marcar')!);
+    expect(marcar.fontFamily).toContain('Barlow Condensed');
+    expect(marcar.fontWeight).toBe('700');
+    expect(marcar.textTransform).toBe('uppercase');
+    expect(marcar.borderTopLeftRadius).toBe('8px');
+  });
+
+  it('a busca é o campo liso: reto, cantos de 10px, sem sombra de papel', () => {
+    const busca = getComputedStyle(host.querySelector('app-search-strip')!);
+    expect(busca.borderTopLeftRadius).toBe('10px');
+    expect(busca.rotate).toMatch(/^(none|0deg)$/);
+    expect(busca.boxShadow).toBe('none');
+  });
+});

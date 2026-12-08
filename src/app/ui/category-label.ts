@@ -43,7 +43,8 @@ export function categoryIcon(category: string, look: CategoryLook = {}): LucideI
        mesmo fora de uma orelha (o menu "Mais", ver ui/tab-more.ts) */
     :host(.tingido) .icone,
     :host-context(.orelha-cor) .icone {
-      color: var(--cat-cor);
+      /* nas cápsulas (ui/_divisorias.scss), um pouco mais escuro que a cor, para aparecer no creme */
+      color: var(--cat-icone-cor, var(--cat-cor));
       opacity: 1;
     }
     /* a linha de base do rótulo é a do nome: ao lado de um número (nas abas), os dois se alinham */

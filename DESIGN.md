@@ -1,6 +1,6 @@
 ---
 name: Mural de Jogos
-description: A private game-review wall made of stationery, with neon cartolina cards pinned crooked to painted eucatex.
+description: A personal wall drawn by two hands. The craft hand draws the content and the identity (neon cartolina cards pinned crooked to painted eucatex); the clean hand draws the machinery (headers, toolbars, menus, popups, windows) flat and quiet, after the maximized note reader.
 colors:
   wall: "#1f1c1a"
   wall-hole: "#0b0908"
@@ -344,9 +344,76 @@ components:
 
 # Design System: Mural de Jogos
 
+## The two hands (governing philosophy, 2026-12-08)
+
+**This section governs everything below it.** The owner asked for it on 08/dez/2026, with the card "Repensar header de busca principal das páginas": what cannot be wholly handcrafted, because it is too technical, leans **clean and modern**, following closely the redone maximized note (the ★ Final reader, PLANO-LEITURA-FINAL.md, PLANO-PE-DA-LEITURA.md). Every menu, popup, window and header from now on follows it. Where an older section below says otherwise for a technical surface, this section wins, and the old look is listed in "What still contradicts it" until it is redone.
+
+The site is still the "Mural de Papelaria". It is drawn by two hands:
+
+- **The craft hand** draws what *is* the content or the identity: the cards on every wall (fichas, cartolinas, Kanban strips, flashcards, wishlist clippings, folders), the wall itself, the cartaz and the parts of the site (varal, bottons, the add-button stack), the section logos, the stickers that carry meaning (judgment label, status tape, the finished ribbon), the empty-state notes, the widgets glued into a text. Here everything in "Overview" onwards still holds: stocks, marker, tilt, grain, tape, pins.
+- **The clean hand** draws what is *machinery*: page headers and toolbars, search, filters, sort, view and density switches, menus, popups, pickers, windows and sheets, settings, side panels, bars and feet, notices, the chrome of forms. Its model is the maximized reader, measured below. It is not a different site: same cream paper, same ink, same fonts, same colour families (The One Hue Rule), only flat, straight, quiet and rounded.
+
+Decide by asking "would this exist on a real wall?" A card would; a sort dropdown would not. When a technical surface is drawn as stationery (a taped paper search strip, a manila folder holding a toolbar, chalk words with a highlighter), it is a costume, and it steals the eye from the content that is.
+
+### The clean hand, measured from the maximized reader
+
+| Piece | Rule |
+|---|---|
+| **Surface** | Flat `--paper` (`#f7f4ec`; the dark reader's graphite `#23201e` in dark reading), no grain, no tilt, no tape, no pin. Opaque, never glass. |
+| **Window** (sheet, side panel, popup panel) | **14px corners**; shadow `0 2px 2px rgb(0 0 0 / .3), 0 14px 24px -10px rgb(0 0 0 / .55)`; two windows side by side are 14px apart, each with its own shadow. Full screen and square on phones. |
+| **Bar** (top bar, foot, page header bar) | **54px** tall, on the window's paper or on the wall; split from what it heads only by a **1px hairline at 8–11% ink**. Never a dashed rule, never a coloured band. |
+| **Control voice** | One voice for every button and label: **Barlow Condensed 700, 0.82rem, 0.07em, uppercase** (`ui/_botoes-do-pe.scss`, `pe.botao`), with a **16px Lucide drawing** (18px is the ceiling in a bar), 7px gap, **8px corners**, 38px tall (44px on touch). |
+| **Quiet control** | Ink at **70%** that lights to 100% on hover or focus over an ink wash of **9%** (`pe.quieto`). Icon-only controls in a bar sit at 55–70% (the reader's zoom, theme, voice, minimize). |
+| **Primary action** | **Full ink on a 9% ink wash** (16% on hover), at the far right of its bar (`pe.principal`). **Never yellow**, never a cartolina, never a pincel stroke. One per bar. |
+| **Chosen / on** | A 14% ink wash, or the cartolina's own tint and thread (`ui/_tons-da-cartolina.scss`: `fundo`, `fio`): the 3px tick plus a 24% band of the reader's "Nesta nota", or a pill at 40% of the stock on narrow screens. |
+| **Focus** | 2.5px ring in `--focus` (hi-vis on the wall, ink on paper), 1px offset. Yellow is focus and selection, nothing else. |
+| **Field** (search, filter text, inputs in chrome) | 40px (44 on touch), **10px corners**, a 6% ink wash (no border) that turns to `--paper-claro` with a 1.5px ink ring on focus; 16px search drawing at 55%; Barlow 400 1rem; placeholder at 60%; the `/` hint as a small 6px-cornered key. |
+| **Text** | Values, hints and secondary text in **Barlow** (0.92rem at 66% ink is the reader's secondary line; 78% where it must pass on tints). **Caveat** (`--f-caneta`) only for names: a window title (1.42rem with the **4px stock bar** at its left, like Detalhes), a note's name. **No Permanent Marker and no Kalam in technical chrome.** |
+| **Menus** | The site's one menu is the felt patch (`ui/context-menu.ts`), the one craft material the clean hand keeps, as the maximized reader's Mais: 16px corners, the caption in label caps 0.72rem, rows of 40px (44 on touch) with an 18px drawing and the name in the title font, the destructive option alone at the end in `red-deep`, anchored to its button, growing from the corner in 170ms (scale .96). Pickers of one value (sort, view, wall) are this menu too, with the tick on the chosen row. |
+| **Chips** (topics, filters in use) | Pills (999px), Barlow 600 0.86rem, the stock tint at 40% for the current one, the rest a 6% ink wash; a row that does not fit fades at its edge, never cuts a chip. |
+| **Motion** | The UI curve, 150–200ms, opacity and small translate only; bars that appear on scroll fade and slide 6px (the reader's small bar). |
+| **Phone** | One row of 44px icon boxes, names for the screen reader, the primary at the right; actions belong in the thumb zone; **the first content shows in the first screen.** |
+
+### The one accent
+
+A technical surface carries **at most one** handmade accent, and it is identity, not decoration: the note's torn name tape, a page's section logo (small, straight enough to read as a title), the felt of the menu, or the 4px stock bar of a window title. Never two on one surface. Everything else on it is clean.
+
+### Headers
+
+- **At most two strips above the content:** the site's own (cartaz, parts, the person, the add button) and one page bar. The page is named **once**.
+- **No count texts** beside a title or a logo ("76 jogos no mural", "26 lançamentos em dezembro", "6 flashcards para hoje"): a number lives on what acts on it (Estudar 6, a section head, the Gastos tape) or nowhere.
+- **One place for each kind of control, the same on every page:** where the page is (sections, crumb), what you look at (search, filter, sort, view) and what you do (the primary action at the right end, the rest in the Mais). A control that only applies sometimes keeps its slot and is disabled or moves into the Mais; the bar never reflows by state.
+- **The add button names the object of the page** (Novo flashcard, Nova palavra) or is not there.
+- Group tabs keep the manila folder ears (never trapezoids), but the toolbar under them is a clean bar, not a manila board.
+- The exact header is chosen from the ten alternatives in `.angular/header-lab/dez-headers.html` (2026-12-08); whichever is chosen obeys this section, and its section below replaces "A barra da página" and "Logos das seções".
+
+### What still contradicts it (and the plan to redo it)
+
+Measured in the critique of 2026-12-08 (`.impeccable/critique/2026-12-08T06-32-36Z__src-app-ui-area-bar-ts.md`, 20/36). Each line is redone in its own round, headers first:
+
+| # | What | Where | Becomes |
+|---|---|---|---|
+| 1 | The manila **folder board** holding the tools (grain, beige, dashed dividers, Permanent Marker month titles) | `_divisorias.scss` `.pasta`, `ui/wall-toolbar`, the Flashcards, Kanban, Calendário, Gastos and Dicionário folders | The chosen page bar: a clean bar in the control voice, hairlines only. |
+| 2 | The **taped paper search strip** (tilt, masking tape, red caret) | `ui/search-strip.ts` | The clean field. |
+| 3 | **Chalk section words** with the yellow highlighter; the wall label with the red scribble | `ui/area-bar.ts` | Quiet tabs with the tick, in the bar. |
+| 4 | **Section logos at the far right**, under the add button, and the **count texts** | `ui/area-bar.ts`, `ui/section-logos.ts` (also its gradient text on the Gastos logo, `section-logos.ts:706`) | The logo once, where the chosen alternative puts it; counts gone. |
+| 5 | **Yellow as an action** (Estudar, Hoje, Este mês, the density pills, MUST 1º) | Flashcards, Calendário, Gastos, the walls' view switch, Wishlist | Primary = ink on wash; on = ink wash or the stock tint; yellow only focus and selection. |
+| 6 | The **Flashcards folder**: 13 items in a row, three "today" numbers, pencil and gear side by side, the gear clipped at the edge | `pages/study-page.html` | Fixed slots: crumb, one "hoje" meter, Estudar + Treinar, the rest in a "Novo" menu or the Mais. |
+| 7 | **Wrong add button** ("+ Nova resenha" on the Dicionário, "+ Nova anotação" inside a deck) | `ui/site-header.html` | Names the page's object or hides. |
+| 8 | **Sheets as index cards** (stock band, pin, marker headline, dashed footer, 2px corners) | every `dialog.sheet` (settings, folder, card look, deck, filters cartela, column, reminder…) | The reader's window: 14px, a 54px title bar with Caveat and the 4px bar, the 54px foot in the control voice. |
+| 9 | **Field strips on sheets** (2px ink outline, notepad paper) and the chalk selects (`kit.escolha-de-giz`), the dotted-underline "Ordenar" | `styles.scss` fields, `_kit.scss` | The clean field; single-value pickers become the felt menu. |
+| 10 | **Paper popovers** (the wall pad of "Jogos", the filter cartela) | `ui/area-bar.ts`, the filter sheets | The felt menu, or a clean window anchored to its button. |
+| 11 | The **toast** as a torn notepad note in label caps | `ui/toast` | A clean pill-cornered window in the control voice (keeps Desfazer). |
+| 12 | **Targets of 36–38px** on the phone (ink buttons in the folders; Perfil and Ajustes 40px; the Mais trigger 40×19) | folders, site header, `ui/tab-more.ts` | 44px. |
+| 13 | The **site header on the phone** takes ~192px (cartaz, bottons, the add button stacked, a 95px varal row) | `ui/site-header` | Its own card: one compact row, the parts in a short row or at the foot. The craft stays; the height goes. |
+
+The craft hand is not on this list: the cards, the wall, the cartaz, the varal and bottons on the desktop, the logos themselves, the stickers and the widgets stay as they are.
+
 ## Overview
 
 **Creative North Star: "Mural de Papelaria"**
+
+*(Since 2026-12-08 this describes the craft hand. Technical surfaces follow "The two hands" above.)*
 
 The whole app is one wall covered in stationery. The page background is graphite-painted perforated eucatex under fluorescent tubes, and everything pinned to it is something you could buy at a papelaria: neon cartolina, notebook paper, masking tape, Dymo label tape, sticker labels, contact plastic, tachinhas. Every review is a hand-lettered neon cartolina card, a "ficha do mural": the game's photo, covered in clear contact plastic like a school book, is glued to the card; the name and one sentence are written on it in marker; a two-part sticker label with a perforation carries the Média and the verdict; and the card is stuck slightly crooked to the wall (the plastic tachinha that held it left on 2026-11-25; tachinhas stay on the sheets and the logo). Controls are stationery too. Filters and sorts are binder divider tabs standing on an aluminium ruler. Search is a paper strip taped to the wall with masking tape. Confirmations come as a note torn from a notepad (bilhete). Dialogs are index cards taken down from the wall.
 
@@ -544,9 +611,11 @@ Tactile stationery, each with its own material.
 - **Cartaz (masthead):** a yellow cartolina at -2deg with two pins (red and white), the display title with the red scribble under "jogos".
 - **Empty state:** a green card spanning two columns ("Seu mural está vazio", Kalam copy, an ink button "Pregar a primeira resenha", the link "Tenho um backup"), next to three dashed chalk outlines where the next cards will go, each with a single pin hole.
 - **No results:** an orange card at 1deg, centred, max 460px ("Nada no mural com esse filtro").
-- **Sheets (dialogs):** an index card of cream `paper` with the review's stock as its header band (azul for settings), a 2px radius, the lifted shadow, a pin centred at the top edge, a marker headline, a scrolling body and a footer behind a dashed rule. The sheet opens by rising 24px from -2deg and 0.97 scale (380ms) over a 72% graphite backdrop that fades in over 160ms.
+- **Sheets (dialogs):** *(2026-12-08: a technical surface; to become the reader's window under "The two hands".)* An index card of cream `paper` with the review's stock as its header band (azul for settings), a 2px radius, the lifted shadow, a pin centred at the top edge, a marker headline, a scrolling body and a footer behind a dashed rule. The sheet opens by rising 24px from -2deg and 0.97 scale (380ms) over a 72% graphite backdrop that fades in over 160ms.
 
 ### Inputs / Fields
+
+*(2026-12-08: the field strips and the taped search strip are technical surfaces. To be redone under "The two hands"; see its table "What still contradicts it".)*
 - **Search strip (on the wall):** notepad paper, 50px, tilted -0.6deg, held by two pieces of masking tape. It has the hanging-card shadow, a red caret and a `/` keyboard hint. Focus adds a 3px hi-vis ring outside the strip.
 - **Field strip (on a sheet):** notepad paper, 50–52px, with a 2px inset ink outline and a 1px drop. Focus thickens the outline to 3px and adds a 4px halo of ink at 16% (search, date, hours and the ruled text alike; the search used to add a stock-coloured ring). The autocomplete list below it drops into the document flow (never clipped), uses the same paper and outline, and marks the active option in hi-vis yellow. Options show a 44px plastic-covered thumbnail, the name and the year. A "use this name without a cover" option sits below a dashed rule.
 - **Ruled textarea:** blue pencil lines (`ruling-blue` every 1.75rem, fixed to the text as it scrolls) over 50% white, Kalam text, a 2px ink inset outline that thickens to 3px on focus, and a red caret. Its height grows with the content up to 22rem.
@@ -591,6 +660,8 @@ The game's photo covered in clear contact plastic, like a school book (5px of fi
 In the editor, difficulty is a scale, not a sticker sheet: one row of five 24px skulls (36×44px targets) followed by the level name (Barlow Condensed 800, 0.95rem caps; "Nenhuma" in `ink-2`). Choosing a skull fills the row up to it; the rest stay at 22%, like the reader's empty slots. Hovering previews the fill at 75%, with plain skulls, until the fifth: then the whole row turns purple and horned. Nenhuma is a `Ban` sign (⊘, 22px) one step before the first skull, 6px apart: at 40% until chosen, then full ink; hovering it previews "Nenhuma". It replaced a "limpar" link, so the empty level is one click away like any other. Under the six targets are six radios, so arrow keys walk the whole scale, Nenhuma included. While the mouse is over the row, the name beside it previews the hovered level in `ink-2`. It replaced six stickers in a grid, which took two rows, repeated the skulls on every chip and read as a table rather than a scale.
 
 ### Toast (bilhete)
+
+*(2026-12-08: the toast is a technical surface. To be redone under "The two hands"; see its table "What still contradicts it".)*
 A note torn from a notepad, fixed at the bottom centre, with a serrated bottom edge and the note drop shadow. It slides down, revealed from the top over 380ms. The text is Barlow Condensed 800 uppercase ("“Hades” pregado no mural", "Resenha atualizada"). An optional ink action ("Desfazer") uses yellow text.
 
 ### Planned raster materials
@@ -626,7 +697,7 @@ One physical curve, `cubic-bezier(0.16, 1, 0.3, 1)` at 380ms, is used for anythi
 - **Do** glue the photo flat to the card and keep it clear; stamps and scores live on the cartolina or the judgment label. The one exception is the status tape, stuck flush across the foot of the photo.
 - **Do** show the review's first sentence whole (`leadSentence`), and the boletim as four fixed cells in the same order on every card, so cards compare at a glance.
 - **Do** use hi-vis yellow (`hi`) for active tabs, focus rings on the wall (3px, 3px offset; 5px around a whole card; ink on cartolina via `--focus`) and the selected option, and for nothing decorative on the wall.
-- **Do** build new controls from stationery that already exists in this world: a divider tab on the ruler, a paper strip, a sticker label, a notepad note, Dymo tape, an ink or cartolina button.
+- **Do** build new controls with the clean hand (see "The two hands"): the control voice, the clean field, the felt menu, the reader's window. Stationery is for content and identity, not for controls. *(Until 2026-12-08 this said to build controls from stationery: a divider tab, a paper strip, a sticker, Dymo tape.)*
 - **Do** keep motion on the two curves (380ms physical, 160ms UI) and add no rebound.
 - **Do** lay the wall out as one column of full-width horizontal cards at 559px and below, keeping the lead sentence and boletim.
 - **Do** keep the procedural fallback for every raster slot, and add rasters only through their body class after the file has loaded.
@@ -636,10 +707,10 @@ One physical curve, `cubic-bezier(0.16, 1, 0.3, 1)` at 380ms, is used for anythi
 - **Don't** put the paper starburst back on wall cards, in the reader or in the editor; the Média is always the two-part label now, live on the editor's preview card.
 - **Don't** set readable text directly on a raster or on the wall pattern without a paper surface, except the few chalk labels (`wall-ink`, `wall-ink-2`) that belong to the wall itself.
 - **Don't** use frosted glass, backdrop blur, glows or coloured shadows; the contact plastic and the masking tape are the only translucent materials, light comes from the fluorescent tubes above, and shadows are neutral black.
-- **Don't** add anything outside the stationery world: every new object must be something you could find at a papelaria.
+- **Don't** add anything outside the stationery world *to the craft hand*: every new card, sticker or wall object must be something you could find at a papelaria. Machinery is not dressed as stationery (see "The two hands").
 - **Don't** add a ninth stock, colour a card by its score, or re-draw a stock at render time.
 - **Don't** put tracked uppercase kickers above headings; tracked caps are only for printed matter and control-group labels.
-- **Don't** round paper past 2–3px (cartolinas: 5px) or give cards pill or large-radius corners; paper is cut, not moulded.
+- **Don't** round paper past 2–3px (cartolinas: 5px) or give cards pill or large-radius corners; paper is cut, not moulded. Clean-hand surfaces are not paper cut-outs: windows 14px, fields 10px, buttons 8px, chips pills.
 - **Don't** straighten cards to 0deg or animate their tilt while the wall is idle; the tilt is fixed and changes only on hover, focus and landing.
 - **Don't** put paper grain, a worn-ink mask or a rubber stamp on the judgment label; it is printed flat and crisp, paper on one half and solid black ink on the other. The one physical damage it takes is the torn corner of a Média below 4.
 
@@ -1310,6 +1381,8 @@ The wall switcher in the cartaz ("Meu mural de *jogos*") made the whole site liv
 
 ## A barra da página (layout pass, 2026-10-14)
 
+*(2026-12-08: the count texts and the logo at the far right contradict the new philosophy. To be redone under "The two hands"; see its table "What still contradicts it".)*
+
 The user found the top of the pages wasteful: three stacked bands (header, índice, page title) each with empty wall to the right. Supersedes the "Índice" layout of "Três partes e o índice"; the materials stand. The user asked to keep the section logos ("muito legais").
 
 - **One bar per page** (`ui/area-bar.ts`, loaded `@defer (on immediate)` with the page, which also arrives in its own chunk, so nothing shifts): the wall label, a chalk dash, the sections; at the far right the section logo (the Wishlist ransom note at 2.1rem, the Pra depois notebook label at 0.86 scale, both now in `ui/section-logos.ts`) and the count in chalk caps with the number in `wall-ink` ("36 jogos esperando a sua opinião", "1 jogo que você quer jogar", "6 jogos no mural"; the short form, "36 esperando" / "1 na lista", between 900 and 1100px of bar width and next to the label on phones). The pages keep a visually hidden h1; their own title rows are gone.
@@ -1621,6 +1694,8 @@ The user wanted a level between Grupo and Tag ("Estudos › História › Cai na
 - **Shared notes.** The subject is structure, like the group: only owner and managers change it (client and API), and it merges together with the group as one atomic part.
 
 ## Logos das seções (header pass, 2026-10-20)
+
+*(2026-12-08: the logos stay (craft hand, identity), but their place and the counts beside them are being redone. To be redone under "The two hands"; see its table "What still contradicts it".)*
 
 The user asked for a logo on every wall and section like the two approved ones (the Wishlist ransom note, the Pra depois notebook label), all the same height, so that switching pages never moves or pushes anything at the top. Structure chosen without a decision round. Supersedes the logo part of "A barra da página"; the two approved logos keep their look.
 

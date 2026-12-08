@@ -5,13 +5,9 @@
   display: block;
 }
 
-/* ===== Os grupos: as divisórias de manilha em cima da pasta, as mesmas do mural e do Kanban ===== */
+/* ===== Os grupos: as cápsulas em cima da barra, as mesmas do mural e do Kanban (PLANO-HEADER.md, H3) ===== */
 .abas-grupos {
-  @include div.pasta;
-
-  &::after {
-    @include div.borda-da-pasta;
-  }
+  position: relative;
 }
 
 .abas {
@@ -19,7 +15,7 @@
   list-style: none;
   overflow-x: auto;
   scrollbar-width: none;
-  @include div.abas-de-grupo;
+  @include div.capsulas;
 
   &::-webkit-scrollbar {
     display: none;
@@ -33,16 +29,16 @@
 
 .aba {
   text-decoration: none;
-  @include div.aba-de-grupo('.on', '.rotulo-cat, .mais-nome', '.aba-n');
+  @include div.capsula('.on');
 }
 
-/* o nome do grupo com o ícone dele (app-cat-label): o mesmo das abas do mural e do Kanban */
+/* o nome do grupo com o ícone dele (app-cat-label): o mesmo das cápsulas do mural e do Kanban */
 .rotulo-cat {
-  @include div.rotulo-de-grupo;
+  @include div.rotulo-da-capsula;
 }
 
 .aba-n {
-  @include div.numero-de-grupo;
+  @include div.numero-da-capsula;
 }
 
 /* a régua de medir (ver ui/tab-fit.ts): no lugar, sem ocupar espaço nem aparecer */
@@ -55,10 +51,10 @@
 
 /* o "Mais", como o do Kanban */
 .aba-mais {
-  @include div.mais-de-grupo;
+  @include div.mais-da-capsula;
 
   .mais-nome {
-    @include div.nome-de-grupo;
+    @include div.nome-da-capsula;
   }
 
   .chev {

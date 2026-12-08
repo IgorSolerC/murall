@@ -2,6 +2,7 @@
 @use 'sass:list';
 @use 'app/ui/paper-kit' as kit;
 @use 'app/ui/divisorias' as div;
+@use 'app/ui/botoes-do-pe' as pe;
 @use 'app/ui/a11y';
 @use '../shared/eucatex';
 @use 'app/ui/broche';
@@ -690,40 +691,35 @@ select optgroup {
   }
 }
 
-/* ===== A pasta: a busca e os controles de um mural ou de uma lista =====
-   O corpo de papel manilha (o mesmo das anotações em todo lugar): na primeira linha, a busca (a
-   etiqueta colada, `app-search-strip` com `glued`) e, empurrados para a direita, os controles
-   impressos em tinta, em grupos separados por um picote; o ligado ganha o traço de marca-texto.
-   Depois da linha picotada (`.pasta-baixo`), o que a busca achou e como desfazer. Com divisórias em
-   cima, a pasta emenda nelas; sem divisórias, ela é `.solta` e tem os quatro cantos redondos.
+/* ===== A barra: a busca e os controles de um mural ou de uma lista =====
+   Desde 08/dez/2026 (PLANO-HEADER.md, H1 e H2) a "pasta" é a janela da leitura maximizada: o creme liso, os cantos
+   de 14px, a sombra das janelas; na primeira linha, a busca (o campo liso, `app-search-strip` com `glued`) e,
+   empurrados para a direita, os controles na voz do pé da leitura (ui/_botoes-do-pe.scss), em grupos separados só
+   pelo vão; o ligado ganha o fundo de tinta, nunca o amarelo. Depois do fio (`.pasta-baixo`), o que a busca achou e
+   como desfazer. O nome `.pasta` ficou: as páginas e os testes o usam.
    As regras moram presas à `.pasta`: `.tinta` também é nome de outras peças do app. */
 .pasta {
-  --picote: rgb(21 21 21 / 0.18);
+  --picote: rgb(21 21 21 / 0.1);
   position: relative;
-  padding: 14px 16px 12px;
-  border-radius: 0 0 6px 6px;
-  background-color: var(--manilha);
-  background-image: var(--paper-grain);
-  background-blend-mode: multiply;
+  padding: 7px 8px;
+  border-radius: 14px;
+  background: var(--paper);
   color: var(--ink);
   box-shadow:
-    0 10px 18px -8px rgb(0 0 0 / 0.65),
-    0 2px 3px rgb(0 0 0 / 0.3);
-
-  &.solta {
-    border-radius: 6px;
-  }
+    0 2px 2px rgb(0 0 0 / 0.3),
+    0 14px 24px -10px rgb(0 0 0 / 0.55);
 
   .pasta-linha {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 18px;
+    gap: 6px 10px;
+    min-height: 40px;
   }
 
   .pasta-busca {
     flex: 1 1 260px;
-    max-width: 420px;
+    max-width: 400px;
   }
 
   /* os controles, empurrados para a direita, em grupos separados por um picote vertical */
@@ -742,36 +738,22 @@ select optgroup {
     gap: 2px;
 
     & + .pasta-grupo {
-      margin-left: 12px;
-      padding-left: 12px;
-      border-left: 2px dashed var(--picote);
+      margin-left: 8px;
     }
   }
 
-  /* ===== Os controles impressos em tinta; o ligado ganha o traço de marca-texto ===== */
+  /* ===== Os controles, na voz do pé da leitura: a tinta a 72% que acende; o ligado no fundo de tinta ===== */
   .tinta {
+    @include pe.botao;
+    @include pe.quieto;
     position: relative;
     isolation: isolate;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 38px;
-    padding: 6px 10px;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--ink);
-    font-family: var(--f-label);
-    font-weight: 800;
-    font-size: 0.98rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    line-height: 1;
-    white-space: nowrap;
-    cursor: pointer;
+    padding: 0 11px;
 
-    &:hover:not(:disabled) {
-      background: rgb(21 21 21 / 0.07);
+    /* os desenhos de 16px da barra da leitura (as páginas pedem 18) */
+    lucide-icon svg {
+      width: 16px;
+      height: 16px;
     }
 
     &:focus-visible,
@@ -779,46 +761,30 @@ select optgroup {
     &:has(> .gatilho:focus-visible) {
       outline: 2.5px solid var(--ink);
       outline-offset: 1px;
-    }
-
-    &:disabled {
-      opacity: 0.45;
-      cursor: default;
-    }
-
-    /* o traço de marca-texto: amarelo, um pouco torto e com as pontas irregulares */
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 4px 2px;
-      z-index: -1;
-      border-radius: 3px 8px 4px 9px;
-      background: var(--hi);
-      rotate: -1.2deg;
-      opacity: 0;
-      scale: 0.6 1;
-      transform-origin: left center;
-      transition:
-        opacity var(--t-ui) var(--ease-ui),
-        scale var(--t-ui) var(--ease-ui);
+      opacity: 1;
     }
 
     /* ligado, ou aberto (a cartela do Filtrar, a lista do Novo baralho de Tudo) */
     &[aria-pressed='true'],
     &[aria-expanded='true'],
     &:has(> .gatilho[aria-expanded='true']) {
-      &::before {
-        opacity: 1;
-        scale: 1 1;
-      }
-      &:hover {
-        background: none;
+      opacity: 1;
+      background: color-mix(in srgb, var(--ink) 13%, transparent);
+
+      /* o hover do pé (9%) não apaga o ligado */
+      &:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--ink) 13%, transparent);
       }
     }
   }
 
   .so-icone {
-    padding-inline: 9px;
+    width: 38px;
+    padding: 0;
+
+    @media (pointer: coarse) {
+      width: 44px;
+    }
   }
 
   .tinta-n {
@@ -838,12 +804,11 @@ select optgroup {
 
   .campo-pre {
     font-weight: 600;
-    opacity: 0.72;
+    opacity: 0.68;
   }
 
   .campo-val {
-    text-decoration: underline dotted 2px rgb(21 21 21 / 0.45);
-    text-underline-offset: 4px;
+    font-weight: 800;
   }
 
   /* (só o lucide-icon: o lucide copia a classe para o svg de dentro) */
@@ -866,9 +831,9 @@ select optgroup {
   }
 
   .pasta-baixo {
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 2px dashed var(--picote);
+    margin: 7px -8px 0;
+    padding: 7px 8px 0;
+    border-top: 1px solid var(--picote);
 
     /* sem nada para dizer, o picote não aparece */
     &:not(:has(.atalhos, .achados)) {
@@ -931,7 +896,7 @@ select optgroup {
   }
 
   @media (max-width: 720px) {
-    padding: 12px 10px 10px;
+    padding: 7px 8px;
 
     .pasta-busca {
       flex-basis: 100%;
@@ -965,11 +930,6 @@ select optgroup {
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .tinta::before {
-      transition: none;
-    }
-  }
 }
 
 /* ===== Divisórias: as abas de papel manilha em cima de uma pasta =====
@@ -977,19 +937,11 @@ select optgroup {
    fichas do Comparar). A aberta fica na frente, clara, emendada na borda da pasta; as outras ficam
    atrás, mais escuras, com o pé escondido atrás da borda. */
 .divisorias {
-  @include div.pasta;
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  padding: 6px 12px 0;
-
-  /* a borda da pasta: a aba aberta emenda nela */
-  &::after {
-    @include div.borda-da-pasta;
-  }
+  /* desde 08/dez/2026, as mesmas cápsulas dos grupos (PLANO-HEADER.md, H3), em cima da barra */
+  @include div.capsulas;
 
   .divisoria {
-    @include div.aba("[aria-pressed='true']");
+    @include div.capsula("[aria-pressed='true']");
   }
 
   /* a aba com um nome de pessoa (que pode ser longo) é a que encolhe sem espaço: o nome ganha
@@ -1000,32 +952,13 @@ select optgroup {
   }
 
   .divisoria-nome {
+    @include div.nome-da-capsula;
     min-width: 0;
-    max-width: 16ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-family: var(--f-marker);
-    font-size: 1.08rem;
-    line-height: 1.1;
-  }
-
-  .divisoria:not([aria-pressed='true']) .divisoria-nome {
-    opacity: 0.82;
   }
 
   .divisoria-n {
     flex: none;
-    font-family: var(--f-label);
-    font-weight: 700;
-    font-size: 0.92rem;
-    line-height: 1.1;
-    letter-spacing: 0.04em;
-    opacity: 0.62;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .divisoria:not([aria-pressed='true']) .divisoria-n {
-    opacity: 0.85;
+    @include div.numero-da-capsula;
   }
 
   /* o nome curto, só no celular ("De Marina" no lugar de "Dicas de Marina") */
@@ -1034,16 +967,10 @@ select optgroup {
   }
 
   @media (max-width: 720px) {
-    padding-inline: 6px;
-
     /* no celular, as três abas do Comparar dividem uma fileira de 360px */
     .divisoria {
       gap: 5px;
-      padding-inline: 9px;
-    }
-
-    .divisoria-nome {
-      font-size: 1rem;
+      padding-inline: 10px;
     }
 
     .divisoria-longo {

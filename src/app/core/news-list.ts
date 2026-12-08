@@ -27,12 +27,15 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-lado-a-lado-revisado',
+    id: '2026-12-08-barra-limpa',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
-    title: 'Lado a lado: um lado não derruba o outro',
-    melhorias: ['Editando ao lado, a pergunta de descartar diz de qual anotação é o que não foi salvo.'],
+    title: 'A barra das páginas mais limpa, e o lado a lado: um lado não derruba o outro',
+    melhorias: [
+      'A barra de ferramentas de cada página (a busca, Filtrar, Ordenar, as vistas, Marcar) virou uma janela creme lisa, como a da anotação maximizada: a busca é um campo liso, os botões falam numa letra só, e o ligado fica num fundo escuro leve no lugar do marca-texto amarelo. Os grupos, os quadros do Kanban e as vistas do Calendário e dos Gastos viraram cápsulas claras, a aberta na cor do grupo.',
+      'Editando ao lado, a pergunta de descartar diz de qual anotação é o que não foi salvo.',
+    ],
     correcoes: [
       'Com duas anotações lado a lado, finalizar, apagar ou sair de uma fecha só ela: a outra fica aberta, e a pergunta de descartar não aparece mais por ela.',
       'Editando uma anotação ao lado de outra, fechar a outra deixava o editor sem o Ao lado: agora ele tem o Ao lado no pé, como o editor de sempre, e a escolhida abre ao lado dele.',

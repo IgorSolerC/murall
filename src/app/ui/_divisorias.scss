@@ -191,3 +191,114 @@
     @include borda-da-pasta;
   }
 }
+
+/* ===== As cápsulas dos grupos (PLANO-HEADER.md, H3) =====
+   Desde 08/dez/2026 os grupos das páginas (as categorias do mural, os quadros do Kanban, os grupos dos Flashcards, as
+   vistas do Calendário e dos Gastos) não são mais orelhas de pasta: são cápsulas claras na parede, numa fileira em
+   cima da barra, a do grupo aberto na cor dele (`--cat-cor`, a mesma da moldura de `.orelha-cor`), as outras no creme
+   rebaixado. A letra é a do texto (Barlow 600), não o pincel: o nome do grupo é um rótulo, não um título. */
+
+/* A fileira de cápsulas, em cima da barra */
+@mixin capsulas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 12px;
+}
+
+/* Uma cápsula; `$aberta` é o seletor da aberta ('.on', "[aria-pressed='true']") */
+@mixin capsula($aberta) {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(243 239 230 / 0.84);
+  color: rgb(21 21 21 / 0.76);
+  font: 600 0.93rem/1 var(--f-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui) var(--ease-ui),
+    color var(--t-ui) var(--ease-ui);
+
+  /* o desenho do grupo, um pouco mais escuro que a cor dele, para aparecer no creme */
+  lucide-icon:not(.chev),
+  .cat-icone {
+    color: color-mix(in oklab, var(--cat-cor, currentColor), #000 28%);
+  }
+
+  &.orelha-cor {
+    --cat-icone-cor: color-mix(in oklab, var(--cat-cor), #000 28%);
+  }
+
+  &:hover:not(#{$aberta}):not(:disabled) {
+    background: rgb(243 239 230 / 0.96);
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  &#{$aberta} {
+    background: color-mix(in oklab, var(--cat-cor, var(--paper)) 56%, var(--paper));
+    color: var(--ink);
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.28);
+  }
+
+  /* a moldura colorida das orelhas (.orelha-cor::before) não entra na cápsula: a cor está no fundo */
+  &.orelha-cor::before {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    min-height: 40px;
+  }
+}
+
+/* O nome do grupo na cápsula, até 16 caracteres */
+@mixin nome-da-capsula {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: inherit;
+  line-height: 1.2;
+}
+
+/* O nome com o desenho do grupo antes dele (ui/category-label.ts) */
+@mixin rotulo-da-capsula {
+  @include nome-da-capsula;
+  max-width: calc(16ch + 22px);
+  overflow: visible;
+}
+
+/* Quantos há no grupo: miúdo, na tinta rala */
+@mixin numero-da-capsula {
+  font: 700 0.82rem/1.2 var(--f-ui);
+  opacity: 0.52;
+  font-variant-numeric: tabular-nums;
+}
+
+/* O "Mais": mais uma cápsula, com a setinha no fim (o <select> ou a lista de feltro por cima, como antes) */
+@mixin mais-da-capsula {
+  padding-right: 30px;
+
+  &:has(select:focus-visible) {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .chev {
+    position: absolute;
+    right: 11px;
+    top: calc(50% - 7px);
+    display: inline-flex;
+  }
+}
