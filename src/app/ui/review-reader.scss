@@ -629,6 +629,8 @@ app-judge-label {
 }
 
 @media (min-width: 1180px) {
+  /* também no dialog: a largura da leitura com a folha ao lado conta com ela */
+  dialog.reader,
   .par {
     --lado-w: clamp(360px, 31vw, 430px);
     /* o vão entre a leitura e a folha ao lado: duas janelas, perto (o mesmo do trilho) */
@@ -645,8 +647,10 @@ app-judge-label {
     display: none;
   }
 
+  /* lado a lado: a leitura ganha a largura da folha, até deixar o lugar do trilho de pé dos dois lados (o mesmo de
+     dialog.reader.lendo, de 900px); a ficha encolhe, a folha não */
   dialog.reader.com-lado:not(.dupla, .ao-lado) {
-    max-width: min(1190px, calc(100vw - 236px));
+    max-width: min(1190px, calc(100vw - 268px));
   }
 }
 
@@ -759,11 +763,6 @@ app-judge-label {
 /* a folha ao lado, de 1180px, só com a leitura sozinha: com duas abertas, cada folha cobre a ficha do lado dela, como
    no celular, com o "Voltar para a ficha" (PLANO-LADO-A-LADO.md, D1) */
 @media (min-width: 1180px) {
-  /* lado a lado: a leitura mantém a largura dela e ganha a da folha (e a margem da orelha) */
-  dialog.reader.com-lado:not(.dupla, .ao-lado) {
-    max-width: min(1190px, calc(100vw - 112px));
-  }
-
   .reader.com-lado:not(.dupla, .ao-lado) > .par > article {
     visibility: visible;
   }
@@ -1254,17 +1253,18 @@ dialog.reader.lendo {
   max-height: none;
 }
 
-/* de 900px, o trilho sai pela beirada direita: a folha deixa o lugar dele (98px) dos dois lados, para ficar no meio */
+/* de 900px, o trilho sai pela beirada direita: a folha deixa o lugar dele (o vão e a janela, 122px, e uma folga)
+   dos dois lados, para ficar no meio */
 @media (min-width: 900px) {
   dialog.reader.lendo {
-    width: min(calc(100vw - 2 * 122px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir)));
+    width: min(calc(100vw - 2 * 134px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir)));
   }
 }
 
 /* com a folha ao lado (os Detalhes, os comentários), a leitura ganha a largura dela */
 @media (min-width: 1180px) {
   dialog.reader.lendo.com-lado:not(.dupla, .ao-lado) {
-    width: min(calc(100vw - 2 * 122px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir) + var(--lado-w) + 14px));
+    width: min(calc(100vw - 2 * 134px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir) + var(--lado-w) + 14px));
   }
 
   /* duas abertas dividem a largura (cada trilho deita no pé da sua), também com uma delas na cartolina */

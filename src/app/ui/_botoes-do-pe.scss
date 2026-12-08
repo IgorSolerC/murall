@@ -50,7 +50,8 @@
     outline-offset: 1px;
   }
 
-  &:disabled {
+  /* desligado desbota; esperando a resposta (o aro de ui/busy.ts), não */
+  &:disabled:not(.carregando) {
     opacity: 0.4;
     cursor: default;
   }
@@ -72,7 +73,7 @@
     opacity: 1;
   }
 
-  &:disabled {
+  &:disabled:not(.carregando) {
     opacity: 0.35;
   }
 }

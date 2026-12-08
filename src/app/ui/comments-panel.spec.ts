@@ -278,7 +278,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
     const area = el.querySelector<HTMLTextAreaElement>('textarea')!;
     expect(area.getAttribute('maxlength')).toBe('500');
     expect(el.querySelector('.contagem')?.textContent).toContain('0 / 500');
-    const send = el.querySelector<HTMLButtonElement>('.acoes .tinta')!;
+    const send = el.querySelector<HTMLButtonElement>('.acoes .principal')!;
     expect(send.disabled).toBeTrue();
 
     area.value = '  Também achei o final corrido.  ';
@@ -294,6 +294,32 @@ describe('A folha de comentários (CommentsPanel)', () => {
     expect(el.querySelector('.abrir')?.textContent?.trim()).toBe('Escreva um comentário…');
   });
 
+  it('os botões do pé falam como os do pé da leitura: Fechar discreto, Comentar com o desenho e um fundo leve', async () => {
+    const { fixture, el } = await open();
+    el.querySelector<HTMLButtonElement>('.abrir')!.click();
+    await settle(fixture);
+    const fechar = el.querySelector<HTMLButtonElement>('.acoes .discreto')!;
+    const comentar = el.querySelector<HTMLButtonElement>('.acoes .principal')!;
+    expect(fechar.textContent?.trim()).toBe('Fechar');
+    expect(fechar.querySelector('lucide-icon')).toBeNull();
+    expect(comentar.querySelector('lucide-icon')).not.toBeNull();
+    for (const b of [fechar, comentar]) {
+      const cs = getComputedStyle(b);
+      // a voz do pé (ui/_botoes-do-pe.scss): letra de etiqueta 700 em maiúsculas, 38px, canto de 8px, nada de pincel
+      expect(cs.fontWeight).toBe('700');
+      expect(cs.textTransform).toBe('uppercase');
+      expect(cs.borderRadius).toBe('8px');
+      expect(cs.minHeight).toBe(matchMedia('(pointer: coarse)').matches ? '44px' : '38px');
+      expect(cs.textDecorationLine).toBe('none');
+    }
+    // o discreto na tinta a 70%; o principal na tinta inteira, num fundo leve dela (desligado, sem nada escrito)
+    expect(Number(getComputedStyle(fechar).opacity)).toBeCloseTo(0.72, 2);
+    expect(getComputedStyle(fechar).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(comentar).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(comentar.disabled).toBeTrue();
+    expect(Number(getComputedStyle(comentar).opacity)).toBeCloseTo(0.4, 2);
+  });
+
   it('Ctrl+Enter envia; fechar o campo guarda o que foi escrito', async () => {
     const { fixture, el } = await open();
     el.querySelector<HTMLButtonElement>('.abrir')!.click();
@@ -302,7 +328,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
     area.value = 'Um rascunho';
     area.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    el.querySelector<HTMLButtonElement>('.acoes .acao-caneta')!.click();
+    el.querySelector<HTMLButtonElement>('.acoes .discreto')!.click();
     fixture.detectChanges();
     expect(el.querySelector('textarea')).toBeNull();
     expect(el.querySelector('.abrir')?.textContent?.trim()).toBe('Continuar o comentário…');
@@ -326,7 +352,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
     area.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     fake.refuse = new CloudError('Você comentou bastante hoje. Tente de novo amanhã.', 'comentar-devagar', 429);
-    el.querySelector<HTMLButtonElement>('.acoes .tinta')!.click();
+    el.querySelector<HTMLButtonElement>('.acoes .principal')!.click();
     await settle(fixture);
     expect(el.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Você comentou bastante hoje. Tente de novo amanhã.');
     expect(el.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('Posso?');
@@ -345,7 +371,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
     fixture.detectChanges();
     let release!: () => void;
     fake.hold = new Promise((res) => (release = res));
-    el.querySelector<HTMLButtonElement>('.acoes .tinta')!.click();
+    el.querySelector<HTMLButtonElement>('.acoes .principal')!.click();
     await settle(fixture);
     host.target.set(CELESTE);
     await settle(fixture);
@@ -408,7 +434,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
     expect(el.querySelectorAll('.apagar').length).toBe(1);
     expect(el.querySelector('.porta')?.textContent).toContain('Para comentar, siga Ana.');
     fake.threads.set(THREAD);
-    el.querySelector<HTMLButtonElement>('.porta .tinta')!.click();
+    el.querySelector<HTMLButtonElement>('.porta .principal')!.click();
     await settle(fixture);
     expect(followed).toEqual([ANA]);
     // seguiu: a conversa é pedida de novo, e o campo aparece
@@ -429,13 +455,13 @@ describe('A folha de comentários (CommentsPanel)', () => {
     host.own.set(false);
     fixture.detectChanges();
     expect(el.querySelector('.porta')?.textContent?.trim()).toBe('Ana fechou os comentários desta ficha.');
-    expect(el.querySelector('.porta .tinta')).toBeNull();
+    expect(el.querySelector('.porta .principal')).toBeNull();
   });
 
   it('só quem o dono segue: a folha diz isso, sem botão', async () => {
     const { el } = await open({ ...THREAD, quem: 'seguidos', pode: false });
     expect(el.querySelector('.porta')?.textContent?.trim()).toBe('Aqui só comenta quem Ana segue.');
-    expect(el.querySelector('.porta .tinta')).toBeNull();
+    expect(el.querySelector('.porta .principal')).toBeNull();
     expect(el.querySelector('.abrir')).toBeNull();
   });
 
@@ -460,7 +486,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
     fake.failed.set(true);
     waiting.fixture.detectChanges();
     expect(waiting.el.querySelector('.vazio')?.textContent).toContain('Não consegui buscar os comentários agora.');
-    waiting.el.querySelector<HTMLButtonElement>('.vazio .acao-caneta')!.click();
+    waiting.el.querySelector<HTMLButtonElement>('.vazio .discreto')!.click();
     expect(fake.loads).toBe(2);
   });
 
@@ -492,7 +518,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
       const area = el.querySelector<HTMLTextAreaElement>('textarea')!;
       expect(area.value).toBe('> Valeu cada hora.\nTambém achei.');
       expect(document.activeElement).toBe(area);
-      const save = el.querySelector<HTMLButtonElement>('.acoes .tinta')!;
+      const save = el.querySelector<HTMLButtonElement>('.acoes .principal')!;
       expect(save.textContent?.trim()).toBe('Salvar');
       // sem mudar nada, não há o que salvar
       expect(save.disabled).toBeTrue();
@@ -528,14 +554,14 @@ describe('A folha de comentários (CommentsPanel)', () => {
       await settle(fixture);
       expect(el.querySelector('.respondendo-a')).toBeNull();
       expect(el.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('Meu rascunho');
-      expect(el.querySelector('.acoes .tinta')!.textContent?.trim()).toBe('Comentar');
+      expect(el.querySelector('.acoes .principal')!.textContent?.trim()).toBe('Comentar');
       expect(fake.updated).toEqual([]);
       expect(texts(el)[1]).toMatch(/Também achei\.$/);
       // Fechar guarda a edição, como o rascunho: o campo reabre nela
       pencil(el, 2)!.click();
       await settle(fixture);
       typeIn(fixture, el, 'Mudei de novo');
-      el.querySelector<HTMLButtonElement>('.acoes .acao-caneta')!.click();
+      el.querySelector<HTMLButtonElement>('.acoes .discreto')!.click();
       fixture.detectChanges();
       expect(el.querySelector('.abrir')?.textContent?.trim()).toBe('Continuar a edição…');
       el.querySelector<HTMLButtonElement>('.abrir')!.click();
@@ -568,7 +594,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
       pencil(el, 2)!.click();
       await settle(fixture);
       typeIn(fixture, el, 'Outro texto');
-      el.querySelector<HTMLButtonElement>('.acoes .tinta')!.click();
+      el.querySelector<HTMLButtonElement>('.acoes .principal')!.click();
       await settle(fixture);
       expect(el.querySelector<HTMLButtonElement>('.respondendo-tirar')!.disabled).toBeTrue();
       el.querySelector<HTMLButtonElement>(`[data-comentario="${id(1)}"] .responder`)!.click();
@@ -584,7 +610,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
       el.querySelector<HTMLButtonElement>('.abrir')!.click();
       await settle(fixture);
       typeIn(fixture, el, 'Novo');
-      el.querySelector<HTMLButtonElement>('.acoes .tinta')!.click();
+      el.querySelector<HTMLButtonElement>('.acoes .principal')!.click();
       await settle(fixture);
       pencil(el, 2)!.click();
       await settle(fixture);
@@ -604,11 +630,11 @@ describe('A folha de comentários (CommentsPanel)', () => {
       await settle(fixture);
       expect(el.querySelector('.respondendo-a')?.textContent).toContain('Editando');
       typeIn(fixture, el, 'Outro texto');
-      el.querySelector<HTMLButtonElement>('.acoes .tinta')!.click();
+      el.querySelector<HTMLButtonElement>('.acoes .principal')!.click();
       await settle(fixture);
       expect(el.querySelector('.respondendo-a')?.textContent).toContain('Respondendo a Bia');
       expect(el.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('Concordo!');
-      el.querySelector<HTMLButtonElement>('.acoes .tinta')!.click();
+      el.querySelector<HTMLButtonElement>('.acoes .principal')!.click();
       await settle(fixture);
       expect(fake.replies).toEqual([id(1)]);
     });
@@ -617,7 +643,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
       const { fixture, el } = await open({ ...THREAD, comentarios: [THREAD.comentarios[0], comment(2, ME, 'Eu', 'item')] });
       pencil(el, 2)!.click();
       await settle(fixture);
-      const save = el.querySelector<HTMLButtonElement>('.acoes .tinta')!;
+      const save = el.querySelector<HTMLButtonElement>('.acoes .principal')!;
       expect(save.title).toMatch(/^Salvar \(Ctrl\+Enter ou (Ctrl\+S|⌘S)\)$/);
       typeIn(fixture, el, 'item   \n\n');
       expect(save.disabled).toBeTrue();
@@ -642,7 +668,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
       await settle(fixture);
       typeIn(fixture, el, 'Outro texto');
       fake.refuse = new CloudError('Você editou muitos comentários hoje. Tente de novo amanhã.', 'editar-devagar', 429);
-      el.querySelector<HTMLButtonElement>('.acoes .tinta')!.click();
+      el.querySelector<HTMLButtonElement>('.acoes .principal')!.click();
       await settle(fixture);
       expect(el.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Você editou muitos comentários hoje. Tente de novo amanhã.');
       expect(el.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('Outro texto');
@@ -741,7 +767,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
       area.value = 'Também!';
       area.dispatchEvent(new Event('input'));
       fixture.detectChanges();
-      const send = el.querySelector<HTMLButtonElement>('.acoes .tinta')!;
+      const send = el.querySelector<HTMLButtonElement>('.acoes .principal')!;
       expect(send.textContent?.trim()).toBe('Responder');
       send.click();
       await settle(fixture);
@@ -765,7 +791,7 @@ describe('A folha de comentários (CommentsPanel)', () => {
       await settle(fixture);
       expect(el.querySelector('.respondendo-a')).toBeNull();
       expect(el.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('Rascunho');
-      el.querySelector<HTMLButtonElement>('.acoes .tinta')!.click();
+      el.querySelector<HTMLButtonElement>('.acoes .principal')!.click();
       await settle(fixture);
       expect(fake.replies).toEqual([undefined]);
     });

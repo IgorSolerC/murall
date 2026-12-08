@@ -1,5 +1,5 @@
 @use 'felt';
-@use 'paper-kit' as kit;
+@use 'botoes-do-pe' as pe;
 @use 'tons-da-cartolina' as tons;
 
 /* A folha de comentários: papel creme reto, tudo escrito direto nele. Nenhum comentário ganha caixa:
@@ -573,8 +573,9 @@
   gap: 6px;
   padding: 18px 0 26px;
 
-  .acao-caneta {
-    margin-left: 0;
+  /* o Tentar de novo: o desenho rente ao texto de cima */
+  .btn-pe {
+    margin-left: -12px;
   }
 }
 
@@ -724,35 +725,23 @@ p.vazio {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 18px;
+  gap: 6px;
   margin-top: 10px;
-
-  .acao-caneta {
-    margin: 0;
-  }
 }
 
-/* o botão de pincel atômico, um número menor que o das fichas */
-.tinta {
-  @include kit.tinta;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 8px 18px 7px;
-  font-size: 1.05rem;
-  white-space: nowrap;
+/* ===== Os botões: os do pé da leitura, ao lado (PLANO-LEITURA-ACABAMENTO.md, rodada 4) =====
+   A mesma voz (ui/_botoes-do-pe.scss): o Fechar e o Tentar de novo discretos, a tinta a 70%; o que manda (Comentar,
+   Responder, Salvar, Seguir) na tinta inteira, num fundo leve dela. No escuro, a tinta é o creme da folha. */
+.btn-pe {
+  @include pe.botao;
+}
 
-  &:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
+.btn-pe.discreto {
+  @include pe.quieto;
+}
 
-  &:focus-visible {
-    outline: 3px solid var(--focus, var(--ink));
-    outline-offset: 3px;
-  }
+.btn-pe.principal {
+  @include pe.principal;
 }
 
 /* o que falta para comentar: dito à mão, com a saída ao lado */
@@ -815,7 +804,6 @@ p.vazio {
 
 @media (prefers-reduced-motion: reduce) {
   .remendo,
-  .tinta,
   .fala,
   .fio,
   .responder {
@@ -823,7 +811,7 @@ p.vazio {
   }
 }
 
-/* ===== Leitura escura: conversa, destaque de resposta, fotos, erros e botão de enviar sobre o grafite ===== */
+/* ===== Leitura escura: conversa, destaque de resposta, fotos e erros sobre o grafite ===== */
 :host-context(.leitura-escura) {
   .respondendo > .fala,
   .fala.chegou {
@@ -847,10 +835,5 @@ p.vazio {
 
   .erro {
     color: #ff8078;
-  }
-
-  .tinta {
-    background: var(--hi);
-    color: #151515;
   }
 }

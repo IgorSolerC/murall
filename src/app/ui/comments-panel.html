@@ -25,7 +25,7 @@
   } @else if (failed()) {
     <div class="vazio">
       <p>Não consegui buscar os comentários agora.</p>
-      <button type="button" class="acao-caneta" (click)="retry()">
+      <button type="button" class="btn-pe discreto" (click)="retry()">
         <lucide-icon [img]="RetryIcon" [size]="16" aria-hidden="true" />
         Tentar de novo
       </button>
@@ -214,10 +214,8 @@
     @case ('seguir') {
       <div class="porta porta-seguir">
         <p>Para comentar, siga {{ ownerName() }}.</p>
-        <button type="button" class="tinta" [appBusy]="following()" (click)="followOwner()">
-          @if (!following()) {
-            <lucide-icon [img]="FollowIcon" [size]="17" aria-hidden="true" />
-          }
+        <button type="button" class="btn-pe principal" [appBusy]="following()" (click)="followOwner()">
+          <lucide-icon [img]="FollowIcon" [size]="16" aria-hidden="true" />
           {{ following() ? 'Seguindo…' : 'Seguir' }}
         </button>
       </div>
@@ -252,14 +250,17 @@
           [placeholder]="editing() ? 'Escreva o comentário…' : replyTo() ? 'Responda a ' + replyTo()!.nome + '…' : 'Escreva um comentário…'"
         />
         <div class="acoes">
-          <button type="button" class="acao-caneta" (click)="fold()">Fechar</button>
+          <!-- os botões do pé da leitura (ui/_botoes-do-pe.scss): o Fechar discreto, o que manda na tinta inteira -->
+          <button type="button" class="btn-pe discreto" (click)="fold()">Fechar</button>
           @if (editing()) {
             <!-- editar é salvar: vale também o Ctrl+S, como nas outras folhas de edição -->
-            <button type="button" class="tinta" appSaveKey [disabled]="!sendable()" [appBusy]="busy()" [title]="'Salvar (Ctrl+Enter ou ' + saveKey + ')'" (click)="send()">
+            <button type="button" class="btn-pe principal" appSaveKey [disabled]="!sendable()" [appBusy]="busy()" [title]="'Salvar (Ctrl+Enter ou ' + saveKey + ')'" (click)="send()">
+              <lucide-icon [img]="SaveIcon" [size]="16" aria-hidden="true" />
               {{ busy() ? 'Salvando…' : 'Salvar' }}
             </button>
           } @else {
-            <button type="button" class="tinta" [disabled]="!sendable()" [appBusy]="busy()" [title]="(replyTo() ? 'Responder' : 'Comentar') + ' (Ctrl+Enter)'" (click)="send()">
+            <button type="button" class="btn-pe principal" [disabled]="!sendable()" [appBusy]="busy()" [title]="(replyTo() ? 'Responder' : 'Comentar') + ' (Ctrl+Enter)'" (click)="send()">
+              <lucide-icon [img]="SendIcon" [size]="16" aria-hidden="true" />
               {{ busy() ? 'Enviando…' : replyTo() ? 'Responder' : 'Comentar' }}
             </button>
           }

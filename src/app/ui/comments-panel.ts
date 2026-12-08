@@ -89,6 +89,8 @@ export class CommentsPanel {
   protected readonly CloseIcon = ICON.fechar;
   protected readonly saveKey = SAVE_KEY;
   protected readonly EditIcon = ICON.editar;
+  protected readonly SendIcon = ICON.mandar;
+  protected readonly SaveIcon = ICON.pronto;
   protected readonly maxIndent = MAX_INDENT;
   protected readonly when = commentWhen;
 

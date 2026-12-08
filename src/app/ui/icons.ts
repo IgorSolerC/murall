@@ -215,6 +215,7 @@ import {
   Scale,
   Scissors,
   Search,
+  SendHorizontal,
   Settings,
   Share2,
   ShieldAlert,
@@ -437,6 +438,8 @@ export const ICON = {
   /** Ler em tela cheia (a ficha aberta só com o nome e o texto) e sair dela: os cantos da tela. */
   telaCheia: Maximize,
   responder: Reply,
+  /** Mandar o que se escreveu (o Comentar e o Responder dos comentários). */
+  mandar: SendHorizontal,
   /** Dentro de outra (resposta, "mais respostas"). */
   dentro: CornerDownRight,
   maisOpcoes: Ellipsis,
