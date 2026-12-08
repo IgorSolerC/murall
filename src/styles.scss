@@ -21,7 +21,8 @@
      nenhuma grita mais que a outra (L 0,78–0,90, croma alto mas parecido). */
   --stock-rosa: #fe84cc;
   --stock-amarelo: #f0bc31;
-  --stock-verde: #7be986;
+  /* (o verde um pouco mais fundo que as outras claras pediam: tinha pouco contraste com a parede, o dono, 07/dez) */
+  --stock-verde: #68e176;
   --stock-laranja: #ffa358;
   --stock-azul: #70cdff;
   --stock-lilas: #c4a5fb;
@@ -45,11 +46,13 @@
   --stock-cinza-escuro: #403c38;
   --stock-preto: #100f0e;
   /* As pastéis (25/nov/2026): o matiz de cada clara (OKLCH), com a luz em 0,875 e o croma baixo (0,055; o
-     amarelo, para não virar bege, 0,925 e 0,085); no lugar do branco e do preto, o bege e o marrom do papel
-     kraft. Todas com a tinta escura (12:1; o marrom, 6,5:1). */
+     amarelo, para não virar bege, 0,88 e 0,09); no lugar do branco e do preto, o bege e o marrom do papel
+     kraft. Todas com a tinta escura (12:1; o marrom, 6,5:1). Cada uma fica uns 0,045 de luz abaixo do papel do card
+     do texto da mesma cor (o callout), para ele se ver nela: a amarela e a laranja eram o próprio papel do Pergunta
+     e do Aviso (o dono, 07/dez). */
   --stock-vermelho-pastel: #ffbab0;
-  --stock-laranja-pastel: #f3ceb3;
-  --stock-amarelo-pastel: #f9e0aa;
+  --stock-laranja-pastel: #f3c6a5;
+  --stock-amarelo-pastel: #f2d593;
   --stock-verde-pastel: #c0e0c1;
   --stock-azul-pastel: #b3ddf5;
   --stock-lilas-pastel: #dbcef5;

@@ -120,7 +120,7 @@ export const STOCK_HEX: Readonly<Record<FbColor, string>> = {
   vermelho: '#ff8173',
   laranja: '#ffa358',
   amarelo: '#f0bc31',
-  verde: '#7be986',
+  verde: '#68e176',
   azul: '#70cdff',
   lilas: '#c4a5fb',
   rosa: '#fe84cc',
