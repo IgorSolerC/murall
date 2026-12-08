@@ -10,10 +10,8 @@ import {
   drawCategoryColor,
   isFixedCategory,
   mergeSpending,
-  monthLabel,
   monthOfDay,
   rateId,
-  rowsIn,
   sanitizeSpending,
   withoutSavings,
   shiftMonth,
@@ -174,14 +172,6 @@ export class SpendingStore {
   readonly month = signal(monthOfDay(todayISO()));
   /** O topo pediu um lançamento novo (a página põe o foco na linha de lançar). */
   readonly compose = signal(0);
-
-  /** A contagem da barra da página: quantos lançamentos o mês aberto tem. */
-  readonly barSummary = computed(() => {
-    const n = rowsIn(this.entries(), this.month()).length;
-    if (!n) return null;
-    const label = monthLabel(this.month()).split(' de ')[0];
-    return { n, long: `${n === 1 ? 'lançamento' : 'lançamentos'} em ${label}`, short: `em ${label.slice(0, 3)}` };
-  });
 
   constructor() {
     effect(() => writeJson(SPENDING_KEY, this.state()));

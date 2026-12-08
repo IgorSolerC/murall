@@ -119,6 +119,10 @@ no fim. Cada rodada com BUILD, Novidades, build de produção, fotos 2x no compu
    (nada fica escondido rolando de lado), e o mural de anotações, com nove controles, usa duas fileiras.*
    **As larguras e o celular** (H6): os nomes das ferramentas somem na média, as seções viram desenho na estreita; no
    celular, cápsulas que correm e a barra em caixas de 44px.
-5. **O botão de adicionar diz o objeto**, e a limpeza: os logos ficam só onde são conteúdo; DESIGN.md com a seção nova
+5. *Feita em 08/dez (BUILD 1309): `addTargetOf` (core/areas.ts) diz o que o adicionar e a tecla N criam; nos Flashcards
+   e nas páginas de Outros sem objeto, o botão some. Saíram `ui/section-logos.ts` (ninguém usava; e a linha do
+   `scripts/matizes.test.mjs`) e o `SpendingStore.barSummary`; a coluna da ordem do Dicionário sem o marca-texto. O
+   DESIGN.md tem "A barra da página (header pass, 2026-12-08)" no lugar das duas seções velhas.*
+   **O botão de adicionar diz o objeto**, e a limpeza: os logos ficam só onde são conteúdo; DESIGN.md com a seção nova
    no lugar de "A barra da página" e "Logos das seções".
 6. **Fechamento:** `/code-review high`, a crítica do Impeccable, fotos.

@@ -121,6 +121,20 @@ describe('o topo do site', () => {
       expect(button()).toBe('Adicionar livro à wishlist');
     });
 
+    it('diz o objeto da página, ou some (PLANO-HEADER.md, rodada 5): nada nos Flashcards nem no Dicionário', async () => {
+      const add = () => (fixture.nativeElement as HTMLElement).querySelector('.adicionar button');
+      for (const url of ['/anotacoes/estudos', '/anotacoes/estudos/japones/verbos', '/extras/dicionario', '/extras/pomodoro', '/extras']) {
+        await at(url);
+        expect(add()).withContext(url).toBeNull();
+      }
+      await at('/extras/pixel-arts');
+      expect(add()!.getAttribute('aria-label')).toBe('Nova pixel art');
+      await at('/extras/gastos');
+      expect(add()!.getAttribute('aria-label')).toBe('Novo gasto');
+      await at('/anotacoes/kanban');
+      expect(add()!.getAttribute('aria-label')).toBe('Nova anotação');
+    });
+
     it('no Calendário, o botão marca um lembrete (e não abre o editor)', async () => {
       const calendar = TestBed.inject(CalendarStore);
       const newReview = spyOn(TestBed.inject(Desk), 'newReview');

@@ -2,7 +2,7 @@ import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { routes } from '../app.routes';
-import { CALENDAR_PATH, NOTE_SECTIONS, REVIEW_SECTIONS, SPENDING_PATH, areaOf, listOf, muralFree, reviewPath, reviewPlace, sectionOf, wallPath } from './areas';
+import { CALENDAR_PATH, NOTE_SECTIONS, REVIEW_SECTIONS, SPENDING_PATH, areaOf, listOf, muralFree, reviewPath, reviewPlace, sectionOf, wallPath, addTargetOf } from './areas';
 import { Mural } from './mural';
 
 @Component({ template: '' })
@@ -192,5 +192,25 @@ describe('as páginas de Extras sem mural', () => {
     expect(muralFree('/extras')).toBeFalse();
     expect(muralFree('/extras/estatisticas')).toBeFalse();
     expect(muralFree('/ranking')).toBeFalse();
+  });
+});
+
+describe('addTargetOf: o que o adicionar do topo (e a tecla N) cria na página', () => {
+  it('o objeto da página', () => {
+    expect(addTargetOf('/extras/calendario?vista=semana')).toBe('lembrete');
+    expect(addTargetOf('/extras/gastos')).toBe('gasto');
+    expect(addTargetOf('/extras/pixel-arts')).toBe('pixel');
+    expect(addTargetOf('/anotacoes')).toBe('mural');
+    expect(addTargetOf('/anotacoes/kanban/q1')).toBe('mural');
+    expect(addTargetOf('/analises/jogos')).toBe('mural');
+    expect(addTargetOf('/perfil')).toBe('mural');
+  });
+
+  it('nada onde a página não tem o que criar pelo topo: os Flashcards e as de Outros sem objeto', () => {
+    expect(addTargetOf('/anotacoes/estudos')).toBeNull();
+    expect(addTargetOf('/anotacoes/estudos/japones/verbos')).toBeNull();
+    expect(addTargetOf('/extras')).toBeNull();
+    expect(addTargetOf('/extras/dicionario')).toBeNull();
+    expect(addTargetOf('/extras/pomodoro')).toBeNull();
   });
 });

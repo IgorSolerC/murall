@@ -174,6 +174,26 @@ export function areaOf(path: string): Area | null {
   return null;
 }
 
+/** O que o botão de adicionar do topo (e a tecla N) cria na página (fora do Pra depois e da Wishlist, ver `listOf`). */
+export type AddTarget = 'mural' | 'lembrete' | 'gasto' | 'pixel';
+
+/**
+ * O objeto da página, que o adicionar cria (PLANO-HEADER.md, rodada 5: "diz o objeto da página, ou some"): o lembrete no
+ * Calendário, o gasto nos Gastos, a pixel art nas Pixel arts, a anotação ou a resenha no mural. Nada (null) onde não há
+ * o que criar pelo topo: as páginas de Outros sem um objeto delas (o Dicionário, o Pomodoro, os jogos, as
+ * Estatísticas, a prateleira) e os Flashcards, que têm o Novo deles na barra.
+ */
+export function addTargetOf(path: string): AddTarget | null {
+  const p = pathOf(path);
+  if (p === CALENDAR_PATH) return 'lembrete';
+  if (p === SPENDING_PATH) return 'gasto';
+  if (p === PIXEL_ARTS_PATH) return 'pixel';
+  if (areaOf(p) === 'extras') return null;
+  const study = studyPath();
+  if (p === study || p.startsWith(study + '/')) return null;
+  return 'mural';
+}
+
 /** Nas Análises: qual mural e qual seção (`''` é o mural; o lado a lado conta como mural). */
 export function reviewPlace(path: string): { kind: string; section: string } | null {
   const [area, kind, section = ''] = pathOf(path).split('/').filter(Boolean);

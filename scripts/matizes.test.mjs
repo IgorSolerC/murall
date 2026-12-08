@@ -138,7 +138,6 @@ const MATERIAIS = [
   ['src/app/pages/pomodoro-page.scss', 'o tomate do Pomodoro'],
   ['src/app/ui/countdown.ts', 'os mostradores do contador (LED, neon)'],
   ['src/app/ui/free-board/far-look.ts', 'os mostradores do contador vistos de longe no canvas'],
-  ['src/app/ui/section-logos.ts', 'os logos desenhados das seções'],
   ['src/app/ui/shelf-pieces.ts', 'as peças da prateleira'],
   ['src/app/ui/status-label.ts', 'os adesivos neon dos status'],
   ['src/app/ui/frame-picker.scss', 'as molduras'],

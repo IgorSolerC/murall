@@ -11,7 +11,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { ICON, IconModule } from './ui/icons';
 import { filter, map } from 'rxjs';
-import { AUTHORIZE_PATH, CALENDAR_PATH, PIXEL_ARTS_PATH, SPENDING_PATH, areaOf, canvasPath, isVisitPath, listOf, pathOf, reviewPath, wallPath } from './core/areas';
+import { AUTHORIZE_PATH, addTargetOf, areaOf, canvasPath, isVisitPath, listOf, pathOf, reviewPath, wallPath } from './core/areas';
 import { Backup } from './core/backup';
 import { Desk, EditorPart, EditorTab } from './core/desk';
 import { keptMessage } from './core/kept-versions';
@@ -758,10 +758,14 @@ export class App {
       const list = this.onList();
       if (list === 'fila') this.desk.newDraft();
       else if (list === 'wishlist') this.desk.newWish();
-      else if (this.path() === CALENDAR_PATH) this.calendar.ask();
-      else if (this.path() === SPENDING_PATH) this.spending.ask();
-      else if (this.path() === PIXEL_ARTS_PATH) this.pixel.ask();
-      else this.newReview();
+      else {
+        // o mesmo que o botão de adicionar do topo cria aqui (nada onde ele some)
+        const t = addTargetOf(this.path());
+        if (t === 'lembrete') this.calendar.ask();
+        else if (t === 'gasto') this.spending.ask();
+        else if (t === 'pixel') this.pixel.ask();
+        else if (t === 'mural') this.newReview();
+      }
     }
   }
 

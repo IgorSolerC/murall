@@ -4,7 +4,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { ConflictQueue } from '../core/conflict-queue';
 import { ICON, IconModule } from './icons';
 import { filter, map } from 'rxjs';
-import { CALENDAR_PATH, PIXEL_ARTS_PATH, SPENDING_PATH, areaOf, listOf, pathOf, reviewPath } from '../core/areas';
+import { addTargetOf, areaOf, listOf, pathOf, reviewPath } from '../core/areas';
 import { CalendarStore } from '../core/calendar-store';
 import { Desk } from '../core/desk';
 import { Follow } from '../core/follow';
@@ -84,34 +84,32 @@ export class SiteHeader {
     }));
   });
 
-  /** No Calendário: o botão marca um lembrete, não prega uma anotação. */
-  protected readonly onCalendar = computed(() => this.path() === CALENDAR_PATH);
-
-  /** Nos Gastos: o botão lança um gasto no livro do mês. */
-  protected readonly onSpending = computed(() => this.path() === SPENDING_PATH);
-
-  /** Nas Pixel arts: o botão abre a ficha de uma obra nova (com o ateliê por cima). */
-  protected readonly onPixel = computed(() => this.path() === PIXEL_ARTS_PATH);
+  /** O que o botão cria aqui (core/areas.ts, `addTargetOf`); null: a página não tem o que criar pelo topo, e ele some. */
+  protected readonly addTarget = computed(() => addTargetOf(this.path()));
 
   /**
-   * O que o botão de adicionar cria: "Nova resenha", "Nova anotação", no Calendário "Novo lembrete", nos Gastos
-   * "Novo gasto" e nas Pixel arts "Nova pixel art".
+   * O nome do botão: "Nova resenha", "Nova anotação", no Calendário "Novo lembrete", nos Gastos "Novo gasto" e nas
+   * Pixel arts "Nova pixel art".
    */
-  protected readonly addLabel = computed(() =>
-    this.onCalendar()
-      ? { verb: 'Novo', noun: 'lembrete' }
-      : this.onSpending()
-        ? { verb: 'Novo', noun: 'gasto' }
-        : this.onPixel()
-          ? { verb: 'Nova', noun: 'pixel art' }
-          : { verb: 'Nova', noun: this.notes() ? 'anotação' : 'resenha' },
-  );
+  protected readonly addLabel = computed(() => {
+    switch (this.addTarget()) {
+      case 'lembrete':
+        return { verb: 'Novo', noun: 'lembrete' };
+      case 'gasto':
+        return { verb: 'Novo', noun: 'gasto' };
+      case 'pixel':
+        return { verb: 'Nova', noun: 'pixel art' };
+      default:
+        return { verb: 'Nova', noun: this.notes() ? 'anotação' : 'resenha' };
+    }
+  });
 
   protected add(): void {
-    if (this.onCalendar()) this.calendar.ask();
-    else if (this.onSpending()) this.spending.ask();
-    else if (this.onPixel()) this.pixel.ask();
-    else this.desk.newReview();
+    const t = this.addTarget();
+    if (t === 'lembrete') this.calendar.ask();
+    else if (t === 'gasto') this.spending.ask();
+    else if (t === 'pixel') this.pixel.ask();
+    else if (t === 'mural') this.desk.newReview();
   }
 
   /** No Pra depois ou na Wishlist: lá o botão adiciona à lista, não ao mural. */
