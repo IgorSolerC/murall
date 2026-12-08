@@ -47,7 +47,7 @@ interface Section {
         @for (s of sections(); track s.label) {
           <a class="secao" [routerLink]="s.link" [class.on]="s.on" [attr.aria-current]="s.on ? 'page' : null" [title]="s.label">
             <lucide-icon [img]="s.icon" [size]="16" aria-hidden="true" />
-            <span class="rotulo">{{ s.label }}</span>
+            <span class="secao-nome">{{ s.label }}</span>
           </a>
         }
       </nav>
@@ -142,7 +142,7 @@ interface Section {
           display: inline-flex;
         }
       }
-      .rotulo {
+      .secao-nome {
         position: absolute;
         width: 1px;
         height: 1px;

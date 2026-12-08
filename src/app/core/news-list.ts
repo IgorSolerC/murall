@@ -27,13 +27,14 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-nome-e-secoes',
+    id: '2026-12-08-barra-dos-flashcards',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
     title: 'O alto das páginas mais limpo: o nome, as seções na barra e os murais em cápsulas',
     melhorias: [
       'Em cima de cada página, o nome dela escrito à caneta, sem logo nem contagem; os grupos ficam na mesma linha. Mural, Kanban e Flashcards (e Mural, Pra depois e Wishlist) passaram para dentro da barra, no começo. Nas Análises, os murais (Jogos, Filmes, Livros…) viraram cápsulas, do que tem mais análises para o que tem menos; os que não cabem vão para o Mais, o mesmo dos grupos.',
+      'Nos Flashcards, a barra tem lugares fixos: quantas para hoje à caneta, e na ponta o Treinar, o Novo (um flashcard ou trazer anotações, num botão só) e o Estudar, que fica no lugar, apagado, quando não há nada para hoje.',
       'A barra de ferramentas de cada página (a busca, Filtrar, Ordenar, as vistas, Marcar) virou uma janela creme lisa, como a da anotação maximizada: a busca é um campo liso, os botões falam numa letra só, e o ligado fica num fundo escuro leve no lugar do marca-texto amarelo. Os grupos, os quadros do Kanban e as vistas do Calendário e dos Gastos viraram cápsulas claras, a aberta na cor do grupo.',
       'Editando ao lado, a pergunta de descartar diz de qual anotação é o que não foi salvo.',
     ],

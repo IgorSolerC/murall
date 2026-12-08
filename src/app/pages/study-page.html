@@ -65,9 +65,9 @@
   <!-- nenhum baralho ainda, em lugar nenhum -->
   <ng-container *ngTemplateOutlet="primeiro; context: { $implicit: null }" />
 } @else {
-  <!-- a pasta, como a dos Gastos e a do Kanban. Em cima, na ordem de quem estuda: num baralho, o caminho de
-       volta, o nome dele e o lápis; quantas para hoje (a pincel), os montes e o Estudar; e os controles
-       impressos em tinta, com a engrenagem na ponta, no mesmo lugar em Tudo, no grupo e no baralho. Embaixo,
+  <!-- a barra, como a dos Gastos e a do Kanban. Em cima, na ordem de quem estuda: as seções; num baralho, o caminho
+       de volta, o nome dele e o lápis; quantas para hoje (à caneta) e os montes; e os lugares fixos, com a engrenagem
+       na ponta, no mesmo lugar em Tudo, no grupo e no baralho. Embaixo,
        num baralho com cartas, a régua do mural e do Kanban: a busca e, à direita, o nível, a ordem e o tamanho -->
   <div class="pasta">
     <div class="pasta-linha linha-estudo">
@@ -93,20 +93,13 @@
       }
       <div class="hoje" aria-live="polite">
         @if (deck()?.paused) {
-          <!-- o baralho pausado (a escolha do dono, nos Ajustes do baralho): no lugar do "para hoje", desde quando, e o
-               Retomar no lugar do Estudar; o Treinar continua (não conta no progresso) -->
+          <!-- o baralho pausado (a escolha do dono, nos Ajustes do baralho): no lugar do "para hoje", desde quando; o
+               Retomar fica no lugar do Estudar, e o Treinar continua (não conta no progresso) -->
           <h2 class="hoje-n pausado-n">
             <lucide-icon [img]="PauseIcon" [size]="20" aria-hidden="true" />
             Pausado
           </h2>
           <p class="em-dia">Desde {{ pausedSince() }}. Nada dele entra nos montes de hoje até você retomar.</p>
-          <div class="hoje-botoes">
-            <button type="button" class="tinta retomar" (click)="resumeHere(deck()!.id)">
-              <lucide-icon [img]="PlayIcon" [size]="18" aria-hidden="true" />
-              Retomar
-            </button>
-            <ng-container *ngTemplateOutlet="treinar" />
-          </div>
         } @else if (lineTotal()) {
           <h2 class="hoje-n">{{ lineTotal() }} para hoje</h2>
           <ul class="montes" aria-label="Para hoje">
@@ -116,15 +109,6 @@
             <li class="monte" data-monte="aprender" [title]="line().aprender + ' aprendendo'"><span class="selo" aria-hidden="true"></span><span>{{ line().aprender }} <span class="monte-nome">aprendendo</span></span></li>
             <li class="monte" data-monte="revisar" [title]="line().revisar + (line().revisar === 1 ? ' revisão' : ' revisões')"><span class="selo" aria-hidden="true"></span><span>{{ line().revisar }} <span class="monte-nome">{{ line().revisar === 1 ? "revisão" : "revisões" }}</span></span></li>
           </ul>
-          <!-- o play, como no Anki: a sessão de estudo do baralho, do grupo ou de tudo, logo depois dos montes,
-               com o traço de marca-texto sempre à mostra (como o Este mês dos Gastos); ao lado, o Treinar -->
-          <div class="hoje-botoes">
-            <button type="button" class="tinta estudar" aria-haspopup="dialog" (click)="session.set({ deck: deck()?.id ?? null, group: deck() ? null : (group()?.label ?? null) })">
-              <lucide-icon [img]="PlayIcon" [size]="18" aria-hidden="true" />
-              {{ deck() ? "Estudar" : group() ? "Estudar o grupo" : "Estudar tudo" }}
-            </button>
-            <ng-container *ngTemplateOutlet="treinar" />
-          </div>
         } @else if (deck() && !deckSize()) {
           <p class="em-dia">Nenhum flashcard neste baralho ainda.</p>
         } @else if (!deck() && group() && !group()!.decks.length) {
@@ -139,44 +123,59 @@
             }
             {{ pausedHere() }}
           </p>
-          <!-- em dia, o estudo de verdade espera o dia dele (adiantar atrapalharia o FSRS): o que sobra é treinar -->
-          <div class="hoje-botoes">
-            <ng-container *ngTemplateOutlet="treinar" />
-          </div>
         }
       </div>
+      <!-- os lugares fixos (PLANO-HEADER.md, rodada 3): o Treinar, o Novo e, por último, o principal (o Estudar, ou o
+           Retomar no baralho pausado), sempre no mesmo lugar em Tudo, no grupo e no baralho; a engrenagem na ponta -->
       <div class="pasta-controles">
-        @if (deck(); as d) {
-          @if (!deckReadOnly()) {
-          <div class="pasta-grupo poe-cartas" role="group" aria-label="Flashcards">
-            <button type="button" class="tinta" (click)="newCard(d.id)">
-              <lucide-icon [img]="AddIcon" [size]="18" aria-hidden="true" />
-              Novo flashcard
-            </button>
-            <button type="button" class="tinta" aria-haspopup="dialog" (click)="picking.set(true)">
-              <lucide-icon [img]="BringIcon" [size]="18" aria-hidden="true" />
-              Trazer anotações
-            </button>
-          </div>
-          }
-        } @else if (group()?.decks?.length && !groupReadOnly()) {
-          <div class="pasta-grupo">
+        <div class="pasta-grupo acoes-de-hoje">
+          <ng-container *ngTemplateOutlet="treinar" />
+          @if (deck(); as d) {
+            @if (!deckReadOnly()) {
+              <!-- o Novo do baralho: um flashcard escrito agora ou as anotações que você já tem, no remendo de feltro -->
+              <app-tab-more class="tinta novo-cartas" [groups]="newCardItems" active="" label="Novo: um flashcard ou anotações" groupsLabel="Novo" (chosen)="newInDeck($event, d.id)">
+                <span class="novo-dentro">
+                  <lucide-icon [img]="AddIcon" [size]="18" aria-hidden="true" />
+                  Novo
+                  <lucide-icon class="novo-chev" [img]="ChevronIcon" [size]="15" aria-hidden="true" />
+                </span>
+              </app-tab-more>
+            }
+          } @else if (group()?.decks?.length && !groupReadOnly()) {
             <button type="button" class="tinta novo-baralho" aria-haspopup="dialog" (click)="newDeck()">
               <lucide-icon [img]="AddIcon" [size]="18" aria-hidden="true" />
               Novo baralho
             </button>
-          </div>
-        } @else if (!group() && groups().length) {
-          <!-- em Tudo: o mesmo Novo baralho, que pergunta o grupo no remendo de feltro do "Mais" (ui/tab-more.ts) -->
-          <div class="pasta-grupo">
+          } @else if (!group() && groups().length) {
+            <!-- em Tudo: o mesmo Novo baralho, que pergunta o grupo no remendo de feltro do "Mais" (ui/tab-more.ts) -->
             <app-tab-more class="tinta novo-baralho" [groups]="newDeckItems()" active="" label="Novo baralho: em qual grupo" caption="Em qual grupo?" (chosen)="newDeck($event)">
               <span class="novo-dentro">
                 <lucide-icon [img]="AddIcon" [size]="18" aria-hidden="true" />
                 Novo baralho
               </span>
             </app-tab-more>
-          </div>
-        }
+          }
+          @if (deck()?.paused) {
+            <button type="button" class="tinta retomar" (click)="resumeHere(deck()!.id)">
+              <lucide-icon [img]="PlayIcon" [size]="18" aria-hidden="true" />
+              Retomar
+            </button>
+          } @else {
+            <!-- o play, como no Anki: a sessão de estudo do baralho, do grupo ou de tudo; em dia, fica no lugar, apagado
+                 (o estudo de verdade espera o dia dele: adiantar atrapalharia o FSRS; o que sobra é treinar) -->
+            <button
+              type="button"
+              class="tinta estudar"
+              aria-haspopup="dialog"
+              [disabled]="!lineTotal()"
+              [attr.title]="lineTotal() ? null : 'Nada para estudar hoje'"
+              (click)="session.set({ deck: deck()?.id ?? null, group: deck() ? null : (group()?.label ?? null) })"
+            >
+              <lucide-icon [img]="PlayIcon" [size]="18" aria-hidden="true" />
+              {{ deck() ? "Estudar" : group() ? "Estudar o grupo" : "Estudar tudo" }}
+            </button>
+          }
+        </div>
         <!-- as configurações dos Estudos (todos os baralhos: a mesma folha das do mural e do Kanban), na ponta -->
         <div class="pasta-grupo">
           <button type="button" class="tinta so-icone" aria-haspopup="dialog" aria-label="Configurações dos estudos" title="Configurações dos estudos" [attr.aria-expanded]="config()" (click)="config.set(true)">

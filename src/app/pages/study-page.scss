@@ -212,9 +212,10 @@
 
 .hoje-n {
   margin: 0;
-  font-family: var(--f-marker);
-  font-weight: 400;
-  font-size: 1.5rem;
+  /* à caneta, como o nome da página e o do mês (PLANO-HEADER.md, H4), não o pincel */
+  font-family: var(--f-caneta);
+  font-weight: 700;
+  font-size: 1.6rem;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -233,12 +234,16 @@
   opacity: 0.85;
 }
 
-/* o Estudar e o Treinar juntos, de mãos dadas: na linha que quebra, os dois descem juntos */
-.hoje-botoes {
-  display: flex;
+/* os lugares fixos: o Treinar, o Novo e o principal, juntos; na linha que quebra, descem juntos */
+.acoes-de-hoje {
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
+}
+
+/* a setinha do Novo, que abre o remendo */
+.novo-chev {
+  display: inline-flex;
+  margin-left: -2px;
+  opacity: 0.7;
 }
 
 /* o baralho pausado: o "Pausado" a pincel no lugar do "para hoje", com o sinal da pausa na frente */
@@ -276,16 +281,16 @@
   margin-top: 8px;
 }
 
-/* num baralho, o nome leva o título: "para hoje" na mesma letra e no tamanho dele, sem disputar */
+/* num baralho, o nome leva o título: "para hoje" menor, sem disputar */
 .trilha + .hoje .hoje-n {
-  font-size: 1.3rem;
+  font-size: 1.4rem;
 }
 
-/* o picote entre o baralho e o que estudar hoje, só com os dois lado a lado (mais estreito, a linha quebra) */
+/* o fio entre o baralho e o que estudar hoje, só com os dois lado a lado (mais estreito, a linha quebra) */
 @media (min-width: 900px) {
   .trilha + .hoje {
     padding-left: 18px;
-    border-left: 2px dashed var(--picote);
+    border-left: 1px solid var(--picote);
   }
 }
 
@@ -351,15 +356,9 @@
     max-width: none;
   }
 
-  /* na tela bem estreita, o Trazer anotações desce em vez de sair da pasta */
-  .poe-cartas {
-    flex-wrap: wrap;
-  }
-
   .hoje {
     flex-basis: 100%;
     align-items: center;
-    justify-content: space-between;
   }
 
   .montes {
@@ -368,7 +367,7 @@
   }
 
   .hoje-n {
-    font-size: 1.32rem;
+    font-size: 1.45rem;
   }
 
   .pasta-busca {

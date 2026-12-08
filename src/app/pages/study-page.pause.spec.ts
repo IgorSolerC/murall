@@ -93,8 +93,8 @@ describe('o baralho pausado na página dos Flashcards', () => {
     expect(text($('.hoje-n'))).toBe('Pausado');
     expect(text($('.hoje .em-dia'))).toBe('Desde hoje. Nada dele entra nos montes de hoje até você retomar.');
     expect($('.hoje .montes')).toBeNull();
-    expect($('.hoje .estudar')).toBeNull();
-    expect(text($('.hoje .retomar'))).toBe('Retomar');
+    expect($('.estudar')).toBeNull();
+    expect(text($('.retomar'))).toBe('Retomar');
     expect($('app-tab-more.treinar')).not.toBeNull();
     // a barra de cima não conta nada dele para hoje
     expect(study.decks().find((d) => d.id === kanji)!.paused).toBeDefined();
@@ -104,14 +104,14 @@ describe('o baralho pausado na página dos Flashcards', () => {
     study.pauseDeck(kanji);
     await go(studyPath(GROUP, kanji));
     const shown = spyOn(TestBed.inject(Toasts), 'show').and.callThrough();
-    $('.hoje .retomar')!.click();
+    $('.retomar')!.click();
     await settle();
     expect(study.deck(kanji)!.paused).toBeUndefined();
     expect(shown.calls.mostRecent().args[0]).toBe('Kanjis voltou: cada flashcard volta a faltar o tempo que faltava quando você pausou');
     expect(text($('.hoje-n'))).toBe('2 para hoje');
-    expect($('.hoje .estudar')).not.toBeNull();
+    expect($('.estudar')).not.toBeNull();
     // o foco não cai no começo da página: vai para o Estudar, no lugar do Retomar
-    expect(document.activeElement).toBe($('.hoje .estudar'));
+    expect(document.activeElement).toBe($('.estudar'));
   });
 
   it('a pilha do pausado diz "pausado" no papelzinho (e ao leitor de tela); as outras seguem com os montes', async () => {
@@ -146,7 +146,7 @@ describe('o baralho pausado na página dos Flashcards', () => {
     const sol = [...host.querySelectorAll<HTMLElement>('app-study-card-wall .carta-btn')].find((b) => b.getAttribute('aria-label')!.startsWith('日,'))!;
     expect(sol.getAttribute('aria-label')).toBe('日, Aprendendo · em 3 dias');
     // e retomado, a carta guardada passa a voltar em 3 dias
-    $('.hoje .retomar')!.click();
+    $('.retomar')!.click();
     await settle();
     const card = study.cardOf().get('nsol')!;
     expect(studyDay(new Date(card.srs.due))).toBe(addStudyDays(studyDay(new Date()), 3));

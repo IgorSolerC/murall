@@ -500,7 +500,7 @@ export class StudyPage {
    */
   protected resumeHere(id: string): void {
     this.resume(id);
-    this.focusTabAfter('.hoje .estudar', '.hoje app-tab-more.treinar button', '.ajustes-baralho');
+    this.focusTabAfter('.acoes-de-hoje .estudar:not(:disabled)', '.acoes-de-hoje app-tab-more.treinar button', '.ajustes-baralho');
   }
 
   /** Pausa o baralho, com o aviso do que muda. */
@@ -637,6 +637,16 @@ export class StudyPage {
   /** O grupo do baralho como o seletor de anotações filtra (a chave do quadro do Kanban). */
   protected groupOfDeck(d: Deck): string | null {
     return groupKey(d.group) || null;
+  }
+
+  /** O Novo do baralho (PLANO-HEADER.md, rodada 3): escrever um flashcard ou trazer anotações, no remendo de feltro. */
+  protected readonly newCardItems: TabMoreItem[] = [
+    { key: 'flashcard', label: 'Novo flashcard', n: 0, look: {}, glyph: ICON.adicionar, say: '', quiet: true },
+    { key: 'trazer', label: 'Trazer anotações', n: 0, look: {}, glyph: ICON.anotacoes, say: '', quiet: true },
+  ];
+  protected newInDeck(key: string, deck: string): void {
+    if (key === 'trazer') this.picking.set(true);
+    else this.newCard(deck);
   }
 
   /** "Nova carta": o editor de uma anotação nova, já na aba Flashcard, com este baralho (e no grupo dele). */

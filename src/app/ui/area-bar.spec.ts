@@ -90,7 +90,10 @@ describe('a linha do nome embaixo do topo (PLANO-HEADER.md, rodada 2)', () => {
     // ou a palavra ou o desenho, nunca os dois (o dono, 08/dez): largo, só a palavra
     const primeira = sections()[0];
     expect(getComputedStyle(primeira.querySelector('lucide-icon')!).display).toBe('none');
-    expect(getComputedStyle(primeira.querySelector('.rotulo')!).position).not.toBe('absolute');
+    const nome = getComputedStyle(primeira.querySelector('.secao-nome')!);
+    expect(nome.position).not.toBe('absolute');
+    // no meio da cápsula: nada de fora mexe na palavra (a classe global .rotulo empurrava 8px para cima)
+    expect(nome.marginBottom).toBe('0px');
 
     await go('/analises/livros/pra-depois');
     expect(sections().map((a) => a.getAttribute('href'))).toEqual(['/analises/livros', '/analises/livros/pra-depois', '/analises/livros/wishlist']);

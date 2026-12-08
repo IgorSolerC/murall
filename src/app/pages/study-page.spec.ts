@@ -1069,17 +1069,33 @@ describe('página dos Estudos', () => {
     expect(sheet()?.open).toBeTrue();
   });
 
-  it('Nova carta pede ao editor uma anotação nova com este baralho; Trazer anotações abre o seletor', async () => {
+  it('o Novo do baralho (um botão, o remendo de feltro): Novo flashcard pede ao editor uma anotação nova com este baralho', async () => {
     const { kanji } = seed();
     // no grupo do baralho, como a "Nova nota" de uma coluna do Kanban
     const fresh = spyOn(TestBed.inject(Desk), 'newNoteIn');
     await go(deckUrl(kanji));
-    const [nova, trazer] = $$('.poe-cartas button');
-    expect(text(nova)).toBe('Novo flashcard');
-    nova.click();
+    const novo = $<HTMLButtonElement>('.novo-cartas .gatilho')!;
+    expect(text(novo)).toBe('Novo');
+    novo.scrollIntoView({ block: 'center' });
+    novo.click();
+    await settle();
+    const opcoes = $$('.novo-cartas [role=option]');
+    expect(opcoes.map((o) => text(o))).toEqual(['Novo flashcard', 'Trazer anotações']);
+    opcoes[0].click();
+    await settle();
     expect(study.pending()).toEqual({ decks: [kanji] });
     expect(fresh).toHaveBeenCalledWith('Estudos');
-    expect(text(trazer)).toBe('Trazer anotações');
+  });
+
+  it('os lugares fixos da barra: o Treinar, o Novo e o Estudar, nesta ordem, e a engrenagem na ponta', async () => {
+    const { kanji } = seed();
+    await go(deckUrl(kanji));
+    const fixos = $('.acoes-de-hoje')!;
+    const nome = (c: Element) => (c.classList.contains('treinar') ? 'treinar' : c.classList.contains('novo-cartas') ? 'novo' : c.classList.contains('estudar') ? 'estudar' : '?');
+    expect([...fixos.children].map(nome)).toEqual(['treinar', 'novo', 'estudar']);
+    expect(fixos.nextElementSibling!.querySelector('[aria-label="Configurações dos estudos"]')).not.toBeNull();
+    // "para hoje" à caneta, não o pincel
+    expect(getComputedStyle($('.hoje-n')!).fontFamily).toContain('Caveat');
   });
 
   it('trazer uma anotação: vira carta deste baralho, sem título próprio, e continua no mural', async () => {
@@ -1127,7 +1143,8 @@ describe('página dos Estudos', () => {
     await go('/anotacoes/estudos');
     expect(text($('.estudar'))).toBe('Estudar tudo');
     await go(deckUrl(vazio));
-    expect($('.estudar')).toBeNull();
+    // o lugar do Estudar fica, apagado: nada muda de lugar na barra
+    expect($<HTMLButtonElement>('.estudar')!.disabled).toBeTrue();
   });
 
   describe('o Treinar', () => {
@@ -1154,7 +1171,7 @@ describe('página dos Estudos', () => {
       const { kanji } = seed();
       await go(deckUrl(kanji));
       expect(text(trigger())).toBe('Treinar');
-      expect(trigger().closest('.hoje-botoes')!.querySelector('.estudar')).not.toBeNull();
+      expect(trigger().closest('.acoes-de-hoje')!.querySelector('.estudar')).not.toBeNull();
       await openMenu();
       // nsol foi respondida hoje; nlua e nfogo nunca
       expect(options().map((o) => o.getAttribute('aria-label'))).toEqual([
@@ -1175,7 +1192,7 @@ describe('página dos Estudos', () => {
         cards: st.cards.map((c) => ({ ...c, srs: { state: 'revisao' as const, step: 0, s: 5, d: 5, due: dayStart(addStudyDays(studyDay(new Date()), 1)).toISOString(), last: T0, reps: 3 } })),
       }));
       await go(deckUrl(kanji));
-      expect($('.estudar')).toBeNull();
+      expect($<HTMLButtonElement>('.estudar')!.disabled).toBeTrue();
       expect($('.adiantado')).toBeNull();
       expect(text($('.em-dia'))).toContain('Tudo em dia');
       expect(text(trigger())).toBe('Treinar');

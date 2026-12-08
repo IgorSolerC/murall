@@ -90,7 +90,10 @@ no fim. Cada rodada com BUILD, Novidades, build de produção, fotos 2x no compu
    três); a `area-bar` deixa de ter logo e contagem e vira a linha do nome, com as cápsulas ao lado (quem tem grupos põe
    as suas na mesma linha). As Análises trocam o `kind-switcher` pelas cápsulas dos murais, pela quantidade; os que não cabem vão para o
    "Mais", no menu de feltro (`ui/context-menu.ts` / `ui/tab-more.ts`), nunca no bloquinho de papel.
-3. **Os Flashcards** (item 6 da tabela do DESIGN.md): os lugares fixos, um medidor de hoje, o menu Novo, a engrenagem na
+3. *Feita em 08/dez (BUILD 1302): o "para hoje" à caneta; `.acoes-de-hoje` com Treinar, Novo (o remendo, com Novo
+   flashcard e Trazer anotações) e Estudar (apagado em dia; Retomar no pausado); a visita usa o mesmo
+   study-page.scss. E o pedido do dono no meio: as seções com a palavra no meio (a classe global `.rotulo` empurrava
+   8px).* **Os Flashcards** (item 6 da tabela do DESIGN.md): os lugares fixos, um medidor de hoje, o menu Novo, a engrenagem na
    ponta; o mesmo na visita.
 4. **As larguras e o celular** (H6): os nomes das ferramentas somem na média, as seções viram desenho na estreita; no
    celular, cápsulas que correm e a barra em caixas de 44px.
