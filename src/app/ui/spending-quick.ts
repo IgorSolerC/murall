@@ -20,7 +20,7 @@ import { SpendingEditor } from './spending-editor';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="tira" [class.escrevendo]="text()">
-      <lucide-icon class="lapis" [img]="PenIcon" [size]="18" aria-hidden="true" />
+      <lucide-icon class="lapis" [img]="PenIcon" [size]="16" aria-hidden="true" />
       <input
         #campo
         type="text"

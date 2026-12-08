@@ -1,49 +1,37 @@
-@use 'paper-kit' as kit;
 @use 'spending-kit' as gk;
+@use 'mao-limpa' as limpa;
 
-/* O bloquinho de anotar: papel creme por baixo da tira e da folhinha do lançamento novo */
+/* A linha de anotar, na mão limpa (PLANO-HEADER.md, como a barra da página logo em cima): a janela creme, e nela o
+   campo liso da busca, com o lápis no lugar da lupa. A folhinha do lançamento novo abre embaixo, na mesma janela. */
 :host {
-  @include gk.peca;
+  @include limpa.janela;
+  --focus: var(--ink);
+  position: relative;
   display: block;
-  padding: 10px;
+  min-width: 0;
+  padding: 7px 8px;
+  color-scheme: light;
 }
 
-/* A tira de anotar: papel colado com a linha de caneta e o lápis na ponta */
 .tira {
-  @include kit.campo;
-  min-height: 52px;
-  padding: 0 14px;
-  gap: 10px;
-
-  input {
-    height: 50px;
-    font-size: 1.04rem;
-
-    &::placeholder {
-      color: rgb(21 21 21 / 0.5);
-    }
-  }
+  @include limpa.campo;
 }
 
-.lapis {
-  display: inline-flex;
-  flex: none;
-  opacity: 0.6;
-}
-
-/* Os parecidos de antes: papel solto embaixo da tira */
+/* Os parecidos de antes: uma janelinha embaixo do campo */
 .sugestoes {
+  @include limpa.janela;
   position: absolute;
   z-index: 6;
   left: 0;
   right: 0;
-  top: 66px;
+  top: 52px;
   margin: 0;
   padding: 4px;
   list-style: none;
-  border-radius: 2px;
-  background: var(--paper);
-  box-shadow: var(--papel-solto-sombra);
+
+  @media (pointer: coarse) {
+    top: 56px;
+  }
 }
 
 .sugestao {
@@ -52,7 +40,7 @@
   gap: 10px;
   min-height: 40px;
   padding: 4px 10px;
-  border-radius: 2px;
+  border-radius: 8px;
   cursor: pointer;
 
   &:hover {

@@ -1,12 +1,15 @@
-/* O caminho da pasta aberta, na primeira linha da pasta manilha da barra (PLANO-PASTAS.md, 4.1): a seta em
-   tinta (a mesma dos controles e do "Baralhos" dos Flashcards) e os pedaços a marcador, os de cima mais
-   claros; onde se está, em tinta cheia e sem link. O picote embaixo separa o caminho da busca. */
+@use 'mao-limpa' as limpa;
+
+/* O caminho da pasta aberta, na primeira linha da barra (PLANO-PASTAS.md, 4.1): a seta em tinta (a mesma dos
+   controles) e os pedaços na voz das cápsulas (ui/_mao-limpa.scss, o mesmo caminho do baralho aberto dos
+   Flashcards), os de cima na tinta rala; onde se está, em tinta cheia e sem link. Um fio de 1px embaixo separa o
+   caminho da busca (PLANO-HEADER.md: nunca o tracejado). */
 
 :host {
   display: block;
-  margin: -4px 0 12px;
-  padding-bottom: 8px;
-  border-bottom: 2px dashed var(--picote, rgb(21 21 21 / 0.18));
+  margin: -2px 0 7px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--picote, rgb(21 21 21 / 0.1));
 }
 
 .caminho {
@@ -41,56 +44,21 @@
 }
 
 .sep {
-  flex: none;
-  color: var(--ink-2);
-  opacity: 0.6;
+  @include limpa.separador;
 }
 
 .migalha {
-  display: inline-block;
-  max-width: 16rem;
-  min-height: 36px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: rgb(21 21 21 / 0.68);
-  font-family: var(--f-marker);
-  font-size: 1.12rem;
-  line-height: 24px;
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--t-ui) var(--ease-ui),
-    color var(--t-ui) var(--ease-ui);
-
-  &:hover {
-    background-color: rgb(0 0 0 / 0.07);
-    color: var(--ink);
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 1px;
-  }
+  @include limpa.migalha;
 
   &.aqui {
-    color: var(--ink);
-    cursor: default;
-
-    &:hover {
-      background: none;
-    }
+    @include limpa.migalha-aqui;
 
     &:focus {
       outline: none;
     }
 
     &:focus-visible {
-      outline: 3px solid var(--focus);
+      outline: 2.5px solid var(--focus);
     }
   }
 }
@@ -113,14 +81,6 @@
 
   .migalha {
     max-width: 11rem;
-    font-size: 1.04rem;
-  }
-}
-
-@media (pointer: coarse) {
-  .migalha {
-    min-height: 44px;
-    line-height: 32px;
   }
 }
 

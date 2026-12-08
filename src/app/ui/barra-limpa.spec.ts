@@ -1,5 +1,6 @@
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { FolderPath } from './folder-path';
 import { SearchStrip } from './search-strip';
 
 /**
@@ -8,9 +9,10 @@ import { SearchStrip } from './search-strip';
  */
 @Component({
   selector: 'app-barra-teste',
-  imports: [SearchStrip],
+  imports: [FolderPath, SearchStrip],
   template: `
     <div class="pasta">
+      <app-folder-path group="Japones" [path]="caminho" />
       <div class="pasta-linha">
         <app-search-strip class="pasta-busca" inputId="busca-teste" [glued]="true" label="Procurar" placeholder="Procurar…" />
         <div class="pasta-controles">
@@ -24,7 +26,9 @@ import { SearchStrip } from './search-strip';
     </div>
   `,
 })
-class BarraTeste {}
+class BarraTeste {
+  readonly caminho = [{ id: 'pf', group: 'japones', name: 'Frases', parent: null }] as never[];
+}
 
 describe('a barra das páginas: a janela da leitura (PLANO-HEADER.md)', () => {
   let host: HTMLElement;
@@ -82,5 +86,18 @@ describe('a barra das páginas: a janela da leitura (PLANO-HEADER.md)', () => {
     expect(busca.borderTopLeftRadius).toBe('10px');
     expect(busca.rotate).toMatch(/^(none|0deg)$/);
     expect(busca.boxShadow).toBe('none');
+  });
+
+  it('o caminho da pasta: os pedaços em Barlow (nada de marcador) e um fio de 1px embaixo, nunca o tracejado', () => {
+    const caminho = getComputedStyle(host.querySelector('app-folder-path')!);
+    expect(caminho.borderBottomStyle).toBe('solid');
+    expect(caminho.borderBottomWidth).toBe('1px');
+    const [grupo, aqui] = [...host.querySelectorAll<HTMLElement>('app-folder-path .migalha')];
+    expect(grupo.textContent!.trim()).toBe('Japones');
+    expect(getComputedStyle(grupo).fontFamily).toMatch(/^"?Barlow"?,/);
+    expect(getComputedStyle(grupo).fontWeight).toBe('600');
+    expect(aqui.textContent!.trim()).toBe('Frases');
+    expect(getComputedStyle(aqui).fontWeight).toBe('700');
+    expect(getComputedStyle(aqui).color).toBe('rgb(21, 21, 21)');
   });
 });

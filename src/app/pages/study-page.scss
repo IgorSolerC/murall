@@ -1,5 +1,6 @@
 @use '../ui/paper-kit' as kit;
 @use '../ui/study-tira';
+@use '../ui/mao-limpa' as limpa;
 
 :host {
   display: block;
@@ -149,44 +150,53 @@
   text-transform: uppercase;
 }
 
-/* ===== Num baralho: o caminho de volta, em tinta, o nome na tira de papel e o lápis dele, tudo junto ===== */
+/* ===== Num baralho: o caminho (ui/_mao-limpa.scss, o mesmo das pastas do mural): "Baralhos", a setinha e o nome
+   do baralho com o fio da cor dele, e o lápis dele junto. Nada de tira de papel nem de marcador (PLANO-HEADER.md). */
 .trilha {
   flex: 0 1 auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
   min-width: 0;
 
-  /* a seta na mesma vertical da busca, embaixo (o respiro do botão fica para fora) */
+  /* a seta na mesma vertical da busca, embaixo */
   .voltar {
+    @include limpa.migalha;
     flex: none;
-    margin-left: -10px;
-    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: -4px;
+  }
+
+  .sep {
+    @include limpa.separador;
   }
 
   .so-icone {
     flex: none;
-    margin-left: -2px;
+    margin-left: 2px;
   }
 }
 
-/* (com a .trilha na frente: a .nome-baralho, mais embaixo, é a tira das pilhas e tem outra largura máxima) */
 .trilha .trilha-nome {
+  @include limpa.migalha;
+  @include limpa.migalha-aqui;
+  @include limpa.fio-da-cor;
   flex: 0 1 auto;
-  flex-direction: row;
-  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   max-width: 300px;
-  rotate: -0.8deg;
 
-  /* o nome comprido: até duas linhas, e o resto na dica do mouse */
+  /* (a .nome-txt das pilhas é a marcador, em até duas linhas: aqui, a voz do caminho, numa linha só) */
   .nome-txt {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    min-width: 0;
     overflow: hidden;
-    font-size: 1.3rem;
-    /* (o equilíbrio das linhas, da tira das pilhas, comeria as reticências) */
-    text-wrap: wrap;
+    font: inherit;
+    overflow-wrap: normal;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 }
 
@@ -348,8 +358,8 @@
     white-space: nowrap;
   }
 
-  .trilha .voltar {
-    margin-left: -6px;
+  .trilha .sep {
+    display: none;
   }
 
   .trilha .trilha-nome {
@@ -385,8 +395,6 @@
 
 .trilha-nome .nome-publico {
   flex: none;
-  align-self: center;
-  margin-left: 8px;
   color: var(--ink-2);
 }
 

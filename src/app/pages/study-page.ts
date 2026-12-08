@@ -171,6 +171,7 @@ export class StudyPage {
   protected readonly BringIcon = ICON.anotacoes;
   protected readonly ChevronIcon = ICON.abrir;
   protected readonly BackIcon = ICON.voltar;
+  protected readonly SepIcon = ICON.proximo;
   /** O baralho público: as pessoas do "Público" do editor da anotação. */
   protected readonly PublicIcon = ICON.pessoas;
   protected readonly notesKind = NOTES;

@@ -8,11 +8,12 @@
   <div class="pasta-linha linha-estudo">
     @if (deck(); as d) {
       <div class="trilha" [attr.data-baralho]="d.deck.id">
-        <a class="tinta voltar" [routerLink]="path(group()!.id)" [title]="'Voltar aos baralhos de ' + group()!.label">
-          <lucide-icon [img]="BackIcon" [size]="18" aria-hidden="true" />
+        <a class="voltar" [routerLink]="path(group()!.id)" [title]="'Voltar aos baralhos de ' + group()!.label">
+          <lucide-icon [img]="BackIcon" [size]="16" aria-hidden="true" />
           <span class="voltar-nome">Baralhos</span><span class="sr-only"> de {{ group()!.label }}</span>
         </a>
-        <span class="nome-baralho trilha-nome" [style.--cor]="'var(--stock-' + d.deck.color + ')'" [title]="d.deck.name">
+        <lucide-icon class="sep" [img]="SepIcon" [size]="15" aria-hidden="true" />
+        <span class="trilha-nome" [style.--cor]="'var(--stock-' + d.deck.color + ')'" [title]="d.deck.name">
           <span class="nome-txt">{{ d.deck.name }}</span>
         </span>
       </div>

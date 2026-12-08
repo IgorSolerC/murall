@@ -6,7 +6,7 @@ import { filter, map } from 'rxjs';
 import { AreaSection, NOTE_SECTIONS, REVIEW_SECTIONS, areaOf, isVisitPath, pathOf, reviewPath, sectionOf } from '../core/areas';
 import { Mural } from '../core/mural';
 import { ICON, IconModule } from './icons';
-import { TitleDock } from './page-title';
+import { TitleDock } from './title-dock';
 
 /** O desenho de cada seção (o rascunho do dono: a folha, as colunas, a carta com "?"; o relógio e a estrela). */
 const ICONE_DA_SECAO: Record<string, LucideIconData> = {
@@ -40,7 +40,7 @@ interface Section {
   selector: 'app-section-switch',
   imports: [IconModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.vazio]': '!sections().length', '[class.na-parede]': 'onWall()' },
+  host: { '[class.sem-secoes]': '!sections().length', '[class.na-parede]': 'onWall()' },
   template: `
     @if (sections().length) {
       <nav class="seg" [attr.aria-label]="label()">
@@ -58,7 +58,7 @@ interface Section {
       display: inline-flex;
       flex: none;
     }
-    :host(.vazio) {
+    :host(.sem-secoes) {
       display: none;
     }
 

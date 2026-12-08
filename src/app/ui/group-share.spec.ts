@@ -51,7 +51,7 @@ const note = (id: string, priv: boolean): Review =>
     ...(priv ? { private: true } : {}),
   })!;
 
-@Component({ imports: [AccessTag], template: `<app-access-tag [name]="name()" (open)="opened = opened + 1" />` })
+@Component({ imports: [AccessTag], template: `<div class="pasta"><app-access-tag [name]="name()" (open)="opened = opened + 1" /></div>` })
 class TagHost {
   readonly name = signal<string | null>('Trabalho');
   opened = 0;
@@ -214,6 +214,21 @@ describe('compartilhar um grupo: a parte da engrenagem e a etiqueta da pasta', (
     expect(tag.querySelector('.texto-curto')!.textContent!.trim()).toBe('Público');
     tag.click();
     expect(f.componentInstance.opened).toBe(1);
+  });
+
+  it('a etiqueta é um controle da barra como os vizinhos (a voz do pé): sem papel, sem giro, sem sombra', async () => {
+    setup(group('leitor', [{ ...EU, papel: 'leitor' }, { ...BIA, papel: 'editor' }]));
+    const f = TestBed.createComponent(TagHost);
+    f.detectChanges();
+    await f.whenStable();
+    const tag = getComputedStyle((f.nativeElement as HTMLElement).querySelector('.etiqueta')!);
+    expect(tag.rotate).toMatch(/^(none|0deg)$/);
+    expect(tag.boxShadow).toBe('none');
+    expect(tag.backgroundImage).toBe('none');
+    expect(tag.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(tag.borderTopLeftRadius).toBe('8px');
+    expect(tag.fontFamily).toContain('Barlow Condensed');
+    expect(tag.opacity).toBe('0.72');
   });
 
   it('parar de compartilhar grupo público sem membros avisa sobre o link (sem dizer "Ninguém deixa de ver")', async () => {

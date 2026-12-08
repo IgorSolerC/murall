@@ -99,6 +99,11 @@ describe('página dos Estudos', () => {
   it('sem baralho: a cartolina da primeira vez cria o primeiro com o nome escrito e abre nele', async () => {
     await go('/anotacoes/estudos');
     expect(text($('#primeiro-titulo'))).toBe('Monte o seu primeiro baralho');
+    // sem baralho não há barra, mas as seções continuam, na linha do nome: dá para voltar ao Mural e ao Kanban
+    // (o dono, 08/dez: "não consigo voltar para as outras abas de anotações")
+    expect($('.pasta')).toBeNull();
+    const secoes = $$('app-page-title app-section-switch.na-parede a.secao');
+    expect(secoes.map((a) => a.getAttribute('href'))).toEqual(['/anotacoes', '/anotacoes/kanban', '/anotacoes/estudos']);
     const button = $<HTMLButtonElement>('.primeiro-form button')!;
     expect(button.disabled).toBeTrue();
     const input = $<HTMLInputElement>('.primeiro-form input')!;
@@ -191,6 +196,16 @@ describe('página dos Estudos', () => {
     expect(text($('.voltar-nome'))).toBe('Baralhos');
     expect(text($('.voltar'))).toBe('Baralhos de Estudos');
     expect($('.voltar')!.getAttribute('title')).toBe('Voltar aos baralhos de Estudos');
+    // o caminho na mão limpa (o mesmo das pastas do mural): o nome em Barlow, reto, sem a tira de papel; a cor do
+    // baralho só no fio antes do nome
+    const nome = getComputedStyle($('.trilha-nome')!);
+    expect(nome.fontFamily).toContain('Barlow');
+    expect(nome.rotate).toMatch(/^(none|0deg)$/);
+    expect(nome.boxShadow).toBe('none');
+    expect(nome.backgroundImage).toBe('none');
+    expect(getComputedStyle($('.trilha-nome .nome-txt')!).fontFamily).not.toContain('Permanent Marker');
+    expect(getComputedStyle($('.trilha-nome')!, '::before').width).toBe('4px');
+    expect(getComputedStyle($('.voltar')!).textTransform).toBe('none');
     // os montes continuam dizendo o nome ao leitor de tela, mesmo quando a tela só mostra o selo e o número
     const montes = $$('.linha-estudo .monte');
     expect(montes.map((m) => text(m.querySelector('.monte-nome')))).toEqual([jasmine.stringMatching(/^novos?$/), 'aprendendo', jasmine.stringMatching(/^revis(ão|ões)$/)]);

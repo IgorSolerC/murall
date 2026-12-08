@@ -1,23 +1,14 @@
-import { ChangeDetectionStrategy, Component, Injectable, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { CALENDAR_PATH, DICTIONARY_PATH, PIXEL_ARTS_PATH, SPENDING_PATH, areaOf, isVisitPath, pathOf } from '../core/areas';
 import { PARTES_DO_SITE, PARTE_OUTROS } from '../../../shared/topo-do-murall';
 import { ICON, IconModule } from './icons';
+import { SectionSwitch } from './section-switch';
+import { TitleDock } from './title-dock';
 
-/**
- * Quantas linhas do nome as páginas puseram nelas mesmas. Uma página com cápsulas de grupo (o mural de anotações,
- * o Kanban, os Flashcards, o Calendário, os Gastos) põe a linha do nome com as cápsulas dela dentro, na mesma
- * linha; aí a barra da página (ui/area-bar.ts, em cima de todas) não desenha a dela. Do mesmo jeito, as barras de
- * ferramentas contam os seletores de seção delas: sem nenhum, a linha do nome traz o seu.
- */
-@Injectable({ providedIn: 'root' })
-export class TitleDock {
-  readonly inPage = signal(0);
-  /** Quantos seletores de seção (ui/section-switch.ts) as barras das páginas puseram. */
-  readonly sections = signal(0);
-}
+export { TitleDock } from './title-dock';
 
 /** A cor de cada página de Outros que tem a sua; o resto de Outros fica no azul. */
 const COR_DE_OUTROS: Record<string, string> = {
@@ -40,10 +31,12 @@ const NOME_DE_OUTROS: Record<string, string> = {
  * O nome não é um título para o leitor de tela (a página tem o h1 dela): é a placa da parede.
  *
  * Na visita, o nome não aparece (ela tem o cabeçalho de quem se visita); as cápsulas, sim.
+ *
+ * Sem nenhuma barra de ferramentas com as seções na página (`TitleDock.sections`), a linha traz as seções na ponta.
  */
 @Component({
   selector: 'app-page-title',
-  imports: [IconModule, RouterLink],
+  imports: [IconModule, RouterLink, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.sem-nome]': '!name()' },
   template: `
@@ -57,6 +50,11 @@ const NOME_DE_OUTROS: Record<string, string> = {
       }
     }
     <ng-content />
+    @if (!dock.sections()) {
+      <!-- a página não tem barra de ferramentas (os Flashcards sem baralho, o Kanban sem quadro, o mural vazio): as
+           seções vêm aqui, na parede, para sempre dar para trocar de seção -->
+      <app-section-switch class="secoes-na-parede" [onWall]="true" />
+    }
   `,
   styles: `
     :host {
@@ -157,7 +155,7 @@ const NOME_DE_OUTROS: Record<string, string> = {
 })
 export class PageTitle implements OnInit, OnDestroy {
   private readonly router = inject(Router);
-  private readonly dock = inject(TitleDock);
+  protected readonly dock = inject(TitleDock);
 
   /** A da barra da página (ui/area-bar.ts), não a de uma página: essa não conta no `TitleDock`. */
   readonly inBar = input(false);

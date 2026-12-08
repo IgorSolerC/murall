@@ -39,6 +39,8 @@ import { ICON, IconModule } from './icons';
     }
   `,
   styles: `
+    @use 'mao-limpa' as limpa;
+
     :host {
       position: relative;
       display: flex;
@@ -61,33 +63,7 @@ import { ICON, IconModule } from './icons';
     /* colada: o campo liso da barra (PLANO-HEADER.md, desde 08/dez/2026), o da leitura maximizada: sem papel nem
        fita, um fundo leve de tinta que clareia e ganha o fio de tinta no foco */
     :host(.colada) {
-      gap: 10px;
-      min-height: 40px;
-      padding: 0 8px 0 12px;
-      rotate: 0deg;
-      border-radius: 10px;
-      background: rgb(21 21 21 / 0.06);
-      box-shadow: none;
-      transition: background-color var(--t-ui) var(--ease-ui);
-    }
-    :host(.colada:hover) {
-      background: rgb(21 21 21 / 0.08);
-    }
-    :host(.colada:focus-within) {
-      background: #fffdf8;
-      box-shadow: 0 0 0 1.5px var(--ink);
-    }
-    :host(.colada) > lucide-icon {
-      opacity: 0.55;
-    }
-    :host(.colada) input {
-      height: 38px;
-      font-weight: 400;
-      font-size: 1rem;
-      caret-color: var(--ink);
-    }
-    :host(.colada) input::placeholder {
-      color: rgb(21 21 21 / 0.6);
+      @include limpa.campo;
     }
     :host(.colada) kbd {
       min-width: 22px;
@@ -101,11 +77,6 @@ import { ICON, IconModule } from './icons';
       width: 30px;
       height: 30px;
       border-radius: 8px;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      :host(.colada) {
-        transition: none;
-      }
     }
 
     input {

@@ -231,4 +231,18 @@ describe('Gastos: a folhinha de um lançamento aberto', () => {
     expect(store.entries().length).toBe(1);
     expect(store.entries()[0]).toEqual(jasmine.objectContaining({ id: 'uber', amount: 2500 }));
   });
+
+  it('a linha de anotar é a mão limpa (PLANO-HEADER.md): a janela creme e o campo liso da busca da barra', async () => {
+    const { fixture, root } = await renderQuick();
+    document.body.appendChild(fixture.nativeElement);
+    const janela = getComputedStyle(root);
+    expect(janela.borderTopLeftRadius).toBe('14px');
+    expect(janela.backgroundImage).toBe('none');
+    expect(janela.backgroundColor).toBe('rgb(247, 244, 236)');
+    const campo = getComputedStyle(root.querySelector('.tira')!);
+    expect(campo.borderTopLeftRadius).toBe('10px');
+    expect(campo.boxShadow).toBe('none');
+    expect(campo.backgroundColor).toBe('rgba(21, 21, 21, 0.06)');
+    fixture.nativeElement.remove();
+  });
 });

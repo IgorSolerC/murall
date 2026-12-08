@@ -5,7 +5,7 @@ import { SharedGroupsStore } from '../core/shared-groups-store';
 import { PersonPhoto } from './person-photo';
 
 /**
- * Quem vê o grupo, sem abrir nada (PLANO-COMPARTILHAR.md, 4.3): uma etiqueta de papel na pasta do mural e do
+ * Quem vê o grupo, sem abrir nada (PLANO-COMPARTILHAR.md, 4.3): um controle de tinta na barra do mural e do
  * Kanban, ao lado da engrenagem, com as fotos de quem está (até três) e o resumo curto ("Com Ana e Bia",
  * "De Ana · você edita"). Tocar abre a engrenagem na parte Compartilhar. Só aparece quando o grupo não é
  * só seu: o estado de sempre não ganha marca (regra do dono: estado raro não ganha ícone em lugar nobre).
@@ -17,7 +17,7 @@ import { PersonPhoto } from './person-photo';
   host: { '[class.vazia]': '!view()' },
   template: `
     @if (view(); as v) {
-      <button type="button" class="etiqueta" aria-haspopup="dialog" [attr.aria-label]="v.line + ' Abrir Compartilhar.'" [title]="v.line" (click)="open.emit()">
+      <button type="button" class="tinta etiqueta" aria-haspopup="dialog" [attr.aria-label]="v.line + ' Abrir Compartilhar.'" [title]="v.line" (click)="open.emit()">
         <span class="rostos" aria-hidden="true">
           @for (p of v.faces; track p.codigo) {
             <app-person-photo class="rosto" [code]="p.codigo" [name]="p.nome" [face]="p.foto" />
@@ -34,59 +34,26 @@ import { PersonPhoto } from './person-photo';
     :host {
       display: contents;
     }
+    /* um controle da barra como os vizinhos (o .tinta da .pasta, a voz do pé): as fotos no lugar do desenho, sem
+       papel, sem giro e sem sombra (PLANO-HEADER.md) */
     .etiqueta {
-      display: inline-flex;
-      align-items: center;
       gap: 8px;
-      min-height: 40px;
       max-width: 260px;
-      padding: 4px 12px 4px 6px;
-      border: 0;
-      border-radius: 2px;
-      background-color: #fffdf8;
-      background-image: var(--paper-grain);
-      background-blend-mode: multiply;
-      color: var(--ink);
-      box-shadow:
-        0 0 0 1px rgb(21 21 21 / 0.08),
-        0 1px 1px rgb(0 0 0 / 0.24),
-        0 3px 6px -3px rgb(0 0 0 / 0.32);
-      rotate: -1deg;
-      cursor: pointer;
-      transition:
-        rotate var(--t-physical) var(--ease-physical),
-        box-shadow var(--t-physical) var(--ease-physical);
-    }
-    .etiqueta:hover {
-      rotate: 0deg;
-      box-shadow:
-        0 0 0 1px rgb(21 21 21 / 0.08),
-        0 2px 2px rgb(0 0 0 / 0.2),
-        0 7px 12px -5px rgb(0 0 0 / 0.4);
-    }
-    .etiqueta:focus-visible {
-      outline: 3px solid var(--ink);
-      outline-offset: 2px;
+      padding-left: 6px;
     }
     .rostos {
       display: inline-flex;
       flex: none;
     }
     .rosto {
-      --foto: 26px;
+      --foto: 24px;
     }
     .rosto + .rosto {
-      margin-left: -9px;
+      margin-left: -8px;
     }
     .texto {
       min-width: 0;
       overflow: hidden;
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 0.82rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      white-space: nowrap;
       text-overflow: ellipsis;
     }
     .texto-curto {
@@ -99,12 +66,6 @@ import { PersonPhoto } from './person-photo';
       /* no celular, só os rostos: o público (e o grupo sem ninguém) ainda dizem o que são */
       .texto-curto {
         display: inline;
-        font-family: var(--f-label);
-        font-weight: 800;
-        font-size: 0.78rem;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        white-space: nowrap;
       }
       .etiqueta {
         padding-right: 6px;

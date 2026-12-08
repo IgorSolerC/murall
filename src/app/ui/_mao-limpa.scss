@@ -1,0 +1,153 @@
+/* ===== A mão limpa (DESIGN.md, "The two hands") =====
+   As peças da máquina que mais de um lugar desenha, medidas da leitura maximizada (PLANO-HEADER.md): a janela creme,
+   o campo liso e o caminho (as migalhas). Quem usa decide só onde fica; o desenho mora aqui.
+
+     .barra { @include limpa.janela; }
+     .busca { @include limpa.campo; }            (o input dentro dele)
+     .caminho a { @include limpa.migalha; }      .aqui { @include limpa.migalha-aqui; } */
+
+/* A janela: o creme liso, cantos de 14px e a sombra das janelas (sem grão, sem giro, sem fita) */
+@mixin janela {
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 2px 2px rgb(0 0 0 / 0.3),
+    0 14px 24px -10px rgb(0 0 0 / 0.55);
+}
+
+/* O campo liso (a busca da barra, a linha de anotar dos Gastos): 40px (44 no toque), cantos de 10px, um fundo de
+   tinta a 6% sem borda, que vira o creme claro com o fio de tinta no foco; o desenho de 16px a 55%. */
+@mixin campo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 8px 0 12px;
+  rotate: 0deg;
+  border-radius: 10px;
+  background: rgb(21 21 21 / 0.06);
+  box-shadow: none;
+  transition: background-color var(--t-ui) var(--ease-ui);
+
+  &:hover {
+    background: rgb(21 21 21 / 0.08);
+  }
+
+  &:focus-within {
+    background: #fffdf8;
+    box-shadow: 0 0 0 1.5px var(--ink);
+  }
+
+  > lucide-icon {
+    display: inline-flex;
+    flex: none;
+    opacity: 0.55;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    border: 0;
+    background: transparent;
+    outline: none;
+    color: var(--ink);
+    caret-color: var(--ink);
+    font-family: var(--f-ui);
+    font-weight: 400;
+    font-size: 1rem;
+
+    &::placeholder {
+      color: rgb(21 21 21 / 0.6);
+    }
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+
+    input {
+      height: 42px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* ===== O caminho (as pastas do mural, da Wishlist e das Pixel arts; o baralho aberto dos Flashcards) =====
+   Os pedaços em Barlow, a voz das cápsulas: os de cima na tinta rala, que acendem com a mão num fundo leve; onde se
+   está, na tinta cheia e sem link. Entre eles, a setinha. Nada de marcador nem de papel. */
+@mixin migalha {
+  display: inline-block;
+  min-width: 0;
+  max-width: 16rem;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: rgb(21 21 21 / 0.66);
+  font: 600 0.98rem/36px var(--f-ui);
+  text-align: left;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui) var(--ease-ui),
+    color var(--t-ui) var(--ease-ui);
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--ink) 9%, transparent);
+    color: var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  @media (pointer: coarse) {
+    height: 44px;
+    line-height: 44px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* onde se está: a tinta cheia, sem a mão */
+@mixin migalha-aqui {
+  color: var(--ink);
+  font-weight: 700;
+  cursor: default;
+
+  &:hover {
+    background: none;
+  }
+}
+
+/* a setinha entre os pedaços */
+@mixin separador {
+  flex: none;
+  color: var(--ink-2);
+  opacity: 0.5;
+}
+
+/* o fio da cor (o baralho aberto): a barrinha de 4px da cor dele antes do nome, como o nome da página */
+@mixin fio-da-cor {
+  &::before {
+    content: '';
+    flex: none;
+    align-self: center;
+    width: 4px;
+    height: 1.1em;
+    border-radius: 2px;
+    background: var(--cor);
+  }
+}

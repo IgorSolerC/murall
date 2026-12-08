@@ -115,6 +115,7 @@ export class VisitStudy implements StudySource {
   }
 
   protected readonly BackIcon = ICON.voltar;
+  protected readonly SepIcon = ICON.proximo;
   protected readonly CopyIcon = ICON.copiar;
   protected readonly ChevronIcon = ICON.abrir;
   protected readonly cardSizes = CARD_SIZES;

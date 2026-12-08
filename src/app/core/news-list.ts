@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-barra-dos-flashcards',
+    id: '2026-12-08-caminho-das-pastas',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -37,8 +37,12 @@ export const NEWS: NewsEntry[] = [
       'Nos Flashcards, a barra tem lugares fixos: quantas para hoje à caneta, e na ponta o Treinar, o Novo (um flashcard ou trazer anotações, num botão só) e o Estudar, que fica no lugar, apagado, quando não há nada para hoje.',
       'A barra de ferramentas de cada página (a busca, Filtrar, Ordenar, as vistas, Marcar) virou uma janela creme lisa, como a da anotação maximizada: a busca é um campo liso, os botões falam numa letra só, e o ligado fica num fundo escuro leve no lugar do marca-texto amarelo. Os grupos, os quadros do Kanban e as vistas do Calendário e dos Gastos viraram cápsulas claras, a aberta na cor do grupo.',
       'Editando ao lado, a pergunta de descartar diz de qual anotação é o que não foi salvo.',
+      'O caminho dentro de uma pasta (no mural, na Wishlist e nas Pixel arts) e o do baralho aberto nos Flashcards ficaram iguais e mais limpos: os nomes na letra das cápsulas, sem marcador nem tira de papel, e um fio fino no lugar do tracejado. A cor do baralho fica num fio ao lado do nome.',
+      'Quem vê o grupo compartilhado ("Com Bruna"), ao lado da engrenagem, virou um botão como os vizinhos, sem a etiqueta de papel.',
+      'A linha de anotar dos Gastos ficou igual à busca das outras páginas: uma janela creme com o campo liso.',
     ],
     correcoes: [
+      'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',
       'Com duas anotações lado a lado, finalizar, apagar ou sair de uma fecha só ela: a outra fica aberta, e a pergunta de descartar não aparece mais por ela.',
       'Editando uma anotação ao lado de outra, fechar a outra deixava o editor sem o Ao lado: agora ele tem o Ao lado no pé, como o editor de sempre, e a escolhida abre ao lado dele.',
       'Escrevendo com uma anotação ao lado sendo editada, salvar, cancelar ou apagar a que se escreve não pergunta mais pela outra: a folha sai da frente, a salva fica à esquerda para ler, e a outra continua editando.',

@@ -6,8 +6,8 @@ import { areaOf, isVisitPath, muralFree, pathOf } from '../core/areas';
 import { KINDS, Kind, SCORED_KINDS } from '../core/kinds';
 import { Settings } from '../core/settings';
 import { KindTabs } from './kind-tabs';
-import { PageTitle, TitleDock } from './page-title';
-import { SectionSwitch } from './section-switch';
+import { PageTitle } from './page-title';
+import { TitleDock } from './title-dock';
 
 /**
  * A barra da página, logo embaixo do topo (PLANO-HEADER.md, rodada 2): a linha do nome (ui/page-title.ts), na parede,
@@ -18,11 +18,12 @@ import { SectionSwitch } from './section-switch';
  *
  * A página que tem cápsulas de grupo (o mural de anotações, o Kanban, os Flashcards, o Calendário, os Gastos) põe a
  * linha do nome nela mesma, com as cápsulas dentro; aí esta não aparece (`TitleDock`). A página sem barra de
- * ferramentas (o Kanban sem quadro, o mural vazio) não tem onde pôr as seções: aí elas vêm aqui, na parede.
+ * ferramentas (o Kanban sem quadro, o mural vazio, os Flashcards sem baralho) não tem onde pôr as seções: aí a
+ * linha do nome (esta ou a da página) as traz, na parede.
  */
 @Component({
   selector: 'app-area-bar',
-  imports: [KindTabs, PageTitle, SectionSwitch],
+  imports: [KindTabs, PageTitle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.vazio]': '!shown()' },
   template: `
@@ -30,10 +31,6 @@ import { SectionSwitch } from './section-switch';
       <app-page-title [inBar]="true">
         @if (picker(); as ks) {
           <app-kind-tabs [kinds]="ks" />
-        }
-        @if (!dock.sections()) {
-          <!-- a página não tem barra (o Kanban sem quadro, o mural vazio): as seções vêm aqui, na parede -->
-          <app-section-switch class="secoes-na-parede" [onWall]="true" />
         }
       </app-page-title>
     }
