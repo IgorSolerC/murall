@@ -760,12 +760,11 @@ describe('o texto formatado na leitura', () => {
     });
   });
 
-  it('todo texto fica numa camada própria, o dos títulos também (na ficha girada, os títulos sumiam), e o título não desce', async () => {
+  it('todo texto fica numa camada própria, o dos títulos também (na ficha girada, os títulos sumiam), e nada desce na linha', async () => {
     const el = await render(
       'texto antes\n# Copos\n### Gosto de ter um copo pra cada coisa...\n- [ ] Copo Stanley\n  o corpo\n---\n' +
         '> [!nota] O card\n> dentro\n\n> uma citação\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n```js\nconst a = 1\n```\n\n1. um\ntexto depois',
     );
-    el.style.setProperty('--texto-desce', '5px');
     // pintado direto na caixa do texto, o que não tem camada própria some quando o Chrome erra o recorte da ficha
     // girada; dentro de algo com posição (ou máscara, giro, filtro, opacidade, que também dão a camada), não
     const camada = (e: HTMLElement) => {
@@ -784,8 +783,8 @@ describe('o texto formatado na leitura', () => {
     const titulos = Array.from(el.querySelectorAll<HTMLElement>('.titulo'));
     expect(titulos.length).toBe(2);
     for (const t of titulos) expect(getComputedStyle(t).top).withContext(t.textContent!).toBe('0px');
-    // o texto comum continua descendo o que quem usa pede
-    expect(getComputedStyle(el.querySelector('.linha.paragrafo')!).top).toBe('5px');
+    // nem o texto comum (descer na linha era só para sentar na pauta, que saiu)
+    expect(getComputedStyle(el.querySelector('.linha.paragrafo')!).top).toBe('0px');
   });
 });
 
@@ -941,7 +940,7 @@ describe('o texto do link de lembrete partido para o desenho', () => {
 describe('os títulos que abrem um assunto e o código na linha', () => {
   afterEach(() => document.querySelectorAll('app-rich-text').forEach((e) => e.remove()));
 
-  it('o # e o ## com um fio fino embaixo (o ### não); o código na linha cinza, mesmo na folha pautada', async () => {
+  it('o # e o ## com um fio fino embaixo (o ### não); o código na linha cinza, da própria letra', async () => {
     TestBed.configureTestingModule({ imports: [RichText], providers: [provideZonelessChangeDetection()] });
     const fixture = TestBed.createComponent(RichText);
     fixture.componentRef.setInput('text', ['# Um', '## Dois', '### Três', '---', 'linha com `x` nela'].join('\n'));
@@ -956,7 +955,6 @@ describe('os títulos que abrem um assunto e o código na linha', () => {
       expect(after.opacity).withContext(t).toBe(getComputedStyle(el.querySelector('.divisoria')!).opacity);
     }
     expect(getComputedStyle(el.querySelector('.t3')!, '::after').content).toBe('none');
-    el.style.setProperty('--cod-pauta-alfa', '20%');
     const cod = getComputedStyle(el.querySelector('.cod')!);
     const [r, g, b] = cod.backgroundColor.match(/[\d.]+/g)!.map(Number);
     expect(Math.max(r, g, b) - Math.min(r, g, b)).withContext(cod.backgroundColor).toBeLessThan(4);

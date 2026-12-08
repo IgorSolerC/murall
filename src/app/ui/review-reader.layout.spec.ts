@@ -674,40 +674,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(go).toHaveBeenCalledWith(['/extras/calendario'], { queryParams: { vista: 'dia', dia: '2026-10-20' } });
   });
 
-  it('com a Pauta na leitura nos Ajustes, volta a folha pautada: as linhas claras, tudo em linhas inteiras e a letra 6px abaixo', async () => {
-    const settings = TestBed.inject(Settings);
-    settings.rulingReader.set(true);
-    try {
-      fixture.componentInstance.open(note('n-pautada', 'Feira', { text: ['Pão', '', 'Queijo', 'Solto `cod`', '## Logo depois', '- Leite', '  Corpo do item', '- Ovos'].join('\n') }));
-      await settle();
-      const box = q('.text[data-citavel]')!;
-      expect(box.classList).toContain('pautada');
-      const style = getComputedStyle(box);
-      const line = parseFloat(style.lineHeight);
-      // 0,2 (a do editor é 0,32); o navegador guarda a transparência em 1/255
-      expect(Number(/rgba\(64, 110, 190, ([\d.]+)\)/.exec(style.backgroundImage)?.[1])).toBeCloseTo(0.2, 2);
-      expect(style.paddingTop).toBe(style.backgroundPositionY);
-      // o texto comum desce 6px para sentar na linha (a coluna larga); o título não
-      expect(getComputedStyle(qa('.linha.paragrafo').find((e) => words(e) === 'Pão')!).top).toBe('6px');
-      expect(getComputedStyle(qa('.titulo')[0]).top).not.toBe('6px');
-      // sem os respiros da folha lisa: a linha em branco inteira, o título sem margem, o item sem afastar
-      const vazia = qa('.text .linha.paragrafo').find((e) => !e.textContent)!;
-      expect(vazia.offsetHeight / line).toBeCloseTo(1, 1);
-      expect(getComputedStyle(qa('.titulo')[0]).marginTop).toBe('0px');
-      expect(getComputedStyle(qa('.lista > li').find((e) => words(e).startsWith('Leite'))!).marginBottom).toBe('0px');
-      // o código na linha desce até a linha da pauta
-      expect(getComputedStyle(q('.text code.cod')!).top).toBe('2px');
-      // e a tachinha continua fora (ela é da ficha pregada, não da pauta)
-      expect(q('app-pin')).toBeNull();
-    } finally {
-      settings.rulingReader.set(false);
-      // o ajuste se grava num efeito: sem rodá-lo, o ligado ficava guardado para os testes seguintes
-      TestBed.tick();
-    }
-  });
-
-  it('a divisória é um traço fino que some nas pontas: na folha lisa, só a altura do traço com ar dos dois lados; com a pauta, uma linha inteira', async () => {
-    const settings = TestBed.inject(Settings);
+  it('a divisória é um traço fino que some nas pontas: só a altura do traço, com ar dos dois lados', async () => {
     const texto = ['Antes', '', '---', '', 'Depois', '## Título', '---', 'Fim'].join('\n');
     const medir = async (id: string) => {
       fixture.componentInstance.open(note(id, 'Divisórias', { text: texto }));
@@ -730,24 +697,9 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     // o traço: esmaecido, numa máscara com o degradê do próprio traço (some nas pontas)
     expect(Number(lisa.s.opacity)).toBeCloseTo(0.34, 2);
     expect(lisa.s.maskImage || lisa.s.getPropertyValue('-webkit-mask-image')).toContain('linearGradient');
-    el.querySelector('dialog')?.close();
-    settings.rulingReader.set(true);
-    try {
-      // com a pauta: a divisória e as linhas em branco em linhas inteiras dela, sem margem (o passo não quebra)
-      const pauta = await medir('n-div-pauta');
-      expect(pauta.solta.offsetHeight / pauta.line).toBeCloseTo(1, 1);
-      expect(pauta.s.marginTop).toBe('0px');
-      expect(pauta.s.marginBottom).toBe('0px');
-      expect(getComputedStyle(pauta.depoisDoTitulo).marginTop).toBe('0px');
-      expect(pauta.vazias.map((e) => Math.round(e.offsetHeight / pauta.line))).toEqual([1, 1]);
-    } finally {
-      settings.rulingReader.set(false);
-      TestBed.tick();
-    }
   });
 
-  it('a Fala: na folha lisa, os vãos da leitura do laboratório; com a pauta, o balão fechado em duas linhas e o nome numa linha dela', async () => {
-    const settings = TestBed.inject(Settings);
+  it('a Fala: os vãos da leitura do laboratório', async () => {
     const texto = ['## O diálogo', '---', '> [!fala|lilas]- Mio: おはよう', '> [!fala|verde]- Kenta: うん', '> [!fala|verde]- Kenta: 元気？', '> [!nota] Cena', '> a', '> [!fala|lilas]- Mio: 元気！'].join('\n');
     const medir = async (id: string) => {
       fixture.componentInstance.open(note(id, 'Conversa', { text: texto }));
@@ -759,30 +711,9 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     const lisa = await medir('n-fala-lisa');
     // a primeira depois da divisória, a que muda de pessoa, a mesma pessoa e a que vem depois de um card
     expect(lisa.ar).toEqual(['38.4px', '36.8px', '4.8px', '39.2px']);
-    el.querySelector('dialog')?.close();
-    settings.rulingReader.set(true);
-    try {
-      const pauta = await medir('n-fala-pauta');
-      const passo = (px: number) => px / pauta.line;
-      // o balão fechado tem as duas linhas do card, e o ar de cima (o nome) uma linha inteira
-      // (a da mesma pessoa dá o vão de dentro dela: com ele, as mesmas duas linhas)
-      for (const f of pauta.falas) {
-        const vao = f.classList.contains('mesma') ? parseFloat(getComputedStyle(f).marginTop) : 0;
-        expect(passo(f.offsetHeight + vao)).withContext(f.textContent!).toBeCloseTo(2, 1);
-      }
-      for (const i of [0, 1, 3]) expect(passo(parseFloat(pauta.ar[i]))).withContext(`fala ${i}`).toBeCloseTo(1, 2);
-      // a mesma pessoa: o vão sai de dentro do balão, então o balão de baixo começa e acaba numa linha da pauta
-      const [, kenta, deNovo] = pauta.falas;
-      // (pelo layout: a ficha pode estar chegando, inclinada ou em escala, o que muda o retângulo na tela)
-      expect(passo(deNovo.offsetTop + deNovo.offsetHeight - kenta.offsetTop - kenta.offsetHeight)).toBeCloseTo(2, 1);
-    } finally {
-      settings.rulingReader.set(false);
-      TestBed.tick();
-    }
   });
 
-  it('o miolo da ★ Final: as listas penduradas na margem, o terceiro título um rótulo cinza, o card justo e pastel; com a pauta, tudo volta às linhas inteiras', async () => {
-    const settings = TestBed.inject(Settings);
+  it('o miolo da ★ Final: as listas penduradas na margem, o terceiro título um rótulo cinza, o card justo e pastel', async () => {
     const texto = ['## Antes de ir', '- Um', '- Dois', '', '### Onde comer', '> [!dica] Dica', '> dentro', '> [!dica] Outra', '> mais', 'Depois', '1. Primeiro'].join('\n');
     const medir = async (id: string) => {
       fixture.componentInstance.open(note(id, 'Miolo', { text: texto }));
@@ -833,26 +764,6 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(getComputedStyle(lisa.b, '::before').content).toBe('none');
     // e um respiro curto depois dele
     expect(parseFloat(getComputedStyle(lisa.depois).marginTop) / rem).toBeCloseTo(0.4, 2);
-    el.querySelector('dialog')?.close();
-    settings.rulingReader.set(true);
-    try {
-      const pauta = await medir('n-miolo-pauta');
-      // com a pauta, os títulos e os cards em linhas inteiras dela, sem margem (o passo não quebra)
-      for (const t of [pauta.t2, pauta.t3]) {
-        expect(getComputedStyle(t).marginTop).withContext(words(t)).toBe('0px');
-        expect(t.offsetHeight / pauta.line).withContext(words(t)).toBeCloseTo(1, 1);
-      }
-      expect(getComputedStyle(pauta.depois).marginTop).toBe('0px');
-      for (const c of [pauta.a, pauta.b]) {
-        const h = c.offsetHeight / pauta.line;
-        expect(Math.abs(h - Math.round(h))).toBeLessThan(0.05);
-      }
-      // e a lista continua pendurada (ela não muda o passo)
-      if (!estreita) expect(recuo(pauta.lista)).toBeCloseTo(0, 1);
-    } finally {
-      settings.rulingReader.set(false);
-      TestBed.tick();
-    }
   });
 
   it('o texto vai de uma beirada da folha à outra: nenhum vão em branco à direita das linhas', async () => {

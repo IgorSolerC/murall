@@ -1,6 +1,5 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Settings } from '../core/settings';
 import { NoteLinks } from '../core/note-links';
 import { Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
@@ -468,23 +467,11 @@ describe('a nota colada no texto (o widget Nota)', () => {
       expect(closed).toBeLessThan(open);
     });
 
-    it('a folha da nota colada é lisa, como a leitura; com a Pauta na leitura nos Ajustes, ganha a pauta', async () => {
-      const settings = TestBed.inject(Settings);
+    it('a folha da nota colada é lisa, como a leitura (a pauta saiu)', async () => {
       await show(['#rnota1', 'inteira'], { openCard: () => undefined });
-      const folha = () => el.querySelector<HTMLElement>('.folha')!;
-      expect(getComputedStyle(folha()).backgroundImage).toBe('none');
-      settings.rulingReader.set(true);
-      try {
-        fixture.detectChanges();
-        expect(folha().classList).toContain('pautada');
-        expect(getComputedStyle(folha()).backgroundImage).toContain('repeating-linear-gradient');
-      } finally {
-        settings.rulingReader.set(false);
-        // o ajuste se grava num efeito: sem rodá-lo, o ligado ficava guardado para os testes seguintes
-        TestBed.tick();
-        fixture.destroy();
-        el.remove();
-      }
+      const folha = el.querySelector<HTMLElement>('.folha')!;
+      expect(getComputedStyle(folha).backgroundImage).toBe('none');
+      expect(folha.classList).not.toContain('pautada');
     });
 
     it('texto inteiro sem texto diz que ainda não tem', async () => {

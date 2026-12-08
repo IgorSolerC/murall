@@ -18,7 +18,7 @@ export interface FreshNote {
 
 /**
  * Uma anotação nova que nasce sem o editor: a de um link (core/note-links.ts) e a de um arquivo do computador
- * (core/note-import.ts). O resto (a cartolina sorteada, a pauta) é o de toda anotação nova: o `ReviewStore.add` e a
+ * (core/note-import.ts). O resto (a cartolina sorteada) é o de toda anotação nova: o `ReviewStore.add` e a
  * leitura (`sanitizeReview`) completam.
  */
 export function freshNote(title: string, f: FreshNote): Review | null {

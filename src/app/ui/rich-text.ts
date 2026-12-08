@@ -296,12 +296,9 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
       white-space: normal;
     }
     @include formatado.linha;
-    /* o texto comum desce na linha o quanto quem usa pedir (a leitura, para a letra à mão assentar na
-       pauta); o título e a divisória ficam onde estão. Só se vê: o lugar de cada linha não muda. O
-       corpo de um item sobe o que o item desceu, e cada linha dele desce por conta própria */
+    /* cada linha de texto é uma camada própria (o marcador da lista se pendura nela) */
     .linha:where(:not(.titulo, .divisoria, .cartao-topo)) {
       position: relative;
-      top: var(--texto-desce, 0px);
     }
     /* O título também é uma camada própria, como toda linha (a divisória já é, pela máscara), só que sem
        descer. Era a única linha pintada direto na caixa do texto, e era o que sumia na ficha girada do
@@ -310,14 +307,8 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
     .titulo {
       position: relative;
     }
-    /* a linha de cima desce para dentro do alto do título (a leitura, --texto-desce): ela continua por cima
-       dele, como era com o título sem camada, e o link ou o spoiler no pé dela segue pegando o toque ali */
-    .linha:where(:not(.titulo, .divisoria, .cartao-topo)):has(+ .titulo) {
-      z-index: 1;
-    }
     .corpo {
       position: relative;
-      top: calc(var(--texto-desce, 0px) * -1);
     }
     @include formatado.pecas-na-linha;
     /* o parágrafo começa na margem: quem quer o recuo escreve os espaços (a linha os guarda) */

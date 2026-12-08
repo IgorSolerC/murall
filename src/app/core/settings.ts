@@ -106,15 +106,8 @@ interface Stored {
    */
   escrita: WritingMode;
   /**
-   * A pauta azul de fichário, por trás do texto (PLANO-SEM-PAUTA.md): no editor (o Markdown, o Visual e a tela
-   * cheia) e na leitura (a ficha aberta). Desligadas por padrão: a folha é papel liso, no ritmo do PDF. Cada
-   * uma liga sozinha, por aparelho, como o jeito de escrever.
-   */
-  pautaEditor: boolean;
-  pautaLeitura: boolean;
-  /**
    * O tamanho do que se lê na ficha aberta (o A− e o A+ da barra dela): um zoom do texto inteiro, com os widgets,
-   * os cards e a pauta, sem a barra nem os botões. Por aparelho, como a pauta: cada tela pede o seu.
+   * os cards, sem a barra nem os botões. Por aparelho, como o jeito de escrever: cada tela pede o seu.
    */
   tamanhoLeitura: number;
   /**
@@ -159,9 +152,6 @@ export const PREFERENCE_DEFAULTS = {
   askNoTag: true,
   // o Visual, desde a rodada 9 (a P2: o Markdown fica a um toque, na aba do editor)
   writingMode: 'visual' as WritingMode,
-  // a folha lisa (o dono, 02/dez): a pauta é escolha de cada um
-  rulingEditor: false,
-  rulingReader: false,
 };
 
 /** As escolhas de Desempenho, pelo nome do ajuste guardado. */
@@ -222,11 +212,9 @@ function readStored(value: unknown = readRaw()): Stored {
   // só o Markdown escolhido depois que o Visual virou o padrão; o `writingMode` de antes, que todo
   // salvamento gravava como "markdown" enquanto o Visual estava em teste, não diz se a pessoa escolheu
   const escrita: WritingMode = raw.escrita === 'markdown' ? 'markdown' : 'visual';
-  const pautaEditor = raw.pautaEditor === true;
-  const pautaLeitura = raw.pautaLeitura === true;
   const tamanhoLeitura = readerZoomOf(raw.tamanhoLeitura);
   const leituraEscura = raw.leituraEscura === true;
-  return { rawgKey, tmdbKey, groupLabels, noSpoilers, scoreDisplay, ownerName, mailCount, keysAt, friendSpoilers, friendKinds, pinnedTags, pinnedTagsAt, categoryLooks, categoryLooksAt, cardLayers, noCutShadows, plainPencil, stillCards, fewCards, askNoCategory, askNoTag, notesConfig, notesConfigAt, escrita, pautaEditor, pautaLeitura, tamanhoLeitura, leituraEscura };
+  return { rawgKey, tmdbKey, groupLabels, noSpoilers, scoreDisplay, ownerName, mailCount, keysAt, friendSpoilers, friendKinds, pinnedTags, pinnedTagsAt, categoryLooks, categoryLooksAt, cardLayers, noCutShadows, plainPencil, stillCards, fewCards, askNoCategory, askNoTag, notesConfig, notesConfigAt, escrita, tamanhoLeitura, leituraEscura };
 }
 
 /**
@@ -298,10 +286,6 @@ export class Settings {
   });
   /** Ver `Stored.escrita`. */
   readonly writingMode = signal<WritingMode>(this.stored.escrita);
-  /** Ver `Stored.pautaEditor`. */
-  readonly rulingEditor = signal(this.stored.pautaEditor);
-  /** Ver `Stored.pautaLeitura`. */
-  readonly rulingReader = signal(this.stored.pautaLeitura);
   /** Ver `Stored.tamanhoLeitura`. Para mudar, `zoomReader` (fica nos degraus). Fora do "Voltar ao padrão": não aparece nos Ajustes, e volta a 100% no número da barra. */
   readonly readerZoom = signal(this.stored.tamanhoLeitura);
   /** Ver `Stored.leituraEscura`. Fora do "Voltar ao padrão", como o tamanho: se troca na barra da ficha. */
@@ -334,8 +318,6 @@ export class Settings {
       this.askNoCategory() === PREFERENCE_DEFAULTS.askNoCategory &&
       this.askNoTag() === PREFERENCE_DEFAULTS.askNoTag &&
       this.writingMode() === PREFERENCE_DEFAULTS.writingMode &&
-      this.rulingEditor() === PREFERENCE_DEFAULTS.rulingEditor &&
-      this.rulingReader() === PREFERENCE_DEFAULTS.rulingReader &&
       PERFORMANCE_KEYS.every((key) => this[key]() === PREFERENCE_DEFAULTS[key]),
   );
 
@@ -350,8 +332,6 @@ export class Settings {
     this.askNoCategory.set(PREFERENCE_DEFAULTS.askNoCategory);
     this.askNoTag.set(PREFERENCE_DEFAULTS.askNoTag);
     this.writingMode.set(PREFERENCE_DEFAULTS.writingMode);
-    this.rulingEditor.set(PREFERENCE_DEFAULTS.rulingEditor);
-    this.rulingReader.set(PREFERENCE_DEFAULTS.rulingReader);
     for (const key of PERFORMANCE_KEYS) this[key].set(PREFERENCE_DEFAULTS[key]);
   }
 
@@ -505,8 +485,6 @@ export class Settings {
     this.notesConfig.set(s.notesConfig);
     this.notesConfigAt.set(s.notesConfigAt);
     this.writingMode.set(s.escrita);
-    this.rulingEditor.set(s.pautaEditor);
-    this.rulingReader.set(s.pautaLeitura);
     this.readerZoom.set(s.tamanhoLeitura);
     this.readerDark.set(s.leituraEscura);
   }
@@ -556,8 +534,6 @@ export class Settings {
       notesConfig: this.notesConfig(),
       notesConfigAt: this.notesConfigAt(),
       escrita: this.writingMode(),
-      pautaEditor: this.rulingEditor(),
-      pautaLeitura: this.rulingReader(),
       tamanhoLeitura: this.readerZoom(),
       leituraEscura: this.readerDark(),
     };

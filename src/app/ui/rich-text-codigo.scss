@@ -15,7 +15,7 @@
 @include formatado.codigo;
 @include formatado.codigo-temas('.codigo-peca');
 /* o código na linha que copia com um clique (ui/rich-text.ts, `codeCopy`): a mão e, com o mouse em cima, a fita
-   num tom a mais da própria letra (a mesma conta, sem cor escrita, também na folha pautada); no foco do teclado,
+   num tom a mais da própria letra (a mesma conta, sem cor escrita); no foco do teclado,
    o mesmo tom e um fio embaixo na cor da letra, que acompanha os cantos redondos da fita */
 .cod.copia {
   cursor: pointer;

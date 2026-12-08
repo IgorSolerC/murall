@@ -741,13 +741,12 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     }
   });
 
-  it('H1 e H2 ganham margem inferior generosa sem pauta (claro e escuro) e respeitam a pauta ligada; Nesta nota usa a cor da cartolina no escuro', async () => {
+  it('H1 e H2 ganham margem inferior generosa (claro e escuro); Nesta nota usa a cor da cartolina no escuro', async () => {
     const settings = TestBed.inject(Settings);
     const md = '# FRONT ou BACK\n1. Mergear branch HML na MAIN\n\n## Apple\nTexto do subtópico.\n\n## Android\nMais texto.';
     try {
-      // claro, sem pauta: H1 e H2 têm respiro amplo abaixo da linha automática
+      // claro: H1 e H2 têm respiro amplo abaixo da linha automática
       settings.readerDark.set(false);
-      settings.rulingReader.set(false);
       fixture.componentInstance.open(note('n-h', 'Deploy', { stock: 'amarelo', text: md }));
       await settle();
       expect(parseFloat(getComputedStyle(q('.titulo.t1')!).marginBottom)).toBeGreaterThanOrEqual(15);
@@ -757,7 +756,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       const barraClara = getComputedStyle(q('.sumario li.aqui button')!, '::before').backgroundColor;
       expect(distanciaDeMatiz(matizPintado(barraClara), matiz('#f0bc31'))).toBeLessThanOrEqual(5);
 
-      // escuro, sem pauta: mantém margem generosa e o traço vertical do sumário pega o amarelo da cartolina
+      // escuro: mantém margem generosa e o traço vertical do sumário pega o amarelo da cartolina
       settings.readerDark.set(true);
       await settle();
       expect(parseFloat(getComputedStyle(q('.titulo.t1')!).marginBottom)).toBeGreaterThanOrEqual(15);
@@ -773,14 +772,8 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       const barraEscura = getComputedStyle(q('.sumario li.aqui button')!, '::before').backgroundColor;
       const [er, eg, eb] = barraEscura.match(/[\d.]+/g)!.map(Number);
       expect((er + eg + eb) / 3).toBeGreaterThan(170);
-
-      // pauta ligada: margem volta a 0 para preservar o passo inteiro das linhas azuis
-      settings.rulingReader.set(true);
-      await settle();
-      expect(parseFloat(getComputedStyle(q('.titulo.t1')!).marginBottom)).toBe(0);
     } finally {
       settings.readerDark.set(false);
-      settings.rulingReader.set(false);
     }
   });
 

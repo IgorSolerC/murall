@@ -81,8 +81,6 @@
 }
 .pede {
   position: relative;
-  /* desce com a primeira linha da pergunta, quando a leitura assenta a letra na pauta */
-  top: var(--texto-desce, 0px);
   flex: none;
   margin-left: auto;
   font-family: var(--f-ui);
@@ -133,7 +131,6 @@
 /* a letra na margem, "a)", a caneta */
 .alt-marca {
   position: relative;
-  top: var(--texto-desce, 0px);
   padding-left: 0.05em;
   color: var(--c-tinta);
   font-family: var(--f-caneta);
@@ -273,7 +270,6 @@
 .alt[data-estado='faltou']::before {
   content: 'faltou';
   position: relative;
-  top: var(--texto-desce, 0px);
   grid-column: 3;
   grid-row: 1;
   color: var(--q-caneta-verde);

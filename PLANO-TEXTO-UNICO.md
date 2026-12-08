@@ -1,0 +1,161 @@
+# Um texto só: a leitura, o Visual e a cartolina com a mesma folha (08/dez/2026)
+
+Este plano é para quem for implementar, sem precisar da conversa em que nasceu. Comece por "Onde parou".
+
+## 1. O pedido do dono
+
+"Padronização de paddings, tamanhos, espaçamentos e visualizações de textos." Hoje a **tela de edição Visual**, as
+**anotações minimizadas em cartolinas** e as **anotações maximizadas** têm cada uma a sua letra, o seu respiro, a sua
+altura de linha, o seu tamanho de peça, às vezes até a sua fonte. A leitura maximizada "está perfeita, não mude nada
+nela". O pedido:
+
+1. **Tirar a pauta** das anotações: o interruptor dos Ajustes e todo o código que ficar morto depois.
+2. **Padronizar** as três telas: os mesmos respiros, efeitos e desenhos.
+3. A única coisa que pode mudar é o **tamanho da letra**; os espaços, os widgets e o resto, **proporcionais** a ela.
+
+A meta (uma tarefa futura): o Editar da anotação maximizada deixa o texto editável **no lugar**, sem nada se mexer.
+Para isso o campo que se edita e o texto da leitura têm de ser idênticos, pixel por pixel.
+
+**O teste final**: um laboratório com a anotação maximizada em que o EDITAR torna o texto editável ali mesmo, em vez
+de abrir o editor. A tarefa só termina quando o dono testar e aprovar. Pedido do meio (08/dez): a anotação do
+laboratório tem **pelo menos um de cada widget e de cada formatação**, para ele conferir que nada falha.
+
+Condições do dono (as de sempre):
+
+| Condição | Como este plano cumpre |
+| --- | --- |
+| Estética e uso intuitivo; reaproveitar, sem repetir código | Uma folha só (`folha-da-nota` em `ui/_formatado.scss`), dita por uma unidade; as três telas incluem a mesma. Nada de regra nova por tela: o que hoje é número solto de cada tela vira a conta da folha |
+| Compartilhados (notas, kanbans…) | Só apresentação: o texto guardado, a sincronização e as notas compartilhadas não mudam. Os interruptores da pauta são por aparelho (não sincronizam); o que já está guardado com eles é ignorado ao ler |
+| Componente de várias telas | Lista da seção 5: cada lugar conferido com foto e com a medição (`.angular/texto-unico/`) |
+| Performance (murais de milhares de fichas, aparelhos fracos) | Só CSS e variáveis; nenhum observador novo. Sai o gradiente da pauta. A ficha mantém a altura da caixa do texto, então o mural não se rearranja e o forno não reassa nada |
+| Pauta ligada e desligada | A pauta deixa de existir: a regra vira "uma folha só" |
+| Impeccable no começo e no fim | Crítica de antes (seção 3, medida); crítica final com as fotos de depois |
+| Uma feature por vez, `/code-review medium` em cada | Rodadas 1–5, cada uma fechada com medição, fotos, review, commit e push |
+| `/code-review high` no fim | Rodada 7 |
+
+## 2. Onde parou
+
+Rodada 0 feita (medição e crítica de antes). Rodada 1 feita (BUILD 1318): a pauta saiu, e a leitura, o Visual e a
+cartolina medem 0px de diferença do antes, no computador e no celular (`medidas/r1-*`, `compara.mjs --px`); o mixin
+`folha-pautada` do kit de papel (sem uso) saiu junto. Próxima: rodada 2.
+
+## 3. A crítica de antes (Impeccable, medida)
+
+Medido com `.angular/texto-unico/mede.mjs` (a anotação com tudo de `ui/pdf-sheet.samples.ts`, nas três telas) e
+`compara.mjs` (cada linha, o vão até a de cima e a altura, em "em" da letra de cada tela). Resultado em
+`.angular/texto-unico/medidas/antes-*` (json, png e `antes-compara.txt`).
+
+| Medida (em "em" da letra) | Leitura maximizada | Visual | Cartolina |
+| --- | --- | --- | --- |
+| Letra | 1,14rem × e-texto (17,1px) | a mesma | 1,04rem × e-texto (15,6px) |
+| Linha de texto | 1,34 | 1,63 | 1,43 |
+| Linha em branco entre parágrafos | 0,99 | 1,63 (uma linha inteira) | 1,47 |
+| Antes de um título | 1,92–1,98 (e o título no tamanho dele) | 1,63, ou **0** entre dois títulos | 0,77–1,47 |
+| Entre itens de lista e tarefas | 0,35–0,47 | **0** | 0–0,51 (só as tarefas) |
+| Card: faixa até o miolo | 0,99 | 1,46 | 1,34 |
+| O terceiro título (de carimbo) | 1,57 antes, 1,05 de altura | 5,72 / 1,63 | 4,58 / 1,41 |
+
+- **Hierarquia.** Na leitura, o título tem mais ar em cima que embaixo e abre a seção; no Visual, "Dia 1" e "Antes
+  de ir" ficam colados, sem respiro nenhum, e o título de carimbo ocupa uma linha inteira da antiga pauta.
+- **Ritmo.** O Visual ainda escreve em linhas inteiras (a régua da pauta continua lá sem a pauta): a linha em
+  branco é do tamanho de uma linha de texto, os itens de lista se encostam, os cards abrem mais folgados. O que se
+  escreve não se parece com o que se lê, e trocar de um para o outro faz tudo pular.
+- **Proporção.** A cartolina tem respiros próprios, pensados antes da folha lisa: a linha mais alta que a da
+  leitura (1,43 contra 1,34), a linha em branco inteira, os títulos com pouco ar. Os números são em rem soltos, e não
+  acompanham a letra.
+- **O que já funciona e é a régua:** a leitura maximizada (a ★ Final de 02/dez).
+- **Sobras da pauta:** `folha-pautada`, `--texto-desce`, `--cod-desce` na pauta, a pauta do Markdown, a do Visual
+  (`.vis-pautada`), os dois interruptores. `line-snap.ts` e `bar-on-ruling.ts` nasceram para a pauta, mas seguem
+  agindo na folha lisa (levam a altura dos widgets e da tabela que rola para linhas inteiras): **não são código
+  morto** e tirar mudaria a leitura. Ficam, com o comentário dizendo o que fazem hoje.
+
+## 4. As decisões
+
+**D1. Uma folha só, dita por uma unidade.** `formatado.folha-lisa` vira `formatado.folha-da-nota`: quem usa diz só a
+unidade da folha, `--folha` (um comprimento, 1rem na leitura maximizada). Dela saem a letra
+(`1,14 × --folha × --e-texto`), o ritmo (`1,8 × --folha`) e todos os respiros que hoje são rem soltos (o card, a
+Fala) ou frações do ritmo. A leitura maximizada fica com `--folha: 1rem` e sai **igual, pixel por pixel** (a
+medição prova: zero linhas diferentes). O `--e-texto` (a correção de cada família de letra) mexe só na letra, como
+hoje.
+
+**D2. O tamanho de cada tela é o `--folha` dela**, e é a única diferença:
+
+| Tela | Letra hoje | `--folha` |
+| --- | --- | --- |
+| Leitura maximizada (computador) | 1,14rem | 1rem (a régua) |
+| Visual, no painel do editor | 1,14rem | 1rem (a mesma letra da leitura: o que se escreve é o que se lê) |
+| Visual em tela cheia | 1,3rem | 1,14rem (1,3 / 1,14) |
+| Cartolina do mural e a resenha inteira | 1,04rem | 0,912rem (1,04 / 1,14) |
+| Folha do widget, nota colada, folha de conflito | as de hoje | a letra de hoje dividida por 1,14 |
+
+**D3. O celular da leitura fica como está.** A leitura do celular usa 1,06rem num ritmo de 1,66rem (não exatamente
+proporcional à do computador: 1,566 contra 1,579). Como a leitura não muda, o celular é o segundo tamanho da folha
+(`folha-da-nota` aceita a letra e o ritmo do celular), e o Visual do celular usa esse mesmo tamanho: a leitura e o
+Visual continuam idênticos também ali.
+
+**D4. O que difere de propósito** (e só isto):
+- O PDF (`ui/pdf-sheet.ts`): outro meio, o papel impresso, com o ritmo dele. Não muda.
+- O Markdown (o `<textarea>`): é o texto cru, sem formatação; só perde a pauta.
+- Os números e pontos das listas penduram na margem só onde há margem (a leitura maximizada do computador); a
+  cartolina e o editor sem margem os põem dentro, como hoje (falta de espaço de verdade).
+- Na escrita, o que a leitura esconde aparece: as tarefas feitas recolhidas ("2 tarefas feitas"), o spoiler (tarja
+  translúcida), o card fechado. No laboratório, o Editar abre esses três; o resto não se mexe.
+- O que só a ficha do mural faz: o Copiar do código some, a tabela não rola, o texto que passa esmaece.
+
+**D5. Os widgets na unidade da folha.** O tamanho dos widgets (Pequeno, Médio, Grande) é medido na letra; o que hoje
+estiver em rem ou px dentro deles e não acompanhar a letra passa para a unidade da folha. Nada de medir o espaço
+que sobra (a regra de 29/out continua: dois widgets iguais, do mesmo tamanho na mesma tela).
+
+**D6. A cartolina não muda de altura.** A caixa do texto da ficha guarda a altura de hoje (11,2rem, as 8 linhas de
+1,4rem); com a linha nova cabem mais linhas nela. Assim o mural não se rearranja e o forno (que assa pelo
+tamanho da ficha) não reassa nada.
+
+## 5. Onde o texto de uma anotação aparece
+
+| Lugar | Arquivo | Rodada |
+| --- | --- | --- |
+| Leitura maximizada (sozinha, lado a lado, duas notas, com sumário, escura, análise) | `ui/review-reader.scss` (`.lendo .text`) | 1, 2 (sem mudar) |
+| Visual: painel do editor, tela cheia, celular, enquanto carrega | `ui/visual-editor/*.scss`, `ui/rich-editor.ts` | 1, 3 |
+| Visual nos outros editores (comentários, cartas de estudo, Kanban, modelos) | quem usa `app-rich-editor` | 3 (conferir) |
+| Cartolina do mural (completa e compacta), "Ver só a cartolina", resenha inteira, visita, perfil | `ui/review-card.ts` (`.nota-texto`, `.texto-inteiro`) | 4 |
+| Folha do widget, nota inteira colada, folha de conflito | `ui/widget-sheet.scss`, `ui/linked-card.ts`, `ui/conflict-sheet.scss` | 1, 2 |
+| Markdown | `ui/rich-editor.ts` | 1 (só a pauta) |
+| Ajustes (os interruptores) | `pages/settings-page.html`, `core/settings.ts` | 1 |
+| PDF | `ui/pdf-sheet.ts` | não muda (conferir) |
+
+## 6. Rodadas
+
+0. **Medição e crítica de antes.** Feita (seção 3).
+1. **Sem pauta.** Saem os dois interruptores (`rulingEditor`, `rulingReader`, `pautaEditor`, `pautaLeitura`), o
+   mixin `folha-pautada`, as classes `pautada` (leitura, Visual, Markdown, widget, nota colada, conflito), o
+   `--texto-desce` e o que só servia a ele, o `--cod-desce` da pauta, a cor da pauta. Os comentários de
+   `line-snap.ts` e `bar-on-ruling.ts` dizem o que fazem hoje. Prova: a leitura, o Visual e a cartolina medem igual
+   a antes (a pauta já vinha desligada).
+2. **A folha numa unidade.** `folha-da-nota` com o `--folha` (D1, D3); a leitura e as folhas do widget, da nota
+   colada e do conflito passam a dizer a unidade. Os valores mortos do `.text` fora da maximizada saem. Prova: a
+   leitura mede igual, no computador e no celular, com e sem sumário, escura, lado a lado.
+3. **O Visual igual à leitura**, em partes (cada uma com medição, review, commit e push):
+   - 3a. O texto corrido: parágrafo, linha em branco, os três títulos, sutil, citação, divisória.
+   - 3b. As listas e as tarefas: o respiro entre itens, o corpo, as numeradas de dentro, as feitas.
+   - 3c. Os cards e a Fala.
+   - 3d. O código, a tabela (os cinco jeitos) e os widgets (D5).
+   Prova: com a mesma largura de coluna, `compara.mjs` dá **zero** de diferença entre a leitura e o Visual (fora o
+   que D4 lista). Os outros editores conferidos em foto.
+4. **A cartolina.** `.nota-texto` e `.texto-inteiro` na `folha-da-nota` com `--folha: 0,912rem` (D2, D6), os mesmos
+   efeitos da leitura (cards pastel, H3 cinza, divisória fina). Prova: `compara.mjs` dá a leitura × 0,912; fotos nas
+   cartolinas claras e escuras, completa e compacta, na visita.
+5. **O laboratório.** Numa worktree à parte (`lab/editar-na-leitura`, nada disso vai para a `main` antes do ok): a
+   anotação maximizada em que o EDITAR troca o texto pelo Visual no mesmo lugar, com a régua do Visual no pé da
+   folha e Salvar/Cancelar. A nota de teste tem um de cada: bloco, marca na linha, widget em cada jeito, card em cada
+   tipo e a Fala, tabela nos cinco jeitos, listas aninhadas, tarefas com corpo, código com linguagem, link de nota,
+   de lembrete e para fora, imagem colada do aparelho. Um script prova que nenhuma linha se mexe ao apertar Editar.
+6. **Crítica final** (Impeccable, com as fotos de depois), DESIGN.md, Novidades.
+7. **Fechamento.** `/code-review high`, build de produção, suíte uma vez, commit e push. Depois, o dono testa o
+   laboratório; a tarefa termina com o ok dele.
+
+## 7. Ferramentas
+
+- `node .angular/texto-unico/mede.mjs <porta> <prefixo> [cel]` (env `SO=leitura,visual,cartolina`): mede e fotografa.
+- `node .angular/texto-unico/compara.mjs <prefixo> visual cartolina`: as três lado a lado, em em.
+- `node .angular/texto-unico/compara.mjs --px antes-leitura.json depois-leitura.json`: a leitura não mudou?
+- Servidor: `texto-unico` em `.claude/launch.json` (ng serve na 4843).

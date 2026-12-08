@@ -426,17 +426,6 @@ app-judge-label {
   line-height: var(--line);
 }
 
-/* Com a pauta ligada nos Ajustes (Pauta na leitura): as linhas claras, tudo em linhas inteiras. O texto comum desce
-   5px (--texto-desce, ver ui/rich-text.ts): a letra à mão ficava 8,6px acima da linha, longe dela e perto da de
-   cima; assim ela assenta como o título, a 3,6px (na coluna larga, 6px) */
-.text.pautada {
-  @include formatado.folha-pautada(0.2, 5px, 6px);
-  /* o código na linha desce até a linha da pauta, para as duas virarem uma coisa só, sem o fio de papel entre elas.
-     Um comprimento puro: o truque de antes, o alfa vezes zero mais 2px, dava calc(0% + 2px), e a porcentagem num
-     top de peça na linha vale auto. Só com a pauta: na folha lisa a peça fica um tico acima, alinhada com o texto */
-  --cod-desce: 2px;
-}
-
 /* A anotação: a foto (quando tem) menor, e ao lado a data, o grupo e as tags; sem foto, tudo numa
    linha só, e o texto logo embaixo */
 .top.nota {
@@ -1466,11 +1455,6 @@ dialog.reader.lendo.ao-lado {
   font-size: calc(1.14rem * var(--e-texto, 1));
 }
 
-/* com a pauta, a letra maior senta 1px mais para baixo */
-.lendo .text.pautada {
-  --texto-desce: 6px;
-}
-
 /* a faixa fina: só o nome e os botões, sem o alto que a tachinha pede na ficha aberta. Os botões continuam
    de 44px; as margens negativas é que não os deixam esticar a faixa */
 .lendo .par > article > .faixa-nome {
@@ -1956,10 +1940,6 @@ dialog.reader.lendo.ao-lado {
     --t1-mais: 1;
     --t2-mais: 1;
     font-size: calc(1.06rem * var(--e-texto, 1));
-  }
-
-  .lendo .text.pautada {
-    --texto-desce: 5px;
   }
 
   .lendo .par > article > .faixa-nome.com-volta {

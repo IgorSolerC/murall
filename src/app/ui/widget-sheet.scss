@@ -178,7 +178,7 @@ dialog.wfolha {
   line-height: var(--line);
 }
 
-/* aberta: a folha da leitura, lisa (ui/_formatado.scss, folha-lisa); com a Pauta na leitura (Ajustes), pautada */
+/* aberta: a folha da leitura (ui/_formatado.scss, folha-lisa) */
 .folha-aberta {
   --ritmo: 1.75rem;
   @include formatado.folha-lisa;
@@ -191,14 +191,6 @@ dialog.wfolha {
   font-family: var(--f-hand);
   font-size: 1.14rem;
   line-height: var(--line);
-}
-
-.folha-aberta.pautada {
-  @include formatado.folha-pautada(0.32);
-  /* o código na linha desce até a linha da pauta, para as duas virarem uma coisa só, sem o fio de papel entre elas.
-     Um comprimento puro: o truque de antes, o alfa vezes zero mais 2px, dava calc(0% + 2px), e a porcentagem num
-     top de peça na linha vale auto. Só com a pauta: na folha lisa a peça fica um tico acima, alinhada com o texto */
-  --cod-desce: 2px;
 }
 
 /* sem o que ele precisa: o desenho do jeito escolhido, apagado, e o que falta */

@@ -84,28 +84,15 @@ describe('o editor com o Visual', () => {
     expect(value()).toBe('# Oi\num **dois**');
   });
 
-  it('a folha é lisa no Visual e no Markdown; com a Pauta no editor nos Ajustes, as duas ganham a pauta azul na hora', async () => {
+  it('a folha é lisa no Visual e no Markdown (a pauta saiu), com os números da lista um tom atrás do texto', async () => {
     await make('# Oi\num **dois**\n1. três');
-    const settings = TestBed.inject(Settings);
-    const folha = () => fixture.nativeElement.querySelector('.visual .ProseMirror') as HTMLElement;
-    expect(settings.rulingEditor()).toBeFalse();
+    const folha = fixture.nativeElement.querySelector('.visual .ProseMirror') as HTMLElement;
     expect(fixture.nativeElement.classList.contains('pautada')).toBeFalse();
-    expect(getComputedStyle(folha()).backgroundImage).toBe('none');
+    expect(getComputedStyle(folha).backgroundImage).toBe('none');
     expect(getComputedStyle(area()).backgroundImage).toBe('none');
     // o número da lista um tom atrás do texto, como na leitura e no PDF
-    const numero = getComputedStyle(folha().querySelector('.vis-item[data-tipo="ol"]')!, '::before').color;
+    const numero = getComputedStyle(folha.querySelector('.vis-item[data-tipo="ol"]')!, '::before').color;
     expect(Number(/(?:\/|,)\s*([\d.]+)\)$/.exec(numero)?.[1] ?? 1)).toBeCloseTo(0.55, 2);
-    settings.rulingEditor.set(true);
-    await settle();
-    expect(fixture.nativeElement.classList.contains('pautada')).toBeTrue();
-    expect(fixture.nativeElement.querySelector('app-visual-editor').classList.contains('vis-pautada')).toBeTrue();
-    expect(getComputedStyle(folha()).backgroundImage).toContain('repeating-linear-gradient');
-    expect(getComputedStyle(area()).backgroundImage).toContain('repeating-linear-gradient');
-    settings.rulingEditor.set(false);
-    // o ajuste se grava num efeito: sem rodá-lo, o ligado ficava guardado para os testes seguintes
-    TestBed.tick();
-    await settle();
-    expect(getComputedStyle(folha()).backgroundImage).toBe('none');
   });
 
   it('sem escolha nos Ajustes (e com o "markdown" que o tempo de teste gravava), abre o Visual, o padrão', async () => {

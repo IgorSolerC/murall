@@ -1,10 +1,10 @@
 import { DestroyRef, ElementRef, afterNextRender, inject } from '@angular/core';
 
 /**
- * A peça ocupa linhas inteiras da pauta: a altura do host (o que `selector` mede, mais o respiro de
- * cima e de baixo) sobe até a linha seguinte, e o texto de baixo continua em cima das linhas azuis.
- * Chame no construtor do componente. Com `off` dizendo que sim, a peça está fora de um texto
- * pautado e fica do tamanho dela.
+ * A peça ocupa linhas inteiras do texto (nasceu com a pauta, que saiu em 08/dez; o ritmo ficou): a altura do host
+ * (o que `selector` mede, mais o respiro de cima e de baixo) sobe até a linha seguinte, e o texto de baixo continua
+ * no passo das linhas. Chame no construtor do componente. Com `off` dizendo que sim, a peça está fora de um
+ * texto e fica do tamanho dela.
  *
  * Com `fill`, o que sobra até a linha não fica vazio embaixo da peça: vai para dentro dela, na
  * propriedade `--pauta-folga` do host (em px), que a peça soma onde quiser crescer. Assim o vão até o

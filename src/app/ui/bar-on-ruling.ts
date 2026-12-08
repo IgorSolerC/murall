@@ -1,9 +1,10 @@
 import { Directive, ElementRef, OnDestroy, afterNextRender, inject, input } from '@angular/core';
 
 /**
- * A barra de rolar de lado na pauta: a tabela larga rola de lado, e onde a barra
+ * A barra de rolar de lado nas linhas do texto (o nome é de quando havia a pauta, que saiu em 08/dez; o passo das
+ * linhas ficou): a tabela larga rola de lado, e onde a barra
  * ocupa lugar (no Windows, no Chrome e no Edge) ela soma uns 10px ao bloco, e todo o texto de baixo saía
- * das linhas. Com a barra, o bloco ganha embaixo o que falta para ela fechar linhas inteiras da pauta
+ * das linhas. Com a barra, o bloco ganha embaixo o que falta para ela fechar linhas inteiras do texto
  * (`--sobra-barra`), e a barra fica numa linha só dela. Sem barra (ou com a que flutua por cima, no
  * celular e no Mac), nada muda.
  *
@@ -85,7 +86,7 @@ function fit(e: ResizeObserverEntry): void {
 }
 
 /**
- * Quanto o bloco ganha embaixo para a barra (de `bar` px) fechar linhas inteiras da pauta (de `line` px).
+ * Quanto o bloco ganha embaixo para a barra (de `bar` px) fechar linhas inteiras do texto (de `line` px).
  * Com margem negativa embaixo (`marginBottom` < 0), a sobra cobre também ela: a barra, no pé da caixa,
  * não entra na linha de baixo. Sem barra, nada.
  */

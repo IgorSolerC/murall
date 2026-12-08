@@ -169,7 +169,7 @@ export interface LinkedNoteExtra {
 /**
  * A anotação nova que um link para um título que não existe cria na hora (sem abrir o editor): só o
  * título, vazia, no grupo e no assunto de onde o link saiu, como o mural manda (ver `linkedAudience`).
- * O resto (a cartolina sorteada, a pauta) é o de toda anotação nova: o `ReviewStore.add` e a leitura
+ * O resto (a cartolina sorteada) é o de toda anotação nova: o `ReviewStore.add` e a leitura
  * (`sanitizeReview`) completam. null se o título não cabe num link (ver `linkableTitle`).
  */
 export function linkedNote(title: string, from: LinkedNoteFrom, id: string, now: string, today: string, extra: LinkedNoteExtra = {}): Review | null {

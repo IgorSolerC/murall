@@ -6,7 +6,6 @@ import { NoteLinks, resolveNote } from '../core/note-links';
 import { cap, profileOf } from '../core/kinds';
 import { Review, isCanvas, isNote } from '../core/review';
 import { ReviewStore } from '../core/review-store';
-import { Settings } from '../core/settings';
 import { DAY_MS } from '../core/dates';
 import { WIDGETS, WIDGET_SIZES, WidgetDef, WidgetField, WidgetSize, WidgetValues, fieldsFor, questionOf, widgetDef, widgetLines } from '../core/widgets';
 import { corDaQuestao, escreveRascunho, problemaDaQuestao } from '../../../contrato/api-v1/widget-questao';
@@ -63,7 +62,7 @@ interface FieldRow {
  * para outro leva o link e o nome junto); à direita, o que ele mostra (o link, o título, quando) e a
  * Aparência (o jeito em miniaturas desenhadas, a escolhida presa com a tachinha, e o tamanho). Ao
  * lado, ou no alto quando falta largura, o palco: o widget de verdade, andando, na ficha do mural
- * (a cartolina da anotação, pregada na parede) ou aberto (a folha pautada da leitura).
+ * (a cartolina da anotação, pregada na parede) ou aberto (a folha lisa da leitura).
  *
  * Só monta a escolha: quem escreve a linha no texto é o editor (`done`, `removed`).
  */
@@ -108,8 +107,6 @@ export class WidgetSheet {
   protected readonly pixelDraft = computed<Pick<DraftTarget, 'origin' | 'title'>>(() => ({ origin: { kind: 'widget' }, title: this.values()['caption']?.trim() ?? '' }));
   private readonly injector = inject(Injector);
   private readonly store = inject(ReviewStore);
-  /** Os ajustes: a Pauta na leitura, no molde. */
-  protected readonly settings = inject(Settings);
 
   protected readonly sizes = WIDGET_SIZES;
   protected readonly CloseIcon = ICON.fechar;

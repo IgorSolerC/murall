@@ -10,7 +10,6 @@ import { NoteDone } from '../core/note-done';
 import { lookOf } from '../core/paper';
 import { ownPaperVars } from '../core/paper-art';
 import { ReviewStore } from '../core/review-store';
-import { Settings } from '../core/settings';
 import { tickTask } from '../core/rich-text';
 import { canWrite } from '../core/shared-notes';
 import { SharedStore } from '../core/shared-store';
@@ -137,7 +136,7 @@ const EAR_GAP = 0.2;
                 <lucide-icon [img]="FoldIcon" [size]="18" aria-hidden="true" />
               </button>
             </header>
-            <div class="folha" [class.pautada]="settings.rulingReader()" [id]="sheetId" [hidden]="folded()">
+            <div class="folha" [id]="sheetId" [hidden]="folded()">
               <!-- fechada, o texto sai (não só some): a faixa ou o vídeo que tocava nele para junto -->
               @if (!folded()) {
                 @if (f.review.text.trim()) {
@@ -442,11 +441,6 @@ const EAR_GAP = 0.2;
       white-space: normal;
       text-align: left;
     }
-    /* lisa, como a leitura; com a Pauta na leitura (Ajustes), a pauta azul dela, na altura das linhas do texto.
-       Os respiros são os de onde ela está colada (a leitura, a cartolina) */
-    .folha.pautada {
-      background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line, 1.5em) - 1.5px), rgb(64 110 190 / 0.26) calc(var(--line, 1.5em) - 1.5px) var(--line, 1.5em)) 0 calc(var(--line, 1.5em) * 0.35);
-    }
     /* Na ficha do mural, o texto deixa o toque passar para a ficha de fora (só o que é de tocar pega):
        a tira e o texto inteiro pegam o toque de volta (o que é de tocar nele, e o resto abre esta) */
     :host(.abre) .tira,
@@ -584,8 +578,6 @@ export class LinkedCard {
   protected readonly zoomMax = computed(() => Math.max(1.5, MAX_SCALE / (this.box().s || 1)).toFixed(3));
   protected readonly PrivateIcon = ICON.privada;
   private readonly finder = inject(CardFinder);
-  /** Os ajustes: a Pauta na leitura, no molde. */
-  protected readonly settings = inject(Settings);
 
   protected readonly ref = computed(() => readCardRef(this.args()));
   protected readonly found = computed<FoundCard | null>(() => {

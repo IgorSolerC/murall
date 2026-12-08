@@ -294,44 +294,21 @@ describe('Ajustes: prévias e Voltar ao padrão', () => {
     settings.writingMode.set('visual');
   });
 
-  it('a pauta: desligada de padrão no editor e na leitura; cada interruptor liga só a dele, grava, volta ao padrão e acompanha outra aba', async () => {
-    const { fixture, el } = await open('mural');
+  it('a pauta saiu (PLANO-TEXTO-UNICO.md): sem os interruptores, e o que ficou gravado dela é esquecido no próximo salvar', async () => {
+    const { el } = await open('mural');
     const settings = TestBed.inject(Settings);
-    const sw = (id: string) => el.querySelector<HTMLButtonElement>(`[role="switch"][aria-labelledby="${id}"]`)!;
-    expect(settings.rulingEditor()).toBeFalse();
-    expect(settings.rulingReader()).toBeFalse();
-    expect(sw('t-pauta-editor').getAttribute('aria-checked')).toBe('false');
-    expect(sw('t-pauta-leitura').getAttribute('aria-checked')).toBe('false');
-    // só a do editor
-    sw('t-pauta-editor').click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(settings.rulingEditor()).toBeTrue();
-    expect(settings.rulingReader()).toBeFalse();
-    expect(sw('t-pauta-editor').getAttribute('aria-checked')).toBe('true');
-    let saved = JSON.parse(localStorage.getItem('mural-de-jogos:config:v1')!);
-    expect([saved.pautaEditor, saved.pautaLeitura]).toEqual([true, false]);
-    // e só a da leitura
-    sw('t-pauta-editor').click();
-    sw('t-pauta-leitura').click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    saved = JSON.parse(localStorage.getItem('mural-de-jogos:config:v1')!);
-    expect([saved.pautaEditor, saved.pautaLeitura]).toEqual([false, true]);
-    expect(settings.atDefaults()).toBeFalse();
-    settings.resetPreferences();
-    expect(settings.rulingReader()).toBeFalse();
-    expect(settings.atDefaults()).toBeTrue();
+    // gravado antes, com a pauta ligada (outra aba, ou o aparelho de antes desta versão)
+    localStorage.setItem('mural-de-jogos:config:v1', JSON.stringify({ pautaEditor: true, pautaLeitura: true, ownerName: 'Igor' }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'mural-de-jogos:config:v1', storageArea: localStorage }));
+    expect(el.querySelector('#t-pauta-editor, #t-pauta-leitura')).toBeNull();
+    expect(el.textContent).not.toContain('Pauta');
+    expect(settings.ownerName()).toBe('Igor');
+    settings.writingMode.set('markdown');
     TestBed.tick();
-    // outra aba ligou a do editor: esta acompanha
-    localStorage.setItem('mural-de-jogos:config:v1', JSON.stringify({ pautaEditor: true }));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'mural-de-jogos:config:v1', storageArea: localStorage }));
-    expect(settings.rulingEditor()).toBeTrue();
-    // o que não é true (lixo, ou de antes de existir) é desligado
-    localStorage.setItem('mural-de-jogos:config:v1', JSON.stringify({ pautaEditor: 'sim', pautaLeitura: 1 }));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'mural-de-jogos:config:v1', storageArea: localStorage }));
-    expect(settings.rulingEditor()).toBeFalse();
-    expect(settings.rulingReader()).toBeFalse();
+    const saved = JSON.parse(localStorage.getItem('mural-de-jogos:config:v1')!);
+    expect('pautaEditor' in saved || 'pautaLeitura' in saved).toBeFalse();
+    expect(saved.ownerName).toBe('Igor');
+    settings.writingMode.set('visual');
   });
 
   it('o "markdown" gravado enquanto o Visual estava em teste (o padrão de então, nunca uma escolha) abre o Visual', async () => {

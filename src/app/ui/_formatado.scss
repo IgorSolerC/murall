@@ -37,7 +37,7 @@ $linha-lisa: 0.8;
 
 @mixin folha-lisa {
   /* a linha do texto mais junta que o ritmo da folha (o dono, 02/dez: "o espaço entre 2 linhas com texto menor, mas o
-     da linha vazia o mesmo"): quem usa diz o `--ritmo` (o passo de antes, que a pauta continua usando inteiro), a letra
+     da linha vazia o mesmo"): quem usa diz o `--ritmo` (o passo da antiga pauta), a letra
      anda em `--line`, uma fração dele, e todo o ar da folha (a linha em branco, os títulos, a divisória, os itens) se
      mede no ritmo, do mesmo tamanho de antes. A linha em branco cresce o que a linha encolheu: de um parágrafo ao
      outro, a mesma distância (1,39 do ritmo) */
@@ -96,62 +96,6 @@ $linha-lisa: 0.8;
 @mixin marcadores-claros {
   --numero-tinta: color-mix(in srgb, currentColor 55%, transparent);
   --ponto-tinta: color-mix(in srgb, currentColor 42%, transparent);
-}
-
-// A mesma folha com a pauta azul de fichário ligada nos Ajustes (Pauta na leitura): tudo em linhas inteiras dela (sem
-// os respiros da folha lisa), a letra descendo `$desce` para sentar na linha, e as linhas a partir de `$topo` (o
-// padding de cima de quem usa). `$alfa`: as da leitura são mais claras que as do editor (0,2 em vez de 0,32); `$traco`,
-// a grossura do risco. Só a imagem e o lugar dela: a cor do papel, se houver, é de quem usa
-@mixin folha-pautada($alfa: 0.2, $desce: 0px, $topo: 0px, $traco: 2px) {
-  /* com a pauta, a linha do texto é a da pauta, o ritmo inteiro */
-  --line: var(--ritmo);
-  --linha-vazia: var(--line);
-  --linha-vazia-titulo: var(--line);
-  --titulo-antes: 0px;
-  --titulo-antes-vazia: 0px;
-  --titulo-depois: 0px;
-  --t3-antes: 0px;
-  --t3-antes-vazia: 0px;
-  --t3-depois: 0px;
-  --titulo-linha: var(--line);
-  --t1-linha: var(--line);
-  --t3-linha: var(--line);
-  --titulo-min: var(--line);
-  --tarefa-respiro: 0px;
-  --item-respiro: 0px;
-  --titulo-fio-vao: 0px;
-  --corpo-respiro: 0px;
-  /* o card volta às linhas da pauta (sem valor, vale o de reserva de quem desenha) */
-  --cartao-topo-cima: initial;
-  --cartao-topo-baixo: initial;
-  --cartao-topo-lado: initial;
-  --cartao-miolo-cima: initial;
-  --cartao-miolo-baixo: initial;
-  --cartao-miolo-lado: initial;
-  --cartao-entre: 0px;
-  --cartao-depois: 0px;
-  /* a divisória volta a ser uma linha inteira da pauta, com o traço no meio dela */
-  --divisoria-altura: var(--line);
-  --divisoria-ar: 0px;
-  --divisoria-ar-titulo: 0px;
-  --divisoria-vazia: var(--line);
-  /* a Fala (ui/rich-text.ts) no passo da pauta: o balão fechado tem as duas linhas do card, o nome de quem fala
-     ocupa a linha de cima dele, e o vão entre as falas da mesma pessoa sai de dentro do balão */
-  --fala-topo-cima: calc(var(--line) * #{$cartao-topo-cima});
-  --fala-topo-baixo: calc(var(--line) * #{$cartao-topo-baixo});
-  --fala-topo-lado: 0.85rem;
-  --fala-quem-vao: 0.22rem;
-  --fala-quem-lado: 0.45rem;
-  --fala-ar: var(--line);
-  --fala-ar-1: var(--line);
-  --fala-ar-divisoria: var(--line);
-  --fala-ar-card: var(--line);
-  --fala-depois: var(--line);
-  --fala-ar-mesma: 0.3rem;
-  --fala-encosta: 0.3rem;
-  --texto-desce: #{$desce};
-  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - #{$traco}), rgb(var(--pauta-rgb, 64 110 190) / #{$alfa}) calc(var(--line) - #{$traco}) var(--line));
-  background-position: 0 #{$topo};
 }
 
 // As peças dentro da linha não esticam a linha: com a letra de outro tamanho ou de outra família (o
@@ -301,36 +245,36 @@ $cod-lado: 0.5em;
 @mixin cod-recorte {
   padding: 0.08em $cod-lado;
   border-radius: $cod-canto;
-  /* cinza da própria letra também na folha pautada (o azul da pauta saiu a pedido do dono, 03/dez) */
   background: color-mix(in srgb, currentColor 13%, transparent);
   font-family: var(--f-codigo);
   font-weight: 400;
   font-variant-ligatures: none;
 }
 
+// O recorte sobe um tico na linha (fica alinhado com o texto, sem encostar na linha de baixo)
+$cod-sobe: 1px;
+
 // O mesmo recorte para quem escreve dentro dele (o Visual): sem o `top` da peça (o `position: relative`), que
 // a pintaria numa camada própria, por cima do parágrafo, e o cursor é pintado pelo parágrafo (o fundo da fita
 // o cobria). Sem camada, a fita é pintada antes do cursor.
-// Sem o `top`, a peça desce pela linha de base, e isso mexe na linha: num título, de letra maior que a
-// pauta, a caixa dela passava da de baixo e a linha crescia. Por isso a caixa encolhe, em cima e embaixo, o
-// tanto que desce (ou sobe): descida, ela fica dentro de onde estava, e a linha não muda. Quem inclui dá o
-// peso de `pecas-na-linha` (a altura da letra), senão aquela altura vence.
+// Sem o `top`, a peça sobe pela linha de base, e isso mexe na linha: num título, de letra maior, a caixa dela
+// passava da de cima e a linha crescia. Por isso a caixa encolhe, em cima e embaixo, o tanto que sobe: ela fica
+// dentro de onde estava, e a linha não muda. Quem inclui dá o peso de `pecas-na-linha` (a altura da letra),
+// senão aquela altura vence.
 @mixin cod-recorte-sem-camada {
-  $desce: var(--cod-desce, -1px);
   position: static;
-  vertical-align: calc(-1 * #{$desce});
-  line-height: calc(1em - 2 * max(#{$desce}, -1 * #{$desce}));
+  vertical-align: $cod-sobe;
+  line-height: calc(1em - #{2 * $cod-sobe});
 }
 
 @mixin codigo {
   /* o código na linha: um pedaço de fita no tom do papel, colado na frase. Da altura da letra e um tico
-     acima da linha (`top` só muda o que se vê, não o lugar): a caixa fica entre as linhas da pauta, sem
-     encostar na de baixo. Cada pedaço de uma quebra de linha tem os cantos dele */
+     acima da linha (`top` só muda o que se vê, não o lugar): a caixa fica entre as linhas, sem encostar na
+     de baixo. Cada pedaço de uma quebra de linha tem os cantos dele */
   .cod {
     @include cod-recorte;
     position: relative;
-    /* na pauta, desce até encostar na linha (sem o fio de papel entre as duas) */
-    top: var(--cod-desce, -1px);
+    top: -$cod-sobe;
     font-size: 0.78em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
@@ -651,7 +595,7 @@ $cod-respiro: calc(var(--line, 1.5em) / 2);
 
 @mixin divisoria {
   /* ===== A divisória: um traço fino de caneta, quase reto, que some nas pontas =====
-     No meio da linha da pauta, da altura dela (a ficha, o editor, a leitura pautada); a folha lisa diz
+     No meio de uma linha, da altura dela (a ficha, o editor); a folha lisa diz
      uma altura menor (`--divisoria-altura`) e o ar em volta (`--divisoria-ar`, ver folha-lisa) */
   .divisoria {
     min-height: var(--divisoria-altura, var(--line, 1.5em));

@@ -475,10 +475,6 @@ mark,
   font-size: 1.12rem;
   line-height: var(--line);
 }
-/* com a Pauta na leitura (Ajustes), como a leitura */
-.texto-formatado.pautada {
-  @include formatado.folha-pautada(0.2, 5px, 6px);
-}
 
 .iguais {
   grid-column: 1 / -1;

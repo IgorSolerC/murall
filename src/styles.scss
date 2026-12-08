@@ -2136,9 +2136,6 @@ $cartolinas-neutras: "[data-cor='cinza'], [data-cor='cinza-escuro'], [data-cor='
 
 /* (o card do texto do canvas usa a cor forte também: ver free-board-piece.scss e text-sheet.scss) */
 
-/* e a peça desce até a linha da pauta (o --cod-desce), dito em cada folha pautada, junto da pauta dela: a leitura
-   (review-reader.scss), o Visual (visual-editor.scss) e a folha do widget (widget-sheet.scss) */
-
 /* ===== A leitura no escuro (a maximizada, ui/review-reader.scss: o botão da lua) =====
    O que está escrito na folha, na tinta clara, como nas cartolinas escuras (ver ui/rich-text.ts), e também dentro dos
    cards, que no escuro escurecem junto. Só o texto da própria folha: a peça colada nele (o widget, a Nota com a
@@ -2183,7 +2180,7 @@ $cartolinas-neutras: "[data-cor='cinza'], [data-cor='cinza-escuro'], [data-cor='
     }
   }
 }
-/* peças de papel claro coladas na folha escura mantêm tinta escura e pauta azul, enquanto textos soltos
+/* peças de papel claro coladas na folha escura mantêm a tinta escura, enquanto textos soltos
    sobre o papel grafite (lado do contador, legenda da pixel art, avisos tracejados, barra do vinil) ficam claros */
 .leitura-escura :is(
   app-linked-card .lugar,
@@ -2196,7 +2193,6 @@ $cartolinas-neutras: "[data-cor='cinza'], [data-cor='cinza-escuro'], [data-cor='
   --ink-2: rgb(21 21 21 / 0.78);
   --paper: #f7f4ec;
   --papel-ficha: #fbf9f2;
-  --pauta-rgb: 64 110 190;
   --focus: var(--hi);
   color-scheme: light;
   color: var(--ink);

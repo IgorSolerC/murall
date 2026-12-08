@@ -8,7 +8,6 @@ import {
   OnDestroy,
   OnInit,
   ViewEncapsulation,
-  computed,
   createComponent,
   effect,
   inject,
@@ -65,7 +64,7 @@ import { copiaDe, copiar } from './copiar';
  * exata, a tela passa a mostrar o que o leitor leu); nada some (o que o Visual não sabe mudar é um
  * trecho cru, que mostra como a leitura e sai igual); o limite de caracteres é o da string guardada.
  *
- * O desenho: o da leitura (ui/_formatado.scss), na folha pautada do editor. Sem o encapsulamento do
+ * O desenho: o da leitura (ui/_formatado.scss), na folha do editor. Sem o encapsulamento do
  * Angular (o DOM é do ProseMirror), tudo debaixo de `.vis-folha`, com as classes próprias em `vis-`.
  */
 
@@ -245,7 +244,7 @@ import { localPixelId } from '../../core/images';
   selector: 'app-visual-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  host: { class: 'vis-folha', '[class.vis-pautada]': 'pautada()', '[class.vis-grande]': 'grande()', '[class.vis-encher]': 'encher()', '[class.vis-cresce]': 'cresce()' },
+  host: { class: 'vis-folha', '[class.vis-grande]': 'grande()', '[class.vis-encher]': 'encher()', '[class.vis-cresce]': 'cresce()' },
   template: '',
   styleUrls: ['./visual-editor.scss', './pecas.scss', './cartoes.scss', './controles.scss'],
 })
@@ -364,8 +363,6 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
    */
   private readonly lembretes = inject(ReminderLinks);
   private readonly settings = inject(Settings);
-  /** A Pauta no editor (Ajustes): a pauta azul por trás do texto. */
-  protected readonly pautada = computed(() => this.settings.rulingEditor());
 
   private markViews() {
     return { elo: eloView((titulo) => this.eloExiste(titulo)), link: linkView((id) => this.lembreteDo(id)) };

@@ -483,8 +483,7 @@ function fitLines(card: HTMLElement): void {
     return;
   }
   if (text.scrollHeight <= text.clientHeight + 1) return;
-  // (a letra desce um pouco na linha, `--texto-desce` de ui/rich-text.ts: a caixa dela passa do fim por isso, e não é
-  // linha escondida; a tolerância é uma fração da linha)
+  // (a caixa da letra à mão passa um pouco do fim da linha, e não é linha escondida; a tolerância é uma fração da linha)
   const room = text.clientHeight + bodyLine * 0.3;
   // a linha de cada pedaço de texto: a caixa da letra (a do Kalam é mais alta que a linha e passa para a vizinha) com
   // a altura da linha, no meio dela
