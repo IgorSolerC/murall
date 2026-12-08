@@ -8,6 +8,7 @@ import { answerPlace, questionWhat } from '../core/widget-answers-store';
 import { WIDGET_ANSWERS_KEY, WidgetAnswers } from '../core/widget-answers-store';
 import { QuestionWidget } from './question-widget';
 import { RichText } from './rich-text';
+import { distanciaDeMatiz, matiz } from '../testing/matiz';
 
 const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
@@ -116,6 +117,9 @@ describe('widget Questão', () => {
     await settle();
     expect(alts().map((a) => a.dataset['estado'])).toEqual(['neutra', 'faltou', 'errou']);
     expect(deu()).toEqual({ nota: 'Incorreto', tom: 'errado', resto: '· A certa era a B', restoTom: null, lido: 'Incorreto · A certa era a B' });
+    // o marca-texto da errada é vermelho, no matiz da cartolina vermelha (era o rosa magenta; o dono, 07/dez)
+    const vermelho = matiz(getComputedStyle(document.documentElement).getPropertyValue('--stock-vermelho').trim());
+    expect(distanciaDeMatiz(matiz(getComputedStyle(alts()[2]).getPropertyValue('--q-mt')), vermelho)).toBeLessThan(5);
     // o foco não cai no começo da página: vai para o Tentar de novo e, dele, de volta às alternativas
     expect(document.activeElement).toBe(el.querySelector('.de-novo'));
     el.querySelector<HTMLButtonElement>('.de-novo')!.click();

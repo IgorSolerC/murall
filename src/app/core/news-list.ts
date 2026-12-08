@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-07-neutras-sem-rosa',
+    id: '2026-12-07-questao-errada-vermelha',
     version: '1.66.1',
     kind: 'ajustes',
     date: '2026-12-07',
@@ -52,7 +52,7 @@ export const NEWS: NewsEntry[] = [
       'O amarelo virou mostarda em todo o site: a cartolina, a aba e o foco, o logo, o marca-texto, as pastas e os post-its. O rosa foi para o magenta e o vermelho ficou mais vermelho (antes, quase coral, lia rosa), as duas cartolinas um pouco mais claras, também na fita do nome da anotação e na pasta vermelha.',
       'Na leitura clara, o traço ao lado do tópico em que você está também vem na cor da cartolina, como já era no escuro.',
     ],
-    correcoes: ['Nas anotações cinza, brancas, cinza escuro e pretas, a fita do nome, os tópicos e os fios das folhas ao lado saíam rosados; agora ficam no cinza do card delas. A faixa da pasta cinza também.', 'O espaço entre duas Questões seguidas é sempre o mesmo: não diminui mais depois de responder uma delas.', 'Os Detalhes de uma anotação compartilhada abrem mesmo quando o dia em que todos a finalizaram chega num formato que não se lê (ficam sem o dia).'],
+    correcoes: ['Nas anotações cinza, brancas, cinza escuro e pretas, a fita do nome, os tópicos e os fios das folhas ao lado saíam rosados; agora ficam no cinza do card delas. A faixa da pasta cinza também.', 'Na Questão, o marca-texto da alternativa errada voltou a ser vermelho na leitura clara (estava rosa).', 'O espaço entre duas Questões seguidas é sempre o mesmo: não diminui mais depois de responder uma delas.', 'Os Detalhes de uma anotação compartilhada abrem mesmo quando o dia em que todos a finalizaram chega num formato que não se lê (ficam sem o dia).'],
   },
   {
     id: '2026-12-07-conjugacoes-adjetivos',

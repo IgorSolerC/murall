@@ -23,10 +23,11 @@
   --q-caneta-azul: #2b55a6;
   --q-caneta-vermelha: #c8281f;
   --q-caneta-verde: #23752f;
-  /* o marca-texto: o amarelo de escolher, o verde da certa, o rosa da errada */
+  /* o marca-texto: o amarelo de escolher, o verde da certa, o vermelho da errada (no matiz da cartolina vermelha, forte o
+     bastante para ler vermelho sobre o creme: mais claro, lia rosa; o dono, 07/dez) */
   --q-mt-escolhida: rgb(240 188 49 / 0.68);
   --q-mt-certa: rgb(123 233 134 / 0.62);
-  --q-mt-errada: rgb(240 97 186 / 0.45);
+  --q-mt-errada: rgb(232 58 46 / 0.55);
   --q-mt-faltou: rgb(123 233 134 / 0.28);
   /* os riscos de caneta (máscaras pintadas pela cor de quem usa): o círculo do seletor de nota, o visto, o xis e o
      rabisco que sublinha */
