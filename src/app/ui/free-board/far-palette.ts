@@ -119,7 +119,7 @@ export function resetFarPalette(): void {
 export const STOCK_HEX: Readonly<Record<FbColor, string>> = {
   vermelho: '#ff8173',
   laranja: '#ffa358',
-  amarelo: '#f0bc31',
+  amarelo: '#fac120',
   verde: '#68e176',
   azul: '#70cdff',
   lilas: '#c4a5fb',
