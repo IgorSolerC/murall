@@ -1,4 +1,3 @@
-import { NoteFolders } from '../core/note-folders';
 import { PixelUpgrade } from '../core/pixel-upgrade';
 import { pathLabel } from '../core/folders';
 import {
@@ -29,7 +28,6 @@ import {
   Draft,
   Kind,
   PickedGame,
-  NoteRank,
   Rated,
   RatedKey,
   Review,
@@ -37,7 +35,6 @@ import {
   Status,
   NO_DAY_LABEL,
   DIFFICULTY_LABEL,
-  Stock,
   Verdict,
   Weight,
   Weights,
@@ -51,7 +48,6 @@ import {
   formatShift,
   weightOf,
   dayLabel,
-  isValidReviewDate,
   isYearOnly,
   isYearMonth,
   formatReviewDateLong,
@@ -60,7 +56,6 @@ import {
   todayISO,
   Audience,
   audienceFields,
-  audienceOf,
   TEXT_MAX,
   isNote,
   isMusicReview,
@@ -76,8 +71,8 @@ import { cap, g, isMusic, isNotes, profileOf } from '../core/kinds';
 import { Cloud } from '../core/cloud-config';
 import { Mural } from '../core/mural';
 import { OriginalSwap, ReviewStore } from '../core/review-store';
-import { linkKey, linkableTitle, linkedNote, notesOf, relinkAfterRename, resolveNote } from '../core/note-links';
-import { DEFAULT_LOOK, DEFAULT_PATTERN_INK, DEFAULT_SCRIBBLE_INK, Damage, DecorMark, InkTone, Paper, Pattern, PatternLook, Scribble, StainMark, isAgedPaper, lookOf } from '../core/paper';
+import { linkableTitle, linkedNote, notesOf, resolveNote } from '../core/note-links';
+import { DEFAULT_SCRIBBLE_INK, isAgedPaper } from '../core/paper';
 import { paperVars } from '../core/paper-art';
 import type { CardLook } from '../core/card-look';
 import { pinningFor } from '../core/wall-physics';
@@ -96,8 +91,8 @@ import { categoryLibrary, tagLibrary } from '../core/note-labels';
 import { Settings } from '../core/settings';
 import { CardKit } from './card-kit';
 import { Confirm, ConfirmOptions } from './confirm';
-import { categoryColorHex, lookKey, randomCategoryColor, tagColorHex } from '../core/category-looks';
-import { asksTag, newNoteAudience, prefsOf } from '../core/mural-config';
+import { categoryColorHex, lookKey, tagColorHex } from '../core/category-looks';
+import { newNoteAudience } from '../core/mural-config';
 import { CoverPicker } from './cover-picker';
 import { MuralSrc } from './stored-image';
 import { CoverSleeve } from './cover-sleeve';
@@ -119,16 +114,15 @@ import { anchorFor, caretY, scrollToShow } from './caret-follow';
 import { SharedStore } from '../core/shared-store';
 import { Desk, type EditorPart, type EditorTab } from '../core/desk';
 import { canManage, canWrite, removalOf } from '../core/shared-notes';
-import { accessSummary, namesOf } from '../core/access';
-import { intoGroupAsk, intoPublicGroupAsk } from '../core/shared-group-ask';
+import { accessSummary } from '../core/access';
 import { SharedGroupsStore } from '../core/shared-groups-store';
-import type { SharedGroup } from '../core/shared-groups';
-import { CloudAccount, CloudError } from '../core/cloud-account';
+import { CloudAccount } from '../core/cloud-account';
 import { ShareSheet } from './share-sheet';
 import { MONTHS_LONG } from '../core/dates';
 import { KanbanStore } from '../core/kanban-store';
 import { Backup } from '../core/backup';
 import { Toasts } from './toast';
+import { MIN_YEAR, NotaRascunho } from './nota-rascunho';
 import { KanbanActions } from '../core/kanban-actions';
 import { KanbanDeps } from '../core/kanban-deps';
 import { Importance, KanbanBoard, cleanStatus, setImportance, setStatus } from '../core/kanban';
@@ -180,8 +174,6 @@ interface PropView {
 }
 
 
-/** O ano mais antigo aceito na data (o mesmo limite da validação dos backups). */
-const MIN_YEAR = 1971;
 /** Conta os editores ao lado, para os ids de cada um (ver `ReviewEditor.embedded`). */
 let editorSeq = 0;
 
@@ -240,6 +232,12 @@ export class ReviewEditor {
   private readonly confirm = inject(Confirm);
   /** "Publicar ou manter privado?" só aparece quando o site tem nuvem: sem ela, ninguém vê o mural mesmo. */
   protected readonly cloud = inject(Cloud);
+  /**
+   * O que se escreve na anotação (quem é, o nome, as etiquetas, a data, o texto, a cartolina) e o salvar dela moram no
+   * rascunho, a peça que a leitura que escreve no lugar também usa (PLANO-EDITAR-NA-LEITURA.md, D2); os nomes de
+   * sempre, aqui, são os sinais dele.
+   */
+  protected readonly r = new NotaRascunho();
   readonly saved = output<SavedEvent>();
   /**
    * O editor ao lado (PLANO-LADO-A-LADO.md, D7): dentro de um lado da leitura com duas coisas abertas, no lugar da
@@ -294,8 +292,8 @@ export class ReviewEditor {
    * Se a pública vai também para o Feed de quem segue não é uma terceira opção: pregar publica, e o
    * outro caminho fica na setinha ao lado do botão (ver `feedMenu`). Ver Review.private e Review.quiet.
    */
-  protected readonly visibility = signal<'publica' | 'privada'>('publica');
-  protected readonly isPrivate = computed(() => this.visibility() === 'privada');
+  protected readonly visibility = this.r.visibility;
+  protected readonly isPrivate = this.r.isPrivate;
   protected readonly visibilities = [
     { value: 'publica', label: 'Público', icon: ICON.pessoas },
     { value: 'privada', label: 'Privado', icon: ICON.privada },
@@ -650,12 +648,12 @@ export class ReviewEditor {
   protected readonly flashcard = viewChild.required(FlashcardTab);
   private readonly kanbanProps = viewChild(KanbanProps);
 
-  protected readonly id = signal(newId());
-  protected readonly editing = signal<Review | null>(null);
+  protected readonly id = this.r.id;
+  protected readonly editing = this.r.editing;
   private readonly shared = inject(SharedStore);
   private readonly account = inject(CloudAccount);
   /** O papel de quem edita uma anotação compartilhada (null: não é compartilhada). */
-  protected readonly sharedRole = computed(() => (this.editing() ? this.shared.role(this.id()) : null));
+  protected readonly sharedRole = this.r.sharedRole;
   private readonly desk = inject(Desk);
   /**
    * Apagar a ficha daqui mesmo, no canto esquerdo do pé (pedido do dono: antes, só lendo): só a que já está no
@@ -681,7 +679,7 @@ export class ReviewEditor {
    * A compartilhada como está no mural agora: quem vê muda em Compartilhar (aberto daqui ou da
    * leitura), não no editor, então é esta que diz se ela é privada, e não a que o editor abriu.
    */
-  private readonly liveShared = computed(() => (this.sharedRole() ? (this.store.get(this.id()) ?? null) : null));
+  private readonly liveShared = this.r.liveShared;
   /** Quem vê a compartilhada, no resumo curto (a etiqueta) e na frase inteira (a dica); ver core/access.ts. */
   protected readonly sharedSummary = computed(() => {
     const e = this.sharedRole() ? this.shared.get(this.id()) : null;
@@ -692,31 +690,18 @@ export class ReviewEditor {
   });
   /** A folha Compartilhar, aberta pelo "Quem vê?" da compartilhada. */
   protected readonly shareOpen = signal(false);
-  /** Mudou em Compartilhar: a prévia (o cadeado) e o que o editor salva seguem a anotação. */
-  private readonly followShared = effect(() => {
-    const live = this.liveShared();
-    if (live) untracked(() => this.visibility.set(live.private ? 'privada' : 'publica'));
-  });
   /** Como a ficha editada estava: publicada, só no mural (sem Feed) ou privada; null na ficha nova. */
-  private readonly wasAudience = computed(() => {
-    const prev = this.liveShared() ?? this.editing();
-    return prev ? audienceOf(prev) : null;
-  });
+  private readonly wasAudience = this.r.wasAudience;
   /**
    * O botão principal leva a pública para o Feed? Sim, a não ser na que já estava só no mural: salvar
    * uma correção nela não avisa ninguém de repente. O caminho contrário fica na setinha.
    */
-  protected readonly announces = computed(() => {
-    const was = this.wasAudience();
-    return was ? was !== 'visivel' : !this.bornQuiet();
-  });
+  protected readonly announces = this.r.announces;
   /**
    * A anotação nova nasce Disponível (pública, fora do Feed): o botão principal prega sem avisar e a
    * setinha publica no Feed. Vem das configurações do mural (ver `followDefaults`).
    */
-  protected readonly bornQuiet = signal(false);
-  /** A pessoa escolheu Público ou Privado nesta ficha: a categoria não muda mais a escolha. */
-  private audienceTouched = false;
+  protected readonly bornQuiet = this.r.bornQuiet;
   /**
    * A setinha ao lado do botão: só com a nuvem, na pública, e enquanto o Feed ainda é uma escolha (a
    * ficha que já foi para o Feed não tem como voltar atrás: o aviso foi dado).
@@ -737,7 +722,7 @@ export class ReviewEditor {
    * Escrevendo (ou editando) uma rejogada: o id da ficha original. O item é o dela, sem trocar; as
    * notas começam em branco, e "Manter notas" traz as de lá.
    */
-  protected readonly revisitRoot = signal<string | null>(null);
+  protected readonly revisitRoot = this.r.revisitRoot;
   /** A ficha original da rejogada, se ela ainda está no mural. */
   protected readonly original = computed(() => {
     const id = this.revisitRoot();
@@ -759,9 +744,9 @@ export class ReviewEditor {
     return o?.completedAt ? `de ${formatReviewDate(o.completedAt)}` : 'da primeira vez';
   });
   /** O mural da ficha: o aberto, para uma ficha nova; o dela, para uma que já existe. */
-  protected readonly kind = signal<Kind>('jogos');
+  protected readonly kind = this.r.kind;
   /** Uma anotação, não uma resenha: título escrito, capa opcional, categorias, sem notas (ver `isNotes`). */
-  protected readonly notes = computed(() => isNotes(this.kind()));
+  protected readonly notes = this.r.notes;
   /**
    * Os Detalhes de um canvas (PLANO-CANVAS.md, 3.3): o título, a capa, o grupo, a pasta, as tags, a data e quem vê.
    * Somem o texto (o corpo é o quadro), a cartolina (o card não é cartolina), o Kanban e os Flashcards.
@@ -795,14 +780,14 @@ export class ReviewEditor {
   /** O artista como vai para a ficha de música (a categoria dela); vazio, sem artista. */
   private readonly artistValue = computed(() => (this.music() ? cleanArtist(this.noteCategory() ?? '') : ''));
   /** O título da anotação, como está sendo escrito (vai no `game.name`). */
-  protected readonly noteTitle = computed(() => this.game()?.name ?? '');
+  protected readonly noteTitle = this.r.noteTitle;
   /** A anotação como "item", para a escolha da capa (só link colado ou sem capa: não há catálogo). */
   protected readonly noteGame = computed<PickedGame>(() => this.game() ?? { name: '', coverUrl: null, source: 'manual' });
   /**
    * Fixada no topo ou comum (null): não se escolhe aqui (fixar é pelo alfinete da ficha e da leitura);
    * o editor só guarda o lugar que a anotação já tinha.
    */
-  protected readonly noteRank = signal<NoteRank | null>(null);
+  protected readonly noteRank = this.r.noteRank;
   protected readonly profile = computed(() => profileOf(this.kind()));
   /** As quatro notas do mural, na ordem do boletim. */
   protected readonly categories = computed<RatedKey[]>(() => this.profile().categories.map((c) => c.key));
@@ -811,7 +796,7 @@ export class ReviewEditor {
     const p = this.profile();
     return { o: `${g(p, 'o', 'a')} ${p.singular}`, um: `${g(p, 'um', 'uma')} ${p.singular}` };
   });
-  protected readonly game = signal<PickedGame | null>(null);
+  protected readonly game = this.r.game;
   protected readonly scores = signal<Rated>({});
   protected readonly weights = signal<Weights>({});
   protected readonly bonuses = signal<Bonus[]>([]);
@@ -859,37 +844,19 @@ export class ReviewEditor {
    * A data em três partes, e cada uma pode ficar em branco: com tudo, o dia certo; sem o dia, o mês;
    * só o ano; ou nada, a data não definida (vai para o fim da ordem por data).
    */
-  protected readonly dateDay = signal('');
-  protected readonly dateMonth = signal('');
-  protected readonly dateYear = signal('');
+  protected readonly dateDay = this.r.dateDay;
+  protected readonly dateMonth = this.r.dateMonth;
+  protected readonly dateYear = this.r.dateYear;
   protected readonly noDay = NO_DAY_LABEL;
-  protected readonly today = signal(todayISO());
+  protected readonly today = this.r.today;
   protected readonly dateLabel = computed(() => (this.status() ? dayLabel(this.kind(), this.status()!) : 'Data'));
   protected readonly months = MONTHS_LONG;
-  protected readonly dateUnknown = computed(() => !this.dateDay().trim() && !this.dateMonth() && !this.dateYear().trim());
+  protected readonly dateUnknown = this.r.dateUnknown;
   /** A data montada com o que foi preenchido ('AAAA-MM-DD', 'AAAA-MM', 'AAAA'); null sem nada. */
-  protected readonly dateValue = computed<string | null>(() => {
-    if (this.dateUnknown()) return null;
-    const y = this.dateYear().trim();
-    const m = this.dateMonth();
-    const d = this.dateDay().trim();
-    return [y, m, d && d.padStart(2, '0')].filter(Boolean).join('-');
-  });
+  protected readonly dateValue = this.r.dateValue;
   /** O que falta ou sobra na data, em uma frase; vazio quando ela vale. */
-  protected readonly dateProblem = computed(() => {
-    const value = this.dateValue();
-    if (value === null) return '';
-    const y = this.dateYear().trim();
-    // a anotação pode ser de um dia que ainda vem; a resenha diz quando algo terminou
-    const top = this.notes() ? null : this.today().slice(0, 4);
-    if (!y) return this.dateDay().trim() || this.dateMonth() ? 'Falta o ano. Se não lembra nem o ano, deixe tudo em branco.' : '';
-    if (!/^\d{4}$/.test(y) || Number(y) < MIN_YEAR || (top && y > top)) return `O ano vai de ${MIN_YEAR} ${top ? `a ${top}` : 'em diante'}.`;
-    if (this.dateDay().trim() && !this.dateMonth()) return 'Para o dia valer, escolha o mês também.';
-    if (!isValidReviewDate(value)) return `${MONTHS_LONG[Number(this.dateMonth()) - 1]} de ${y} não tem dia ${Number(this.dateDay())}.`;
-    if (top && value > this.today().slice(0, value.length)) return 'Essa data ainda não chegou.';
-    return '';
-  });
-  protected readonly dateValid = computed(() => !this.dateProblem());
+  protected readonly dateProblem = this.r.dateProblem;
+  protected readonly dateValid = this.r.dateValid;
   /** Como a data vai ficar escrita na ficha, para conferir enquanto preenche. */
   protected readonly dateReading = computed(() => {
     const v = this.dateValue();
@@ -900,12 +867,12 @@ export class ReviewEditor {
   });
   protected readonly isToday = computed(() => this.dateValue() === this.today());
   protected readonly difficulty = signal<Difficulty>('nenhuma');
-  protected readonly text = signal('');
+  protected readonly text = this.r.text;
   protected readonly attempted = signal(false);
   /** O texto passou do limite (o campo não deixa, mas um widget ou um atalho pode passar): não salva. */
   protected readonly textMax = TEXT_MAX;
   protected readonly textMaxShown = TEXT_MAX.toLocaleString('pt-BR');
-  protected readonly textTooLong = computed(() => this.text().trim().length > TEXT_MAX);
+  protected readonly textTooLong = this.r.textTooLong;
   protected readonly textExcess = computed(() => (this.text().trim().length - TEXT_MAX).toLocaleString('pt-BR'));
   /** Já tem nota ou texto e a pessoa pediu para guardar só o jogo: confirma antes de perder. */
   protected readonly confirmingDraft = signal(false);
@@ -913,33 +880,33 @@ export class ReviewEditor {
   protected readonly searchSeed = signal('');
 
   /** A ficha em branco já nasce com uma cor sorteada; a pessoa troca pela que quiser. */
-  protected readonly stock = signal<Stock>('amarelo');
+  protected readonly stock = this.r.stock;
   /** O papel da cartolina, a estampa, o rabisco e o estrago: a ficha nova nasce na cartolina de sempre, sem nada. */
-  protected readonly paper = signal<Paper>('cartolina');
+  protected readonly paper = this.r.paper;
   /** O jeito do papel marcado pelo tempo (desbotado, carregando) que a pessoa sorteou. */
-  protected readonly paperSeed = signal<number | null>(null);
-  protected readonly pattern = signal<Pattern | null>(null);
+  protected readonly paperSeed = this.r.paperSeed;
+  protected readonly pattern = this.r.pattern;
   /** O espaço, o tamanho e o alinhamento dos desenhos da estampa. */
-  protected readonly patternLook = signal<PatternLook>(DEFAULT_LOOK);
+  protected readonly patternLook = this.r.patternLook;
   /** O jeito da estampa que a pessoa sorteou (um clique a mais na estampa, outro deslocamento). */
-  protected readonly patternSeed = signal<number | null>(null);
-  protected readonly scribble = signal<Scribble | null>(null);
+  protected readonly patternSeed = this.r.patternSeed;
+  protected readonly scribble = this.r.scribble;
   /** O jeito do rabisco que a pessoa sorteou (um clique a mais no rabisco, outro jeito). */
-  protected readonly scribbleSeed = signal<number | null>(null);
+  protected readonly scribbleSeed = this.r.scribbleSeed;
   /** A força do lápis do rabisco, um degrau de SCRIBBLE_INK. */
-  protected readonly scribbleInk = signal(DEFAULT_SCRIBBLE_INK);
+  protected readonly scribbleInk = this.r.scribbleInk;
   /** A cor do lápis do rabisco; null, a automática. */
-  protected readonly scribbleTone = signal<InkTone | null>(null);
-  protected readonly damage = signal<Damage | null>(null);
+  protected readonly scribbleTone = this.r.scribbleTone;
+  protected readonly damage = this.r.damage;
   /** O jeito do estrago que a pessoa sorteou (um clique a mais no estrago, outro jeito). */
-  protected readonly damageSeed = signal<number | null>(null);
+  protected readonly damageSeed = this.r.damageSeed;
   /** O estrago estético quando a ficha tem os dois (ver Review.wear), e o sorteio dele. */
-  protected readonly wear = signal<Damage | null>(null);
-  protected readonly wearSeed = signal<number | null>(null);
+  protected readonly wear = this.r.wear;
+  protected readonly wearSeed = this.r.wearSeed;
   /** As manchas por cima do papel (até três, na ordem em que foram escolhidas), cada uma com o jeito sorteado. */
-  protected readonly stains = signal<StainMark[]>([]);
+  protected readonly stains = this.r.stains;
   /** As decorações por cima de tudo, como as manchas. */
-  protected readonly decors = signal<DecorMark[]>([]);
+  protected readonly decors = this.r.decors;
   protected readonly headPaper = computed(() => paperVars(this.paper(), this.pattern() ?? undefined, this.patternLook(), this.patternSeed(), isDarkStock(this.stock()), this.editing()?.id));
   protected readonly pin = computed(() => pinningFor(this.id(), this.stock()));
   protected readonly library = computed(() => this.store.customBonuses()[this.kind()]);
@@ -950,10 +917,10 @@ export class ReviewEditor {
     return use;
   });
   /** A categoria, o assunto e as tags da anotação (ver core/note-labels.ts). */
-  protected readonly noteCategory = signal<string | null>(null);
+  protected readonly noteCategory = this.r.noteCategory;
   /** A pasta da anotação (o id), ou null solta na raiz do grupo. */
-  protected readonly noteFolder = signal<string | null>(null);
-  protected readonly folders = inject(NoteFolders);
+  protected readonly noteFolder = this.r.noteFolder;
+  protected readonly folders = this.r.folders;
   /** O nome da pasta escolhida (a etiqueta Pasta mostra), ou null; e o caminho dela, para o leitor de tela. */
   protected readonly folderLabel = computed(() => this.folders.nameOf(this.noteFolder()));
   protected readonly folderPath = computed(() => {
@@ -963,53 +930,16 @@ export class ReviewEditor {
   /** O grupo da anotação (a chave das pastas) e quantas anotações cada pasta dele tem. */
   protected readonly noteGroupKey = computed(() => lookKey(this.noteCategory() ?? ''));
   protected readonly folderCounts = computed(() => this.folders.countsIn(this.noteCategory()));
-  protected readonly noteTags = signal<string[]>([]);
+  protected readonly noteTags = this.r.noteTags;
   private readonly settings = inject(Settings);
   /** O ícone e a cor das suas categorias, na orelha da prévia. */
   protected readonly categoryLooks = this.settings.categoryLooks;
   /** A cartela de categorias: a pronta e as escritas nas outras anotações. */
   protected readonly categoryLib = computed(() => categoryLibrary(this.store.notes(), this.settings.madeGroups()));
-  /**
-   * Toda categoria nova (nenhuma anotação nela ainda) ganha uma das cores, sorteada, assim que é
-   * escolhida: a prévia e o "Ícone e cor" já mostram a cor, e dá para trocar ou tirar ali. Uma vez só
-   * por categoria enquanto o editor existe: tirada a cor, ela não volta sozinha.
-   */
-  private readonly drawnColors = new Set<string>();
-  private readonly drawColor = effect(() => {
-    const category = this.notes() ? this.noteCategory()?.trim() : null;
-    if (!category) return;
-    untracked(() => {
-      const key = lookKey(category);
-      if (this.drawnColors.has(key)) return;
-      this.drawnColors.add(key);
-      const look = this.settings.categoryLook(category);
-      if (look.color || this.store.notes().some((n) => !!n.category && lookKey(n.category) === key)) return;
-      this.settings.setCategoryLook(category, { ...look, color: randomCategoryColor() });
-    });
-  });
-  /**
-   * A anotação nova acompanha a categoria: escolher "Viagens!" faz ela nascer como Viagens! nasce
-   * (configurações do mural), até a pessoa escolher Público ou Privado à mão.
-   */
-  private readonly followDefaults = effect(() => {
-    this.noteCategory();
-    this.settings.notesConfig();
-    if (!this.notes() || this.editing()) return;
-    untracked(() => this.applyDefaultAudience());
-  });
-
-  /** Põe a anotação nova como o mural (ou a categoria) manda, se a pessoa ainda não escolheu. */
-  private applyDefaultAudience(): void {
-    if (!this.notes() || this.editing() || this.audienceTouched) return;
-    const audience = newNoteAudience(this.settings.notesConfig(), this.noteCategory());
-    this.visibility.set(audience === 'privada' ? 'privada' : 'publica');
-    this.bornQuiet.set(audience === 'visivel');
-  }
 
   /** Público ou Privado, escolhido à mão: vale até fechar, troque a categoria ou não. */
   protected pickVisibility(v: 'publica' | 'privada'): void {
-    this.audienceTouched = true;
-    this.visibility.set(v);
+    this.r.pickVisibility(v);
   }
 
   /**
@@ -1077,11 +1007,7 @@ export class ReviewEditor {
    * De onde sai o desenho do papel desta ficha (ver artIdOf): o da própria ficha, o da original numa
    * rejogada, ou o que ficou guardado depois que a original trocou.
    */
-  protected readonly artId = signal('');
-  /** `artFrom` só vai para a ficha quando não é o de sempre. */
-  private artFields(): Pick<Review, 'artFrom'> {
-    return this.artId() !== (this.revisitRoot() ?? this.id()) ? { artFrom: this.artId() } : {};
-  }
+  protected readonly artId = this.r.artId;
 
   /** As outras anotações, para o aviso de título repetido (só na anotação). */
   protected readonly otherNotes = computed(() => (this.notes() ? this.linkNotes() : null));
@@ -1165,31 +1091,12 @@ export class ReviewEditor {
     // com um assunto só ligado no filtro do mural, a nova já nasce nele
     if (folder) this.noteFolder.set(this.folders.tree().resolve(folder, lookKey(category)));
     // de uma coluna do Kanban com card padrão: a cartolina dele (o estojo continua mudando)
-    if (look) this.setLook(look);
-    this.applyDefaultAudience();
+    if (look) this.r.setLook(look);
+    this.r.applyDefaultAudience();
     this.syncBoard();
     this.snapshot = this.serialize();
   }
 
-  /** O estojo com um visual pronto (o card padrão de uma coluna do Kanban); o que ele não tem, o de sempre. */
-  private setLook(look: CardLook): void {
-    if (look.stock) this.stock.set(look.stock);
-    this.paper.set(look.paper ?? 'cartolina');
-    this.paperSeed.set(look.paperSeed ?? null);
-    this.pattern.set(look.pattern ?? null);
-    this.patternLook.set(lookOf(look));
-    this.patternSeed.set(look.patternSeed ?? null);
-    this.scribble.set(look.scribble ?? null);
-    this.scribbleSeed.set(look.scribbleSeed ?? null);
-    this.scribbleInk.set(look.scribbleInk ?? DEFAULT_SCRIBBLE_INK);
-    this.scribbleTone.set(look.scribbleTone ?? null);
-    this.damage.set(look.damage ?? null);
-    this.damageSeed.set(look.damageSeed ?? null);
-    this.wear.set(look.wear ?? null);
-    this.wearSeed.set(look.wearSeed ?? null);
-    this.stains.set([...(look.stains ?? [])]);
-    this.decors.set([...(look.decors ?? [])]);
-  }
 
   /**
    * Uma anotação nova já com o título: o link para uma anotação que ainda não existia. Nasce comum,
@@ -1203,7 +1110,7 @@ export class ReviewEditor {
     const fromNote = !!from && isNote(from);
     this.noteCategory.set(fromNote ? (from.category ?? null) : null);
     this.noteFolder.set(fromNote ? this.folders.of(from) : null);
-    this.applyDefaultAudience();
+    this.r.applyDefaultAudience();
     this.syncBoard();
     this.linkTitle = title;
     // fechar sem mexer em nada não pergunta se quer descartar
@@ -1213,11 +1120,11 @@ export class ReviewEditor {
   }
 
   protected setNoteTitle(name: string): void {
-    this.game.set({ name, coverUrl: this.game()?.coverUrl ?? null, source: 'manual' });
+    this.r.setNoteTitle(name);
   }
 
   protected setNoteCover(coverUrl: string | null): void {
-    this.game.set({ name: this.noteTitle(), coverUrl, source: 'manual' });
+    this.r.setNoteCover(coverUrl);
   }
 
   /** A ficha como ela vai para o mural, montada com o que já foi preenchido. */
@@ -1240,28 +1147,12 @@ export class ReviewEditor {
       weights: this.weights(),
       bonuses: this.bonuses(),
       hoursPlayed: this.hoursValid() ? this.hoursValue() : null,
-      stock: this.stock(),
-      paper: this.paper(),
-      paperSeed: this.paperSeed() ?? undefined,
-      // o jeito, a semente e a tinta de uma camada só vão com ela: a anotação é salva a partir daqui, e a
-      // leitura (sanitizeReview) os tira sem a camada, o que faria a de cada aparelho diferir da salva
-      pattern: this.pattern() ?? undefined,
-      ...(this.pattern() ? this.lookFields() : {}),
-      patternSeed: (this.pattern() && this.patternSeed()) || undefined,
-      scribble: this.scribble() ?? undefined,
-      scribbleSeed: (this.scribble() && this.scribbleSeed()) || undefined,
-      scribbleInk: this.scribbleInk(),
-      scribbleTone: (this.scribble() && this.scribbleTone()) || undefined,
-      damage: this.damage() ?? undefined,
-      damageSeed: (this.damage() && this.damageSeed()) || undefined,
-      wear: (this.damage() && this.wear()) || undefined,
-      wearSeed: (this.damage() && this.wear() && this.wearSeed()) || undefined,
-      stains: this.stains().length ? this.stains() : undefined,
-      decors: this.decors().length ? this.decors() : undefined,
+      // a cartolina, como o rascunho a monta (a mesma da anotação salva)
+      ...this.r.cardFields(),
       text: this.text(),
       completedAt: this.dateValid() ? this.dateValue() : this.today(),
       ...(this.revisitRoot() ? { revisitOf: this.revisitRoot()! } : {}),
-      ...this.artFields(),
+      ...this.r.artFields(),
       ...(this.isPrivate() ? { private: true as const } : {}),
       // o canvas continua canvas (a anotação é salva a partir daqui; PLANO-CANVAS.md, 3.3)
       ...(this.canvasNote() ? { canvas: this.editing()!.canvas } : {}),
@@ -1494,7 +1385,7 @@ export class ReviewEditor {
     this.leftNow.set(null);
     // a resenha nasce pública; a anotação, como o mural manda (privada, a não ser que a pessoa mude
     // na engrenagem do mural; a categoria escolhida depois pode mudar, ver `followDefaults`)
-    this.audienceTouched = false;
+    this.r.audienceTouched = false;
     this.bornQuiet.set(false);
     this.visibility.set(review ? (review.private ? 'privada' : 'publica') : isNotes(kind) ? 'privada' : 'publica');
     this.noteRank.set(review?.noteRank ?? null);
@@ -1510,7 +1401,7 @@ export class ReviewEditor {
     // dela, ver artIdOf); a pessoa muda no estojo se quiser
     const look = review ?? (root ? (rootReview ?? revisitOf) : undefined);
     this.stock.set(look?.stock ?? this.store.nextStock(kind));
-    this.setLook(look ?? {});
+    this.r.setLook(look ?? {});
     this.overrideOn.set(review?.finalOverride !== undefined);
     // a nota como foi dada: com "Inteiros" em Ajustes, um 8,5 escrito como 9 viraria 9 ao salvar
     this.overrideText.set(review?.finalOverride !== undefined ? formatRawScore(review.finalOverride) : '');
@@ -1521,7 +1412,7 @@ export class ReviewEditor {
     this.status.set(review?.status ?? null);
     this.verdict.set(review?.verdict ?? null);
     this.today.set(todayISO());
-    this.setDateParts(review ? review.completedAt : todayISO());
+    this.r.setDateParts(review ? review.completedAt : todayISO());
     this.difficulty.set(review?.difficulty ?? 'nenhuma');
     this.weights.set({ ...(review?.weights ?? {}) });
     this.bonuses.set([...(review?.bonuses ?? [])]);
@@ -1531,7 +1422,7 @@ export class ReviewEditor {
     this.noteCategory.set(review?.category ?? (artist || null));
     this.noteFolder.set(review && isNote(review) ? this.folders.of(review) : null);
     this.noteTags.set([...(review?.tags ?? [])]);
-    this.applyDefaultAudience();
+    this.r.applyDefaultAudience();
     this.tagPicker()?.reset();
     this.hours.set(review?.hoursPlayed === null || review?.hoursPlayed === undefined ? '' : String(review.hoursPlayed).replace('.', ','));
     this.coverAbort?.abort();
@@ -1707,7 +1598,7 @@ export class ReviewEditor {
       // o de sempre não vai para o armazenamento: cartolina sem marca é a ficha como era
       ...(this.paper() !== 'cartolina' ? { paper: this.paper() } : {}),
       ...(isAgedPaper(this.paper()) && this.paperSeed() ? { paperSeed: this.paperSeed()! } : {}),
-      ...(this.pattern() ? { pattern: this.pattern()!, ...this.lookFields() } : {}),
+      ...(this.pattern() ? { pattern: this.pattern()!, ...this.r.lookFields() } : {}),
       ...(this.pattern() && this.patternSeed() ? { patternSeed: this.patternSeed()! } : {}),
       ...(this.scribble() ? { scribble: this.scribble()! } : {}),
       ...(this.scribble() && this.scribbleSeed() ? { scribbleSeed: this.scribbleSeed()! } : {}),
@@ -1722,7 +1613,7 @@ export class ReviewEditor {
       text: this.text().trim(),
       completedAt: this.dateValue(),
       ...(this.revisitRoot() ? { revisitOf: this.revisitRoot()! } : {}),
-      ...this.artFields(),
+      ...this.r.artFields(),
       // passou a ser publicada agora: para quem segue, ela é nova a partir de hoje
       ...audienceFields(audience, prev, now),
       createdAt: prev?.createdAt ?? now,
@@ -1741,7 +1632,7 @@ export class ReviewEditor {
 
   /**
    * Prega a anotação: só o título é obrigatório; sem notas, status, veredito nem dificuldade. Sem
-   * categoria ou sem tag, pergunta antes (ver `okWithoutLabels`).
+   * categoria ou sem tag, pergunta antes (o rascunho: `NotaRascunho.saveNote`).
    */
   private async saveNote(audience: Audience): Promise<void> {
     const name = this.noteTitle().trim();
@@ -1761,92 +1652,17 @@ export class ReviewEditor {
       this.finishNote(this.id(), { onlyPlace: true });
       return;
     }
-    if (!(await this.okWithoutLabels())) return;
-    const into = await this.okIntoSharedGroup(audience);
-    if (!into) return;
-    // a privada num grupo público vira Disponível: pública, fora do Feed (o pedido do dono)
-    if (into === 'publica') audience = 'visivel';
-    const now = new Date().toISOString();
-    const prev = this.editing();
-    const doneNow = this.liveShared() ?? prev;
-    const look = this.preview();
-    const note: Review = {
-      ...look,
-      game: { name, coverUrl: this.game()?.coverUrl ?? null, source: 'manual' },
-      scores: { final: 0 },
-      status: 'finalizado',
-      difficulty: 'nenhuma',
-      verdict: null,
-      weights: {},
-      // a categoria e as tags vêm da prévia; os adesivos das anotações de antes viraram elas
-      bonuses: [],
-      hoursPlayed: null,
-      // o de sempre não vai para o armazenamento, como na resenha
-      paper: this.paper() !== 'cartolina' ? this.paper() : undefined,
-      paperSeed: isAgedPaper(this.paper()) ? (this.paperSeed() ?? undefined) : undefined,
-      scribbleInk: this.scribble() && this.scribbleInk() !== DEFAULT_SCRIBBLE_INK ? this.scribbleInk() : undefined,
-      scribbleTone: (this.scribble() && this.scribbleTone()) || undefined,
-      text: this.text().trim(),
-      completedAt: this.dateValue(),
-      ...audienceFields(audience, this.liveShared() ?? prev, now),
-      // editar não desfaz o check: a finalizada continua finalizada, no mesmo dia (e quem finalizou só para si, numa
-      // compartilhada: a marca de cada um continua; PLANO-FINALIZAR-PARA-MIM.md). Da compartilhada, o de agora, e não
-      // o de quando o editor abriu: a marca (ou o "todos finalizaram") que chegou no meio não sai ao salvar
-      ...(doneNow?.doneAt ? { doneAt: doneNow.doneAt } : {}),
-      ...(doneNow?.doneBy ? { doneBy: doneNow.doneBy } : {}),
-      createdAt: prev?.createdAt ?? now,
-      updatedAt: now,
-    };
-    // tira os campos vazios (undefined) que a prévia leva
-    const clean = Object.fromEntries(Object.entries(note).filter(([, v]) => v !== undefined)) as unknown as Review;
-    // a prévia leva a marca de quem vê; fica só a que vale
-    const seen = audienceFields(audience, this.liveShared() ?? prev, now);
-    if (!seen.private) delete (clean as Partial<Review>).private;
-    if (!seen.quiet) delete (clean as Partial<Review>).quiet;
-    // mudou o título: os links das outras anotações (e das resenhas) que abriam esta passam para o título novo
-    const notes = notesOf(this.store.reviews());
-    const others = this.store.reviews().filter((r) => !isNote(r));
-    // nova, criada por um link e com outro título: o link de onde veio passa para o título novo
-    // (se nenhuma outra anotação já atende por aquele título)
-    const born = !prev && this.linkTitle && linkKey(this.linkTitle) !== linkKey(name) ? { ...clean, game: { ...clean.game, name: this.linkTitle } } : null;
-    const relinked = prev
-      ? relinkAfterRename(notes, prev, name, now, others)
-      : born
-        ? relinkAfterRename([...notes, born], born, name, now, others)
-        : [];
-    // numa de grupo compartilhado, o dono do grupo muda o grupo dela pela nuvem (o grupo dela é o do documento)
-    const inGroup = prev ? this.shared.get(clean.id)?.grupo : null;
-    const fromGroup = inGroup ? (this.sharedGroups.names().get(inGroup) ?? null) : null;
-    const moveTo = inGroup && fromGroup !== null && this.sharedGroups.movesNotesOf(inGroup) && lookKey(clean.category ?? '') !== lookKey(fromGroup) ? (clean.category ?? null) : undefined;
-    // (`moved`: a nuvem acabou de mudar o grupo, e a anotação daqui mudou por isso, não por outro aparelho: a edição
-    // parte dela, sem guardar a de antes como uma versão que chegou enquanto o editor estava aberto)
-    const commit = (moved = false) => {
-      if (prev) this.store.update(moved ? { ...clean, updatedAt: new Date().toISOString() } : clean, moved ? (this.store.get(clean.id) ?? prev) : prev);
-      else this.store.add(clean);
-      for (const n of relinked) this.store.update(n);
-    };
-    if (moveTo === undefined) {
-      commit();
-      return this.finishNote(clean.id, { isNew: !prev, relinked: relinked.length });
-    }
-    // saindo do grupo (para fora ou para outro): quem está nele e não no novo deixa de vê-la, então pergunta antes
-    if (!(await this.okOutOfSharedGroup(inGroup!, fromGroup!, this.sharedGroups.ofCategory(moveTo)))) return;
-    // o grupo muda na nuvem antes de tudo: recusado (sem rede, sem poder), nada muda aqui, nem o quadro, e o
-    // editor continua aberto com a escolha
-    if (this.movingGroup()) return;
-    this.movingGroup.set(true);
-    this.sharedGroups.moveNote(clean.id, moveTo).then(
-      () => {
-        this.movingGroup.set(false);
-        // a edição vale mesmo com o editor fechado enquanto a nuvem respondia
-        commit(true);
-        if (this.editing()?.id === clean.id) this.finishNote(clean.id, { isNew: !prev, relinked: relinked.length });
-      },
-      (err: unknown) => {
-        this.movingGroup.set(false);
-        this.toasts.show(err instanceof CloudError ? err.message : `Não deu para tirar “${name}” do grupo ${fromGroup} agora. Tente de novo.`);
-      },
-    );
+    // montar, perguntar e gravar com a base: no rascunho (o mesmo salvar da leitura que escreve no lugar)
+    const saved = await this.r.saveNote({
+      audience,
+      studyOnly: this.flashcard().studyOnly(),
+      linkTitle: this.linkTitle,
+      voltar: (parte) => this.openProp(parte),
+    });
+    if (!saved) return;
+    // (o grupo mudou na nuvem: o editor fecha só se ainda está nela)
+    if (saved.viaNuvem && this.editing()?.id !== saved.id) return;
+    this.finishNote(saved.id, { isNew: saved.isNew, relinked: saved.relinked });
   }
 
   /** O lugar no quadro do grupo, como ficou na aba Kanban, e a carta, como ficou na aba Flashcard; e o editor fecha. */
@@ -1861,113 +1677,9 @@ export class ReviewEditor {
     this.saved.emit({ id, isNew, ...(relinked ? { relinked } : {}), ...(slept ? { slept } : {}), ...(privateInPublic ? { privateInPublic } : {}), ...(onlyPlace ? { onlyPlace } : {}), ...(acted ? { acted } : {}) });
   }
 
-  /**
-   * A anotação vai sem categoria ou sem nenhuma tag: "Tem certeza que deseja salvá-la sem?", com o
-   * "Nunca mais me perguntar isso" (que desliga a pergunta do que faltou; os Ajustes ligam de novo).
-   * Voltar leva para o que faltou. Numa anotação que já existia, só pergunta pelo que ela tinha e
-   * perdeu agora: a que já estava sem categoria (ou sem tag) é salva sem pergunta nenhuma.
-   */
-  private async okWithoutLabels(): Promise<boolean> {
-    // a carta nova que fica só nos Estudos não vai para o mural: o grupo e a tag servem a ele
-    if (this.flashcard().studyOnly()) return true;
-    const prev = this.editing();
-    const hadCategory = !prev || !!prev.category?.trim();
-    const hadTag = !prev || !!prev.tags?.length;
-    const noCategory = hadCategory && !this.noteCategory() && this.settings.askNoCategory();
-    // a categoria pode pedir (ou dispensar) a pergunta da tag, na engrenagem do mural
-    const category = this.noteCategory();
-    const config = this.settings.notesConfig();
-    const noTag = hadTag && !this.noteTags().length && asksTag(config, category, this.settings.askNoTag());
-    if (!noCategory && !noTag) return true;
-    const { ok, checked } = await this.confirm.askChecked({
-      title: noCategory && noTag ? 'Sem grupo e sem tag' : noCategory ? 'Sem grupo' : 'Sem tag',
-      text: `Essa anotação não tem ${noCategory && noTag ? 'grupo nem tag' : noCategory ? 'grupo' : 'tag'}. Tem certeza que deseja salvá-la sem?`,
-      confirm: this.editing() ? 'Salvar assim' : 'Pregar assim',
-      cancel: 'Voltar',
-      icon: null,
-      tone: 'neutro',
-      check: 'Nunca mais me perguntar isso',
-    });
-    if (checked) {
-      if (noCategory) this.settings.askNoCategory.set(false);
-      // a categoria que pedia a pergunta deixa de pedir; senão, o mural inteiro para de perguntar
-      if (noTag) {
-        if (category && prefsOf(config, category).askTag) this.settings.setCategoryPrefs(category, { askTag: false });
-        else this.settings.askNoTag.set(false);
-      }
-    }
-    // Voltar: abre a parte do que faltou, com o foco na busca dela
-    if (!ok) this.openProp(noCategory ? 'grupo' : 'tags');
-    return ok;
-  }
-
-  /**
-   * O dono tira a anotação do grupo compartilhado, para fora (`to` vazio: ela fica só dele) ou para outro grupo
-   * compartilhado: quem está no de agora e não no novo deixa de vê-la, até quem a escreveu. Voltar abre o Grupo.
-   */
-  private async okOutOfSharedGroup(groupId: string, name: string, to?: SharedGroup): Promise<boolean> {
-    const g = this.sharedGroups.get(groupId);
-    const me = this.account.account()?.codigo ?? null;
-    const staying = new Set(to ? [to.dono.codigo, ...to.membros.map((p) => p.codigo)] : []);
-    const leaving = (g?.membros ?? []).filter((p) => p.codigo !== me && !staying.has(p.codigo));
-    if (!leaving.length) return true;
-    const others = leaving.map((p) => p.nome);
-    const author = this.shared.get(this.id())?.criadoPor;
-    const wrote = author && leaving.some((p) => p.codigo === author.codigo) ? ` ${author.nome} escreveu esta anotação e também deixa de vê-la.` : '';
-    const where = to ? `No grupo ${this.noteCategory()}` : 'Fora do grupo, ela fica só sua';
-    const ok = await this.confirm.ask({
-      title: `Tirar do grupo ${name}?`,
-      text: `${where}: ${namesOf(others)} ${others.length > 1 ? 'deixam' : 'deixa'} de vê-la.${wrote}`,
-      confirm: 'Salvar assim',
-      cancel: 'Voltar',
-      icon: null,
-      tone: 'neutro',
-    });
-    if (!ok) this.openProp('grupo');
-    return ok;
-  }
-
-  /**
-   * A anotação vai para um grupo compartilhado em que ainda não estava: quem está nele passa a vê-la
-   * (PLANO-COMPARTILHAR.md, 4.4.4); no grupo de outra pessoa, ela passa a ser do grupo. Voltar abre o Grupo.
-   */
-  private async okIntoSharedGroup(audience: Audience): Promise<boolean | 'publica'> {
-    const g = this.sharedGroups.ofCategory(this.noteCategory());
-    if (!g) return true;
-    const prev = this.editing();
-    const name = this.noteCategory()!;
-    const already = !!prev && this.sharedGroups.ofCategory(prev.category)?.id === g.id;
-    // num grupo público, a privada fica pública (sem ir para o Feed): entrando nele, pergunta antes, com as
-    // palavras do pedido; já nele, ela continua pública (o grupo é público), sem pergunta
-    if (g.publico && audience === 'privada' && already) return 'publica';
-    if (g.publico && audience === 'privada') {
-      const ok = await this.confirm.ask({
-        ...intoPublicGroupAsk(name, 1, g),
-        confirm: this.editing() ? 'Salvar assim' : 'Pregar assim',
-        cancel: 'Voltar',
-        icon: null,
-        tone: 'neutro',
-      });
-      if (!ok) this.openProp('grupo');
-      return ok ? 'publica' : false;
-    }
-    if (already) return true;
-    const me = this.account.account()?.codigo ?? null;
-    const ask = intoGroupAsk(g, name, me);
-    if (!ask) return true;
-    const ok = await this.confirm.ask({
-      ...ask,
-      confirm: this.editing() ? 'Salvar assim' : 'Pregar assim',
-      cancel: 'Voltar',
-      icon: null,
-      tone: 'neutro',
-    });
-    if (!ok) this.openProp('grupo');
-    return ok;
-  }
   private readonly sharedGroups = inject(SharedGroupsStore);
   /** O grupo de uma anotação de grupo compartilhado mudando na nuvem (o Salvar espera, e não vai duas vezes). */
-  protected readonly movingGroup = signal(false);
+  protected readonly movingGroup = this.r.movingGroup;
   /** O grupo compartilhado em que a anotação aberta já está (o Grupo dela não se troca aqui). */
   protected readonly lockedGroup = computed(() => {
     const e = this.editing() ? this.shared.get(this.id()) : null;
@@ -2000,20 +1712,13 @@ export class ReviewEditor {
     this.drafted.emit({ id: this.id(), isNew: !prev });
   }
 
-  /** Reparte uma data guardada nos três campos. */
-  private setDateParts(date: string | null): void {
-    const [y = '', m = '', d = ''] = (date ?? '').split('-');
-    this.dateYear.set(y);
-    this.dateMonth.set(m);
-    this.dateDay.set(d ? String(Number(d)) : '');
-  }
 
   protected setToday(): void {
-    this.setDateParts(this.today());
+    this.r.setDateParts(this.today());
   }
 
   protected clearDate(): void {
-    this.setDateParts(null);
+    this.r.setDateParts(null);
     this.dialog().nativeElement.querySelector<HTMLElement>(`#editor-data${this.sx()}`)?.focus();
   }
 
@@ -2439,45 +2144,18 @@ export class ReviewEditor {
     return (JSON.parse(this.snapshot) as string[])[0] === this.noteState();
   }
 
-  /** O que mora na anotação. */
+  /** O que mora na anotação: o do rascunho e o que é só da resenha. */
   private noteState(): string {
     return JSON.stringify([
-      this.game()?.name,
-      this.stock(),
-      this.paper(),
-      this.paperSeed(),
-      this.pattern(),
-      this.patternLook(),
-      this.patternSeed(),
-      this.scribble(),
-      this.scribbleSeed(),
-      this.scribbleInk(),
-      this.scribbleTone(),
-      this.damage(),
-      this.damageSeed(),
-      this.wear(),
-      this.wearSeed(),
-      this.stains(),
-      this.decors(),
+      ...this.r.state(),
       this.overrideOn() ? this.overrideText().trim() : null,
       this.categories().map((k) => this.scores()[k] ?? null),
       this.status(),
       this.verdict(),
-      this.dateValue(),
       this.weights(),
       this.bonuses().map((b) => b.id),
-      this.noteCategory(),
-      this.noteFolder(),
-      this.noteTags(),
       this.hours().trim(),
-      this.game()?.coverUrl,
       this.difficulty(),
-      this.text().trim(),
-      // na compartilhada, quem vê muda em Compartilhar (e já vale): não é coisa por salvar
-      this.liveShared() ? null : this.visibility(),
-      this.noteRank(),
-      this.game()?.form,
-      this.game()?.sample,
     ]);
   }
 
@@ -2522,17 +2200,6 @@ export class ReviewEditor {
     });
   }
 
-  /** Os ajustes da estampa como vão para a ficha: o de sempre não vai. */
-  private lookFields(): Pick<Review, 'patternSpacing' | 'patternSize' | 'patternJitter' | 'patternInk' | 'patternTone'> {
-    const l = this.patternLook();
-    return {
-      ...(l.spacing !== DEFAULT_LOOK.spacing ? { patternSpacing: l.spacing } : {}),
-      ...(l.size !== DEFAULT_LOOK.size ? { patternSize: l.size } : {}),
-      ...(l.jitter !== DEFAULT_LOOK.jitter ? { patternJitter: l.jitter } : {}),
-      ...(l.ink !== undefined && l.ink !== DEFAULT_PATTERN_INK ? { patternInk: l.ink } : {}),
-      ...(l.tone ? { patternTone: l.tone } : {}),
-    };
-  }
 
   /** Abre a nota na mão já com a média escrita, para a pessoa só ajustar; fechar volta à média. */
   protected setOverride(on: boolean): void {
