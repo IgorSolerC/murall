@@ -76,6 +76,21 @@ describe('o modo Visual do texto', () => {
 
   afterEach(() => fixture?.destroy());
 
+  it('o widget na folha com margem não pendura as listas dele nem aumenta os títulos, como o .widget da leitura', async () => {
+    await make('- um item\n{{nota: #outra | Outra}}');
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.setProperty('--lista-pendura', '1');
+    host.style.setProperty('--t1-mais', '1.14');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const peca = host.querySelector<HTMLElement>('.ProseMirror > .vis-peca')!;
+    expect(peca).withContext('o widget').not.toBeNull();
+    const cs = getComputedStyle(peca);
+    expect(cs.getPropertyValue('--lista-pendura').trim()).toBe('0');
+    expect(cs.getPropertyValue('--t1-mais').trim()).toBe('1');
+    expect(cs.getPropertyValue('--t2-mais').trim()).toBe('1');
+  });
+
   const tipos = () => {
     const out: string[] = [];
     view.state.doc.forEach((n) => out.push(n.type.name));

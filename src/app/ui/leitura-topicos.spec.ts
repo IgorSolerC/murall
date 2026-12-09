@@ -22,6 +22,22 @@ describe('A capa e os tópicos da leitura (leitura-topicos)', () => {
     expect(topicosDe(text).map((t) => t.textContent)).toEqual(['Um', 'Três']);
   });
 
+  it('no Visual que está no lugar do texto (o Editar da anotação aberta), os tópicos são as linhas de título, fora das de um card', () => {
+    const text = document.createElement('div');
+    text.innerHTML = `<app-rich-editor><div class="ProseMirror">
+      <div class="linha paragrafo">Antes</div>
+      <div class="linha titulo t1">Um</div>
+      <div class="linha titulo t2 vis-no-cartao">No card</div>
+      <div class="linha titulo t2">Dois</div>
+    </div></app-rich-editor>`;
+    expect(topicosDe(text).map((t) => t.textContent)).toEqual(['Um', 'Dois']);
+    expect(sumarioDe(text).map((t) => [t.nome, t.nivel])).toEqual([
+      ['Início', 0],
+      ['Um', 0],
+      ['Dois', 1],
+    ]);
+  });
+
   it('o sumário: "Início" só com texto antes do primeiro título, e os níveis contados do maior que há', () => {
     const text = document.createElement('div');
     text.innerHTML = `<app-rich-text>

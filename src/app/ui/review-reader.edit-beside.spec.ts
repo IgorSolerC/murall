@@ -542,13 +542,55 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     expect(room!.getBoundingClientRect().width).toBeGreaterThan(0);
   });
 
-  it('sozinha, o Editar continua pedindo o editor de sempre', async () => {
+  // o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): sozinha, o Editar escreve ali mesmo, no lugar do texto
+  it('sozinha, o Editar troca o texto pelo Visual no mesmo lugar, sem pedir o editor; Salvar grava e Cancelar pergunta antes de descartar', async () => {
     reader.open(store.get('nota-a')!);
     await settle();
     const asks: string[] = [];
     reader.edit.subscribe((id) => asks.push(id));
+    const linha = () => outer().querySelector<HTMLElement>('.texto-no-lugar .ProseMirror .linha, .text app-rich-text .linha');
+    const antes = linha()!.getBoundingClientRect();
     await edit(outer());
-    expect(asks).toEqual(['nota-a']);
+    await wait(200);
+    await settle();
+    expect(asks).withContext('nada de editor').toEqual([]);
     expect(editorA()).toBeNull();
+    expect(outer().querySelector('.texto-no-lugar app-rich-editor')).withContext('o Visual no lugar').not.toBeNull();
+    expect(outer().querySelector('.text')).toBeNull();
+    expect(getComputedStyle(outer().querySelector('.foot')!).display).withContext('o pé vira o da escrita').toBe('none');
+    const depois = linha()!.getBoundingClientRect();
+    expect(Math.abs(depois.top - antes.top)).withContext('a primeira linha não se mexe').toBeLessThan(1);
+    expect(Math.abs(depois.left - antes.left)).toBeLessThan(1);
+
+    // Cancelar sem mudar nada: volta sem perguntar
+    const botao = (nome: string) => [...outer().querySelectorAll<HTMLButtonElement>('.pe-no-lugar button')].find((b) => b.textContent?.includes(nome))!;
+    botao('Cancelar').click();
+    await settle();
+    expect(asked.length).toBe(0);
+    expect(outer().querySelector('.texto-no-lugar')).toBeNull();
+
+    // com algo mudado, Cancelar pergunta; Continuar fica escrevendo, Descartar volta ao texto de antes
+    await edit(outer());
+    (reader as unknown as { rascunho: { set(v: string): void } }).rascunho.set('Farinha, água e sal.');
+    botao('Cancelar').click();
+    await settle();
+    expect(asked.map((a) => a.options.confirm)).toEqual(['Descartar']);
+    asked[0].answer(false);
+    await settle();
+    expect(outer().querySelector('.texto-no-lugar')).withContext('Continuar').not.toBeNull();
+    botao('Cancelar').click();
+    await settle();
+    asked[1].answer(true);
+    await settle();
+    expect(outer().querySelector('.texto-no-lugar')).toBeNull();
+    expect(store.get('nota-a')!.text).toBe('Farinha e água.');
+
+    // Salvar grava, e a leitura mostra o novo
+    await edit(outer());
+    (reader as unknown as { rascunho: { set(v: string): void } }).rascunho.set('Farinha, água e sal.');
+    botao('Salvar').click();
+    await settle();
+    expect(store.get('nota-a')!.text).toBe('Farinha, água e sal.');
+    expect(outer().querySelector('.text')?.textContent).toContain('Farinha, água e sal.');
   });
 });

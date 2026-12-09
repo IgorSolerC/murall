@@ -391,6 +391,10 @@
     text-indent: 0;
     white-space: normal;
     cursor: default;
+    // como o .widget da leitura (ui/rich-text.ts): a folha do widget não tem a margem da leitura, nem os títulos maiores
+    --lista-pendura: 0;
+    --t1-mais: 1;
+    --t2-mais: 1;
   }
 
   // o link não abre na escrita: um clique põe o cursor e mostra o painel dele (Ctrl+clique abre)

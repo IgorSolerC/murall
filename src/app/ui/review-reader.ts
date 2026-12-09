@@ -52,6 +52,8 @@ import type { PdfDoc } from './pdf-sheet';
 import { Toasts } from './toast';
 import { StatusLabel } from './status-label';
 import { RichText } from './rich-text';
+import { RichEditor } from './rich-editor';
+import { Confirm } from './confirm';
 import { ReviewCard } from './review-card';
 import { ReactionBubble, ReactionPicker } from './reactions';
 import { ReactionTarget, Reactions } from '../core/reactions';
@@ -200,7 +202,7 @@ interface Handover {
 
 @Component({
   selector: 'app-review-reader',
-  imports: [NgTemplateOutlet, BackdropClose, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
+  imports: [NgTemplateOutlet, RichEditor, BackdropClose, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // cada leitura é a sala das peças ampliadas dela (ui/room.ts): com duas abertas, o zoom fica no lado dela
   providers: [{ provide: ROOM, useExisting: forwardRef(() => ReviewReader) }],
@@ -485,7 +487,24 @@ interface Handover {
               } @else {
                 <!-- com a formatação do editor; as tarefas se marcam aqui mesmo, na sua ficha. As feitas viram
                      uma conta, como no mural, e tocar nela mostra a sequência -->
+                @if (noLugar()) {
+                  <!-- o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): o Editar troca o texto pelo Visual, no mesmo lugar -->
+                  <div #textoNoLugar class="texto-no-lugar" [style.zoom]="textZoom()">
+                    <app-rich-editor class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [notes]="linkNotes()" [selfId]="r.id" [ownTitles]="[r.game.name]" [templates]="true" [dock]="true" [(value)]="rascunho" />
+                    <div class="pe-no-lugar">
+                      <button type="button" class="pe-cancelar" (click)="cancelarNoLugar()">
+                        <lucide-icon [img]="CloseIcon" [size]="16" aria-hidden="true" />
+                        <span>Cancelar</span>
+                      </button>
+                      <button type="button" class="pe-salvar" (click)="salvarNoLugar()">
+                        <lucide-icon [img]="SaveIcon" [size]="16" aria-hidden="true" />
+                        <span>Salvar</span>
+                      </button>
+                    </div>
+                  </div>
+                } @else {
                 <div #textoFicha class="text" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
+                }
               }
             } @else if (!note()) {
               <!-- a anotação pode ser só o título: sem aviso de texto em branco -->
@@ -918,6 +937,8 @@ export class ReviewReader implements Room {
   protected editHere(tab?: 'kanban'): void {
     const r = this.review();
     if (!r) return;
+    // o laboratório: sozinha, a sua anotação se edita ali mesmo, no lugar do texto
+    if (!tab && !this.split() && this.owner() === null && this.writable() && isNote(r)) return this.editarNoLugar();
     if (!this.split()) return tab ? this.editBoard.emit(r.id) : this.edit.emit(r.id);
     const other = this.other();
     if (other?.editingId() === r.id) {
@@ -932,6 +953,50 @@ export class ReviewReader implements Room {
     this.quickNote.set(null);
     this.editingHere.set(true);
     afterNextRender(() => this.editorRef()?.openAt(this.store.get(r.id) ?? r, tab), { injector: this.injector });
+  }
+
+  // ===== O Editar no lugar (o laboratório, PLANO-TEXTO-UNICO.md, rodada 5) =====
+  /** O texto da anotação está sendo escrito ali mesmo, no lugar dele. */
+  protected readonly noLugar = signal(false);
+  /** O que se escreve, até Salvar. */
+  protected readonly rascunho = signal('');
+  /** As anotações que os links podem abrir. */
+  protected readonly linkNotes = computed(() => this.store.reviews());
+
+  private editarNoLugar(): void {
+    const r = this.review();
+    if (!r) return;
+    const now = this.store.get(r.id) ?? r;
+    this.rascunho.set(now.text);
+    this.noLugar.set(true);
+    afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLElement>('.texto-no-lugar .ProseMirror')?.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
+  protected salvarNoLugar(): void {
+    const r = this.review();
+    const now = r && (this.store.get(r.id) ?? r);
+    if (!now) return this.noLugar.set(false);
+    if (this.rascunho() !== now.text) {
+      const next: Review = { ...now, text: this.rascunho(), updatedAt: new Date().toISOString() };
+      this.store.update(next);
+      this.review.set(next);
+    } else if (now !== r) this.review.set(now);
+    this.noLugar.set(false);
+  }
+
+  protected async cancelarNoLugar(): Promise<void> {
+    const r = this.review();
+    const now = r && (this.store.get(r.id) ?? r);
+    if (now && this.rascunho() !== now.text) {
+      const sure = await this.confirmar.ask({
+        title: 'Descartar o que você mudou?',
+        text: 'O texto ainda não foi salvo. Cancelando agora, o que você mudou nele se perde.',
+        confirm: 'Descartar',
+        cancel: 'Continuar',
+      });
+      if (!sure) return;
+    }
+    this.noLugar.set(false);
   }
 
   /** O foco no editor aberto aqui. */
@@ -1270,6 +1335,7 @@ export class ReviewReader implements Room {
   protected readonly CheckedIcon = ICON.marcado;
   protected readonly UncheckedIcon = ICON.desmarcado;
   protected readonly EditIcon = ICON.editar;
+  protected readonly SaveIcon = ICON.pronto;
   protected readonly TrashIcon = ICON.apagar;
   protected readonly RevisitIcon = ICON.repetir;
   protected readonly PrevIcon = ICON.anterior;
@@ -1312,15 +1378,19 @@ export class ReviewReader implements Room {
   protected readonly voz = inject(Voz);
   protected readonly fita = viewChild<VozFita>('vozFita');
   private readonly nameEl = viewChild<ElementRef<HTMLElement>>('nomeFicha');
-  private readonly textEl = viewChild<ElementRef<HTMLElement>>('textoFicha');
+  private readonly textoLido = viewChild<ElementRef<HTMLElement>>('textoFicha');
+  private readonly textoNoLugar = viewChild<ElementRef<HTMLElement>>('textoNoLugar');
+  /** O texto à vista: o da leitura, ou o Visual no lugar dele (o sumário e a medida da leitura seguem o que se vê). */
+  private readonly textEl = computed(() => this.textoNoLugar() ?? this.textoLido());
   protected readonly bodyEl = computed(() => this.bodyRef()?.nativeElement ?? null);
   private readonly bodyRef = viewChild<ElementRef<HTMLElement>>('corpo');
   /** O que a voz lê: o nome da ficha e o texto desenhado (ver ui/voz-fita.ts). */
   /** A capa da leitura maximizada: com ela, a voz lê o nome dali (no título, ele fica só para o leitor de tela). */
   private readonly capaEl = viewChild<ElementRef<HTMLElement>>('capaFicha');
-  protected readonly voiceRoots = computed(() => [(this.comCapa() ? this.capaEl() : this.nameEl())?.nativeElement, this.textEl()?.nativeElement]);
+  protected readonly voiceRoots = computed(() => [(this.comCapa() ? this.capaEl() : this.nameEl())?.nativeElement, this.textoLido()?.nativeElement]);
   private readonly fichaLinks = inject(FichaLinks);
   private readonly store = inject(ReviewStore);
+  private readonly confirmar = inject(Confirm);
 
   // ===== As anotações compartilhadas (ver core/shared-store.ts) =====
   private readonly shared = inject(SharedStore);
@@ -3185,6 +3255,11 @@ export class ReviewReader implements Room {
 
   /** O Esc não fecha a ficha aberta pelo link (só as folhas e os menus de cima dela). */
   protected onCancel(e: Event): void {
+    // escrevendo no lugar, o Esc é do editor (fecha os menus dele), não da leitura
+    if (this.noLugar()) {
+      e.preventDefault();
+      return;
+    }
     // com um editor ao lado, o Esc fecha a leitura só depois de perguntar (D8)
     if (!this.solta() && this.openEditors().length) {
       e.preventDefault();

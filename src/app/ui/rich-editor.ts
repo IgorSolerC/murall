@@ -119,7 +119,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
   imports: [FitTools, IconModule, NgTemplateOutlet, RichText, WidgetSheet, MarkupGuide, VisualEditor, TableLooks, TemplatePicker, CodeLangsMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // presa, a régua sai da folha para a tela: a folha deixa de ser a medida dela (ver "presa")
-  host: { '[class.presa]': 'docked() !== null', '[class.encher]': 'fill()', '[class.cresce]': 'grows()', '[class.no-alto]': 'stuck()' },
+  host: { '[class.presa]': 'docked() !== null', '[class.encher]': 'fill()', '[class.cresce]': 'grows()', '[class.no-alto]': 'stuck()', '[class.na-leitura]': 'naLeitura()' },
   template: `
     <ng-template #campo let-big="big">
       <!-- O alto da folha, como nos editores de sempre: os dois jeitos de escrever (o Visual, vendo
@@ -1673,6 +1673,53 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     .visual > app-visual-editor {
       flex: 1 0 auto;
     }
+
+    /* ===== No lugar da leitura (naLeitura, o laboratório): o texto onde a leitura o põe, a régua no pé ===== */
+    :host(.na-leitura) {
+      --topo-h: 0px;
+      --cabeca-h: 0px;
+    }
+    :host(.na-leitura) > .cabeca {
+      display: none !important;
+    }
+    :host(.na-leitura) .papel {
+      display: flex;
+      flex-direction: column;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    :host(.na-leitura) .papel:focus-within {
+      box-shadow: none;
+    }
+    /* a régua é a faixa do pé, presa embaixo enquanto se rola (--pe-desce: o respiro de baixo de quem rola, que a
+       faixa cobre), com o lugar dos botões de quem usa à direita (--pe-botoes). O papel e o fio vão de uma beirada à
+       outra de quem rola por sombras, que não criam rolagem de lado; as ferramentas ficam na coluna do texto */
+    :host(.na-leitura) .papel > .regua:not(.presa) {
+      order: 2;
+      position: sticky !important;
+      top: auto !important;
+      bottom: calc(-1 * var(--pe-desce, 0px)) !important;
+      z-index: 7;
+      box-sizing: border-box;
+      min-height: calc(var(--pe-alto, 54px) + var(--pe-desce, 0px));
+      margin-top: 18px;
+      padding: 0 var(--pe-botoes, 0px) var(--pe-desce, 0px) 0;
+      border-bottom: 0;
+      background: var(--pe-fundo, var(--paper)) !important;
+      box-shadow: 0 0 0 100vmax var(--pe-fundo, var(--paper));
+      clip-path: inset(0 -100vmax);
+    }
+    :host(.na-leitura) .papel > .regua:not(.presa)::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: 1px;
+      background: var(--pe-fio);
+      box-shadow: 0 0 0 100vmax var(--pe-fio);
+      clip-path: inset(0 -100vmax);
+      pointer-events: none;
+    }
     .visual.grande,
     .visual.grande > app-visual-editor {
       flex: 1 1 auto;
@@ -2711,6 +2758,12 @@ export class RichEditor {
    * (a anotação e a resenha); o comentário e o perfil ficam sem ele.
    */
   readonly templates = input(false);
+  /**
+   * A folha no lugar do texto da anotação aberta (o laboratório, PLANO-TEXTO-UNICO.md, rodada 5): sem o alto (as abas,
+   * a Ajuda, a tela cheia) e sem o papel do campo, o texto fica onde a leitura o põe; a régua vai para o pé, presa
+   * embaixo enquanto se rola. Junto com `grows`.
+   */
+  readonly naLeitura = input(false);
 
   /** Em qual folha a régua está presa em cima do teclado (null: no alto da folha, como sempre). */
   protected readonly docked = signal<boolean | null>(null);

@@ -446,6 +446,73 @@ app-judge-label {
   gap: 10px 14px;
 }
 
+/* ===== O Editar no lugar (o laboratório, PLANO-TEXTO-UNICO.md, rodada 5) =====
+   O Visual no lugar do texto: a folha dele é a da leitura (a mesma unidade, o mesmo padding), então o texto não se mexe
+   ao apertar Editar. O pé da leitura vira o da escrita: a mesma faixa de 54px com o fio fino em cima, a régua do Visual
+   à esquerda e o Cancelar e o Salvar (os botões do pé: o discreto e o principal) à direita, presa embaixo enquanto se
+   rola. */
+.texto-no-lugar {
+  --pe-alto: 54px;
+  --pe-botoes: 196px;
+  --pe-desce: 36px;
+  --pe-fundo: var(--paper);
+  --pe-fio: color-mix(in srgb, var(--ink) 11%, var(--paper));
+  position: relative;
+}
+.lendo .texto-no-lugar {
+  --lista-pendura: 1;
+  width: 100%;
+  max-width: var(--medida);
+}
+.ficha:has(.texto-no-lugar) > .foot {
+  display: none;
+}
+/* a faixa dos botões, por cima da ponta direita da régua (a mesma linha) */
+.pe-no-lugar {
+  position: sticky;
+  bottom: 0;
+  z-index: 8;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  bottom: calc(-1 * var(--pe-desce));
+  height: var(--pe-alto);
+  margin: calc(-1 * var(--pe-alto) - var(--pe-desce)) 0 0 auto;
+  padding-bottom: var(--pe-desce);
+  width: max-content;
+  pointer-events: none;
+}
+/* no celular, enquanto se escreve, a régua sobe para cima do teclado (a do editor, ui/rich-editor.ts): o Cancelar e o
+   Salvar ficam sozinhos no pé, na faixa inteira */
+.texto-no-lugar:has(> app-rich-editor.presa) .pe-no-lugar {
+  margin-top: 18px;
+  width: auto;
+  pointer-events: auto;
+  background: var(--pe-fundo);
+  box-shadow: 0 0 0 100vmax var(--pe-fundo);
+  clip-path: inset(0 -100vmax);
+}
+.texto-no-lugar:has(> app-rich-editor.presa) .pe-no-lugar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--pe-fio);
+  box-shadow: 0 0 0 100vmax var(--pe-fio);
+  clip-path: inset(0 -100vmax);
+}
+.pe-no-lugar button {
+  @include pe.botao;
+  pointer-events: auto;
+}
+.pe-no-lugar .pe-cancelar {
+  @include pe.quieto;
+}
+.pe-no-lugar .pe-salvar {
+  @include pe.principal;
+}
+
 .no-text {
   font-style: italic;
   color: var(--ink-2);
@@ -2208,5 +2275,13 @@ dialog.reader.lado-primeiro {
 @media (prefers-reduced-motion: no-preference) {
   .lendo .par > .ficha {
     transition: background-color 0.25s ease-out, color 0.25s ease-out;
+  }
+}
+
+/* no celular, como a leitura: as listas na coluna (sem margem para pendurar) e o respiro de baixo do celular */
+@media (max-width: 600px) {
+  .lendo .texto-no-lugar {
+    --lista-pendura: 0;
+    --pe-desce: calc(28px + env(safe-area-inset-bottom));
   }
 }
