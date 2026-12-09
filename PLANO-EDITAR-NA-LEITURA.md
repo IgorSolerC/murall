@@ -108,8 +108,8 @@ O que ela pede e onde entra:
 - [ ] O Pronto do celular discreto e só com o teclado aberto (P1; os dois ✓ já não aparecem juntos): **R5**.
 - [ ] "Detalhes" com dois sentidos, o Cancelar do editor aberto pela leitura que cai no mural, a folha ao lado que fica
       aberta ao entrar na escrita (P1): **R1** (o Cancelar) e **R4** (o trilho).
-- [x] D3 redesenhado: a V1 (a linha com âncoras, tudo na borda do texto, nome e subtítulo em campos retos escrevendo),
-      escolhida pelo dono em 09/dez nas fotos `d3c-*.png`.
+- [x] D3 redesenhado: a V1 (a linha com âncoras, tudo na borda do texto) escrevendo sem caixa e com o nome na fita (a
+      E3), e os tópicos só ao lado; escolhas do dono em 09/dez nas fotos `d3c-*`, `d3d-*` e `d3e-*`.
 - [ ] D4: "Ao lado" separado por um vão (é ação, não lugar); Kanban e Flashcards sem grupo levam ao Grupo; no celular,
       um botão "Ficha" (ou o pé) em vez de cinco ícones. D5: a barra do alto não encolhe no computador (lugares
       desabilitados). D7: Esc em camadas. **Nas rodadas delas.**
@@ -147,25 +147,32 @@ texto.
   parte de cima… jogadas no meio do nada, confusas, não centralizadas com nada… Repense essa fatia toda", aceitando que
   "o título/subtítulo podem aparecer diferente na tela de edição… alterar… num durex rotacionado pode ser difícil".
   Escolheu a **V1, a linha com âncoras**, de três (fotos em `.angular/pulos/d3c-*.png`, `d3c-versoes.mjs`; a V2, ficha
-  com rótulos 3×2, e a V3, gaveta com resumo e botão Ficha, ficaram de fora).
+  com rótulos 3×2, e a V3, gaveta com resumo e botão Ficha, ficaram de fora). Depois, "odiei esses retângulos feios"
+  do modo edição: dos três jeitos sem caixa (`d3d-*.png`: E1 linhas, E2 setinhas, E3 a fita), **a E3**; e os tópicos
+  só ao lado (`d3e-*.png`).
   - **Tudo numa borda só.** As letras do nome, do subtítulo e de cada etiqueta começam na borda esquerda do texto da
     nota (a de "Um roteiro…"); o fundo dos campos sobra 12px para fora dela. A linha das etiquetas vai até a borda
     direita da coluna do sumário (larga) ou do texto (sem sumário, estreita), e um fio de 1px (10% de tinta) fecha a
     fatia antes do texto.
   - **A linha das etiquetas existe nos dois modos, no mesmo lugar**: Grupo (com a cor), Pasta, Tags, Data e, escrevendo,
-    Capa, à esquerda; **Quem vê sozinho na ponta direita**. Na leitura, quieta: o ícone e o valor, 66% de tinta, sem
-    fundo; as vazias não aparecem. Escrevendo, cada uma é um campo da mão limpa (DESIGN.md, "The two hands"): 40px (44
-    no toque), cantos de 10px, aguada de 6%, sem contorno, a setinha de abrir; as vazias com o verbo ("Pôr capa") a 60%;
-    passando o mouse 9%, aberta 14%. A parte que cada uma abre é a de hoje (`parte`), num papel solto por cima (popover),
-    sem empurrar nada. Na tela estreita e no celular a linha rola de lado (a borda direita se apaga).
-  - **O nome e o subtítulo viram campos retos escrevendo** (a fita girada é ruim de editar): o nome na mesma letra da
-    fita, num campo de 50px com o lápis na ponta direita, da largura da linha; o subtítulo num campo de 32px embaixo,
-    "Subtítulo" apagado quando vazio. Os dois juntos medem o mesmo que a fita com o subtítulo: o texto não pula ao entrar
-    ou sair da escrita. Na leitura, a fita e o subtítulo de hoje, nas bordas acima. Enter no nome vai ao subtítulo; no
-    subtítulo, ao texto. A miniatura do nome na barra do alto segue o campo.
+    Capa, à esquerda; **Quem vê sozinho na ponta direita**. Na leitura, quieta: o ícone e o valor, 66% de tinta; as vazias
+    não aparecem. Escrevendo, **sem caixa nenhuma** (nem aguada, nem contorno, nem sublinhado): o valor em tinta cheia, o
+    ícone a 70% e a setinha de abrir; as vazias com o verbo ("Pôr capa") a 58%. Só o mouse por cima (9%) e a aberta (14%)
+    ganham o fundo da mão limpa, e o foco o anel de sempre. Alvo de 40px (44 no toque). A parte que cada uma abre é a de
+    hoje (`parte`), num papel solto por cima (popover), sem empurrar nada. Quando a linha não cabe (estreita, celular, o
+    lado a lado), ela rola de lado e a borda direita se apaga; Quem vê vai no fim.
+  - **O nome se escreve na própria fita (a E3)**: a fita da leitura, com o cursor de texto nela, e um lápis solto (70% de
+    tinta, sem fundo) depois da ponta. O subtítulo se escreve no lugar dele, sem caixa; vazio, "Subtítulo" apagado. Nada
+    muda de tamanho entre ler e escrever. Enter no nome vai ao subtítulo; no subtítulo, ao texto.
+  - **A cabeça rola com o texto** (o dono, 09/dez): descendo na nota, o nome, o subtítulo e as etiquetas saem da tela
+    junto com o alto da folha; escrevendo, só se mexe neles voltando lá em cima. Nada disso fica preso na barra (a fita
+    pequena da barra do alto continua só como hoje, para dizer qual é a nota).
   - Na escrita, sem Ouvir e sem Ver a cartolina (D5).
-  - Os tópicos ficam onde estão (a navegação da nota longa continua escrevendo); no celular, embaixo do fio.
-  - Muda a leitura de hoje (a linha quieta e a borda única são novas nela): **ok do dono em 09/dez, pela foto da V1 lendo**.
+  - **Os tópicos só ao lado** (o dono, 09/dez: "Pode deixar de mostrar o tópico nesses casos que não cabe mostrar do
+    lado"): na tela larga, a coluna "Nesta nota" de hoje; onde ela não cabe ao lado (estreita, celular, o lado a lado),
+    a faixa de tópicos do alto sai, lendo e escrevendo (nos dois, para o texto não pular ao entrar no Editar).
+  - Muda a leitura de hoje (a linha quieta, a borda única e o fim da faixa de tópicos no alto): **ok do dono em 09/dez,
+    pelas fotos**.
 - **D4. O trilho na escrita.** No lugar de Detalhes, Comentários e Ao lado: **Anotação, Cartolina, Kanban, Flashcards e
   Ao lado**, as mesmas etiquetas de tinta (`etq-trilho`), a acesa marcando onde se está, com o pontinho de hoje (a coluna
   do Kanban, o flashcard ligado, a cartolina enfeitada). Anotação é o texto sozinho. Cartolina, Kanban e Flashcards
@@ -216,8 +223,8 @@ e as correções antes da próxima. Marque aqui com o BUILD.
 - [ ] **R2. A fileira de etiquetas como peça (D3).** A fileira e a `parte` saem do `review-editor.html` para uma peça
       própria, usada pelo `ReviewEditor` (análises e anotações, igual a hoje). Prova: os specs do editor
       (`props`, `labels`, `defaults`, `audience`) passam; fotos do editor iguais.
-- [ ] **R3. A cabeça da escrita (D3, D5).** O nome e o subtítulo viram campos retos na borda do texto; a linha das etiquetas
-      embaixo deles, nos dois modos, com Quem vê na ponta e o fio (D3, a V1); Ouvir, Minimizar e Ver só a cartolina somem
+- [ ] **R3. A cabeça da escrita (D3, D5).** O nome na fita e o subtítulo se escrevem no lugar (a E3); a linha das etiquetas
+      embaixo deles, nos dois modos, sem caixa, com Quem vê na ponta e o fio; a faixa de tópicos do alto sai (D3); Ouvir, Minimizar e Ver só a cartolina somem
       escrevendo. Prova: `medir.mjs` sem mudança de altura no Editar (o caso sem tópicos medido e mostrado); a
       anotação compartilhada mostra o grupo travado como hoje.
 - [ ] **R4. O trilho da escrita e a folha ao lado (D4, D6).** Anotação, Cartolina, Kanban, Flashcards e Ao lado; a
