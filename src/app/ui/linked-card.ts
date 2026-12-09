@@ -151,7 +151,7 @@ const EAR_GAP = 0.2;
         }
         @default {
       <div #lugar class="lugar amplia" data-colado data-papel-proprio [attr.data-zoom-max]="zoomMax()" [style.width.px]="box().w" [style.height.px]="box().h" [style.margin-top.px]="box().top">
-        <div class="escala" #escala [style.width.px]="cardWidth()" [style.scale]="box().s">
+        <div class="escala" #escala data-sem-veu [style.width.px]="cardWidth()" [style.scale]="box().s">
           <app-review-card
             [review]="f.review"
             [compact]="look() !== 'capa'"

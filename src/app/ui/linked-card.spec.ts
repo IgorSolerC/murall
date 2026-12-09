@@ -91,6 +91,24 @@ describe('a nota colada no texto (o widget Nota)', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });
 
+  it('a ficha colada aparece na hora, sem o véu e a entrada das fichas do mural (pedido do dono em 09/dez)', async () => {
+    // o véu (ui/veil.ts): a ficha sumia sobre a vaga tracejada até o papel ficar pronto, e entrava num fade, a cada vez
+    // que o texto se desenhava de novo (no Editar, ao voltar)
+    const veus: string[] = [];
+    const mo = new MutationObserver((ms) => {
+      for (const m of ms) if ((m.target as Element).hasAttribute('data-veu')) veus.push((m.target as Element).tagName);
+    });
+    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-veu'] });
+    await show(['#rjogo1', 'Hollow Knight']);
+    await settle();
+    mo.disconnect();
+    const inner = el.querySelector<HTMLElement>('app-review-card')!;
+    // a camada do papel está lá (a ficha tem o papel dela), e nunca pôs o véu
+    expect(inner.querySelector('app-paper-art')).not.toBeNull();
+    expect(veus).toEqual([]);
+    expect(inner.hasAttribute('data-veu')).toBeFalse();
+  });
+
   it('é a ficha simples de verdade, de outro mural, colada (o estrago de fora não a come)', async () => {
     await show(['#rjogo1', 'Hollow Knight']);
     const inner = el.querySelector('app-review-card')!;

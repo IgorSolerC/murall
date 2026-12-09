@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-09-nota-colada-no-editar',
+    id: '2026-12-09-nota-colada-sem-entrada',
     version: '1.66.3',
     kind: 'ajustes',
     date: '2026-12-09',
@@ -43,6 +43,7 @@ export const NEWS: NewsEntry[] = [
       'Um som, uma imagem ou um vídeo que não abre fica do tamanho que teria, com o aviso no meio: a página não pula quando ele falha.',
       'Abrindo a anotação, indo para o Editar e voltando, nada mais pula sozinho: a questão respondida e a anotação colada aparecem na hora, a foto chegando já ocupa o lugar dela, e os widgets já vêm na altura certa.',
       'Escrevendo, a anotação colada (o widget Nota) mostra as listas dentro da folha dela, como na leitura: as caixinhas e os marcadores não saem mais pela beirada.',
+      'A ficha de uma anotação colada no texto aparece na hora, sem sumir e entrar de novo sobre um tracejado cada vez que a anotação abre, vai para o Editar ou volta.',
     ],
   },
   {

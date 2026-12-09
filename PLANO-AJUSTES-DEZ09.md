@@ -32,7 +32,7 @@ main (commit, BUILD, Novidades 1.66.3) e é copiado para o laboratório. Marque 
       tela. Tem que ser instantânea e leve.
 - [x] **Listas dentro da anotação anexada (widget Nota) saem para fora** (BUILD 1334: no Editar, a lista da nota colada herdava o `--lista-pendura` da folha; quem zera agora é o próprio widget): as caixinhas e os marcadores ficam
       fora da folha.
-- [ ] **Animação estranha das anotações anexadas ao entrar no Editar**: tirar.
+- [x] **Animação estranha das anotações anexadas ao entrar no Editar**: tirar (BUILD 1335: a ficha colada passava pelo véu das fichas do mural, ui/veil.ts; agora `data-sem-veu`). O contador ainda refaz a entrada dele (o carimbo e os números caindo) a cada troca: entra no item da troca imperceptível.
 - [ ] **Cancelar e Salvar voltam para onde se estava na edição**: a troca escrita↔leitura tem que ser
       imperceptível (o Editar já guarda a rolagem).
 - [ ] **A barra de baixo do Editar (estilo, inserir, desfazer, B, Cancelar, Salvar) cresce e encolhe com as lupas
