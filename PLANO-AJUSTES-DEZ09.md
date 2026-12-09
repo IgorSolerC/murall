@@ -100,13 +100,15 @@ falta. Quem pegar daqui: leia "Contexto" e "Como trabalhar" antes de mexer, e ma
       laboratório, comparando o topo de cada bloco na leitura e no Editar em sete pontos da nota de exemplo: os blocos
       ficam no mesmo lugar (as diferenças que sobram são de caixas que se desenham com outra borda nas duas, a tabela
       e o bloco de código, sem empurrar os vizinhos; conferido em foto). Testes em `cartoes.spec.ts`.
+- [x] A barra de baixo do Editar não cresce mais com as lupas (laboratório 51870add): o zoom saiu do lugar inteiro
+      (`.texto-no-lugar`, com a régua dentro) e vai só na folha do Visual, pela entrada `zoomDoTexto` do RichEditor
+      (no `.visual`). Medido com `zoom-regua.mjs` em +2: a régua fica em 54 px (antes 64,8) e o Salvar em 38 px (antes
+      45,6); o texto cresce igual ao da leitura (0,2 px). Teste em `review-reader.edit-beside.spec.ts`.
 
 ## A fazer (laboratório)
 
-- [ ] **A barra de baixo do Editar (estilo, inserir, desfazer, B, Cancelar, Salvar) cresce e encolhe com as lupas
-      do tamanho da letra**: ela não é do texto, fica sempre do mesmo tamanho. Pista: o `[style.zoom]="textZoom()"`
-      está no `.texto-no-lugar` (`ui/review-reader.ts`), e a régua (o `dock` do RichEditor, com o `.pe-no-lugar`)
-      mora dentro dele. O zoom tem que ficar só no texto (a folha do Visual), não na régua.
+> Daqui em diante, o que falta segue em `PLANO-EDITAR-NA-LEITURA.md` (Parte A), junto com a tela única.
+
 - [ ] **A barra de baixo do Editar fica colada embaixo também na anotação curta**: hoje, com pouco texto, ela sobe
       logo abaixo do texto e deixa a folha vazia embaixo. Ela tem que ficar no pé da janela, como numa nota longa.
       Os estilos estão em `ui/review-reader.scss` (`.texto-no-lugar`, `.lendo .body:has(> .texto-no-lugar)`) e no

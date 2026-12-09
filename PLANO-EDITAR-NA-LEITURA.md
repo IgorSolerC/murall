@@ -1,0 +1,198 @@
+# Uma tela só para ler, criar e editar anotações
+
+O plano inteiro, do que falta do laboratório (`PLANO-AJUSTES-DEZ09.md`) até a tela única. Quem pegar daqui: leia
+"Contexto" e "Como trabalhar", depois a rodada em aberto. Marque cada item quando terminar, com o BUILD e o que foi
+medido.
+
+## O pedido (dono do projeto, 09/dez)
+
+> Refazer a tela de edição/criação de anotações. Hoje a leitura maximizada e a edição são duas telas completamente
+> separadas. Quero juntá-las; a branch do LAB já começou.
+
+1. **Temporariamente**, a cartolina sendo editada ao vivo deixa de aparecer (o código fica: talvez volte noutra tarefa,
+   feito à parte). A tela de edição é a do laboratório, só com o campo de edição principal. A prévia continua nas abas
+   **Cartolina, Kanban e Flashcard**.
+2. **Imperceptível**: ao clicar em Editar, o texto fica parado, a rolagem também, e o modo de edição começa.
+3. Os botões **Lado a lado, Comentários e Detalhes** viram, no modo de edição, o lugar de **Anotação, Cartolina,
+   Kanban, Flashcards e Lado a lado**.
+4. **Grupo, Pasta, Tags, Data, Capa e Publicidade** (Quem vê), junto com o **título**, ficam no alto da anotação, onde
+   hoje ficam o título, o subtítulo e os tópicos.
+5. No modo de edição, sem **ouvir a nota** e sem **ver a cartolina minimizada**.
+6. Tudo o que se faz hoje nas abas Cartolina, Kanban, Flashcard e Anotação continua possível, no estilo novo.
+
+Considerações do dono: estética e uso intuitivo; reaproveitar peças e padrões, sem reinventar; o compartilhado não pode
+quebrar (duas pessoas ao mesmo tempo); peça usada em vários lugares é testada em todos; desempenho em murais de
+milhares de fichas e em aparelhos fracos; o editor bonito **com e sem pauta**; Impeccable no começo e no fim; uma
+feature por vez, cada uma fechada com `/code-review medium` antes da próxima; no fim, `/code-review high`.
+
+## Contexto
+
+- **O laboratório**: a branch `lab/editar-na-leitura`, na worktree `D:/Projetos/murall-lab-editar`, servida em
+  `http://localhost:4851` (ng serve, recarrega ao salvar). Lá, o Editar da anotação maximizada troca o texto da leitura
+  pelo Visual **no mesmo lugar** (`.texto-no-lugar` em `src/app/ui/review-reader.ts`: `editarNoLugar`, `voltaAoLugar`,
+  `salvarNoLugar`, `cancelarNoLugar`, `saiDoLugar`), com a régua presa no pé e o Cancelar e o Salvar na ponta dela
+  (`.pe-no-lugar`). Hoje só a sua anotação, sozinha (`editaNoLugar`: sem a outra ao lado), e só o texto: o resto
+  (nome, grupo, cartolina, Kanban, flashcard) ainda abre o editor de sempre pelo "Detalhes" do Mais (`detalhes-editor`).
+- **O editor de sempre**: `src/app/ui/review-editor.{html,ts,scss}` (~4.600 linhas), um diálogo com a faixa do nome, as
+  abas Escrever, Cartolina, Kanban e Flashcard (`setMode`), a fileira de etiquetas (`props()`: Grupo, Pasta, Tags,
+  Data, Capa, Quem vê, e a `parte` que cada uma abre), o palco com a ficha ao vivo (`app-review-card` com `preview`,
+  "Ficha inteira"), o `app-kanban-props` com o `app-kanban-preview`, o `app-flashcard-tab` com o
+  `app-flashcard-preview`, o estojo (`app-card-kit`, `@defer (on idle)`) e o pé (Apagar, Ao lado, Cancelar, Pregar e a
+  setinha do Feed). Também edita as **análises** (resenhas) e o **canvas**, que ficam fora desta tarefa.
+- **A leitura**: `src/app/ui/review-reader.ts` (~3.500 linhas) e os `.scss` dela. No alto, a barra (as lupas, o escuro,
+  Ouvir, Minimizar, Ver só a cartolina, o X); a capa (o nome na fita, o subtítulo depois do ":"); o sumário "Nesta nota"
+  (na tela estreita, uma fileira de tópicos embaixo da capa; na larga, `sum-lado`, uma coluna à direita do texto); o
+  texto; o pé (Mais, Detalhes, Finalizar, Editar); e o trilho (`.trilho`, `etq-trilho`: Detalhes, Comentários, Ao lado)
+  que abre a folha ao lado (os Detalhes e os comentários, PLANO-LEITURA-UNIFICADA.md, D5–D7).
+- **O que vai onde**: o que conserta uma peça que o main também tem vai no main e é copiado para o laboratório; o que é
+  da tela única vai só no laboratório. O laboratório vai para o main **só com o ok do dono**.
+- **A anotação de teste**: a "Laboratório: um de cada", montada com `?semente` (`http://localhost:4851/?semente#/anotacoes`).
+  Não recarregue nem mexa na aba do dono, e **não mude ajustes guardados numa aba da mesma origem** (as lupas, a pauta,
+  o escuro passam para a aba dele): meça num Chrome à parte.
+- **Scripts de medida** (`D:/Projetos/AvaliadorGamesSolo/.angular/pulos/`, fora do git, `node`, puppeteer-core, sem
+  janela, contra o laboratório): `medir.mjs` (`ETAPAS=abrir,editar,cancelar`: toda mudança de altura; vazio = nada
+  chacoalha), `medir-volta.mjs`, `animacoes.mjs`, `zoom-regua.mjs` (a régua e o texto com as lupas), `inp-editar.mjs`
+  (do clique à pintura), `margem-foto.mjs`, `quadros-editar.mjs`, `foto-notas.mjs` (fotos 2x leitura × Editar).
+
+## Como trabalhar (regras do dono)
+
+- **Uma feature por vez**: cada rodada termina com medição, fotos 2x (computador e celular, pauta ligada e desligada,
+  claro e escuro), `/code-review medium`, as correções dele, commit e push. Só então a próxima.
+- **Commit** no nome do usuário, sem `Co-Authored-By`, push logo depois; mensagem em português no estilo do `git log`
+  (o pedido entre aspas, a causa, o conserto, o medido, o teste).
+- **Outra sessão usa o mesmo checkout do main**: só os seus trechos no índice; `git diff --cached` antes do commit.
+- **No main, todo commit**: sobe `BUILD` (`src/app/core/build.ts`), uma linha nas Novidades
+  (`src/app/core/news-list.ts`, id novo), `npx ng build` antes. No laboratório, o BUILD segue o do main.
+- **Teste novo** que falha sem o conserto; rode só os specs tocados
+  (`npx ng test --watch=false --browsers=ChromeHeadless --include …`). A suíte inteira (~9 min) uma vez, no fim.
+- **As regras do CLAUDE.md da raiz** valem aqui: os botões de hover pelo `_etiqueta-acoes.scss`; a visita monta as
+  mesmas peças (`scripts/visita-mesmas-pecas.test.mjs`: a leitura é peça da visita, então nada do que escreve entra
+  nela por import, só pela página do dono e por entradas da peça); o texto numa folha só (`texto-unico.spec.ts`);
+  sair da conta apaga tudo (rascunho guardado no navegador entra em `wipeBrowser`).
+
+## Parte A: o que falta do laboratório (de `PLANO-AJUSTES-DEZ09.md`)
+
+- [x] A barra de baixo do Editar não cresce mais com as lupas (laboratório 51870add): o zoom vai só na folha do
+      Visual (`zoomDoTexto` do RichEditor). Régua em 54 px e Salvar em 38 px com +2 (antes 64,8 e 45,6).
+- [ ] **A1. A barra de baixo colada no pé também na anotação curta**: hoje ela sobe logo abaixo do pouco texto.
+      `ui/review-reader.scss` (`.texto-no-lugar`, `.lendo .body:has(> .texto-no-lugar)`) e o `dock` de
+      `ui/rich-editor.ts`.
+- [ ] **A2. Os seletores da barra (T, +, carimbo, tabela/layout) não abrem no Editar no lugar.** `ui/rich-editor.ts`
+      (`reveal(menu)` perto da linha 3200, o `docked`): cortado por `overflow`, atrás de outra camada, ou fechado pelo
+      próprio clique. Conferir no computador e no celular.
+- [ ] **A3. O contador refaz a entrada a cada troca leitura↔Editar** (`animacoes.mjs` mostra): com a troca
+      imperceptível, ele não anima de novo.
+- [ ] **A4. Os três testes da leitura que já falham no laboratório**: `review-reader.layout.spec.ts:438` (o menu ganhou
+      o "Detalhes") e `review-reader.edit-beside.spec.ts` "o Editar guarda onde se lia" e "sozinha, o Editar troca o
+      texto…" (a linha se mexe 4–12 px no Chrome sem janela do teste). Entender se é o teste ou a troca.
+
+## Parte B: a tela única (o brief, pelo Impeccable `shape`)
+
+**Quem e quando.** O dono, no computador e no celular, lendo uma anotação e querendo mudar algo nela (uma palavra, a
+pasta, a cor da cartolina, a coluna do Kanban), ou criando uma nova. Modo Operate: escrever é a tarefa; a tela some
+atrás do texto.
+
+**O resultado.** Ler e escrever são a mesma folha. Editar não abre nada: a folha acorda para a escrita no lugar, e tudo o
+que o editor de sempre fazia está a um toque, sem sair dela. Prova: `medir.mjs` vazio no Editar e no Salvar/Cancelar;
+as fotos 2x iguais fora do que a escrita mostra de propósito.
+
+**A direção.** A leitura maximizada é a casa; o editor vira o jeito "escrevendo" dela, não outra tela. Nada de peça
+nova onde já existe uma: a fileira de etiquetas, o estojo, as peças do Kanban e do flashcard e a folha ao lado são as
+que já existem, mudadas de lugar. O que a escrita acrescenta ocupa o lugar do que a leitura tira, para nada empurrar o
+texto.
+
+### Decisões
+
+- **D1. Uma tela só.** Para anotações (as suas, que você pode escrever), o Editar e o "Nova anotação" abrem a leitura
+  escrevendo (`ReviewReader`). O `ReviewEditor` fica para as análises e o canvas, e o código da prévia ao vivo fica nele
+  (D6). Visita, anotação de outra pessoa e só-leitura (`owner() !== null`, `!writable()`) não mudam.
+- **D2. O estado do que se escreve, num lugar só.** O nome, o grupo, a pasta, as tags, a data, a capa, quem vê, a
+  cartolina (papel, estampa, rabisco, estrago, adesivos), o Kanban (coluna, importância, status, dependências, mural) e o
+  flashcard saem do `ReviewEditor` para uma peça de rascunho (`ui/nota-rascunho.ts` ou parecido: sinais, o "mudou?",
+  o montar a anotação e o salvar com a base de quando se começou). O `ReviewEditor` e a leitura usam a mesma peça:
+  um salvar só, uma pergunta de descartar só, e o compartilhado passa pelo mesmo caminho de hoje (a base `prev`, a
+  junção e o conflito).
+- **D3. A cabeça da escrita tem a altura da cabeça da leitura** (o pedido 2 com o 4). O nome se escreve **na própria
+  fita** (a mesma letra e o mesmo lugar; o ":" separa o subtítulo, como a leitura já lê, e o subtítulo se escreve na
+  linha dele). A fileira de etiquetas (Grupo, Pasta, Tags, Data, Capa, Quem vê) entra **no lugar dos tópicos**: na tela
+  estreita, na fileira dos tópicos embaixo da capa, com a mesma altura e a mesma rolagem de lado; na larga, no alto da
+  coluna do sumário, à direita do texto, uma etiqueta por linha, com o sumário embaixo. A parte que cada etiqueta abre
+  é a mesma de hoje (`parte`), num papel solto por cima do texto (popover), sem empurrar nada. Onde a leitura não tem a
+  fileira de tópicos (anotação sem títulos, tela estreita), a fileira das etiquetas aparece e a âncora da troca segura
+  a linha lida no lugar da tela: com a capa à vista, o texto desce uma fileira. A R0 mede e o dono decide nas fotos
+  (a alternativa: a fileira mora na faixa da capa, à direita da fita).
+- **D4. O trilho na escrita.** No lugar de Detalhes, Comentários e Ao lado: **Anotação, Cartolina, Kanban, Flashcards e
+  Ao lado**, as mesmas etiquetas de tinta (`etq-trilho`), a acesa marcando onde se está, com o pontinho de hoje (a coluna
+  do Kanban, o flashcard ligado, a cartolina enfeitada). Anotação é o texto sozinho. Cartolina, Kanban e Flashcards
+  abrem a folha ao lado (a dos Detalhes e dos comentários, D6 da leitura unificada), com a peça de hoje e a prévia
+  dela: o estojo e a ficha (pedido 1: a prévia vale lá), o `kanban-props` e a coluna, o `flashcard-tab` e a frente e o
+  verso. O texto fica onde está. Onde o trilho não cabe (a tela estreita e o celular), as cinco vão na barra do alto,
+  só com o desenho, no lugar de Ouvir e Ver a cartolina (D5); a folha ao lado vira a folha de baixo, como os Detalhes
+  no celular.
+- **D5. A barra do alto na escrita**: sem Ouvir a nota e sem Minimizar e Ver só a cartolina (pedido 5). As lupas, o
+  escuro e o X ficam (o X pergunta antes se há algo por salvar, como hoje).
+- **D6. A prévia ao vivo sai da escrita, sem apagar** (pedido 1): o palco com a ficha (`app-review-card` com
+  `preview`, "Ficha inteira", `previewScale`) não entra na tela única. No `ReviewEditor` ele fica atrás de uma chave
+  documentada (para a tarefa futura de reimplantar à parte), e os testes dele continuam.
+- **D7. O pé da escrita** é o de hoje do laboratório (a régua, Cancelar, Salvar, presa embaixo; no celular, em cima do
+  teclado). O Salvar grava tudo (texto, etiquetas, cartolina, Kanban, flashcard) e diz "Pregar no mural" / "Pregar só pra
+  mim" na anotação nova, com a setinha do Feed (`app-feed-menu`) como hoje. Apagar a anotação vai no Mais (o
+  `ContextMenu` da leitura), e Ctrl+S, Esc e a pergunta de descartar valem para tudo o que mudou, não só o texto.
+- **D8. Criar** é a mesma tela, escrevendo desde o começo: a fita vazia com "Nome da anotação" apagado e o cursor nela;
+  Enter na fita leva ao texto (como `toText()` hoje). O grupo e a pasta de onde se criou já vêm escolhidos (o `from`
+  de `newNote`). Sem nome, o Salvar avisa na própria fita.
+- **D9. Lado a lado escrevendo**: cada lado escreve no seu lugar (hoje, com duas abertas, a segunda abre o
+  `ReviewEditor` embutido, `editor-lado`). O Ao lado do trilho da escrita abre o seletor de sempre.
+- **D10. Desempenho**: nada muda nas fichas do mural; o estojo, o Kanban e o flashcard só montam quando a etiqueta
+  abre (`@defer`), e o rascunho não toca no store a cada tecla. Medir o Editar (`inp-editar.mjs`) e a primeira
+  abertura de cada folha ao lado com a CPU 4× mais lenta.
+
+### Fora desta tarefa
+
+As análises (resenhas) e o canvas continuam no `ReviewEditor`. A prévia ao vivo volta só numa tarefa própria. Nada muda
+na visita, nas fichas do mural, no PDF nem no Markdown.
+
+## Rodadas
+
+Cada rodada: um commit (ou poucos, um por item), testes novos, medida antes e depois, fotos 2x, `/code-review medium`
+e as correções antes da próxima. Marque aqui com o BUILD.
+
+- [ ] **R0. Começo.** Crítica do Impeccable (`critique`) do laboratório escrevendo e do `ReviewEditor` hoje, guardada
+      em `.impeccable/critique/`; as medidas de base (`medir.mjs`, `inp-editar.mjs`, fotos 2x com e sem pauta); fechar
+      D3 com o dono pelas fotos. A Parte A inteira (A1–A4), um commit por item.
+- [ ] **R1. O rascunho num lugar só (D2).** Tirar do `ReviewEditor` o estado e o salvar para a peça de rascunho, sem
+      mudar nada na tela. Prova: todos os `review-editor*.spec.ts` passam sem mudar; um spec novo da peça (montar,
+      "mudou?", salvar com a base, conflito numa compartilhada).
+- [ ] **R2. A fileira de etiquetas como peça (D3).** A fileira e a `parte` saem do `review-editor.html` para uma peça
+      própria, usada pelo `ReviewEditor` (análises e anotações, igual a hoje). Prova: os specs do editor
+      (`props`, `labels`, `defaults`, `audience`) passam; fotos do editor iguais.
+- [ ] **R3. A cabeça da escrita (D3, D5).** O nome na fita e o subtítulo se escrevem no lugar; as etiquetas no lugar
+      dos tópicos (estreita) ou no alto da coluna do sumário (larga); Ouvir, Minimizar e Ver só a cartolina somem
+      escrevendo. Prova: `medir.mjs` sem mudança de altura no Editar (o caso sem tópicos medido e mostrado); a
+      anotação compartilhada mostra o grupo travado como hoje.
+- [ ] **R4. O trilho da escrita e a folha ao lado (D4, D6).** Anotação, Cartolina, Kanban, Flashcards e Ao lado; a
+      folha ao lado com o estojo e a ficha, o Kanban e a coluna, o flashcard e a frente e o verso. Prova: tudo o que
+      os specs `review-editor.flashcard`, `canvas`, `preview` cobrem para anotações, feito pela tela única; o estojo e a
+      estética em massa (que também usam o `card-kit`) conferidos.
+- [ ] **R5. Salvar, Cancelar e o resto (D7).** O Salvar grava tudo pelo rascunho; descartar pergunta por qualquer
+      mudança; Apagar e Finalizar no Mais; Ctrl+S e Esc. Prova: specs da leitura escrevendo, incluindo uma
+      compartilhada mudada por outra pessoa no meio (o conflito aparece, nada se perde).
+- [ ] **R6. Criar na mesma tela (D8).** "Nova anotação" (o botão do alto, a tecla N, o Novo de uma pasta, o "criar" de
+      um link sem anotação) abre a leitura escrevendo. Prova: specs de criação com o grupo e a pasta de origem.
+- [ ] **R7. Lado a lado (D9).** Cada lado escreve no lugar; o `editor-lado` some para anotações. Prova: os specs
+      `review-reader.edit-beside` e `review-editor.beside` reescritos para a tela única.
+- [ ] **R8. O celular.** As cinco na barra do alto, a folha de baixo, a régua sobre o teclado, a fita escrevendo.
+      Fotos 2x a 375 px e a 768 px, com e sem pauta, claro e escuro.
+- [ ] **R9. O compartilhado e a visita.** Duas pessoas na mesma anotação (uma escrevendo, outra salvando), o Kanban e
+      os flashcards de um grupo compartilhado; `visita-mesmas-pecas.test.mjs` atualizado (a leitura continua sem
+      importar o que escreve: a escrita entra pela página do dono).
+- [ ] **R10. Tirar o caminho velho das anotações.** `app.html` não abre mais o `ReviewEditor` para anotações; o que
+      ficou sem uso sai, fora a prévia guardada (D6). Prova: nenhum spec das análises e do canvas quebra.
+
+## Fim
+
+- [ ] Crítica final do Impeccable (`critique`, depois `polish`) da tela única, com as correções.
+- [ ] `/code-review high` e as correções.
+- [ ] Suíte inteira uma vez (sem janela), build de produção, `texto-unico.spec.ts` e `scripts/texto-unico-pixels.mjs`.
+- [ ] Fotos 2x de cada peça, computador e celular, pauta ligada e desligada, claro e escuro.
+- [ ] O laboratório atualizado e empurrado; o ok do dono; só então para o main (BUILD, Novidades).
