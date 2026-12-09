@@ -190,7 +190,8 @@
 /* ===== O pé no celular (PLANO-PE-DA-LEITURA.md, rodada 3) =====
    Uma fileira só, só os desenhos, cada um na caixa de 44px dos da barra de cima (que também se encostam, a 42px um do
    outro): o Mais, os Detalhes e os Comentários à esquerda; o aviso de finalizada, o Finalizar (ou o Abrir de novo) e o
-   Editar, o lápis, à direita. Os nomes ficam para o leitor de tela. */
+   Editar, o lápis, à direita (escrevendo, o Cancelar e o Salvar, depois da régua). Os nomes ficam para o leitor de
+   tela. */
 @media (max-width: 560px) {
   /* (a folha vai até o pé da tela: a faixa do gesto do iPhone fica embaixo da fileira, não em cima dela) */
   .lendo .foot {
@@ -226,14 +227,14 @@
     flex: none;
   }
 
-  .lendo .foot :is(.finalizar, .actions .btn-ink:has(.nome-acao)) {
+  .lendo .foot :is(.finalizar, .pe-cancelar, .actions .btn-ink:has(.nome-acao)) {
     flex: none;
     width: 44px;
     padding: 0;
     justify-content: center;
   }
 
-  .lendo .foot :is(.finalizar, .actions .btn-ink) .nome-acao {
+  .lendo .foot :is(.finalizar, .pe-cancelar, .actions .btn-ink) .nome-acao {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -565,18 +565,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                 @if (noLugar()) {
                   <!-- o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): o Editar troca o texto pelo Visual, no mesmo lugar -->
                   <div #textoNoLugar class="texto-no-lugar" [style.min-height.px]="alturaDaLeitura() || null" (keydown)="teclaNoLugar($event)">
-                    <app-rich-editor class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [notes]="linkNotes()" [selfId]="r.id" [ownTitles]="[r.game.name]" [templates]="true" [dock]="true" [zoomDoTexto]="textZoom()" [(value)]="rascunho">
-                      <div naRegua class="pe-no-lugar">
-                        <button type="button" class="pe-cancelar" aria-label="Cancelar" title="Cancelar (Esc)" (click)="cancelarNoLugar()">
-                          <lucide-icon [img]="CloseIcon" [size]="16" aria-hidden="true" />
-                          <span class="pe-nome" aria-hidden="true">Cancelar</span>
-                        </button>
-                        <button type="button" class="pe-salvar" aria-label="Salvar" title="Salvar (Ctrl+S)" (click)="salvarNoLugar()">
-                          <lucide-icon [img]="SaveIcon" [size]="16" aria-hidden="true" />
-                          <span class="pe-nome" aria-hidden="true">Salvar</span>
-                        </button>
-                      </div>
-                    </app-rich-editor>
+                    <app-rich-editor #editorNoLugar class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [notes]="linkNotes()" [selfId]="r.id" [ownTitles]="[r.game.name]" [templates]="true" [dock]="true" [reguaFora]="true" [zoomDoTexto]="textZoom()" [(value)]="rascunho" />
                   </div>
                 } @else {
                 <div #textoFicha class="text" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
@@ -602,7 +591,27 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
             <app-voz-fita #vozFita [roots]="voiceRoots()" [scroller]="bodyEl()" [key]="r.id" [active]="vista() !== 'cartolina'" />
           </div>
 
-          @if (lendo()) {
+          @if (lendo() && noLugar()) {
+          <!-- escrevendo no lugar: o mesmo pé, fora do que rola, com a régua do Visual (o molde é do RichEditor, que a
+               deixa para quem a desenha: reguaFora) e, na ponta, o Cancelar e o Salvar na voz do Finalizar e do Editar -->
+          <footer class="foot escrevendo" (keydown)="teclaNoLugar($event)">
+            @if (editorNoLugar()?.regua(); as regua) {
+              <ng-container *ngTemplateOutlet="regua.tpl; context: regua.ctx" />
+            } @else {
+              <span class="regua-vaga" aria-hidden="true"></span>
+            }
+            <div class="actions">
+              <button type="button" class="btn-quiet pe-cancelar" title="Cancelar (Esc)" (click)="cancelarNoLugar()">
+                <lucide-icon [img]="CloseIcon" [size]="16" aria-hidden="true" />
+                <span class="nome-acao">Cancelar</span>
+              </button>
+              <button type="button" class="btn-ink pe-salvar" title="Salvar (Ctrl+S)" (click)="salvarNoLugar()">
+                <lucide-icon [img]="SaveIcon" [size]="16" aria-hidden="true" />
+                <span class="nome-acao">Salvar</span>
+              </button>
+            </div>
+          </footer>
+          } @else if (lendo()) {
           <footer class="foot" [class.feita]="note() && !!doneOf(r)" [class.acendeu]="stampedNow()">
             <!-- o trilho (PLANO-LEITURA-UNIFICADA.md, D5): as etiquetas de tinta que abrem a folha ao lado. Mora no pé: no
                  computador sai pela beirada direita da ficha; no celular (e com duas anotações) fica deitado nele -->
@@ -1609,6 +1618,8 @@ export class ReviewReader implements Room {
   private readonly nameEl = viewChild<ElementRef<HTMLElement>>('nomeFicha');
   private readonly textoLido = viewChild<ElementRef<HTMLElement>>('textoFicha');
   private readonly textoNoLugar = viewChild<ElementRef<HTMLElement>>('textoNoLugar');
+  /** O Visual no lugar do texto: a régua dele vai para o pé (`regua()`). */
+  protected readonly editorNoLugar = viewChild<RichEditor>('editorNoLugar');
   /** O texto à vista: o da leitura, ou o Visual no lugar dele (o sumário e a medida da leitura seguem o que se vê). */
   private readonly textEl = computed(() => this.textoNoLugar() ?? this.textoLido());
   protected readonly bodyEl = computed(() => this.bodyRef()?.nativeElement ?? null);
@@ -3494,7 +3505,7 @@ export class ReviewReader implements Room {
     // editor aberto, ele fecha só o menu
     if (this.noLugar()) {
       e.preventDefault();
-      if (!this.dialog().nativeElement.querySelector('.texto-no-lugar :is([role="menu"], [role="listbox"], .painel:not([hidden]))')) void this.cancelarNoLugar();
+      if (!this.dialog().nativeElement.querySelector(':is(.texto-no-lugar, .foot.escrevendo) :is([role="menu"], [role="listbox"], .painel:not([hidden]))')) void this.cancelarNoLugar();
       return;
     }
     // com um editor ao lado, o Esc fecha a leitura só depois de perguntar (D8)

@@ -448,13 +448,8 @@ app-judge-label {
 
 /* ===== O Editar no lugar (o laboratório, PLANO-TEXTO-UNICO.md, rodada 5) =====
    O Visual no lugar do texto: a folha dele é a da leitura (a mesma unidade, o mesmo padding), então o texto não se mexe
-   ao apertar Editar. O pé da leitura vira o da escrita: a mesma faixa de 54px com o fio fino em cima, a régua do Visual
-   e, na ponta dela, o Cancelar e o Salvar (os botões do pé: o discreto e o principal), presa embaixo enquanto se rola.
-   O respiro de baixo da folha sai: a faixa encosta na beira. */
+   ao apertar Editar. O pé da leitura vira o da escrita (ver .foot.escrevendo): o mesmo pé, fora do que rola. */
 .texto-no-lugar {
-  --pe-alto: 54px;
-  --pe-fundo: var(--paper);
-  --pe-fio: color-mix(in srgb, var(--ink) 11%, var(--paper));
   position: relative;
 }
 .lendo .texto-no-lugar {
@@ -462,25 +457,22 @@ app-judge-label {
   width: 100%;
   max-width: var(--medida);
 }
-.ficha:has(.texto-no-lugar) > .foot {
-  display: none;
+/* escrevendo, o pé é o mesmo da leitura (a faixa de 54px fora do que rola, nas margens dele): a régua do Visual à
+   esquerda, com o que sobra, e o Cancelar e o Salvar na ponta, na voz do Finalizar e do Editar */
+.foot.escrevendo {
+  flex-wrap: nowrap;
 }
-.lendo .body:has(> .texto-no-lugar) {
-  padding-bottom: 0;
+.foot.escrevendo > .regua-vaga {
+  flex: 1 1 auto;
 }
-.pe-no-lugar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.foot.escrevendo > .actions {
+  flex: none;
+  width: auto;
+  margin-left: auto;
 }
-.pe-no-lugar button {
-  @include pe.botao;
-}
-.pe-no-lugar .pe-cancelar {
-  @include pe.quieto;
-}
-.pe-no-lugar .pe-salvar {
-  @include pe.principal;
+/* a ferramenta ligada na leitura escura: o RichEditor a pinta pelo :host-context, que não chega à régua aqui no pé */
+.leitura-escura .foot.escrevendo ::ng-deep .ferramenta[aria-pressed='true'] {
+  color: #151515;
 }
 
 .no-text {
@@ -2253,14 +2245,5 @@ dialog.reader.lado-primeiro {
 @media (max-width: 600px) {
   .lendo .texto-no-lugar {
     --lista-pendura: 0;
-  }
-  .lendo .body:has(> .texto-no-lugar) {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .pe-no-lugar button {
-    padding: 0 10px;
-  }
-  .pe-no-lugar .pe-nome {
-    display: none;
   }
 }

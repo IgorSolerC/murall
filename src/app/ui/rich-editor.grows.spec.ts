@@ -24,9 +24,10 @@ describe('a folha que cresce', () => {
     fixture.componentRef.setInput('grows', grows);
     fixture.componentRef.setInput('notes', []);
     fixture.componentInstance.value.set(text);
-    // o lugar que rola, como o .conteudo do editor da ficha
+    // o lugar que rola, como o .conteudo do editor da ficha: preso no alto da janela (no fim do body, ele ficava
+    // embaixo do relatório do Jasmine, que cresce com os specs de antes, e as contas dos painéis mudavam com ele)
     caixa = document.createElement('div');
-    caixa.style.cssText = 'height: 500px; width: 600px; overflow-y: auto; --conteudo-h: 500px; scroll-padding-block: 128px 32px';
+    caixa.style.cssText = 'position: fixed; top: 0; left: 0; z-index: 1; height: 500px; width: 600px; overflow-y: auto; background: #fff; --conteudo-h: 500px; scroll-padding-block: 128px 32px';
     caixa.append(fixture.nativeElement);
     document.body.append(caixa);
     await settle();

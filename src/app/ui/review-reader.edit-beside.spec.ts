@@ -102,6 +102,9 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
   async function settle(): Promise<void> {
     fixture.detectChanges();
     await fixture.whenStable();
+    // (a entrada da ficha gira e cresce o diálogo por um instante: o que se mede no meio dela não se compara com o de
+    // depois, e os testes de "nada se mexe" mediam a leitura girando)
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)));
     await wait(30);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -578,8 +581,8 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     await edit(outer());
     for (let i = 0; i < 40 && !outer().querySelector('.texto-no-lugar .ProseMirror'); i++) await wait(50);
     await settle();
-    const regua = () => outer().querySelector<HTMLElement>('.texto-no-lugar .regua')!.getBoundingClientRect().height;
-    const salvar = () => outer().querySelector<HTMLElement>('.pe-no-lugar .pe-salvar')!.getBoundingClientRect().height;
+    const regua = () => outer().querySelector<HTMLElement>('.foot.escrevendo .regua')!.getBoundingClientRect().height;
+    const salvar = () => outer().querySelector<HTMLElement>('.foot.escrevendo .pe-salvar')!.getBoundingClientRect().height;
     const letra = () => outer().querySelector<HTMLElement>('.texto-no-lugar .ProseMirror > .linha')!.getBoundingClientRect().height;
     expect(getComputedStyle(outer().querySelector('.texto-no-lugar .visual')!).zoom).toBe('1.2');
     const [r, s, l] = [regua(), salvar(), letra()];
@@ -589,6 +592,47 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     // (antes, com o zoom no lugar inteiro, a régua e os botões cresciam 20% junto com o texto)
     expect(Math.abs(regua() - r)).withContext('a régua').toBeLessThan(1);
     expect(Math.abs(salvar() - s)).withContext('o Salvar').toBeLessThan(1);
+  });
+
+  it('o pé do Editar é o da leitura: fora do que rola, no mesmo lugar e nas mesmas margens, também na anotação curta (pedido do dono em 09/dez)', async () => {
+    reader.open(store.get('nota-a')!);
+    await settle();
+    // (a janela do karma é baixa, 429px, e o Visual já a enche: num diálogo alto, a anotação curta deixa sobra)
+    for (const e of [outer().querySelector<HTMLElement>('.par')!, outer().querySelector<HTMLElement>('.par > .ficha')!]) {
+      e.style.setProperty('max-height', '800px', 'important');
+      e.style.setProperty('height', '800px', 'important');
+    }
+    await settle();
+    const caixa = (e: Element) => e.getBoundingClientRect();
+    const corpo = () => outer().querySelector<HTMLElement>('.ficha > .body')!;
+    const pe = () => outer().querySelector<HTMLElement>('.ficha > .foot')!;
+    const botao = (nome: string) => [...pe().querySelectorAll<HTMLButtonElement>('.actions button')].find((b) => b.textContent?.includes(nome))!;
+    const linha = () => outer().querySelector<HTMLElement>('.texto-no-lugar .ProseMirror .linha, .text app-rich-text .linha')!.getBoundingClientRect().top;
+    const [peLendo, corpoLendo, editar, finalizar, antes] = [caixa(pe()), caixa(corpo()), caixa(botao('Editar')), caixa(botao('Finalizar')), linha()];
+    await edit(outer());
+    for (let i = 0; i < 40 && !outer().querySelector('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await settle();
+    expect(pe().classList).withContext('o pé da escrita').toContain('escrevendo');
+    const regua = pe().querySelector<HTMLElement>('.regua')!;
+    expect(regua).withContext('a régua mora no pé').not.toBeNull();
+    expect(corpo().querySelector('.regua')).withContext('e não no que rola').toBeNull();
+    // o mesmo pé, no mesmo lugar: o que rola acaba em cima dele (a barra de rolagem não passa por trás)
+    for (const k of ['top', 'bottom', 'left', 'right'] as const) {
+      expect(Math.abs(caixa(pe())[k] - peLendo[k])).withContext('o pé, ' + k).toBeLessThan(1);
+      expect(Math.abs(caixa(corpo())[k] - corpoLendo[k])).withContext('o que rola, ' + k).toBeLessThan(1);
+    }
+    expect(Math.abs(caixa(pe()).bottom - caixa(outer().querySelector('.par > .ficha')!).bottom)).withContext('no pé da ficha').toBeLessThan(2);
+    // nas margens do pé: o Salvar onde fica o Editar, o Cancelar onde fica o Finalizar, a régua onde começa o pé
+    expect(Math.abs(caixa(botao('Salvar')).right - editar.right)).withContext('o Salvar').toBeLessThan(1);
+    expect(Math.abs(caixa(botao('Salvar')).top - editar.top)).toBeLessThan(1);
+    expect(Math.abs(caixa(botao('Cancelar')).right - finalizar.right)).withContext('o Cancelar').toBeLessThan(10);
+    expect(caixa(regua).left - caixa(pe()).left).withContext('a régua, na margem do pé').toBeCloseTo(parseFloat(getComputedStyle(pe()).paddingLeft), 0);
+    expect(Math.abs(linha() - antes)).withContext('o texto não se mexe').toBeLessThan(1);
+    // rolando, o pé fica onde está
+    const naRegua = caixa(regua).top;
+    corpo().scrollTop = corpo().scrollHeight;
+    await settle();
+    expect(caixa(regua).top).toBe(naRegua);
   });
 
   // o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): sozinha, o Editar escreve ali mesmo, no lugar do texto
@@ -606,13 +650,14 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     expect(editorA()).toBeNull();
     expect(outer().querySelector('.texto-no-lugar app-rich-editor')).withContext('o Visual no lugar').not.toBeNull();
     expect(outer().querySelector('.text')).toBeNull();
-    expect(getComputedStyle(outer().querySelector('.foot')!).display).withContext('o pé vira o da escrita').toBe('none');
+    expect(outer().querySelector('.foot.escrevendo')).withContext('o pé vira o da escrita').not.toBeNull();
+    expect(outer().querySelector('.foot .finalizar')).toBeNull();
     const depois = linha()!.getBoundingClientRect();
     expect(Math.abs(depois.top - antes.top)).withContext('a primeira linha não se mexe').toBeLessThan(1);
     expect(Math.abs(depois.left - antes.left)).toBeLessThan(1);
 
     // Cancelar sem mudar nada: volta sem perguntar
-    const botao = (nome: string) => [...outer().querySelectorAll<HTMLButtonElement>('.pe-no-lugar button')].find((b) => b.textContent?.includes(nome))!;
+    const botao = (nome: string) => [...outer().querySelectorAll<HTMLButtonElement>('.foot.escrevendo .actions button')].find((b) => b.textContent?.includes(nome))!;
     botao('Cancelar').click();
     await settle();
     expect(asked.length).toBe(0);
