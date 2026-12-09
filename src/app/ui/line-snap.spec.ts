@@ -74,6 +74,22 @@ describe('A peça em linhas inteiras da pauta (snapToLines)', () => {
     fixture.destroy();
   });
 
+  it('o que a peça mostra e chega num desenho seguinte do mesmo quadro já sai na altura das linhas', async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(PecaPauta);
+    fixture.componentInstance.alto.set(100);
+    document.body.appendChild(fixture.nativeElement);
+    const segundo = new Promise<number>((r) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => r(fixture.componentInstance.host.getBoundingClientRect().height))),
+    );
+    fixture.detectChanges();
+    // (as palavras do Dicionário chegando: a peça cresce num desenho depois do primeiro, antes da pintura)
+    fixture.componentInstance.alto.set(145);
+    fixture.detectChanges();
+    expect(await segundo).toBe(180);
+    fixture.destroy();
+  });
+
   it('a peça que passa da linha sobe até a linha seguinte', async () => {
     const f = await peca(145);
     expect(f.componentInstance.host.getBoundingClientRect().height).toBe(180);
