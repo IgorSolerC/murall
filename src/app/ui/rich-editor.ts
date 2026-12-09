@@ -1656,6 +1656,10 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       outline: 3px solid var(--ink);
       outline-offset: 2px;
     }
+    :host-context(.leitura-escura) .regua.presa .pronto {
+      background: var(--hi);
+      color: #151515;
+    }
     /* a lista da "[[" com a régua presa: logo acima dela, onde se está escrevendo (embaixo do texto
        inteiro ela ficaria fora da tela) */
     .elos.presa {
@@ -1828,7 +1832,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       transition: background-color var(--t-ui) var(--ease-ui);
     }
     .painel-fechar:hover {
-      background: rgb(21 21 21 / 0.07);
+      background: color-mix(in srgb, var(--ink) 7%, transparent);
     }
     .painel-fechar:focus-visible {
       outline: 3px solid var(--ink);
@@ -1888,7 +1892,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     .painel-campo input::placeholder {
       /* 4,5:1 no papel do painel */
-      color: rgb(21 21 21 / 0.64);
+      color: color-mix(in srgb, var(--ink) 64%, transparent);
     }
     .painel-campo small {
       font-weight: 600;
@@ -1929,6 +1933,10 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       outline: 3px solid var(--ink);
       outline-offset: 2px;
     }
+    :host-context(.leitura-escura) .painel-ok {
+      background: var(--hi);
+      color: #151515;
+    }
     @media (max-width: 559px) {
       .painel-campo {
         grid-template-columns: minmax(0, 1fr);
@@ -1944,7 +1952,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
         padding: 8px 10px;
         background: var(--papel-ficha);
         box-shadow:
-          inset 0 2px 0 rgb(21 21 21 / 0.12),
+          inset 0 2px 0 color-mix(in srgb, var(--ink) 12%, transparent),
           0 -10px 14px -12px rgb(0 0 0 / 0.4);
       }
       .painel-acoes .painel-ok {
@@ -2040,7 +2048,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       border-radius: 3px;
       background: var(--papel-ficha);
       box-shadow:
-        0 0 0 1px rgb(21 21 21 / 0.14),
+        0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent),
         0 2px 4px rgb(0 0 0 / 0.16),
         0 14px 28px -12px rgb(0 0 0 / 0.55);
       transform-origin: top left;
@@ -2078,7 +2086,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     .menu-coluna + .menu-coluna {
       margin-top: 4px;
       padding-top: 6px;
-      background: linear-gradient(to right, rgb(21 21 21 / 0.16) 50%, transparent 50%) left top / 8px 1.5px repeat-x;
+      background: linear-gradient(to right, color-mix(in srgb, var(--ink) 16%, transparent) 50%, transparent 50%) left top / 8px 1.5px repeat-x;
     }
     /* ===== A grade do tamanho da tabela (o Inserir › Tabela do Visual): quadradinhos de papel; a fileira
        de cima, mais baixa e em tinta quando acesa, é o cabeçalho ===== */
@@ -2096,12 +2104,12 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     .tamanho-q {
       display: block;
       border-radius: 2px;
-      box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.22);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
     }
     .tamanho-cabeca {
       height: 9px;
       margin-bottom: 2px;
-      background: rgb(21 21 21 / 0.06);
+      background: color-mix(in srgb, var(--ink) 6%, transparent);
     }
     .tamanho-cabeca.aceso {
       background: var(--ink);
@@ -2112,14 +2120,14 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       height: 22px;
       padding: 0;
       border: 0;
-      background-color: #fffdf8;
+      background-color: var(--campo-papel, #fffdf8);
       background-image: var(--paper-grain);
       background-blend-mode: multiply;
       cursor: pointer;
     }
     .tamanho-q.aceso {
       background-color: rgb(240 188 49 / 0.6);
-      box-shadow: inset 0 0 0 1.5px rgb(21 21 21 / 0.55);
+      box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent);
     }
     .tamanho-q:focus-visible {
       outline: 2px solid var(--ink);
@@ -2158,7 +2166,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       .menu.duas .menu-coluna + .menu-coluna {
         margin-top: 0;
         padding: 0 0 0 8px;
-        background: linear-gradient(rgb(21 21 21 / 0.16) 50%, transparent 50%) left top / 1.5px 8px repeat-y;
+        background: linear-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 50%, transparent 50%) left top / 1.5px 8px repeat-y;
       }
     }
     @keyframes menu-cai {
@@ -2175,7 +2183,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     .menu-fio {
       margin: 4px 8px;
-      border-top: 2px dashed rgb(21 21 21 / 0.16);
+      border-top: 2px dashed color-mix(in srgb, var(--ink) 16%, transparent);
     }
     .menu-op {
       display: grid;
@@ -2193,7 +2201,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     .menu-op:hover,
     .menu-op:focus-visible {
-      background: rgb(21 21 21 / 0.07);
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
     }
     .menu-op:focus-visible {
       outline: 3px solid var(--ink);
@@ -2318,7 +2326,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     .menu-op .jeito {
       padding: 1px 5px;
       border-radius: 2px;
-      background: rgb(21 21 21 / 0.07);
+      background: color-mix(in srgb, var(--ink) 9%, transparent);
       font-family: var(--f-mono);
       font-weight: 700;
       font-size: 0.86rem;
@@ -2445,11 +2453,14 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       cursor: pointer;
     }
     .elo-op:hover {
-      background: rgb(21 21 21 / 0.06);
+      background: color-mix(in srgb, var(--ink) 7%, transparent);
     }
     /* a escolhida: o marca-texto amarelo, o mesmo do link na leitura */
     .elo-op.ativa {
       background: rgb(240 188 49 / 0.55);
+    }
+    :host-context(.leitura-escura) .elo-op.ativa {
+      background: rgb(240 188 49 / 0.24);
     }
     .elo-nome {
       overflow: hidden;
@@ -2684,7 +2695,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       .folha > .painel .painel-acoes {
         margin-bottom: 0;
         box-shadow:
-          inset 0 2px 0 rgb(21 21 21 / 0.12),
+          inset 0 2px 0 color-mix(in srgb, var(--ink) 12%, transparent),
           inset 0 -2px 0 var(--ink),
           0 -10px 14px -12px rgb(0 0 0 / 0.4);
       }
@@ -2809,6 +2820,18 @@ export class RichEditor {
   protected reguaId(big: boolean): string {
     return this.areaId + (big ? '-regua-g' : '-regua');
   }
+  /** A régua de uma folha (na folha ou fora dela, com `reguaFora`). */
+  private reguaEl(big = this.menu()?.big ?? this.big()): HTMLElement {
+    return document.getElementById(this.reguaId(big)) ?? this.host.nativeElement;
+  }
+
+  /** Fecha menus e painéis abertos da régua (ex.: quando outra parte da folha abre por cima). */
+  fecharPaineis(): void {
+    this.menu.set(null);
+    this.closePanels();
+    this.docked.set(null);
+  }
+
   /** A régua e a gaveta (os painéis) de uma folha, onde quer que a régua esteja. */
   private reguaEGaveta(big: boolean): (Element | null)[] {
     const papel = document.getElementById(this.areaId + (big ? '-papel-g' : '-papel'));
@@ -3084,9 +3107,8 @@ export class RichEditor {
     const from = this.templatesFrom();
     if (open || !from) return;
     if (from.byKey && !this.templateUsed) {
-      const buttons = this.host.nativeElement.querySelectorAll<HTMLElement>('.menu-botao[data-menu="modelos"]');
-      // a régua da folha grande (no diálogo) é a segunda
-      setTimeout(() => buttons[from.big ? buttons.length - 1 : 0]?.focus());
+      const btn = this.reguaEl(from.big).querySelector<HTMLElement>('.menu-botao[data-menu="modelos"]');
+      setTimeout(() => btn?.focus());
     } else setTimeout(() => this.focusSheet(from.big));
   }
 
@@ -3307,7 +3329,7 @@ export class RichEditor {
     this.closePanels();
     this.menu.set({ name, big });
     setTimeout(() => {
-      const menu = this.host.nativeElement.querySelector<HTMLElement>('.menu');
+      const menu = this.reguaEl(big).querySelector<HTMLElement>('.menu');
       // o "Código" põe o foco no campo da linguagem sozinho, quando chega (ver ui/code-langs-menu.ts)
       if (name !== 'codigo') (first ? this.menuItems()[0] : menu)?.focus({ preventScroll: true });
       // o menu inteiro na tela (embaixo da folha, ele pode cair atrás do pé do editor); preso em cima
@@ -3317,7 +3339,7 @@ export class RichEditor {
   }
 
   private menuItems(): HTMLElement[] {
-    return Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.menu .menu-op'));
+    return Array.from(this.reguaEl().querySelectorAll<HTMLElement>('.menu .menu-op'));
   }
 
   /**
@@ -3339,7 +3361,7 @@ export class RichEditor {
     else if (e.key === 'Home') go(0);
     else if (e.key === 'End') go(items.length - 1);
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      const cols = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.menu .menu-coluna'));
+      const cols = Array.from(this.reguaEl().querySelectorAll<HTMLElement>('.menu .menu-coluna'));
       if (cols.length < 2) return;
       const col = Math.max(0, cols.findIndex((c) => c.contains(document.activeElement)));
       const row = at < 0 ? 0 : Array.from(cols[col].querySelectorAll('.menu-op')).indexOf(items[at]);
@@ -3365,7 +3387,7 @@ export class RichEditor {
     const i = cores.indexOf(items[at]);
     let next: HTMLElement | null | undefined;
     if (e.key === 'ArrowRight') next = cores[(i + 1) % cores.length];
-    else if (e.key === 'ArrowLeft') next = i % COLS ? cores[i - 1] : this.host.nativeElement.querySelector<HTMLElement>('.menu .menu-coluna .menu-op[aria-checked="true"]');
+    else if (e.key === 'ArrowLeft') next = i % COLS ? cores[i - 1] : this.reguaEl().querySelector<HTMLElement>('.menu .menu-coluna .menu-op[aria-checked="true"]');
     else if (e.key === 'ArrowDown') next = cores[i + COLS] ?? items[items.indexOf(cores[cores.length - 1]) + 1];
     else if (e.key === 'ArrowUp') next = cores[i - COLS] ?? items[items.indexOf(cores[0]) - 1];
     else return false;
@@ -3378,9 +3400,7 @@ export class RichEditor {
   private backToMenuButton(): void {
     const m = this.menu();
     this.menu.set(null);
-    const buttons = this.host.nativeElement.querySelectorAll<HTMLElement>(`.menu-botao[data-menu="${m?.name}"]`);
-    // a régua da folha grande (no diálogo) é a segunda
-    buttons[m?.big ? buttons.length - 1 : 0]?.focus();
+    this.reguaEl(!!m?.big).querySelector<HTMLElement>(`.menu-botao[data-menu="${m?.name}"]`)?.focus();
   }
 
   /** O foco saiu do menu (um toque fora, outro campo): ele fecha. */
@@ -3428,7 +3448,7 @@ export class RichEditor {
       e.preventDefault();
       const to = { c: Math.min(Math.max(c, 1), this.SIZE_COLS.length), r: Math.min(Math.max(r, 1), this.SIZE_ROWS.length) };
       this.sizeHover.set(to);
-      this.host.nativeElement.querySelector<HTMLElement>(`.tamanho-q[data-c="${to.c}"][data-r="${to.r}"]`)?.focus();
+      this.reguaEl(big).querySelector<HTMLElement>(`.tamanho-q[data-c="${to.c}"][data-r="${to.r}"]`)?.focus();
     };
     if (e.key === 'ArrowRight') go(at.c + 1, at.r);
     else if (e.key === 'ArrowLeft') go(at.c - 1, at.r);
@@ -5365,7 +5385,7 @@ export class RichEditor {
       // depois de a grade aparecer (o Inserir, com o foco, saiu da tela): pelo teclado, o primeiro quadradinho
       afterNextRender(
         () => {
-          const grade = this.host.nativeElement.querySelector<HTMLElement>('.menu.tamanho');
+          const grade = this.reguaEl(big).querySelector<HTMLElement>('.menu.tamanho');
           (byKeyboard ? grade?.querySelector<HTMLElement>('.tamanho-q') : grade)?.focus({ preventScroll: true });
           this.swappingMenu = false;
         },

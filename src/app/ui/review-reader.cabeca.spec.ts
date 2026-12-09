@@ -270,4 +270,124 @@ describe('A cabeça da escrita na leitura (ReviewReader, PLANO-EDITAR-NA-LEITURA
     expect(parte.querySelector('.grupo-preso')!.textContent).toContain('só pelo dono dele');
     expect(parte.querySelector('app-group-picker')).toBeNull();
   });
+
+  it('anotação só com título (texto em branco) abre o editor e a régua ao clicar em Editar', async () => {
+    store.add(note('vazia1', 'Só título', { text: '' }));
+    await abre('vazia1');
+    await editar();
+    expect(q('.texto-no-lugar .ProseMirror')).withContext('o Visual monta mesmo sem texto').not.toBeNull();
+    expect(q('.foot.escrevendo .regua')).withContext('a régua vai para o pé').not.toBeNull();
+  });
+
+  it('apagar o nome principal deixando o subtítulo não salva ": subtítulo": volta o cursor à fita', async () => {
+    store.add(note('comsub1', 'Conversa 38: Sufixo de coisa'));
+    await abre('comsub1');
+    await editar();
+    const fita = q('.capa .capa-fita')!;
+    escreve(fita, '');
+    await settle();
+    await salva();
+    expect(store.get('comsub1')!.game.name).toBe('Conversa 38: Sufixo de coisa');
+    expect(q('.texto-no-lugar')).not.toBeNull();
+    expect(document.activeElement).toBe(fita);
+  });
+
+  it('salvar com data inválida abre a parte da Data já marcada como errada', async () => {
+    store.add(note('dataerr1', 'Pão', { completedAt: '2026-02-10' }));
+    await abre('dataerr1');
+    await editar();
+    q<HTMLButtonElement>('app-linha-da-nota .etq[data-parte="data"]')!.click();
+    await settle();
+    const dia = q<HTMLInputElement>('#editor-data-leitura')!;
+    dia.value = '31';
+    dia.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    // fecha a parte para provar que Salvar a abre de volta marcada como errada
+    q<HTMLButtonElement>('app-linha-da-nota .parte-pronto')!.click();
+    await settle();
+    await salva();
+    expect(q('app-linha-da-nota .parte-solta .tira-data.errada')).not.toBeNull();
+    expect(q('#editor-data-leitura')!.getAttribute('aria-invalid')).toBe('true');
+    expect(q('.texto-no-lugar')).not.toBeNull();
+  });
+
+  it('clicar fora da linha das etiquetas fecha a parte solta aberta', async () => {
+    store.add(note('fora1', 'Pão'));
+    await abre('fora1');
+    await editar();
+    q<HTMLButtonElement>('app-linha-da-nota .etq[data-parte="data"]')!.click();
+    await settle();
+    expect(q('app-linha-da-nota .parte-solta')).not.toBeNull();
+    q('.texto-no-lugar')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await settle();
+    expect(q('app-linha-da-nota .parte-solta')).toBeNull();
+    expect(q('.texto-no-lugar')).withContext('continua escrevendo').not.toBeNull();
+  });
+
+  it('sem etiquetas e sem conta (sem Quem vê), a linha mantém a altura e o texto não pula ao entrar no Editar', async () => {
+    const cloud = TestBed.inject(Cloud) as unknown as { config: ReturnType<typeof signal<unknown>> };
+    cloud.config.set(null);
+    store.add(note('semetq1', 'Pão', { category: undefined, tags: [], completedAt: null }));
+    await abre('semetq1');
+    expect(etiquetas()).toEqual([]);
+    const texto = altoDoTexto();
+    await editar();
+    expect(Math.abs(altoDoTexto() - texto)).withContext('sem pulo mesmo sem etiquetas lendo').toBeLessThan(1);
+  });
+
+  it('abrir uma parte da cabeça fecha o menu aberto na régua do pé', async () => {
+    store.add(note('sobrep1', 'Pão'));
+    await abre('sobrep1');
+    await editar();
+    q<HTMLButtonElement>('.foot.escrevendo .menu-botao[data-menu="formatar"]')!.click();
+    await settle();
+    expect(q('.foot.escrevendo .menu')).withContext('menu da régua abriu').not.toBeNull();
+    q<HTMLButtonElement>('app-linha-da-nota .etq[data-parte="data"]')!.click();
+    await settle();
+    expect(q('app-linha-da-nota .parte-solta')).not.toBeNull();
+    expect(q('.foot.escrevendo .menu')).withContext('menu da régua fechou para não sobrepor a parte solta').toBeNull();
+  });
+
+  it('o menu da régua no pé (reguaFora) recebe foco e navega com as setas', async () => {
+    store.add(note('menu1', 'Pão'));
+    await abre('menu1');
+    await editar();
+    q<HTMLButtonElement>('.foot.escrevendo .menu-botao[data-menu="formatar"]')!.click();
+    await settle();
+    await new Promise((r) => setTimeout(r, 20));
+    const menu = q<HTMLElement>('.foot.escrevendo .menu')!;
+    expect(menu).not.toBeNull();
+    expect(menu.contains(document.activeElement)).withContext('foco no menu projetado no pé').toBeTrue();
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle();
+    expect(document.activeElement?.classList.contains('menu-op')).withContext('seta para baixo vai ao primeiro item').toBeTrue();
+  });
+
+  it('rolar o sumário manualmente não puxa de volta em mutações do texto, mas rolar o texto para outro tópico acompanha', async () => {
+    const secoes = Array.from({ length: 28 }, (_, i) => `## Seção ${i + 1}\n\nParágrafo de teste da seção ${i + 1}.\n`).join('\n');
+    store.add(note('sum1', 'Nota longa', { text: `Começo da nota.\n\n${secoes}` }));
+    await abre('sum1');
+    const dlg = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('dialog.reader')!;
+    dlg.style.width = '1120px';
+    dlg.style.maxWidth = 'none';
+    const body = q<HTMLElement>('.body')!;
+    body.style.height = '420px';
+    window.dispatchEvent(new Event('resize'));
+    await settle();
+    await new Promise((r) => setTimeout(r, 40));
+    const sum = q<HTMLElement>('.sum-dentro')!;
+    expect(sum).withContext('sumário montado ao lado').not.toBeNull();
+    sum.style.maxHeight = '140px';
+    expect(sum.scrollHeight).toBeGreaterThan(sum.clientHeight);
+    sum.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true }));
+    sum.scrollTop = sum.scrollHeight - sum.clientHeight;
+    const antes = sum.scrollTop;
+    expect(antes).toBeGreaterThan(0);
+    // simula mutação no texto (como o tick de um contador)
+    const linha = q<HTMLElement>('.text .linha')!;
+    linha.textContent = (linha.textContent ?? '') + ' ';
+    await settle();
+    await new Promise((r) => setTimeout(r, 60));
+    expect(sum.scrollTop).withContext('não puxa o sumário de volta após mutação').toBe(antes);
+  });
 });

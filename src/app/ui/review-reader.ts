@@ -29,7 +29,7 @@ import { ROOM, Room } from './room';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
 import { NOTES, cap, g, profileOf } from '../core/kinds';
-import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneCount, doneDate, isDone, SCORE_LABEL, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf, todayISO } from '../core/review';
+import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneCount, doneDate, isDone, SCORE_LABEL, TEXT_MAX, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf, todayISO } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SideBySide } from '../core/side-by-side';
 import { lookOf } from '../core/paper';
@@ -307,6 +307,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
       (backdropClose)="solta() || aoLado() || close()"
       (cancel)="onCancel($event)"
       (keydown)="onKey($event)"
+      (pointerdown)="foraDaParte($event)"
       (close)="onClosed()"
     >
       @if (review(); as r) {
@@ -418,6 +419,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                         [r]="nota"
                         [parte]="p"
                         sx="-leitura"
+                        [tentou]="tentouSalvar()"
                         [grupoPreso]="nota.lockedGroup()"
                         [grupos]="gruposAMao()"
                         [tagsAMao]="tagsAMao()"
@@ -598,7 +600,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
               </div>
             } @else if (canvas()) {
               <p class="no-text">O quadro deste canvas ainda não chegou.</p>
-            } @else if (r.text.trim()) {
+            } @else if (r.text.trim() || noLugar()) {
               @if (masked()) {
                 <div class="text" [style.zoom]="textZoom()"><app-rabisco [text]="text()" /><span class="sr-only">Texto escondido</span></div>
               } @else {
@@ -630,7 +632,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
               }
             }
             <!-- a fita da voz que lê a nota, presa ao pé da folha (só aparece lendo) -->
-            <app-voz-fita #vozFita [roots]="voiceRoots()" [scroller]="bodyEl()" [key]="r.id" [active]="vista() !== 'cartolina'" />
+            <app-voz-fita #vozFita [roots]="voiceRoots()" [scroller]="bodyEl()" [key]="r.id" [active]="vista() !== 'cartolina' && !noLugar()" />
           </div>
 
           @if (lendo() && noLugar()) {
@@ -1093,7 +1095,7 @@ export class ReviewReader implements Room {
   /** O Editar desta escreve no lugar do texto: a sua anotação, sozinha (sem a outra ao lado). */
   protected readonly editaNoLugar = computed(() => {
     const r = this.review();
-    return !!r && !this.split() && this.owner() === null && this.writable() && isNote(r);
+    return !!r && this.lendo() && !this.split() && this.owner() === null && this.writable() && isNote(r) && !isCanvas(r);
   });
 
   // ===== A cabeça da escrita (PLANO-EDITAR-NA-LEITURA.md, R3 e D3) =====
@@ -1104,6 +1106,8 @@ export class ReviewReader implements Room {
   protected readonly nota = new NotaRascunho();
   /** A parte aberta de uma etiqueta da linha (escrevendo), ou null. */
   protected readonly parteAberta = signal<ParteId | null>(null);
+  /** Já tentou salvar no lugar: a data errada fica vermelha na parte aberta. */
+  protected readonly tentouSalvar = signal(false);
   private readonly linhaDaNota = viewChild(LinhaDaNota);
   private readonly parteDaNota = viewChild(ParteDaNota);
   private readonly fitaNome = viewChild<ElementRef<HTMLElement>>('fitaNome');
@@ -1179,12 +1183,14 @@ export class ReviewReader implements Room {
   /** Abre (ou fecha) a parte de uma etiqueta, com o foco nela. */
   protected alternaParte(id: ParteId): void {
     const abrir = this.parteAberta() !== id;
+    if (abrir) this.editorNoLugar()?.fecharPaineis();
     this.parteAberta.set(abrir ? id : null);
     if (abrir) afterNextRender(() => this.parteDaNota()?.focar(), { injector: this.injector });
   }
 
   /** Abre a parte que falta (o "Voltar" de uma pergunta do salvar). */
   private abreParte(id: ParteId): void {
+    this.editorNoLugar()?.fecharPaineis();
     this.linhaDaNota()?.mostra(id);
     this.parteAberta.set(id);
     afterNextRender(() => this.parteDaNota()?.focar(), { injector: this.injector });
@@ -1197,11 +1203,20 @@ export class ReviewReader implements Room {
     if (id) afterNextRender(() => this.linhaDaNota()?.focaEtiqueta(id), { injector: this.injector });
   }
 
+  /** Clicou fora da linha das etiquetas (no texto, na barra, no pé): a parte solta fecha. */
+  protected foraDaParte(e: PointerEvent): void {
+    if (!this.noLugar() || !this.parteAberta()) return;
+    const alvo = e.target as Element | null;
+    if (!alvo || alvo.closest('app-linha-da-nota')) return;
+    this.parteAberta.set(null);
+  }
+
   /** O nome inteiro, juntando a fita e o subtítulo ("Nome: subtítulo"); sem mexer, o de antes, como estava escrito. */
   private nomeJunto(): string {
     const inicio = this.nomeDoComeco();
     const nome = this.nomeEscrito().trim();
     const sub = this.subEscrito().trim();
+    if (!nome) return '';
     if (nome === inicio.nome.trim() && sub === inicio.sub.trim()) return this.baseNoLugar?.game.name ?? nome;
     return sub ? `${nome}: ${sub}` : nome;
   }
@@ -1259,6 +1274,7 @@ export class ReviewReader implements Room {
     this.subEscrito.set(p.sub ?? '');
     this.subAberto.set(!!p.sub);
     this.parteAberta.set(null);
+    this.tentouSalvar.set(false);
     this.cabecaDoComeco = JSON.stringify(this.nota.state());
   }
 
@@ -1282,6 +1298,7 @@ export class ReviewReader implements Room {
 
   /** Ctrl+S (ou Ctrl+Enter) salva; o Esc é tratado pelo cancel do diálogo (onCancel). */
   protected teclaNoLugar(e: KeyboardEvent): void {
+    if (!this.noLugar()) return;
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     if (e.key.toLowerCase() !== 's' && e.key !== 'Enter') return;
     e.preventDefault();
@@ -1292,6 +1309,10 @@ export class ReviewReader implements Room {
     const r = this.review();
     if (!r) return;
     const now = this.store.get(r.id) ?? r;
+    this.fita()?.stop();
+    this.picked.set(null);
+    this.quote.set(null);
+    this.quickNote.set(null);
     // onde se estava lendo: o Visual chega depois (o @defer), e a página, mais curta nesse meio tempo, voltaria ao
     // alto; o lugar guarda a altura do texto até ele chegar, e a rolagem volta ao que era (as linhas são as mesmas)
     const corpo = this.dialog().nativeElement.querySelector<HTMLElement>('.body');
@@ -1384,11 +1405,18 @@ export class ReviewReader implements Room {
     const now = r && (this.store.get(r.id) ?? r);
     if (!now) return this.noLugar.set(false);
     if (this.salvando) return;
+    this.tentouSalvar.set(true);
+    if (this.rascunho().trim().length > TEXT_MAX) {
+      this.toasts.show(`O texto passou do limite de ${TEXT_MAX.toLocaleString('pt-BR')} caracteres.`);
+      this.editorNoLugar()?.focus();
+      return;
+    }
     // o nome, as etiquetas ou quem vê mudaram: grava tudo pelo rascunho, como o editor de sempre (as perguntas, a base
     // de quando se começou, os links que passam para o nome novo, o grupo compartilhado que muda na nuvem)
     if (this.cabecaMudou()) {
       if (!this.nota.noteTitle().trim()) return this.focaNome();
       if (!this.nota.dateValid()) return this.abreParte('data');
+      const textoAntes = this.nota.text();
       this.nota.text.set(this.rascunho());
       const audience = this.nota.isPrivate() ? 'privada' : this.nota.announces() ? 'publicar' : 'visivel';
       this.salvando = true;
@@ -1398,7 +1426,11 @@ export class ReviewReader implements Room {
       } finally {
         this.salvando = false;
       }
-      if (!gravada || !this.noLugar()) return;
+      if (!gravada) {
+        this.nota.text.set(textoAntes);
+        return;
+      }
+      if (!this.noLugar() || (gravada.viaNuvem && this.review()?.id !== gravada.id)) return;
       const next = this.store.get(gravada.id);
       if (next) this.review.set(next);
       this.saiDoLugar();
@@ -1429,6 +1461,7 @@ export class ReviewReader implements Room {
     const pm = corpo?.querySelector<HTMLElement>('.texto-no-lugar .ProseMirror');
     const ancora = corpo && pm ? ancoraDaEscrita(corpo, pm) : null;
     const rolagem = corpo?.scrollTop ?? 0;
+    this.parteAberta.set(null);
     this.noLugar.set(false);
     if (!corpo) return;
     this.pararVolta?.();
@@ -1555,6 +1588,7 @@ export class ReviewReader implements Room {
     // o texto escrito no lugar (o laboratório) também
     if (this.temRascunho()) {
       if (!(await this.perguntaDescartar())) return false;
+      this.parteAberta.set(null);
       this.noLugar.set(false);
     }
     for (const e of this.openEditors()) if (!(await e.canLeave())) return false;
@@ -3129,6 +3163,10 @@ export class ReviewReader implements Room {
   });
   /** O tópico escolhido no sumário: fica marcado enquanto a folha rola até ele, até a pessoa mexer na rolagem. */
   private escolhido = -1;
+  /** Último tópico que o sumário trouxe à vista (evita puxar de novo a cada mutação do texto, ex.: contador). */
+  private ultimoAquiNoSumario = -1;
+  /** A pessoa rolou o sumário na mão: só volta a acompanhar quando o texto rolar de novo ou escolher um tópico. */
+  private sumarioLivre = false;
   private quadroDaLeitura = 0;
   /** Os títulos precisam ser lidos de novo (o texto mudou, a folha mudou de tamanho, outra anotação); ao rolar, não:
    * só as posições, para a rolagem ficar leve. */
@@ -3194,12 +3232,17 @@ export class ReviewReader implements Room {
     const faixa = a && z && ol ? { y: ol.offsetTop + a.offsetTop, h: z.offsetTop + z.offsetHeight - a.offsetTop } : null;
     const antes = this.faixaSum();
     if (faixa?.y !== antes?.y || faixa?.h !== antes?.h) this.faixaSum.set(faixa);
-    const li = lis[this.aqui()];
-    // ao lado, numa lista mais alta que a tela (muitos títulos), o tópico em que se está também fica à vista
+    const aqui = this.aqui();
+    const li = lis[aqui];
+    // ao lado, numa lista mais alta que a tela (muitos títulos), o tópico em que se está fica à vista quando muda,
+    // sem puxar de volta se a pessoa rolou o sumário na mão nem a cada mutação do texto (ex.: contador)
     const caixa = ol?.parentElement;
-    if (this.sumLado() && ol && li && caixa && caixa.scrollHeight > caixa.clientHeight) {
+    if (this.sumLado() && !this.sumarioLivre && aqui !== this.ultimoAquiNoSumario && ol && li && caixa && caixa.scrollHeight > caixa.clientHeight) {
+      this.ultimoAquiNoSumario = aqui;
       const cima = ol.offsetTop + li.offsetTop;
       if (cima < caixa.scrollTop || cima + li.offsetHeight > caixa.scrollTop + caixa.clientHeight) caixa.scrollTo({ top: cima - caixa.clientHeight / 3, behavior: 'smooth' });
+    } else if (!this.sumarioLivre) {
+      this.ultimoAquiNoSumario = aqui;
     }
   }
   /** Um tópico do sumário: a folha rola até o título (o "Início", até o alto). */
@@ -3208,6 +3251,8 @@ export class ReviewReader implements Room {
     const t = this.topicos()[i];
     if (!body || !t) return;
     this.escolhido = i;
+    this.sumarioLivre = false;
+    this.ultimoAquiNoSumario = -1;
     this.aqui.set(i);
     const top = t.el ? t.el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 12 : 0;
     body.scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -3220,6 +3265,8 @@ export class ReviewReader implements Room {
     untracked(() => {
       this.rolou.set(false);
       this.escolhido = -1;
+      this.ultimoAquiNoSumario = -1;
+      this.sumarioLivre = false;
       // o sumário da anotação de antes não fica nem um quadro na nova
       this.topicos.set([]);
       this.aqui.set(-1);
@@ -3257,10 +3304,17 @@ export class ReviewReader implements Room {
     const body = this.bodyRef()?.nativeElement;
     if (!body) return;
     const rolou = () => {
+      this.sumarioLivre = false;
       this.watchSelection();
       this.leituraRolou();
     };
-    const solta = () => this.soltaEscolhido();
+    const solta = (e: Event) => {
+      if ((e.target as Element | null)?.closest('.sum-dentro')) {
+        this.sumarioLivre = true;
+        return;
+      }
+      this.soltaEscolhido();
+    };
     const passiva = { passive: true };
     body.addEventListener('scroll', rolou, passiva);
     body.addEventListener('wheel', solta, passiva);
@@ -3713,6 +3767,7 @@ export class ReviewReader implements Room {
       return;
     }
     this.closing = true;
+    this.parteAberta.set(null);
     this.noLugar.set(false);
     el.close();
   }

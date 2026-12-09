@@ -59,7 +59,7 @@ import { TableLookArt } from './table-look-art';
     }
     .tl-jeito:hover,
     .tl-jeito:focus-visible {
-      background: rgb(21 21 21 / 0.07);
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
     }
     .tl-jeito:focus-visible {
       outline: 3px solid var(--ink);

@@ -41,6 +41,20 @@ interface Base {
    * card). O resto da linha (o tipo, o recuo, as letras) é o que vem depois do "> ", como o leitor lê.
    */
   cartao?: number;
+  /** Quando há card dentro de card (A7): a pilha inteira das colunas de ">", do mais de fora para o mais de dentro. */
+  cartoes?: readonly number[];
+}
+
+/** A pilha de colunas de ">" de uma linha (vazia fora de qualquer card). */
+export function pilhaCartao(l: { cartao?: number | null; cartoes?: readonly number[] | null }): readonly number[] {
+  if (l.cartoes?.length) return l.cartoes;
+  return l.cartao != null ? [l.cartao] : [];
+}
+
+/** Os campos `cartao` e `cartoes` para uma pilha de colunas. */
+export function comPilha(p: readonly number[]): { cartao?: number; cartoes?: readonly number[] } {
+  if (!p.length) return {};
+  return p.length > 1 ? { cartao: p[0], cartoes: p } : { cartao: p[0] };
 }
 
 /** Uma linha do texto (ou um bloco inteiro, no código e na tabela), com o tipo dela. */
@@ -127,7 +141,8 @@ export function chave(l: LinhaDoc): string {
   if (k === undefined) {
     k = contaChave(l);
     // dentro de um card, outra linha (entrar ou sair dele muda a escrita)
-    if (l.cartao !== undefined) k += '>' + l.cartao;
+    const p = pilhaCartao(l);
+    if (p.length) k += '>' + p.join(',');
     CHAVES.set(l, k);
   }
   return k;
@@ -196,7 +211,7 @@ type Pedaco = { de: number; ate: number; linha: LinhaDoc };
  * Os blocos do leitor em linhas tipadas. `fim`: a última linha do nível (o texto inteiro, ou o corpo do
  * item); `noCartao`: os blocos são os de dentro de um card (`cruas` já vem sem o "> " das linhas dele).
  */
-function percorrer(blocks: readonly Block[], cruas: readonly string[], fim: number, out: Pedaco[], noCartao = false): void {
+function percorrer(blocks: readonly Block[], cruas: readonly string[], fim: number, out: Pedaco[]): void {
   for (const b of blocks) {
     const at = blockLine(b)!;
     const recuo = (i: number) => indentOf(cruas[i]);
@@ -218,18 +233,17 @@ function percorrer(blocks: readonly Block[], cruas: readonly string[], fim: numb
         break;
       case 'callout': {
         const ate = at + b.size;
-        // o card dentro de um card: o Visual não o escreve (fica cru, como está escrito)
-        if (noCartao) {
-          out.push({ de: at, ate, linha: { kind: 'cru', recuo: 0, linhas: [] } });
-          break;
-        }
-        out.push({ de: at, ate: at, linha: { kind: 'cartao', recuo: recuo(at), tipo: b.type, cor: b.color, dobra: b.fold, spans: juntarSpans(b.title) } });
-        // as de dentro, lidas sem o "> " (como o leitor leu), e marcadas com a coluna do ">"
+        const col = recuo(at);
+        out.push({ de: at, ate: at, linha: { kind: 'cartao', recuo: col, tipo: b.type, cor: b.color, dobra: b.fold, spans: juntarSpans(b.title) } });
+        // as de dentro, lidas sem o "> " (como o leitor leu), e marcadas com a coluna do ">" (em qualquer profundidade)
         const dentro = [...cruas];
         for (let i = at + 1; i <= ate; i++) dentro[i] = calloutLine(cruas[i]) ?? cruas[i];
         const de = out.length;
-        percorrer(b.body, dentro, ate, out, true);
-        for (let k = de; k < out.length; k++) out[k] = { ...out[k], linha: { ...out[k].linha, cartao: recuo(at) } };
+        percorrer(b.body, dentro, ate, out);
+        for (let k = de; k < out.length; k++) {
+          const l = out[k].linha;
+          out[k] = { ...out[k], linha: { ...l, ...comPilha([col, ...pilhaCartao(l)]) } };
+        }
         break;
       }
       case 'widget':
@@ -323,7 +337,7 @@ function quebraMaisUsada(quebras: readonly string[]): string {
 export function textToDoc(texto: string): Doc {
   const { linhas, quebra } = lerLinhas(texto);
   return {
-    linhas: linhas.map((l) => (l.kind === 'cru' || expressavel(l) ? l : ({ kind: 'cru', recuo: 0, linhas: partir(l.fonte!.texto).linhas, fonte: l.fonte, ...(l.cartao !== undefined ? { cartao: l.cartao } : {}) } as LinhaDoc))),
+    linhas: linhas.map((l) => (l.kind === 'cru' || expressavel(l) ? l : ({ kind: 'cru', recuo: 0, linhas: partir(l.fonte!.texto).linhas, fonte: l.fonte, ...comPilha(pilhaCartao(l)) } as LinhaDoc))),
     quebra,
   };
 }
@@ -332,8 +346,6 @@ const EXPRESSAVEL = new Map<string, boolean>();
 
 /** A linha tem um jeito de ser escrita que o leitor lê igual (guardado por chave: a mesma linha, a mesma resposta). */
 function expressavel(l: LinhaDoc): boolean {
-  // o card dentro de um card fica cru (ver `percorrer`)
-  if (l.kind === 'cartao' && l.cartao !== undefined) return false;
   const k = chave(l);
   let ok = EXPRESSAVEL.get(k);
   if (ok === undefined) {
@@ -705,13 +717,14 @@ function tabelaDaFonte(l: Tabela): TabelaEscrita | null {
  * conferindo cada uma pelo leitor. Null se não tem jeito (com `forcar`, a melhor tentativa).
  */
 function escreverLinha(l: LinhaDoc, modo: Modo, forcar = false): string[] | null {
-  // dentro de um card: a linha escrita como se estivesse fora, e o "> " na frente de cada linha dela
+  // dentro de um card (em qualquer profundidade): a linha escrita como se estivesse um nível fora, e o "> " na frente
   // (a vazia, só o ">", como o Obsidian escreve)
-  if (l.cartao !== undefined && l.kind !== 'cru') {
-    const { cartao, ...resto } = l;
-    const fora = { ...resto, ...(l.fonte ? { fonte: { ...l.fonte, texto: semCartao(l.fonte.texto) } } : {}) } as LinhaDoc;
+  const pilha = pilhaCartao(l);
+  if (pilha.length && l.kind !== 'cru') {
+    const { cartao: _c, cartoes: _cs, ...resto } = l;
+    const fora = { ...resto, ...comPilha(pilha.slice(1)), ...(l.fonte ? { fonte: { ...l.fonte, texto: semCartao(l.fonte.texto) } } : {}) } as LinhaDoc;
     const linhas = escreverLinha(fora, modo, forcar);
-    return linhas && linhas.map((x) => ' '.repeat(cartao) + '>' + (x ? ' ' + x : ''));
+    return linhas && linhas.map((x) => ' '.repeat(pilha[0]) + '>' + (x ? ' ' + x : ''));
   }
   const recuo = ' '.repeat(l.recuo);
   // o que só vale no corpo de um item (o título recuado) é conferido sem o recuo
@@ -809,9 +822,14 @@ function semCartao(texto: string): string {
  * da linha de cima do card, e o "> " das de dentro.
  */
 function prefixo(l: LinhaDoc, escrita: string): number {
-  if (l.kind === 'cartao') return /^\s*>\s?\[![^\]]*\][+-]?[ \t]*/.exec(escrita)?.[0].length ?? 0;
-  if (l.cartao === undefined) return 0;
-  return /^\s*>\s?/.exec(escrita)?.[0].length ?? 0;
+  let pre = 0;
+  for (let k = 0; k < pilhaCartao(l).length; k++) {
+    const m = /^\s*>\s?/.exec(escrita.slice(pre));
+    if (!m) break;
+    pre += m[0].length;
+  }
+  if (l.kind === 'cartao') return pre + (/^\s*>\s?\[![^\]]*\][+-]?[ \t]*/.exec(escrita.slice(pre))?.[0].length ?? 0);
+  return pre;
 }
 
 // ===== Escrever o documento =====
@@ -1044,8 +1062,13 @@ function linhasDaTabela(l: Tabela): { at: number; texto: string; fileira: number
   const out: { at: number; texto: string; fileira: number | null }[] = [];
   let at = 0;
   linhas.forEach((t, k) => {
-    // dentro de um card, a fileira começa depois do "> "
-    const pre = l.cartao !== undefined ? (/^\s*>\s?/.exec(t)?.[0].length ?? 0) : 0;
+    // dentro de um card, a fileira começa depois dos "> "
+    let pre = 0;
+    for (let d = 0; d < pilhaCartao(l).length; d++) {
+      const m = /^\s*>\s?/.exec(t.slice(pre));
+      if (!m) break;
+      pre += m[0].length;
+    }
     // a marca do jeito e a linha de traços não são fileiras
     out.push({ at: at + pre, texto: t.slice(pre), fileira: k < topo || k === topo + 1 ? null : k === topo ? 0 : k - topo - 1 });
     at += t.length + quebras[k].length;

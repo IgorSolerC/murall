@@ -118,6 +118,15 @@
   }
 }
 
+/* a régua projetada no pé (reguaFora) no escuro: busca de linguagem de código, grade de tabela e o "Pronto" preso */
+.leitura-escura .foot.escrevendo {
+  --campo-papel: #2b2825;
+}
+.leitura-escura .foot.escrevendo ::ng-deep .regua.presa .pronto {
+  background: var(--hi);
+  color: #151515;
+}
+
 /* no pé verde da finalizada, o fundo do principal no mesmo verde (review-reader.scss, .foot.feita) */
 .leitura-escura .foot.feita .btn-ink:not(.danger) {
   background: oklch(from var(--verde-feito) 0.38 0.045 h);

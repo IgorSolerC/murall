@@ -1,7 +1,7 @@
 import { Fragment, Mark, Node as PMNode, Schema, Slice } from 'prosemirror-model';
 import { CalloutFold, calloutPaper } from '../../core/callouts';
 import { typedCodeLang } from '../../core/code-langs';
-import { Fonte, LinhaDoc, juntarSpans, textToDoc } from '../../core/rich-doc';
+import { Fonte, LinhaDoc, comPilha, juntarSpans, pilhaCartao, textToDoc } from '../../core/rich-doc';
 import { Span } from '../../core/rich-text';
 import { Align, TableLook, tableLookWord } from '../../core/tables';
 import { WidgetSize, parseWidgetLine, widgetLine } from '../../core/widgets';
@@ -26,8 +26,8 @@ import { WidgetSize, parseWidgetLine, widgetLine } from '../../core/widgets';
 
 /** O recuo vira o `text-indent` da primeira linha, como os espaços do começo na leitura. */
 const recuo = (n: PMNode): Record<string, string> => (n.attrs['recuo'] ? { style: `--recuo: ${n.attrs['recuo']}` } : {});
-/** `cartao`: a linha está dentro de um card (a coluna do ">" dele); null, fora (ver cartoes.ts). */
-const base = { recuo: { default: 0 }, fonte: { default: null }, cartao: { default: null } };
+/** `cartao`/`cartoes`: a linha está dentro de um ou mais cards (as colunas do ">" deles); null, fora (ver cartoes.ts). */
+const base = { recuo: { default: 0 }, fonte: { default: null }, cartao: { default: null }, cartoes: { default: null } };
 /** O recuo de uma linha copiada do próprio Visual (o colado de fora vem sem). */
 const recuoDe = (d: HTMLElement | string) => ({ recuo: typeof d === 'string' ? 0 : Math.max(0, Math.min(40, parseInt(d.style.getPropertyValue('--recuo'), 10) || 0)) });
 /** Os endereços que viram link (como o leitor: nada de javascript: nem data:; e o do lembrete do Calendário). */
@@ -390,7 +390,8 @@ export function spansDe(node: PMNode): Span[] {
 /** O nó de uma linha do tradutor (a de dentro de um card, com a coluna do ">" dele). */
 export function noDe(l: LinhaDoc): PMNode {
   const n = noSemCartao(l);
-  return l.cartao === undefined || n.type === N['cartaoTopo'] ? n : n.type.create({ ...n.attrs, cartao: l.cartao }, n.content, n.marks);
+  const p = pilhaCartao(l);
+  return !p.length ? n : n.type.create({ ...n.attrs, cartao: p[0], cartoes: p.length > 1 ? p : null }, n.content, n.marks);
 }
 
 function noSemCartao(l: LinhaDoc): PMNode {
@@ -518,8 +519,9 @@ export function linhaDe(n: PMNode): LinhaDoc {
       l = { kind: 'linha', recuo: r, spans: spansDe(n), fonte };
   }
   if (!fonte) delete (l as { fonte?: Fonte }).fonte;
-  // dentro de um card (a linha de cima nunca: card dentro de card fica cru)
-  if (n.attrs['cartao'] != null && n.type !== N['cartaoTopo']) l = { ...l, cartao: n.attrs['cartao'] };
+  // dentro de um ou mais cards (incluindo o topo de um card aninhado, A7)
+  const p = pilhaCartao(n.attrs);
+  if (p.length) l = { ...l, ...comPilha(p) };
   LINHAS.set(n, l);
   return l;
 }

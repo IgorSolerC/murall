@@ -121,7 +121,7 @@
     background:
       radial-gradient(circle closest-side, transparent 0 35%, #0d0d0d 35% 39.5%, transparent 39.5% 62%, rgb(255 255 255 / 0.05) 62% 62.8%, transparent 62.8% 96.5%, #0d0d0d 96.5%),
       repeating-radial-gradient(circle closest-side, #161616 0 0.06em, #232323 0.06em 0.12em);
-    animation: disco-gira 1.8s linear infinite;
+    animation: disco-gira 1.8s linear var(--fase-giro, 0ms) infinite;
     animation-play-state: paused;
   }
   .tocando .sulcos {

@@ -1,4 +1,5 @@
 @use 'paper-kit' as kit;
+@use 'widget-falha' as wf;
 
 /* O widget Palavra (ui/word-widget.ts): os verbetes do dicionário colados no texto. O papel, a tinta e a letra são os
    do dicionário, não os da nota em volta (a letra à mão, a tinta clara da cartolina escura). */
@@ -299,35 +300,23 @@ app-stroke-replay.camada {
 
 /* ===== O que não está no dicionário ===== */
 .perdida {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  width: fit-content;
-  max-width: 100%;
-  padding: 0.4em 0.8em;
-  border: 2px dashed color-mix(in srgb, currentColor 40%, transparent);
-  border-radius: 3px;
-  box-sizing: border-box;
+  @include wf.caixa;
   line-height: 1.35;
+}
+.perdida.sozinha {
+  min-height: var(--widget-alto, calc(var(--line, 1.5em) * 5));
 }
 .peca + .perdida {
   margin-top: 8px;
 }
-.perdida-texto {
-  display: grid;
-  min-width: 0;
+.perdida-icone {
+  @include wf.icone;
 }
 .perdida-nome {
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  @include wf.nome;
 }
 .perdida-dica {
-  font-size: 0.85em;
-  opacity: 0.85;
-
-  code {
-    font-family: var(--f-mono);
-  }
+  @include wf.detalhe;
 }
 
 @media (prefers-reduced-motion: reduce) {

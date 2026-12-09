@@ -230,12 +230,12 @@ export const GUIDE_VISUAL: readonly { title: string; items: readonly GuideItem[]
     .guia-fim {
       margin: 10px 0 0;
       padding-top: 8px;
-      border-top: 2px dashed rgb(21 21 21 / 0.14);
+      border-top: 2px dashed color-mix(in srgb, var(--ink) 14%, transparent);
     }
     .guia-secao + .guia-secao {
       margin-top: 10px;
       padding-top: 8px;
-      border-top: 2px dashed rgb(21 21 21 / 0.14);
+      border-top: 2px dashed color-mix(in srgb, var(--ink) 14%, transparent);
     }
     .guia-secao-titulo {
       margin: 0 0 2px;
@@ -257,7 +257,7 @@ export const GUIDE_VISUAL: readonly { title: string; items: readonly GuideItem[]
       padding: 5px 0;
     }
     .guia-item + .guia-item {
-      border-top: 1px solid rgb(21 21 21 / 0.07);
+      border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
     }
     .guia-nome {
       grid-column: 1;
@@ -272,7 +272,7 @@ export const GUIDE_VISUAL: readonly { title: string; items: readonly GuideItem[]
     .guia-marca code {
       padding: 1px 5px;
       border-radius: 2px;
-      background: rgb(21 21 21 / 0.07);
+      background: color-mix(in srgb, var(--ink) 9%, transparent);
       font-family: var(--f-mono);
       font-weight: 700;
       font-size: 0.9rem;

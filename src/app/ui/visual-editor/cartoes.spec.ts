@@ -668,5 +668,30 @@ describe('o card no modo Visual', () => {
       digita('!');
       expect(el(5).dataset['n']).toBe('1.');
     });
+
+    it('card dentro de card: escreve no interno e sai com "> > " no Markdown (A7)', async () => {
+      const texto = '> [!info] Fora\n> Antes\n> > [!dica] Interno\n> > Miolo';
+      await make(texto);
+      // nenhum nó cru: o card interno é cartaoTopo aninhado
+      expect(view.dom.querySelector('.vis-cru')).toBeNull();
+      const topos = view.dom.querySelectorAll<HTMLElement>('.vis-cartao-topo');
+      expect(topos.length).toBe(2);
+      expect(topos[1].classList).toContain('vis-cartao-aninhado');
+      expect(topos[1].dataset['jeito']).toBe('dica');
+      // escreve dentro do miolo do card interno e confere o Markdown
+      cursor(3);
+      digita(' editado');
+      expect(valor).toBe('> [!info] Fora\n> Antes\n> > [!dica] Interno\n> > Miolo editado');
+    });
+
+    it('a Fala com linhas dentro já nasce com --fala-sobra medido antes da pintura (A8)', async () => {
+      const texto = '> [!fala|lilas] Mio: Bom dia!\n> Mio pergunta cedo.';
+      await make(texto);
+      // logo após o microtask da montagem, sem precisar esperar novo ciclo de rAF
+      await Promise.resolve();
+      const topo = view.dom.querySelector<HTMLElement>('.vis-cartao-topo[data-fala]')!;
+      const sobra = Number.parseFloat(topo.style.getPropertyValue('--fala-sobra'));
+      expect(sobra).toBeGreaterThan(0);
+    });
   });
 });

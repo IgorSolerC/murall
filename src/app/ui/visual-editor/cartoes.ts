@@ -3,6 +3,7 @@ import { Node as PMNode } from 'prosemirror-model';
 import { Command, EditorState, Plugin, PluginKey, TextSelection, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView, NodeView } from 'prosemirror-view';
 import { CALLOUT_CARTOLINA, CALLOUT_CARTOLINA_SHORT, CALLOUT_DEFAULT_COLOR_NAME, CALLOUT_PAPERS, CALLOUTS, CalloutFold, CalloutLook, calloutColorWord, calloutFallbackTitle, calloutLook, calloutPaper, DEFAULT_CALLOUT, FALA_DICA, NEW_CALLOUT_COLOR, falaNaConversa, falaSplit } from '../../core/callouts';
+import { pilhaCartao } from '../../core/rich-doc';
 import { calloutIcon } from '../callout-looks';
 import { ICON } from '../icons';
 import { schema } from './schema';
@@ -33,9 +34,17 @@ const CRU = N['cru'];
 /** A transação que diz sozinha quem fica dentro do card (o lugar não decide por ela). */
 export const CARTAO = 'vis-cartao';
 
-const dentro = (n: PMNode): boolean => n.type !== TOPO && n.attrs['cartao'] != null;
+const dentro = (n: PMNode): boolean => n.type !== TOPO && pilhaCartao(n.attrs).length > 0;
 
-/** Um card do documento: o índice e a posição da linha de cima, e onde acabam as de dentro. */
+function attrsPilha(p: readonly number[]): { cartao: number | null; cartoes: readonly number[] | null } {
+  return { cartao: p.length ? p[0] : null, cartoes: p.length > 1 ? p : null };
+}
+
+function mesmaPilha(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+/** Um card do documento: o índice e a posição da linha de cima, onde acabam as de dentro e os cards em volta dele. */
 interface Card {
   topo: number;
   pos: number;
@@ -43,26 +52,36 @@ interface Card {
   ultimo: number;
   fim: number;
   node: PMNode;
+  /** Profundidade (0: fora de outro card; 1: dentro de um card…). */
+  nivel: number;
+  /** Os cards de fora, do mais externo ao pai imediato. */
+  pais: readonly Card[];
 }
 
 export function cardsDe(doc: PMNode): Card[] {
   const out: Card[] = [];
-  let atual: Card | null = null;
+  const pilha: Card[] = [];
   doc.forEach((n, pos, i) => {
+    const prof = pilhaCartao(n.attrs).length;
+    while (pilha.length > prof) pilha.pop();
+    for (const c of pilha) {
+      c.ultimo = i;
+      c.fim = pos + n.nodeSize;
+    }
     if (n.type === TOPO) {
-      atual = { topo: i, pos, ultimo: i, fim: pos + n.nodeSize, node: n };
-      out.push(atual);
-    } else if (atual && dentro(n)) {
-      atual.ultimo = i;
-      atual.fim = pos + n.nodeSize;
-    } else atual = null;
+      const card: Card = { topo: i, pos, ultimo: i, fim: pos + n.nodeSize, node: n, nivel: pilha.length, pais: [...pilha] };
+      out.push(card);
+      pilha.push(card);
+    }
   });
   return out;
 }
 
-/** O card onde está o nó de índice `i` (a linha de cima ou uma de dentro), ou null. */
+/** O card mais interno onde está o nó de índice `i` (a linha de cima ou uma de dentro), ou null. */
 export function cardEm(doc: PMNode, i: number): Card | null {
-  return cardsDe(doc).find((c) => i >= c.topo && i <= c.ultimo) ?? null;
+  let achado: Card | null = null;
+  for (const c of cardsDe(doc)) if (i >= c.topo && i <= c.ultimo) achado = c;
+  return achado;
 }
 
 /** O índice do nó (de cima) da seleção, ou -1 fora de um. */
@@ -86,33 +105,38 @@ function quemFica(trs: readonly Transaction[], velho: EditorState, novo: EditorS
   if (!manual) {
     const mapa = new Mapping();
     for (const t of trs) mapa.appendMapping(t.mapping);
-    // os lugares dos cards de antes, na ordem (o mapa não troca a ordem)
+    // os lugares dos cards de antes (o mais interno ganha se uma linha nova nascer dentro dele)
     const lugares = cardsDe(velho.doc)
       .filter((c) => c.ultimo > c.topo)
-      .map((c) => ({ de: mapa.map(c.pos + c.node.nodeSize, 1), ate: mapa.map(c.fim, 1), col: c.node.attrs['recuo'] as number }));
-    let k = 0;
+      .map((c) => ({
+        de: mapa.map(c.pos + c.node.nodeSize, 1),
+        ate: mapa.map(c.fim, 1),
+        pilha: [...c.pais.map((p) => p.node.attrs['recuo'] as number), c.node.attrs['recuo'] as number],
+      }));
     if (lugares.length)
       novo.doc.forEach((n, pos) => {
-        while (k < lugares.length && lugares[k].ate < pos + n.nodeSize) k++;
-        const l = lugares[k];
-        if (l && pos >= l.de && n.type !== TOPO && n.type !== CRU && n.attrs['cartao'] == null) tr.setNodeMarkup(pos, null, { ...n.attrs, cartao: l.col });
+        if (n.type === TOPO || n.type === CRU || pilhaCartao(n.attrs).length) return;
+        let alvo: readonly number[] | null = null;
+        for (const l of lugares) if (pos >= l.de && pos + n.nodeSize <= l.ate) alvo = l.pilha;
+        if (alvo) tr.setNodeMarkup(pos, null, { ...n.attrs, ...attrsPilha(alvo) });
       });
   }
-  let col: number | null = null;
+  const pilha: number[] = [];
   tr.doc.forEach((n, pos) => {
+    const p = pilhaCartao(n.attrs);
     if (n.type === TOPO) {
-      col = n.attrs['recuo'];
-      // a linha de cima nunca está dentro de outro card
-      if (n.attrs['cartao'] != null) tr.setNodeMarkup(pos, null, { ...n.attrs, cartao: null });
+      while (pilha.length > p.length) pilha.pop();
+      if (!mesmaPilha(p, pilha)) tr.setNodeMarkup(pos, null, { ...n.attrs, ...attrsPilha([...pilha]) });
+      pilha.push(n.attrs['recuo'] as number);
       return;
     }
-    if (n.attrs['cartao'] == null) {
-      col = null;
+    if (!p.length) {
+      pilha.length = 0;
       return;
     }
     if (n.type === CRU) return;
-    if (col === null) tr.setNodeMarkup(pos, null, { ...n.attrs, cartao: null });
-    else if (n.attrs['cartao'] !== col) tr.setNodeMarkup(pos, null, { ...n.attrs, cartao: col });
+    while (pilha.length > p.length) pilha.pop();
+    if (!mesmaPilha(p, pilha)) tr.setNodeMarkup(pos, null, { ...n.attrs, ...attrsPilha([...pilha]) });
   });
   return tr.docChanged ? tr.setMeta('addToHistory', trs.every((t) => t.getMeta('addToHistory') !== false)) : null;
 }
@@ -129,14 +153,46 @@ interface Desenho {
 const DESENHO = new PluginKey<Desenho>('vis-cartoes');
 
 /**
+ * Gradiente horizontal de camadas de papel para cards aninhados (A7): cada nível desenha sua moldura de 5px
+ * (`--cp-<jeito>`) e sua folha clara (`color-mix(..., 22%, #fffdf8)`), do mais externo ao mais interno.
+ */
+function papelCamadas(jeitos: readonly string[]): string {
+  const cor = (j: string) => `var(--cp-${j}, var(--cp-nota))`;
+  const miolo = (j: string) => `color-mix(in srgb, ${cor(j)} var(--c-miolo-pct, 22%), var(--c-miolo-base, #fffdf8))`;
+  const L = 'var(--c-miolo-lado)';
+  const stops: string[] = [];
+  const k = jeitos.length;
+  for (let i = 0; i < k; i++) {
+    const p = cor(jeitos[i]);
+    const mi = miolo(jeitos[i]);
+    const ini = i === 0 ? '0px' : `calc(${i} * ${L})`;
+    const mold = i === 0 ? '5px' : `calc(${i} * ${L} + 5px)`;
+    const fim = i < k - 1 ? `calc(${i + 1} * ${L})` : `calc(100% - ${i} * ${L} - 5px)`;
+    stops.push(`${p} ${ini}`, `${p} ${mold}`, `${mi} ${mold}`, `${mi} ${fim}`);
+  }
+  for (let i = k - 1; i >= 0; i--) {
+    const p = cor(jeitos[i]);
+    const ini = i === 0 ? 'calc(100% - 5px)' : `calc(100% - ${i} * ${L} - 5px)`;
+    const fim = i === 0 ? '100%' : `calc(100% - ${i} * ${L})`;
+    stops.push(`${p} ${ini}`, `${p} ${fim}`);
+    if (i > 0) {
+      const mi = miolo(jeitos[i - 1]);
+      const prox = i === 1 ? 'calc(100% - 5px)' : `calc(100% - ${i - 1} * ${L} - 5px)`;
+      stops.push(`${mi} ${fim}`, `${mi} ${prox}`);
+    }
+  }
+  return `linear-gradient(to right, ${stops.join(', ')})`;
+}
+
+/**
  * O pé do card: o fim da folha clara e a moldura da cor embaixo dela, numa peça à parte depois da última linha
  * (não é texto: o cursor passa por cima). Na própria linha ele era cortado quando ela rola de lado (a tabela) e a
- * fazia rolar.
+ * fazia rolar. Quando aninhado, vai dentro de `.vis-cartao-pe-caixa` com o papel dos cards de fora.
  */
-function pe(jeito: string, fala: boolean, sobra: number, semTopo: boolean): () => HTMLElement {
+function pe(jeito: string, fala: boolean, sobra: number, semTopo: boolean, nivel: number, paisJeitos: readonly string[]): () => HTMLElement {
   return () => {
     const el = document.createElement('div');
-    el.className = 'vis-cartao-pe';
+    el.className = nivel ? 'vis-cartao-pe-miolo' : 'vis-cartao-pe';
     el.dataset['jeito'] = jeito;
     el.toggleAttribute('data-fala', fala);
     // o Vazio sem título que não fecha (o texto no meio da folha clara, ver cartoes.scss)
@@ -144,7 +200,15 @@ function pe(jeito: string, fala: boolean, sobra: number, semTopo: boolean): () =
     if (sobra) el.style.setProperty('--fala-sobra', `${sobra}px`);
     el.contentEditable = 'false';
     el.setAttribute('aria-hidden', 'true');
-    return el;
+    if (!nivel) return el;
+    const caixa = document.createElement('div');
+    caixa.className = 'vis-cartao-pe vis-cartao-pe-caixa';
+    caixa.style.setProperty('--vis-nivel', String(nivel));
+    caixa.style.setProperty('--vis-papel', papelCamadas(paisJeitos));
+    caixa.contentEditable = 'false';
+    caixa.setAttribute('aria-hidden', 'true');
+    caixa.append(el);
+    return caixa;
   };
 }
 
@@ -155,21 +219,45 @@ function pe(jeito: string, fala: boolean, sobra: number, semTopo: boolean): () =
  */
 function desenhar(doc: PMNode, sobras: ReadonlyMap<number, number>): DecorationSet {
   const decos: Decoration[] = [];
-  for (const c of cardsDe(doc)) {
+  const cards = cardsDe(doc);
+  // o card mais interno que contém cada índice do documento
+  const dono = new Map<number, Card>();
+  for (const c of cards) for (let i = c.topo + 1; i <= c.ultimo; i++) dono.set(i, c);
+  for (const c of cards) {
     const jeito = calloutPaper(c.node.attrs['tipo'], c.node.attrs['cor']);
+    const paisJeitos = c.pais.map((p) => calloutPaper(p.node.attrs['tipo'], p.node.attrs['cor']));
     const fala = calloutLook(c.node.attrs['tipo']) === 'fala';
     const sobra = (fala && sobras.get(c.pos)) || 0;
-    const estilo = sobra ? { style: `--fala-sobra: ${sobra}px` } : {};
-    if (c.ultimo === c.topo) decos.push(Decoration.node(c.pos, c.fim, { class: 'vis-cartao-fim' }));
-    else if (sobra) decos.push(Decoration.node(c.pos, c.pos + c.node.nodeSize, estilo));
+    const partesTopo: string[] = [];
+    if (sobra) partesTopo.push(`--fala-sobra: ${sobra}px`);
+    if (c.nivel > 0) partesTopo.push(`--vis-nivel: ${c.nivel}`, `--vis-papel: ${papelCamadas(paisJeitos)}`);
+    const clsTopo = [c.ultimo === c.topo ? 'vis-cartao-fim' : '', c.nivel > 0 ? 'vis-cartao-aninhado' : ''].filter(Boolean).join(' ');
+    if (clsTopo || partesTopo.length) {
+      decos.push(Decoration.node(c.pos, c.pos + c.node.nodeSize, { ...(clsTopo ? { class: clsTopo } : {}), ...(partesTopo.length ? { style: partesTopo.join('; ') } : {}) }));
+    }
+    const partesLinha: string[] = [];
+    if (sobra) partesLinha.push(`--fala-sobra: ${sobra}px`);
+    if (c.nivel > 0) partesLinha.push(`--vis-nivel: ${c.nivel}`, `--vis-papel: ${papelCamadas([...paisJeitos, jeito])}`);
+    const estiloLinha = partesLinha.length ? { style: partesLinha.join('; ') } : {};
     let pos = c.pos + c.node.nodeSize;
     for (let i = c.topo + 1; i <= c.ultimo; i++) {
       const n = doc.child(i);
-      decos.push(Decoration.node(pos, pos + n.nodeSize, { class: 'vis-no-cartao' + (i === c.ultimo ? ' vis-cartao-fim' : ''), 'data-jeito': jeito, ...estilo }));
+      if (dono.get(i) === c && n.type !== TOPO) {
+        decos.push(Decoration.node(pos, pos + n.nodeSize, { class: 'vis-no-cartao' + (i === c.ultimo ? ' vis-cartao-fim' : ''), 'data-jeito': jeito, ...estiloLinha }));
+      }
       pos += n.nodeSize;
     }
     const semTopo = semTopoDe(c.node);
-    if (c.ultimo > c.topo) decos.push(Decoration.widget(c.fim, pe(jeito, fala, sobra, semTopo), { side: -1, ignoreSelection: true, key: `pe:${jeito}:${fala ? 'f' : ''}${sobra}${semTopo ? ':s' : ''}` }));
+    if (c.ultimo > c.topo) {
+      const chavePais = paisJeitos.join(',');
+      decos.push(
+        Decoration.widget(c.fim, pe(jeito, fala, sobra, semTopo, c.nivel, paisJeitos), {
+          side: -1 - c.nivel,
+          ignoreSelection: true,
+          key: `pe:${c.nivel}:${chavePais}:${jeito}:${fala ? 'f' : ''}${sobra}${semTopo ? ':s' : ''}`,
+        }),
+      );
+    }
   }
   return DecorationSet.create(doc, decos);
 }
@@ -180,7 +268,10 @@ function desenhar(doc: PMNode, sobras: ReadonlyMap<number, number>): DecorationS
  */
 function estrutura(doc: PMNode): string {
   let k = '';
-  doc.forEach((n) => (k += n.type === TOPO ? `[${n.attrs['tipo']}|${n.attrs['cor']}${semTopoDe(n) ? '|s' : ''}` : n.attrs['cartao'] != null ? '>' : '.'));
+  doc.forEach((n) => {
+    const p = pilhaCartao(n.attrs).length;
+    k += n.type === TOPO ? `${p}[${n.attrs['tipo']}|${n.attrs['cor']}${semTopoDe(n) ? '|s' : ''}` : p ? `>${p}` : '.';
+  });
   return k;
 }
 
@@ -284,16 +375,30 @@ export function cartoes(): Plugin {
       },
     },
     appendTransaction: quemFica,
-    // a Fala com linhas dentro: o tamanho do que diz, medido depois de a página se desenhar
-    view: (view) =>
-      medirDepois(view, () => {
+    // a Fala com linhas dentro: o tamanho do que diz, medido já antes da primeira pintura (A8: sem piscar na largura
+    // toda no primeiro quadro) e de novo quando o texto ou a largura mudam
+    view: (view) => {
+      const aplica = (): boolean => {
         const sobras = medeFalas(view);
         const velhas = DESENHO.getState(view.state)?.sobras ?? new Map();
         if (sobras.size === velhas.size && [...sobras].every(([p, px]) => velhas.get(p) === px)) return false;
         view.dispatch(view.state.tr.setMeta(DESENHO, sobras).setMeta('addToHistory', false));
         // a que quebrava voltou à largura toda: a próxima medida diz o tamanho dela
         return true;
-      }),
+      };
+      const base = medirDepois(view, aplica);
+      let vivo = true;
+      queueMicrotask(() => {
+        if (vivo) aplica();
+      });
+      return {
+        update: base.update,
+        destroy: () => {
+          vivo = false;
+          base.destroy();
+        },
+      };
+    },
     props: {
       // o card do cursor ganha os botões do jeito e do fechar (ver CartaoView), e a linha de cima do Vazio sem título
       // se mostra para se escrever o título (`vis-no-topo`, pedido do dono em 09/dez); a última linha dele diz ao pé
@@ -302,19 +407,14 @@ export function cartoes(): Plugin {
         const deco = DESENHO.getState(state)?.deco;
         const c = topoDoCursor(state);
         if (!deco) return deco;
-        // o card fechado na leitura fica fechado até o cursor entrar nele (ver `dobrados`)
-        const fechados = dobrados(state.doc, c?.pos ?? -1);
+        // o card fechado na leitura fica fechado até o cursor entrar nele (ou em um card dentro dele)
+        const abertos = new Set<number>(c ? [c.pos, ...c.pais.map((p) => p.pos)] : []);
+        const fechados = dobrados(state.doc, abertos);
         if (!c) return fechados.length ? deco.add(state.doc, fechados) : deco;
         const ativo = [...fechados, Decoration.node(c.pos, c.pos + c.node.nodeSize, { class: 'vis-cartao-ativo vis-no-topo' })];
-        if (semTopoDe(c.node)) {
-          let pos = c.pos + c.node.nodeSize;
-          let ultima: [number, number] | null = null;
-          for (let i = state.doc.resolve(pos).index(0); i < state.doc.childCount && dentro(state.doc.child(i)); i++) {
-            const n = state.doc.child(i);
-            ultima = [pos, pos + n.nodeSize];
-            pos += n.nodeSize;
-          }
-          if (ultima) ativo.push(Decoration.node(ultima[0], ultima[1], { class: 'vis-fim-ativo' }));
+        if (semTopoDe(c.node) && c.ultimo > c.topo) {
+          const ultimaPos = c.fim - state.doc.child(c.ultimo).nodeSize;
+          ativo.push(Decoration.node(ultimaPos, c.fim, { class: 'vis-fim-ativo' }));
         }
         return deco.add(state.doc, ativo);
       },
@@ -333,16 +433,16 @@ let fechadosDe: { doc: PMNode; cards: Card[] } | null = null;
  * que vinha embaixo (pedido do dono em 09/dez: "Tente diminuir quando a tela chacoalha", com as fotos da Fala que abre
  * no Editar). Com o cursor dentro (tocar nele, as setas), ele abre, para escrever o que vem dentro.
  */
-function dobrados(doc: PMNode, doCursor: number): Decoration[] {
+function dobrados(doc: PMNode, abertos: ReadonlySet<number>): Decoration[] {
   if (fechadosDe?.doc !== doc) fechadosDe = { doc, cards: cardsDe(doc).filter((k) => k.node.attrs['dobra'] === '-' && k.ultimo > k.topo) };
   const decos: Decoration[] = [];
   for (const k of fechadosDe.cards) {
-    if (k.pos === doCursor) continue;
+    if (abertos.has(k.pos)) continue;
     decos.push(Decoration.node(k.pos, k.pos + k.node.nodeSize, { class: 'vis-cartao-fim vis-dobrado' }));
     let pos = k.pos + k.node.nodeSize;
     for (let i = k.topo + 1; i <= k.ultimo; i++) {
       const n = doc.child(i);
-      decos.push(Decoration.node(pos, pos + n.nodeSize, { class: 'vis-dobrada' }));
+      decos.push(Decoration.node(pos, pos + n.nodeSize, { class: k.nivel === 0 ? 'vis-dobrada vis-dobrada-0' : 'vis-dobrada' }));
       pos += n.nodeSize;
     }
   }
@@ -361,12 +461,13 @@ function dobrados(doc: PMNode, doCursor: number): Decoration[] {
  */
 function conversa(doc: PMNode): DecorationSet {
   const decos: Decoration[] = [];
-  /** Quem disse a fala de cima (por cima das linhas em branco), ou null (o que veio antes não é fala). */
-  let antes: string | null = null;
-  /** O que encosta logo acima (sem linha em branco no meio): um card, uma fala, a divisória ou outra coisa. */
-  let encosta: 'card' | 'fala' | 'divisoria' | '' = '';
+  type EstadoNivel = { antes: string | null; encosta: 'card' | 'fala' | 'divisoria' | '' };
+  const pilha: EstadoNivel[] = [{ antes: null, encosta: '' }];
   doc.forEach((n, pos) => {
-    if (dentro(n)) return;
+    const prof = pilhaCartao(n.attrs).length;
+    while (pilha.length > prof + 1) pilha.pop();
+    while (pilha.length <= prof) pilha.push({ antes: null, encosta: '' });
+    const st = pilha[prof];
     if (n.type === TOPO) {
       const classes: string[] = [];
       if (calloutLook(n.attrs['tipo']) === 'fala') {
@@ -374,10 +475,10 @@ function conversa(doc: PMNode): DecorationSet {
         const texto = n.textBetween(0, n.content.size, undefined, '￼');
         const corte = falaSplit(texto);
         const quem = corte?.quem ?? '';
-        const f = falaNaConversa(quem, antes);
+        const f = falaNaConversa(quem, st.antes);
         // o ar de cima, na ordem da leitura: depois de um card, depois da divisória (a primeira), a primeira, a mesma
-        if (encosta === 'card') classes.push('vis-fala-depois-card');
-        else if (encosta === 'divisoria' && f.primeira) classes.push('vis-fala-depois-divisoria');
+        if (st.encosta === 'card') classes.push('vis-fala-depois-card');
+        else if (st.encosta === 'divisoria' && f.primeira) classes.push('vis-fala-depois-divisoria');
         else if (f.primeira) classes.push('vis-fala-1');
         else if (f.mesma) classes.push('vis-fala-mesma');
         if (corte) {
@@ -388,22 +489,24 @@ function conversa(doc: PMNode): DecorationSet {
           decos.push(Decoration.inline(de + ini, de + ini + quem.length, { class: 'vis-fala-quem' }));
           decos.push(Decoration.inline(de + ini + quem.length, de + corte.fim, { class: 'vis-fala-pontos' }));
         }
-        antes = quem;
-        encosta = 'fala';
+        st.antes = quem;
+        st.encosta = 'fala';
       } else {
-        if (encosta === 'card') classes.push('vis-cartao-entre');
-        else if (encosta === 'fala') classes.push('vis-cartao-depois-fala');
-        antes = null;
-        encosta = 'card';
+        if (st.encosta === 'card') classes.push('vis-cartao-entre');
+        else if (st.encosta === 'fala') classes.push('vis-cartao-depois-fala');
+        st.antes = null;
+        st.encosta = 'card';
       }
       if (classes.length) decos.push(Decoration.node(pos, pos + n.nodeSize, { class: classes.join(' ') }));
+      // novo nível interno começa limpo
+      pilha.push({ antes: null, encosta: '' });
       return;
     }
     const branca = n.type === LINHA && !n.content.size;
     // logo depois de um card ou de uma fala (não um título nem a divisória, que têm o ar deles)
-    if (encosta && encosta !== 'divisoria' && n.type !== N['titulo'] && n.type !== N['divisoria']) decos.push(Decoration.node(pos, pos + n.nodeSize, { class: 'vis-depois-cartao' }));
-    if (!branca) antes = null;
-    encosta = n.type === N['divisoria'] ? 'divisoria' : '';
+    if (st.encosta && st.encosta !== 'divisoria' && n.type !== N['titulo'] && n.type !== N['divisoria']) decos.push(Decoration.node(pos, pos + n.nodeSize, { class: 'vis-depois-cartao' }));
+    if (!branca) st.antes = null;
+    st.encosta = n.type === N['divisoria'] ? 'divisoria' : '';
   });
   return DecorationSet.create(doc, decos);
 }
@@ -421,19 +524,10 @@ export function falas(): Plugin {
   });
 }
 
-/** A linha de cima do card onde está o cursor (de baixo para cima, só pelo card dele), ou null. */
-function topoDoCursor(state: EditorState): { pos: number; node: PMNode } | null {
-  const doc = state.doc;
-  let i = indiceDe(state);
-  if (i < 0 || i >= doc.childCount) return null;
-  let pos = state.selection.$from.posAtIndex(i, 0);
-  for (;;) {
-    const n = doc.child(i);
-    if (n.type === TOPO) return { pos, node: n };
-    if (!dentro(n) || i === 0) return null;
-    i--;
-    pos -= doc.child(i).nodeSize;
-  }
+/** O card mais interno onde está o cursor, ou null. */
+function topoDoCursor(state: EditorState): Card | null {
+  const i = indiceDe(state);
+  return i >= 0 && i < state.doc.childCount ? cardEm(state.doc, i) : null;
 }
 
 /** Como o card fica na leitura, na ordem em que o botão anda (os nomes do menu "Card" da régua). */
@@ -606,17 +700,19 @@ export const enterNoCartao: Command = (state, dispatch) => {
     if (!dispatch) return true;
     const tr = state.tr.deleteSelection();
     const $p = tr.selection.$from;
+    const fora = pilhaCartao(node.attrs);
     if ($p.parentOffset === 0 && node.content.size && sel.empty) {
-      tr.insert($p.before(), LINHA.create());
+      tr.insert($p.before(), LINHA.create(attrsPilha(fora)));
     } else {
-      tr.split($p.pos, 1, [{ type: LINHA, attrs: { recuo: 0, fonte: null, cartao: node.attrs['recuo'] } }]);
+      tr.split($p.pos, 1, [{ type: LINHA, attrs: { recuo: 0, fonte: null, ...attrsPilha([...fora, node.attrs['recuo'] as number]) } }]);
     }
     dispatch(tr.setMeta(CARTAO, true).scrollIntoView());
     return true;
   }
   const card = dentro(node) ? cardEm(state.doc, i) : null;
   if (!card || card.ultimo !== i || node.type !== LINHA || node.content.size || !sel.empty) return false;
-  if (dispatch) dispatch(state.tr.setNodeMarkup(sel.$from.before(), null, { ...node.attrs, cartao: null, recuo: 0, fonte: null }).setMeta(CARTAO, true).scrollIntoView());
+  const fora = pilhaCartao(node.attrs).slice(0, -1);
+  if (dispatch) dispatch(state.tr.setNodeMarkup(sel.$from.before(), null, { ...node.attrs, ...attrsPilha(fora), recuo: 0, fonte: null }).setMeta(CARTAO, true).scrollIntoView());
   return true;
 };
 
@@ -646,15 +742,20 @@ function desfazer(state: EditorState, i: number): Transaction {
   const tr = state.tr.setMeta(CARTAO, true);
   const c = cardEm(state.doc, i);
   if (!c) return tr;
+  const fora = pilhaCartao(c.node.attrs);
   let pos = c.pos + c.node.nodeSize;
   for (let k = c.topo + 1; k <= c.ultimo; k++) {
     const n = state.doc.child(k);
-    if (n.type !== CRU) tr.setNodeMarkup(pos, null, { ...n.attrs, cartao: null, fonte: null });
+    if (n.type !== CRU) {
+      const p = pilhaCartao(n.attrs);
+      const semEste = [...p.slice(0, c.nivel), ...p.slice(c.nivel + 1)];
+      tr.setNodeMarkup(pos, null, { ...n.attrs, ...attrsPilha(semEste), fonte: null });
+    }
     pos += n.nodeSize;
   }
   const tinhaCursor = state.selection.$from.depth === 1 && state.selection.$from.index(0) === c.topo;
   if (c.node.content.size || c.ultimo === c.topo) {
-    tr.setNodeMarkup(c.pos, LINHA, { recuo: c.node.attrs['recuo'], fonte: null });
+    tr.setNodeMarkup(c.pos, LINHA, { recuo: c.node.attrs['recuo'], fonte: null, ...attrsPilha(fora) });
     if (tinhaCursor) tr.setSelection(TextSelection.create(tr.doc, c.pos + 1));
   } else {
     tr.delete(c.pos, c.pos + c.node.nodeSize);

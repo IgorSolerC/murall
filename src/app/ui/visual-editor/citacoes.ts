@@ -2,6 +2,7 @@ import { Node as PMNode } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { medirDepois } from './medida';
+import { pilhaCartao } from '../../core/rich-doc';
 import { schema } from './schema';
 
 /**
@@ -27,7 +28,7 @@ function blocos(doc: PMNode): number[][] {
   let atual: number[] = [];
   let antes: PMNode | null = null;
   doc.forEach((n, pos) => {
-    const junto = n.type === CITACAO && antes?.type === CITACAO && antes.attrs['recuo'] === n.attrs['recuo'] && antes.attrs['cartao'] === n.attrs['cartao'];
+    const junto = n.type === CITACAO && antes?.type === CITACAO && antes.attrs['recuo'] === n.attrs['recuo'] && pilhaCartao(antes.attrs).join(',') === pilhaCartao(n.attrs).join(',');
     if (!junto) {
       if (atual.length > 1) out.push(atual);
       atual = [];

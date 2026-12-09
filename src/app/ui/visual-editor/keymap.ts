@@ -44,7 +44,7 @@ export function paraLinhas(tr: Transaction, pos: number, bloco: PMNode): PMNode[
     const lead = /^[ \t]*/.exec(t)![0];
     const resto = t.slice(lead.length);
     // (o bloco de dentro de um card: as linhas ficam nele)
-    return N['linha'].create({ recuo: Math.min(40, base + (resto ? largura(lead) : 0)), cartao: bloco.attrs['cartao'] }, resto ? schema.text(resto) : []);
+    return N['linha'].create({ recuo: Math.min(40, base + (resto ? largura(lead) : 0)), cartao: bloco.attrs['cartao'], cartoes: bloco.attrs['cartoes'] ?? null }, resto ? schema.text(resto) : []);
   });
   tr.replaceWith(pos, pos + bloco.nodeSize, linhas);
   return linhas;
@@ -87,7 +87,7 @@ export const emBloco: Command = (state, dispatch) => {
     const texto = linhas.join('\n');
     const de = nos[0][1];
     const ultimo = nos[nos.length - 1];
-    const tr = state.tr.replaceWith(de, ultimo[1] + ultimo[0].nodeSize, BC.create({ recuo, cartao: nos[0][0].attrs['cartao'] ?? null }, texto ? schema.text(texto) : []));
+    const tr = state.tr.replaceWith(de, ultimo[1] + ultimo[0].nodeSize, BC.create({ recuo, cartao: nos[0][0].attrs['cartao'] ?? null, cartoes: nos[0][0].attrs['cartoes'] ?? null }, texto ? schema.text(texto) : []));
     dispatch(tr.setSelection(TextSelection.create(tr.doc, de + 1, de + 1 + texto.length)).scrollIntoView());
   }
   return true;
@@ -173,7 +173,7 @@ export const enterNoCodigo =
           const tr = state.tr.delete(inicio + Math.max(0, quebra), $from.pos);
           const at = tr.mapping.map($from.after());
           // (a linha nova continua no card de quem saiu dele; o Enter de novo sai do card)
-          tr.insert(at, N['linha'].create({ recuo: bloco.attrs['recuo'], cartao: bloco.attrs['cartao'] }));
+          tr.insert(at, N['linha'].create({ recuo: bloco.attrs['recuo'], cartao: bloco.attrs['cartao'], cartoes: bloco.attrs['cartoes'] ?? null }));
           dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 1)).scrollIntoView());
         }
         return true;
@@ -284,7 +284,7 @@ const enterDaLinha: Command = (state, dispatch) => {
   if (cerca) {
     if (dispatch) {
       const at = $from.before();
-      const tr = state.tr.replaceWith(at, $from.after(), BC.create({ recuo, cartao: node.attrs['cartao'] ?? null, cerca: cerca[1], lingua: cerca[2].trim() }));
+      const tr = state.tr.replaceWith(at, $from.after(), BC.create({ recuo, cartao: node.attrs['cartao'] ?? null, cartoes: node.attrs['cartoes'] ?? null, cerca: cerca[1], lingua: cerca[2].trim() }));
       dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 1)).scrollIntoView());
     }
     return true;

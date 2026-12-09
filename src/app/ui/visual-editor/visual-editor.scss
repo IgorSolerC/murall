@@ -517,8 +517,8 @@
 }
 // onde o + das alças põe a nova: um risco de caneta no pé da fileira do cursor (ou à direita da coluna)
 .vis-folha > .ProseMirror .tabela-rolo .tabela :is(th, td).vis-alvo-por-fileira {
-  box-shadow: inset 0 -2px 0 rgb(21 21 21 / 0.55);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ink) 55%, transparent);
 }
 .vis-folha > .ProseMirror .tabela-rolo .tabela :is(th, td).vis-alvo-por-coluna {
-  box-shadow: inset -2px 0 0 rgb(21 21 21 / 0.55);
+  box-shadow: inset -2px 0 0 color-mix(in srgb, var(--ink) 55%, transparent);
 }

@@ -162,6 +162,9 @@
 // texto de baixo não aparece entre os botões). A mesma para os widgets, o card e o bloco de código (pedido do dono
 // em 09/dez: "todos os widgets que tenham um hover de edição apareçam em baixo, assim como os de imagem")
 @mixin cartela {
+  --ink: #151515;
+  --ink-2: rgb(21 21 21 / 0.65);
+  color: var(--ink);
   position: sticky;
   bottom: 8px;
   width: fit-content;

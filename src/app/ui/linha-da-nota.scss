@@ -16,6 +16,8 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  /* mantém a altura da fileira mesmo lendo sem etiquetas e sem conta (sem pular o texto no Editar) */
+  min-height: 54px;
   padding-bottom: 14px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -106,6 +108,10 @@
 }
 
 @media (pointer: coarse) {
+  .linha {
+    min-height: 58px;
+  }
+
   .etq {
     height: 44px;
   }
@@ -131,6 +137,9 @@
   --ink: #151515;
   --ink-2: rgb(21 21 21 / 0.78);
   --paper: #f7f4ec;
+  --papel-ficha: #f7f4ec;
+  --campo-papel: #fff;
+  color-scheme: light;
   color: var(--ink);
 }
 

@@ -1795,6 +1795,7 @@ dialog.reader.lendo.ao-lado {
   width: 10.6rem;
   max-height: calc(100dvh - 15rem);
   overflow: auto;
+  overscroll-behavior: contain;
   scrollbar-width: none;
 }
 

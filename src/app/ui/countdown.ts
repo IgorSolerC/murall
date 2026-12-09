@@ -100,7 +100,7 @@ const TROCA_MS = 1500;
                       <span class="placa-unid">{{ g.label }}</span>
                     </span>
                     @if (!last) {
-                      <span class="neon-pontos"><i></i><i></i></span>
+                      <span class="neon-pontos" [style.--fase-pisca.ms]="fasePisca"><i></i><i></i></span>
                     }
                   }
                 </div>
@@ -208,17 +208,15 @@ const TROCA_MS = 1500;
         <app-zoom-knob class="ampliar" [label]="'Ampliar o contador' + (s.title || s.name ? ': ' + (s.title || s.name) : '')" (pressed)="lift.toggle(contador)" />
       </div>
     } @else {
-      <!-- sem uma data que exista: o contador em branco diz como escrever -->
+      <!-- sem uma data que exista: mesmo aviso tracejado do widget de imagem, 100% de largura e altura do widget original -->
       <div class="contador quebrado" role="note">
-        <span class="vazio-icone" aria-hidden="true"><lucide-icon [img]="EmptyIcon" [size]="22" aria-hidden="true" /></span>
-        <span class="lado">
-          <span class="nome">Contador sem data</span>
-          <span class="dica">
-            @if (broken(); as b) {
-              “{{ b }}” não é um dia que ele entenda.
-            }
-            Escreva assim: <code>19/11/2026 18:00</code>
-          </span>
+        <lucide-icon class="vazio-icone" [img]="EmptyIcon" [size]="22" aria-hidden="true" />
+        <span class="nome">Contador sem data</span>
+        <span class="dica">
+          @if (broken(); as b) {
+            “{{ b }}” não é um dia que ele entenda.
+          }
+          Escreva assim: <code>19/11/2026 18:00</code>
         </span>
       </div>
     }
@@ -230,6 +228,7 @@ const TROCA_MS = 1500;
   `,
   styles: `
     @use 'relogio-digital' as rd;
+    @use 'widget-falha' as wf;
 
     :host {
       /* a peça tem a altura do tamanho (ver note-widget.ts), em linhas inteiras da pauta: o texto de
@@ -735,7 +734,7 @@ const TROCA_MS = 1500;
       border-radius: 1px;
       background: #ff4a5a;
       box-shadow: 0 0 0.2em rgb(255 30 60 / 0.9);
-      animation: pisca 1s steps(1) infinite;
+      animation: pisca 1s steps(1) var(--fase-pisca, 0ms) infinite;
     }
     @keyframes pisca {
       50% {
@@ -816,28 +815,24 @@ const TROCA_MS = 1500;
     }
 
     /* ===== Sem data: o contorno tracejado de onde ele vai ficar ===== */
+    :host(:has(> .quebrado)) {
+      padding: 0.35em 0 0.45em;
+      box-sizing: border-box;
+    }
     .quebrado {
-      gap: 0.7em;
-      padding: 0.45em 0.8em 0.45em 0.6em;
-      border: 2px dashed color-mix(in srgb, currentColor 45%, transparent);
-      border-radius: 3px;
+      @include wf.caixa;
+      flex: 1 1 100%;
+      min-height: max(1.5em, calc(var(--widget-alto, calc(var(--line, 1.5em) * 4)) - 0.8em));
+      line-height: 1.3;
     }
     .vazio-icone {
-      display: grid;
-      opacity: 0.7;
+      @include wf.icone;
     }
     .quebrado .nome {
-      font-size: 0.98em;
+      @include wf.nome;
     }
     .dica {
-      font-family: var(--f-ui);
-      font-size: 0.8em;
-      line-height: 1.3;
-      opacity: 0.86;
-    }
-    .dica code {
-      font-family: var(--f-mono);
-      font-weight: 700;
+      @include wf.detalhe;
     }
   `,
 })
@@ -853,6 +848,8 @@ export class Countdown {
   protected readonly inline = inlineField('contador');
 
   protected readonly EmptyIcon = ICON.ampulheta;
+  /** Fase do piscar alinhada ao relógio da página (A5): na troca leitura↔Editar, o ponto continua no mesmo tempo. */
+  protected readonly fasePisca = -Math.round(performance.now() % 1000);
   /** O contador no meio da tela (ui/piece-lift.ts). */
   protected readonly lift = pieceLift();
   protected readonly SEGMENTS = SEGMENTS;
@@ -862,9 +859,15 @@ export class Countdown {
     this.clock.use();
     // saindo, ele avisa: o igual que entra logo depois só trocou de lugar (ver trocouDeLugar)
     inject(DestroyRef).onDestroy(() => {
+      let key: string;
+      try {
+        key = this.args().join('|');
+      } catch {
+        return;
+      }
       const agora = performance.now();
       for (const [k, t] of saiuHaPouco) if (agora - t > TROCA_MS) saiuHaPouco.delete(k);
-      saiuHaPouco.set(this.args().join('|'), agora);
+      saiuHaPouco.set(key, agora);
     });
     // o número da folha do calendário mudou: a de antes é arrancada (não na primeira vez, nem
     // trocando de contador ou de jeito)

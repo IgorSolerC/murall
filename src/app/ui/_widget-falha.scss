@@ -1,0 +1,40 @@
+/* O aviso de erro único dos widgets (o mesmo do widget de imagem, ui/glued-media.ts, e do som, ui/audio-track.ts):
+   largura horizontal de 100%, altura vertical igual à do widget original (definida por quem usa), borda tracejada
+   na tinta atual (claro e escuro) e ícone + título + detalhe centralizados. */
+@mixin caixa {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 2px dashed color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 2px;
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content);
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 0 0.6em;
+  padding: 0.3em 0.6em;
+}
+
+@mixin icone {
+  grid-row: span 2;
+  opacity: 0.7;
+}
+
+@mixin nome {
+  font-family: var(--f-marker);
+  font-size: 0.95em;
+  overflow-wrap: anywhere;
+}
+
+@mixin detalhe {
+  font-family: var(--f-ui);
+  font-size: 0.8em;
+  opacity: 0.86;
+  overflow-wrap: anywhere;
+
+  code {
+    font-family: var(--f-mono);
+    font-weight: 700;
+  }
+}

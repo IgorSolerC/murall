@@ -122,7 +122,7 @@ let seq = 0;
     .coluna + .coluna {
       margin-top: 4px;
       padding-top: 6px;
-      background: linear-gradient(to right, rgb(21 21 21 / 0.16) 50%, transparent 50%) left top / 8px 1.5px repeat-x;
+      background: linear-gradient(to right, color-mix(in srgb, var(--ink) 16%, transparent) 50%, transparent 50%) left top / 8px 1.5px repeat-x;
     }
     @container folha (min-width: 520px) {
       :host(.duas) {
@@ -132,7 +132,7 @@ let seq = 0;
       :host(.duas) .coluna + .coluna {
         margin-top: 0;
         padding: 0 0 0 8px;
-        background: linear-gradient(rgb(21 21 21 / 0.16) 50%, transparent 50%) left top / 1.5px 8px repeat-y;
+        background: linear-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 50%, transparent 50%) left top / 1.5px 8px repeat-y;
       }
     }
     .secao {
@@ -152,8 +152,8 @@ let seq = 0;
       margin: 0 6px 2px;
       padding: 0 8px;
       border-radius: 2px;
-      background: #fff;
-      box-shadow: inset 0 0 0 1.5px rgb(21 21 21 / 0.55);
+      background: var(--campo-papel, #fff);
+      box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent);
       color: var(--ink-2);
     }
     .campo:focus-within {
@@ -175,7 +175,7 @@ let seq = 0;
       font-size: 0.95rem;
     }
     .campo input::placeholder {
-      color: rgb(21 21 21 / 0.55);
+      color: color-mix(in srgb, var(--ink) 55%, transparent);
     }
     .dica {
       margin: 2px 8px 6px;
@@ -210,7 +210,7 @@ let seq = 0;
     }
     .menu-op:hover,
     .menu-op:focus {
-      background: rgb(21 21 21 / 0.07);
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
     }
     .menu-op:focus-visible {
       outline: 3px solid var(--ink);

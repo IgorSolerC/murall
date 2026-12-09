@@ -2082,6 +2082,13 @@ $papeis-dos-cards: (
   }
 }
 
+:root {
+  @each $jeito, $p in $papeis-dos-cards {
+    --cp-#{$jeito}: #{list.nth($p, 1)};
+  }
+  --cp-cartolina: var(--cartolina-papel, #e7e4de);
+}
+
 /* A cor da cartolina ([!aviso|cartolina]): o papel do mesmo matiz da cartolina em volta, vindo da cartolina mais
    perto, por herança (uma ficha colada num texto fica com a dela). Clara ou escura, o papel do card é claro, e é o
    mesmo da cor que se escolhe pelo nome: o card na cor da cartolina verde é o card Verde (o dono, 07/dez: eram dois
@@ -2142,8 +2149,14 @@ $cartolinas-neutras: "[data-cor='cinza'], [data-cor='cinza-escuro'], [data-cor='
    cartolina dela) é papel claro e fica como sempre (to (app-note-widget), e a tinta escura de volta embaixo); a
    Questão, que é um card, escurece junto (ui/question-widget.scss), e o texto dela segue o da folha. O
    :scope com as duas classes passa à frente das regras de sempre do texto, que são do componente. */
-@scope (.leitura-escura) to (app-note-widget:not([data-escurece]), .tabela-peca[data-papel-proprio]) {
+@scope (.leitura-escura) to (app-note-widget:not([data-escurece]), .tabela-peca[data-papel-proprio], .tabela-rolo:is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo) > .tabela-papel) {
   :scope.cartolina.leitura-escura {
+    @each $jeito, $p in $papeis-dos-cards {
+      --cp-#{$jeito}: #{list.nth($p, 3)};
+    }
+    --cp-cartolina: var(--cartolina-escuro, #33312e);
+    --c-miolo-pct: 16%;
+    --c-miolo-base: #1d1b19;
     /* marca-texto calmo em azul-petróleo: mescla com o fundo grafite sem brigar com a letra creme */
     .marca {
       --marca-cor: rgb(51 105 133 / 0.64);
@@ -2178,6 +2191,23 @@ $cartolinas-neutras: "[data-cor='cinza'], [data-cor='cinza-escuro'], [data-cor='
       background: color-mix(in srgb, var(--c-escuro) 16%, #1d1b19);
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
     }
+    /* os mesmos cards no modo Visual (ui/visual-editor/cartoes.scss), incluindo aninhados e Fala */
+    .vis-folha > .ProseMirror {
+      > :is(.vis-cartao-topo, .vis-no-cartao, .vis-cartao-pe:not(.vis-cartao-pe-caixa)),
+      > .vis-cartao-pe-caixa > .vis-cartao-pe-miolo {
+        --c-papel: var(--c-escuro);
+        --c-tinta: var(--c-escuro-tinta);
+        --c-miolo: color-mix(in srgb, var(--c-escuro) 16%, #1d1b19);
+        --c-texto: var(--ink);
+        color: var(--ink);
+      }
+      .vis-fala-quem {
+        color: rgb(236 230 219 / 0.68);
+      }
+      :is(.vis-item.feita, .vis-feita) {
+        text-decoration-color: rgb(243 236 224 / 0.5);
+      }
+    }
   }
 }
 /* peças de papel claro coladas na folha escura mantêm a tinta escura, enquanto textos soltos
@@ -2187,7 +2217,8 @@ $cartolinas-neutras: "[data-cor='cinza'], [data-cor='cinza-escuro'], [data-cor='
   app-linked-card .inteira,
   app-word-widget .peca,
   app-drill-widget .treino,
-  .tabela-peca[data-papel-proprio]
+  .tabela-peca[data-papel-proprio],
+  .tabela-rolo:is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo) > .tabela-papel
 ) {
   --ink: #151515;
   --ink-2: rgb(21 21 21 / 0.78);
