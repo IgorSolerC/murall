@@ -120,14 +120,20 @@ import { WordWidget } from './word-widget';
     }
   `,
   styles: `
+    @use 'formatado';
+
     .fonte {
       display: none;
     }
     :host {
       display: block;
-      /* a altura do tamanho, em linhas da pauta: a mesma em toda parte */
-      --widget-alto: calc(var(--line, 1.5em) * var(--widget-linhas, 7));
       --letra-tam: 1;
+    }
+    /* na unidade da folha: o widget da folha de 1rem em escala (D5 de PLANO-TEXTO-UNICO.md) */
+    @include formatado.widget-na-unidade;
+    :host > ::ng-deep * {
+      /* a altura do tamanho, em linhas do texto: a mesma em toda parte */
+      --widget-alto: calc(var(--line, 1.5em) * var(--widget-linhas, 7));
     }
     :host(.tam-mini) {
       --letra-tam: 0.9;

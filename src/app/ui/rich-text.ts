@@ -655,10 +655,17 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
     .cartao-icone {
       @include formatado.cartao-icone;
     }
+    /* o desenho na unidade da folha (o <svg> é do Lucide, sem o atributo deste molde) */
+    .cartao-icone ::ng-deep svg {
+      @include formatado.cartao-icone-desenho;
+    }
     /* a setinha presa na beirada da direita, onde quer que o título acabe */
     .cartao-seta {
       @include formatado.cartao-seta;
       margin-left: auto;
+    }
+    .cartao-seta ::ng-deep svg {
+      @include formatado.cartao-seta-desenho;
     }
     /* o que fecha: o título é o botão (sem o triângulo do navegador), a setinha vira com ele fechado */
     summary.cartao-topo {

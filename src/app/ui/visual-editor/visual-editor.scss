@@ -352,6 +352,13 @@
   > .divisoria {
     cursor: pointer;
   }
+  // a linha em branco logo depois da divisória não tem altura (`--divisoria-vazia`), e na leitura, vazia, o ar da
+  // divisória se junta através dela com o do que vem embaixo (fica o maior dos dois). Aqui ela guarda o <br> do
+  // ProseMirror e não deixa: ela fica onde a leitura a põe (depois do ar da divisória) e, quando o de baixo tem um ar
+  // maior (o título, outra divisória, a Fala), desconta o da divisória dele
+  > .divisoria + .linha.vis-em-branco:has(+ :is(.titulo, .divisoria, [data-fala])) {
+    margin-bottom: calc(-1 * var(--divisoria-ar, 0px));
+  }
 
   // a folha vazia: o convite do editor, onde o cursor está (não empurra o cursor)
   > .vis-vazia::before {
@@ -442,8 +449,9 @@
   min-height: 0;
 }
 .vis-folha.vis-grande > .ProseMirror {
-  // a mesma folha, maior: só a unidade muda (a letra de 1,3rem), e tudo cresce junto
+  // a mesma folha, maior: só a unidade muda (a letra de 1,3rem), e tudo cresce junto (os widgets pela razão)
   --folha: calc(1.3rem / 1.14);
+  --folha-escala: calc(1.3 / 1.14);
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
@@ -488,9 +496,10 @@
 
 // ===== A tabela enquanto se escreve =====
 
-// as divisões das colunas a lápis (o azul da pauta), só na escrita: na branca e na listrada, que não têm
-// fio de pé, a tabela vazia mostra quantas colunas tem. Uma sombra de dentro: nada muda de tamanho
-.vis-folha > .ProseMirror :is(.jeito-branca, .jeito-listrada) :is(th, td):not(:last-child) {
+// as divisões das colunas a lápis (o azul da pauta), só na tabela do cursor: na branca e na listrada, que não têm
+// fio de pé, a tabela vazia mostra quantas colunas tem. Fora dela, a tabela é a da leitura. Uma sombra de dentro:
+// nada muda de tamanho
+.vis-folha:focus-within > .ProseMirror .vis-tabela-ativa:is(.jeito-branca, .jeito-listrada) :is(th, td):not(:last-child) {
   box-shadow: inset -1px 0 0 rgb(64 110 190 / 0.4);
 }
 // a fileira (ou a coluna) que o − das alças vai tirar (as alças moram em controles.scss)

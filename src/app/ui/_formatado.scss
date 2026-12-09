@@ -109,7 +109,54 @@ $folha-ritmo: 1.8;
   --fala-ar-1: calc(var(--folha) * 2.75);
   --fala-ar-divisoria: calc(var(--folha) * 2.4);
   --fala-ar-card: calc(var(--folha) * 2.45);
+  /* o desenho do jeito do card e a setinha (18 e 16px na unidade de 1rem): ditos aqui, e não lidos da --folha onde
+     são usados, porque fora de uma folha a --folha pode ser outra coisa (a cor do papel do caderno) */
+  --cartao-desenho: calc(var(--folha) * 1.125);
+  --cartao-seta: var(--folha);
   @include marcadores-claros;
+  /* os widgets na unidade da folha (D5 de PLANO-TEXTO-UNICO.md): quem diz uma unidade diferente de 1rem diz também a
+     razão dela, `--folha-escala` (um número, depois deste mixin), e o widget é o da folha de 1rem nessa escala (ver
+     widget-na-unidade) */
+  --folha-escala: initial;
+}
+
+// As medidas da folha (as que são comprimento): o que o widget leva de volta à unidade de 1rem (ver widget-na-unidade)
+$medidas-da-folha: (
+  folha, folha-letra, folha-ritmo, ritmo, letra-da-folha, line, linha-vazia, linha-vazia-titulo, titulo-antes,
+  titulo-antes-vazia, titulo-depois, t3-antes, t3-antes-vazia, t3-depois, titulo-min, tarefa-respiro, item-respiro,
+  titulo-fio-vao, corpo-respiro, cartao-topo-cima, cartao-topo-baixo, cartao-topo-lado, cartao-miolo-cima,
+  cartao-miolo-baixo, cartao-miolo-lado, cartao-entre, cartao-depois, divisoria-altura, divisoria-ar,
+  divisoria-ar-titulo, divisoria-vazia, fala-topo-cima, fala-topo-baixo, fala-topo-lado, fala-quem-vao, fala-quem-lado,
+  fala-ar, fala-ar-1, fala-ar-divisoria, fala-ar-card, caixa-sobe, cartao-desenho, cartao-seta
+);
+
+// O widget na unidade da folha (PLANO-TEXTO-UNICO.md, D5), no host dele (ui/note-widget.ts): é o widget da folha de 1rem
+// em escala, com tudo o que tem dentro (os botões, as molduras, os broches, o que está em px), e não só a letra e a
+// altura. A folha que diz uma unidade diferente de 1rem diz a razão, `--folha-escala` (1,3/1,14 na tela cheia do
+// Visual); o host ganha `zoom` nela e, por dentro, a letra, a linha e cada medida da folha voltam à de 1rem (o host
+// guarda a de fora e os filhos a dividem: uma variável não pode se medir nela mesma). Com a razão 1 (a leitura, o
+// Visual no painel, o celular) as contas dão o mesmo valor, e fora de uma folha também: nada muda. O widget de dentro
+// de outro já está na escala dele
+@mixin widget-na-unidade {
+  :host {
+    --escala-de-fora: var(--folha-escala, 1);
+    zoom: var(--escala-de-fora);
+    font-size: calc(1em / var(--escala-de-fora));
+    @each $m in $medidas-da-folha {
+      --#{$m}-de-fora: var(--#{$m});
+    }
+    /* a linha de dentro também no host, que a mede para ocupar linhas inteiras (ui/line-snap.ts): a herdada, sob o zoom,
+       cresceria de novo. Só onde a folha diz a razão: sem ela, a conta não vale e o host herda a altura da linha, como
+       sempre (fora de uma folha, ela pode não ser a --line) */
+    line-height: calc(var(--line-de-fora) / var(--folha-escala));
+  }
+  /* todo filho, também o que vem por um import() à parte (a Nota, a Questão: sem o atributo do molde) */
+  :host > ::ng-deep * {
+    @each $m in $medidas-da-folha {
+      --#{$m}: calc(var(--#{$m}-de-fora) / var(--escala-de-fora));
+    }
+    --folha-escala: initial;
+  }
 }
 
 // O segundo tamanho da folha: a leitura do celular (1,06rem em 1,66rem; o dono, a ★ Final), um pouco mais folgada que a
@@ -1113,10 +1160,16 @@ $cartao-miolo-cima: 0.35;
   width: 1.02em;
   height: 1.02em;
   rotate: -4deg;
-  svg {
-    width: 100%;
-    height: 100%;
-  }
+}
+// o desenho (o <svg>) do jeito e o da setinha: 18 e 16px na folha de 1rem, na unidade da folha (D5 de
+// PLANO-TEXTO-UNICO.md, as medidas que a folha-da-nota diz); fora de uma folha, os mesmos 18 e 16px
+@mixin cartao-icone-desenho {
+  width: var(--cartao-desenho, 18px);
+  height: var(--cartao-desenho, 18px);
+}
+@mixin cartao-seta-desenho {
+  width: var(--cartao-seta, 16px);
+  height: var(--cartao-seta, 16px);
 }
 
 // a setinha de fechar, presa na beirada da direita (o card que fecha), não depois do título
@@ -1127,8 +1180,4 @@ $cartao-miolo-cima: 0.35;
   height: 0.86em;
   opacity: 0.75;
   transition: rotate var(--t-ui, 160ms) var(--ease-ui, ease-out);
-  svg {
-    width: 100%;
-    height: 100%;
-  }
 }

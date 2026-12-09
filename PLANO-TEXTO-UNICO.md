@@ -59,7 +59,15 @@ ou um setTimeout se a janela estiver coberta; nunca no meio de uma composição)
 começo da nota até a tabela, o Visual é a leitura, fora o spoiler aberto e os cards que começam fechados (a leitura
 não mostra o de dentro, D4); no celular sobram 5 pixels soltos de serrilhado (o número "2.2." da lista, a ponta do
 risco da citação, duas beiradas de desenho, um canto da Fala), nenhum de lugar. A leitura e a cartolina, 0px do antes.
-Próxima: rodada 3d (código, tabela nos cinco jeitos e widgets).
+Rodada 3d feita (BUILD 1323): a linha em branco logo depois da divisória fica onde a leitura a põe (lá, vazia, o ar
+da divisória passa por ela e se junta com o de baixo; aqui ela desconta o dela quando o de baixo tem um ar maior); as
+divisões das colunas a lápis só na tabela do cursor (`vis-tabela-ativa`), fora dela a tabela é a da leitura; e os
+widgets na unidade da folha (D5, como ficou abaixo). O código e os cinco jeitos da tabela já saíam iguais. Pixel a
+pixel, a nota de amostra inteira: no computador, o Visual é a leitura (0,14%: o relógio dos contadores, a imagem
+animada, o granulado do papel da ficha colada e as pixel arts animadas); no celular, 0,25% (os mesmos e os botões que
+a leitura mostra sempre no toque, D4). Na folha de 1,14rem com a razão 1,14 (a ferramenta com `FOLHA` e `COLUNA`),
+cada widget é o da folha de 1rem × 1,14, e o Visual é a leitura até o fim da caixa dela. A leitura, 0px do antes.
+Próxima: rodada 4 (a cartolina).
 
 ## 3. A crítica de antes (Impeccable, medida)
 
@@ -123,10 +131,22 @@ Visual continuam idênticos também ali.
 - Na escrita, o que a leitura esconde aparece: as tarefas feitas recolhidas ("2 tarefas feitas"), o spoiler (tarja
   translúcida), o card fechado. No laboratório, o Editar abre esses três; o resto não se mexe.
 - O que só a ficha do mural faz: o Copiar do código some, a tabela não rola, o texto que passa esmaece.
+- No toque (celular), a leitura mostra sempre o Ampliar da tabela e o Copiar do código; no Visual eles não existem
+  (a tabela se escreve ali mesmo, e o código também).
+- O que se mexe sozinho: o relógio dos contadores, as imagens e as pixel arts animadas, o granulado do papel.
 
 **D5. Os widgets na unidade da folha.** O tamanho dos widgets (Pequeno, Médio, Grande) é medido na letra; o que hoje
 estiver em rem ou px dentro deles e não acompanhar a letra passa para a unidade da folha. Nada de medir o espaço
 que sobra (a regra de 29/out continua: dois widgets iguais, do mesmo tamanho na mesma tela).
+Como ficou (3d): o widget é o da folha de 1rem em escala, com tudo dentro (os botões, as molduras, o que está em
+px). A folha que diz uma unidade diferente de 1rem diz também a razão, `--folha-escala` (a tela cheia do Visual,
+1,3/1,14; a folha de conflito, 1,12/1,14; a cartolina, na rodada 4, 0,912), e `formatado.widget-na-unidade` (no host de
+`ui/note-widget.ts`) dá `zoom` nela e devolve à de 1rem, por dentro, a letra, a linha e cada medida da folha
+(`$medidas-da-folha`: medida nova da folha entra nessa lista). Sem a razão, nada muda. O desenho do jeito do card e a
+setinha (18 e 16px na unidade de 1rem) são medidas da folha (`--cartao-desenho`, `--cartao-seta`), na leitura e no
+Visual. Tolerância: a letra é desenhada no tamanho de verdade, então o arredondamento dela não é proporcional (o
+furigana, o texto de um SVG, a lista de palavras ficam ~1,10; o título da Questão com código na linha, ~1,17), e a
+peça que ocupa linhas inteiras pode, numa beirada, pegar uma linha a mais ou a menos.
 
 **D6. A cartolina não muda de altura.** A caixa do texto da ficha guarda a altura de hoje (11,2rem, as 8 linhas de
 1,4rem); com a linha nova cabem mais linhas nela. Assim o mural não se rearranja e o forno (que assa pelo
@@ -176,7 +196,7 @@ fundo iguais e tamanhos de fonte iguais e identifique pela diferença dos pixels
    - 3b. As listas e as tarefas: o respiro entre itens, o corpo, as numeradas de dentro, as feitas.
    - 3c. Os cards e a Fala, e o risco da citação de várias linhas (na leitura, um risco só esticado na citação
      inteira; no Visual, hoje, um por linha).
-   - 3d. O código, a tabela (os cinco jeitos) e os widgets (D5).
+   - 3d. O código, a tabela (os cinco jeitos) e os widgets (D5). Feita.
    Prova: com a mesma largura de coluna, `compara.mjs` dá **zero** de diferença entre a leitura e o Visual, e
    `pixels.mjs` **zero pixel** (fora o que D4 lista). Os outros editores conferidos em foto.
 4. **A cartolina.** `.nota-texto` e `.texto-inteiro` na `folha-da-nota` com `--folha: 0,912rem` (D2, D6), os mesmos

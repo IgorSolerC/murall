@@ -468,6 +468,7 @@ mark,
   /* a folha da leitura, na letra de 1,12rem (as duas versões lado a lado) */
   --folha: calc(1.12rem / 1.14);
   @include formatado.folha-da-nota;
+  --folha-escala: calc(1.12 / 1.14);
   --caixa-sobe: 3px;
   padding: 6px 8px;
   white-space: pre-wrap;

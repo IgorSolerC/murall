@@ -1435,6 +1435,13 @@ describe('o modo Visual do texto', () => {
       for (const [l, onde] of Object.entries(naLeitura)) expect(noVisual[+l]).withContext(texto.split('\n')[+l]).toEqual(onde);
     });
 
+    it('a linha em branco encostada na divisória: o ar da divisória e o do vizinho se juntam como na leitura (fica o maior)', async () => {
+      const texto = ['Antes da divisória.', '---', '', '### Depois dela', 'Texto.', '', '---', 'Logo embaixo.', '---', '', '---', 'Fim.'].join('\n');
+      const { naLeitura, noVisual } = await lugares(texto);
+      expect(Object.keys(naLeitura).length).toBeGreaterThan(6);
+      for (const [l, onde] of Object.entries(naLeitura)) expect(noVisual[+l]).withContext(texto.split('\n')[+l] || '(em branco)').toEqual(onde);
+    });
+
     it('onde a folha tem margem, a lista vai para ela como na leitura (o texto do item na beirada do texto)', async () => {
       const texto = 'Antes:\n1. Belém\n   os pastéis\n2. Sintra\n   2.1. Palácio\n- Alfama\n- [ ] Trocar euros\nDepois.';
       const { naLeitura, noVisual } = await lugares(texto, true);

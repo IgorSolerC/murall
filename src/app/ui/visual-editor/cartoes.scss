@@ -253,13 +253,11 @@ $r-folha: 10px;
     margin-top: var(--cartao-depois, 0px);
   }
 
-  // o desenho e a setinha do tamanho dos da leitura (lá, 18 e 16px na unidade de 1rem: os `[size]` do Lucide em
-  // ui/rich-text.ts), na unidade da folha
+  // o desenho e a setinha do tamanho dos da leitura, na unidade da folha (os mesmos mixins)
   .vis-cartao-icone {
     @include formatado.cartao-icone;
     svg {
-      width: calc(var(--folha, 1rem) * 1.125);
-      height: calc(var(--folha, 1rem) * 1.125);
+      @include formatado.cartao-icone-desenho;
     }
   }
   // a setinha presa na beirada da direita, como na leitura
@@ -267,8 +265,7 @@ $r-folha: 10px;
     @include formatado.cartao-seta;
     margin-left: auto;
     svg {
-      width: var(--folha, 1rem);
-      height: var(--folha, 1rem);
+      @include formatado.cartao-seta-desenho;
     }
   }
   // a caixa do desenho, como o <lucide-icon> da leitura: em bloco, com o desenho na linha dela

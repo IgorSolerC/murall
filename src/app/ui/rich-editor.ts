@@ -1698,6 +1698,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     .visual-chegando.grande {
       --folha: calc(1.3rem / 1.14);
+      --folha-escala: calc(1.3 / 1.14);
       flex: 1 1 auto;
       min-height: 0;
       max-height: none;

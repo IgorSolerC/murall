@@ -141,6 +141,34 @@ describe('a tabela no modo Visual', () => {
     });
   });
 
+  describe('as divisões das colunas', () => {
+    it('a lápis só na tabela do cursor: fora dela, a tabela é a da leitura', async () => {
+      await make('{{tabela: branca}}\n' + T + '\n\nfora');
+      view.focus();
+      const th = () => fixture.nativeElement.querySelector('.ProseMirror > .tabela-rolo th') as HTMLElement;
+      cursor(view.state.doc.content.size - 1);
+      expect(getComputedStyle(th()).boxShadow).toBe('none');
+      cursor(celula(1, 0));
+      expect(fixture.nativeElement.querySelector('.ProseMirror > .tabela-rolo')!.classList).toContain('vis-tabela-ativa');
+      expect(getComputedStyle(th()).boxShadow).toContain('inset');
+    });
+
+    it('também na tabela de dentro de um item (T8)', async () => {
+      await make('- item\n  {{tabela: listrada}}\n  | a | b |\n  | --- | --- |\n  | c | d |\n- outro');
+      view.focus();
+      const th = () => fixture.nativeElement.querySelector('.ProseMirror .tabela-rolo th') as HTMLElement;
+      expect(getComputedStyle(th()).boxShadow).toBe('none');
+      // a célula "c" (a tabela não está no alto da folha: celula() não a acha)
+      let noC = 0;
+      view.state.doc.descendants((n, pos) => {
+        if (n.isText && n.text === 'c' && !noC) noC = pos;
+      });
+      cursor(noC + 1);
+      expect(fixture.nativeElement.querySelector('.ProseMirror .tabela-rolo')!.classList).toContain('vis-tabela-ativa');
+      expect(getComputedStyle(th()).boxShadow).toContain('inset');
+    });
+  });
+
   describe('escrever na célula', () => {
     it('mexer numa célula muda só a fileira dela (I2): o resto da tabela sai como estava escrito', async () => {
       const t = '|Jogo|Nota|\n|---|--:|\n|  __Hades__  | 10 |\n| Celeste | 9 |\nfim';

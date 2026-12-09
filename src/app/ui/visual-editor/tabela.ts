@@ -956,7 +956,12 @@ export const alcasDaTabela = (): Plugin =>
         // 0: vale; 1: apagado; 2: nem aparece
         const como = ALCAS.map((a) => (a.nunca?.(e) ? 2 : a.nao(e) ? 1 : 0));
         const fim = at.tabela.pos + at.tabela.node.nodeSize;
-        const decos = [Decoration.widget(fim, (view) => alcas(view, como, e.jeito), { side: -1, key: `alcas:${como.join('')}:${e.jeito}`, stopEvent: () => true, ignoreSelection: true })];
+        const decos = [
+          Decoration.widget(fim, (view) => alcas(view, como, e.jeito), { side: -1, key: `alcas:${como.join('')}:${e.jeito}`, stopEvent: () => true, ignoreSelection: true }),
+          // a tabela do cursor: as divisões das colunas a lápis aparecem nela (ver visual-editor.scss); fora dela, a
+          // tabela é a da leitura
+          Decoration.node(at.tabela.pos, fim, { class: 'vis-tabela-ativa' }),
+        ];
         const alvo = ALVO.getState(state);
         if (alvo) {
           const [qual, por] = [alvo.replace('+', ''), alvo.endsWith('+')];
