@@ -26,7 +26,7 @@ import { CARD_IMPORTS, CARD_STYLES, CARD_TEMPLATE, ReviewCard } from './review-c
   changeDetection: ChangeDetectionStrategy.OnPush,
   // a etiqueta da importância vem de fora, colada na ficha (ver KanbanNote)
   template: CARD_TEMPLATE + '<ng-content />',
-  styleUrl: './review-card-acoes.scss',
+  styleUrls: ['./review-card-acoes.scss', './review-card-texto.scss'],
   styles: [
     CARD_STYLES,
     `

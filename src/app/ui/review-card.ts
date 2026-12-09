@@ -1096,10 +1096,12 @@ export const CARD_STYLES = `
       top: -6px;
       left: -6px;
     }
-    /* o texto da anotação na letra de quem escreveu; o que não cabe some num esmaecido */
+    /* o texto da anotação e o da resenha inteira na folha da leitura: em review-card-texto.scss (o Sass, para a
+       folha-da-nota) */
+    /* o texto da anotação; o que não cabe some num esmaecido. A caixa guarda a altura de antes da folha (as 8 linhas de
+       1,4rem, D6): com a linha da folha, cabe um tanto mais nela, e o mural não se rearranja */
     .nota-texto {
-      --line: 1.4rem;
-      --linhas: 8;
+      --texto-alto: 11.2rem;
       --broche-folga: 12px;
       /* embaixo, só a sombra curta do card que acaba o texto (ui/_formatado.scss, cartao-folha) */
       --pe-folga: 3px;
@@ -1110,28 +1112,10 @@ export const CARD_STYLES = `
          passa da ficha continua cortado no mesmo lugar, e o esmaecido também) */
       margin: calc(14px - var(--broche-folga)) calc(-1 * var(--broche-folga)) calc(-1 * var(--pe-folga));
       padding: var(--broche-folga) var(--broche-folga) var(--pe-folga);
-      max-height: calc(var(--line) * var(--linhas) + var(--broche-folga) + var(--pe-folga));
+      max-height: calc(var(--texto-alto) + var(--broche-folga) + var(--pe-folga));
       /* clip, e não hidden: com hidden a caixa rola quando o Tab chega numa tarefa lá embaixo, e as
          primeiras linhas somem da ficha */
       overflow: clip;
-      font-family: var(--f-hand);
-      font-size: calc(1.04rem * var(--e-texto, 1));
-      line-height: var(--line);
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      /* as tarefas um pouco afastadas umas das outras, sem precisar de linha em branco entre elas
-         (menos que uma linha inteira, e a com descrição embaixo também: a ficha não tem pauta) */
-      --tarefa-respiro: 0.45em;
-      --corpo-respiro: 0px;
-    }
-    /* o título longe do texto, na anotação e na resenha inteira (as duas na linha de 1.4rem): mais
-       que a quebra de linha, menos que a linha em branco; mais em cima que embaixo, para ele ir com
-       o texto dele. A leitura não tem (lá a pauta é que alinha) */
-    :is(.nota-texto, .texto-inteiro) {
-      --titulo-antes: calc(1.4rem * 0.55);
-      --titulo-depois: calc(1.4rem * 0.3);
-      /* a caixinha da tarefa no meio das letras: centrada na linha, ela ficava abaixo delas */
-      --caixa-sobe: 3.5px;
     }
     /* o texto de dentro é o que o estrago queima (ver paper-layer.ts) */
     .nota-texto app-rich-text {
@@ -1168,11 +1152,6 @@ export const CARD_STYLES = `
     .texto-inteiro {
       position: relative;
       margin-top: 14px;
-      font-family: var(--f-hand);
-      font-size: calc(1.04rem * var(--e-texto, 1));
-      line-height: 1.4rem;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
     }
     .texto-inteiro app-rich-text {
       display: block;
@@ -1750,7 +1729,7 @@ export const CARD_STYLES = `
   host: CARD_HOST,
   template: CARD_TEMPLATE,
   styles: [CARD_STYLES],
-  styleUrl: './review-card-acoes.scss',
+  styleUrls: ['./review-card-acoes.scss', './review-card-texto.scss'],
   // o código na linha da ficha (e dos widgets dela) é só desenho: o clique abre a anotação (ui/rich-text.ts)
   providers: [{ provide: CODE_COPY, useValue: false }],
 })

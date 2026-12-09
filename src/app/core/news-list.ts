@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-feitas-a-vista-na-anotacao-aberta',
+    id: '2026-12-08-cartolina-na-folha-da-leitura',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -58,6 +58,7 @@ export const NEWS: NewsEntry[] = [
       'No Visual, os cards e as falas ficam onde a anotação aberta os põe: as mesmas folgas, o mesmo ar entre um card e outro e entre as falas de uma conversa, o desenho e a setinha no mesmo tamanho. Na Fala, o nome de quem fala vai para cima do balão, e o balão fica do tamanho do que diz; o card Vazio sem título mostra só o papel até o cursor subir para a linha dele. A citação de várias linhas tem um risco só, da altura dela.',
       'No Visual, o código, as tabelas e os widgets ficam onde a anotação aberta os põe: a linha em branco depois de uma divisória com o mesmo ar, e as divisões a lápis das colunas só na tabela em que se escreve. Na tela cheia, os widgets crescem junto com a letra, com tudo o que têm dentro (os botões, as molduras, os números), e o desenho dos cards também.',
       'Na anotação aberta, as tarefas feitas ficam à vista, como ao escrever: a conta "2 tarefas feitas" ficou só nas cartolinas do mural.',
+      'Nas cartolinas do mural, o texto ficou na mesma folha da anotação aberta, só que menor: o mesmo ar entre as linhas, nos títulos, nas listas, nos cards e nos widgets. A caixa do texto ficou do tamanho de antes, então o mural não muda de lugar.',
     ],
     correcoes: [
       'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',

@@ -168,14 +168,14 @@ dialog.wfolha {
 }
 
 .mini-texto {
-  --line: 1.4rem;
-  --linhas: 8;
-  height: calc(var(--line) * var(--linhas));
+  /* a folha da ficha (ui/review-card.ts, .nota-texto): a da leitura na unidade de 0,912rem, na altura da caixa dela */
+  --folha: 0.912rem;
+  @include formatado.folha-da-nota;
+  --folha-escala: 0.912;
+  height: 11.2rem;
   overflow: clip;
   color: var(--ink);
   font-family: var(--f-hand);
-  font-size: 1.04rem;
-  line-height: var(--line);
 }
 
 /* aberta: a folha da leitura (ui/_formatado.scss, folha-da-nota), na unidade dela */

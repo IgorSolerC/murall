@@ -187,22 +187,24 @@ describe('os widgets na ficha do mural', () => {
     expect(masked(el.querySelector('.nota-texto app-rich-text')!)).toBeFalse();
   });
 
-  it('as tarefas ficam um pouco afastadas umas das outras na ficha (menos que uma linha), com ou sem descrição', async () => {
+  // a ficha na folha da leitura (PLANO-TEXTO-UNICO.md, rodada 4): o ar entre as tarefas é o de lá (0,12 do ritmo)
+  it('as tarefas ficam um pouco afastadas umas das outras na ficha (o ar da leitura), com ou sem descrição', async () => {
     await show(card('anotacoes', '- [ ] Cola\n- [ ] Panelas\n      fundo triplo\n- [ ] Mandolin'), { checkable: true });
     const items = [...el.querySelectorAll<HTMLElement>('.nota-texto .tarefas > li')];
     expect(items.length).toBe(3);
     const line = parseFloat(getComputedStyle(items[0]).minHeight);
     // (pelo offsetTop: a ficha é torta, e a caixa girada engana a medida)
     const gap = (a: HTMLElement, b: HTMLElement) => b.offsetTop - (a.offsetTop + a.offsetHeight);
-    // o mesmo respiro entre todas, pequeno: nem colado, nem a linha inteira da leitura
-    expect(gap(items[0], items[1])).toBeGreaterThan(4);
+    // o mesmo respiro entre todas, pequeno: nem colado, nem a linha inteira
+    expect(gap(items[0], items[1])).toBeGreaterThanOrEqual(2);
     expect(gap(items[0], items[1])).toBeLessThan(line / 2);
-    // (o offset é arredondado ao pixel)
-    expect(Math.abs(gap(items[1], items[2]) - gap(items[0], items[1]))).toBeLessThanOrEqual(1);
+    // depois da que tem descrição embaixo, o ar a mais da leitura (o do corpo), menos que meia linha
+    expect(gap(items[1], items[2])).toBeGreaterThan(gap(items[0], items[1]));
+    expect(gap(items[1], items[2])).toBeLessThan(line / 2);
   });
 
   for (const checkable of [true, false]) {
-    it(`a caixinha da tarefa sobe 3,5px na ficha, para o meio das letras (${checkable ? 'no seu mural' : 'no dos outros'})`, async () => {
+    it(`a caixinha da tarefa sobe na ficha como na leitura (3px na unidade de 1rem), para o meio das letras (${checkable ? 'no seu mural' : 'no dos outros'})`, async () => {
       await show(card('anotacoes', '- [ ] Reunião\n- [x] Feita'), { checkable });
       const text = el.querySelector<HTMLElement>('.nota-texto')!;
       // (pelo offsetTop: a ficha é torta, e a caixa girada engana a medida)
@@ -218,7 +220,10 @@ describe('os widgets na ficha do mural', () => {
   }
 });
 
-/** O título no texto da cartolina: longe do texto, mais que a quebra de linha e menos que a linha em branco. */
+/**
+ * O título no texto da cartolina: o ar da leitura (PLANO-TEXTO-UNICO.md, rodada 4), mais em cima que embaixo, para ele
+ * ir com o texto dele. Na linha do texto: 1,17 do ritmo em cima, numa linha de 0,8 dele.
+ */
 describe('o título no texto da ficha do mural', () => {
   let fixture: ComponentFixture<ReviewCard>;
   let el: HTMLElement;
@@ -248,8 +253,7 @@ describe('o título no texto da ficha do mural', () => {
   it('na anotação, o título se afasta do texto de cima e do de baixo', async () => {
     await show(card('anotacoes', 'Antes\n## Mercado\nPão'));
     const { top, bottom } = gaps('.nota-texto');
-    expect(top).toBeGreaterThan(0.4);
-    expect(top).toBeLessThan(1);
+    expect(top).toBeCloseTo(1.17 / 0.8, 1);
     expect(bottom).toBeGreaterThan(0.2);
     expect(bottom).toBeLessThan(top);
   });
@@ -257,9 +261,9 @@ describe('o título no texto da ficha do mural', () => {
   it('na resenha inteira, o mesmo', async () => {
     await show(card('jogos', 'Antes\n## O fim\nDepois'), { full: true });
     const { top, bottom } = gaps('.texto-inteiro');
-    expect(top).toBeGreaterThan(0.4);
-    expect(top).toBeLessThan(1);
+    expect(top).toBeCloseTo(1.17 / 0.8, 1);
     expect(bottom).toBeGreaterThan(0.2);
+    expect(bottom).toBeLessThan(top);
   });
 
   it('o código na linha na ficha é só desenho: o clique abre a anotação, não copia (como o bloco, sem o Copiar)', async () => {

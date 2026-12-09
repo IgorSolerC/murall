@@ -1,0 +1,19 @@
+@use 'formatado';
+
+/* O texto da anotação e o da resenha inteira, na ficha do mural (ui/review-card.ts e as fichas que usam o molde dela:
+   a do Kanban, a do Calendário, a colada), na folha da leitura (ui/_formatado.scss, folha-da-nota) na unidade da
+   ficha, 0,912rem: a letra de 1,04rem e tudo o mais (a linha, o ar dos títulos, das listas, dos cards, os widgets) é a
+   leitura × 0,912 (PLANO-TEXTO-UNICO.md, rodada 4). Os dois primeiros títulos maiores, como na leitura maximizada; a
+   caixinha da tarefa 3px acima na unidade de 1rem, como lá. Num arquivo à parte porque o resto do estilo da ficha
+   (CARD_STYLES) é uma constante, que não passa pelo Sass. */
+:is(.nota-texto, .texto-inteiro) {
+  --folha: 0.912rem;
+  @include formatado.folha-da-nota;
+  --folha-escala: 0.912;
+  --t1-mais: 1.14;
+  --t2-mais: 1.09;
+  --caixa-sobe: calc(var(--folha) * 0.1875);
+  font-family: var(--f-hand);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

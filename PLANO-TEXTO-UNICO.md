@@ -67,7 +67,15 @@ pixel, a nota de amostra inteira: no computador, o Visual é a leitura (0,14%: o
 animada, o granulado do papel da ficha colada e as pixel arts animadas); no celular, 0,25% (os mesmos e os botões que
 a leitura mostra sempre no toque, D4). Na folha de 1,14rem com a razão 1,14 (a ferramenta com `FOLHA` e `COLUNA`),
 cada widget é o da folha de 1rem × 1,14, e o Visual é a leitura até o fim da caixa dela. A leitura, 0px do antes.
-Próxima: rodada 4 (a cartolina).
+Depois da 3d (BUILD 1324), a pedido do dono: a anotação aberta não recolhe mais as tarefas feitas (só a cartolina).
+Rodada 4 feita (BUILD 1325): o texto da ficha (a anotação, a resenha inteira, nas fichas do mural, do Kanban, do
+Calendário e na colada) e o pedaço de cartolina da folha do widget na `folha-da-nota` com `--folha: 0,912rem` e a
+razão 0,912 (`ui/review-card-texto.scss`: o resto do estilo da ficha é uma constante, que não passa pelo Sass); os
+títulos maiores da leitura maximizada, a caixinha 3px acima na unidade de 1rem, e a caixa na altura de antes
+(11,2rem, D6). Pixel a pixel (`pixels.mjs`, a cartolina sem o zoom da "Ver só a cartolina" e com as feitas e os cards
+abertos), na unidade de 1rem e na de 0,912rem, a cartolina é a leitura (0,04%: o relógio, o tocador e os links que a
+ficha fora do mural não resolve, D4). Fotos 2x no mural, na cartolina clara e na preta, no computador e no celular.
+Próxima: rodada 5 (o laboratório).
 
 ## 3. A crítica de antes (Impeccable, medida)
 
@@ -128,9 +136,16 @@ Visual continuam idênticos também ali.
 - O Markdown (o `<textarea>`): é o texto cru, sem formatação; só perde a pauta.
 - Os números e pontos das listas penduram na margem só onde há margem (a leitura maximizada do computador); a
   cartolina e o editor sem margem os põem dentro, como hoje (falta de espaço de verdade).
-- Na escrita, o que a leitura esconde aparece: as tarefas feitas recolhidas ("2 tarefas feitas"), o spoiler (tarja
-  translúcida), o card fechado. No laboratório, o Editar abre esses três; o resto não se mexe.
-- O que só a ficha do mural faz: o Copiar do código some, a tabela não rola, o texto que passa esmaece.
+- Na escrita, o que a leitura esconde aparece: o spoiler (tarja translúcida) e o card fechado. No laboratório, o
+  Editar abre esses dois; o resto não se mexe. As tarefas feitas não estão mais aqui: a anotação aberta as mostra
+  todas, como o Visual (pedido do dono em 08/dez: "Esse lance de '2 tarefas feitas' não quero que ocorra mais nas
+  anotações maximizadas, apenas nas cartolinas minimizadas no mural"); a conta das feitas é só da cartolina.
+- O que só a ficha do mural faz: o Copiar do código some, a tabela não rola, o texto que passa esmaece, as tarefas
+  feitas recolhem na conta ("2 tarefas feitas").
+- A ficha que não é do seu mural (a visita, o "Ver só a cartolina" da leitura) não sabe dos links: o link para outra
+  anotação e o de lembrete aparecem sem resolver (sem o tom do que não existe, sem o calendário).
+- No celular, a ficha é a mesma de toda tela (a leitura do computador × 0,912); a leitura do celular é o segundo
+  tamanho (D3).
 - No toque (celular), a leitura mostra sempre o Ampliar da tabela e o Copiar do código; no Visual eles não existem
   (a tabela se escreve ali mesmo, e o código também).
 - O que se mexe sozinho: o relógio dos contadores, as imagens e as pixel arts animadas, o granulado do papel.
@@ -199,7 +214,7 @@ fundo iguais e tamanhos de fonte iguais e identifique pela diferença dos pixels
    - 3d. O código, a tabela (os cinco jeitos) e os widgets (D5). Feita.
    Prova: com a mesma largura de coluna, `compara.mjs` dá **zero** de diferença entre a leitura e o Visual, e
    `pixels.mjs` **zero pixel** (fora o que D4 lista). Os outros editores conferidos em foto.
-4. **A cartolina.** `.nota-texto` e `.texto-inteiro` na `folha-da-nota` com `--folha: 0,912rem` (D2, D6), os mesmos
+4. **A cartolina.** Feita. `.nota-texto` e `.texto-inteiro` na `folha-da-nota` com `--folha: 0,912rem` (D2, D6), os mesmos
    efeitos da leitura (cards pastel, H3 cinza, divisória fina). Prova: `compara.mjs` dá a leitura × 0,912, e
    `pixels.mjs` (as três na mesma unidade e no mesmo fundo) zero pixel diferente fora de D4 e do que só a ficha faz;
    fotos nas cartolinas claras e escuras, completa e compacta, na visita.
