@@ -128,6 +128,12 @@ import { WordWidget } from './word-widget';
     :host {
       display: block;
       --letra-tam: 1;
+      /* o que vem dentro (a Nota, com o texto de outra anotação) não pendura as listas nem aumenta os títulos: a folha
+         dele não tem a margem da leitura. Aqui, no próprio widget, e não no texto em volta: no Editar o widget mora no
+         editor, fora do texto da leitura, e a lista da nota colada saía da folha dela (pedido do dono em 09/dez) */
+      --lista-pendura: 0;
+      --t1-mais: 1;
+      --t2-mais: 1;
     }
     /* na unidade da folha: o widget da folha de 1rem em escala (D5 de PLANO-TEXTO-UNICO.md) */
     @include formatado.widget-na-unidade;

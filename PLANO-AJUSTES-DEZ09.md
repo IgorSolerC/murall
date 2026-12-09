@@ -30,7 +30,7 @@ main (commit, BUILD, Novidades 1.66.3) e é copiado para o laboratório. Marque 
       última linha, "Num dia só…", subir uns pixels por menos de 1 s).
 - [x] **Questão respondida demora ~1 s para aparecer** ao abrir a anotação e ao entrar no Editar, e chacoalha a
       tela. Tem que ser instantânea e leve.
-- [ ] **Listas dentro da anotação anexada (widget Nota) saem para fora**: as caixinhas e os marcadores ficam
+- [x] **Listas dentro da anotação anexada (widget Nota) saem para fora** (BUILD 1334: no Editar, a lista da nota colada herdava o `--lista-pendura` da folha; quem zera agora é o próprio widget): as caixinhas e os marcadores ficam
       fora da folha.
 - [ ] **Animação estranha das anotações anexadas ao entrar no Editar**: tirar.
 - [ ] **Cancelar e Salvar voltam para onde se estava na edição**: a troca escrita↔leitura tem que ser
