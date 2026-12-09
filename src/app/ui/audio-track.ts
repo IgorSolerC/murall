@@ -70,6 +70,9 @@ const pack = (share: number) => Math.sqrt(HUB * HUB + (FULL * FULL - HUB * HUB) 
   template: `
     @let a = info();
     <div class="peca">
+    <!-- o aviso no lugar da faixa, do tamanho dela: a faixa fica por baixo, invisível e sem toque, e a página não
+         chacoalha quando o som não abre (pedido do dono em 09/dez: "o aviso deverá ter o mesmo tamanho vertical que o
+         widget original") -->
     @if (problem(); as why) {
       <span class="falha" data-sem-medida>
         <lucide-icon [img]="MuteIcon" [size]="22" aria-hidden="true" />
@@ -78,12 +81,13 @@ const pack = (share: number) => Math.sqrt(HUB * HUB + (FULL * FULL - HUB * HUB) 
           <span class="falha-host">{{ host() }}</span>
         }
       </span>
-    } @else {
+    }
       <div
         #faixa
         class="faixa"
         data-zoom-max="2.5"
-        [class]="'faixa som amplia jeito-' + a.look"
+        [class]="'faixa som amplia jeito-' + a.look + (problem() ? ' sob-aviso' : '')"
+        [attr.inert]="problem() ? '' : null"
         [class.tocando]="playing()"
         [class.esperando]="waiting()"
         [style.--p]="share()"
@@ -217,11 +221,10 @@ const pack = (share: number) => Math.sqrt(HUB * HUB + (FULL * FULL - HUB * HUB) 
             </div>
           }
         }
-        @if (stuck()) {
+        @if (stuck() && !problem()) {
           <p class="aviso" [class.sr-only]="bare()" role="status">Não começou a tocar. Toque de novo.</p>
         }
       </div>
-    }
     </div>
 
     <!-- o som de verdade: o arquivo no tocador do navegador, ou o player de fora, escondido atrás -->
@@ -783,14 +786,23 @@ const pack = (share: number) => Math.sqrt(HUB * HUB + (FULL * FULL - HUB * HUB) 
       pointer-events: none;
     }
 
-    /* ===== Não toca: o lugar da faixa, tracejado ===== */
+    /* ===== Não toca: o lugar da faixa, tracejado, do tamanho dela (a faixa fica por baixo, invisível) ===== */
+    .peca:has(> .falha) {
+      position: relative;
+    }
+    .faixa.sob-aviso {
+      visibility: hidden;
+    }
     .falha {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, max-content);
       align-items: center;
+      align-content: center;
+      justify-content: center;
       gap: 0 0.6em;
-      width: fit-content;
-      max-width: 100%;
       box-sizing: border-box;
       padding: 0.3em 0.6em;
       border: 2px dashed color-mix(in srgb, currentColor 45%, transparent);

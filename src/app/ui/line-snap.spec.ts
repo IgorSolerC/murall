@@ -60,6 +60,20 @@ describe('A peça em linhas inteiras da pauta (snapToLines)', () => {
     return fixture;
   }
 
+  it('a peça já aparece na altura das linhas, sem um quadro na altura dela (a tela não chacoalha)', async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(PecaPauta);
+    fixture.componentInstance.alto.set(145);
+    document.body.appendChild(fixture.nativeElement);
+    // o começo do quadro seguinte ao primeiro: o que se vê nele é o que o primeiro pintou
+    const segundo = new Promise<number>((r) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => r(fixture.componentInstance.host.getBoundingClientRect().height))),
+    );
+    fixture.detectChanges();
+    expect(await segundo).toBe(180);
+    fixture.destroy();
+  });
+
   it('a peça que passa da linha sobe até a linha seguinte', async () => {
     const f = await peca(145);
     expect(f.componentInstance.host.getBoundingClientRect().height).toBe(180);

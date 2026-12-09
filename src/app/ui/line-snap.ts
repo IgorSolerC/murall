@@ -1,4 +1,4 @@
-import { DestroyRef, ElementRef, afterNextRender, inject } from '@angular/core';
+import { DestroyRef, ElementRef, afterEveryRender, afterNextRender, inject } from '@angular/core';
 
 /**
  * A peça ocupa linhas inteiras do texto (nasceu com a pauta, que saiu em 08/dez; o ritmo ficou): a altura do host
@@ -14,6 +14,16 @@ import { DestroyRef, ElementRef, afterNextRender, inject } from '@angular/core';
 export function snapToLines(selector: string, off?: () => boolean, fill = false): void {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   const destroy = inject(DestroyRef);
+  // nos primeiros instantes, a conta depois de cada desenho, antes da pintura: o que a peça mostra chega num desenho
+  // seguinte do mesmo quadro (as palavras do Dicionário), e a primeira conta, cedo demais, deixava um quadro com a
+  // peça passando da altura e o texto de baixo pulando uma linha depois
+  let settle: (() => void) | null = null;
+  const settling = afterEveryRender(() => settle?.());
+  const stopSettling = setTimeout(() => settling.destroy(), 1500);
+  destroy.onDestroy(() => {
+    clearTimeout(stopSettling);
+    settling.destroy();
+  });
   afterNextRender(() => {
     const piece = host.querySelector<HTMLElement>(selector);
     if (!piece || typeof ResizeObserver === 'undefined') return;
@@ -64,13 +74,19 @@ export function snapToLines(selector: string, off?: () => boolean, fill = false)
       const margin = over > 0 ? `${-over}px` : '';
       if (piece.style.marginBottom !== margin) piece.style.marginBottom = margin;
     };
-    // no quadro seguinte, e não dentro do aviso do observador (mudar a altura ali faz um laço)
+    // no quadro seguinte, e não dentro do aviso do observador (mudar a altura ali faz um laço: o navegador acusa
+    // "ResizeObserver loop" a quem olha a peça de mais longe)
     const ro = new ResizeObserver((entries) => {
       const box = entries[entries.length - 1]?.borderBoxSize?.[0];
       if (box) measured = box.blockSize;
       if (!frame) frame = requestAnimationFrame(fit);
     });
     ro.observe(piece);
+    // A primeira vez na hora, antes da pintura (aqui, logo depois do primeiro desenho): a peça já aparece na altura
+    // das linhas, sem um quadro na altura dela e o texto de baixo pulando uns pixels depois (pedido do dono em
+    // 09/dez: "nunca chacoalhar a tela sozinha")
+    fit();
+    if (!fill) settle = fit;
     destroy.onDestroy(() => {
       ro.disconnect();
       cancelAnimationFrame(frame);

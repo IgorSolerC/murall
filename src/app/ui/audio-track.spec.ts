@@ -191,6 +191,33 @@ describe('a faixa de áudio', () => {
     expect(el.querySelector('app-volume-knob')).toBeNull();
   });
 
+  for (const jeito of ['fita', 'vinil', 'simples']) {
+    it(`o som que não abre vira o aviso do tamanho da faixa (${jeito}): a página não chacoalha (pedido do dono em 09/dez)`, async () => {
+      TestBed.configureTestingModule({ imports: [AudioTrack], providers: [provideZonelessChangeDetection()] });
+      const fixture = TestBed.createComponent(AudioTrack);
+      const el = fixture.nativeElement as HTMLElement;
+      el.style.cssText = 'display: block; width: 640px; --widget-alto: 14rem';
+      document.body.appendChild(el);
+      fixture.componentRef.setInput('args', ['https://exemplo.com.br/faixa.mp3', 'Nome', jeito]);
+      await fixture.whenStable();
+      const peca = el.querySelector<HTMLElement>('.peca')!;
+      const antes = peca.getBoundingClientRect().height;
+      expect(antes).toBeGreaterThan(30);
+      el.querySelector('audio')!.dispatchEvent(new Event('error'));
+      await fixture.whenStable();
+      const falha = el.querySelector<HTMLElement>('.falha')!;
+      expect(falha.textContent).toContain('O som não abriu');
+      expect(peca.getBoundingClientRect().height).toBeCloseTo(antes, 0);
+      // o aviso cobre a faixa inteira, que fica por baixo sem aparecer nem pegar o toque
+      expect(falha.getBoundingClientRect().height).toBeCloseTo(antes, 0);
+      const faixa = el.querySelector<HTMLElement>('.faixa')!;
+      expect(getComputedStyle(faixa).visibility).toBe('hidden');
+      expect(faixa.hasAttribute('inert')).toBeTrue();
+      fixture.destroy();
+      el.remove();
+    });
+  }
+
   it('o broche de ampliar fica ao lado do alto-falante, que continua na quina, nos três jeitos', async () => {
     TestBed.configureTestingModule({ imports: [AudioTrack], providers: [provideZonelessChangeDetection()] });
     const fixture = TestBed.createComponent(AudioTrack);

@@ -278,15 +278,27 @@ import { cutSticker, letterScale } from './sticker-edge';
     .foto:not(.video, .revelando, .quebrada) {
       width: min(100cqw, calc(var(--alto-foto) * var(--prop, 1.333) + var(--pad)));
     }
-    /* revelando (carregando): o papel da foto ainda em branco, 4:3, da altura do tamanho. Não é
-       .carregando: essa é a global do botão esperando (o aro girando) */
+    /* revelando (carregando): o papel da foto ainda em branco, 4:3, e o lugar da imagem já da altura que ela vai ter
+       (a do tamanho): a figura não muda de altura quando a foto chega, com a faixa da polaroide e a etiqueta junto, e
+       nem antes, quando o navegador já sabe a proporção dela e a imagem ainda não abriu (a capa em pé esticava o
+       lugar). Pedido do dono em 09/dez: "nunca chacoalhar a tela sozinha". Não é .carregando: essa é a global do
+       botão esperando (o aro girando) */
     .revelando {
+      --alto-lugar: min(var(--alto-foto), calc((100cqw - var(--pad)) * 3 / 4));
       width: min(100cqw, calc(var(--alto-foto) * 4 / 3 + var(--pad)));
-      aspect-ratio: 4 / 3;
       background: #efe9dc;
     }
     .revelando img {
       opacity: 0;
+      height: var(--alto-lugar);
+    }
+    /* o lugar da imagem, mesmo sem ela: a guardada no aparelho espera o endereço sem <img> nenhum, e a que não abriu
+       também não tem (o ::after da foto é o risco da tarefa feita) */
+    .revelando::before,
+    .quebrada:not(.video)::before {
+      content: '';
+      grid-area: 1 / 1;
+      height: var(--alto-lugar);
     }
     /* o vídeo: sempre 16:9, da altura do tamanho (o papel da foto manda na largura) */
     .foto.video {
@@ -448,17 +460,46 @@ import { cutSticker, letterScale } from './sticker-edge';
       clip-path: polygon(0.6% 3%, 99% 0, 100% 96%, 1.2% 100%);
     }
 
-    /* ===== Não abriu: o lugar da foto, tracejado ===== */
+    /* ===== Não abriu: o aviso tracejado, como o do som (ui/audio-track.ts): da largura da linha, com o que diz no
+       meio, e da altura do papel da foto, que fica no lugar, vazio: o da foto chegando (4:3) ou o do vídeo (16:9). A
+       página não chacoalha quando ela não abre (pedidos do dono em 09/dez: "só mudanças verticais chacoalham o
+       texto" e "quero que todos sejam como o do som") ===== */
     .quebrada {
       background: transparent;
       box-shadow: none;
-      border: 2px dashed color-mix(in srgb, currentColor 45%, transparent);
       rotate: 0deg;
+      /* reto na hora: o giro que voltava devagar era um movimento que ninguém pediu */
+      transition: none;
+    }
+    .quebrada:not(.video) {
+      --alto-lugar: min(var(--alto-foto), calc((100cqw - var(--pad)) * 3 / 4));
+      width: min(100cqw, calc(var(--alto-foto) * 4 / 3 + var(--pad)));
+    }
+    /* a legenda fica fora do aviso, como no do som (no lugar dela, para nada se mexer; escrevendo-a, à vista) */
+    .quebrada > .legenda-polaroide:not(:has(input, textarea)),
+    .foto.quebrada ~ .etiqueta-lugar:not(:has(input, textarea)) {
+      visibility: hidden;
+    }
+    .quebrada.video::before {
+      content: '';
+      width: 100%;
+      aspect-ratio: 16 / 9;
     }
     .falha {
+      position: absolute;
+      z-index: 1;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 100cqw;
+      box-sizing: border-box;
+      border: 2px dashed color-mix(in srgb, currentColor 45%, transparent);
+      border-radius: 2px;
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, max-content);
       align-items: center;
+      align-content: center;
+      justify-content: center;
       gap: 0 0.6em;
       padding: 0.3em 0.6em;
     }

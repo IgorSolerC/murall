@@ -185,11 +185,19 @@ export class NoteWidget {
 
   constructor() {
     const destroy = inject(DestroyRef);
+    preloadLazy();
     effect(() => {
       const name = this.name();
-      const load = LAZY[name];
-      if (!load || this.lazy()?.name === name) return;
-      void load().then((type) => {
+      if (!LAZY[name] || this.lazy()?.name === name) return;
+      // a peça que já veio uma vez desenha na hora, no mesmo quadro (o efeito roda antes do molde): sem o lugar de
+      // espera, da altura de um widget médio, trocado pela questão respondida um quadro depois, e o texto pulando
+      // (pedido do dono em 09/dez: "ele demora 1 segundo para renderizar… quero que isso seja instantâneo")
+      const ready = LOADED.get(name);
+      if (ready) {
+        this.lazy.set({ name, type: ready });
+        return;
+      }
+      void loadLazy(name).then((type) => {
         if (!destroy.destroyed && this.name() === name) this.lazy.set({ name, type });
       });
     });
@@ -201,3 +209,33 @@ const LAZY: Readonly<Record<string, () => Promise<Type<unknown>>>> = {
   nota: () => import('./linked-card').then((m) => m.LinkedCard),
   questao: () => import('./question-widget').then((m) => m.QuestionWidget),
 };
+
+/** As que já vieram: a próxima desenha sem esperar. */
+const LOADED = new Map<string, Type<unknown>>();
+
+function loadLazy(name: string): Promise<Type<unknown>> {
+  return LAZY[name]().then((type) => {
+    LOADED.set(name, type);
+    return type;
+  });
+}
+
+let preloading = false;
+/**
+ * No primeiro widget que aparece (no mural, numa ficha), as duas peças à parte já vêm, num momento calmo: ao abrir a
+ * anotação ou ir para o Editar, a questão e a ficha colada já desenham no primeiro quadro.
+ */
+function preloadLazy(): void {
+  if (preloading) return;
+  preloading = true;
+  const go = () => {
+    for (const name of Object.keys(LAZY)) if (!LOADED.has(name)) void loadLazy(name).catch(() => undefined);
+  };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2000 });
+  else setTimeout(go, 200);
+}
+
+/** Para os testes: a peça já carregada (ou não). */
+export function lazyWidgetLoaded(name: string): boolean {
+  return LOADED.has(name);
+}
