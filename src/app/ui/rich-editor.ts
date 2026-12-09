@@ -605,7 +605,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
              primeira vez que a aba abre, e fica (escondido na aba Markdown, guardando o desfazer dele);
              enquanto ele chega, a folha mostra o texto pela leitura, no mesmo lugar -->
         @if (visualOpened()) {
-          <div class="visual" [class.grande]="big" [hidden]="!visual()" (keydown)="onVisualKey($event, big)" (paste)="onVisualPaste($event, big)" (dragover)="onDragOver($event)" (drop)="onVisualDrop($event)">
+          <div class="visual" [class.grande]="big" [hidden]="!visual()" [style.zoom]="big ? null : zoomDoTexto()" (keydown)="onVisualKey($event, big)" (paste)="onVisualPaste($event, big)" (dragover)="onDragOver($event)" (drop)="onVisualDrop($event)">
             @defer (on immediate) {
               <app-visual-editor
                 [texto]="value()"
@@ -2778,6 +2778,11 @@ export class RichEditor {
    * embaixo enquanto se rola. Junto com `grows`.
    */
   readonly naLeitura = input(false);
+  /**
+   * O tamanho da letra da leitura (as lupas da anotação aberta), só no texto: a régua, os painéis e os botões de quem
+   * usa ficam do tamanho de sempre (antes, o zoom vinha no lugar inteiro, e a régua do pé crescia junto).
+   */
+  readonly zoomDoTexto = input<number | null>(null);
 
   /** Em qual folha a régua está presa em cima do teclado (null: no alto da folha, como sempre). */
   protected readonly docked = signal<boolean | null>(null);

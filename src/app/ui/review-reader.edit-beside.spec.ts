@@ -8,6 +8,7 @@ import { LocalData } from '../core/local-data';
 import { Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SHARED_AUTO } from '../core/shared-store';
+import { Settings } from '../core/settings';
 import { Confirm, ConfirmOptions } from './confirm';
 import { BESIDE_MEDIA } from './beside';
 import { ReviewReader } from './review-reader';
@@ -566,6 +567,28 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     const linhaDoCursor = (sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement)?.closest('.linha');
     expect(linhaDoCursor).not.toBeNull();
     expect(linhaDoCursor!.getBoundingClientRect().bottom).toBeGreaterThan(alto);
+  });
+
+  it('as lupas do tamanho do texto, no Editar no lugar, mudam só o texto: a régua do pé e os botões ficam do mesmo tamanho (pedido do dono em 09/dez)', async () => {
+    const settings = TestBed.inject(Settings);
+    settings.zoomReader(1);
+    settings.zoomReader(1);
+    reader.open(store.get('nota-a')!);
+    await settle();
+    await edit(outer());
+    for (let i = 0; i < 40 && !outer().querySelector('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await settle();
+    const regua = () => outer().querySelector<HTMLElement>('.texto-no-lugar .regua')!.getBoundingClientRect().height;
+    const salvar = () => outer().querySelector<HTMLElement>('.pe-no-lugar .pe-salvar')!.getBoundingClientRect().height;
+    const letra = () => outer().querySelector<HTMLElement>('.texto-no-lugar .ProseMirror > .linha')!.getBoundingClientRect().height;
+    expect(getComputedStyle(outer().querySelector('.texto-no-lugar .visual')!).zoom).toBe('1.2');
+    const [r, s, l] = [regua(), salvar(), letra()];
+    settings.zoomReader(0);
+    await settle();
+    expect(letra()).toBeLessThan(l - 2);
+    // (antes, com o zoom no lugar inteiro, a régua e os botões cresciam 20% junto com o texto)
+    expect(Math.abs(regua() - r)).withContext('a régua').toBeLessThan(1);
+    expect(Math.abs(salvar() - s)).withContext('o Salvar').toBeLessThan(1);
   });
 
   // o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): sozinha, o Editar escreve ali mesmo, no lugar do texto

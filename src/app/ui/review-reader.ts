@@ -564,8 +564,8 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                      uma conta, como no mural, e tocar nela mostra a sequência -->
                 @if (noLugar()) {
                   <!-- o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): o Editar troca o texto pelo Visual, no mesmo lugar -->
-                  <div #textoNoLugar class="texto-no-lugar" [style.zoom]="textZoom()" [style.min-height.px]="alturaDaLeitura() || null" (keydown)="teclaNoLugar($event)">
-                    <app-rich-editor class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [notes]="linkNotes()" [selfId]="r.id" [ownTitles]="[r.game.name]" [templates]="true" [dock]="true" [(value)]="rascunho">
+                  <div #textoNoLugar class="texto-no-lugar" [style.min-height.px]="alturaDaLeitura() || null" (keydown)="teclaNoLugar($event)">
+                    <app-rich-editor class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [notes]="linkNotes()" [selfId]="r.id" [ownTitles]="[r.game.name]" [templates]="true" [dock]="true" [zoomDoTexto]="textZoom()" [(value)]="rascunho">
                       <div naRegua class="pe-no-lugar">
                         <button type="button" class="pe-cancelar" aria-label="Cancelar" title="Cancelar (Esc)" (click)="cancelarNoLugar()">
                           <lucide-icon [img]="CloseIcon" [size]="16" aria-hidden="true" />
@@ -1079,12 +1079,11 @@ export class ReviewReader implements Room {
     // alto; o lugar guarda a altura do texto até ele chegar, e a rolagem volta ao que era (as linhas são as mesmas)
     const corpo = this.dialog().nativeElement.querySelector<HTMLElement>('.body');
     const rolagem = corpo?.scrollTop ?? 0;
-    const zoom = this.textZoom() || 1;
     const lido = this.textoLido()?.nativeElement;
     const alto = lido?.getBoundingClientRect().height ?? 0;
     // a linha que se lia no alto: o card que começa fechado abre na escrita (D4), e o que está em cima dela cresce
     const ancora = corpo && lido ? ancoraDaLeitura(corpo, lido) : null;
-    this.alturaDaLeitura.set(alto / zoom);
+    this.alturaDaLeitura.set(alto);
     this.baseNoLugar = now;
     this.rascunho.set(now.text);
     this.noLugar.set(true);
