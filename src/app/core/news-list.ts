@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-visual-widgets-como-a-leitura',
+    id: '2026-12-08-feitas-a-vista-na-anotacao-aberta',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -57,6 +57,7 @@ export const NEWS: NewsEntry[] = [
       'No Visual, as listas e as tarefas ficam onde a anotação aberta as põe: o mesmo ar entre os itens, entre as tarefas e depois do que vem embaixo de um item, e a caixinha na mesma altura. As letras que se juntam (como o "fl" de offline) e os títulos saem no mesmo desenho da leitura, e a última palavra de um link de lembrete vai presa ao calendário dele, como lá.',
       'No Visual, os cards e as falas ficam onde a anotação aberta os põe: as mesmas folgas, o mesmo ar entre um card e outro e entre as falas de uma conversa, o desenho e a setinha no mesmo tamanho. Na Fala, o nome de quem fala vai para cima do balão, e o balão fica do tamanho do que diz; o card Vazio sem título mostra só o papel até o cursor subir para a linha dele. A citação de várias linhas tem um risco só, da altura dela.',
       'No Visual, o código, as tabelas e os widgets ficam onde a anotação aberta os põe: a linha em branco depois de uma divisória com o mesmo ar, e as divisões a lápis das colunas só na tabela em que se escreve. Na tela cheia, os widgets crescem junto com a letra, com tudo o que têm dentro (os botões, as molduras, os números), e o desenho dos cards também.',
+      'Na anotação aberta, as tarefas feitas ficam à vista, como ao escrever: a conta "2 tarefas feitas" ficou só nas cartolinas do mural.',
     ],
     correcoes: [
       'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',

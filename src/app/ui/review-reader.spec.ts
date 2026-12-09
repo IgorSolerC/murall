@@ -342,10 +342,10 @@ describe('A leitura e os comentários (ReviewReader)', () => {
     boxes()[1].click();
     await settle();
     expect(store.get('nota-tarefas')!.text).toBe('Compras:\n- [ ] leite\n- [x] pão');
-    // a leitura passa a mostrar a versão nova (com o texto mudado, o retrato das feitas é refeito: o pão recolhe)
+    // a leitura passa a mostrar a versão nova, com as feitas à vista (a conta "1 tarefa feita" é só da cartolina)
     expect(q('.text')!.textContent).toContain('Compras:');
-    expect(boxes().map((b) => b.checked)).toEqual([false]);
-    expect(q('.text .resumo-nome')?.textContent).toContain('1 tarefa feita');
+    expect(boxes().map((b) => b.checked)).toEqual([false, true]);
+    expect(q('.text .resumo-nome')).toBeNull();
     await closeReader();
     // já marcada em outro lugar: tocar na caixinha velha não desmarca; a leitura mostra a de agora
     fixture.componentInstance.open(nota);
@@ -354,7 +354,8 @@ describe('A leitura e os comentários (ReviewReader)', () => {
     boxes()[0].click();
     await settle();
     expect(store.get('nota-tarefas')!.text).toBe('Compras:\n- [x] leite\n- [x] pão');
-    expect(q('.text .resumo-nome')?.textContent).toContain('2 tarefas feitas');
+    expect(boxes().map((b) => b.checked)).toEqual([true, true]);
+    expect(q('.text .resumo-nome')).toBeNull();
     await closeReader();
   });
 

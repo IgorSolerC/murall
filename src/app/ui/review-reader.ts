@@ -485,7 +485,7 @@ interface Handover {
               } @else {
                 <!-- com a formatação do editor; as tarefas se marcam aqui mesmo, na sua ficha. As feitas viram
                      uma conta, como no mural, e tocar nela mostra a sequência -->
-                <div #textoFicha class="text" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [fold]="true" [foldKey]="r.id" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
+                <div #textoFicha class="text" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
               }
             } @else if (!note()) {
               <!-- a anotação pode ser só o título: sem aviso de texto em branco -->

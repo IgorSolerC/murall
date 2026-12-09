@@ -449,16 +449,14 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect((await openMore())[0].textContent?.trim()).toBe('Desafixar');
   });
 
-  it('as tarefas feitas viram a conta no texto, que se abre tocando nela (sem botão à parte)', async () => {
+  // pedido do dono em 08/dez: a conta "2 tarefas feitas" só nas cartolinas do mural; aberta, a anotação mostra tudo,
+  // como o Visual (a escrita e a leitura batem)
+  it('na anotação aberta as tarefas feitas ficam à vista, sem a conta das feitas (ela é só da cartolina)', async () => {
     fixture.componentInstance.open(note('n-mercado', 'Mercado'));
-    await settle();
-    expect(el.textContent).not.toContain('Mostrar a tarefa feita');
-    const folded = q<HTMLButtonElement>('.text .resumo-btn')!;
-    expect(words(folded)).toContain('1 tarefa feita');
-    folded.click();
     await settle();
     expect(q('.text .resumo-btn')).toBeNull();
     expect(el.querySelector('.text')?.textContent).toContain('Leite');
+    expect(el.querySelector<HTMLInputElement>('.text .tarefas input[type="checkbox"]:checked')).not.toBeNull();
   });
 
   it('a conta das tarefas fica nos Detalhes, com um gomo por tarefa', async () => {
