@@ -48,3 +48,4 @@ Thumbs.db
 
 # a amostra impressa do "Salvar como PDF" (node scripts/pdf-amostra.mjs)
 /.angular/pdf-amostra
+/.angular/texto-unico

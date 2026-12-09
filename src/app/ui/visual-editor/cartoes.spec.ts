@@ -205,12 +205,24 @@ describe('o card no modo Visual', () => {
     const titulo = topo[1].querySelector<HTMLElement>('.vis-cartao-titulo')!;
     expect(titulo.dataset['vazio']).toBe('Título (opcional)');
     // como na leitura, sem a linha de cima (só o papel) e sem a sugestão, até o cursor entrar no card
+    cursor(0);
     expect(topo[1].classList).toContain('vis-sem-topo');
-    expect(getComputedStyle(titulo, '::before').content).toBe('none');
-    // o cursor no texto do card não a abre (o texto fica onde está); na linha de cima, sim
-    cursor(4);
     expect(topo[1].getBoundingClientRect().height).toBeLessThan(15);
     expect(getComputedStyle(titulo, '::before').content).toBe('none');
+    // o texto no meio da folha clara (pedido do dono em 09/dez): a folga de cima igual à de baixo
+    const folhaClara = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const antes = getComputedStyle(el, '::before');
+      return { top: r.bottom - Number.parseFloat(antes.height), bottom: r.bottom - Number.parseFloat(antes.bottom) };
+    };
+    const texto = linhasDom()[4].getBoundingClientRect();
+    const pe = view.dom.querySelectorAll<HTMLElement>('.vis-cartao-pe')[1];
+    const peFolha = pe.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(pe, '::before').bottom);
+    expect(Math.abs(texto.top - folhaClara(topo[1]).top - (peFolha - texto.bottom))).withContext('centrado').toBeLessThan(1.5);
+    // o cursor no texto do card a abre, para se escrever o título (pedido do dono em 09/dez), com a sugestão apagada
+    cursor(4);
+    expect(topo[1].getBoundingClientRect().height).toBeGreaterThan(30);
+    expect(getComputedStyle(titulo, '::before').content).toBe('"Título (opcional)"');
     cursor(3);
     expect(topo[1].getBoundingClientRect().height).toBeGreaterThan(30);
     expect(getComputedStyle(titulo, '::before').content).toBe('"Título (opcional)"');
@@ -233,6 +245,23 @@ describe('o card no modo Visual', () => {
     expect(novo.querySelector('.vis-cartao-icone svg')).not.toBeNull();
     expect(novo.querySelector<HTMLElement>('.vis-cartao-titulo')!.dataset['vazio']).toBe('Estudo');
     expect(novo.dataset['jeito']).toBe('rosa');
+  });
+
+  it('o Vazio sem título que fecha na leitura: a linha de cima à vista diz "Título (opcional)" apagado, sem mexer no texto (pedido do dono em 09/dez)', async () => {
+    await make('> [!blank]-\n> b\n\n> [!blank]- Com nome\n> c');
+    const [topo, comNome] = view.dom.querySelectorAll<HTMLElement>('.vis-cartao-topo');
+    expect(topo.classList).not.toContain('vis-sem-topo');
+    const titulo = topo.querySelector<HTMLElement>('.vis-cartao-titulo')!;
+    // com o cursor longe do card, e com ele no texto do card
+    for (const linha of [4, 1]) {
+      cursor(linha);
+      expect(getComputedStyle(titulo, '::before').content).toBe('"Título (opcional)"');
+      expect(getComputedStyle(titulo, '::before').opacity).toBe('0.5');
+      // a sugestão não ocupa lugar: a linha fica da altura da do título escrito
+      expect(Math.abs(topo.getBoundingClientRect().height - comNome.getBoundingClientRect().height)).toBeLessThan(1);
+    }
+    // escrito o título, ela sai
+    expect(getComputedStyle(comNome.querySelector<HTMLElement>('.vis-cartao-titulo')!, '::before').content).toBe('none');
   });
 
   it('os botões aparecem só com a folha no foco, presos na beirada de cima do papel', async () => {

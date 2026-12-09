@@ -97,14 +97,13 @@ $r-folha: 10px;
   > .vis-cartao-topo.vis-cartao-fim {
     padding-bottom: var(--cartao-topo-baixo, calc(var(--line) * #{formatado.$cartao-topo-baixo}));
   }
-  // o Vazio sem título que não fecha: na leitura, sem a linha de cima (só o papel, a moldura em cima também). Aqui a
-  // linha fica com a altura da folga de cima da folha clara, com a moldura e o alto dela, e o que tem dentro não
-  // aparece (nem pega o toque); com o cursor nela (a seta para cima), ela volta, para dar onde escrever o título. O
-  // cursor no texto do card não a abre: o texto não muda de lugar ao tocar nele. Os botões do card continuam presos
-  // na beirada de cima
+  // o Vazio sem título que não fecha: na leitura, sem a linha de cima (só o papel, a moldura em cima também, e o texto
+  // no meio da folha clara). Aqui a linha fica com a moldura e a folga de cima da folha clara, e o que tem dentro não
+  // aparece (nem pega o toque); com o cursor no card, ela volta, para dar onde escrever o título (pedido do dono em
+  // 09/dez: "Ao clicar neles no modo edição, deveria aparecer o título")
   > .vis-cartao-topo.vis-sem-topo:not(.vis-cartao-fim, .vis-no-topo) {
-    --c-miolo-cima: calc(var(--cartao-miolo-cima, calc(var(--line) * #{formatado.$cartao-miolo-cima})) - #{$m} + 1px);
-    height: var(--cartao-miolo-cima, calc(var(--line) * #{formatado.$cartao-miolo-cima}));
+    --c-miolo-cima: calc(#{formatado.cartao-sem-topo-folga(var(--line))} + 1px);
+    height: calc(#{$m} + #{formatado.cartao-sem-topo-folga(var(--line))});
     min-height: 0;
     padding-top: 0;
     padding-bottom: 0;
@@ -141,6 +140,13 @@ $r-folha: 10px;
     -webkit-user-select: none;
     border-radius: 0 0 $r-folha $r-folha;
     background: var(--c-papel);
+  }
+  // o do Vazio sem título com a linha escondida: a folga de baixo igual à de cima (o texto no meio)
+  > .vis-cartao-pe[data-sem-topo] {
+    height: calc(#{formatado.cartao-sem-topo-folga(var(--line))} + #{$m});
+  }
+  > .vis-fim-ativo + .vis-cartao-pe[data-sem-topo] {
+    height: calc(var(--cartao-miolo-baixo, calc(var(--line) * #{1 - formatado.$cartao-miolo-cima} - #{$m})) + #{$m});
   }
   > .vis-cartao-pe::before {
     content: '';
@@ -294,12 +300,17 @@ $r-folha: 10px;
     height: 0;
     pointer-events: none;
   }
-  > .vis-cartao-topo.vazio.vis-sem-nome:not(.vis-no-topo) .vis-cartao-titulo::before {
+  // o Vazio sem título: com a linha de cima escondida (ver .vis-sem-topo), sem a sugestão; à vista (o que fecha na
+  // leitura, ou o cursor nela), "Título (opcional)" apagado, como em todo título por escrever (pedido do dono em 09/dez)
+  > .vis-cartao-topo.vazio.vis-sem-nome.vis-sem-topo:not(.vis-no-topo) .vis-cartao-titulo::before {
     content: none;
+  }
+  > .vis-cartao-topo.vazio.vis-sem-nome .vis-cartao-titulo::before {
+    opacity: 0.5;
   }
   // e a altura dela é a da linha sem texto da leitura (o min-height de lá arredonda para baixo; a linha de texto, para
   // cima, e o que vem embaixo descia 1/64 de pixel, o bastante para uma letra cair no pixel de baixo)
-  > .vis-cartao-topo.vazio.vis-sem-nome:not(.vis-no-topo) .vis-cartao-titulo {
+  > .vis-cartao-topo.vazio.vis-sem-nome .vis-cartao-titulo {
     height: var(--line);
   }
   > .vis-cartao-topo.vazio.vis-cartao-ativo .vis-cartao-titulo::before,
