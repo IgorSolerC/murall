@@ -33,7 +33,7 @@ main (commit, BUILD, Novidades 1.66.3) e é copiado para o laboratório. Marque 
 - [x] **Listas dentro da anotação anexada (widget Nota) saem para fora** (BUILD 1334: no Editar, a lista da nota colada herdava o `--lista-pendura` da folha; quem zera agora é o próprio widget): as caixinhas e os marcadores ficam
       fora da folha.
 - [x] **Animação estranha das anotações anexadas ao entrar no Editar**: tirar (BUILD 1335: a ficha colada passava pelo véu das fichas do mural, ui/veil.ts; agora `data-sem-veu`). O contador ainda refaz a entrada dele (o carimbo e os números caindo) a cada troca: entra no item da troca imperceptível.
-- [ ] **Cancelar e Salvar voltam para onde se estava na edição**: a troca escrita↔leitura tem que ser
+- [x] **Cancelar e Salvar voltam para onde se estava na edição** (laboratório, 3037af26: medido, a linha numa posição só em todos os quadros): a troca escrita↔leitura tem que ser
       imperceptível (o Editar já guarda a rolagem). **Escrito no laboratório, sem commit**: `saiDoLugar()` em
       `ui/review-reader.ts` (a primeira linha à vista no Visual, `ancoraDaEscrita`, volta ao mesmo lugar da tela na
       leitura, `linhaDaLeitura`: pela ordem se as contas batem, senão pelo texto; acerta antes da primeira pintura e a
@@ -49,7 +49,7 @@ main (commit, BUILD, Novidades 1.66.3) e é copiado para o laboratório. Marque 
       laboratório do clique até o Visual pintado (o `@defer` do RichEditor e do Visual, o ProseMirror montando o texto
       todo, os widgets); provável: o pedaço do editor baixado só no primeiro Editar e o Visual montado de uma vez.
       Carregar antes (num momento calmo, ao abrir a anotação) e montar sem travar.
-- [ ] **No Editar, o que fica à esquerda do texto (caixinhas, marcadores, números) some** (no computador, onde as
+- [x] **No Editar, o que fica à esquerda do texto (caixinhas, marcadores, números) some** (laboratório, 3037af26: o clip-margin não vale num eixo só; ficou `overflow-x: visible` em `.texto-no-lugar .vis-folha.vis-cresce > .ProseMirror`, conferido na foto) (no computador, onde as
       listas penduram na margem). Causa: `overflow-x: clip` em `.vis-folha.vis-cresce > .ProseMirror`
       (`ui/visual-editor/visual-editor.scss`) corta o que pendura. **Escrito no laboratório, sem commit**:
       `overflow-clip-margin: calc(var(--lista-pendura, 0) * 2em)`. Falta conferir a foto
