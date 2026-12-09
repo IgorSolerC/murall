@@ -448,17 +448,47 @@ import { cutSticker, letterScale } from './sticker-edge';
       clip-path: polygon(0.6% 3%, 99% 0, 100% 96%, 1.2% 100%);
     }
 
-    /* ===== Não abriu: o lugar da foto, tracejado ===== */
+    /* ===== Não abriu: o aviso tracejado, como o do som (ui/audio-track.ts): da largura da linha, com o que diz no
+       meio, e da altura do papel da foto, que fica no lugar, vazio: o da foto chegando (4:3) ou o do vídeo (16:9). A
+       página não chacoalha quando ela não abre (pedidos do dono em 09/dez: "só mudanças verticais chacoalham o
+       texto" e "quero que todos sejam como o do som") ===== */
     .quebrada {
       background: transparent;
       box-shadow: none;
-      border: 2px dashed color-mix(in srgb, currentColor 45%, transparent);
       rotate: 0deg;
+      /* reto na hora: o giro que voltava devagar era um movimento que ninguém pediu */
+      transition: none;
+    }
+    .quebrada:not(.video) {
+      width: min(100cqw, calc(var(--alto-foto) * 4 / 3 + var(--pad)));
+      aspect-ratio: 4 / 3;
+    }
+    /* (o ::after da foto é o brilho dela) */
+    /* a legenda fica fora do aviso, como no do som (no lugar dela, para nada se mexer; escrevendo-a, à vista) */
+    .quebrada > .legenda-polaroide:not(:has(input, textarea)),
+    .foto.quebrada ~ .etiqueta-lugar:not(:has(input, textarea)) {
+      visibility: hidden;
+    }
+    .quebrada.video::before {
+      content: '';
+      width: 100%;
+      aspect-ratio: 16 / 9;
     }
     .falha {
+      position: absolute;
+      z-index: 1;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 100cqw;
+      box-sizing: border-box;
+      border: 2px dashed color-mix(in srgb, currentColor 45%, transparent);
+      border-radius: 2px;
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, max-content);
       align-items: center;
+      align-content: center;
+      justify-content: center;
       gap: 0 0.6em;
       padding: 0.3em 0.6em;
     }

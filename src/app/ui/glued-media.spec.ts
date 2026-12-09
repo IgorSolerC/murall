@@ -61,6 +61,38 @@ describe('a foto colada na anotação', () => {
     expect(el.querySelector('img')?.getAttribute('src')).toBe('https://i.imgur.com/foto.jpg');
   });
 
+  for (const [kind, url] of [
+    ['imagem', 'https://exemplo.com.br/foto.jpg'],
+    ['video', 'https://exemplo.com.br/filme.mp4'],
+  ] as const) {
+    it(`${kind === 'video' ? 'o vídeo' : 'a imagem'} que não abre vira o aviso do tamanho do papel dela: a página não chacoalha (pedido do dono em 09/dez)`, async () => {
+      TestBed.configureTestingModule({ imports: [GluedMedia], providers: [provideZonelessChangeDetection()] });
+      const fixture = TestBed.createComponent(GluedMedia);
+      const el = fixture.nativeElement as HTMLElement;
+      onlyTestEvents(el);
+      el.style.cssText = 'display: block; width: 640px; --widget-alto: 14rem';
+      document.body.appendChild(el);
+      fixture.componentRef.setInput('kind', kind);
+      fixture.componentRef.setInput('args', [url]);
+      await fixture.whenStable();
+      const foto = () => el.querySelector<HTMLElement>('.foto')!;
+      // a altura na página (a da caixa: a foto girada tem a caixa na tela mais alta)
+      const antes = foto().offsetHeight;
+      expect(antes).toBeGreaterThan(60);
+      el.querySelector(kind === 'video' ? 'video' : 'img')!.dispatchEvent(new Event('error'));
+      await fixture.whenStable();
+      expect(el.querySelector('.falha-nome')?.textContent).toBe(kind === 'video' ? 'O vídeo não abriu' : 'A imagem não abriu');
+      const depois = foto().offsetHeight;
+      // a mesma altura (o que chacoalha o texto é só ela); o aviso, como o do som, da largura da linha
+      expect(Math.abs(depois - antes)).toBeLessThan(1);
+      const aviso = el.querySelector<HTMLElement>('.falha')!.getBoundingClientRect();
+      expect(Math.abs(aviso.height - depois)).toBeLessThan(1);
+      expect(Math.abs(aviso.width - el.getBoundingClientRect().width)).toBeLessThan(1);
+      fixture.destroy();
+      el.remove();
+    });
+  }
+
   describe('a imagem guardada no aparelho (murall://imagem/ID)', () => {
     beforeEach(() => deleteDatabase(IMAGES_DB));
     afterAll(() => deleteDatabase(IMAGES_DB));
@@ -429,6 +461,7 @@ describe('a foto colada na anotação', () => {
       expect(big.style.getPropertyValue('--picote')).toBe(stickerEdge(localImageUrl(image.id), big.offsetWidth, big.offsetHeight, k));
       dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
       await gone();
+      fixture.destroy();
       el.remove();
       fixture.destroy();
       await deleteDatabase(IMAGES_DB);
@@ -516,6 +549,7 @@ describe('a foto colada na anotação', () => {
       expect(getComputedStyle(print).maskImage).toBe('none');
       // a legenda fora da foto, na etiqueta, como na Foto
       expect(el.querySelector('.etiqueta')!.textContent).toBe('Na praia');
+      fixture.destroy();
       el.remove();
       fixture.destroy();
     });
@@ -528,6 +562,7 @@ describe('a foto colada na anotação', () => {
       expect(shine.backgroundColor).toBe('rgb(239, 233, 220)');
       expect(shine.maskImage).toContain('data:image/svg+xml');
       expect(getComputedStyle(foto).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      fixture.destroy();
       el.remove();
       fixture.destroy();
     });
@@ -550,6 +585,7 @@ describe('a foto colada na anotação', () => {
       const print = foto.querySelector<HTMLElement>('.impressao')!;
       expect(getComputedStyle(print).display).toBe('contents');
       expect(getComputedStyle(foto.querySelector('img')!).maskImage).toBe('none');
+      fixture.destroy();
       el.remove();
       fixture.destroy();
     });
@@ -582,6 +618,7 @@ describe('a foto colada na anotação', () => {
       expect(getComputedStyle(frame).maskImage).toBe('none');
       expect(video.querySelector('.impressao')).toBeNull();
       expect(getComputedStyle(video).boxShadow).toContain('rgba(0, 0, 0, 0.32)');
+      fixture.destroy();
       el.remove();
       fixture.destroy();
     });
@@ -594,6 +631,7 @@ describe('a foto colada na anotação', () => {
       expect(getComputedStyle(film).maskImage).toBe('none');
       expect(getComputedStyle(foto).filter).toBe('none');
       expect(getComputedStyle(foto).boxShadow).toContain('rgba(0, 0, 0, 0.32)');
+      fixture.destroy();
       el.remove();
       fixture.destroy();
     });
@@ -607,6 +645,7 @@ describe('a foto colada na anotação', () => {
       dispatchEvent(new Event('resize'));
       expect(foto.style.getPropertyValue('--picote')).toBe(stickerEdge('https://i.imgur.com/foto.jpg', foto.offsetWidth, foto.offsetHeight, 20 / 16));
       expect(foto.style.getPropertyValue('--picote')).not.toBe(first);
+      fixture.destroy();
       el.remove();
       fixture.destroy();
     });
