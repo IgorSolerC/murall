@@ -108,8 +108,8 @@ O que ela pede e onde entra:
 - [ ] O Pronto do celular discreto e só com o teclado aberto (P1; os dois ✓ já não aparecem juntos): **R5**.
 - [ ] "Detalhes" com dois sentidos, o Cancelar do editor aberto pela leitura que cai no mural, a folha ao lado que fica
       aberta ao entrar na escrita (P1): **R1** (o Cancelar) e **R4** (o trilho).
-- [ ] Riscos de D3: as etiquetas no lugar dos tópicos tiram a navegação da nota longa escrevendo e escondem Capa e Quem
-      vê na fileira que rola; o sumário pula de lugar ao abrir uma folha ao lado. **Decidir com o dono antes da R2.**
+- [ ] D3 redesenhado (a linha das etiquetas embaixo do nome nos dois modos, os tópicos ficam): esperando o ok do dono
+      nas fotos `d3b-*.png`, antes da R2.
 - [ ] D4: "Ao lado" separado por um vão (é ação, não lugar); Kanban e Flashcards sem grupo levam ao Grupo; no celular,
       um botão "Ficha" (ou o pé) em vez de cinco ícones. D5: a barra do alto não encolhe no computador (lugares
       desabilitados). D7: Esc em camadas. **Nas rodadas delas.**
@@ -141,15 +141,23 @@ texto.
   o montar a anotação e o salvar com a base de quando se começou). O `ReviewEditor` e a leitura usam a mesma peça:
   um salvar só, uma pergunta de descartar só, e o compartilhado passa pelo mesmo caminho de hoje (a base `prev`, a
   junção e o conflito).
-- **D3. A cabeça da escrita tem a altura da cabeça da leitura** (o pedido 2 com o 4). O nome se escreve **na própria
-  fita** (a mesma letra e o mesmo lugar; o ":" separa o subtítulo, como a leitura já lê, e o subtítulo se escreve na
-  linha dele). A fileira de etiquetas (Grupo, Pasta, Tags, Data, Capa, Quem vê) entra **no lugar dos tópicos**: na tela
-  estreita, na fileira dos tópicos embaixo da capa, com a mesma altura e a mesma rolagem de lado; na larga, no alto da
-  coluna do sumário, à direita do texto, uma etiqueta por linha, com o sumário embaixo. A parte que cada etiqueta abre
-  é a mesma de hoje (`parte`), num papel solto por cima do texto (popover), sem empurrar nada. Onde a leitura não tem a
-  fileira de tópicos (anotação sem títulos, tela estreita), a fileira das etiquetas aparece e a âncora da troca segura
-  a linha lida no lugar da tela: com a capa à vista, o texto desce uma fileira. A R0 mede e o dono decide nas fotos
-  (a alternativa: a fileira mora na faixa da capa, à direita da fita).
+- **D3. A cabeça: o nome na fita e a linha das etiquetas embaixo dele** (o pedido 2 com o 4; o dono, 09/dez, depois das
+  duas primeiras fotos: "Não pode ficar no lado, porque isso tem que funcionar até no modo lado-a-lado… Quero que fique
+  na área de cima, embaixo do título. E o título tem que ser editável também… algo que claramente é clicável"). Esboço
+  em `.angular/pulos/d3b-*.png` (`d3b-fotos.mjs`).
+  - **A linha das etiquetas existe nos dois modos, no mesmo lugar** (logo embaixo do subtítulo, acima dos tópicos): na
+    leitura, quieta (o ícone e o valor, sem contorno: Grupo com a cor dele, Pasta, Tags, Data, Quem vê; as vazias não
+    aparecem); escrevendo, ela acorda: cada uma vira um botão de papel com contorno e a setinha ▾, as vazias tracejadas
+    ("Capa", "+ Pasta"), e Quem vê depois de um fio. Mesma altura nos dois: o Editar não empurra nada, com ou sem
+    tópicos, sozinha ou no lado a lado (as fotos: o texto na mesma linha lendo e escrevendo). Na tela estreita ela começa
+    onde começam os tópicos e rola de lado como eles. A parte que cada uma abre é a de hoje (`parte`), num papel solto
+    por cima (popover), sem empurrar nada.
+  - **O nome se escreve na própria fita** (a mesma letra, o cursor de texto, um pontilhado embaixo das letras e um lápis
+    redondo na ponta da fita; com o cursor, o pontilhado vira linha). O subtítulo é a linha dele, também escrevível, com
+    o pontilhado; vazio, diz "Subtítulo" apagado. Enter no nome vai ao subtítulo; no subtítulo, ao texto.
+  - Na escrita, sem Ouvir e sem Ver a cartolina (D5): as fotos já mostram.
+  - Os tópicos ficam onde estão (a navegação da nota longa continua escrevendo).
+  - Muda a leitura de hoje (a linha quieta é nova nela): **só com o ok do dono nas fotos**.
 - **D4. O trilho na escrita.** No lugar de Detalhes, Comentários e Ao lado: **Anotação, Cartolina, Kanban, Flashcards e
   Ao lado**, as mesmas etiquetas de tinta (`etq-trilho`), a acesa marcando onde se está, com o pontinho de hoje (a coluna
   do Kanban, o flashcard ligado, a cartolina enfeitada). Anotação é o texto sozinho. Cartolina, Kanban e Flashcards
