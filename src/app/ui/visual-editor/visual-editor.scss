@@ -464,6 +464,13 @@
   overflow-x: clip;
   overflow-y: visible;
 }
+// no lugar do texto da leitura (o Editar do laboratório), as listas penduram na margem: a caixinha, o marcador e o número
+// ficam fora da folha, à esquerda, e o corte os comia (pedido do dono em 09/dez: "Tudo que fica mais para esquerda do
+// texto… some no modo edição"). Ali a folha não corta dos lados, como o texto da leitura (o overflow-clip-margin não
+// vale com o corte num eixo só).
+.texto-no-lugar .vis-folha.vis-cresce > .ProseMirror {
+  overflow-x: visible;
+}
 @media (max-width: 559px) {
   // no celular a folha cresce com o texto e quem rola é o editor (uma rolagem só)
   .vis-folha:not(.vis-grande) > .ProseMirror {

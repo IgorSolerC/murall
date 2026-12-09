@@ -223,8 +223,47 @@ function ancoraDaLeitura(corpo: HTMLElement, lido: HTMLElement): Ancora | null {
 
 /** A mesma linha no Visual (a mesma ordem entre as linhas dele), se as contas batem. */
 function linhaDaAncora(pm: HTMLElement, a: Ancora): Element | null {
-  const linhas = [...pm.children].filter((e) => !e.classList.contains('ProseMirror-widget'));
+  const linhas = linhasDoVisual(pm);
   return linhas.length === a.total ? (linhas[a.ordem] ?? null) : null;
+}
+
+function linhasDoVisual(pm: HTMLElement): HTMLElement[] {
+  return [...pm.children].filter((e): e is HTMLElement => e instanceof HTMLElement && !e.classList.contains('ProseMirror-widget'));
+}
+
+/** A volta do Editar: a primeira linha à vista no Visual, com o texto dela (salvando, as contas podem mudar). */
+interface AncoraDaEscrita extends Ancora {
+  texto: string;
+}
+
+function ancoraDaEscrita(corpo: HTMLElement, pm: HTMLElement): AncoraDaEscrita | null {
+  const topo = corpo.getBoundingClientRect().top;
+  const linhas = linhasDoVisual(pm);
+  const ordem = linhas.findIndex((e) => {
+    const r = e.getBoundingClientRect();
+    return r.height > 0 && r.bottom > topo + 4;
+  });
+  if (ordem < 0) return null;
+  const linha = linhas[ordem];
+  return { ordem, total: linhas.length, alto: linha.getBoundingClientRect().top - topo, texto: (linha.textContent ?? '').trim() };
+}
+
+/**
+ * A mesma linha no texto lido: pela ordem, se as contas batem (cancelou, ou salvou mexendo só dentro das linhas); se não,
+ * a de mesmo texto mais perto da ordem dela.
+ */
+function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | null {
+  const todas = [...lido.querySelectorAll<HTMLElement>('[data-l]')].sort((x, y) => +x.dataset['l']! - +y.dataset['l']!);
+  if (todas.length === a.total) return todas[a.ordem] ?? null;
+  if (!a.texto) return null;
+  let melhor: HTMLElement | null = null;
+  let longe = Infinity;
+  todas.forEach((e, i) => {
+    if (e.querySelector('[data-l]') || (e.textContent ?? '').trim() !== a.texto || Math.abs(i - a.ordem) >= longe) return;
+    melhor = e;
+    longe = Math.abs(i - a.ordem);
+  });
+  return melhor;
 }
 
 @Component({
@@ -1053,6 +1092,8 @@ export class ReviewReader implements Room {
   private voltaAoLugar(corpo: HTMLElement | null, rolagem: number, alvo: number, ancora: Ancora | null): void {
     const ate = performance.now() + 4000;
     let mexeu = false;
+    // (a volta do Editar que ainda acerta a leitura para de mexer na rolagem)
+    this.pararVolta?.();
     const parou = () => (mexeu = true);
     const opcoes = { passive: true, once: true } as const;
     corpo?.addEventListener('wheel', parou, opcoes);
@@ -1105,7 +1146,55 @@ export class ReviewReader implements Room {
       this.store.update(next, base);
       this.review.set(next);
     } else if (now !== r) this.review.set(now);
+    this.saiDoLugar();
+  }
+
+  /** Para a volta do Editar em curso (ver `saiDoLugar`). */
+  private pararVolta: (() => void) | null = null;
+
+  /**
+   * Sai do Editar com a mesma linha no mesmo lugar da tela (pedido do dono em 09/dez: "cancelar/salvar uma edição não volta
+   * a exibição para onde o scroll estava na edição… que seja completamente imperceptível essa transição"). A rolagem é
+   * acertada antes da primeira pintura da leitura e, enquanto ela assenta (um segundo), de novo a cada quadro, até
+   * quem lê rolar.
+   */
+  private saiDoLugar(): void {
+    const corpo = this.dialog().nativeElement.querySelector<HTMLElement>('.body');
+    const pm = corpo?.querySelector<HTMLElement>('.texto-no-lugar .ProseMirror');
+    const ancora = corpo && pm ? ancoraDaEscrita(corpo, pm) : null;
+    const rolagem = corpo?.scrollTop ?? 0;
     this.noLugar.set(false);
+    if (!corpo) return;
+    this.pararVolta?.();
+    let mexeu = false;
+    let quadro = 0;
+    const parou = () => (mexeu = true);
+    const opcoes = { passive: true, once: true } as const;
+    corpo.addEventListener('wheel', parou, opcoes);
+    corpo.addEventListener('touchstart', parou, opcoes);
+    corpo.addEventListener('keydown', parou, opcoes);
+    const ate = performance.now() + 1000;
+    const fim = () => {
+      cancelAnimationFrame(quadro);
+      corpo.removeEventListener('wheel', parou);
+      corpo.removeEventListener('touchstart', parou);
+      corpo.removeEventListener('keydown', parou);
+      if (this.pararVolta === fim) this.pararVolta = null;
+    };
+    this.pararVolta = fim;
+    const acerta = () => {
+      if (mexeu || this.noLugar()) return fim();
+      const lido = this.textoLido()?.nativeElement;
+      const linha = lido && ancora ? linhaDaLeitura(lido, ancora) : null;
+      if (!linha) corpo.scrollTop = rolagem;
+      else {
+        const falta = linha.getBoundingClientRect().top - corpo.getBoundingClientRect().top - ancora!.alto;
+        if (Math.abs(falta) >= 0.5) corpo.scrollTop += falta;
+      }
+      if (performance.now() < ate) quadro = requestAnimationFrame(acerta);
+      else fim();
+    };
+    afterNextRender(acerta, { injector: this.injector });
   }
 
   private perguntando = false;
@@ -1119,7 +1208,7 @@ export class ReviewReader implements Room {
         this.perguntando = false;
       }
     }
-    this.noLugar.set(false);
+    this.saiDoLugar();
   }
 
   /** O foco no editor aberto aqui. */
