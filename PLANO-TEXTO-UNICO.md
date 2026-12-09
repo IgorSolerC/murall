@@ -159,7 +159,9 @@ Visual continuam idênticos também ali.
   anotações maximizadas, apenas nas cartolinas minimizadas no mural"); a conta das feitas é só da cartolina.
 - Na escrita, o título por escrever do card diz o que vai ali, apagado e sem ocupar lugar: o nome do jeito, ou
   "Título (opcional)" no Vazio, também no que fecha na leitura, cuja linha de cima fica à vista (pedido do dono em 09/dez:
-  "No modo edição desses callouts sem título, pode escrever como place holder 'Titulo (Opcional)'").
+  "No modo edição desses callouts sem título, pode escrever como place holder 'Titulo (Opcional)'"). E o Vazio sem
+  título, que na leitura não tem a linha de cima, a abre com o cursor no card, para se escrever o título (pedido do dono
+  em 09/dez: "Ao clicar neles no modo edição, deveria aparecer o título"): o texto dele desce enquanto o cursor está lá.
 - O que só a ficha do mural faz: o Copiar do código some, a tabela não rola, o texto que passa esmaece, as tarefas
   feitas recolhem na conta ("2 tarefas feitas").
 - A ficha que não é do seu mural (a visita, o "Ver só a cartolina" da leitura) não sabe dos links: o link para outra

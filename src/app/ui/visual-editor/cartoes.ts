@@ -133,12 +133,14 @@ const DESENHO = new PluginKey<Desenho>('vis-cartoes');
  * (não é texto: o cursor passa por cima). Na própria linha ele era cortado quando ela rola de lado (a tabela) e a
  * fazia rolar.
  */
-function pe(jeito: string, fala: boolean, sobra: number): () => HTMLElement {
+function pe(jeito: string, fala: boolean, sobra: number, semTopo: boolean): () => HTMLElement {
   return () => {
     const el = document.createElement('div');
     el.className = 'vis-cartao-pe';
     el.dataset['jeito'] = jeito;
     el.toggleAttribute('data-fala', fala);
+    // o Vazio sem título que não fecha (o texto no meio da folha clara, ver cartoes.scss)
+    el.toggleAttribute('data-sem-topo', semTopo);
     if (sobra) el.style.setProperty('--fala-sobra', `${sobra}px`);
     el.contentEditable = 'false';
     el.setAttribute('aria-hidden', 'true');
@@ -166,7 +168,8 @@ function desenhar(doc: PMNode, sobras: ReadonlyMap<number, number>): DecorationS
       decos.push(Decoration.node(pos, pos + n.nodeSize, { class: 'vis-no-cartao' + (i === c.ultimo ? ' vis-cartao-fim' : ''), 'data-jeito': jeito, ...estilo }));
       pos += n.nodeSize;
     }
-    if (c.ultimo > c.topo) decos.push(Decoration.widget(c.fim, pe(jeito, fala, sobra), { side: -1, ignoreSelection: true, key: `pe:${jeito}:${fala ? 'f' : ''}${sobra}` }));
+    const semTopo = semTopoDe(c.node);
+    if (c.ultimo > c.topo) decos.push(Decoration.widget(c.fim, pe(jeito, fala, sobra, semTopo), { side: -1, ignoreSelection: true, key: `pe:${jeito}:${fala ? 'f' : ''}${sobra}${semTopo ? ':s' : ''}` }));
   }
   return DecorationSet.create(doc, decos);
 }
@@ -177,8 +180,14 @@ function desenhar(doc: PMNode, sobras: ReadonlyMap<number, number>): DecorationS
  */
 function estrutura(doc: PMNode): string {
   let k = '';
-  doc.forEach((n) => (k += n.type === TOPO ? `[${n.attrs['tipo']}|${n.attrs['cor']}` : n.attrs['cartao'] != null ? '>' : '.'));
+  doc.forEach((n) => (k += n.type === TOPO ? `[${n.attrs['tipo']}|${n.attrs['cor']}${semTopoDe(n) ? '|s' : ''}` : n.attrs['cartao'] != null ? '>' : '.'));
   return k;
+}
+
+/** O Vazio sem título que não fecha: na leitura, sem a linha de cima (só o papel). O mesmo de `vis-sem-topo` (CartaoView). */
+function semTopoDe(topo: PMNode): boolean {
+  const tipo = topo.attrs['tipo'];
+  return calloutLook(tipo) !== 'fala' && !topo.content.size && !calloutFallbackTitle(tipo) && !topo.attrs['dobra'];
 }
 
 /**
@@ -283,15 +292,25 @@ export function cartoes(): Plugin {
         return true;
       }),
     props: {
-      // o card do cursor ganha os botões do jeito e do fechar (ver CartaoView); com o cursor na própria linha de cima,
-      // ela também se mostra no Vazio sem título (`vis-no-topo`)
+      // o card do cursor ganha os botões do jeito e do fechar (ver CartaoView), e a linha de cima do Vazio sem título
+      // se mostra para se escrever o título (`vis-no-topo`, pedido do dono em 09/dez); a última linha dele diz ao pé
+      // que a folga de baixo volta a ser a do card com título (`vis-fim-ativo`, ver cartoes.scss)
       decorations: (state) => {
         const deco = DESENHO.getState(state)?.deco;
         const c = topoDoCursor(state);
         if (!c || !deco) return deco;
-        const $f = state.selection.$from;
-        const noTopo = $f.depth > 0 && $f.before(1) === c.pos;
-        return deco.add(state.doc, [Decoration.node(c.pos, c.pos + c.node.nodeSize, { class: noTopo ? 'vis-cartao-ativo vis-no-topo' : 'vis-cartao-ativo' })]);
+        const ativo = [Decoration.node(c.pos, c.pos + c.node.nodeSize, { class: 'vis-cartao-ativo vis-no-topo' })];
+        if (semTopoDe(c.node)) {
+          let pos = c.pos + c.node.nodeSize;
+          let ultima: [number, number] | null = null;
+          for (let i = state.doc.resolve(pos).index(0); i < state.doc.childCount && dentro(state.doc.child(i)); i++) {
+            const n = state.doc.child(i);
+            ultima = [pos, pos + n.nodeSize];
+            pos += n.nodeSize;
+          }
+          if (ultima) ativo.push(Decoration.node(ultima[0], ultima[1], { class: 'vis-fim-ativo' }));
+        }
+        return deco.add(state.doc, ativo);
       },
     },
   });
@@ -507,7 +526,7 @@ export class CartaoView implements NodeView {
     this.dom.toggleAttribute('data-fala', fala);
     // o Vazio sem título que não fecha: na leitura ele não tem a linha de cima (é só o papel); aqui ela some até o
     // cursor entrar nela (ver cartoes.scss)
-    this.dom.classList.toggle('vis-sem-topo', !fala && !this.node.content.size && !calloutFallbackTitle(this.tipo) && !a['dobra']);
+    this.dom.classList.toggle('vis-sem-topo', semTopoDe(this.node));
     // sem nome do jeito (o Vazio): a leitura não escreve nada no lugar do título; a sugestão só com o cursor no card
     this.dom.classList.toggle('vis-sem-nome', !fala && !calloutFallbackTitle(this.tipo));
     this.contentDOM.dataset['vazio'] = fala ? FALA_DICA : calloutFallbackTitle(this.tipo) || 'Título (opcional)';

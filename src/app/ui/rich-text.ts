@@ -637,8 +637,10 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
         var(--cartao-miolo-lado, calc(#{formatado.$cartao-lado} - #{formatado.$cartao-moldura}))
         var(--cartao-miolo-baixo, #{formatado.cartao-miolo-baixo(var(--line, 1.5em))});
     }
+    /* e o texto no meio da folha clara: a mesma folga em cima e embaixo dele */
     .cartao:not(:has(> .cartao-topo)) > .cartao-corpo {
-      padding-top: calc(var(--cartao-miolo-cima, calc(var(--line, 1.5em) * #{formatado.$cartao-miolo-cima})) - #{formatado.$cartao-moldura});
+      padding-top: formatado.cartao-sem-topo-folga(var(--line, 1.5em));
+      padding-bottom: formatado.cartao-sem-topo-folga(var(--line, 1.5em));
     }
     /* o que vem logo depois de um card (não outro card, nem um título, que tem o ar dele): o respiro que quem usa
        pedir (a folha lisa) */

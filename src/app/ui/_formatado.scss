@@ -1128,6 +1128,13 @@ $cartao-miolo-cima: 0.35;
 @function cartao-miolo-baixo($linha) {
   @return calc(#{$linha} * #{1 - $cartao-miolo-cima} - #{$cartao-moldura});
 }
+// o Vazio sem título (só o papel): a folga de cima e a de baixo da folha clara repartidas por igual, o texto no meio
+// dela (pedido do dono em 09/dez); a soma é a de sempre (a moldura de cima sai da folga), e o card fica da mesma altura
+@function cartao-sem-topo-folga($linha) {
+  @return calc(
+    (var(--cartao-miolo-cima, calc(#{$linha} * #{$cartao-miolo-cima})) - #{$cartao-moldura} + var(--cartao-miolo-baixo, #{cartao-miolo-baixo($linha)})) / 2
+  );
+}
 
 // Os cards seguidos (sem linha em branco entre eles) se unem num bloco só: os cantos de dentro retos, e a troca de
 // cor e a folha clara de cada um separam um do outro (sem o fio claro entre os do mesmo papel: o dono não gostou

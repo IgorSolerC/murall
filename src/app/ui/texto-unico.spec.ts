@@ -71,6 +71,10 @@ const TEXTO = [
   '> Ele passa na porta do apartamento.',
   'Logo depois do card.',
   '',
+  // o Vazio sem título: só o papel, com o texto no meio da folha clara (pedido do dono em 09/dez)
+  '> [!blank]',
+  '> Só o papel, sem a linha de cima.',
+  '',
   '> [!fala|lilas] Mio: Bom dia! Vamos ao castelo hoje?',
   '> [!fala|verde] Kenta: Vamos, mas **depois do café**.',
   '',
@@ -104,7 +108,7 @@ function nota(): Review {
   })!;
 }
 
-type Lugar = { top: number; left: number; alto: number };
+type Lugar = { top: number; left: number; alto: number; semLetra: boolean };
 type Medida = { linhas: Record<number, Lugar>; codigo: Lugar; tabela: Lugar };
 
 /** A caixa do texto nas condições da comparação: a mesma unidade, a mesma coluna, sem teto, sem pendurar. */
@@ -155,7 +159,8 @@ function mede(linhas: Map<number, Element>, codigo: Element, tabela: Element): M
   const zero = linhas.get(0)!.getBoundingClientRect();
   const de = (e: Element): Lugar => {
     const r = e.getBoundingClientRect();
-    return { top: r.top - zero.top, left: (letra(e) ?? r.left) - zero.left, alto: r.height };
+    const x = letra(e);
+    return { top: r.top - zero.top, left: (x ?? r.left) - zero.left, alto: r.height, semLetra: x === null };
   };
   const out: Record<number, Lugar> = {};
   for (const [l, e] of linhas) out[l] = de(e);
@@ -253,7 +258,8 @@ describe('a mesma nota na anotação aberta, no Visual e na cartolina (D7)', () 
       expect(x).withContext(nome(+l) + ' (falta)').toBeDefined();
       if (!x) continue;
       expect(Math.abs(x.top - r.top)).withContext(nome(+l) + ` (alto: ${x.top} e ${r.top})`).toBeLessThan(1);
-      expect(Math.abs(x.left - r.left)).withContext(nome(+l) + ` (beirada: ${x.left} e ${r.left})`).toBeLessThan(1);
+      // a linha sem letra à vista (a de cima do Vazio sem título, escondida, que a leitura não tem) não tem beirada
+      if (!x.semLetra && !r.semLetra) expect(Math.abs(x.left - r.left)).withContext(nome(+l) + ` (beirada: ${x.left} e ${r.left})`).toBeLessThan(1);
     }
     for (const k of ['codigo', 'tabela'] as const) {
       expect(Math.abs(m[k].top - regua[k].top)).withContext(`${tela}, ${k} (alto: ${m[k].top} e ${regua[k].top})`).toBeLessThan(1);
