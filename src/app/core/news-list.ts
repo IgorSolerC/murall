@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-09-botoes-embaixo',
+    id: '2026-12-09-card-sem-buracos',
     version: '1.66.3',
     kind: 'ajustes',
     date: '2026-12-09',
@@ -39,6 +39,7 @@ export const NEWS: NewsEntry[] = [
     correcoes: [
       'No card Vazio sem título, o texto fica no meio do papel, com a mesma folga em cima e embaixo, na anotação aberta, na cartolina e escrevendo.',
       'Na Questão, embaixo do Responder sobra só a folga dos lados, como embaixo do Tentar de novo, e não mais um vão grande.',
+      'Escrevendo, o card com títulos, linhas em branco, listas espaçadas ou divisória dentro fica inteiro, sem buracos entre as linhas.',
     ],
   },
   {

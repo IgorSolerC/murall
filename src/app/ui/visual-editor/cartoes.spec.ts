@@ -290,6 +290,35 @@ describe('o card no modo Visual', () => {
     }
   });
 
+  it('o ar de dentro do card (os títulos, a linha em branco, os itens, a divisória) fica no papel: nenhum buraco entre as linhas (pedido do dono em 09/dez)', async () => {
+    await make('antes\n> [!nota] Links\n> Para estudar.\n> # Um\n> texto\n> ## Dois\n> texto\n>\n> ### Tres\n> - um\n>   a descrição\n> - dois\n> 1. a\n> 2. b\n> - [ ] tarefa\n> ---\n> fim\n\nfora');
+    const els = ([...view.dom.children] as HTMLElement[]).filter((e) => e.classList.contains('vis-no-cartao'));
+    expect(els.length).toBeGreaterThan(12);
+    // o papel de cada linha: a caixa dela e o que o border-image passa para cima e para baixo
+    const papel = (e: HTMLElement) => {
+      const r = e.getBoundingClientRect();
+      const [cima, , baixo] = getComputedStyle(e).borderImageOutset.split(' ').map(parseFloat);
+      return { cima: r.top - cima, baixo: r.bottom + (baixo ?? cima) };
+    };
+    for (let i = 0; i + 1 < els.length; i++) {
+      expect(papel(els[i]).baixo).withContext(`entre "${els[i].textContent}" e "${els[i + 1].textContent}"`).toBeGreaterThanOrEqual(papel(els[i + 1]).cima - 0.5);
+    }
+    // e há ar de verdade em volta dos títulos (é ele que o papel cobre)
+    const titulo = els.find((e) => e.classList.contains('t2'))!;
+    expect(parseFloat(getComputedStyle(titulo).marginTop)).toBeGreaterThan(5);
+    // o rótulo (###) um tom atrás do texto, como na leitura
+    const rotulo = els.find((e) => e.classList.contains('t3'))!;
+    expect(getComputedStyle(rotulo).color).not.toBe(getComputedStyle(els[0]).color);
+  });
+
+  it('o título que abre o card fica colado na linha de cima, como o primeiro do papel na leitura', async () => {
+    await make('antes\n> [!nota] Links\n> ### Escrita\n> kanji\n\nfora');
+    const titulo = view.dom.querySelector<HTMLElement>(':scope > .titulo')!;
+    expect(parseFloat(getComputedStyle(titulo).marginTop)).toBe(0);
+    const topo = view.dom.querySelector<HTMLElement>(':scope > .vis-cartao-topo')!;
+    expect(Math.abs(titulo.getBoundingClientRect().top - topo.getBoundingClientRect().bottom)).toBeLessThan(1);
+  });
+
   it('na Fala, os botões ficam dentro da folha, embaixo do balão (antes, saíam pela esquerda)', async () => {
     await make('antes\n> [!fala|verde] Kenta: Vamos, mas depois do café.\n> [!fala|lilas] Mio: Combinado!\n\ndepois');
     cursor(1);

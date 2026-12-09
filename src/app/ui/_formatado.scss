@@ -547,27 +547,35 @@ $cod-respiro: calc(var(--line, 1.5em) / 2);
   }
   /* o respiro em volta do título: quem usa diz quanto (a cartolina do mural, que não tem pauta);
      sem dizer, nenhum, e o título fica na linha dele (a leitura). A linha em branco já é o respiro,
-     e ele não soma com ela. No :where, para pesar só como o .titulo (o PDF dá os respiros dele) */
+     e ele não soma com ela. No :where, para pesar só como o .titulo (o PDF dá os respiros dele).
+     O mesmo valor em `--ar-antes` e `--ar-depois`: no Visual, o papel do card, pintado linha por linha, cobre a
+     margem com eles (cartoes.scss); fora dele ninguém os lê */
   .titulo:where(:not(:first-child, .linha#{$vazia} + *)) {
-    margin-top: var(--titulo-antes, 0);
+    --ar-antes: var(--titulo-antes, 0px);
+    margin-top: var(--ar-antes);
   }
   .titulo:where(:not(:last-child, :has(+ .linha#{$vazia}))) {
-    margin-bottom: var(--titulo-depois, 0);
+    --ar-depois: var(--titulo-depois, 0px);
+    margin-bottom: var(--ar-depois);
   }
   /* depois de uma linha em branco: sem dizer, nenhum (a linha já é o respiro); a folha da nota some com ela e
      põe o ar aqui */
   .titulo:where(.linha#{$vazia} + *) {
-    margin-top: var(--titulo-antes-vazia, 0);
+    --ar-antes: var(--titulo-antes-vazia, 0px);
+    margin-top: var(--ar-antes);
   }
   /* o terceiro, de carimbo, com respiros próprios (menos que os outros: ele divide, não abre) */
   .t3:where(:not(:first-child, .linha#{$vazia} + *)) {
-    margin-top: var(--t3-antes, var(--titulo-antes, 0));
+    --ar-antes: var(--t3-antes, var(--titulo-antes, 0px));
+    margin-top: var(--ar-antes);
   }
   .t3:where(.linha#{$vazia} + *) {
-    margin-top: var(--t3-antes-vazia, var(--titulo-antes-vazia, 0));
+    --ar-antes: var(--t3-antes-vazia, var(--titulo-antes-vazia, 0px));
+    margin-top: var(--ar-antes);
   }
   .t3:where(:not(:last-child, :has(+ .linha#{$vazia}))) {
-    margin-bottom: var(--t3-depois, var(--titulo-depois, 0));
+    --ar-depois: var(--t3-depois, var(--titulo-depois, 0px));
+    margin-bottom: var(--ar-depois);
   }
   /* quem tem folha grande pode pedir os dois primeiros maiores (`--t1-mais`, `--t2-mais`: a leitura maximizada) */
   .t1 {
@@ -675,12 +683,15 @@ $cod-respiro: calc(var(--line, 1.5em) / 2);
      uma altura menor (`--divisoria-altura`) e o ar em volta (`--divisoria-ar`, ver folha-da-nota) */
   .divisoria {
     min-height: var(--divisoria-altura, var(--line, 1.5em));
-    margin-block: var(--divisoria-ar, 0px);
+    --ar-antes: var(--divisoria-ar, 0px);
+    --ar-depois: var(--divisoria-ar, 0px);
+    margin-block: var(--ar-antes) var(--ar-depois);
     @include divisoria-tinta;
   }
   /* logo depois de um título, um ar menor: ela fecha o título, não abre outra seção */
   .titulo + .divisoria {
-    margin-top: var(--divisoria-ar-titulo, var(--divisoria-ar, 0px));
+    --ar-antes: var(--divisoria-ar-titulo, var(--divisoria-ar, 0px));
+    margin-top: var(--ar-antes);
   }
   /* a linha em branco encostada na divisória: na folha da nota, o ar da divisória já é o respiro
      (`--divisoria-vazia`); sem dizer, a linha em branco de sempre */

@@ -187,7 +187,8 @@
   // o ar entre as linhas das listas, o da leitura (ui/rich-text.ts, os botões da folha-da-nota): lá são margens
   // que se juntam, e aqui a linha fica com a maior das que caem antes dela (listas.ts diz quais)
   > :is(.vis-ar-item, .vis-ar-tarefa, .vis-ar-corpo) {
-    margin-top: max(var(--vis-ar-lista, 0px), var(--vis-ar-corpo, 0px));
+    --ar-antes: max(var(--vis-ar-lista, 0px), var(--vis-ar-corpo, 0px));
+    margin-top: var(--ar-antes);
   }
   > .vis-ar-item {
     --vis-ar-lista: var(--item-respiro, 0px);
