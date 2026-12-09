@@ -43,7 +43,12 @@ cartolina medem 0px de diferença do antes, no computador e no celular (`medidas
 da anotação, à letra dela (com o `--e-texto`); a de conflito, a 1,12rem / 1,14. Rodada 3a feita (BUILD 1320): o Visual (e o que aparece
 enquanto ele chega) na `folha-da-nota`, com o padding da leitura; a linha em branco marcada `vis-em-branco`. O texto
 corrido, a linha em branco e os títulos medem igual à leitura (fora 1px de arredondamento), no computador e no
-celular. Próxima: rodada 3b (listas e tarefas).
+celular. Rodada 3b feita (BUILD 1321): as listas e as tarefas com o ar da leitura entre os itens (`vis-ar-*`), a
+lista pendurada onde a folha tem margem (`--vis-pendura`), a caixinha 3px acima; e o que a prova por pixels achou no
+texto corrido: as ligaduras da letra (o ProseMirror as desliga) e a última palavra do link de lembrete presa ao
+desenho (`.elo-fim`). Pixel a pixel (`pixels.mjs`), do começo da nota até a citação, o Visual é a leitura, fora o
+spoiler aberto (D4), também com a lista pendurada. Próxima: rodada 3c (cards, Fala e o risco da citação de várias
+linhas).
 
 ## 3. A crítica de antes (Impeccable, medida)
 
@@ -116,6 +121,21 @@ que sobra (a regra de 29/out continua: dois widgets iguais, do mesmo tamanho na 
 1,4rem); com a linha nova cabem mais linhas nela. Assim o mural não se rearranja e o forno (que assa pelo
 tamanho da ficha) não reassa nada.
 
+**D7. Nunca mais diferentes** (pedido do dono em 08/dez: "Quero que isso tudo seja feito de tal forma que nunca mais
+a cartolina, editor visual e anotação maximizada tenham chance de serem diferentes. Faça print dos 3 com cores de
+fundo iguais e tamanhos de fonte iguais e identifique pela diferença dos pixels se esta tudo certo"). Três travas:
+- **Uma folha só.** As três telas desenham o texto pelas mesmas regras (`folha-da-nota` e os mixins de
+  `ui/_formatado.scss`); cada uma diz só a unidade (`--folha`) e o que D4 deixa. O Visual tira do texto as mesmas
+  contas da leitura (os ares das listas, a última palavra do lembrete…) pelas mesmas funções de `core/`.
+- **A prova por pixels** (`pixels.mjs`): a mesma nota nas três, na mesma largura de coluna, no mesmo fundo liso, na
+  mesma unidade (1rem), sem giro, sem esmaecer, com a letra cinza (sem o serrilhado colorido, que é do
+  rasterizador e não do desenho), fotografadas e comparadas pixel a pixel com a leitura. O que difere sai numa
+  foto em vermelho e numa lista de faixas com o nome da linha. Cada rodada de agora em diante termina com ela, e a
+  meta é zero pixel diferente fora de D4 (o spoiler, as feitas, o card fechado, abertos de propósito na escrita).
+- **A trava na suíte.** Um spec (`ui/texto-unico.spec.ts`, na rodada 6) monta as três com a nota de amostra, a
+  mesma unidade e a mesma largura, e compara o lugar e a altura de cada linha: um px fora quebra o teste, para
+  quem mexer numa delas sem mexer nas outras. E a regra vai para o CLAUDE.md da raiz, como as do hover e da visita.
+
 ## 5. Onde o texto de uma anotação aparece
 
 | Lugar | Arquivo | Rodada |
@@ -143,19 +163,23 @@ tamanho da ficha) não reassa nada.
 3. **O Visual igual à leitura**, em partes (cada uma com medição, review, commit e push):
    - 3a. O texto corrido: parágrafo, linha em branco, os três títulos, sutil, citação, divisória.
    - 3b. As listas e as tarefas: o respiro entre itens, o corpo, as numeradas de dentro, as feitas.
-   - 3c. Os cards e a Fala.
+   - 3c. Os cards e a Fala, e o risco da citação de várias linhas (na leitura, um risco só esticado na citação
+     inteira; no Visual, hoje, um por linha).
    - 3d. O código, a tabela (os cinco jeitos) e os widgets (D5).
-   Prova: com a mesma largura de coluna, `compara.mjs` dá **zero** de diferença entre a leitura e o Visual (fora o
-   que D4 lista). Os outros editores conferidos em foto.
+   Prova: com a mesma largura de coluna, `compara.mjs` dá **zero** de diferença entre a leitura e o Visual, e
+   `pixels.mjs` **zero pixel** (fora o que D4 lista). Os outros editores conferidos em foto.
 4. **A cartolina.** `.nota-texto` e `.texto-inteiro` na `folha-da-nota` com `--folha: 0,912rem` (D2, D6), os mesmos
-   efeitos da leitura (cards pastel, H3 cinza, divisória fina). Prova: `compara.mjs` dá a leitura × 0,912; fotos nas
-   cartolinas claras e escuras, completa e compacta, na visita.
+   efeitos da leitura (cards pastel, H3 cinza, divisória fina). Prova: `compara.mjs` dá a leitura × 0,912, e
+   `pixels.mjs` (as três na mesma unidade e no mesmo fundo) zero pixel diferente fora de D4 e do que só a ficha faz;
+   fotos nas cartolinas claras e escuras, completa e compacta, na visita.
 5. **O laboratório.** Numa worktree à parte (`lab/editar-na-leitura`, nada disso vai para a `main` antes do ok): a
    anotação maximizada em que o EDITAR troca o texto pelo Visual no mesmo lugar, com a régua do Visual no pé da
    folha e Salvar/Cancelar. A nota de teste tem um de cada: bloco, marca na linha, widget em cada jeito, card em cada
    tipo e a Fala, tabela nos cinco jeitos, listas aninhadas, tarefas com corpo, código com linguagem, link de nota,
-   de lembrete e para fora, imagem colada do aparelho. Um script prova que nenhuma linha se mexe ao apertar Editar.
-6. **Crítica final** (Impeccable, com as fotos de depois), DESIGN.md, Novidades.
+   de lembrete e para fora, imagem colada do aparelho. Um script prova que nenhuma linha se mexe ao apertar Editar:
+   a foto de antes e a de depois do Editar, pixel a pixel (`pixels.mjs`), no computador e no celular.
+6. **Crítica final** (Impeccable, com as fotos de depois), DESIGN.md, Novidades. A trava de D7: o
+   `ui/texto-unico.spec.ts` na suíte e a regra no CLAUDE.md da raiz.
 7. **Fechamento.** `/code-review high`, build de produção, suíte uma vez, commit e push. Depois, o dono testa o
    laboratório; a tarefa termina com o ok dele.
 
@@ -164,4 +188,7 @@ tamanho da ficha) não reassa nada.
 - `node .angular/texto-unico/mede.mjs <porta> <prefixo> [cel]` (env `SO=leitura,visual,cartolina`): mede e fotografa.
 - `node .angular/texto-unico/compara.mjs <prefixo> visual cartolina`: as três lado a lado, em em.
 - `node .angular/texto-unico/compara.mjs --px antes-leitura.json depois-leitura.json`: a leitura não mudou?
+- `node .angular/texto-unico/pixels.mjs <porta> <prefixo> [cel]` (env `SO=visual,cartolina`, `PENDURA=1`): as três
+  fotografadas nas mesmas condições e comparadas pixel a pixel com a leitura (D7); `medidas/<prefixo>-px-dif-*.png`
+  mostra o que difere.
 - Servidor: `texto-unico` em `.claude/launch.json` (ng serve na 4843).

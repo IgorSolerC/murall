@@ -1684,6 +1684,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       @include formatado.folha-da-nota;
       --t1-mais: 1.14;
       --t2-mais: 1.09;
+      --caixa-sobe: 3px;
       min-height: calc(var(--ritmo) * var(--linhas, 6) + 8px);
       max-height: 22rem;
       overflow-y: auto;

@@ -370,22 +370,61 @@ function lugar(b: Extract<Block, { kind: 'ul' | 'ol' | 'check' }>): number {
   return b.kind === 'ol' ? 1.7 + (b.pre?.length ?? 0) * 0.33 : 1.35;
 }
 
-/** As decorações das listas: o número de cada item numerado, o lugar e o risco de cada descrição. */
+/**
+ * O ar antes de uma linha, o da leitura (ui/rich-text.ts): entre dois itens (`item`), entre duas tarefas (`tarefa`),
+ * depois do item que tem algo embaixo (`corpo`) e entre uma linha de texto e a lista dela. Lá são margens que se
+ * juntam (a de baixo do item com corpo e a de cima do seguinte valem a maior); aqui, cada linha diz as que caem
+ * antes dela, e o CSS fica com a maior (visual-editor.scss).
+ */
+type Ar = 'item' | 'tarefa' | 'corpo';
+
+/** As decorações das listas: o número de cada item numerado, o lugar e o risco de cada descrição, e o ar entre as linhas. */
 function desenhar(doc: PMNode, m: Mapa): DecorationSet {
   const papel: (Papel | undefined)[] = [];
   const numero: (string | undefined)[] = [];
   const preN: number[] = [];
-  /** `linhas`: as do mapa, ou, dentro de um card, só até a última dele (o corpo de um item acaba com o card). */
-  const andar = (blocks: readonly Block[], fora: Papel, linhas: readonly string[] = m.linhas) => {
-    for (const b of blocks) {
+  const ar: (Ar[] | undefined)[] = [];
+  /** O lugar do marcador da lista de fora, nas linhas dela (a lista pendurada na margem, quando a folha tem: `--lista-pendura`). */
+  const pendura: number[] = [];
+  /** A linha `linha` do texto, se ela é a primeira de um nó. */
+  const noDa = (linha: number) => {
+    const i = m.no[linha];
+    return i !== undefined && m.primeira[i] === linha ? i : undefined;
+  };
+  const poeAr = (linha: number, a: Ar) => {
+    const i = noDa(linha);
+    if (i !== undefined && !ar[i]?.includes(a)) (ar[i] ??= []).push(a);
+  };
+  /** A linha de texto (a do parágrafo ou do sutil) que encosta na lista: a escrita, que a em branco já é o ar. */
+  const texto = (b: Block | undefined, ponta: 'primeira' | 'ultima'): number | undefined => {
+    if (b?.kind !== 'p' && b?.kind !== 'subtle') return undefined;
+    const k = ponta === 'primeira' ? 0 : b.lines.length - 1;
+    return b.kind === 'subtle' || b.lines[k].length ? blockLine(b)! + k : undefined;
+  };
+  /**
+   * `linhas`: as do mapa, ou, dentro de um card, só até a última dele (o corpo de um item acaba com o card).
+   * `topo`: as listas do texto mesmo (não as de um card nem as de um corpo), as que a leitura pendura.
+   */
+  const andar = (blocks: readonly Block[], fora: Papel, linhas: readonly string[] = m.linhas, topo = false) => {
+    blocks.forEach((b, n) => {
       // as listas de dentro de um card (as linhas dele no mapa já vêm sem o "> "); o card dentro de
       // outro, ou dentro de um item, o Visual não desenha (ver core/rich-doc.ts)
       if (b.kind === 'callout' && linhas === m.linhas && fora.corpo === 0) andar(b.body, fora, m.linhas.slice(0, blockLine(b)! + b.size + 1));
-      if (b.kind !== 'ul' && b.kind !== 'ol' && b.kind !== 'check') continue;
+      if (b.kind !== 'ul' && b.kind !== 'ol' && b.kind !== 'check') return;
+      // a linha de texto encostada na lista (a de tarefas não), antes e depois dela
+      if (b.kind !== 'check') {
+        if (texto(blocks[n - 1], 'ultima') !== undefined) poeAr(b.items[0].line, 'item');
+        const depois = texto(blocks[n + 1], 'primeira');
+        if (depois !== undefined) poeAr(depois, 'item');
+      }
+      const fim = (it: (typeof b.items)[number]) => (it.body ? bodyOf(linhas, it.line)?.end ?? it.line : it.line);
       b.items.forEach((it, k) => {
-        const i = m.no[it.line];
-        if (i === undefined || m.primeira[i] !== it.line) return;
+        const i = noDa(it.line);
+        if (i === undefined) return;
         papel[i] = fora;
+        if (topo) for (let j = it.line; j <= fim(it); j++) if (noDa(j) !== undefined) pendura[m.no[j]] = lugar(b);
+        if (k) poeAr(it.line, b.kind === 'check' ? 'tarefa' : 'item');
+        if (k && b.items[k - 1].body) poeAr(it.line, 'corpo');
         if (b.kind === 'ol') {
           numero[i] = (b.pre ?? '') + (b.start + k) + '.';
           preN[i] = b.pre?.length ?? 0;
@@ -393,18 +432,23 @@ function desenhar(doc: PMNode, m: Mapa): DecorationSet {
         const corpo = it.body && bodyOf(linhas, it.line);
         if (!corpo) return;
         const dentro: Papel = { corpo: fora.corpo + lugar(b), tira: corpo.indent, feita: fora.feita || !!it.done };
-        for (let j = it.line + 1; j <= corpo.end; j++) if (m.primeira[m.no[j]] === j) papel[m.no[j]] = dentro;
+        for (let j = it.line + 1; j <= corpo.end; j++) if (noDa(j) !== undefined) papel[m.no[j]] = dentro;
         andar(it.body!, dentro, linhas);
       });
-    }
+    });
   };
-  andar(parseRich(m.texto), { corpo: 0, tira: 0, feita: false });
+  andar(parseRich(m.texto), { corpo: 0, tira: 0, feita: false }, m.linhas, true);
   const decos: Decoration[] = [];
   let pos = 0;
   doc.forEach((n, _o, i) => {
     const p = papel[i];
-    const classes = [p?.feita ? 'vis-feita' : ''].filter(Boolean);
-    const estilo = [p?.corpo ? `--vis-corpo: ${+p.corpo.toFixed(3)}` : '', p?.tira ? `--vis-tira: ${p.tira}` : '', preN[i] ? `--pre-n: ${preN[i]}` : ''].filter(Boolean);
+    const classes = [p?.feita ? 'vis-feita' : '', ...(ar[i] ?? []).map((a) => 'vis-ar-' + a)].filter(Boolean);
+    const estilo = [
+      p?.corpo ? `--vis-corpo: ${+p.corpo.toFixed(3)}` : '',
+      p?.tira ? `--vis-tira: ${p.tira}` : '',
+      preN[i] ? `--pre-n: ${preN[i]}` : '',
+      pendura[i] ? `--vis-pendura: ${+pendura[i].toFixed(3)}` : '',
+    ].filter(Boolean);
     if (classes.length || estilo.length || numero[i] !== undefined)
       decos.push(
         Decoration.node(pos, pos + n.nodeSize, {
@@ -429,7 +473,8 @@ function estrutura(doc: PMNode): string {
     const a = n.attrs;
     let k = n.type.name + ':' + (a['recuo'] ?? '') + ':' + (a['cartao'] ?? '');
     if (n.type === ITEM) k += `:${a['tipo']}:${a['numero']}:${a['feita'] ? 1 : 0}`;
-    else if (n.type === LINHA || n.type === N['titulo']) k += n.textContent.trim() ? ':x' : ':';
+    // (a linha só de espaços é outra: na leitura ela não é vazia, e encosta na lista com o ar dela)
+    else if (n.type === LINHA || n.type === N['titulo']) k += n.textContent.trim() ? ':x' : n.textContent ? ':s' : ':';
     else if (n.type === N['blocoCodigo']) k += `:${a['aberto'] ? 1 : 0}`;
     else if (n.type === N['cru']) k += ':' + textoDoCru(n);
     partes.push(k);

@@ -1,4 +1,4 @@
-import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, Component, input, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NodeSelection, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
@@ -7,8 +7,32 @@ import { Review } from '../../core/review';
 import { Block, parseInline, parseRich } from '../../core/rich-text';
 import { SETTINGS_KEY } from '../../core/settings';
 import { linguaDe } from './schema';
+import { RichText } from '../rich-text';
 import { VisualEditor } from './visual-editor';
 import { EstadoVisual, PedidoLink } from './visual-api';
+
+/** A folha da leitura (ui/review-reader.scss, `.text`), para pôr o Visual ao lado dela. */
+@Component({
+  selector: 'app-folha-da-leitura',
+  imports: [RichText],
+  template: `<div class="folha"><app-rich-text [text]="texto()" [anchors]="true" /></div>`,
+  styles: `
+    @use '../formatado';
+    .folha {
+      --folha: 1rem;
+      @include formatado.folha-da-nota;
+      --caixa-sobe: 3px;
+      width: 520px;
+      padding: 6px 8px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-family: var(--f-hand);
+    }
+  `,
+})
+class FolhaDaLeitura {
+  readonly texto = input('');
+}
 
 /**
  * O modo Visual (PLANO-EDITOR-VISUAL.md, rodada 2). As teclas e as letras vão direto para a vista do
@@ -1331,6 +1355,10 @@ describe('o modo Visual do texto', () => {
       await make('um\n\ndois\n- item\ntrês');
       const brancas = () => [...folha().querySelectorAll(':scope > .vis-em-branco')].map((e) => [...folha().children].indexOf(e));
       expect(brancas()).toEqual([1]);
+      // escrever na linha logo depois da em branco não mexe nela
+      fimDaLinha(2);
+      view.dispatch(view.state.tr.insertText('!'));
+      expect(brancas()).toEqual([1]);
       // Enter no fim da primeira: uma linha nova, em branco
       fimDaLinha(0);
       tecla('Enter');
@@ -1346,6 +1374,87 @@ describe('o modo Visual do texto', () => {
       // trocar o texto inteiro relê tudo
       view.dispatch(view.state.tr.replaceWith(0, view.state.doc.content.size, view.state.schema.nodes['linha'].create()));
       expect(brancas()).toEqual([0]);
+    });
+
+    /**
+     * O lugar (do alto e da beirada da folha) de cada linha do texto, na leitura e no Visual, com o mesmo texto, a mesma
+     * largura e a mesma unidade: `pendura`, a folha com margem (a leitura maximizada), onde a lista vai para ela.
+     */
+    async function lugares(texto: string, pendura = false) {
+      const de = (box: HTMLElement, e: Element) => {
+        const a = box.getBoundingClientRect();
+        const b = e.getBoundingClientRect();
+        return [Math.round((b.top - a.top) * 10) / 10, Math.round((b.left - a.left) * 10) / 10];
+      };
+      await make(texto);
+      const host = fixture.nativeElement as HTMLElement;
+      host.style.setProperty('width', '536px');
+      if (pendura) host.style.setProperty('--lista-pendura', '1');
+      await espera(50);
+      const noVisual: Record<number, number[]> = {};
+      [...folha().children].forEach((e, i) => (noVisual[i] = de(folha(), e)));
+      const leitura = TestBed.createComponent(FolhaDaLeitura);
+      leitura.componentRef.setInput('texto', texto);
+      document.body.appendChild(leitura.nativeElement);
+      leitura.detectChanges();
+      await leitura.whenStable();
+      const sheet = leitura.nativeElement.querySelector('.folha') as HTMLElement;
+      if (pendura) sheet.style.setProperty('--lista-pendura', '1');
+      await espera(50);
+      const naLeitura: Record<number, number[]> = {};
+      sheet.querySelectorAll('[data-l]').forEach((e) => (naLeitura[+e.getAttribute('data-l')!] = de(sheet, e)));
+      leitura.destroy();
+      return { naLeitura, noVisual };
+    }
+
+    it('as listas e as tarefas ficam onde a leitura as põe: o ar entre os itens, o que vem embaixo, a lista de dentro', async () => {
+      const texto = [
+        'O roteiro, antes da lista:',
+        '- Belém',
+        '  os pastéis no fim da tarde',
+        '- Sintra',
+        '  1. Palácio da Pena',
+        '  2. Quinta da Regaleira',
+        '- Alfama',
+        'e depois, as tarefas:',
+        '- [ ] Trocar euros',
+        '  pelo menos 200 em notas pequenas',
+        '- [x] Baixar os mapas',
+        '- [ ] Estar no aeroporto às 6h',
+        '',
+        '1. um',
+        '2. dois',
+      ].join('\n');
+      const { naLeitura, noVisual } = await lugares(texto);
+      // cada linha da leitura no mesmo lugar no Visual (as linhas em branco, sem âncora lá, ficam de fora)
+      expect(Object.keys(naLeitura).length).toBe(15);
+      for (const [l, onde] of Object.entries(naLeitura)) expect(noVisual[+l]).withContext(texto.split('\n')[+l]).toEqual(onde);
+    });
+
+    it('onde a folha tem margem, a lista vai para ela como na leitura (o texto do item na beirada do texto)', async () => {
+      const texto = 'Antes:\n1. Belém\n   os pastéis\n2. Sintra\n   2.1. Palácio\n- Alfama\n- [ ] Trocar euros\nDepois.';
+      const { naLeitura, noVisual } = await lugares(texto, true);
+      for (const [l, onde] of Object.entries(naLeitura)) expect(noVisual[+l]).withContext(texto.split('\n')[+l]).toEqual(onde);
+      // pendurada de verdade: o número fica antes da beirada do texto (o lugar dele, 1,7em, para fora)
+      expect(noVisual[1][1]).toBeLessThan(noVisual[0][1] - 10);
+    });
+
+    it('as ligaduras da letra valem no Visual, como na leitura', async () => {
+      await make('offline');
+      expect(getComputedStyle(folha()).fontVariantLigatures).toBe('normal');
+      expect(getComputedStyle(folha()).fontFeatureSettings).toBe('normal');
+    });
+
+    it('a última palavra do link de lembrete fica presa ao desenho, como na leitura, e acompanha o que se escreve', async () => {
+      await make('Estar no [aeroporto às 6h](murall://lembrete/voo) cedo\n| a |\n| --- |\n| [Ir à reunião](murall://lembrete/r1) |');
+      const fins = () => [...folha().querySelectorAll('.elo.lembrete .elo-fim')].map((e) => e.textContent);
+      expect(fins()).toEqual(['6h', 'reunião']);
+      // escrever dentro do link muda a palavra que vai presa (a posição de uma letra da primeira linha: 1 + o índice)
+      const antesDo = (letra: string) => 1 + view.state.doc.child(0).textContent.indexOf(letra);
+      view.dispatch(view.state.tr.insertText('3', antesDo('h cedo')));
+      expect(fins()).toEqual(['63h', 'reunião']);
+      view.dispatch(view.state.tr.insertText(' e ', antesDo('3h')));
+      expect(fins()).toEqual(['3h', 'reunião']);
     });
 
     it('as peças na linha não esticam a linha, a linha em branco é o respiro da folha, e a barra da tabela larga ocupa lugar', async () => {

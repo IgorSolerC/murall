@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
 import { calloutFallbackTitle, calloutLook, calloutPaper, falaSplit } from '../core/callouts';
-import { Block, Span, blockLine, foldDone, hasFormatting, linesOf, parseRich, reminderLinkId, snapshotDone } from '../core/rich-text';
+import { Block, Span, blockLine, foldDone, hasFormatting, linesOf, linkLastWord, parseRich, reminderLinkId, snapshotDone } from '../core/rich-text';
 import { ReminderLinkInfo, reminderLinkTitle } from '../core/reminder-links';
 import { NoteLinks } from '../core/note-links';
 import { ShownDone } from '../core/shown-done';
@@ -1220,11 +1220,7 @@ export class RichText {
    * Uma palavra comprida demais leva só as duas últimas letras (presa inteira, ela não quebraria nunca).
    */
   protected lastWord(text: string): [string, string] {
-    // (os espaços do fim vão com a última palavra: escrito à mão, "[Reunião ](…)" também vale)
-    const at = text.search(/\S+\s*$/);
-    if (at < 0) return [text, ''];
-    const cut = text.slice(at).trim().length > 16 ? Math.max(at, text.trimEnd().length - 2) : at;
-    return [text.slice(0, cut), text.slice(cut)];
+    return linkLastWord(text);
   }
 
   /** O desenho depois do link: o ícone do lembrete, quando ele tem (sem, o calendário do CSS). */

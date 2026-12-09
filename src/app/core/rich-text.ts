@@ -86,6 +86,19 @@ export function reminderLinkId(href: string | null | undefined): string | null {
   return href ? (REMINDER_HREF.exec(href)?.[1] ?? null) : null;
 }
 
+/**
+ * O link de lembrete partido antes da última palavra: ela vai presa ao desenho do calendário (\`.elo-fim\`, sem
+ * quebra no meio), para ele nunca cair sozinho na linha de baixo; a palavra longa demais (mais de 16 letras) só leva
+ * as duas últimas. Os espaços do fim vão com ela (escrito à mão, "[Reunião ](…)" também vale). A leitura e o Visual
+ * partem igual (ui/rich-text.ts, ui/visual-editor/links.ts).
+ */
+export function linkLastWord(text: string): [string, string] {
+  const at = text.search(/\S+\s*$/);
+  if (at < 0) return [text, ''];
+  const cut = text.slice(at).trim().length > 16 ? Math.max(at, text.trimEnd().length - 2) : at;
+  return [text.slice(0, cut), text.slice(cut)];
+}
+
 /** Os endereços dos links de lembrete escritos no texto (para a busca não achar pelo que não aparece). */
 export const REMINDER_HREFS = /\]\(murall:\/\/lembrete\/[\w-]{1,64}\)/g;
 

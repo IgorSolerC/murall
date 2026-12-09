@@ -23,11 +23,12 @@
 .vis-folha > .ProseMirror {
   // a folha da leitura (ui/_formatado.scss, folha-da-nota), na unidade dela: a mesma letra, o mesmo ritmo e os mesmos
   // respiros, para o que se escreve ficar onde se lê (PLANO-TEXTO-UNICO.md). Os dois primeiros títulos maiores, como
-  // na leitura maximizada
+  // na leitura maximizada, e a caixinha da tarefa 3px acima, no meio das letras
   --folha: 1rem;
   @include formatado.folha-da-nota;
   --t1-mais: 1.14;
   --t2-mais: 1.09;
+  --caixa-sobe: 3px;
   position: relative;
   flex: 1 0 auto;
   min-height: calc(var(--ritmo) * var(--linhas, 6) + 8px);
@@ -45,8 +46,10 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   white-space: break-spaces;
-  font-variant-ligatures: none;
-  font-feature-settings: 'liga' 0;
+  // as ligaduras e as formas encadeadas da letra, como na leitura (o ProseMirror as desliga por padrão): sem elas o
+  // "ffl" e as letras dos títulos saem de outro desenho. O Chrome põe o cursor no meio da ligadura sem tropeçar
+  font-variant-ligatures: normal;
+  font-feature-settings: normal;
 
   // ===== O desenho da leitura =====
   @include formatado.linha;
@@ -72,10 +75,13 @@
 
   // cada linha do texto é um nó; o recuo (os espaços do começo, na leitura) é o da primeira linha. Na
   // descrição de um item (ver listas.ts), a linha começa no alinhamento do texto dele (--vis-corpo, em
-  // letras da folha), e do recuo só aparece o que passa do recuo do corpo (--vis-tira), como na leitura
+  // letras da folha), e do recuo só aparece o que passa do recuo do corpo (--vis-tira), como na leitura. Onde a
+  // folha tem margem (`--lista-pendura`, a leitura maximizada), a lista de fora vai para ela com o que tem embaixo:
+  // o texto do item na beirada do texto (--vis-pendura, o lugar do marcador dela, ver listas.ts)
   > * {
+    --vis-beira: calc((var(--vis-corpo, 0) - var(--lista-pendura, 0) * var(--vis-pendura, 0)) * var(--vis-letra));
     margin: 0;
-    margin-left: calc(var(--vis-corpo, 0) * var(--vis-letra));
+    margin-left: var(--vis-beira);
     text-indent: max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em)));
   }
 
@@ -102,7 +108,7 @@
     position: relative;
     z-index: 0;
     text-indent: 0;
-    margin-left: calc(var(--vis-corpo, 0) * var(--vis-letra) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));
+    margin-left: calc(var(--vis-beira) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));
     // embaixo, a sobra da barra de rolar do <code> (ui/bar-on-ruling.ts): com ela, o papel fecha linhas inteiras
     padding: formatado.$cod-respiro 0 formatado.$cod-respiro (formatado.$cod-margem + formatado.$cod-vao);
     white-space: pre;
@@ -169,6 +175,20 @@
   > .vis-item > .vis-item-texto {
     min-height: var(--line);
   }
+  // o ar entre as linhas das listas, o da leitura (ui/rich-text.ts, os botões da folha-da-nota): lá são margens
+  // que se juntam, e aqui a linha fica com a maior das que caem antes dela (listas.ts diz quais)
+  > :is(.vis-ar-item, .vis-ar-tarefa, .vis-ar-corpo) {
+    margin-top: max(var(--vis-ar-lista, 0px), var(--vis-ar-corpo, 0px));
+  }
+  > .vis-ar-item {
+    --vis-ar-lista: var(--item-respiro, 0px);
+  }
+  > .vis-ar-tarefa {
+    --vis-ar-lista: var(--tarefa-respiro, 0px);
+  }
+  > .vis-ar-corpo {
+    --vis-ar-corpo: var(--corpo-respiro, 0px);
+  }
   // a caixinha a caneta, que marca com um toque; feita, o tique vermelho e o texto riscado a lápis
   .vis-caixa {
     position: absolute;
@@ -197,7 +217,7 @@
   // altura de uma linha da pauta, como na leitura.
   > .tabela-rolo {
     @include formatado.tabela-rolo;
-    --vis-margem: calc(var(--vis-corpo, 0) * var(--vis-letra) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));
+    --vis-margem: calc(var(--vis-beira) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));
     margin-left: var(--vis-margem);
     text-indent: 0;
     // no celular, a tabela larga rola de lado e a célula do cursor entra na tela (o ProseMirror rola o rolo)

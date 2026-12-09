@@ -632,7 +632,11 @@ describe('o editor com o Visual', () => {
       // o apagado, já na folha: tracejado, com o calendário
       const sumido = fixture.nativeElement.querySelector('.ProseMirror .elo.lembrete') as HTMLElement;
       expect(sumido.classList).toContain('quebrado');
-      expect(getComputedStyle(sumido, '::after').maskImage).toContain('svg');
+      // o desenho vai depois da última palavra, presa a ele (como na leitura: .elo-fim)
+      const fim = sumido.querySelector(':scope > .elo-fim') as HTMLElement;
+      expect(fim.textContent).toBe('x');
+      expect(getComputedStyle(fim, '::after').maskImage).toContain('svg');
+      expect(getComputedStyle(sumido, '::after').content).toBe('none');
       select(6, 13);
       (fixture.nativeElement.querySelector('.menu-botao[data-menu="inserir"]') as HTMLButtonElement).click();
       await settle();

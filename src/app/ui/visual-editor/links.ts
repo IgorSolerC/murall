@@ -2,11 +2,12 @@ import { InputRule } from 'prosemirror-inputrules';
 import { Mark, MarkType, Node as PMNode, ResolvedPos } from 'prosemirror-model';
 import { AddMarkStep, RemoveMarkStep } from 'prosemirror-transform';
 import { EditorState, Plugin, Transaction } from 'prosemirror-state';
-import { EditorView, MarkViewConstructor } from 'prosemirror-view';
+import { Decoration, EditorView, MarkViewConstructor } from 'prosemirror-view';
 import { ReminderLinkInfo, reminderLinkTitle } from '../../core/reminder-links';
 import { iconMask } from '../icons';
-import { reminderLinkId } from '../../core/rich-text';
+import { linkLastWord, reminderLinkId } from '../../core/rich-text';
 import { faixasMudadas, linhasMexidas } from './ajustes';
+import { porLinha } from './por-linha';
 import { schema } from './schema';
 
 /**
@@ -228,6 +229,46 @@ export function linkView(lembrete: (id: string) => ReminderLinkInfo | null | und
     vesteLembrete(dom, lembrete(id));
     return { dom };
   };
+}
+
+/**
+ * A última palavra do link de lembrete presa ao desenho do calendário, como na leitura (\`.elo-fim\`, ver
+ * \`linkLastWord\`): o desenho nunca cai sozinho na linha de baixo, e o tracejado recomeça nela, como lá.
+ */
+export function eloFim(): Plugin {
+  return porLinha((linha, pos) => {
+    const d: Decoration[] = [];
+    /** Os trechos seguidos do mesmo link de lembrete num bloco de letras (o negrito no meio parte o texto, não o link). */
+    const marca = (bloco: PMNode, inicio: number) => {
+      let trecho: { href: string; de: number; ate: number; texto: string } | null = null;
+      const fecha = () => {
+        if (!trecho) return;
+        const [antes, fim] = linkLastWord(trecho.texto);
+        if (fim) d.push(Decoration.inline(trecho.de + antes.length, trecho.ate, { class: 'elo-fim' }));
+        trecho = null;
+      };
+      bloco.forEach((t, off) => {
+        const href: string | undefined = t.isText ? t.marks.find((m) => m.type === M['link'] && reminderLinkId(m.attrs['href']))?.attrs['href'] : undefined;
+        if (href && trecho?.href === href && trecho.ate === inicio + off) {
+          trecho.ate += t.nodeSize;
+          trecho.texto += t.text;
+        } else {
+          fecha();
+          if (href) trecho = { href, de: inicio + off, ate: inicio + off + t.nodeSize, texto: t.text! };
+        }
+      });
+      fecha();
+    };
+    // a linha de letras, ou as de dentro dela (as células da tabela)
+    if (linha.inlineContent) marca(linha, pos + 1);
+    else
+      linha.descendants((n, at) => {
+        if (!n.inlineContent) return true;
+        marca(n, pos + 1 + at + 1);
+        return false;
+      });
+    return d;
+  });
 }
 
 /**

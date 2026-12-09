@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-08-visual-como-a-leitura',
+    id: '2026-12-08-visual-listas-como-a-leitura',
     version: '1.66.2',
     kind: 'ajustes',
     date: '2026-12-08',
@@ -54,6 +54,7 @@ export const NEWS: NewsEntry[] = [
       'No alto do site, a sua foto, Amigos e Ajustes ganharam um respiro entre si, e a sombra do alto ficou mais forte e desce até depois do nome da página, que ficou mais longe das cápsulas dos grupos ao lado dele. No Perfil, em Amigos, nos Ajustes e nas Novidades o botão de adicionar some: ali não há mural para pregar.',
       'A pauta azul das anotações saiu: os interruptores Pauta no editor e Pauta na leitura deixaram os Ajustes, e o texto fica sempre na folha lisa, a mesma do PDF, ao escrever e ao ler.',
       'No Visual, o texto fica do tamanho e no ritmo da anotação aberta: a mesma letra, as linhas mais juntas, a linha em branco como um respiro curto e os títulos com o mesmo ar em cima, para o que se escreve ficar onde se lê.',
+      'No Visual, as listas e as tarefas ficam onde a anotação aberta as põe: o mesmo ar entre os itens, entre as tarefas e depois do que vem embaixo de um item, e a caixinha na mesma altura. As letras que se juntam (como o "fl" de offline) e os títulos saem no mesmo desenho da leitura, e a última palavra de um link de lembrete vai presa ao calendário dele, como lá.',
     ],
     correcoes: [
       'Nos Flashcards sem nenhum baralho, Mural, Kanban e Flashcards voltaram a aparecer, na linha do nome: dava para entrar e não para sair.',
