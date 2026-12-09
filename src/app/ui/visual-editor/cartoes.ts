@@ -8,7 +8,7 @@ import { ICON } from '../icons';
 import { schema } from './schema';
 import { levarDesenho } from './ajustes';
 import { medirDepois } from './medida';
-import { ciclo, desenho } from './controles';
+import { ciclo, desenho, lugarNoPe } from './controles';
 import type { AcaoCartao, EstadoCartao } from './visual-api';
 
 /**
@@ -423,8 +423,8 @@ const CORES: readonly { valor: string; nome: string; curto?: string }[] = [
  * A linha de cima do card: o desenho do jeito na frente (só desenho; o Vazio não tem, e o título fica no
  * lugar dele), o título escrito direto e, no card que fecha, a setinha (na escrita, ele fica sempre aberto).
  * Sem título, a linha mostra o nome do jeito, apagado, como o que vai aparecer na leitura; no Vazio,
- * "Título (opcional)", porque na leitura ela não existe. Com o cursor no card, três botões presos na beirada de
- * cima do papel, à direita (ver controles.ts): o jeito, que anda por todos a cada toque, a cor, e como ele
+ * "Título (opcional)", porque na leitura ela não existe. Com o cursor no card, três botões embaixo do papel, na
+ * cartela dos widgets (ver lugarNoPe em controles.ts): o jeito, que anda por todos a cada toque, a cor, e como ele
  * fica na leitura (sempre aberto, fecha começando aberto, começa fechado). O menu "Card" da régua faz o mesmo.
  */
 export class CartaoView implements NodeView {
@@ -433,6 +433,8 @@ export class CartaoView implements NodeView {
   private readonly icone: HTMLElement;
   private readonly seta: HTMLElement;
   private readonly controles: HTMLElement;
+  /** O lugar dos botões, embaixo do card (ver lugarNoPe). */
+  private readonly lugar: HTMLElement;
   private tipo = '';
   /** O jeito, a cor e o fechar que os botões mostram (refeitos só quando um dos três muda). */
   private feitos = '';
@@ -460,7 +462,8 @@ export class CartaoView implements NodeView {
     this.controles.contentEditable = 'false';
     this.controles.setAttribute('role', 'toolbar');
     this.controles.setAttribute('aria-label', 'Jeito do card');
-    this.dom.append(this.icone, this.contentDOM, this.seta, this.controles);
+    this.lugar = lugarNoPe(this.controles);
+    this.dom.append(this.icone, this.contentDOM, this.seta, this.lugar);
     this.desenha();
   }
 
@@ -537,7 +540,7 @@ export class CartaoView implements NodeView {
 
   /** Os botões são deles: o toque não põe o cursor na linha. */
   stopEvent(e: Event): boolean {
-    return this.controles.contains(e.target as Node | null);
+    return this.lugar.contains(e.target as Node | null);
   }
 
   update(node: PMNode): boolean {
@@ -549,7 +552,7 @@ export class CartaoView implements NodeView {
 
   ignoreMutation(m: MutationRecord | { type: 'selection'; target: Node }): boolean {
     if (m.type === 'selection') return false;
-    if (this.icone.contains(m.target) || this.seta.contains(m.target) || this.controles.contains(m.target)) return true;
+    if (this.icone.contains(m.target) || this.seta.contains(m.target) || this.lugar.contains(m.target)) return true;
     return m.type === 'attributes' && m.target === this.dom;
   }
 }

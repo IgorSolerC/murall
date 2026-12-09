@@ -542,6 +542,32 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     expect(room!.getBoundingClientRect().width).toBeGreaterThan(0);
   });
 
+  it('o Editar guarda onde se lia: a mesma linha no mesmo lugar da tela, e o cursor numa linha à vista (pedido do dono em 09/dez)', async () => {
+    const longo = Array.from({ length: 80 }, (_, i) => `Linha ${i + 1} do texto comprido.`).join('\n');
+    store.add(note('nota-longa', 'Comprida', longo));
+    reader.open(store.get('nota-longa')!);
+    await settle();
+    const corpo = outer().querySelector<HTMLElement>('.body')!;
+    corpo.scrollTop = 600;
+    await wait(50);
+    const alto = corpo.getBoundingClientRect().top;
+    const lida = [...outer().querySelectorAll<HTMLElement>('.text app-rich-text .linha')].find((l) => l.getBoundingClientRect().top > alto + 40)!;
+    const qual = lida.textContent!.trim();
+    const onde = lida.getBoundingClientRect().top;
+    await edit(outer());
+    for (let i = 0; i < 40 && !outer().querySelector('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await wait(300);
+    await settle();
+    expect(corpo.scrollTop).withContext('não volta ao alto').toBeGreaterThan(300);
+    const escrita = [...outer().querySelectorAll<HTMLElement>('.texto-no-lugar .ProseMirror > .linha')].find((l) => l.textContent?.trim() === qual)!;
+    expect(Math.abs(escrita.getBoundingClientRect().top - onde)).withContext(qual).toBeLessThan(2);
+    // o cursor numa linha à vista (a primeira letra não leva a página de volta ao alto)
+    const sel = window.getSelection()!;
+    const linhaDoCursor = (sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement)?.closest('.linha');
+    expect(linhaDoCursor).not.toBeNull();
+    expect(linhaDoCursor!.getBoundingClientRect().bottom).toBeGreaterThan(alto);
+  });
+
   // o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): sozinha, o Editar escreve ali mesmo, no lugar do texto
   it('sozinha, o Editar troca o texto pelo Visual no mesmo lugar, sem pedir o editor; Salvar grava e Cancelar pergunta antes de descartar', async () => {
     reader.open(store.get('nota-a')!);

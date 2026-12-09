@@ -5,7 +5,7 @@ import { CodeRange, codeHighlightLoaded, codeRanges, loadCodeHighlight } from '.
 import { CodeTheme, codeLangName, codeLangOf, codeThemeOf, withCodeLang, withCodeTheme } from '../../core/code-langs';
 import { unwatchCodePaper, watchCodePaper } from '../code-paper';
 import { ICON } from '../icons';
-import { desenho, etiqueta } from './controles';
+import { desenho, etiqueta, lugarNoPe } from './controles';
 import { codigo } from './keymap';
 import { schema } from './schema';
 import type { AcaoCodigo, EstadoCodigo } from './visual-api';
@@ -15,8 +15,8 @@ import type { AcaoCodigo, EstadoCodigo } from './visual-api';
  * da leitura, com o que se escreve direto nela. A linguagem ("```js") é o atributo `lingua` do nó: a
  * etiqueta dela fica impressa no canto da primeira linha, e as cores vêm do mesmo colorir da leitura
  * (core/code-highlight.ts), como decorações (o texto continua só letras). Com o cursor no bloco, dois botões
- * do kit (controles.ts) no lugar dela (ui/code-paper.ts): a linguagem (que abre o menu "Código" da régua,
- * com as comuns e o campo para escrever outra) e Copiar.
+ * do kit embaixo dele, na cartela dos widgets (lugarNoPe em controles.ts; a etiqueta fica no canto, como na
+ * leitura): a linguagem (que abre o menu "Código" da régua, com as comuns e o campo para escrever outra) e Copiar.
  */
 
 const BC = schema.nodes['blocoCodigo'];
@@ -67,6 +67,8 @@ export class CodigoView implements NodeView {
   readonly contentDOM: HTMLElement;
   private readonly etiqueta: HTMLElement;
   private readonly controles: HTMLElement;
+  /** O lugar dos botões, embaixo do bloco (ver lugarNoPe). */
+  private readonly lugar: HTMLElement;
   private feito = '\u0000';
 
   constructor(
@@ -88,8 +90,9 @@ export class CodigoView implements NodeView {
     this.controles.contentEditable = 'false';
     this.controles.setAttribute('role', 'toolbar');
     this.controles.setAttribute('aria-label', 'Bloco de código');
-    this.controles.dataset['canto'] = '';
-    this.dom.append(this.etiqueta, this.contentDOM, this.controles);
+    // embaixo do bloco, como os botões dos widgets (ver lugarNoPe): o canto fica só com a linguagem impressa
+    this.lugar = lugarNoPe(this.controles);
+    this.dom.append(this.etiqueta, this.contentDOM, this.lugar);
     this.desenha();
     // quem rola é o <code>. A linguagem (ou os botões do bloco do cursor) no canto da primeira linha e a barra
     // fina desenhada (ui/code-paper.ts): a reserva (`--cod-reserva`) e as marcas da barra são escritas no <pre>,
@@ -150,7 +153,7 @@ export class CodigoView implements NodeView {
   /** Os botões são deles: o toque não põe o cursor no bloco. */
   stopEvent(e: Event): boolean {
     const t = e.target as Element | null;
-    return this.controles.contains(t) || !!t?.closest?.('.codigo-rolo');
+    return this.lugar.contains(t) || !!t?.closest?.('.codigo-rolo');
   }
 
   update(node: PMNode): boolean {
@@ -162,7 +165,7 @@ export class CodigoView implements NodeView {
 
   ignoreMutation(m: MutationRecord | { type: 'selection'; target: Node }): boolean {
     if (m.type === 'selection') return false;
-    if (this.etiqueta.contains(m.target) || this.controles.contains(m.target)) return true;
+    if (this.etiqueta.contains(m.target) || this.lugar.contains(m.target)) return true;
     // a barra desenhada (ui/code-paper.ts) não é do documento
     if ((m.target as Element).closest?.('.codigo-rolo') || (m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].some((n) => (n as Element).classList?.contains('codigo-rolo')))) return true;
     return m.type === 'attributes' && m.target === this.dom;

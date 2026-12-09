@@ -9,6 +9,7 @@ import { SETTINGS_KEY } from '../../core/settings';
 import { linguaDe } from './schema';
 import { RichText } from '../rich-text';
 import { VisualEditor } from './visual-editor';
+import { medeLugarNoPe } from './controles';
 import { EstadoVisual, PedidoLink } from './visual-api';
 
 /** A folha da leitura (ui/review-reader.scss, `.text`), para pôr o Visual ao lado dela. */
@@ -75,42 +76,6 @@ describe('o modo Visual do texto', () => {
   }
 
   afterEach(() => fixture?.destroy());
-
-  it('na folha com margem (o Editar no lugar), a caixinha da tarefa pendurada nela fica inteira à vista, e o texto não sai do lugar', async () => {
-    const host = document.createElement('div');
-    host.style.cssText = 'margin-left: 120px; width: 420px; --lista-pendura: 1';
-    document.body.appendChild(host);
-    try {
-      await make('texto' + '\n' + '- [ ] tarefa', { cresce: true });
-      host.appendChild(fixture.nativeElement);
-      await fixture.whenStable();
-      const pm = (fixture.nativeElement as HTMLElement).querySelector('.ProseMirror') as HTMLElement;
-      const caixa = pm.querySelector('.vis-caixa') as HTMLElement;
-      const texto = pm.firstElementChild as HTMLElement;
-      const corte = pm.getBoundingClientRect();
-      expect(caixa.getBoundingClientRect().left).toBeLessThan(texto.getBoundingClientRect().left);
-      expect(caixa.getBoundingClientRect().left).withContext('a caixinha dentro do corte').toBeGreaterThanOrEqual(corte.left + 8);
-      // o texto, na coluna de sempre (o padding de 8px da folha)
-      expect(Math.round(texto.getBoundingClientRect().left - host.getBoundingClientRect().left)).toBe(8);
-    } finally {
-      host.remove();
-    }
-  });
-
-  it('o widget na folha com margem não pendura as listas dele nem aumenta os títulos, como o .widget da leitura', async () => {
-    await make('- um item\n{{nota: #outra | Outra}}');
-    const host = fixture.nativeElement as HTMLElement;
-    host.style.setProperty('--lista-pendura', '1');
-    host.style.setProperty('--t1-mais', '1.14');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const peca = host.querySelector<HTMLElement>('.ProseMirror > .vis-peca')!;
-    expect(peca).withContext('o widget').not.toBeNull();
-    const cs = getComputedStyle(peca);
-    expect(cs.getPropertyValue('--lista-pendura').trim()).toBe('0');
-    expect(cs.getPropertyValue('--t1-mais').trim()).toBe('1');
-    expect(cs.getPropertyValue('--t2-mais').trim()).toBe('1');
-  });
 
   const tipos = () => {
     const out: string[] = [];
@@ -362,12 +327,16 @@ describe('o modo Visual do texto', () => {
         (view.dom as HTMLElement).focus();
         noTexto(12);
         const controles = pre.querySelector<HTMLElement>('.vis-codigo-controles')!;
+        medeLugarNoPe(view);
         const c = controles.getBoundingClientRect();
         const p = pre.getBoundingClientRect();
-        expect(getComputedStyle(controles).display).toBe('flex');
-        expect(c.top + c.height / 2).toBeCloseTo(p.top + line, 0); // no meio da primeira linha, depois da meia linha de respiro
-        expect(p.right - c.right).toBeLessThan(12);
-        expect(c.left).toBeGreaterThan(p.left + p.width / 2);
+        expect(getComputedStyle(controles.parentElement!).display).toBe('block');
+        // embaixo do bloco, na cartela dos widgets, a 6px da beirada da esquerda (pedido do dono em 09/dez); a
+        // linguagem impressa fica no canto, como na leitura
+        expect(c.top).toBeLessThan(p.bottom);
+        expect(c.bottom).toBeGreaterThan(p.bottom);
+        expect(c.left - p.left).toBeCloseTo(6, 0);
+        expect(getComputedStyle(lingua).display).not.toBe('none');
       });
 
       it('a primeira linha comprida ganha a largura do canto, sem o ProseMirror reler o bloco', async () => {

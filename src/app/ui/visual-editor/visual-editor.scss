@@ -187,7 +187,8 @@
   // o ar entre as linhas das listas, o da leitura (ui/rich-text.ts, os botões da folha-da-nota): lá são margens
   // que se juntam, e aqui a linha fica com a maior das que caem antes dela (listas.ts diz quais)
   > :is(.vis-ar-item, .vis-ar-tarefa, .vis-ar-corpo) {
-    margin-top: max(var(--vis-ar-lista, 0px), var(--vis-ar-corpo, 0px));
+    --ar-antes: max(var(--vis-ar-lista, 0px), var(--vis-ar-corpo, 0px));
+    margin-top: var(--ar-antes);
   }
   > .vis-ar-item {
     --vis-ar-lista: var(--item-respiro, 0px);
@@ -391,10 +392,6 @@
     text-indent: 0;
     white-space: normal;
     cursor: default;
-    // como o .widget da leitura (ui/rich-text.ts): a folha do widget não tem a margem da leitura, nem os títulos maiores
-    --lista-pendura: 0;
-    --t1-mais: 1;
-    --t2-mais: 1;
   }
 
   // o link não abre na escrita: um clique põe o cursor e mostra o painel dele (Ctrl+clique abre)
@@ -402,11 +399,6 @@
   .url {
     cursor: text;
   }
-}
-
-// no bloco do cursor, a pílula da linguagem (controles.scss) toma o lugar do nome impresso
-.vis-folha:focus-within > .ProseMirror > pre.codigo.vis-codigo-ativo > .codigo-lingua {
-  display: none;
 }
 
 // O cursor de lacuna (perto de uma peça, no começo ou no fim do texto): um risco vermelho como o cursor
@@ -471,13 +463,6 @@
   max-height: none;
   overflow-x: clip;
   overflow-y: visible;
-}
-// na folha com margem (--lista-pendura, a leitura maximizada: o Editar no lugar), os números e as caixinhas das listas
-// ficam pendurados nela: o corte de lado começa na margem (4em para fora e 4em de folga por dentro: o texto não sai do
-// lugar). Sem margem, nada muda
-.vis-folha.vis-cresce:not(.vis-grande) > .ProseMirror {
-  margin-left: calc(var(--lista-pendura, 0) * -4em);
-  padding-left: calc(var(--lista-pendura, 0) * 4em + 8px);
 }
 @media (max-width: 559px) {
   // no celular a folha cresce com o texto e quem rola é o editor (uma rolagem só)

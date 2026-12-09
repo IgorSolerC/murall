@@ -158,15 +158,13 @@
     height: calc(var(--recorte-topo, 0px) + var(--recorte-alto, 3rem) - 6px);
   }
 }
-// embaixo da linha de recorte, por cima do texto de baixo, só com a folha no foco: uma tirinha da cartela
-// colada sobre a linha, com as etiquetas nela (o texto de baixo não aparece entre os botões)
-.vis-folha .vis-peca-controles {
+// A cartela dos botões de edição: uma tirinha de papel colada embaixo do que se edita, com as etiquetas nela (o
+// texto de baixo não aparece entre os botões). A mesma para os widgets, o card e o bloco de código (pedido do dono
+// em 09/dez: "todos os widgets que tenham um hover de edição apareçam em baixo, assim como os de imagem")
+@mixin cartela {
   position: sticky;
   bottom: 8px;
   width: fit-content;
-  margin-left: calc(var(--recorte-esq, 0px) + 6px);
-  max-width: var(--controles-max, calc(100% - 12px));
-  display: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
@@ -185,6 +183,13 @@
   > * {
     pointer-events: auto;
   }
+}
+// embaixo da linha de recorte, por cima do texto de baixo, só com a folha no foco
+.vis-folha .vis-peca-controles {
+  @include cartela;
+  margin-left: calc(var(--recorte-esq, 0px) + 6px);
+  max-width: var(--controles-max, calc(100% - 12px));
+  display: none;
 }
 .vis-folha:focus-within > .ProseMirror > .vis-peca.ProseMirror-selectednode > .vis-peca-lugar > .vis-peca-controles:not([hidden]) {
   display: flex;
@@ -231,81 +236,67 @@
   }
 }
 @media (pointer: coarse) {
-  .vis-folha .vis-peca-controles {
+  .vis-folha .vis-peca-controles,
+  .vis-folha .vis-lugar-pe > .vis-controles {
     gap: 12px;
     padding: 4px 8px;
     rotate: 0deg;
   }
 }
 
-// ===== O card do cursor =====
+// ===== O card e o bloco de código do cursor =====
 
-// presos na beirada de cima do papel, à direita: um terço para fora, o resto na meia linha de cima do
-// card (a linha de cima do texto quase não é coberta)
-.vis-folha > .ProseMirror > .vis-cartao-topo > .vis-cartao-controles {
+// os botões embaixo do papel, na cartela dos widgets (controles.ts, lugarNoPe): o lugar cobre o bloco do alto até o
+// pé dele (`--lugar-alto`, medido), e a cartela gruda no pé do que rola (o card mais alto que a tela continua com os
+// botões à vista). Só o bloco do cursor, com a folha no foco
+.vis-folha .vis-lugar-pe {
   position: absolute;
   z-index: 3;
-  top: -8px;
-  right: calc(10px - var(--c-lado, 0px));
+  top: 0;
+  left: 0;
+  width: var(--controles-max, 100%);
   display: none;
-  align-items: center;
-  gap: 8px;
-}
-.vis-folha:focus-within > .ProseMirror > .vis-cartao-topo.vis-cartao-ativo > .vis-cartao-controles {
-  display: flex;
-}
-// o card na primeira linha do texto: uma linha da pauta em cima dele, só na escrita (é onde os botões ficam;
-// dentro do papel, eles cobriam o título, e o toque nele trocava o jeito)
-.vis-folha > .ProseMirror:has(> .vis-cartao-topo:first-child) {
-  padding-top: calc(var(--line) + 4px);
-}
-@media (pointer: coarse) {
-  .vis-folha > .ProseMirror > .vis-cartao-topo > .vis-cartao-controles {
-    top: -10px;
-    gap: 12px;
+  pointer-events: none;
+  &::before {
+    content: '';
+    display: block;
+    height: calc(var(--lugar-alto, 3rem) - 6px);
+  }
+  > .vis-controles {
+    @include cartela;
+    max-width: 100%;
+    display: flex;
+    gap: 6px 10px;
   }
 }
-// no celular, os três não cabem por extenso: sem as contas, e o jeito só com o desenho, que é o do próprio
+.vis-folha:focus-within > .ProseMirror > .vis-cartao-topo.vis-cartao-ativo > .vis-lugar-pe,
+.vis-folha:focus-within > .ProseMirror > pre.codigo.vis-codigo-ativo > .vis-lugar-pe {
+  display: block;
+}
+// o bloco dos botões por cima do que vem depois dele (cada linha do card e o bloco de código são uma camada, com o
+// z-index 0: a de baixo se pintaria por cima da cartela). O papel dele só encosta 1px na de baixo, da mesma folha
+.vis-folha:focus-within > .ProseMirror > :is(.vis-cartao-topo.vis-cartao-ativo, pre.codigo.vis-codigo-ativo) {
+  z-index: 3;
+}
+// do card, a 6px da beirada do papel (que sai --c-lado para fora da linha), como os dos widgets
+.vis-folha > .ProseMirror > .vis-cartao-topo > .vis-lugar-pe {
+  left: calc(6px - var(--c-lado, 0px));
+}
+.vis-folha > .ProseMirror > pre.codigo > .vis-lugar-pe {
+  left: 6px;
+  font-family: var(--f-label);
+  white-space: normal;
+}
+// no celular, os três do card não cabem por extenso: sem as contas, e o jeito só com o desenho, que é o do próprio
 // card, ou o quadrado tracejado no Vazio (a cor fica com o nome: Exemplo em Padrão e em Lilás têm o mesmo papel, e só o nome diz qual é)
 @media (max-width: 559px) {
-  .vis-folha > .ProseMirror > .vis-cartao-topo > .vis-cartao-controles {
-    gap: 6px;
+  .vis-folha > .ProseMirror > .vis-cartao-topo .vis-cartao-controles {
     .vis-ciclo-conta,
     .vis-ciclo-bolas,
     [data-ciclo='Jeito do card'] .vis-ciclo-nome {
       display: none;
     }
   }
-}
-
-// ===== O bloco de código do cursor =====
-
-// no canto direito da primeira linha do papel, como etiquetas coladas nele, no lugar do nome impresso: a
-// linguagem (abre o menu "Código" da régua) e Copiar. A primeira linha comprida ganha a largura delas para
-// rolar até aparecer inteira (ui/code-paper.ts)
-// Atrás deles, o esmaecido da faixa até a beirada (como atrás da linguagem impressa): a letra que passa por
-// baixo some nele, sem aparecer entre um e outro
-.vis-folha > .ProseMirror > pre.codigo > .vis-codigo-controles {
-  position: absolute;
-  z-index: 3;
-  top: calc(var(--line) / 2);
-  right: 1px;
-  height: calc(var(--line) - 1px);
-  padding: 0 8px 0 1.6rem;
-  background: linear-gradient(to right, transparent, var(--cod-fundo, #{formatado.$cod-fundo}) 1.4rem);
-  justify-content: flex-end;
-  // o toque no papel entre os dois chega ao bloco
-  pointer-events: none;
-  > * {
-    pointer-events: auto;
-  }
-  display: none;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--f-label);
-}
-.vis-folha:focus-within > .ProseMirror > pre.codigo.vis-codigo-ativo > .vis-codigo-controles {
-  display: flex;
 }
 
 // ===== A tabela do cursor =====

@@ -1,4 +1,6 @@
 import type { LucideIconData } from 'lucide-angular';
+import { Plugin } from 'prosemirror-state';
+import type { EditorView } from 'prosemirror-view';
 import { ICON, tracoNaGrade } from '../icons';
 
 /**
@@ -139,4 +141,68 @@ export function ciclo(o: { rotulo: string; opcoes: readonly Opcao[]; at: number;
   b.append(desenho(ICON.proximo));
   b.lastElementChild!.classList.add('vis-ciclo-seta');
   return b;
+}
+
+/**
+ * O lugar dos botões do card e do bloco de código: embaixo do que se edita, numa cartela como a dos widgets
+ * (pedido do dono em 09/dez: "todos os widgets que tenham um hover de edição apareçam em baixo, assim como os de
+ * imagem"). Como o `.vis-peca-lugar`: por cima do bloco, do alto dele até os botões, que grudam no pé do que rola.
+ */
+export function lugarNoPe(controles: HTMLElement): HTMLElement {
+  const lugar = document.createElement('span');
+  lugar.className = 'vis-lugar-pe';
+  lugar.contentEditable = 'false';
+  lugar.append(controles);
+  return lugar;
+}
+
+/** O bloco do cursor que tem os botões embaixo, e onde ele acaba (o card acaba no pé dele). */
+function blocoComBotoes(view: EditorView): { host: HTMLElement; fim: HTMLElement } | null {
+  const raiz = view.dom;
+  const codigo = raiz.querySelector<HTMLElement>(':scope > pre.codigo.vis-codigo-ativo');
+  if (codigo) return { host: codigo, fim: codigo };
+  const topo = raiz.querySelector<HTMLElement>(':scope > .vis-cartao-topo.vis-cartao-ativo');
+  if (!topo) return null;
+  // as linhas de dentro e o pé: o card acaba no pé, ou na última linha dele (o que só tem o título acaba nele)
+  let fim = topo;
+  for (let n = topo.nextElementSibling; n instanceof HTMLElement; n = n.nextElementSibling) {
+    if (n.classList.contains('vis-cartao-pe')) {
+      fim = n;
+      break;
+    }
+    if (!n.classList.contains('vis-no-cartao')) break;
+    fim = n;
+  }
+  return { host: topo, fim };
+}
+
+/**
+ * Mede o bloco do cursor para o lugar dos botões: a altura do alto dele até onde acaba (`--lugar-alto`) e a largura
+ * que os botões têm até a beirada da folha (`--controles-max`). Em px do texto (as contas de `offset*` não levam o
+ * zoom da leitura).
+ */
+export function medeLugarNoPe(view: EditorView): void {
+  const b = blocoComBotoes(view);
+  if (!b) return;
+  const { host, fim } = b;
+  const lugar = host.querySelector<HTMLElement>(':scope > .vis-lugar-pe');
+  if (!lugar) return;
+  const alto = fim === host ? host.offsetHeight : fim.offsetTop + fim.offsetHeight - host.offsetTop;
+  // (no lugar, e não no bloco: o ProseMirror relê o bloco cujos atributos mudam; o lugar ele ignora)
+  lugar.style.setProperty('--lugar-alto', `${Math.round(alto)}px`);
+  const esq = host.offsetLeft + lugar.offsetLeft;
+  lugar.style.setProperty('--controles-max', `${Math.max(120, Math.round(view.dom.clientWidth - esq - 6))}px`);
+}
+
+/** Mede o lugar dos botões a cada mudança (o cursor que troca de bloco, a linha que entra no card) e no redimensionar. */
+export function lugaresNoPe(): Plugin {
+  return new Plugin({
+    view: (view) => {
+      const mede = () => medeLugarNoPe(view);
+      const janela = view.dom.ownerDocument.defaultView;
+      janela?.addEventListener('resize', mede);
+      mede();
+      return { update: mede, destroy: () => janela?.removeEventListener('resize', mede) };
+    },
+  });
 }

@@ -38,6 +38,7 @@ import { ItemView, desenhoDasListas, escritor, linhaNoItem, lista, marcarTarefa 
 import { CartaoView, acaoCartao, cartoes, estadoCartao, falas } from './cartoes';
 import { citacoes } from './citacoes';
 import { CodigoView, acaoCodigo, estadoCodigo, realceDoCodigo, textoDoCodigo } from './codigos';
+import { lugaresNoPe } from './controles';
 import { Lugar, WidgetView, depoisDaPeca, envio, lugarDoCursor, marcaEnvio, pecas, poeBlocoNoLugar, poeNoLugar, tiraEm, tiraEnvio } from './pecas';
 import { TabelaView, acaoTabela, alcasDaTabela, celulaEm, colarNaCelula, cursorNaCelula, edicaoDaTabela, estadoTabela, posDaCelula, protegeTabela, sliceNaCelula, tabelaEm, tabelaVazia, tabelasRetas, tiraTabela } from './tabela';
 import { docDe, linhaDaPeca, linhaDe, noDe, schema, sliceDoTexto, textoDoCru } from './schema';
@@ -896,6 +897,8 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
       falas(),
       citacoes(),
       realceDoCodigo(),
+      // os botões do card e do bloco de código, embaixo dele (depois dos desenhos: mede o que eles puseram)
+      lugaresNoPe(),
     ];
   }
 

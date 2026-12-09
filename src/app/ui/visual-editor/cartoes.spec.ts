@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { VisualEditor } from './visual-editor';
+import { medeLugarNoPe } from './controles';
 import { EstadoVisual } from './visual-api';
 
 /**
@@ -264,18 +265,73 @@ describe('o card no modo Visual', () => {
     expect(getComputedStyle(comNome.querySelector<HTMLElement>('.vis-cartao-titulo')!, '::before').content).toBe('none');
   });
 
-  it('os botões aparecem só com a folha no foco, presos na beirada de cima do papel', async () => {
-    await make('antes\n> [!dica] T\n> a');
+  it('os botões aparecem só com a folha no foco, embaixo do papel, na cartela dos widgets (pedido do dono em 09/dez)', async () => {
+    await make('antes\n> [!dica] T\n> a\n> b\n\ndepois');
     cursor(2);
     const controles = view.dom.querySelector<HTMLElement>('.vis-cartao-controles')!;
+    const lugar = controles.parentElement!;
     view.dom.blur();
-    expect(getComputedStyle(controles).display).toBe('none');
+    expect(getComputedStyle(lugar).display).toBe('none');
     view.focus();
-    expect(getComputedStyle(controles).display).toBe('flex');
-    const papel = controles.parentElement!.getBoundingClientRect();
+    medeLugarNoPe(view);
+    expect(getComputedStyle(lugar).display).toBe('block');
+    // na beirada de baixo do papel (o pé do card), como os dos widgets
+    const pe = view.dom.querySelector<HTMLElement>(':scope > .vis-cartao-pe')!.getBoundingClientRect();
+    const topo = view.dom.querySelector<HTMLElement>(':scope > .vis-cartao-topo')!.getBoundingClientRect();
     const r = controles.getBoundingClientRect();
-    expect(r.top).toBeLessThan(papel.top);
-    expect(r.bottom).toBeGreaterThan(papel.top);
+    expect(r.top).toBeLessThan(pe.bottom);
+    expect(r.bottom).toBeGreaterThan(pe.bottom);
+    expect(r.top).toBeGreaterThan(topo.bottom);
+    expect(getComputedStyle(controles).position).toBe('sticky');
+    // e por cima do que vem embaixo (a linha de baixo não cobre os botões)
+    for (const botao of controles.querySelectorAll('button')) {
+      const c = botao.getBoundingClientRect();
+      expect(botao.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2))).toBeTrue();
+    }
+  });
+
+  it('o ar de dentro do card (os títulos, a linha em branco, os itens, a divisória) fica no papel: nenhum buraco entre as linhas (pedido do dono em 09/dez)', async () => {
+    await make('antes\n> [!nota] Links\n> Para estudar.\n> # Um\n> texto\n> ## Dois\n> texto\n>\n> ### Tres\n> - um\n>   a descrição\n> - dois\n> 1. a\n> 2. b\n> - [ ] tarefa\n> ---\n> fim\n\nfora');
+    const els = ([...view.dom.children] as HTMLElement[]).filter((e) => e.classList.contains('vis-no-cartao'));
+    expect(els.length).toBeGreaterThan(12);
+    // o papel de cada linha: a caixa dela e o que o border-image passa para cima e para baixo
+    const papel = (e: HTMLElement) => {
+      const r = e.getBoundingClientRect();
+      const [cima, , baixo] = getComputedStyle(e).borderImageOutset.split(' ').map(parseFloat);
+      return { cima: r.top - cima, baixo: r.bottom + (baixo ?? cima) };
+    };
+    for (let i = 0; i + 1 < els.length; i++) {
+      expect(papel(els[i]).baixo).withContext(`entre "${els[i].textContent}" e "${els[i + 1].textContent}"`).toBeGreaterThanOrEqual(papel(els[i + 1]).cima - 0.5);
+    }
+    // e há ar de verdade em volta dos títulos (é ele que o papel cobre)
+    const titulo = els.find((e) => e.classList.contains('t2'))!;
+    expect(parseFloat(getComputedStyle(titulo).marginTop)).toBeGreaterThan(5);
+    // o rótulo (###) um tom atrás do texto, como na leitura
+    const rotulo = els.find((e) => e.classList.contains('t3'))!;
+    expect(getComputedStyle(rotulo).color).not.toBe(getComputedStyle(els[0]).color);
+  });
+
+  it('o título que abre o card fica colado na linha de cima, como o primeiro do papel na leitura', async () => {
+    await make('antes\n> [!nota] Links\n> ### Escrita\n> kanji\n\nfora');
+    const titulo = view.dom.querySelector<HTMLElement>(':scope > .titulo')!;
+    expect(parseFloat(getComputedStyle(titulo).marginTop)).toBe(0);
+    const topo = view.dom.querySelector<HTMLElement>(':scope > .vis-cartao-topo')!;
+    expect(Math.abs(titulo.getBoundingClientRect().top - topo.getBoundingClientRect().bottom)).toBeLessThan(1);
+  });
+
+  it('na Fala, os botões ficam dentro da folha, embaixo do balão (antes, saíam pela esquerda)', async () => {
+    await make('antes\n> [!fala|verde] Kenta: Vamos, mas depois do café.\n> [!fala|lilas] Mio: Combinado!\n\ndepois');
+    cursor(1);
+    view.focus();
+    medeLugarNoPe(view);
+    const controles = view.dom.querySelectorAll<HTMLElement>('.vis-cartao-controles')[0];
+    const r = controles.getBoundingClientRect();
+    const folha = view.dom.getBoundingClientRect();
+    expect(r.width).toBeGreaterThan(0);
+    expect(r.left).toBeGreaterThanOrEqual(folha.left);
+    expect(r.right).toBeLessThanOrEqual(folha.right);
+    const balao = view.dom.querySelector<HTMLElement>(':scope > .vis-cartao-topo')!.getBoundingClientRect();
+    expect(r.top).toBeGreaterThan(balao.top + balao.height / 2);
   });
 
   it('o menu Card: o jeito, o fechar na leitura e desfazer (o que tinha dentro fica)', async () => {

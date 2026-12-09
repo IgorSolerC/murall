@@ -200,6 +200,33 @@ interface Handover {
   revealed: boolean;
 }
 
+/**
+ * Uma linha do texto lido: a ordem dela entre as âncoras da leitura (`data-l`: uma por linha do Visual, o código e a
+ * tabela inteiros numa só), quantas há, e a distância dela ao alto de quem rola.
+ */
+interface Ancora {
+  ordem: number;
+  total: number;
+  alto: number;
+}
+
+/** A primeira linha à vista no texto lido (a de dentro: a linha do card, não o card). */
+function ancoraDaLeitura(corpo: HTMLElement, lido: HTMLElement): Ancora | null {
+  const topo = corpo.getBoundingClientRect().top;
+  const todas = [...lido.querySelectorAll<HTMLElement>('[data-l]')].sort((a, b) => +a.dataset['l']! - +b.dataset['l']!);
+  const ordem = todas.findIndex((e) => {
+    const r = e.getBoundingClientRect();
+    return !e.querySelector('[data-l]') && r.height > 0 && r.bottom > topo + 4;
+  });
+  return ordem < 0 ? null : { ordem, total: todas.length, alto: todas[ordem].getBoundingClientRect().top - topo };
+}
+
+/** A mesma linha no Visual (a mesma ordem entre as linhas dele), se as contas batem. */
+function linhaDaAncora(pm: HTMLElement, a: Ancora): Element | null {
+  const linhas = [...pm.children].filter((e) => !e.classList.contains('ProseMirror-widget'));
+  return linhas.length === a.total ? (linhas[a.ordem] ?? null) : null;
+}
+
 @Component({
   selector: 'app-review-reader',
   imports: [NgTemplateOutlet, RichEditor, BackdropClose, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
@@ -489,7 +516,7 @@ interface Handover {
                      uma conta, como no mural, e tocar nela mostra a sequência -->
                 @if (noLugar()) {
                   <!-- o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): o Editar troca o texto pelo Visual, no mesmo lugar -->
-                  <div #textoNoLugar class="texto-no-lugar" [style.zoom]="textZoom()" (keydown)="teclaNoLugar($event)">
+                  <div #textoNoLugar class="texto-no-lugar" [style.zoom]="textZoom()" [style.min-height.px]="alturaDaLeitura() || null" (keydown)="teclaNoLugar($event)">
                     <app-rich-editor class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [notes]="linkNotes()" [selfId]="r.id" [ownTitles]="[r.game.name]" [templates]="true" [dock]="true" [(value)]="rascunho">
                       <div naRegua class="pe-no-lugar">
                         <button type="button" class="pe-cancelar" aria-label="Cancelar" title="Cancelar (Esc)" (click)="cancelarNoLugar()">
@@ -1000,10 +1027,70 @@ export class ReviewReader implements Room {
     const r = this.review();
     if (!r) return;
     const now = this.store.get(r.id) ?? r;
+    // onde se estava lendo: o Visual chega depois (o @defer), e a página, mais curta nesse meio tempo, voltaria ao
+    // alto; o lugar guarda a altura do texto até ele chegar, e a rolagem volta ao que era (as linhas são as mesmas)
+    const corpo = this.dialog().nativeElement.querySelector<HTMLElement>('.body');
+    const rolagem = corpo?.scrollTop ?? 0;
+    const zoom = this.textZoom() || 1;
+    const lido = this.textoLido()?.nativeElement;
+    const alto = lido?.getBoundingClientRect().height ?? 0;
+    // a linha que se lia no alto: o card que começa fechado abre na escrita (D4), e o que está em cima dela cresce
+    const ancora = corpo && lido ? ancoraDaLeitura(corpo, lido) : null;
+    this.alturaDaLeitura.set(alto / zoom);
     this.baseNoLugar = now;
     this.rascunho.set(now.text);
     this.noLugar.set(true);
-    afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLElement>('.texto-no-lugar .ProseMirror')?.focus({ preventScroll: true }), { injector: this.injector });
+    afterNextRender(() => this.voltaAoLugar(corpo, rolagem, alto * 0.95, ancora), { injector: this.injector });
+  }
+
+  /** A altura do texto lido, guardada no lugar do Visual enquanto ele chega (ver `editarNoLugar`). */
+  protected readonly alturaDaLeitura = signal(0);
+
+  /**
+   * Quando o Visual chega: a rolagem de antes do Editar, e o cursor na primeira linha à vista (não no começo da nota,
+   * que, na primeira letra, levaria a página de volta ao alto). Quem rolar no meio tempo fica onde rolou.
+   */
+  private voltaAoLugar(corpo: HTMLElement | null, rolagem: number, alvo: number, ancora: Ancora | null): void {
+    const ate = performance.now() + 4000;
+    let mexeu = false;
+    const parou = () => (mexeu = true);
+    const opcoes = { passive: true, once: true } as const;
+    corpo?.addEventListener('wheel', parou, opcoes);
+    corpo?.addEventListener('touchstart', parou, opcoes);
+    const fim = () => {
+      corpo?.removeEventListener('wheel', parou);
+      corpo?.removeEventListener('touchstart', parou);
+      this.alturaDaLeitura.set(0);
+    };
+    const passo = () => {
+      if (!this.noLugar() || !corpo) return fim();
+      const pm = corpo.querySelector<HTMLElement>('.texto-no-lugar .ProseMirror');
+      if (!mexeu) corpo.scrollTop = rolagem;
+      // (o Visual chegou quando tem quase a altura do texto lido: os widgets também se desenham depois)
+      if ((!pm || pm.getBoundingClientRect().height < alvo) && performance.now() < ate) {
+        setTimeout(passo, 16);
+        return;
+      }
+      fim();
+      if (!mexeu) {
+        corpo.scrollTop = rolagem;
+        // a mesma linha no mesmo lugar da tela
+        const linha = pm && ancora ? linhaDaAncora(pm, ancora) : null;
+        if (linha) corpo.scrollTop += linha.getBoundingClientRect().top - corpo.getBoundingClientRect().top - ancora!.alto;
+      }
+      if (pm) this.cursorNaVista(corpo, pm);
+    };
+    passo();
+  }
+
+  /** O cursor no começo da primeira linha de texto à vista do Visual, sem rolar. */
+  private cursorNaVista(corpo: HTMLElement, pm: HTMLElement): void {
+    const alto = corpo.getBoundingClientRect().top;
+    const linha = [...pm.children].find((l) => l.getBoundingClientRect().bottom > alto + 4 && (l as HTMLElement).isContentEditable && /\S/.test(l.textContent ?? ''));
+    pm.focus({ preventScroll: true });
+    if (!linha) return;
+    const texto = document.createTreeWalker(linha, NodeFilter.SHOW_TEXT).nextNode();
+    window.getSelection()?.collapse(texto ?? linha, 0);
   }
 
   protected salvarNoLugar(): void {

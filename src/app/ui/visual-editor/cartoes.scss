@@ -14,7 +14,9 @@ $r-folha: 10px;
   // Cada linha de dentro leva a folha clara, com a moldura da cor dos lados, por um border-image que passa dos
   // lados (a margem do card e, na descrição de um item, o recuo dela): o texto fica onde a leitura o põe, e o
   // papel vai de ponta a ponta, sem emenda (1px a mais em cima e embaixo: a linha de baixo cobre a de cima,
-  // sem o fio claro da emenda entre as duas)
+  // sem o fio claro da emenda entre as duas). O ar da linha (o do título, o da divisória, o dos itens), que na leitura
+  // fica dentro do papel do card, aqui é margem: o papel passa por cima dele (`--ar-antes`, `--ar-depois`, ditos junto
+  // com a margem; antes, a margem era um buraco no card, pedido do dono em 09/dez)
   // As folgas são as da leitura (as da folha, `--cartao-*` de folha-da-nota, ui/_formatado.scss): do lado, a moldura e
   // a folga do texto (`--c-lado`, da beirada do papel ao texto), na linha de cima a da faixa, nas de dentro a da folha
   // clara
@@ -34,7 +36,7 @@ $r-folha: 10px;
         var(--c-miolo) calc(100% - #{$m}),
         var(--c-papel) calc(100% - #{$m})
       )
-      fill 0 / 0 / 1px var(--c-lado) 1px var(--c-fora);
+      fill 0 / 0 / calc(1px + var(--ar-antes, 0px)) var(--c-lado) calc(1px + var(--ar-depois, 0px)) var(--c-fora);
   }
   // o papel da tabela no card por cima da linha de baixo, que (com a margem negativa da sombra dele) começa no pé
   // do papel e o cobriria com a folha do card, a beirada e a sombra junto. Só o papel: a linha inteira por cima
@@ -107,7 +109,7 @@ $r-folha: 10px;
     min-height: 0;
     padding-top: 0;
     padding-bottom: 0;
-    > :not(.vis-cartao-controles) {
+    > :not(.vis-lugar-pe) {
       visibility: hidden;
     }
   }
@@ -316,6 +318,21 @@ $r-folha: 10px;
   > .vis-cartao-topo.vazio.vis-cartao-ativo .vis-cartao-titulo::before,
   > .vis-cartao-topo.vazio[data-fala] .vis-cartao-titulo::before {
     opacity: 0.5;
+  }
+  // o título que abre o card (ou o fecha) é, na leitura, o primeiro (ou o último) do papel: sem o ar daquele lado,
+  // como o :first-child e o :last-child de formatado.titulos (pedido do dono em 09/dez: "o edição e o visual ainda
+  // possuem tamanhos diferentes")
+  > .vis-cartao-topo + .titulo.vis-no-cartao {
+    --ar-antes: 0px;
+    margin-top: 0;
+  }
+  > .titulo.vis-no-cartao.vis-cartao-fim {
+    --ar-depois: 0px;
+    margin-bottom: 0;
+  }
+  // o rótulo (###) um tom atrás do texto, como na leitura (a tinta das linhas do card, acima, não o escurece)
+  > .t3.vis-no-cartao {
+    color: color-mix(in srgb, #1b1916 62%, transparent);
   }
   // a divisória dentro do card: o mesmo risco, desenhado no papel (o recorte dela levaria o papel junto)
   > .divisoria.vis-no-cartao {
