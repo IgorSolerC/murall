@@ -2,11 +2,12 @@ import { Mapping } from 'prosemirror-transform';
 import { Node as PMNode } from 'prosemirror-model';
 import { Command, EditorState, Plugin, PluginKey, TextSelection, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView, NodeView } from 'prosemirror-view';
-import { CALLOUT_CARTOLINA, CALLOUT_CARTOLINA_SHORT, CALLOUT_DEFAULT_COLOR_NAME, CALLOUT_PAPERS, CALLOUTS, CalloutFold, CalloutLook, calloutColorWord, calloutFallbackTitle, calloutLook, calloutPaper, DEFAULT_CALLOUT, FALA_DICA, NEW_CALLOUT_COLOR, falaSplit } from '../../core/callouts';
+import { CALLOUT_CARTOLINA, CALLOUT_CARTOLINA_SHORT, CALLOUT_DEFAULT_COLOR_NAME, CALLOUT_PAPERS, CALLOUTS, CalloutFold, CalloutLook, calloutColorWord, calloutFallbackTitle, calloutLook, calloutPaper, DEFAULT_CALLOUT, FALA_DICA, NEW_CALLOUT_COLOR, falaNaConversa, falaSplit } from '../../core/callouts';
 import { calloutIcon } from '../callout-looks';
 import { ICON } from '../icons';
 import { schema } from './schema';
 import { levarDesenho } from './ajustes';
+import { medirDepois } from './medida';
 import { ciclo, desenho } from './controles';
 import type { AcaoCartao, EstadoCartao } from './visual-api';
 
@@ -118,37 +119,54 @@ function quemFica(trs: readonly Transaction[], velho: EditorState, novo: EditorS
 
 // ===== O desenho =====
 
-const DESENHO = new PluginKey<{ chave: string; deco: DecorationSet }>('vis-cartoes');
+/** O estado do desenho: a chave da estrutura, o papel pintado e o quanto cada Fala com linhas dentro sobra à direita. */
+interface Desenho {
+  chave: string;
+  deco: DecorationSet;
+  sobras: ReadonlyMap<number, number>;
+}
+
+const DESENHO = new PluginKey<Desenho>('vis-cartoes');
 
 /**
  * O pé do card: o fim da folha clara e a moldura da cor embaixo dela, numa peça à parte depois da última linha
  * (não é texto: o cursor passa por cima). Na própria linha ele era cortado quando ela rola de lado (a tabela) e a
  * fazia rolar.
  */
-function pe(jeito: string): () => HTMLElement {
+function pe(jeito: string, fala: boolean, sobra: number): () => HTMLElement {
   return () => {
     const el = document.createElement('div');
     el.className = 'vis-cartao-pe';
     el.dataset['jeito'] = jeito;
+    el.toggleAttribute('data-fala', fala);
+    if (sobra) el.style.setProperty('--fala-sobra', `${sobra}px`);
     el.contentEditable = 'false';
     el.setAttribute('aria-hidden', 'true');
     return el;
   };
 }
 
-/** Cada linha de dentro com a classe do papel (e a cor do card), a última marcada, e o pé depois dela. */
-function desenhar(doc: PMNode): DecorationSet {
+/**
+ * Cada linha de dentro com a classe do papel (e a cor do card), a última marcada, e o pé depois dela. A Fala com
+ * linhas dentro é do tamanho do que diz, como na leitura (o balão `fit-content`): `sobras` diz, pela posição da linha
+ * de cima, quanto o papel dela fica longe da beirada da direita (medido por `medeFalas`), em cada linha e no pé.
+ */
+function desenhar(doc: PMNode, sobras: ReadonlyMap<number, number>): DecorationSet {
   const decos: Decoration[] = [];
   for (const c of cardsDe(doc)) {
     const jeito = calloutPaper(c.node.attrs['tipo'], c.node.attrs['cor']);
+    const fala = calloutLook(c.node.attrs['tipo']) === 'fala';
+    const sobra = (fala && sobras.get(c.pos)) || 0;
+    const estilo = sobra ? { style: `--fala-sobra: ${sobra}px` } : {};
     if (c.ultimo === c.topo) decos.push(Decoration.node(c.pos, c.fim, { class: 'vis-cartao-fim' }));
+    else if (sobra) decos.push(Decoration.node(c.pos, c.pos + c.node.nodeSize, estilo));
     let pos = c.pos + c.node.nodeSize;
     for (let i = c.topo + 1; i <= c.ultimo; i++) {
       const n = doc.child(i);
-      decos.push(Decoration.node(pos, pos + n.nodeSize, { class: 'vis-no-cartao' + (i === c.ultimo ? ' vis-cartao-fim' : ''), 'data-jeito': jeito }));
+      decos.push(Decoration.node(pos, pos + n.nodeSize, { class: 'vis-no-cartao' + (i === c.ultimo ? ' vis-cartao-fim' : ''), 'data-jeito': jeito, ...estilo }));
       pos += n.nodeSize;
     }
-    if (c.ultimo > c.topo) decos.push(Decoration.widget(c.fim, pe(jeito), { side: -1, ignoreSelection: true, key: `pe:${jeito}` }));
+    if (c.ultimo > c.topo) decos.push(Decoration.widget(c.fim, pe(jeito, fala, sobra), { side: -1, ignoreSelection: true, key: `pe:${jeito}:${fala ? 'f' : ''}${sobra}` }));
   }
   return DecorationSet.create(doc, decos);
 }
@@ -163,62 +181,189 @@ function estrutura(doc: PMNode): string {
   return k;
 }
 
+/**
+ * O quanto o papel de cada Fala com linhas dentro fica longe da beirada da direita, para ser do tamanho do que diz,
+ * como o balão da leitura (`fit-content`): a beirada que cada linha pede (o fim do texto mais a folga do lado), a maior
+ * delas. A linha que quebra (ou o que não é texto, como a tabela) pede a largura toda; na medida seguinte, sem a
+ * sobra, o texto de uma linha só volta a dizer o tamanho dele. Só as Falas com linhas dentro: nada para medir nas
+ * outras notas.
+ */
+function medeFalas(view: EditorView): Map<number, number> {
+  const sobras = new Map<number, number>();
+  if (!view.dom.isConnected) return sobras;
+  for (const c of cardsDe(view.state.doc)) {
+    if (c.ultimo === c.topo || calloutLook(c.node.attrs['tipo']) !== 'fala') continue;
+    const topo = view.nodeDOM(c.pos);
+    if (!(topo instanceof HTMLElement)) continue;
+    const r = topo.getBoundingClientRect();
+    if (!r.width) continue;
+    const atual = Number.parseFloat(topo.style.getPropertyValue('--fala-sobra')) || 0;
+    // a beirada da direita sem a sobra (onde o papel acaba com a largura toda)
+    const fim = r.right + Number.parseFloat(getComputedStyle(topo).marginRight);
+    let pede = 0;
+    const linha = (el: HTMLElement, alvo: Node | null): boolean => {
+      const lado = Number.parseFloat(getComputedStyle(el).marginRight) - atual;
+      if (!alvo) return false;
+      // as letras da linha (o nome de quem fala, em cima do balão, não conta)
+      const rects: DOMRect[] = [];
+      const letras = document.createTreeWalker(alvo, NodeFilter.SHOW_TEXT);
+      const faixa = document.createRange();
+      for (let t = letras.nextNode(); t; t = letras.nextNode()) {
+        if (t.parentElement?.closest('.vis-fala-quem, .vis-fala-pontos')) continue;
+        faixa.selectNodeContents(t);
+        for (const q of faixa.getClientRects()) if (q.width > 0) rects.push(q);
+      }
+      if (!rects.length) return true;
+      // quebrou: um pedaço uma linha abaixo do primeiro (o código e o sutil, de letra menor, ficam na mesma linha)
+      const alto = Math.min(...rects.map((q) => q.height));
+      if (rects.some((q) => Math.abs(q.top - rects[0].top) >= alto * 0.75)) return false;
+      pede = Math.max(pede, Math.max(...rects.map((q) => q.right)) + lado);
+      return true;
+    };
+    const titulo = topo.querySelector<HTMLElement>('.vis-cartao-titulo');
+    const seta = topo.querySelector<HTMLElement>('.vis-cartao-seta');
+    let cabe = linha(topo, titulo);
+    if (cabe && seta && seta.getBoundingClientRect().width) pede = Math.max(pede, seta.getBoundingClientRect().right + Number.parseFloat(getComputedStyle(topo).marginRight) - atual);
+    let pos = c.pos + c.node.nodeSize;
+    for (let i = c.topo + 1; i <= c.ultimo && cabe; i++) {
+      const n = view.state.doc.child(i);
+      const el = view.nodeDOM(pos);
+      pos += n.nodeSize;
+      if (!n.isTextblock || !(el instanceof HTMLElement)) cabe = false;
+      else cabe = linha(el, el);
+    }
+    // na unidade do layout (1/64 de pixel), para baixo: a beirada da leitura, sem quebrar a linha por um arredondamento
+    const sobra = cabe ? Math.floor((fim - pede) * 64) / 64 : 0;
+    if (sobra > 0) sobras.set(c.pos, sobra);
+  }
+  return sobras;
+}
+
+/**
+ * O desenho do jeito ou a setinha: numa caixa em bloco, com o desenho na linha dela, como o `<lucide-icon>` da leitura
+ * (o mesmo lugar e o mesmo tamanho, que não encolhe numa caixa menor que ele).
+ */
+function caixaDoDesenho(icone: Parameters<typeof desenho>[0]): HTMLElement {
+  const caixa = document.createElement('span');
+  caixa.className = 'vis-desenho-caixa';
+  caixa.append(desenho(icone));
+  return caixa;
+}
+
 /** O plugin do card: quem fica dentro (a cada mudança) e o papel pintado nas linhas. */
 export function cartoes(): Plugin {
-  return new Plugin<{ chave: string; deco: DecorationSet }>({
+  return new Plugin<Desenho>({
     key: DESENHO,
     state: {
-      init: (_c, state) => ({ chave: estrutura(state.doc), deco: desenhar(state.doc) }),
+      init: (_c, state) => ({ chave: estrutura(state.doc), deco: desenhar(state.doc, new Map()), sobras: new Map() }),
       apply: (tr, velho) => {
+        const medidas = tr.getMeta(DESENHO) as ReadonlyMap<number, number> | undefined;
+        if (medidas) return { chave: velho.chave, deco: desenhar(tr.doc, medidas), sobras: medidas };
         if (!tr.docChanged) return velho;
         const chave = estrutura(tr.doc);
+        const sobras = new Map<number, number>();
+        for (const [pos, px] of velho.sobras) sobras.set(tr.mapping.map(pos, 1), px);
         if (chave === velho.chave) {
           const levado = levarDesenho(velho.deco, tr);
           // a linha de dentro trocada inteira (o recuo que chega do Markdown, o Tab) sairia do papel: refaz
-          if (!levado.perdeu) return { chave, deco: levado.deco };
+          if (!levado.perdeu) return { chave, deco: levado.deco, sobras };
         }
-        return { chave, deco: desenhar(tr.doc) };
+        return { chave, deco: desenhar(tr.doc, sobras), sobras };
       },
     },
     appendTransaction: quemFica,
+    // a Fala com linhas dentro: o tamanho do que diz, medido depois de a página se desenhar
+    view: (view) =>
+      medirDepois(view, () => {
+        const sobras = medeFalas(view);
+        const velhas = DESENHO.getState(view.state)?.sobras ?? new Map();
+        if (sobras.size === velhas.size && [...sobras].every(([p, px]) => velhas.get(p) === px)) return false;
+        view.dispatch(view.state.tr.setMeta(DESENHO, sobras).setMeta('addToHistory', false));
+        // a que quebrava voltou à largura toda: a próxima medida diz o tamanho dela
+        return true;
+      }),
     props: {
-      // o card do cursor ganha os botões do jeito e do fechar (ver CartaoView)
+      // o card do cursor ganha os botões do jeito e do fechar (ver CartaoView); com o cursor na própria linha de cima,
+      // ela também se mostra no Vazio sem título (`vis-no-topo`)
       decorations: (state) => {
         const deco = DESENHO.getState(state)?.deco;
         const c = topoDoCursor(state);
-        return c && deco ? deco.add(state.doc, [Decoration.node(c.pos, c.pos + c.node.nodeSize, { class: 'vis-cartao-ativo' })]) : deco;
+        if (!c || !deco) return deco;
+        const $f = state.selection.$from;
+        const noTopo = $f.depth > 0 && $f.before(1) === c.pos;
+        return deco.add(state.doc, [Decoration.node(c.pos, c.pos + c.node.nodeSize, { class: noTopo ? 'vis-cartao-ativo vis-no-topo' : 'vis-cartao-ativo' })]);
       },
     },
   });
 }
 
-// ===== A Fala =====
+// ===== A Fala e o ar entre os cards =====
 
 /**
- * Na Fala (o jeito `fala`), o nome de quem fala e os dois-pontos do começo do título ("Mio:") com a letra de etiqueta,
- * como o nome que a leitura põe em cima do balão: o texto continua o mesmo, só a cara muda. Refeito a cada mudança
- * do texto, só nas linhas de cima (as de dentro não contam).
+ * O lugar de cada card na conversa e entre os vizinhos, como a leitura conta (ui/rich-text.ts, as margens do `.cartao`
+ * e da `.fala`): na linha de cima, a fala que abre a conversa (`vis-fala-1`), a mesma pessoa de novo
+ * (`vis-fala-mesma`), a fala logo depois de um card ou da divisória, o card logo depois de outro ou de uma fala; e a
+ * linha logo depois de um card (`vis-depois-cartao`). Na Fala, o nome de quem fala com os dois-pontos e o espaço
+ * ("Mio: ") vai para cima do balão, como na leitura, e os dois-pontos ficam só no texto (`vis-fala-pontos`). Refeito a
+ * cada mudança do texto (o nome pode mudar em qualquer letra).
  */
-function nomesDasFalas(doc: PMNode): DecorationSet {
+function conversa(doc: PMNode): DecorationSet {
   const decos: Decoration[] = [];
+  /** Quem disse a fala de cima (por cima das linhas em branco), ou null (o que veio antes não é fala). */
+  let antes: string | null = null;
+  /** O que encosta logo acima (sem linha em branco no meio): um card, uma fala, a divisória ou outra coisa. */
+  let encosta: 'card' | 'fala' | 'divisoria' | '' = '';
   doc.forEach((n, pos) => {
-    if (n.type !== TOPO || calloutLook(n.attrs['tipo']) !== 'fala') return;
-    // o que não é letra conta um (o tamanho dele no documento), para o lugar de cada letra bater com o do texto
-    const texto = n.textBetween(0, n.content.size, undefined, '￼');
-    const corte = falaSplit(texto);
-    if (corte) decos.push(Decoration.inline(pos + 1, pos + 1 + texto.slice(0, corte.fim).trimEnd().length, { class: 'vis-fala-quem' }));
+    if (dentro(n)) return;
+    if (n.type === TOPO) {
+      const classes: string[] = [];
+      if (calloutLook(n.attrs['tipo']) === 'fala') {
+        // o que não é letra conta um (o tamanho dele no documento), para o lugar de cada letra bater com o do texto
+        const texto = n.textBetween(0, n.content.size, undefined, '￼');
+        const corte = falaSplit(texto);
+        const quem = corte?.quem ?? '';
+        const f = falaNaConversa(quem, antes);
+        // o ar de cima, na ordem da leitura: depois de um card, depois da divisória (a primeira), a primeira, a mesma
+        if (encosta === 'card') classes.push('vis-fala-depois-card');
+        else if (encosta === 'divisoria' && f.primeira) classes.push('vis-fala-depois-divisoria');
+        else if (f.primeira) classes.push('vis-fala-1');
+        else if (f.mesma) classes.push('vis-fala-mesma');
+        if (corte) {
+          // o nome em cima do balão; o espaço da frente, os dois-pontos e o espaço de depois sem lugar na linha
+          const ini = Math.max(0, texto.indexOf(quem));
+          const de = pos + 1;
+          if (ini > 0) decos.push(Decoration.inline(de, de + ini, { class: 'vis-fala-pontos' }));
+          decos.push(Decoration.inline(de + ini, de + ini + quem.length, { class: 'vis-fala-quem' }));
+          decos.push(Decoration.inline(de + ini + quem.length, de + corte.fim, { class: 'vis-fala-pontos' }));
+        }
+        antes = quem;
+        encosta = 'fala';
+      } else {
+        if (encosta === 'card') classes.push('vis-cartao-entre');
+        else if (encosta === 'fala') classes.push('vis-cartao-depois-fala');
+        antes = null;
+        encosta = 'card';
+      }
+      if (classes.length) decos.push(Decoration.node(pos, pos + n.nodeSize, { class: classes.join(' ') }));
+      return;
+    }
+    const branca = n.type === LINHA && !n.content.size;
+    // logo depois de um card ou de uma fala (não um título nem a divisória, que têm o ar deles)
+    if (encosta && encosta !== 'divisoria' && n.type !== N['titulo'] && n.type !== N['divisoria']) decos.push(Decoration.node(pos, pos + n.nodeSize, { class: 'vis-depois-cartao' }));
+    if (!branca) antes = null;
+    encosta = n.type === N['divisoria'] ? 'divisoria' : '';
   });
   return DecorationSet.create(doc, decos);
 }
 
-/** O plugin do nome das falas (ver `nomesDasFalas`). */
+/** O plugin da conversa (ver `conversa`). */
 export function falas(): Plugin {
   const chave = new PluginKey<DecorationSet>('vis-falas');
   return new Plugin<DecorationSet>({
     key: chave,
     state: {
-      init: (_c, state) => nomesDasFalas(state.doc),
-      apply: (tr, velho) => (tr.docChanged ? nomesDasFalas(tr.doc) : velho),
+      init: (_c, state) => conversa(state.doc),
+      apply: (tr, velho) => (tr.docChanged ? conversa(tr.doc) : velho),
     },
     props: { decorations: (state) => chave.getState(state) },
   });
@@ -290,7 +435,7 @@ export class CartaoView implements NodeView {
     this.seta.className = 'vis-cartao-seta';
     this.seta.contentEditable = 'false';
     this.seta.setAttribute('aria-hidden', 'true');
-    this.seta.append(desenho(ICON.abrir));
+    this.seta.append(caixaDoDesenho(ICON.abrir));
     this.controles = document.createElement('span');
     this.controles.className = 'vis-controles vis-cartao-controles';
     this.controles.contentEditable = 'false';
@@ -350,7 +495,7 @@ export class CartaoView implements NodeView {
       this.tipo = a['tipo'];
       const icone = calloutIcon(this.tipo);
       this.icone.hidden = !icone;
-      this.icone.replaceChildren(...(icone ? [desenho(icone)] : []));
+      this.icone.replaceChildren(...(icone ? [caixaDoDesenho(icone)] : []));
     }
     this.dom.dataset['tipo'] = this.tipo;
     this.dom.dataset['tinta'] = a['cor'] || '';
@@ -360,6 +505,11 @@ export class CartaoView implements NodeView {
     const fala = calloutLook(this.tipo) === 'fala';
     // a Fala: o balão (os cantos, ver cartoes.scss) e, vazia, a sugestão de como se escreve
     this.dom.toggleAttribute('data-fala', fala);
+    // o Vazio sem título que não fecha: na leitura ele não tem a linha de cima (é só o papel); aqui ela some até o
+    // cursor entrar nela (ver cartoes.scss)
+    this.dom.classList.toggle('vis-sem-topo', !fala && !this.node.content.size && !calloutFallbackTitle(this.tipo) && !a['dobra']);
+    // sem nome do jeito (o Vazio): a leitura não escreve nada no lugar do título; a sugestão só com o cursor no card
+    this.dom.classList.toggle('vis-sem-nome', !fala && !calloutFallbackTitle(this.tipo));
     this.contentDOM.dataset['vazio'] = fala ? FALA_DICA : calloutFallbackTitle(this.tipo) || 'Título (opcional)';
     this.seta.hidden = !a['dobra'];
     this.seta.title = a['dobra'] === '-' ? 'Começa fechado na leitura' : 'Fecha na leitura';

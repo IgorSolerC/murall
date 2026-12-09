@@ -81,9 +81,10 @@ describe('o card no modo Visual', () => {
     expect(dom[2].classList).toContain('vis-cartao-fim');
     expect(dom[3].classList).not.toContain('vis-no-cartao');
     // o papel é pintado do lado de fora também (o border-image), sem fita na de cima; a de cima e a última, num
-    // ::after por baixo das letras (os cantos redondos), a faixa com os de cima e a última com os de baixo
+    // ::after por baixo das letras (os cantos redondos), a faixa com os de cima e a última com os de baixo; o alto da
+    // folha clara, no ::before da de cima, com os cantos dela (os da leitura, por border-radius)
     expect(getComputedStyle(dom[1]).borderImageSource).toContain('gradient');
-    expect(getComputedStyle(dom[0], '::before').content).toBe('none');
+    expect(getComputedStyle(dom[0], '::before').borderTopLeftRadius).toBe('7px');
     expect(getComputedStyle(dom[0], '::after').borderTopLeftRadius).toBe('10px');
     expect(getComputedStyle(dom[0], '::after').borderBottomLeftRadius).toBe('0px');
     // o pé numa peça à parte depois da última linha (na linha, a tabela o cortava e rolava por causa dele)
@@ -180,8 +181,9 @@ describe('o card no modo Visual', () => {
     expect(topo[0].hasAttribute('data-fala')).toBeTrue();
     expect(topo[0].querySelector<HTMLElement>('.vis-cartao-icone')!.hidden).toBeTrue();
     expect(getComputedStyle(topo[0], '::after').borderTopLeftRadius).toBe('4px');
+    // o nome em cima do balão, como na leitura (os dois-pontos ficam no texto, sem lugar na linha)
     const quem = topo[0].querySelector<HTMLElement>('.vis-fala-quem')!;
-    expect(quem.textContent).toBe('Mio:');
+    expect(quem.textContent).toBe('Mio');
     expect(getComputedStyle(quem).fontWeight).toBe('800');
     expect(topo[1].querySelector('.vis-fala-quem')).toBeNull();
     expect(topo[1].querySelector<HTMLElement>('.vis-cartao-titulo')!.dataset['vazio']).toBe('Nome: o que disse');
@@ -189,7 +191,7 @@ describe('o card no modo Visual', () => {
     cursor(0);
     view.dispatch(view.state.tr.insertText('！'));
     expect(valor!.split('\n')[0]).toBe('> [!fala|lilas]- Mio: おはよう！');
-    expect(view.dom.querySelector('.vis-fala-quem')!.textContent).toBe('Mio:');
+    expect(view.dom.querySelector('.vis-fala-quem')!.textContent).toBe('Mio');
   });
 
   it('o Vazio: sem desenho, o título onde o desenho estaria; sem título, "Título (opcional)" apagado; e o botão só com o nome', async () => {
@@ -202,9 +204,21 @@ describe('o card no modo Visual', () => {
     expect(topo[1].dataset['jeito']).toBe('citacao');
     const titulo = topo[1].querySelector<HTMLElement>('.vis-cartao-titulo')!;
     expect(titulo.dataset['vazio']).toBe('Título (opcional)');
-    // o título começa na mesma beirada do texto de dentro (a Nota, depois do desenho)
+    // como na leitura, sem a linha de cima (só o papel) e sem a sugestão, até o cursor entrar no card
+    expect(topo[1].classList).toContain('vis-sem-topo');
+    expect(getComputedStyle(titulo, '::before').content).toBe('none');
+    // o cursor no texto do card não a abre (o texto fica onde está); na linha de cima, sim
+    cursor(4);
+    expect(topo[1].getBoundingClientRect().height).toBeLessThan(15);
+    expect(getComputedStyle(titulo, '::before').content).toBe('none');
+    cursor(3);
+    expect(topo[1].getBoundingClientRect().height).toBeGreaterThan(30);
+    expect(getComputedStyle(titulo, '::before').content).toBe('"Título (opcional)"');
+    expect(getComputedStyle(titulo, '::before').opacity).toBe('0.5');
+    // o título começa quase na beirada do texto de dentro (a Nota, depois do desenho): a folga da faixa é a da leitura,
+    // 0,9 da unidade, e a do texto, 1
     const dentro = linhasDom()[4];
-    expect(titulo.getBoundingClientRect().left).toBe(dentro.getBoundingClientRect().left);
+    expect(Math.abs(titulo.getBoundingClientRect().left - dentro.getBoundingClientRect().left)).toBeLessThan(2);
     expect(topo[0].querySelector<HTMLElement>('.vis-cartao-titulo')!.getBoundingClientRect().left).toBeGreaterThan(dentro.getBoundingClientRect().left);
     cursor(4);
     const jeito = topo[1].querySelector<HTMLButtonElement>('.vis-cartao-controles button')!;

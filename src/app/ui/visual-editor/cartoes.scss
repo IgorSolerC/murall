@@ -15,13 +15,17 @@ $r-folha: 10px;
   // lados (a margem do card e, na descrição de um item, o recuo dela): o texto fica onde a leitura o põe, e o
   // papel vai de ponta a ponta, sem emenda (1px a mais em cima e embaixo: a linha de baixo cobre a de cima,
   // sem o fio claro da emenda entre as duas)
+  // As folgas são as da leitura (as da folha, `--cartao-*` de folha-da-nota, ui/_formatado.scss): do lado, a moldura e
+  // a folga do texto (`--c-lado`, da beirada do papel ao texto), na linha de cima a da faixa, nas de dentro a da folha
+  // clara
   > :is(.vis-cartao-topo, .vis-no-cartao) {
-    --c-lado: calc(#{formatado.$cartao-lado-n} * var(--vis-letra));
+    --c-lado: calc(#{$m} + var(--cartao-miolo-lado, calc(#{formatado.$cartao-lado-n} * var(--vis-letra) - #{$m})));
     --c-fora: calc(var(--vis-corpo, 0) * var(--vis-letra) + var(--c-lado));
     --c-miolo: #{formatado.cartao-miolo-cor()};
     position: relative;
     margin-left: var(--c-fora);
-    margin-right: var(--c-lado);
+    // a Fala com linhas dentro: do tamanho do que diz (a sobra é medida, ver `medeFalas` em cartoes.ts)
+    margin-right: calc(var(--c-lado) + var(--fala-sobra, 0px));
     color: #1b1916;
     border-image: linear-gradient(
         to right,
@@ -63,31 +67,62 @@ $r-folha: 10px;
     background: var(--c-papel);
   }
 
-  // a de cima: o título na faixa da cor (duas linhas da pauta, como na leitura), e embaixo dela o alto da folha
-  // clara (a folga em cima do texto), com os cantos redondos
+  // a de cima: o título na faixa da cor, com as folgas da faixa da leitura, e embaixo dela o alto da folha clara (a
+  // folga em cima do texto), com os cantos redondos
   > .vis-cartao-topo {
     @include formatado.cartao-topo;
-    --c-miolo-cima: calc(var(--line) * #{formatado.$cartao-miolo-cima} + 1px);
-    padding-top: calc(var(--line) * #{formatado.$cartao-topo-cima});
-    padding-bottom: calc(var(--line) * #{formatado.$cartao-topo-baixo + formatado.$cartao-miolo-cima});
+    --c-lado: calc(#{$m} + var(--cartao-topo-lado, calc(#{formatado.$cartao-lado-n} * var(--vis-letra) - #{$m})));
+    --c-miolo-cima: calc(var(--cartao-miolo-cima, calc(var(--line) * #{formatado.$cartao-miolo-cima})) + 1px);
+    padding-top: var(--cartao-topo-cima, calc(var(--line) * #{formatado.$cartao-topo-cima}));
+    padding-bottom: calc(var(--cartao-topo-baixo, calc(var(--line) * #{formatado.$cartao-topo-baixo})) + var(--cartao-miolo-cima, calc(var(--line) * #{formatado.$cartao-miolo-cima})));
     text-indent: 0;
   }
   > .vis-cartao-topo::after {
     border-radius: $r-folha $r-folha 0 0;
-    background:
-      radial-gradient(circle at 100% 100%, var(--c-miolo) $r-miolo - 0.5px, transparent $r-miolo) left $m bottom calc(var(--c-miolo-cima) - #{$r-miolo}) / $r-miolo $r-miolo no-repeat,
-      radial-gradient(circle at 0 100%, var(--c-miolo) $r-miolo - 0.5px, transparent $r-miolo) right $m bottom calc(var(--c-miolo-cima) - #{$r-miolo}) / $r-miolo $r-miolo no-repeat,
-      linear-gradient(var(--c-miolo), var(--c-miolo)) center bottom calc(var(--c-miolo-cima) - #{$r-miolo}) / calc(100% - #{2 * $m + 2 * $r-miolo}) $r-miolo no-repeat,
-      linear-gradient(var(--c-miolo), var(--c-miolo)) center bottom / calc(100% - #{2 * $m}) calc(var(--c-miolo-cima) - #{$r-miolo}) no-repeat,
-      var(--c-papel);
+  }
+  // o alto da folha clara, com os cantos redondos da leitura (um border-radius, como o dela: o mesmo serrilhado)
+  > .vis-cartao-topo:not(.vis-cartao-fim)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: calc(#{$m} - var(--c-fora));
+    right: calc(#{$m} - var(--c-lado));
+    bottom: -1px;
+    height: var(--c-miolo-cima);
+    border-radius: $r-miolo $r-miolo 0 0;
+    background: var(--c-miolo);
+    pointer-events: none;
   }
   // o card só com a linha de cima (fechado ou vazio): só a faixa, redonda nos quatro cantos
   > .vis-cartao-topo.vis-cartao-fim {
-    padding-bottom: calc(var(--line) * #{formatado.$cartao-topo-baixo});
+    padding-bottom: var(--cartao-topo-baixo, calc(var(--line) * #{formatado.$cartao-topo-baixo}));
+  }
+  // o Vazio sem título que não fecha: na leitura, sem a linha de cima (só o papel, a moldura em cima também). Aqui a
+  // linha fica com a altura da folga de cima da folha clara, com a moldura e o alto dela, e o que tem dentro não
+  // aparece (nem pega o toque); com o cursor nela (a seta para cima), ela volta, para dar onde escrever o título. O
+  // cursor no texto do card não a abre: o texto não muda de lugar ao tocar nele. Os botões do card continuam presos
+  // na beirada de cima
+  > .vis-cartao-topo.vis-sem-topo:not(.vis-cartao-fim, .vis-no-topo) {
+    --c-miolo-cima: calc(var(--cartao-miolo-cima, calc(var(--line) * #{formatado.$cartao-miolo-cima})) - #{$m} + 1px);
+    height: var(--cartao-miolo-cima, calc(var(--line) * #{formatado.$cartao-miolo-cima}));
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    > :not(.vis-cartao-controles) {
+      visibility: hidden;
+    }
   }
   > .vis-cartao-topo.vis-cartao-fim::after {
     border-radius: $r-folha;
     background: var(--c-papel);
+  }
+  // a sobra de 1px (que cobre a emenda com a linha vizinha) só onde há emenda: a beirada de cima do card, e a de
+  // baixo do que acaba na linha de cima, ficam onde a leitura as põe
+  > .vis-cartao-topo::after {
+    top: 0;
+  }
+  > .vis-cartao-topo.vis-cartao-fim::after {
+    bottom: 0;
   }
 
   // O pé, depois da última linha (a peça de cartoes.ts): o resto da linha embaixo do texto, o fim da folha clara
@@ -98,49 +133,150 @@ $r-folha: 10px;
     position: relative;
     z-index: 0;
     display: block;
-    height: calc(var(--line) * #{1 - formatado.$cartao-miolo-cima});
+    // a folga de baixo da folha clara e a moldura do pé
+    height: calc(var(--cartao-miolo-baixo, calc(var(--line) * #{1 - formatado.$cartao-miolo-cima} - #{$m})) + #{$m});
+    margin-right: var(--fala-sobra, 0px);
     pointer-events: none;
     user-select: none;
     -webkit-user-select: none;
     border-radius: 0 0 $r-folha $r-folha;
-    background:
-      radial-gradient(circle at 100% 0, var(--c-miolo) $r-miolo - 0.5px, transparent $r-miolo) left #{$m} bottom #{$m} / #{$r-miolo} #{$r-miolo} no-repeat,
-      radial-gradient(circle at 0 0, var(--c-miolo) $r-miolo - 0.5px, transparent $r-miolo) right #{$m} bottom #{$m} / #{$r-miolo} #{$r-miolo} no-repeat,
-      linear-gradient(var(--c-miolo), var(--c-miolo)) center bottom #{$m} / calc(100% - #{2 * $m + 2 * $r-miolo}) #{$r-miolo} no-repeat,
-      linear-gradient(var(--c-miolo), var(--c-miolo)) center top / calc(100% - #{2 * $m}) calc(100% - #{$m + $r-miolo}) no-repeat,
-      var(--c-papel);
+    background: var(--c-papel);
+  }
+  > .vis-cartao-pe::before {
+    content: '';
+    position: absolute;
+    inset: 0 #{$m} #{$m};
+    border-radius: 0 0 $r-miolo $r-miolo;
+    background: var(--c-miolo);
   }
 
-  // a Fala (core/callouts.ts): o balão com o bico no canto de cima da esquerda, como na leitura. Aqui ela continua da
-  // largura da folha (as linhas se pintam uma a uma), e se une aos cards seguidos como todos (as regras de baixo)
+  // ===== A Fala (core/callouts.ts): o balão da leitura (ui/rich-text.ts, .cartao.fala) =====
+  // Do tamanho do que diz (sem o que vem dentro, que só a escrita mostra aberto: aí, da largura da folha), com o
+  // canto de cima da esquerda fechado (o bico), as folgas da fala, o título na letra do texto
+  > .vis-cartao-topo[data-fala] {
+    --c-lado: calc(#{$m} + var(--fala-topo-lado, 0.85rem));
+    padding-top: var(--fala-topo-cima, 0.45rem);
+    padding-bottom: calc(var(--fala-topo-baixo, 0.5rem) + var(--cartao-miolo-cima, calc(var(--line) * #{formatado.$cartao-miolo-cima})));
+    margin-top: var(--fala-ar, 1.9rem);
+  }
+  > .vis-cartao-topo.vis-cartao-fim[data-fala] {
+    width: fit-content;
+    max-width: calc(100% - var(--c-fora) - var(--c-lado));
+    box-sizing: border-box;
+    padding-bottom: var(--fala-topo-baixo, 0.5rem);
+  }
+  // os cantos do balão e da folha clara dele, os da leitura: a folha clara num ::before (em cima) e no pé
   > .vis-cartao-topo[data-fala]::after {
-    border-top-left-radius: 4px;
-    border-top-right-radius: 16px;
+    border-radius: 4px 16px 0 0;
+  }
+  // os cantos de 12px da folha clara não cabem na faixa (o navegador os achataria): a faixa cresce para o lado de
+  // dentro do card e o que passa é cortado
+  > .vis-cartao-topo[data-fala]::before {
+    bottom: calc(-1px - 12px);
+    height: calc(var(--c-miolo-cima) + 12px);
+    border-radius: 4px 12px 0 0;
+    clip-path: inset(0 0 12px 0);
+  }
+  > .vis-cartao-pe[data-fala] {
+    border-radius: 0 0 16px 16px;
+  }
+  > .vis-cartao-pe[data-fala]::before {
+    top: -12px;
+    border-radius: 0 0 12px 12px;
+    clip-path: inset(12px 0 0 0);
   }
   > .vis-cartao-topo.vis-cartao-fim[data-fala]::after {
     border-radius: 4px 16px 16px 16px;
   }
   > .vis-cartao-topo[data-fala] .vis-cartao-titulo {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 1em;
     font-weight: 500;
   }
-  // quem fala (o título até os dois-pontos): na letra de rótulo do nome em cima do balão da leitura
+  > .vis-cartao-topo[data-fala] .vis-cartao-seta {
+    margin-left: 0.35em;
+    opacity: 0.42;
+  }
+  // o ar de cima, como na leitura: a mesma pessoa de novo perto, a primeira da conversa, a que vem depois da
+  // divisória ou de um card (ver `conversa` em cartoes.ts)
+  > .vis-cartao-topo.vis-fala-mesma {
+    margin-top: var(--fala-ar-mesma, 0.3rem);
+  }
+  > .vis-cartao-topo.vis-fala-mesma:not(.vis-cartao-ativo) {
+    padding-top: calc(var(--fala-topo-cima, 0.45rem) - var(--fala-encosta, 0px));
+  }
+  > .vis-cartao-topo.vis-fala-1 {
+    margin-top: var(--fala-ar-1, 1.7rem);
+  }
+  > .vis-cartao-topo.vis-fala-depois-divisoria {
+    margin-top: var(--fala-ar-divisoria, var(--fala-ar-1, 1.7rem));
+  }
+  > .vis-cartao-topo.vis-fala-depois-card {
+    margin-top: var(--fala-ar-card, 2.1rem);
+  }
+  > .vis-cartao-topo.vis-cartao-depois-fala {
+    margin-top: var(--fala-depois, 1.1rem);
+  }
+  // quem fala ("Mio: "): o nome pequeno em cima do balão, na tinta dele, como na leitura; os dois-pontos só no texto.
+  // A mesma pessoa de novo não repete o nome; com o cursor nesse balão, ele aparece dentro dele, para dar onde mexer
   .vis-fala-quem {
-    font: 800 0.74em var(--f-label);
+    position: absolute;
+    left: calc(var(--fala-quem-lado, 0.45rem) - var(--c-lado));
+    bottom: calc(100% + var(--fala-quem-vao, 0.22rem));
+    max-width: min(22rem, calc(100vw - 3rem));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 800 0.74rem/1.25 var(--f-label);
     letter-spacing: 0.06em;
+    color: var(--c-tinta);
+  }
+  // sem largura nem altura (a altura de linha da folha, com a letra 0, ainda esticava a linha)
+  .vis-fala-pontos {
+    font-size: 0;
+    line-height: 0;
+  }
+  > .vis-fala-mesma:not(.vis-cartao-ativo) .vis-fala-quem {
+    visibility: hidden;
+  }
+  > .vis-fala-mesma.vis-cartao-ativo .vis-fala-quem {
+    opacity: 0.5;
   }
 
-  // cards em sequência continuam independentes, com o mesmo respiro curto da leitura
-  > :is(.vis-cartao-pe, .vis-cartao-topo.vis-cartao-fim) + .vis-cartao-topo {
+  // cards em sequência continuam independentes, com o mesmo respiro curto da leitura (a fala tem o ar dela)
+  > .vis-cartao-topo.vis-cartao-entre {
     margin-top: var(--cartao-entre, 0px);
   }
+  // o que vem logo depois de um card (não outro card, nem um título, nem a divisória): o respiro da folha
+  > .vis-depois-cartao {
+    margin-top: var(--cartao-depois, 0px);
+  }
 
+  // o desenho e a setinha do tamanho dos da leitura (lá, 18 e 16px na unidade de 1rem: os `[size]` do Lucide em
+  // ui/rich-text.ts), na unidade da folha
   .vis-cartao-icone {
     @include formatado.cartao-icone;
+    svg {
+      width: calc(var(--folha, 1rem) * 1.125);
+      height: calc(var(--folha, 1rem) * 1.125);
+    }
   }
   // a setinha presa na beirada da direita, como na leitura
   .vis-cartao-seta {
     @include formatado.cartao-seta;
     margin-left: auto;
+    svg {
+      width: var(--folha, 1rem);
+      height: var(--folha, 1rem);
+    }
+  }
+  // a caixa do desenho, como o <lucide-icon> da leitura: em bloco, com o desenho na linha dela
+  .vis-desenho-caixa {
+    display: block;
+    svg {
+      display: inline;
+    }
   }
   :is(.vis-cartao-icone, .vis-cartao-seta)[hidden] {
     display: none;
@@ -153,13 +289,25 @@ $r-folha: 10px;
     flex: 0 1 auto;
     min-width: 0;
   }
-  // sem título: o nome do jeito, apagado (é o que a leitura vai mostrar), sem empurrar o cursor
+  // sem título: o nome do jeito, como a leitura o mostra, sem empurrar o cursor; apagado com o cursor no card, para
+  // dizer que ainda não está escrito
   > .vis-cartao-topo.vazio .vis-cartao-titulo::before {
     content: attr(data-vazio);
     float: left;
     height: 0;
-    opacity: 0.5;
     pointer-events: none;
+  }
+  > .vis-cartao-topo.vazio.vis-sem-nome:not(.vis-no-topo) .vis-cartao-titulo::before {
+    content: none;
+  }
+  // e a altura dela é a da linha sem texto da leitura (o min-height de lá arredonda para baixo; a linha de texto, para
+  // cima, e o que vem embaixo descia 1/64 de pixel, o bastante para uma letra cair no pixel de baixo)
+  > .vis-cartao-topo.vazio.vis-sem-nome:not(.vis-no-topo) .vis-cartao-titulo {
+    height: var(--line);
+  }
+  > .vis-cartao-topo.vazio.vis-cartao-ativo .vis-cartao-titulo::before,
+  > .vis-cartao-topo.vazio[data-fala] .vis-cartao-titulo::before {
+    opacity: 0.5;
   }
   // a divisória dentro do card: o mesmo risco, desenhado no papel (o recorte dela levaria o papel junto)
   > .divisoria.vis-no-cartao {

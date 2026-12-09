@@ -1,4 +1,4 @@
-import { CALLOUTS, CALLOUT_CARTOLINA, CALLOUT_PAPERS, calloutColorName, calloutColorWord, calloutDef, calloutFallbackTitle, calloutHead, calloutLook, calloutName, calloutPaper, falaSplit } from './callouts';
+import { CALLOUTS, CALLOUT_CARTOLINA, CALLOUT_PAPERS, calloutColorName, calloutColorWord, calloutDef, calloutFallbackTitle, calloutHead, calloutLook, calloutName, calloutPaper, falaNaConversa, falaSplit } from './callouts';
 import { LinhaDoc, docToText, posicaoNoDoc, posicaoNoTexto, textToDoc } from './rich-doc';
 import { Block, checkCount, copyText, hasFormatting, hasSpoiler, hasTouchableWidget, parseRich, plainText, proseLines, tasksOf, toggleCheck } from './rich-text';
 
@@ -138,6 +138,16 @@ describe('a Fala (o balão de quem fala)', () => {
     // um "nome" de mais de 40 letras é a própria fala com um ":" no meio
     expect(falaSplit('a'.repeat(41) + ': b')).toBeNull();
     expect(falaSplit('a'.repeat(40) + ': b')?.quem).toBe('a'.repeat(40));
+  });
+
+  it('na conversa: a primeira (sem fala acima) e a mesma pessoa de novo (ou o balão sem nome), pela mesma regra na leitura e no Visual', () => {
+    expect(falaNaConversa('Mio', null)).toEqual({ primeira: true, mesma: false });
+    expect(falaNaConversa('Mio', 'Mio')).toEqual({ primeira: false, mesma: true });
+    expect(falaNaConversa('Kenta', 'Mio')).toEqual({ primeira: false, mesma: false });
+    // o balão sem nome fica perto do de cima, e o de cima sem nome não é "a mesma pessoa" de quem tem nome
+    expect(falaNaConversa('', 'Mio')).toEqual({ primeira: false, mesma: true });
+    expect(falaNaConversa('Mio', '')).toEqual({ primeira: false, mesma: false });
+    expect(falaNaConversa('', null)).toEqual({ primeira: true, mesma: false });
   });
 
   it('o escrito volta igual byte a byte', () => {

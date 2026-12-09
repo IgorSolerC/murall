@@ -1378,21 +1378,25 @@ describe('o modo Visual do texto', () => {
 
     /**
      * O lugar (do alto e da beirada da folha) de cada linha do texto, na leitura e no Visual, com o mesmo texto, a mesma
-     * largura e a mesma unidade: `pendura`, a folha com margem (a leitura maximizada), onde a lista vai para ela.
+     * largura e a mesma unidade: `pendura`, a folha com margem (a leitura maximizada), onde a lista vai para ela;
+     * `direita`, também a beirada da direita (a do texto do card, onde o papel acaba).
      */
-    async function lugares(texto: string, pendura = false) {
+    async function lugares(texto: string, pendura = false, direita = false) {
       const de = (box: HTMLElement, e: Element) => {
         const a = box.getBoundingClientRect();
         const b = e.getBoundingClientRect();
-        return [Math.round((b.top - a.top) * 10) / 10, Math.round((b.left - a.left) * 10) / 10];
+        const onde = [Math.round((b.top - a.top) * 10) / 10, Math.round((b.left - a.left) * 10) / 10];
+        return direita ? [...onde, Math.round((b.right - a.left) * 10) / 10] : onde;
       };
       await make(texto);
       const host = fixture.nativeElement as HTMLElement;
       host.style.setProperty('width', '536px');
       if (pendura) host.style.setProperty('--lista-pendura', '1');
-      await espera(50);
+      // o que o Visual mede depois de se desenhar (o balão da Fala), também com a janela coberta (sem os quadros)
+      await espera(300);
       const noVisual: Record<number, number[]> = {};
-      [...folha().children].forEach((e, i) => (noVisual[i] = de(folha(), e)));
+      // uma linha do texto por nó (o pé do card é uma peça à parte, sem linha)
+      [...folha().children].filter((e) => !e.classList.contains('vis-cartao-pe')).forEach((e, i) => (noVisual[i] = de(folha(), e)));
       const leitura = TestBed.createComponent(FolhaDaLeitura);
       leitura.componentRef.setInput('texto', texto);
       document.body.appendChild(leitura.nativeElement);
@@ -1437,6 +1441,101 @@ describe('o modo Visual do texto', () => {
       for (const [l, onde] of Object.entries(naLeitura)) expect(noVisual[+l]).withContext(texto.split('\n')[+l]).toEqual(onde);
       // pendurada de verdade: o número fica antes da beirada do texto (o lugar dele, 1,7em, para fora)
       expect(noVisual[1][1]).toBeLessThan(noVisual[0][1] - 10);
+    });
+
+    it('os cards e as falas ficam onde a leitura os põe: as folgas, o ar entre eles e depois, o balão do tamanho do que diz', async () => {
+      // os que fecham começam abertos (+): a leitura não mostra o de dentro dos fechados, e a escrita mostra (D4)
+      const texto = [
+        'Antes dos cards.',
+        '> [!aviso] Antes de embarcar',
+        '> O trem lota **depois das 10h**.',
+        '> [!dica]+ O atalho do 28',
+        '> Ele passa na porta.',
+        'Logo depois do card.',
+        '',
+        '> [!vazio]',
+        '> Só o papel, sem a linha de cima.',
+        '',
+        '> [!vazio]+',
+        '> O que fecha, sem título.',
+        '',
+        '> [!fala|lilas]+ Mio: Bom dia!',
+        '> Mio pergunta logo cedo.',
+        '> [!fala|verde]- Kenta: Vamos, mas **depois do café**.',
+        '> [!fala|verde]- Kenta: E levamos água.',
+        '> [!fala|lilas] Mio: Combinado!',
+        'Depois das falas.',
+      ].join('\n');
+      const { naLeitura, noVisual } = await lugares(texto, false, true);
+      // as linhas de dentro dos cards e as de fora: no mesmo lugar, e com a mesma beirada da direita (na Fala com linhas
+      // dentro, o balão do tamanho do que diz). A linha de cima, à mesma altura (a leitura a ancora no papel, que começa
+      // antes do texto)
+      expect(Object.keys(naLeitura).length).toBeGreaterThanOrEqual(texto.split('\n').filter((l) => l).length);
+      // a beirada da direita da folha de cada um, na primeira linha (a folha do teste não é a mesma caixa nos dois); o
+      // balão da Fala é do tamanho do que diz, e não da folha
+      const folga = noVisual[0][2] - naLeitura[0][2];
+      const balao = texto.split('\n').indexOf('> Mio pergunta logo cedo.');
+      for (const [l, onde] of Object.entries(naLeitura)) {
+        const linha = texto.split('\n')[+l];
+        if (linha.startsWith('> [!')) expect(noVisual[+l][0]).withContext(linha).toBe(onde[0]);
+        else expect([noVisual[+l][0], noVisual[+l][1], noVisual[+l][2] - (+l === balao ? 0 : folga)]).withContext(linha).toEqual(onde);
+      }
+      expect(noVisual[14][2]).toBeLessThan(noVisual[2][2] - 100);
+    });
+
+    it('a Fala: o nome de quem fala em cima do balão, sem os dois-pontos; a mesma pessoa de novo não repete o nome', async () => {
+      await make('> [!fala|verde] Kenta: Vamos?\n> [!fala|verde] Kenta: E levamos água.\n\n> [!fala|lilas] Mio: Combinado!');
+      const topos = [...folha().querySelectorAll<HTMLElement>(':scope > .vis-cartao-topo')];
+      // a terceira é de outra pessoa, depois da linha em branco (a conversa continua: nem a primeira, nem a mesma)
+      expect(topos.map((t) => [...t.classList].filter((c) => c.startsWith('vis-fala-')))).toEqual([['vis-fala-1'], ['vis-fala-mesma'], []]);
+      const nome = topos[0].querySelector<HTMLElement>('.vis-fala-quem')!;
+      expect(nome.textContent).toBe('Kenta');
+      expect(getComputedStyle(nome).position).toBe('absolute');
+      expect(nome.getBoundingClientRect().bottom).toBeLessThanOrEqual(topos[0].getBoundingClientRect().top);
+      // os dois-pontos e o espaço sem lugar na linha (o texto da fala começa onde começaria sem eles)
+      const pontos = topos[0].querySelector<HTMLElement>('.vis-fala-pontos')!;
+      expect(pontos.textContent).toBe(': ');
+      expect(pontos.getBoundingClientRect().width).toBe(0);
+      expect(getComputedStyle(topos[1].querySelector('.vis-fala-quem')!).visibility).toBe('hidden');
+    });
+
+    it('a Fala com linhas dentro fica do tamanho do que diz, também com um código (letra menor) na linha, e cresce com o que se escreve', async () => {
+      await make('> [!fala|lilas]+ Ana: oi\n> o `trem` sai às 8h\n\nfora');
+      (fixture.nativeElement as HTMLElement).style.setProperty('width', '536px');
+      await espera(300);
+      const dentro = folha().querySelector<HTMLElement>(':scope > .vis-no-cartao')!;
+      const sobra = () => Number.parseFloat(dentro.style.getPropertyValue('--fala-sobra')) || 0;
+      expect(sobra()).toBeGreaterThan(200);
+      const antes = sobra();
+      view.dispatch(view.state.tr.insertText(' e volta às 18h, se der tempo', view.state.doc.child(0).nodeSize + view.state.doc.child(1).nodeSize - 1));
+      await espera(300);
+      expect(sobra()).toBeLessThan(antes - 50);
+    });
+
+    it('a citação de várias linhas tem um risco só, da altura do bloco, como na leitura', async () => {
+      const texto = '> A cidade é feita de escadas e de luz, e quem chega de manhã vê o rio inteiro de cima.\n> Vá com tempo.\n\nDepois.';
+      await make(texto);
+      const host = fixture.nativeElement as HTMLElement;
+      host.style.setProperty('width', '536px');
+      await espera(300);
+      const linhas = [...folha().querySelectorAll<HTMLElement>(':scope > .citacao')];
+      expect(linhas.map((l) => l.classList.contains('vis-citacao-risco'))).toEqual([true, false]);
+      const risco = (e: Element) => Number.parseFloat(getComputedStyle(e, '::before').height);
+      const visual = risco(linhas[0]);
+      expect(getComputedStyle(linhas[1], '::before').content).toBe('none');
+      // escrever até a linha quebrar estica o risco junto
+      view.dispatch(view.state.tr.insertText(' E de tarde, a luz muda de cor sobre os telhados.', view.state.doc.child(0).nodeSize + view.state.doc.child(1).nodeSize - 1));
+      await espera(300);
+      expect(risco(folha().querySelector(':scope > .citacao')!)).toBeGreaterThan(visual + 10);
+      // o risco do texto de antes, da altura do da leitura (a folha da leitura vem depois: ela tira o Visual da página)
+      const leitura = TestBed.createComponent(FolhaDaLeitura);
+      leitura.componentRef.setInput('texto', texto);
+      document.body.appendChild(leitura.nativeElement);
+      leitura.detectChanges();
+      await leitura.whenStable();
+      const bloco = leitura.nativeElement.querySelector('.citacao') as HTMLElement;
+      expect(Math.abs(visual - risco(bloco))).toBeLessThan(0.1);
+      leitura.destroy();
     });
 
     it('as ligaduras da letra valem no Visual, como na leitura', async () => {

@@ -91,12 +91,21 @@
     height: 0;
   }
 
-  // a citação de várias linhas seguidas é um risco só, como na leitura
+  // a citação de várias linhas seguidas é um risco só, como na leitura: o da primeira linha, da altura do bloco (medida
+  // em citacoes.ts), e as outras sem o delas. Até a medida chegar, um risco por linha, emendados
   > .citacao:has(+ .citacao)::before {
     bottom: 0;
   }
   > .citacao + .citacao::before {
     top: 0;
+  }
+  > .citacao.vis-citacao-risco::before {
+    top: var(--citacao-folga, 0.3em);
+    bottom: auto;
+    height: calc(var(--citacao-alto) - 2 * var(--citacao-folga, 0.3em));
+  }
+  > .citacao.vis-citacao-junto::before {
+    content: none;
   }
 
   // o bloco de código: a folha de formulário contínuo da leitura (ui/_formatado.scss), pintada num

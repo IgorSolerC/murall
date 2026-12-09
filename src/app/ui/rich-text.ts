@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
-import { calloutFallbackTitle, calloutLook, calloutPaper, falaSplit } from '../core/callouts';
+import { calloutFallbackTitle, calloutLook, calloutPaper, falaNaConversa, falaSplit } from '../core/callouts';
 import { Block, Span, blockLine, foldDone, hasFormatting, linesOf, linkLastWord, parseRich, reminderLinkId, snapshotDone } from '../core/rich-text';
 import { ReminderLinkInfo, reminderLinkTitle } from '../core/reminder-links';
 import { NoteLinks } from '../core/note-links';
@@ -1076,7 +1076,7 @@ export class RichText {
     const antes = j >= 0 ? this.fala(lista[j], j, bs) : null;
     const quem = corte?.quem ?? '';
     // sem nome, o balão também fica perto do de cima (não há nome para pôr em cima dele)
-    const f: Fala = { quem, titulo: corte ? spansFrom(b.title, corte.fim) : b.title, primeira: !antes, mesma: !!antes && (!quem || antes.quem === quem) };
+    const f: Fala = { quem, titulo: corte ? spansFrom(b.title, corte.fim) : b.title, ...falaNaConversa(quem, antes ? antes.quem : null) };
     this.falas.set(b, { de: lista, f });
     return f;
   }

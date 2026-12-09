@@ -47,8 +47,19 @@ celular. Rodada 3b feita (BUILD 1321): as listas e as tarefas com o ar da leitur
 lista pendurada onde a folha tem margem (`--vis-pendura`), a caixinha 3px acima; e o que a prova por pixels achou no
 texto corrido: as ligaduras da letra (o ProseMirror as desliga) e a última palavra do link de lembrete presa ao
 desenho (`.elo-fim`). Pixel a pixel (`pixels.mjs`), do começo da nota até a citação, o Visual é a leitura, fora o
-spoiler aberto (D4), também com a lista pendurada. Próxima: rodada 3c (cards, Fala e o risco da citação de várias
-linhas).
+spoiler aberto (D4), também com a lista pendurada. Rodada 3c feita (BUILD 1322): os cards com as folgas da leitura
+(`--cartao-topo-*`, `--cartao-miolo-*`), o canto da folha clara no papel (`::before`, sem degradê), o desenho e a
+setinha numa caixa como o `<lucide-icon>` (`vis-desenho-caixa`, 18px e 16px na unidade de 1rem); o Vazio sem título
+sem a linha de cima até o cursor entrar nela (`vis-sem-topo`, `vis-no-topo`); o ar entre os cards e na conversa
+(`vis-fala-1`, `vis-fala-mesma`, `vis-cartao-entre`…, pela mesma regra da leitura, `falaNaConversa` em
+`core/callouts.ts`); na Fala, o nome em cima do balão (`vis-fala-quem`) e o balão do tamanho do que diz (`--fala-sobra`,
+medido por `medeFalas`); a citação de várias linhas com um risco só (`ui/visual-editor/citacoes.ts`). O que só a
+página sabe (o balão, o risco) é medido depois de ela se desenhar por `ui/visual-editor/medida.ts` (o quadro seguinte,
+ou um setTimeout se a janela estiver coberta; nunca no meio de uma composição). Pixel a pixel, no computador, do
+começo da nota até a tabela, o Visual é a leitura, fora o spoiler aberto e os cards que começam fechados (a leitura
+não mostra o de dentro, D4); no celular sobram 5 pixels soltos de serrilhado (o número "2.2." da lista, a ponta do
+risco da citação, duas beiradas de desenho, um canto da Fala), nenhum de lugar. A leitura e a cartolina, 0px do antes.
+Próxima: rodada 3d (código, tabela nos cinco jeitos e widgets).
 
 ## 3. A crítica de antes (Impeccable, medida)
 

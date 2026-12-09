@@ -152,6 +152,16 @@ export function falaSplit(title: string): { quem: string; fim: number } | null {
 }
 
 /**
+ * A Fala na conversa: a primeira (sem fala logo acima; a linha em branco entre duas não acaba a conversa) ou a mesma
+ * pessoa de novo (o nome não se repete em cima do balão; o balão sem nome também fica perto do de cima). \`antes\`:
+ * quem disse a fala logo acima ("" se ela não tem nome), ou null. A leitura e o Visual contam pela mesma regra
+ * (ui/rich-text.ts, ui/visual-editor/cartoes.ts).
+ */
+export function falaNaConversa(quem: string, antes: string | null): { primeira: boolean; mesma: boolean } {
+  return { primeira: antes === null, mesma: antes !== null && (!quem || antes === quem) };
+}
+
+/**
  * A cor escrita depois da barra, como este site a chama ("Lilás" → "lilas"); o nome de um jeito também
  * vale ("[!nota|perigo]" é o vermelho). "": sem cor própria, ou uma palavra que este site não conhece.
  */
