@@ -189,7 +189,12 @@ e as correções antes da próxima. Marque aqui com o BUILD.
 - [ ] **R0. Começo.** (feitas: a crítica, a Parte A com `/code-review medium` (o Esc conta só o `.menu` do pé) e as fotos de D3 em `.angular/pulos/d3-{1,2}-{pc,cel}.png`, mandadas ao dono; falta a escolha dele, antes da R2) Crítica do Impeccable (`critique`) do laboratório escrevendo e do `ReviewEditor` hoje, guardada
       em `.impeccable/critique/`; as medidas de base (`medir.mjs`, `inp-editar.mjs`, fotos 2x); fechar
       D3 com o dono pelas fotos. A Parte A inteira (A1–A4), um commit por item.
-- [ ] **R1. O rascunho num lugar só (D2).** Tirar do `ReviewEditor` o estado e o salvar para a peça de rascunho, sem
+- [x] **R1. O rascunho num lugar só (D2)** (laboratório 90d1720d). `ui/nota-rascunho.ts` (`NotaRascunho`): quem é, nome e
+      capa, quem vê, grupo, pasta, tags, data, texto, cartolina (`cardFields`, usada também pela prévia do editor), a
+      anotação montada (`look`), o "mudou?" (`state`) e o salvar (`saveNote`: as perguntas, a base, os links, o grupo
+      pela nuvem). O editor chama os sinais dele pelos nomes de sempre. Fica para a R3: um `startFrom(review)` no
+      rascunho, usado pelo `open` do editor e pela leitura (hoje o `open` põe campo por campo). Kanban e flashcard: R4.
+      Texto original da rodada: Tirar do `ReviewEditor` o estado e o salvar para a peça de rascunho, sem
       mudar nada na tela. Prova: todos os `review-editor*.spec.ts` passam sem mudar; um spec novo da peça (montar,
       "mudou?", salvar com a base, conflito numa compartilhada).
 - [ ] **R2. A fileira de etiquetas como peça (D3).** A fileira e a `parte` saem do `review-editor.html` para uma peça
