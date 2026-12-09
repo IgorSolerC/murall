@@ -790,13 +790,7 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
     :host > .lista.numerada {
       margin-left: calc(var(--lista-pendura, 0) * (1.7em + var(--pre-n, 0) * 0.33em) * -1);
     }
-    /* o widget colado no texto (a Nota, com o texto de outra anotação) não pendura nem aumenta os títulos: a folha
-       dele não tem a margem da leitura */
-    .widget {
-      --lista-pendura: 0;
-      --t1-mais: 1;
-      --t2-mais: 1;
-    }
+    /* (o widget colado no texto não pendura as listas nem aumenta os títulos: quem diz é ele, ver ui/note-widget.ts) */
     /* o que vem embaixo do item: no alinhamento do texto dele; o respiro antes do próximo item só
        quando quem usa pede (o PDF): aqui, a linha em branco só aparece se foi escrita */
     .corpo {
