@@ -305,10 +305,14 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       fica com cada um (o editor, a de papel de sempre; a leitura, a sem caixa da R3). Prova: os 204 specs do editor, do
       rascunho, da peça e da folha da pasta passam, e as partes abertas no editor saem iguais pixel a pixel antes e depois,
       no computador e no celular.
-- [ ] **R3. A cabeça da escrita (D3, D5).** O nome na fita e o subtítulo se escrevem no lugar (a E3); a linha das etiquetas
-      embaixo deles, nos dois modos, sem caixa, com Quem vê na ponta e o fio; a faixa de tópicos do alto sai (D3); Ouvir, Minimizar e Ver só a cartolina somem
-      escrevendo. Prova: `medir.mjs` sem mudança de altura no Editar (o caso sem tópicos medido e mostrado); a
-      anotação compartilhada mostra o grupo travado como hoje.
+- [x] **R3. A cabeça da escrita (D3, D5)** (laboratório 23539441). O nome na fita e o subtítulo se escrevem no lugar (a
+      E3, com o lápis solto; Enter no nome abre o subtítulo, nele vai ao texto); a linha das etiquetas embaixo deles
+      (`ui/linha-da-nota.ts`), nos dois modos no mesmo lugar, sem caixa, com Quem vê na ponta e o fio, rolando de lado
+      quando não cabe; cada etiqueta abre a parte da R2 num papel solto por cima do texto (o Esc fecha só ela). Salvar com
+      a cabeça mudada grava pelo rascunho (`NotaRascunho.startFrom`); a faixa de tópicos do alto sai (D3); Ouvir, Minimizar
+      e Ver só a cartolina somem escrevendo. Prova: o alto do texto igual lendo e escrevendo a 1440, 720 e 390 px (o
+      ProseMirror rolava a linha do cursor no Editar, e essa rolagem volta); a anotação compartilhada mostra o grupo
+      travado como hoje (`review-reader.cabeca.spec.ts`). Fica para a R4: a troca de grupo e o Kanban/flashcard.
 - [ ] **R4. O trilho da escrita e a folha ao lado (D4, D6).** Anotação, Cartolina, Kanban, Flashcards e Ao lado; a
       folha ao lado com o estojo e a ficha, o Kanban e a coluna, o flashcard e a frente e o verso. Prova: tudo o que
       os specs `review-editor.flashcard`, `canvas`, `preview` cobrem para anotações, feito pela tela única; o estojo e a
