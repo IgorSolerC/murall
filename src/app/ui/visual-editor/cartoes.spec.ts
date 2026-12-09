@@ -142,6 +142,32 @@ describe('o card no modo Visual', () => {
     expect(valor).toBe('> [!info] L\n> - um\n> ## dois');
   });
 
+  it('o card do cursor sobe só por cima das linhas da folha, nunca por cima do que fica em volta dela (o sumário preso no alto, 09/dez)', async () => {
+    await make('> [!aviso] T\n> a\n> b\n\nfora');
+    // (com a folha no foco: é quando o card do cursor sobe e mostra os botões)
+    view.focus();
+    cursor(1);
+    await fixture.whenStable();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const topo = linhasDom()[0];
+    expect(getComputedStyle(topo).zIndex).toBe('3');
+    expect(topo.classList).toContain('vis-cartao-ativo');
+    // uma barra de fora da folha (como o sumário preso no alto da anotação aberta), com z-index 2, em cima do card
+    const r = topo.getBoundingClientRect();
+    const barra = document.createElement('div');
+    barra.style.cssText = `position: fixed; z-index: 2; left: ${r.left}px; top: ${r.top}px; width: ${r.width}px; height: ${r.height}px`;
+    document.body.append(barra);
+    try {
+      expect(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)).toBe(barra);
+      // e os botões dele, embaixo do card, também
+      const pe = view.dom.querySelector<HTMLElement>('.vis-cartao-controles')!.getBoundingClientRect();
+      barra.style.cssText = `position: fixed; z-index: 2; left: ${pe.left}px; top: ${pe.top}px; width: ${pe.width}px; height: ${pe.height}px`;
+      expect(document.elementFromPoint(pe.left + pe.width / 2, pe.top + pe.height / 2)).toBe(barra);
+    } finally {
+      barra.remove();
+    }
+  });
+
   it('os botões do card do cursor: o jeito anda por todos (do último, volta ao primeiro; com Shift, para trás) e o fechar pelos três; o cursor fica', async () => {
     await make('> [!aviso] T\n> a\n> - b\n\nfora');
     const topo = () => linhasDom()[0];
