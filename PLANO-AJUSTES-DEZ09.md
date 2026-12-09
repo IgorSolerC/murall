@@ -90,6 +90,16 @@ falta. Quem pegar daqui: leia "Contexto" e "Como trabalhar" antes de mexer, e ma
       tem 2; o texto do Visual (`.vis-folha > .ProseMirror` em `ui/visual-editor/visual-editor.scss`) agora é um
       empilhamento próprio (`isolation: isolate`), e o 3 só vale entre as linhas. O ampliar dos widgets sobe em
       popover, fora dele. Teste em `cartoes.spec.ts`.
+- [x] A Fala e os cards fechados não mudam mais de tamanho no Editar (BUILD 1338; fotos do dono: a Fala fechada
+      abria, ocupava a linha toda e empurrava tudo para baixo). O card que fecha na leitura (`dobra` "-") fica fechado
+      no Visual até o cursor entrar nele (`dobrados` em `ui/visual-editor/cartoes.ts`): a linha de cima fecha o papel
+      (`vis-cartao-fim`), as de dentro ficam na página sem altura e invisíveis (`vis-dobrada`, em `cartoes.scss`), e o
+      pé sai; a Fala se mede pela primeira linha de dentro, e fica do tamanho do que diz. Com o cursor dentro (tocar,
+      as setas), ele abre. D4 de `PLANO-TEXTO-UNICO.md` atualizado. No laboratório (`ui/review-reader.ts`): o cursor
+      do Editar não cai numa linha de card (abriria o card), e a âncora da troca usa o topo do card inteiro. Medido no
+      laboratório, comparando o topo de cada bloco na leitura e no Editar em sete pontos da nota de exemplo: os blocos
+      ficam no mesmo lugar (as diferenças que sobram são de caixas que se desenham com outra borda nas duas, a tabela
+      e o bloco de código, sem empurrar os vizinhos; conferido em foto). Testes em `cartoes.spec.ts`.
 
 ## A fazer (laboratório)
 
@@ -107,12 +117,6 @@ falta. Quem pegar daqui: leia "Contexto" e "Como trabalhar" antes de mexer, e ma
       camada, ou fechado na hora pelo clique). Conferir que abrem no Editar no lugar, no computador e no celular.
 - [ ] O contador (widget) refaz a entrada dele (o carimbo e os números caindo) a cada troca leitura↔Editar: com a
       troca imperceptível, ele não deveria animar de novo (`animacoes.mjs` mostra).
-- [ ] **A Fala e os cards fechados mudam de tamanho no Editar, e a tela chacoalha** (fotos do dono, 09/dez): na
-      leitura, a Fala fechada é um balão do tamanho do texto ("Bom dia! Vamos ao castelo hoje? ›"); no Editar, ela
-      abre (mostra o corpo, "Mio pergunta logo cedo.") e ocupa a linha toda, e tudo embaixo desce. O D4 de
-      `PLANO-TEXTO-UNICO.md` diz que a escrita mostra o card fechado aberto; o dono quer a troca sem chacoalhar ("no
-      futuro essa tela de edição será o padrão do sistema"): o fechado fica fechado e do tamanho da leitura até o cursor
-      entrar nele (como a linha do título do Vazio sem título, que abre com o cursor).
 
 ## Fim
 

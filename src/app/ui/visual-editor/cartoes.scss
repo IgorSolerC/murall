@@ -158,6 +158,26 @@ $r-folha: 10px;
     background: var(--c-miolo);
   }
 
+  // ===== O card fechado na leitura, fechado também aqui até o cursor entrar (`dobrados` em cartoes.ts) =====
+  // As linhas de dentro ficam na página, sem altura e invisíveis (a Fala as mede para saber o tamanho dela aberta), e o
+  // pé sai: a linha de cima, a última (vis-cartao-fim), fecha o papel. As regras do ar e do papel das linhas de dentro
+  // são muitas e mais fortes: o fechado vale por cima de todas
+  > .vis-dobrada {
+    height: 0 !important;
+    min-height: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-width: 0 !important;
+    border-image: none !important;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  > .vis-dobrada + .vis-cartao-pe {
+    display: none;
+  }
+
   // ===== A Fala (core/callouts.ts): o balão da leitura (ui/rich-text.ts, .cartao.fala) =====
   // Do tamanho do que diz (sem o que vem dentro, que só a escrita mostra aberto: aí, da largura da folha), com o
   // canto de cima da esquerda fechado (o bico), as folgas da fala, o título na letra do texto

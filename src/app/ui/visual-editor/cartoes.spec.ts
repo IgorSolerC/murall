@@ -275,17 +275,17 @@ describe('o card no modo Visual', () => {
   });
 
   it('o Vazio sem título que fecha na leitura: a linha de cima à vista diz "Título (opcional)" apagado, sem mexer no texto (pedido do dono em 09/dez)', async () => {
-    await make('> [!blank]-\n> b\n\n> [!blank]- Com nome\n> c');
-    const [topo, comNome] = view.dom.querySelectorAll<HTMLElement>('.vis-cartao-topo');
+    await make('> [!blank]-\n> b\n\n> [!blank]- Com nome\n> c\n\n> [!blank] Com nome\n> d\n\nfora');
+    const [topo, comNome, aberto] = view.dom.querySelectorAll<HTMLElement>('.vis-cartao-topo');
     expect(topo.classList).not.toContain('vis-sem-topo');
     const titulo = topo.querySelector<HTMLElement>('.vis-cartao-titulo')!;
-    // com o cursor longe do card, e com ele no texto do card
-    for (const linha of [4, 1]) {
+    // com o cursor longe do card (fechado, como o outro fechado), e com ele no texto do card (aberto, como o aberto)
+    for (const [linha, igual] of [[9, comNome], [1, aberto]] as const) {
       cursor(linha);
       expect(getComputedStyle(titulo, '::before').content).toBe('"Título (opcional)"');
       expect(getComputedStyle(titulo, '::before').opacity).toBe('0.5');
       // a sugestão não ocupa lugar: a linha fica da altura da do título escrito
-      expect(Math.abs(topo.getBoundingClientRect().height - comNome.getBoundingClientRect().height)).toBeLessThan(1);
+      expect(Math.abs(topo.getBoundingClientRect().height - igual.getBoundingClientRect().height)).toBeLessThan(1);
     }
     // escrito o título, ela sai
     expect(getComputedStyle(comNome.querySelector<HTMLElement>('.vis-cartao-titulo')!, '::before').content).toBe('none');
@@ -358,6 +358,40 @@ describe('o card no modo Visual', () => {
     expect(r.right).toBeLessThanOrEqual(folha.right);
     const balao = view.dom.querySelector<HTMLElement>(':scope > .vis-cartao-topo')!.getBoundingClientRect();
     expect(r.top).toBeGreaterThan(balao.top + balao.height / 2);
+  });
+
+  it('o card fechado na leitura fica fechado até o cursor entrar, do tamanho da leitura (pedido do dono em 09/dez: a tela chacoalhava no Editar)', async () => {
+    const texto = 'antes\n> [!nota]- Fechado\n> dentro um\n> dentro dois\n\n> [!fala|verde]- Kenta: Oi\n> o que vem dentro\n\nfora';
+    await make(texto);
+    const dom = linhasDom();
+    const [nota, um, dois, , fala, dentro] = dom.slice(1);
+    const folha = view.dom.getBoundingClientRect();
+    // o cursor longe: as de dentro não ocupam lugar, a de cima fecha o papel, o pé sai, e a Fala fica do tamanho do que diz
+    cursor(8);
+    await new Promise((r) => requestAnimationFrame(r));
+    for (const e of [um, dois, dentro]) {
+      expect(e.classList).toContain('vis-dobrada');
+      expect(e.getBoundingClientRect().height).toBe(0);
+    }
+    expect(nota.classList).toContain('vis-cartao-fim');
+    expect(getComputedStyle(nota, '::after').borderBottomLeftRadius).toBe('10px');
+    for (const pe of view.dom.querySelectorAll<HTMLElement>(':scope > .vis-cartao-pe')) expect(getComputedStyle(pe).display).toBe('none');
+    const fechada = fala.getBoundingClientRect().width;
+    expect(fechada).toBeLessThan(folha.width / 2);
+    // o cursor na de cima: ele abre, para escrever o que vem dentro (a Fala, da largura da folha)
+    cursor(1);
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(um.getBoundingClientRect().height).toBeGreaterThan(10);
+    expect(nota.classList).not.toContain('vis-cartao-fim');
+    expect(dentro.getBoundingClientRect().height).toBe(0);
+    cursor(5);
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(dentro.getBoundingClientRect().height).toBeGreaterThan(10);
+    expect(fala.getBoundingClientRect().width).toBeGreaterThan(fechada);
+    // e o texto não muda
+    cursor(8);
+    digita('!');
+    expect(valor).toBe(texto + '!');
   });
 
   it('o menu Card: o jeito, o fechar na leitura e desfazer (o que tinha dentro fica)', async () => {

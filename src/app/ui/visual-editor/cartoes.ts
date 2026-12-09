@@ -204,11 +204,14 @@ function medeFalas(view: EditorView): Map<number, number> {
     if (c.ultimo === c.topo || calloutLook(c.node.attrs['tipo']) !== 'fala') continue;
     const topo = view.nodeDOM(c.pos);
     if (!(topo instanceof HTMLElement)) continue;
-    const r = topo.getBoundingClientRect();
+    // (a fechada, do tamanho do título: a beirada da direita é a da primeira linha de dentro, escondida)
+    const primeira = topo.classList.contains('vis-dobrado') ? view.nodeDOM(c.pos + c.node.nodeSize) : topo;
+    const base = primeira instanceof HTMLElement ? primeira : topo;
+    const r = base.getBoundingClientRect();
     if (!r.width) continue;
     const atual = Number.parseFloat(topo.style.getPropertyValue('--fala-sobra')) || 0;
     // a beirada da direita sem a sobra (onde o papel acaba com a largura toda)
-    const fim = r.right + Number.parseFloat(getComputedStyle(topo).marginRight);
+    const fim = r.right + Number.parseFloat(getComputedStyle(base).marginRight);
     let pede = 0;
     const linha = (el: HTMLElement, alvo: Node | null): boolean => {
       const lado = Number.parseFloat(getComputedStyle(el).marginRight) - atual;
@@ -298,8 +301,11 @@ export function cartoes(): Plugin {
       decorations: (state) => {
         const deco = DESENHO.getState(state)?.deco;
         const c = topoDoCursor(state);
-        if (!c || !deco) return deco;
-        const ativo = [Decoration.node(c.pos, c.pos + c.node.nodeSize, { class: 'vis-cartao-ativo vis-no-topo' })];
+        if (!deco) return deco;
+        // o card fechado na leitura fica fechado até o cursor entrar nele (ver `dobrados`)
+        const fechados = dobrados(state.doc, c?.pos ?? -1);
+        if (!c) return fechados.length ? deco.add(state.doc, fechados) : deco;
+        const ativo = [...fechados, Decoration.node(c.pos, c.pos + c.node.nodeSize, { class: 'vis-cartao-ativo vis-no-topo' })];
         if (semTopoDe(c.node)) {
           let pos = c.pos + c.node.nodeSize;
           let ultima: [number, number] | null = null;
@@ -314,6 +320,33 @@ export function cartoes(): Plugin {
       },
     },
   });
+}
+
+/** Os cards que começam fechados na leitura, do último texto (o desenho anda a cada tecla; eles, só com o texto). */
+let fechadosDe: { doc: PMNode; cards: Card[] } | null = null;
+
+/**
+ * O card que começa fechado na leitura (`dobra` "-") fica fechado na escrita até o cursor entrar nele, do tamanho da
+ * leitura: a linha de cima é a última (`vis-cartao-fim`: a Fala do tamanho do título, o papel fechando embaixo dela) e
+ * as de dentro somem sem sair da página (`vis-dobrada`: sem altura e invisíveis, ainda medidas por `medeFalas`, que
+ * assim já sabe o tamanho da Fala aberta). Antes ele abria na escrita, e trocar a leitura pelo Visual empurrava tudo o
+ * que vinha embaixo (pedido do dono em 09/dez: "Tente diminuir quando a tela chacoalha", com as fotos da Fala que abre
+ * no Editar). Com o cursor dentro (tocar nele, as setas), ele abre, para escrever o que vem dentro.
+ */
+function dobrados(doc: PMNode, doCursor: number): Decoration[] {
+  if (fechadosDe?.doc !== doc) fechadosDe = { doc, cards: cardsDe(doc).filter((k) => k.node.attrs['dobra'] === '-' && k.ultimo > k.topo) };
+  const decos: Decoration[] = [];
+  for (const k of fechadosDe.cards) {
+    if (k.pos === doCursor) continue;
+    decos.push(Decoration.node(k.pos, k.pos + k.node.nodeSize, { class: 'vis-cartao-fim vis-dobrado' }));
+    let pos = k.pos + k.node.nodeSize;
+    for (let i = k.topo + 1; i <= k.ultimo; i++) {
+      const n = doc.child(i);
+      decos.push(Decoration.node(pos, pos + n.nodeSize, { class: 'vis-dobrada' }));
+      pos += n.nodeSize;
+    }
+  }
+  return decos;
 }
 
 // ===== A Fala e o ar entre os cards =====
