@@ -218,7 +218,16 @@ function ancoraDaLeitura(corpo: HTMLElement, lido: HTMLElement): Ancora | null {
     const r = e.getBoundingClientRect();
     return !e.querySelector('[data-l]') && r.height > 0 && r.bottom > topo + 4;
   });
-  return ordem < 0 ? null : { ordem, total: todas.length, alto: todas[ordem].getBoundingClientRect().top - topo };
+  if (ordem < 0) return null;
+  // a linha dentro de um card: o card inteiro, pelo alto do papel (a linha de cima dele no Visual). O título da leitura
+  // fica dentro da faixa, com a folga dela em cima, e a linha de cima do Visual começa na beirada do papel: alinhar um
+  // pelo outro deixava tudo uns pixels abaixo no Editar
+  const card = todas[ordem].closest<HTMLElement>('.cartao');
+  if (card && lido.contains(card)) {
+    const primeira = todas.findIndex((e) => card.contains(e));
+    return { ordem: primeira, total: todas.length, alto: card.getBoundingClientRect().top - topo };
+  }
+  return { ordem, total: todas.length, alto: todas[ordem].getBoundingClientRect().top - topo };
 }
 
 /** A mesma linha no Visual (a mesma ordem entre as linhas dele), se as contas batem. */
@@ -1127,7 +1136,11 @@ export class ReviewReader implements Room {
   /** O cursor no começo da primeira linha de texto à vista do Visual, sem rolar. */
   private cursorNaVista(corpo: HTMLElement, pm: HTMLElement): void {
     const alto = corpo.getBoundingClientRect().top;
-    const linha = [...pm.children].find((l) => l.getBoundingClientRect().bottom > alto + 4 && (l as HTMLElement).isContentEditable && /\S/.test(l.textContent ?? ''));
+    // (nunca numa linha de card: com o cursor dentro, o card fechado abre, o Vazio sem título mostra a linha do título e
+    // a Fala muda o ar de cima, e tudo embaixo desce sozinho)
+    const linha = [...pm.children].find(
+      (l) => l.getBoundingClientRect().bottom > alto + 4 && (l as HTMLElement).isContentEditable && !l.matches('.vis-cartao-topo, .vis-no-cartao') && /\S/.test(l.textContent ?? ''),
+    );
     pm.focus({ preventScroll: true });
     if (!linha) return;
     const texto = document.createTreeWalker(linha, NodeFilter.SHOW_TEXT).nextNode();
