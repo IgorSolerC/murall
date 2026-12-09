@@ -27,15 +27,18 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-09-card-sem-titulo',
+    id: '2026-12-09-questao-sem-vao',
     version: '1.66.3',
     kind: 'ajustes',
     date: '2026-12-09',
-    title: 'O card sem título: onde escrever o título e o texto no meio',
+    title: 'O card sem título e a Questão mais justa',
     melhorias: [
       'Escrevendo uma anotação, tocar num card Vazio sem título abre a linha de cima com "Título (opcional)" apagado, para escrever o título; no que fecha na leitura, a linha e a dica ficam sempre à vista.',
     ],
-    correcoes: ['No card Vazio sem título, o texto fica no meio do papel, com a mesma folga em cima e embaixo, na anotação aberta, na cartolina e escrevendo.'],
+    correcoes: [
+      'No card Vazio sem título, o texto fica no meio do papel, com a mesma folga em cima e embaixo, na anotação aberta, na cartolina e escrevendo.',
+      'Na Questão, embaixo do Responder sobra só a folga dos lados, como embaixo do Tentar de novo, e não mais um vão grande.',
+    ],
   },
   {
     id: '2026-12-08-cartolina-na-folha-da-leitura',

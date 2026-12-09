@@ -4,7 +4,6 @@ import { calloutPaper } from '../core/callouts';
 import { ICON, IconModule } from './icons';
 import { answerKey } from '../core/widget-answers';
 import { WidgetAnswers, answerPlace, questionWhat } from '../core/widget-answers-store';
-import { snapToLines } from './line-snap';
 import { RichText } from './rich-text';
 
 let uid = 0;
@@ -178,12 +177,6 @@ export class QuestionWidget {
     const porConta = q.modo === 'varias' && certas.length > 0;
     return { tudo, nota, resto, notaCerta: porConta ? acertos === certas.length : tudo, erradas: porConta && erros > 0, texto: resto ? `${nota} · ${resto}` : nota };
   });
-
-  constructor() {
-    // o que sobra até a linha da pauta fica dentro da folha (a --pauta-folga), e não embaixo do card: o vão entre
-    // duas questões é o mesmo, respondidas ou não
-    snapToLines('.lugar', undefined, true);
-  }
 
   protected dito(e: Estado | null): string {
     return e === 'acertou' ? ' (certa, você marcou)' : e === 'faltou' ? ' (certa)' : e === 'errou' ? ' (errada, você marcou)' : ' (errada)';

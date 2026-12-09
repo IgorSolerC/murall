@@ -90,12 +90,12 @@
   white-space: nowrap;
 }
 
-/* ===== A folha clara: o mesmo ar dos quatro lados; o fundo de cada fileira fica a --q-ar da beirada. Embaixo, a
-   folha desce até a linha da pauta (a --pauta-folga de ui/line-snap.ts): o vão até o que vem depois não muda com a
-   altura da questão ===== */
+/* ===== A folha clara: o mesmo ar dos quatro lados; o fundo de cada fileira fica a --q-ar da beirada. Embaixo do
+   pé, o mesmo ar dos lados, respondida ou não: a questão não desce mais até a linha seguinte (a pauta saiu, e a sobra
+   virava um vão embaixo do Responder; pedido do dono em 09/dez) ===== */
 .miolo {
   @include formatado.cartao-miolo;
-  padding: calc(var(--q-ar) * 0.6) var(--q-ar) calc(var(--q-ar) + var(--pauta-folga, 0px));
+  padding: calc(var(--q-ar) * 0.6) var(--q-ar) var(--q-ar);
 }
 
 /* as linhas de uma alternativa (o texto e a explicação) juntas; o vão fica entre uma alternativa e a outra */

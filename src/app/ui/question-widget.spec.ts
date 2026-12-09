@@ -355,7 +355,7 @@ describe('widget Questão', () => {
     box.remove();
   });
 
-  it('no texto, o vão entre duas questões é o mesmo, respondidas ou não (a folha desce até a linha da pauta)', async () => {
+  it('no texto, o vão entre duas questões é o mesmo, respondidas ou não, e embaixo do pé só o ar dos lados (pedido do dono em 09/dez)', async () => {
     const TERCEIRA = UMA.replace('Qual é a **capital** do Brasil?', 'E a maior cidade?');
     @Component({ imports: [RichText], template: '<div style="width: 640px; line-height: 23px"><app-rich-text [text]="text()" /></div>' })
     class Host {
@@ -370,6 +370,13 @@ describe('widget Questão', () => {
       const cards = [...el.querySelectorAll('app-question-widget')].map((w) => ({ host: w.getBoundingClientRect(), card: w.querySelector('.questao')!.getBoundingClientRect() }));
       // o card enche a peça inteira: nada sobra embaixo dele
       for (const c of cards) expect(Math.abs(c.host.bottom - c.card.bottom)).toBeLessThan(1);
+      // embaixo do Responder (e do Tentar de novo), o mesmo ar dos lados da folha clara, sem a sobra até a linha
+      for (const w of el.querySelectorAll('app-question-widget')) {
+        const miolo = w.querySelector<HTMLElement>('.miolo')!;
+        const pe = w.querySelector<HTMLElement>('.pe')!;
+        const lado = parseFloat(getComputedStyle(miolo).paddingLeft);
+        expect(Math.abs(miolo.getBoundingClientRect().bottom - pe.getBoundingClientRect().bottom - lado)).toBeLessThan(1);
+      }
       return [cards[1].card.top - cards[0].card.bottom, cards[2].card.top - cards[1].card.bottom];
     };
     const [antes] = await vaos();
