@@ -635,6 +635,28 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     expect(caixa(regua).top).toBe(naRegua);
   });
 
+  it('o Esc com a grade do tamanho da tabela aberta (pelo pé) fecha só a grade: continua escrevendo', async () => {
+    reader.open(store.get('nota-a')!);
+    await settle();
+    await edit(outer());
+    for (let i = 0; i < 40 && !outer().querySelector('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await settle();
+    outer().querySelector<HTMLButtonElement>('.foot.escrevendo .menu-botao[data-menu="inserir"]')!.click();
+    await settle();
+    [...outer().querySelectorAll<HTMLButtonElement>('.foot.escrevendo .menu button')].find((b) => b.textContent?.trim().startsWith('Tabela'))!.click();
+    await settle();
+    const grade = outer().querySelector<HTMLElement>('.foot.escrevendo .menu.tamanho')!;
+    expect(grade).withContext('a grade abriu').not.toBeNull();
+    // o Esc: a tecla na grade e, logo depois, o cancel do diálogo (o que o navegador faz)
+    grade.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    const cancel = new Event('cancel', { cancelable: true });
+    outer().dispatchEvent(cancel);
+    await settle();
+    expect(cancel.defaultPrevented).toBeTrue();
+    expect(outer().querySelector('.foot.escrevendo')).withContext('continua escrevendo').not.toBeNull();
+    expect(outer().querySelector('.menu.tamanho')).withContext('a grade fechou').toBeNull();
+  });
+
   // o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): sozinha, o Editar escreve ali mesmo, no lugar do texto
   it('sozinha, o Editar troca o texto pelo Visual no mesmo lugar, sem pedir o editor; Salvar grava e Cancelar pergunta antes de descartar', async () => {
     reader.open(store.get('nota-a')!);

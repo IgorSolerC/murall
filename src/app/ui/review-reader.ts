@@ -3502,10 +3502,10 @@ export class ReviewReader implements Room {
   /** O Esc não fecha a ficha aberta pelo link (só as folhas e os menus de cima dela). */
   protected onCancel(e: Event): void {
     // escrevendo no lugar, o Esc cancela a escrita (perguntando, se mudou algo), não fecha a leitura; com um menu do
-    // editor aberto, ele fecha só o menu
+    // editor aberto (também os que não são role="menu", como a grade do tamanho da tabela), ele fecha só o menu
     if (this.noLugar()) {
       e.preventDefault();
-      if (!this.dialog().nativeElement.querySelector(':is(.texto-no-lugar, .foot.escrevendo) :is([role="menu"], [role="listbox"], .painel:not([hidden]))')) void this.cancelarNoLugar();
+      if (!this.dialog().nativeElement.querySelector(':is(.texto-no-lugar, .foot.escrevendo) :is([role="menu"], [role="listbox"], .painel:not([hidden])), .foot.escrevendo .menu')) void this.cancelarNoLugar();
       return;
     }
     // com um editor ao lado, o Esc fecha a leitura só depois de perguntar (D8)
