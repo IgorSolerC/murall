@@ -294,8 +294,13 @@ $r-folha: 10px;
     height: 0;
     pointer-events: none;
   }
-  > .vis-cartao-topo.vazio.vis-sem-nome:not(.vis-no-topo) .vis-cartao-titulo::before {
+  // o Vazio sem título: com a linha de cima escondida (ver .vis-sem-topo), sem a sugestão; à vista (o que fecha na
+  // leitura, ou o cursor nela), "Título (opcional)" apagado, como em todo título por escrever (pedido do dono em 09/dez)
+  > .vis-cartao-topo.vazio.vis-sem-nome.vis-sem-topo:not(.vis-no-topo) .vis-cartao-titulo::before {
     content: none;
+  }
+  > .vis-cartao-topo.vazio.vis-sem-nome .vis-cartao-titulo::before {
+    opacity: 0.5;
   }
   // e a altura dela é a da linha sem texto da leitura (o min-height de lá arredonda para baixo; a linha de texto, para
   // cima, e o que vem embaixo descia 1/64 de pixel, o bastante para uma letra cair no pixel de baixo)

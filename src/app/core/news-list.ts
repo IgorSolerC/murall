@@ -27,6 +27,16 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-09-titulo-opcional-no-card',
+    version: '1.66.3',
+    kind: 'ajustes',
+    date: '2026-12-09',
+    title: 'O card sem título diz onde vai o título',
+    melhorias: [
+      'Escrevendo uma anotação, o card Vazio sem título mostra "Título (opcional)" apagado na linha de cima, também no que fecha na leitura, para lembrar que ali cabe um título. A dica não ocupa lugar: o texto fica onde estava.',
+    ],
+  },
+  {
     id: '2026-12-08-cartolina-na-folha-da-leitura',
     version: '1.66.2',
     kind: 'ajustes',

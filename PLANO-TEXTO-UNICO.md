@@ -157,6 +157,9 @@ Visual continuam idênticos também ali.
   Editar abre esses dois; o resto não se mexe. As tarefas feitas não estão mais aqui: a anotação aberta as mostra
   todas, como o Visual (pedido do dono em 08/dez: "Esse lance de '2 tarefas feitas' não quero que ocorra mais nas
   anotações maximizadas, apenas nas cartolinas minimizadas no mural"); a conta das feitas é só da cartolina.
+- Na escrita, o título por escrever do card diz o que vai ali, apagado e sem ocupar lugar: o nome do jeito, ou
+  "Título (opcional)" no Vazio, também no que fecha na leitura, cuja linha de cima fica à vista (pedido do dono em 09/dez:
+  "No modo edição desses callouts sem título, pode escrever como place holder 'Titulo (Opcional)'").
 - O que só a ficha do mural faz: o Copiar do código some, a tabela não rola, o texto que passa esmaece, as tarefas
   feitas recolhem na conta ("2 tarefas feitas").
 - A ficha que não é do seu mural (a visita, o "Ver só a cartolina" da leitura) não sabe dos links: o link para outra
