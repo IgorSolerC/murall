@@ -1,7 +1,50 @@
-# Ajustes de 09/dez (testando o laboratório)
+# Ajustes de 09/dez (testando o laboratório do Editar na leitura)
 
-O que o dono pediu enquanto testava o laboratório (`lab/editar-na-leitura`), na ordem em que pediu. Cada item vai no
-main (commit, BUILD, Novidades 1.66.3) e é copiado para o laboratório. Marque aqui quando estiver feito.
+O que o dono do projeto pediu enquanto testava o laboratório, na ordem em que pediu, com o que já foi feito e o que
+falta. Quem pegar daqui: leia "Contexto" e "Como trabalhar" antes de mexer, e marque cada item quando terminar.
+
+## Contexto
+
+- **O laboratório**: a branch `lab/editar-na-leitura`, na worktree `D:/Projetos/murall-lab-editar`, servida em
+  `http://localhost:4851` (ng serve na worktree, porta 4851, recarrega sozinho ao salvar). Nele, o botão Editar da
+  anotação maximizada troca o texto da leitura pelo editor Visual **no mesmo lugar** (`.texto-no-lugar` em
+  `src/app/ui/review-reader.ts`, com `editarNoLugar`, `voltaAoLugar`, `salvarNoLugar`, `cancelarNoLugar` e
+  `saiDoLugar`), com a régua do Visual presa embaixo e, na ponta dela, o Cancelar e o Salvar (`.pe-no-lugar`).
+  O plano maior é `PLANO-TEXTO-UNICO.md` (a leitura, o Visual e a cartolina desenham o texto igual: ver CLAUDE.md,
+  "O texto das anotações: uma folha só"). O laboratório só vai para o main com o ok do dono.
+- **O que vai onde**: o que conserta uma peça que o main também tem (widgets, a ficha colada, a pauta) vai no main
+  (`D:/Projetos/AvaliadorGamesSolo`, branch `main`) e é copiado para o laboratório; o que só existe no Editar no lugar
+  vai só no laboratório.
+- **A anotação de teste**: a "Laboratório" (um de cada: textos, listas, cards, todos os widgets), que o próprio site
+  monta com `?semente` no endereço (`http://localhost:4851/?semente#/anotacoes`). Os dados dessa origem são só do
+  laboratório; **não recarregue nem mexa na aba em que o dono está testando**: abra outra aba ou use o Chrome sem
+  janela (os scripts abaixo).
+- **Scripts de medida** (em `D:/Projetos/AvaliadorGamesSolo/.angular/pulos/`, fora do git; rodam com `node`, usam o
+  Chrome instalado via puppeteer-core, sem janela, contra o laboratório):
+  - `medir.mjs` (`ETAPAS=abrir,abrir,editar,cancelar`): toda mudança de altura dos blocos do texto em cada etapa.
+    Vazio = nada chacoalha.
+  - `medir-volta.mjs` (`ROLA=900`, `SAIDA=cancelar|salvar`): rola no Editar, sai, e mostra as posições da linha do
+    alto, quadro a quadro, na leitura. Uma posição só, igual à de antes = imperceptível.
+  - `animacoes.mjs`: as animações e transições que rodam ao abrir, no Editar e no Cancelar.
+  - `margem-foto.mjs`, `quadros-editar.mjs`, `foto-notas.mjs`: fotos 2x (leitura × Editar) para conferir de perto.
+  - `margem-editar.mjs` (`LARGURA=1280`): onde fica a lista na leitura e no Editar, e quem corta o que sai à esquerda.
+
+## Como trabalhar (regras do dono)
+
+- **Um commit por item**, no nome do usuário (sem `Co-Authored-By`), e `git push` logo depois. Mensagem em português,
+  no estilo das anteriores (`git log`): o pedido do dono entre aspas, a causa, o conserto, o que foi medido, o teste.
+- **Outra sessão mexe no mesmo checkout do main** (há arquivos modificados que não são seus: `news-list.ts` com uma
+  linha de 08/dez, páginas de calendário, gastos e estudos, `styles.scss`…). Ponha no índice só os seus trechos e
+  confira `git diff --cached` antes do commit.
+- **No main, todo commit**: sobe `BUILD` em `src/app/core/build.ts` (está em 1335); acrescenta uma linha na entrada
+  1.66.3 de `src/app/core/news-list.ts` (melhoria ou correção) e troca o `id` dela por um novo; roda
+  `npx ng build` (build de produção) antes. Pode subir o orçamento de CSS em `angular.json` quando precisar, sem
+  gambiarra para diminuir o peso.
+- **Teste novo** para cada conserto (um spec ao lado do arquivo), que falha sem o conserto. Rode só os specs
+  tocados: `npx ng test --watch=false --browsers=ChromeHeadless --include src/app/ui/arquivo.spec.ts` (com janela,
+  o Chrome coberto dá timeouts em massa). A suíte inteira (~9 min) só uma vez, no fim.
+- **Medir antes e depois** no laboratório (scripts acima) e olhar as fotos: o dono quer a troca leitura↔Editar
+  imperceptível, sem nada que se mexa sozinho.
 
 ## Feitos
 
@@ -12,51 +55,48 @@ main (commit, BUILD, Novidades 1.66.3) e é copiado para o laboratório. Marque 
 - [x] Card com ar dentro (títulos, linhas em branco, listas, divisória) sem buracos, e do mesmo tamanho na leitura
       e no Visual (BUILD 1331).
 - [x] Editar guarda a rolagem da leitura (laboratório, cf62e3b5).
+- [x] Avisos de som, imagem e vídeo que não abrem: da altura que o widget teria, todos como o do som (da largura da
+      linha, tracejado), ícone e texto no meio (BUILD 1332).
+- [x] A tela nunca chacoalha sozinha (BUILD 1333): a pauta dos widgets (`ui/line-snap.ts`) e a ficha colada
+      (`ui/linked-card.ts`) acertavam a altura um quadro depois; a questão e a ficha colada vinham de novo a cada vez
+      (`ui/note-widget.ts`, agora guardadas e pré-carregadas); a foto chegando tinha um lugar de outra altura
+      (`ui/glued-media.ts`). Medido com `medir.mjs`: abrir, abrir de novo, Editar e Cancelar sem nenhuma altura mudar.
+- [x] Questão respondida aparece na hora, ao abrir e no Editar (BUILD 1333, junto).
+- [x] Listas dentro da anotação colada (widget Nota) ficam dentro da folha dela no Editar (BUILD 1334: a nota
+      colada herdava o `--lista-pendura: 1` da leitura; quem zera agora é o `:host` de `ui/note-widget.ts`).
+- [x] A ficha da anotação colada não faz mais a entrada das fichas do mural ao abrir e no Editar (BUILD 1335: ela
+      passava pelo véu, `ui/veil.ts`; agora `data-sem-veu` em `ui/linked-card.ts`, lido em `ui/paper-layer.ts`).
+- [x] Cancelar e Salvar voltam com a mesma linha no mesmo lugar da tela (laboratório, 3037af26: `saiDoLugar` em
+      `ui/review-reader.ts`; medido com `medir-volta.mjs`, uma posição só em todos os quadros).
+- [x] No Editar, as caixinhas, marcadores e números que penduram na margem não são mais cortados (laboratório,
+      3037af26: `.texto-no-lugar .vis-folha.vis-cresce > .ProseMirror { overflow-x: visible }` em
+      `ui/visual-editor/visual-editor.scss`; o `overflow-clip-margin` não vale com o corte num eixo só).
 
-## Em andamento
+## A fazer (laboratório)
 
-- [x] **Avisos de som, imagem e vídeo que não abrem** (BUILD 1332):
-  - da altura que o widget teria (só a altura chacoalha o texto);
-  - todos como o do som: da largura da linha, tracejado;
-  - ícone e texto no meio do aviso.
-
-## A fazer
-
-- [x] **A tela nunca chacoalha sozinha** (medido com `.angular/pulos/medir.mjs`: abrir, abrir de novo, Editar,
-      Cancelar, nenhuma altura muda). Causas achadas: a pauta dos widgets (snapToLines) e a ficha colada
-      acertavam a altura um quadro depois; a questão e a ficha colada vinham de novo a cada vez; a foto chegando
-      tinha um lugar de outra altura (a polaroide sem a faixa, a capa em pé esticada, a guardada no aparelho sem
-      lugar nenhum). O pedido: todo widget com tamanho constante, do primeiro quadro ao último (o dono via a
-      última linha, "Num dia só…", subir uns pixels por menos de 1 s).
-- [x] **Questão respondida demora ~1 s para aparecer** ao abrir a anotação e ao entrar no Editar, e chacoalha a
-      tela. Tem que ser instantânea e leve.
-- [x] **Listas dentro da anotação anexada (widget Nota) saem para fora** (BUILD 1334: no Editar, a lista da nota colada herdava o `--lista-pendura` da folha; quem zera agora é o próprio widget): as caixinhas e os marcadores ficam
-      fora da folha.
-- [x] **Animação estranha das anotações anexadas ao entrar no Editar**: tirar (BUILD 1335: a ficha colada passava pelo véu das fichas do mural, ui/veil.ts; agora `data-sem-veu`). O contador ainda refaz a entrada dele (o carimbo e os números caindo) a cada troca: entra no item da troca imperceptível.
-- [x] **Cancelar e Salvar voltam para onde se estava na edição** (laboratório, 3037af26: medido, a linha numa posição só em todos os quadros): a troca escrita↔leitura tem que ser
-      imperceptível (o Editar já guarda a rolagem). **Escrito no laboratório, sem commit**: `saiDoLugar()` em
-      `ui/review-reader.ts` (a primeira linha à vista no Visual, `ancoraDaEscrita`, volta ao mesmo lugar da tela na
-      leitura, `linhaDaLeitura`: pela ordem se as contas batem, senão pelo texto; acerta antes da primeira pintura e a
-      cada quadro por 1 s, até quem lê rolar). Falta medir com `.angular/pulos/medir-volta.mjs` (ROLA=900/2200,
-      SAIDA=cancelar|salvar: a linha tem que ter uma posição só em todos os quadros) e commitar no laboratório.
+- [ ] **Clicar em Editar demora ~2 s até o modo edição aparecer**: tem que ser instantâneo. Num teste antigo, sem
+      janela, tudo levou < 50 ms, então meça como o dono usa: a primeira vez depois de abrir a página (o pedaço do
+      editor ainda não baixado: o `@defer` do RichEditor e do Visual) e as seguintes, do clique até o Visual pintado
+      (Performance do DevTools ou `performance.now()` no clique e num `requestAnimationFrame` quando
+      `.texto-no-lugar .ProseMirror` aparecer). Prováveis: o código do editor baixado só no primeiro Editar; o
+      ProseMirror montando o texto todo e os widgets de uma vez. Caminho: pré-carregar o editor num momento calmo ao
+      abrir a anotação (como o `preloadLazy` de `ui/note-widget.ts`) e não travar a montagem.
 - [ ] **A barra de baixo do Editar (estilo, inserir, desfazer, B, Cancelar, Salvar) cresce e encolhe com as lupas
-      do tamanho da letra**: ela não é do texto, fica sempre do mesmo tamanho.
-- [ ] **A barra de baixo do Editar fica colada embaixo** também na anotação curta (hoje ela sobe logo abaixo do
-      texto e deixa a folha vazia embaixo).
-- [ ] **Os seletores da barra que abrem outra janela (T, +, carimbo, o de layout) não abrem**: consertar.
-- [ ] **Clicar em Editar demora ~2 s até o modo edição aparecer**: tem que ser instantâneo (pedido de novo em 09/dez,
-      depois do "lag de 2–3 s", que não tinha se reproduzido: nas medidas headless tudo < 50 ms). Medir no
-      laboratório do clique até o Visual pintado (o `@defer` do RichEditor e do Visual, o ProseMirror montando o texto
-      todo, os widgets); provável: o pedaço do editor baixado só no primeiro Editar e o Visual montado de uma vez.
-      Carregar antes (num momento calmo, ao abrir a anotação) e montar sem travar.
-- [x] **No Editar, o que fica à esquerda do texto (caixinhas, marcadores, números) some** (laboratório, 3037af26: o clip-margin não vale num eixo só; ficou `overflow-x: visible` em `.texto-no-lugar .vis-folha.vis-cresce > .ProseMirror`, conferido na foto) (no computador, onde as
-      listas penduram na margem). Causa: `overflow-x: clip` em `.vis-folha.vis-cresce > .ProseMirror`
-      (`ui/visual-editor/visual-editor.scss`) corta o que pendura. **Escrito no laboratório, sem commit**:
-      `overflow-clip-margin: calc(var(--lista-pendura, 0) * 2em)`. Falta conferir a foto
-      (`.angular/pulos/margem-foto.mjs` → lista-leitura.png e lista-editar.png) e commitar no laboratório (é só do
-      laboratório: no main a lista não pendura no Visual).
+      do tamanho da letra**: ela não é do texto, fica sempre do mesmo tamanho. Pista: o `[style.zoom]="textZoom()"`
+      está no `.texto-no-lugar` (`ui/review-reader.ts`), e a régua (o `dock` do RichEditor, com o `.pe-no-lugar`)
+      mora dentro dele. O zoom tem que ficar só no texto (a folha do Visual), não na régua.
+- [ ] **A barra de baixo do Editar fica colada embaixo também na anotação curta**: hoje, com pouco texto, ela sobe
+      logo abaixo do texto e deixa a folha vazia embaixo. Ela tem que ficar no pé da janela, como numa nota longa.
+      Os estilos estão em `ui/review-reader.scss` (`.texto-no-lugar`, `.lendo .body:has(> .texto-no-lugar)`) e no
+      `dock` de `ui/rich-editor.ts`.
+- [ ] **Os seletores da barra que abrem outra janela (T de estilo, + de inserir, carimbo, o de tabela/layout) não
+      abrem** no Editar no lugar. Investigar em `ui/rich-editor.ts` (os menus da régua, o `docked` e o
+      `reveal(menu)` perto da linha 3200) por que o menu não aparece aqui (cortado por um `overflow`, atrás de outra
+      camada, ou fechado na hora pelo clique). Conferir que abrem no Editar no lugar, no computador e no celular.
+- [ ] O contador (widget) refaz a entrada dele (o carimbo e os números caindo) a cada troca leitura↔Editar: com a
+      troca imperceptível, ele não deveria animar de novo (`animacoes.mjs` mostra).
 
 ## Fim
 
-- [ ] Suíte inteira uma vez, build de produção, laboratório atualizado e empurrado.
+- [ ] Suíte inteira uma vez (headless), build de produção, laboratório atualizado e empurrado.
 - [ ] O ok do dono no laboratório.
