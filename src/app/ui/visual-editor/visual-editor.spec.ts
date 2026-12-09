@@ -76,6 +76,27 @@ describe('o modo Visual do texto', () => {
 
   afterEach(() => fixture?.destroy());
 
+  it('na folha com margem (o Editar no lugar), a caixinha da tarefa pendurada nela fica inteira à vista, e o texto não sai do lugar', async () => {
+    const host = document.createElement('div');
+    host.style.cssText = 'margin-left: 120px; width: 420px; --lista-pendura: 1';
+    document.body.appendChild(host);
+    try {
+      await make('texto' + '\n' + '- [ ] tarefa', { cresce: true });
+      host.appendChild(fixture.nativeElement);
+      await fixture.whenStable();
+      const pm = (fixture.nativeElement as HTMLElement).querySelector('.ProseMirror') as HTMLElement;
+      const caixa = pm.querySelector('.vis-caixa') as HTMLElement;
+      const texto = pm.firstElementChild as HTMLElement;
+      const corte = pm.getBoundingClientRect();
+      expect(caixa.getBoundingClientRect().left).toBeLessThan(texto.getBoundingClientRect().left);
+      expect(caixa.getBoundingClientRect().left).withContext('a caixinha dentro do corte').toBeGreaterThanOrEqual(corte.left + 8);
+      // o texto, na coluna de sempre (o padding de 8px da folha)
+      expect(Math.round(texto.getBoundingClientRect().left - host.getBoundingClientRect().left)).toBe(8);
+    } finally {
+      host.remove();
+    }
+  });
+
   it('o widget na folha com margem não pendura as listas dele nem aumenta os títulos, como o .widget da leitura', async () => {
     await make('- um item\n{{nota: #outra | Outra}}');
     const host = fixture.nativeElement as HTMLElement;

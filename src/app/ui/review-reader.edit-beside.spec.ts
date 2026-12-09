@@ -592,5 +592,36 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     await settle();
     expect(store.get('nota-a')!.text).toBe('Farinha, água e sal.');
     expect(outer().querySelector('.text')?.textContent).toContain('Farinha, água e sal.');
+
+    // Ctrl+S salva
+    await edit(outer());
+    (reader as unknown as { rascunho: { set(v: string): void } }).rascunho.set('Só farinha.');
+    outer().querySelector('.texto-no-lugar')!.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }));
+    await settle();
+    expect(store.get('nota-a')!.text).toBe('Só farinha.');
+    expect(outer().querySelector('.texto-no-lugar')).toBeNull();
+
+    // fechar a leitura com o texto por salvar pergunta antes; Continuar fica escrevendo, Descartar fecha
+    await edit(outer());
+    (reader as unknown as { rascunho: { set(v: string): void } }).rascunho.set('Por salvar.');
+    reader.close();
+    await settle();
+    expect(asked.length).toBe(3);
+    asked[2].answer(false);
+    await settle();
+    expect(outer().open).withContext('Continuar').toBeTrue();
+    expect(outer().querySelector('.texto-no-lugar')).not.toBeNull();
+    reader.close();
+    await settle();
+    asked[3].answer(true);
+    await settle();
+    await wait(30);
+    expect(outer().open).withContext('Descartar').toBeFalse();
+    expect(store.get('nota-a')!.text).toBe('Só farinha.');
+    // aberta de novo, ela abre lendo
+    reader.open(store.get('nota-a')!);
+    await settle();
+    expect(outer().querySelector('.texto-no-lugar')).toBeNull();
+    expect(outer().querySelector('.text')).not.toBeNull();
   });
 });

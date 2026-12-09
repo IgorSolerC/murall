@@ -489,18 +489,19 @@ interface Handover {
                      uma conta, como no mural, e tocar nela mostra a sequência -->
                 @if (noLugar()) {
                   <!-- o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): o Editar troca o texto pelo Visual, no mesmo lugar -->
-                  <div #textoNoLugar class="texto-no-lugar" [style.zoom]="textZoom()">
-                    <app-rich-editor class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [notes]="linkNotes()" [selfId]="r.id" [ownTitles]="[r.game.name]" [templates]="true" [dock]="true" [(value)]="rascunho" />
-                    <div class="pe-no-lugar">
-                      <button type="button" class="pe-cancelar" (click)="cancelarNoLugar()">
-                        <lucide-icon [img]="CloseIcon" [size]="16" aria-hidden="true" />
-                        <span>Cancelar</span>
-                      </button>
-                      <button type="button" class="pe-salvar" (click)="salvarNoLugar()">
-                        <lucide-icon [img]="SaveIcon" [size]="16" aria-hidden="true" />
-                        <span>Salvar</span>
-                      </button>
-                    </div>
+                  <div #textoNoLugar class="texto-no-lugar" [style.zoom]="textZoom()" (keydown)="teclaNoLugar($event)">
+                    <app-rich-editor class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [notes]="linkNotes()" [selfId]="r.id" [ownTitles]="[r.game.name]" [templates]="true" [dock]="true" [(value)]="rascunho">
+                      <div naRegua class="pe-no-lugar">
+                        <button type="button" class="pe-cancelar" aria-label="Cancelar" title="Cancelar (Esc)" (click)="cancelarNoLugar()">
+                          <lucide-icon [img]="CloseIcon" [size]="16" aria-hidden="true" />
+                          <span class="pe-nome" aria-hidden="true">Cancelar</span>
+                        </button>
+                        <button type="button" class="pe-salvar" aria-label="Salvar" title="Salvar (Ctrl+S)" (click)="salvarNoLugar()">
+                          <lucide-icon [img]="SaveIcon" [size]="16" aria-hidden="true" />
+                          <span class="pe-nome" aria-hidden="true">Salvar</span>
+                        </button>
+                      </div>
+                    </app-rich-editor>
                   </div>
                 } @else {
                 <div #textoFicha class="text" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
@@ -963,6 +964,30 @@ export class ReviewReader implements Room {
   /** As anotações que os links podem abrir. */
   protected readonly linkNotes = computed(() => this.store.reviews());
 
+  /** Escrevendo no lugar, com o texto diferente do guardado. */
+  private temRascunho(): boolean {
+    const r = this.review();
+    return this.noLugar() && !!r && this.rascunho() !== (this.store.get(r.id) ?? r).text;
+  }
+
+  /** O que se escreveu e não se salvou se perde: pergunta antes (true: pode descartar). */
+  private perguntaDescartar(): Promise<boolean> {
+    return this.confirmar.ask({
+      title: 'Descartar o que você mudou?',
+      text: 'O texto ainda não foi salvo. Saindo agora, o que você mudou nele se perde.',
+      confirm: 'Descartar',
+      cancel: 'Continuar',
+    });
+  }
+
+  /** Ctrl+S (ou Ctrl+Enter) salva; o Esc é tratado pelo cancel do diálogo (onCancel). */
+  protected teclaNoLugar(e: KeyboardEvent): void {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.key.toLowerCase() !== 's' && e.key !== 'Enter') return;
+    e.preventDefault();
+    this.salvarNoLugar();
+  }
+
   private editarNoLugar(): void {
     const r = this.review();
     if (!r) return;
@@ -984,17 +1009,16 @@ export class ReviewReader implements Room {
     this.noLugar.set(false);
   }
 
+  private perguntando = false;
   protected async cancelarNoLugar(): Promise<void> {
-    const r = this.review();
-    const now = r && (this.store.get(r.id) ?? r);
-    if (now && this.rascunho() !== now.text) {
-      const sure = await this.confirmar.ask({
-        title: 'Descartar o que você mudou?',
-        text: 'O texto ainda não foi salvo. Cancelando agora, o que você mudou nele se perde.',
-        confirm: 'Descartar',
-        cancel: 'Continuar',
-      });
-      if (!sure) return;
+    if (this.perguntando) return;
+    if (this.temRascunho()) {
+      this.perguntando = true;
+      try {
+        if (!(await this.perguntaDescartar())) return;
+      } finally {
+        this.perguntando = false;
+      }
     }
     this.noLugar.set(false);
   }
@@ -1065,7 +1089,7 @@ export class ReviewReader implements Room {
    */
   protected whenFree(then: () => void): void {
     if (this.aoLado() && this.outer) return this.outer.whenFree(then);
-    if (!this.openEditors().length) return then();
+    if (!this.openEditors().length && !this.temRascunho()) return then();
     void this.release().then((ok) => ok && then());
   }
 
@@ -1074,6 +1098,11 @@ export class ReviewReader implements Room {
    * leitura ao lado (o editor de sempre, com uma ficha para consultar) pergunta antes de fechar ou salvar.
    */
   async release(): Promise<boolean> {
+    // o texto escrito no lugar (o laboratório) também
+    if (this.temRascunho()) {
+      if (!(await this.perguntaDescartar())) return false;
+      this.noLugar.set(false);
+    }
     for (const e of this.openEditors()) if (!(await e.canLeave())) return false;
     return true;
   }
@@ -2962,6 +2991,7 @@ export class ReviewReader implements Room {
     revealed = false,
     solta: 'conta' | 'visita' | null = null,
   ): void {
+    this.noLugar.set(false);
     this.solta.set(solta);
     // abrir de novo (a mesma, ou outra) é com uma só, e lendo
     this.segunda.set(null);
@@ -3216,8 +3246,8 @@ export class ReviewReader implements Room {
     if (this.aoLado()) return this.closeAll.emit();
     const el = this.dialog().nativeElement;
     if (!el.open) return;
-    // um editor ao lado com coisa por salvar pergunta antes (D8)
-    if (!this.leaving && this.openEditors().length) {
+    // um editor ao lado (ou o texto escrito no lugar) com coisa por salvar pergunta antes (D8)
+    if (!this.leaving && (this.openEditors().length || this.temRascunho())) {
       this.whenFree(() => {
         this.leaving = true;
         try {
@@ -3229,6 +3259,7 @@ export class ReviewReader implements Room {
       return;
     }
     this.closing = true;
+    this.noLugar.set(false);
     el.close();
   }
   /** Já perguntou aos editores ao lado: fecha de vez. */
@@ -3255,9 +3286,11 @@ export class ReviewReader implements Room {
 
   /** O Esc não fecha a ficha aberta pelo link (só as folhas e os menus de cima dela). */
   protected onCancel(e: Event): void {
-    // escrevendo no lugar, o Esc é do editor (fecha os menus dele), não da leitura
+    // escrevendo no lugar, o Esc cancela a escrita (perguntando, se mudou algo), não fecha a leitura; com um menu do
+    // editor aberto, ele fecha só o menu
     if (this.noLugar()) {
       e.preventDefault();
+      if (!this.dialog().nativeElement.querySelector('.texto-no-lugar :is([role="menu"], [role="listbox"], .painel:not([hidden]))')) void this.cancelarNoLugar();
       return;
     }
     // com um editor ao lado, o Esc fecha a leitura só depois de perguntar (D8)

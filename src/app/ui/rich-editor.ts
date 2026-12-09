@@ -588,6 +588,10 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
           <button type="button" class="pronto" aria-label="Pronto: fechar o teclado" title="Pronto" (pointerdown)="$event.preventDefault()" (click)="blurSheet(area, big)">
             <lucide-icon [img]="DoneIcon" [size]="20" aria-hidden="true" />
           </button>
+          <!-- no lugar da leitura (naLeitura): os botões de quem usa (o Cancelar e o Salvar), na ponta da régua do pé -->
+          @if (naLeitura() && !big) {
+            <div class="regua-fim"><ng-content select="[naRegua]" /></div>
+          }
         </div>
         <!-- na folha que cresce (ver grows), os painéis abrem junto do cursor, nunca em cima dele (ver
              placeDrawer): o fim da folha pode estar muito longe -->
@@ -1692,23 +1696,33 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     :host(.na-leitura) .papel:focus-within {
       box-shadow: none;
     }
-    /* a régua é a faixa do pé, presa embaixo enquanto se rola (--pe-desce: o respiro de baixo de quem rola, que a
-       faixa cobre), com o lugar dos botões de quem usa à direita (--pe-botoes). O papel e o fio vão de uma beirada à
-       outra de quem rola por sombras, que não criam rolagem de lado; as ferramentas ficam na coluna do texto */
+    /* a régua é a faixa do pé, presa embaixo enquanto se rola, com os botões de quem usa na ponta (.regua-fim). O papel
+       e o fio vão de uma beirada à outra de quem rola por sombras, que não criam rolagem de lado; as ferramentas ficam
+       na coluna do texto */
     :host(.na-leitura) .papel > .regua:not(.presa) {
       order: 2;
       position: sticky !important;
       top: auto !important;
-      bottom: calc(-1 * var(--pe-desce, 0px)) !important;
+      bottom: 0 !important;
       z-index: 7;
       box-sizing: border-box;
-      min-height: calc(var(--pe-alto, 54px) + var(--pe-desce, 0px));
+      min-height: var(--pe-alto, 54px);
       margin-top: 18px;
-      padding: 0 var(--pe-botoes, 0px) var(--pe-desce, 0px) 0;
+      padding: 0;
       border-bottom: 0;
       background: var(--pe-fundo, var(--paper)) !important;
       box-shadow: 0 0 0 100vmax var(--pe-fundo, var(--paper));
       clip-path: inset(0 -100vmax);
+    }
+    .regua-fim {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 6px;
+      margin-left: 8px;
+    }
+    .regua.presa .regua-fim {
+      margin-left: 4px;
     }
     :host(.na-leitura) .papel > .regua:not(.presa)::before {
       content: '';
