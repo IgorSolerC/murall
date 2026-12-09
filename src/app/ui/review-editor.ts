@@ -21,7 +21,6 @@ import {
 import { BackdropClose } from './backdrop-close';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
-import { NgTemplateOutlet } from '@angular/common';
 import {
   Bonus,
   Difficulty,
@@ -48,9 +47,6 @@ import {
   formatShift,
   weightOf,
   dayLabel,
-  isYearOnly,
-  isYearMonth,
-  formatReviewDateLong,
   formatReviewDate,
   newId,
   todayISO,
@@ -77,10 +73,7 @@ import { paperVars } from '../core/paper-art';
 import type { CardLook } from '../core/card-look';
 import { pinningFor } from '../core/wall-physics';
 import { BonusPicker } from './bonus';
-import { GroupPicker } from './group-picker';
 import { HeightVar } from './height-var';
-import { FolderPicker } from './folder-picker';
-import { TagPicker } from './tag-picker';
 import { KanbanProps } from './kanban-props';
 import { KanbanPlace, KanbanPreview } from './kanban-preview';
 import { FlashcardPreview } from './flashcard-preview';
@@ -93,7 +86,7 @@ import { CardKit } from './card-kit';
 import { Confirm, ConfirmOptions } from './confirm';
 import { categoryColorHex, lookKey, tagColorHex } from '../core/category-looks';
 import { newNoteAudience } from '../core/mural-config';
-import { CoverPicker } from './cover-picker';
+import { ParteDaNota, type ParteId } from './parte-da-nota';
 import { MuralSrc } from './stored-image';
 import { CoverSleeve } from './cover-sleeve';
 import { DifficultyPicker, Skulls } from './difficulty';
@@ -118,11 +111,10 @@ import { accessSummary } from '../core/access';
 import { SharedGroupsStore } from '../core/shared-groups-store';
 import { CloudAccount } from '../core/cloud-account';
 import { ShareSheet } from './share-sheet';
-import { MONTHS_LONG } from '../core/dates';
 import { KanbanStore } from '../core/kanban-store';
 import { Backup } from '../core/backup';
 import { Toasts } from './toast';
-import { MIN_YEAR, NotaRascunho } from './nota-rascunho';
+import { NotaRascunho } from './nota-rascunho';
 import { KanbanActions } from '../core/kanban-actions';
 import { KanbanDeps } from '../core/kanban-deps';
 import { Importance, KanbanBoard, cleanStatus, setImportance, setStatus } from '../core/kanban';
@@ -159,7 +151,7 @@ export interface SavedEvent {
 type EditorMode = 'escrever' | 'cartolina' | EditorTab;
 
 /** As etiquetas da fileira de propriedades (cada uma abre a sua parte). */
-type PropId = 'grupo' | 'assunto' | 'tags' | 'data' | 'horas' | 'dificuldade' | 'capa' | 'quem';
+type PropId = ParteId | 'horas' | 'dificuldade';
 
 interface PropView {
   id: PropId;
@@ -188,18 +180,14 @@ let editorSeq = 0;
     FlashcardTab,
     HeightVar,
     IconModule,
-    NgTemplateOutlet,
     BonusPicker,
-    GroupPicker,
-    FolderPicker,
-    TagPicker,
     KanbanProps,
     KanbanPreview,
     CategoryLabel,
     NoteTag,
     Skulls,
     CardKit,
-    CoverPicker,
+    ParteDaNota,
     CoverSleeve,
     MuralSrc,
     DifficultyPicker,
@@ -284,9 +272,6 @@ export class ReviewEditor {
   protected readonly DoneIcon = ICON.pronto;
   protected readonly RevisitIcon = ICON.repetir;
   protected readonly KeepIcon = ICON.copiado;
-  protected readonly PrivateIcon = ICON.privada;
-  protected readonly EveryoneIcon = ICON.publica;
-  protected readonly SharedIcon = ICON.pessoas;
   /**
    * Quem vê: Público (o mural que os outros veem) ou Privado (só a pessoa, e ninguém é avisado).
    * Se a pública vai também para o Feed de quem segue não é uma terceira opção: pregar publica, e o
@@ -294,10 +279,6 @@ export class ReviewEditor {
    */
   protected readonly visibility = this.r.visibility;
   protected readonly isPrivate = this.r.isPrivate;
-  protected readonly visibilities = [
-    { value: 'publica', label: 'Público', icon: ICON.pessoas },
-    { value: 'privada', label: 'Privado', icon: ICON.privada },
-  ] as const;
   protected readonly labels = SCORE_LABEL;
   protected readonly WriteIcon = ICON.escrever;
   protected readonly KitIcon = ICON.paleta;
@@ -351,9 +332,7 @@ export class ReviewEditor {
     this.prop.set(id);
     if (!focus) return;
     setTimeout(() => {
-      if (id === 'grupo') this.groupPicker()?.focus();
-      else if (id === 'assunto') this.folderPicker()?.focus();
-      else if (id === 'tags') this.tagPicker()?.focus();
+      if (id !== 'horas' && id !== 'dificuldade') this.parteDaNota()?.focar();
       else this.dialog().nativeElement.querySelector<HTMLElement>(`#editor-parte${this.sx()} :is(input:checked, input:not([type=radio]), select, button)`)?.focus();
     });
   }
@@ -368,27 +347,6 @@ export class ReviewEditor {
 
   protected propName(id: PropId): string {
     return this.props().find((p) => p.id === id)?.name ?? '';
-  }
-
-  /** O grupo escolhido na parte Grupo: a parte fecha, e o lugar no quadro passa a ser o do grupo novo. */
-  protected pickGroup(category: string | null): void {
-    // mudou de grupo, sai da pasta (PLANO-PASTAS.md, P2)
-    if (lookKey(this.noteCategory() ?? '') !== lookKey(category ?? '')) this.noteFolder.set(null);
-    this.noteCategory.set(category);
-    this.syncBoard();
-    this.closeProp();
-  }
-
-  /** A pasta escolhida na parte Pasta (o id; null: solta na raiz do grupo): a parte fecha. */
-  protected pickFolder(id: string | null): void {
-    this.noteFolder.set(id);
-    this.closeProp();
-  }
-
-  /** "Criar 'Scripts' em Programação" na parte Pasta: a pasta nasce agora, já escolhida. */
-  protected createFolder(e: { parent: string | null; name: string }): void {
-    const made = this.folders.create(this.noteCategory(), e.parent, e.name);
-    if (made) this.pickFolder(made.id);
   }
 
   /** O ícone e a cor do grupo da anotação, na etiqueta (os mesmos da orelha no mural). */
@@ -534,7 +492,7 @@ export class ReviewEditor {
   }
 
   /** O lugar como está no quadro do grupo de agora (ou o pedido pela coluna de onde a nova veio). */
-  private syncBoard(): void {
+  protected syncBoard(): void {
     const b = this.kbBoard();
     const card = b?.cards.find((c) => c.note === this.id());
     const spot = this.editing() ? null : this.kanban.pending();
@@ -636,9 +594,7 @@ export class ReviewEditor {
   private readonly previewFrame = viewChild.required<ElementRef<HTMLDivElement>>('previewFrame');
   private readonly search = viewChild(GameSearch);
   private readonly bonusPicker = viewChild(BonusPicker);
-  private readonly groupPicker = viewChild<GroupPicker>('grupo');
-  private readonly folderPicker = viewChild<FolderPicker>('assunto');
-  private readonly tagPicker = viewChild<TagPicker>('tags');
+  private readonly parteDaNota = viewChild(ParteDaNota);
   // pela marca no template, e não pela classe: os campos chegam por @defer, e citar a classe aqui os traria junto com o editor
   private readonly musicFields = viewChild<MusicFields>('campos');
   // pela marca do template, não pela classe: citar a classe traria o estojo de volta ao bundle inicial
@@ -850,22 +806,13 @@ export class ReviewEditor {
   protected readonly noDay = NO_DAY_LABEL;
   protected readonly today = this.r.today;
   protected readonly dateLabel = computed(() => (this.status() ? dayLabel(this.kind(), this.status()!) : 'Data'));
-  protected readonly months = MONTHS_LONG;
   protected readonly dateUnknown = this.r.dateUnknown;
   /** A data montada com o que foi preenchido ('AAAA-MM-DD', 'AAAA-MM', 'AAAA'); null sem nada. */
   protected readonly dateValue = this.r.dateValue;
   /** O que falta ou sobra na data, em uma frase; vazio quando ela vale. */
   protected readonly dateProblem = this.r.dateProblem;
   protected readonly dateValid = this.r.dateValid;
-  /** Como a data vai ficar escrita na ficha, para conferir enquanto preenche. */
-  protected readonly dateReading = computed(() => {
-    const v = this.dateValue();
-    if (v === null) return 'Sem data: a ficha vai para o fim quando o mural for ordenado por data.';
-    if (isYearOnly(v)) return `Só o ano: ${v}.`;
-    if (isYearMonth(v)) return `Só o mês: ${formatReviewDateLong(v)}.`;
-    return `${formatReviewDateLong(v)}.`;
-  });
-  protected readonly isToday = computed(() => this.dateValue() === this.today());
+  protected readonly isToday = this.r.isToday;
   protected readonly difficulty = signal<Difficulty>('nenhuma');
   protected readonly text = this.r.text;
   protected readonly attempted = signal(false);
@@ -927,9 +874,6 @@ export class ReviewEditor {
     const path = this.folders.tree().path(this.noteFolder());
     return path.length ? pathLabel(path) : null;
   });
-  /** O grupo da anotação (a chave das pastas) e quantas anotações cada pasta dele tem. */
-  protected readonly noteGroupKey = computed(() => lookKey(this.noteCategory() ?? ''));
-  protected readonly folderCounts = computed(() => this.folders.countsIn(this.noteCategory()));
   protected readonly noteTags = this.r.noteTags;
   private readonly settings = inject(Settings);
   /** O ícone e a cor das suas categorias, na orelha da prévia. */
@@ -937,10 +881,6 @@ export class ReviewEditor {
   /** A cartela de categorias: a pronta e as escritas nas outras anotações. */
   protected readonly categoryLib = computed(() => categoryLibrary(this.store.notes(), this.settings.madeGroups()));
 
-  /** Público ou Privado, escolhido à mão: vale até fechar, troque a categoria ou não. */
-  protected pickVisibility(v: 'publica' | 'privada'): void {
-    this.r.pickVisibility(v);
-  }
 
   /**
    * As anotações do mesmo lugar desta (o mural, o Kanban ou os dois): as sugestões de assunto e de tag
@@ -1423,7 +1363,7 @@ export class ReviewEditor {
     this.noteFolder.set(review && isNote(review) ? this.folders.of(review) : null);
     this.noteTags.set([...(review?.tags ?? [])]);
     this.r.applyDefaultAudience();
-    this.tagPicker()?.reset();
+    this.parteDaNota()?.reiniciar();
     this.hours.set(review?.hoursPlayed === null || review?.hoursPlayed === undefined ? '' : String(review.hoursPlayed).replace('.', ','));
     this.coverAbort?.abort();
     this.text.set(review?.text ?? '');
@@ -1712,29 +1652,6 @@ export class ReviewEditor {
     this.drafted.emit({ id: this.id(), isNew: !prev });
   }
 
-
-  protected setToday(): void {
-    this.r.setDateParts(this.today());
-  }
-
-  protected clearDate(): void {
-    this.r.setDateParts(null);
-    this.dialog().nativeElement.querySelector<HTMLElement>(`#editor-data${this.sx()}`)?.focus();
-  }
-
-  /** Só algarismos nos campos de dia e ano; o dia completo passa a vez para o mês. */
-  protected typeDate(el: HTMLInputElement, part: 'day' | 'year'): void {
-    const v = el.value.replace(/\D/g, '').slice(0, part === 'day' ? 2 : 4);
-    if (el.value !== v) el.value = v;
-    (part === 'day' ? this.dateDay : this.dateYear).set(v);
-    if (part === 'day' && (v.length === 2 || Number(v) > 3)) this.dialog().nativeElement.querySelector<HTMLElement>(`#editor-data-mes${this.sx()}`)?.focus();
-  }
-
-  protected stepYear(delta: number): void {
-    const now = Number(this.today().slice(0, 4));
-    const y = Number(this.dateYear()) || now;
-    this.dateYear.set(String(Math.min(this.notes() ? 9999 : now, Math.max(MIN_YEAR, y + delta))));
-  }
 
   protected cancelDraft(): void {
     this.confirmingDraft.set(false);

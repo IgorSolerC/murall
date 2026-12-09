@@ -1,0 +1,21 @@
+/* A tira de papel dos campos da ficha (a data e as horas): a mesma linha de caneta e o mesmo foco da busca. */
+@mixin papel {
+  min-height: 50px;
+  border-radius: 2px;
+  background: var(--campo-fundo);
+  color: var(--ink);
+  box-shadow: var(--campo-sombra);
+  transition: box-shadow var(--t-physical) var(--ease-physical);
+
+  &.errada,
+  &.errada:focus-within {
+    background: var(--campo-fundo-erro);
+    box-shadow: var(--campo-sombra-erro);
+  }
+
+  &:focus-visible,
+  &:focus-within {
+    background: var(--campo-fundo-foco);
+    box-shadow: var(--campo-sombra-foco);
+  }
+}

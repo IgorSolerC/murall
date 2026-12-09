@@ -10,8 +10,11 @@ import {
   TEXT_MAX,
   audienceFields,
   audienceOf,
+  formatReviewDateLong,
   isCanvas,
   isNote,
+  isYearMonth,
+  isYearOnly,
   isValidReviewDate,
   newId,
   todayISO,
@@ -228,6 +231,21 @@ export class NotaRascunho {
     return '';
   });
   readonly dateValid = computed(() => !this.dateProblem());
+  readonly isToday = computed(() => this.dateValue() === this.today());
+  /** Como a data vai ficar escrita na ficha, para conferir enquanto preenche. */
+  readonly dateReading = computed(() => {
+    const v = this.dateValue();
+    if (v === null) return 'Sem data: a ficha vai para o fim quando o mural for ordenado por data.';
+    if (isYearOnly(v)) return `Só o ano: ${v}.`;
+    if (isYearMonth(v)) return `Só o mês: ${formatReviewDateLong(v)}.`;
+    return `${formatReviewDateLong(v)}.`;
+  });
+  /** O ano um para cima ou para baixo (as setas no campo do ano): a anotação vai ao futuro, a resenha para em hoje. */
+  stepYear(delta: number): void {
+    const now = Number(this.today().slice(0, 4));
+    const y = Number(this.dateYear()) || now;
+    this.dateYear.set(String(Math.min(this.notes() ? 9999 : now, Math.max(MIN_YEAR, y + delta))));
+  }
 
   /** Reparte uma data guardada nos três campos. */
   setDateParts(date: string | null): void {

@@ -271,32 +271,6 @@
           @if (prop(); as p) {
             <div class="parte" [id]="'editor-parte' + sx()" role="group" [attr.aria-label]="propName(p)" (keydown.escape)="closeProp($event)">
               @switch (p) {
-                @case ('grupo') {
-                  @if (lockedGroup(); as locked) {
-                    <!-- a anotação de um grupo compartilhado é do grupo: o Grupo dela não muda daqui -->
-                    <p class="grupo-preso">Esta anotação é do grupo compartilhado <strong>{{ locked }}</strong>: ela muda de grupo só pelo dono dele.</p>
-                  } @else {
-                    <app-group-picker #grupo [category]="noteCategory()" (categoryChange)="pickGroup($event)" [categories]="categoryLib()" />
-                  }
-                }
-                @case ('assunto') {
-                  <app-folder-picker
-                    #assunto
-                    [value]="noteFolder()"
-                    (valueChange)="pickFolder($event)"
-                    [tree]="folders.tree()"
-                    [group]="noteGroupKey()"
-                    [groupName]="noteCategory() ?? 'Sem grupo'"
-                    [counts]="folderCounts()"
-                    (create)="createFolder($event)"
-                  />
-                }
-                @case ('tags') {
-                  <app-tag-picker #tags [(tags)]="noteTags" [library]="tagLib()" [category]="noteCategory()" />
-                }
-                @case ('data') {
-                  <ng-container [ngTemplateOutlet]="dataCampo" />
-                }
                 @case ('horas') {
                   @if (profile().amount; as a) {
                     <div class="campo campo-horas">
@@ -325,11 +299,26 @@
                     <app-difficulty-picker [label]="d" [(value)]="difficulty" />
                   }
                 }
-                @case ('capa') {
-                  <app-cover-picker group="editor-capa" [game]="notes() ? noteGame() : game()!" [kind]="kind()" (changed)="notes() ? setNoteCover($event.coverUrl) : game.set($event)" />
-                }
-                @case ('quem') {
-                  <ng-container [ngTemplateOutlet]="quemVe" />
+                @default {
+                  <app-parte-da-nota
+                    [r]="r"
+                    [parte]="p"
+                    [sx]="sx()"
+                    [rotuloData]="dateLabel()"
+                    [tentou]="attempted()"
+                    [grupoPreso]="lockedGroup()"
+                    [grupos]="categoryLib()"
+                    [tagsAMao]="tagLib()"
+                    [jogo]="notes() ? noteGame() : game()"
+                    [kind]="kind()"
+                    [resumo]="sharedSummary()"
+                    [travada]="structureLocked()"
+                    [comFeed]="feedMenu()"
+                    (grupoMudou)="syncBoard()"
+                    (pronto)="closeProp()"
+                    (capa)="notes() ? setNoteCover($event.coverUrl) : game.set($event)"
+                    (compartilhar)="shareOpen.set(true)"
+                  />
                 }
               }
               <button type="button" class="parte-pronto" (click)="closeProp()">
@@ -593,116 +582,6 @@
       }
     </footer>
 
-    <!-- Quem vê: Público (o mural pelo código, o perfil, Amigos, Comparar) ou Privado, até mudar de ideia.
-         A pública vai também para o Feed de quem segue; quem não quiser usa a setinha do botão -->
-    <ng-template #quemVe>
-      @if (sharedRole()) {
-        <!-- a compartilhada: quem vê (e quem está nela) muda em Compartilhar, aberto daqui mesmo -->
-        <div class="quem-ve">
-          <div class="quem-opts">
-            <span class="quem-tag escolhida">
-              <lucide-icon [img]="isPrivate() ? PrivateIcon : EveryoneIcon" [size]="16" aria-hidden="true" />
-              {{ isPrivate() ? 'Privado' : 'Público' }}
-            </span>
-            <button type="button" class="quem-tag quem-mudar" aria-haspopup="dialog" [attr.aria-describedby]="'editor-quem-dica' + sx()" (click)="shareOpen.set(true)">
-              <lucide-icon [img]="SharedIcon" [size]="16" aria-hidden="true" />
-              {{ structureLocked() ? 'Ver em Compartilhar' : 'Mudar em Compartilhar' }}
-            </button>
-          </div>
-          <p class="quem-dica" [id]="'editor-quem-dica' + sx()">
-            {{ sharedSummary()?.line ?? (isPrivate() ? 'Só quem está na anotação vê.' : 'Aparece também no mural de quem está nela.') }}
-            @if (structureLocked()) {
-              Só o dono e os gestores mudam isso.
-            }
-          </p>
-        </div>
-      } @else {
-        <fieldset class="quem-ve">
-          <legend class="sr-only">Quem vê?</legend>
-          <div class="quem-opts">
-            @for (o of visibilities; track o.value) {
-              <label class="quem">
-                <input type="radio" name="editor-quem" [checked]="visibility() === o.value" (change)="pickVisibility(o.value)" [attr.aria-describedby]="'editor-quem-dica' + sx()" />
-                <span class="quem-tag">
-                  <lucide-icon [img]="o.icon" [size]="16" aria-hidden="true" />
-                  {{ o.label }}
-                </span>
-              </label>
-            }
-          </div>
-          <p class="quem-dica" [id]="'editor-quem-dica' + sx()">
-            @if (isPrivate()) {
-              Só você vê. Ninguém é avisado.
-            } @else if (!announces() && !editing()) {
-              No seu mural, fora do Feed. A setinha ao lado de Pregar publica no Feed.
-            } @else if (!announces()) {
-              No seu mural, fora do Feed. A setinha ao lado de Salvar publica no Feed.
-            } @else if (editing() && !feedMenu()) {
-              No seu mural, e já foi para o Feed de quem segue você.
-            } @else {
-              No seu mural e no Feed de quem segue você.
-            }
-          </p>
-        </fieldset>
-      }
-    </ng-template>
-
-    <!-- a data em três partes: a mesma na resenha e na anotação -->
-    <ng-template #dataCampo>
-      <div class="campo campo-data" role="group" [attr.aria-labelledby]="'editor-data-rotulo' + sx()" [attr.aria-describedby]="'editor-data-leitura' + sx()">
-        <span class="rotulo" [id]="'editor-data-rotulo' + sx()">{{ dateLabel() }}</span>
-        <div class="data-atalhos">
-          <button type="button" class="data-atalho" [disabled]="isToday()" (click)="setToday()">Hoje</button>
-          <button type="button" class="data-atalho" [disabled]="dateUnknown()" (click)="clearDate()">Não lembro</button>
-        </div>
-        <!-- dia, mês e ano numa tira só, como um formulário impresso: cada parte pode ficar em branco -->
-        <div class="tira tira-data" [class.vazia]="dateUnknown()" [class.errada]="attempted() && !dateValid()">
-          <label class="parte-data parte-dia">
-            <span class="parte-rotulo">Dia</span>
-            <input
-              [id]="'editor-data' + sx()"
-              type="text"
-              inputmode="numeric"
-              maxlength="2"
-              autocomplete="off"
-              placeholder="–"
-              [value]="dateDay()"
-              [attr.aria-invalid]="attempted() && !dateValid()"
-              (input)="typeDate($any($event.target), 'day')"
-            />
-          </label>
-          <span class="barra" aria-hidden="true">/</span>
-          <label class="parte-data parte-mes">
-            <span class="parte-rotulo">Mês</span>
-            <select [id]="'editor-data-mes' + sx()" [value]="dateMonth()" (change)="dateMonth.set($any($event.target).value)">
-              <option value="" [selected]="!dateMonth()">–</option>
-              @for (m of months; track m; let i = $index) {
-                <option [value]="(i + 1 < 10 ? '0' : '') + (i + 1)" [selected]="+dateMonth() === i + 1">{{ m }}</option>
-              }
-            </select>
-          </label>
-          <span class="barra" aria-hidden="true">/</span>
-          <label class="parte-data parte-ano">
-            <span class="parte-rotulo">Ano</span>
-            <input
-              type="text"
-              inputmode="numeric"
-              maxlength="4"
-              autocomplete="off"
-              placeholder="–"
-              [value]="dateYear()"
-              [attr.aria-invalid]="attempted() && !dateValid()"
-              (input)="typeDate($any($event.target), 'year')"
-              (keydown.arrowup)="$event.preventDefault(); stepYear(1)"
-              (keydown.arrowdown)="$event.preventDefault(); stepYear(-1)"
-            />
-          </label>
-        </div>
-        <p class="data-leitura" [id]="'editor-data-leitura' + sx()" [class.problema]="dateProblem()" [class.erro]="attempted() && dateProblem()" aria-live="polite">
-          {{ dateProblem() || dateReading() }}
-        </p>
-      </div>
-    </ng-template>
   </form>
   <!-- a ficha ao lado: a leitura no modo ao lado, posta por quem usa este editor (o app.html), à direita da folha -->
   <ng-content />
