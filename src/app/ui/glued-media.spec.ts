@@ -93,6 +93,44 @@ describe('a foto colada na anotação', () => {
     });
   }
 
+  for (const [moldura, w, h] of [
+    ['polaroid', 4, 3],
+    ['foto', 2, 3],
+    ['foto', 3, 2],
+  ] as const) {
+    it(`a foto chegando já tem a altura da que chegou (${moldura}, ${w}:${h}): a página não chacoalha (pedido do dono em 09/dez)`, async () => {
+      // a foto sem rede, da proporção pedida: o navegador sabe o tamanho dela antes do "abriu" (o da capa em pé
+      // esticava o lugar de espera)
+      const realSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!.set!;
+      spyOnProperty(HTMLImageElement.prototype, 'src', 'set').and.callFake(function (this: HTMLImageElement) {
+        realSrc.call(this, `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'/>`);
+      });
+      TestBed.configureTestingModule({ imports: [GluedMedia], providers: [provideZonelessChangeDetection()] });
+      const fixture = TestBed.createComponent(GluedMedia);
+      const el = fixture.nativeElement as HTMLElement;
+      onlyTestEvents(el);
+      el.style.cssText = 'display: block; width: 640px; --widget-alto: 14rem';
+      document.body.appendChild(el);
+      fixture.componentRef.setInput('kind', 'imagem');
+      fixture.componentRef.setInput('args', ['https://exemplo.com.br/foto.jpg', moldura, 'Na praia']);
+      await fixture.whenStable();
+      const img = el.querySelector('img')!;
+      await img.decode().catch(() => undefined);
+      // depois de um quadro: a altura em linhas (ui/line-snap.ts) já posta, como na tela, que só pinta depois dela
+      const quadro = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await quadro();
+      expect(el.querySelector('.foto')!.classList).toContain('revelando');
+      const antes = el.offsetHeight;
+      img.dispatchEvent(new Event('load'));
+      await fixture.whenStable();
+      await quadro();
+      expect(el.querySelector('.foto')!.classList).not.toContain('revelando');
+      expect(Math.abs(el.offsetHeight - antes)).toBeLessThan(1);
+      fixture.destroy();
+      el.remove();
+    });
+  }
+
   describe('a imagem guardada no aparelho (murall://imagem/ID)', () => {
     beforeEach(() => deleteDatabase(IMAGES_DB));
     afterAll(() => deleteDatabase(IMAGES_DB));

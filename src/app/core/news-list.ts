@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-09-midia-sem-pulo',
+    id: '2026-12-09-nada-pula',
     version: '1.66.3',
     kind: 'ajustes',
     date: '2026-12-09',
@@ -41,6 +41,7 @@ export const NEWS: NewsEntry[] = [
       'Na Questão, embaixo do Responder sobra só a folga dos lados, como embaixo do Tentar de novo, e não mais um vão grande.',
       'Escrevendo, o card com títulos, linhas em branco, listas espaçadas ou divisória dentro fica inteiro, sem buracos entre as linhas.',
       'Um som, uma imagem ou um vídeo que não abre fica do tamanho que teria, com o aviso no meio: a página não pula quando ele falha.',
+      'Abrindo a anotação, indo para o Editar e voltando, nada mais pula sozinho: a questão respondida e a anotação colada aparecem na hora, a foto chegando já ocupa o lugar dela, e os widgets já vêm na altura certa.',
     ],
   },
   {

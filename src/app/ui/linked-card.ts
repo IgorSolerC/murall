@@ -679,6 +679,21 @@ export class LinkedCard {
     afterNextRender(() => {
       if (typeof ResizeObserver === 'undefined') return;
       let frame = 0;
+      // a altura em linhas e a caixa da ficha vão direto no elemento, além do sinal (que a detecção de mudanças só
+      // escreveria um quadro depois): medida antes da pintura, a peça já aparece na altura certa, e o texto de baixo
+      // não pula uns pixels (pedido do dono em 09/dez: "nunca chacoalhar a tela sozinha")
+      const setSnapped = (px: number | null) => {
+        this.snapped.set(px);
+        host.style.minHeight = px == null ? '' : `${px}px`;
+      };
+      const setBox = (next: { s: number; w: number; h: number; top: number }) => {
+        this.box.set(next);
+        const lugar = host.querySelector<HTMLElement>(':scope > .lugar');
+        if (!lugar) return;
+        lugar.style.width = `${next.w}px`;
+        lugar.style.height = `${next.h}px`;
+        lugar.style.marginTop = `${next.top}px`;
+      };
       const fit = () => {
         frame = 0;
         const card = this.escala()?.nativeElement.firstElementChild as HTMLElement | null | undefined;
@@ -688,11 +703,11 @@ export class LinkedCard {
           const piece = this.piece();
           const line = parseFloat(getComputedStyle(host).lineHeight);
           // (a ficha e a capa que sumiram guardam o espaço do tamanho, como sempre)
-          if (!piece || !line || cardLookSized(this.look())) return this.snapped.set(null);
+          if (!piece || !line || cardLookSized(this.look())) return setSnapped(null);
           const cs = getComputedStyle(piece);
           const total = piece.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
           // (a folga de um pixel, como em ui/line-snap.ts: uns décimos a mais não sobem uma linha)
-          this.snapped.set(Math.max(1, Math.ceil((total - 1) / line)) * line);
+          setSnapped(Math.max(1, Math.ceil((total - 1) / line)) * line);
           return;
         }
         const w0 = card.offsetWidth;
@@ -717,10 +732,10 @@ export class LinkedCard {
         // texto de baixo saía da pauta)
         const next = { s: Math.floor(s * 1000) / 1000, w: Math.floor(w0 * s), h: Math.floor(h0 * s), top: Math.floor(Math.max(over * s + gap, tape)) };
         const now = this.box();
-        if (now.s !== next.s || now.w !== next.w || now.h !== next.h || now.top !== next.top) this.box.set(next);
+        if (now.s !== next.s || now.w !== next.w || now.h !== next.h || now.top !== next.top) setBox(next);
         const line = parseFloat(style.lineHeight);
         const narrow = room / w0 < Math.min(fitH, MAX_SCALE) && line > 0;
-        this.snapped.set(narrow ? Math.ceil((next.top + next.h + 4) / line) * line : null);
+        setSnapped(narrow ? Math.ceil((next.top + next.h + 4) / line) * line : null);
       };
       const later = () => {
         if (!frame) frame = requestAnimationFrame(fit);
@@ -737,13 +752,14 @@ export class LinkedCard {
         if (piece) ro.observe(piece);
       };
       watchCard();
-      // a ficha aparece depois (achada mais tarde, quando o mural da pessoa chega)
+      // a ficha aparece depois (achada mais tarde, quando o mural da pessoa chega): medida na hora, antes da pintura
+      // (o aviso do MutationObserver vem antes dela), como no primeiro desenho logo abaixo
       const mo = new MutationObserver(() => {
         watchCard();
-        later();
+        fit();
       });
       mo.observe(host, { childList: true, subtree: false });
-      later();
+      fit();
       destroy.onDestroy(() => {
         ro.disconnect();
         mo.disconnect();

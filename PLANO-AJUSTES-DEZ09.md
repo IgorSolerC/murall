@@ -22,17 +22,24 @@ main (commit, BUILD, Novidades 1.66.3) e é copiado para o laboratório. Marque 
 
 ## A fazer
 
-- [ ] **A tela nunca chacoalha sozinha.** Todo widget que se mexe tem tamanho constante, do primeiro quadro ao
-      último. Pistas do dono:
-  - ainda chacoalha uns pixels por menos de 1 s: a última linha ("Num dia só…") sobe;
-  - o dono acha que são os botões do player de vídeo aparecendo.
-- [ ] **Questão respondida demora ~1 s para aparecer** ao abrir a anotação e ao entrar no Editar, e chacoalha a
+- [x] **A tela nunca chacoalha sozinha** (medido com `.angular/pulos/medir.mjs`: abrir, abrir de novo, Editar,
+      Cancelar, nenhuma altura muda). Causas achadas: a pauta dos widgets (snapToLines) e a ficha colada
+      acertavam a altura um quadro depois; a questão e a ficha colada vinham de novo a cada vez; a foto chegando
+      tinha um lugar de outra altura (a polaroide sem a faixa, a capa em pé esticada, a guardada no aparelho sem
+      lugar nenhum). O pedido: todo widget com tamanho constante, do primeiro quadro ao último (o dono via a
+      última linha, "Num dia só…", subir uns pixels por menos de 1 s).
+- [x] **Questão respondida demora ~1 s para aparecer** ao abrir a anotação e ao entrar no Editar, e chacoalha a
       tela. Tem que ser instantânea e leve.
 - [ ] **Listas dentro da anotação anexada (widget Nota) saem para fora**: as caixinhas e os marcadores ficam
       fora da folha.
 - [ ] **Animação estranha das anotações anexadas ao entrar no Editar**: tirar.
 - [ ] **Cancelar e Salvar voltam para onde se estava na edição**: a troca escrita↔leitura tem que ser
       imperceptível (o Editar já guarda a rolagem).
+- [ ] **A barra de baixo do Editar (estilo, inserir, desfazer, B, Cancelar, Salvar) cresce e encolhe com as lupas
+      do tamanho da letra**: ela não é do texto, fica sempre do mesmo tamanho.
+- [ ] **A barra de baixo do Editar fica colada embaixo** também na anotação curta (hoje ela sobe logo abaixo do
+      texto e deixa a folha vazia embaixo).
+- [ ] **Os seletores da barra que abrem outra janela (T, +, carimbo, o de layout) não abrem**: consertar.
 - [ ] **Lag de 2–3 s no Editar**: não se reproduziu (tudo < 50 ms). Se voltar, perguntar qual ação.
 
 ## Fim

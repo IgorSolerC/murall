@@ -278,15 +278,27 @@ import { cutSticker, letterScale } from './sticker-edge';
     .foto:not(.video, .revelando, .quebrada) {
       width: min(100cqw, calc(var(--alto-foto) * var(--prop, 1.333) + var(--pad)));
     }
-    /* revelando (carregando): o papel da foto ainda em branco, 4:3, da altura do tamanho. Não é
-       .carregando: essa é a global do botão esperando (o aro girando) */
+    /* revelando (carregando): o papel da foto ainda em branco, 4:3, e o lugar da imagem já da altura que ela vai ter
+       (a do tamanho): a figura não muda de altura quando a foto chega, com a faixa da polaroide e a etiqueta junto, e
+       nem antes, quando o navegador já sabe a proporção dela e a imagem ainda não abriu (a capa em pé esticava o
+       lugar). Pedido do dono em 09/dez: "nunca chacoalhar a tela sozinha". Não é .carregando: essa é a global do
+       botão esperando (o aro girando) */
     .revelando {
+      --alto-lugar: min(var(--alto-foto), calc((100cqw - var(--pad)) * 3 / 4));
       width: min(100cqw, calc(var(--alto-foto) * 4 / 3 + var(--pad)));
-      aspect-ratio: 4 / 3;
       background: #efe9dc;
     }
     .revelando img {
       opacity: 0;
+      height: var(--alto-lugar);
+    }
+    /* o lugar da imagem, mesmo sem ela: a guardada no aparelho espera o endereço sem <img> nenhum, e a que não abriu
+       também não tem (o ::after da foto é o risco da tarefa feita) */
+    .revelando::before,
+    .quebrada:not(.video)::before {
+      content: '';
+      grid-area: 1 / 1;
+      height: var(--alto-lugar);
     }
     /* o vídeo: sempre 16:9, da altura do tamanho (o papel da foto manda na largura) */
     .foto.video {
@@ -460,10 +472,9 @@ import { cutSticker, letterScale } from './sticker-edge';
       transition: none;
     }
     .quebrada:not(.video) {
+      --alto-lugar: min(var(--alto-foto), calc((100cqw - var(--pad)) * 3 / 4));
       width: min(100cqw, calc(var(--alto-foto) * 4 / 3 + var(--pad)));
-      aspect-ratio: 4 / 3;
     }
-    /* (o ::after da foto é o brilho dela) */
     /* a legenda fica fora do aviso, como no do som (no lugar dela, para nada se mexer; escrevendo-a, à vista) */
     .quebrada > .legenda-polaroide:not(:has(input, textarea)),
     .foto.quebrada ~ .etiqueta-lugar:not(:has(input, textarea)) {
