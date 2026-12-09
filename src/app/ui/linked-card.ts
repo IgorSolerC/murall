@@ -19,6 +19,7 @@ import { GluedReviewCard } from './glued-review-card';
 import { RichText } from './rich-text';
 import { ZoomKnob } from './zoom-knob';
 import { pieceLift } from './piece-lift';
+import { Medicao, esquecerMedicao, medirNoQuadro } from './medir-junto';
 
 /** A largura da ficha simples de verdade, antes de encolher (a de uma coluna do mural). */
 const CARD_WIDTH = 300;
@@ -52,6 +53,9 @@ const MAX_SCALE = 2;
 const TOP_ROOM = 0.2;
 /** O respiro entre a orelha da categoria e a linha de cima, em em. */
 const EAR_GAP = 0.2;
+
+/** O que a conta da ficha colada leu da página, para escrever depois (null: nada a mudar). */
+type PlanoDaFicha = { snapped: number | null; box?: { s: number; w: number; h: number; top: number } } | null;
 
 /**
  * O widget NOTA (ver core/widgets.ts): outra ficha, de qualquer mural, colada no texto como uma
@@ -676,96 +680,105 @@ export class LinkedCard {
       this.folded();
       untracked(() => this.refit?.());
     });
-    afterNextRender(() => {
-      if (typeof ResizeObserver === 'undefined') return;
-      let frame = 0;
-      // a altura em linhas e a caixa da ficha vão direto no elemento, além do sinal (que a detecção de mudanças só
-      // escreveria um quadro depois): medida antes da pintura, a peça já aparece na altura certa, e o texto de baixo
-      // não pula uns pixels (pedido do dono em 09/dez: "nunca chacoalhar a tela sozinha")
-      const setSnapped = (px: number | null) => {
-        this.snapped.set(px);
-        host.style.minHeight = px == null ? '' : `${px}px`;
-      };
-      const setBox = (next: { s: number; w: number; h: number; top: number }) => {
-        this.box.set(next);
-        const lugar = host.querySelector<HTMLElement>(':scope > .lugar');
-        if (!lugar) return;
-        lugar.style.width = `${next.w}px`;
-        lugar.style.height = `${next.h}px`;
-        lugar.style.marginTop = `${next.top}px`;
-      };
-      const fit = () => {
-        frame = 0;
-        const card = this.escala()?.nativeElement.firstElementChild as HTMLElement | null | undefined;
-        if (!card) {
-          // a tira, o texto inteiro (aberto ou fechado) e o papel rasgado têm a altura deles: nada
-          // a encolher, mas ocupam linhas inteiras da pauta, para o texto de baixo continuar nelas
+    afterNextRender({
+      earlyRead: () => {
+        if (typeof ResizeObserver === 'undefined') return undefined;
+        // a altura em linhas e a caixa da ficha vão direto no elemento, além do sinal (que a detecção de mudanças só
+        // escreveria um quadro depois): medida antes da pintura, a peça já aparece na altura certa, e o texto de baixo
+        // não pula uns pixels (pedido do dono em 09/dez: "nunca chacoalhar a tela sozinha")
+        const setSnapped = (px: number | null) => {
+          this.snapped.set(px);
+          host.style.minHeight = px == null ? '' : `${px}px`;
+        };
+        const setBox = (next: { s: number; w: number; h: number; top: number }) => {
+          this.box.set(next);
+          const lugar = host.querySelector<HTMLElement>(':scope > .lugar');
+          if (!lugar) return;
+          lugar.style.width = `${next.w}px`;
+          lugar.style.height = `${next.h}px`;
+          lugar.style.marginTop = `${next.top}px`;
+        };
+        // a conta em duas metades, ler e escrever (ui/medir-junto.ts): com três fichas na anotação, cada uma lendo e
+        // escrevendo por sua vez refazia o layout da página três vezes antes da pintura (o Editar demorava a aparecer)
+        const mede = (): PlanoDaFicha => {
+          const card = this.escala()?.nativeElement.firstElementChild as HTMLElement | null | undefined;
+          if (!card) {
+            // a tira, o texto inteiro (aberto ou fechado) e o papel rasgado têm a altura deles: nada
+            // a encolher, mas ocupam linhas inteiras da pauta, para o texto de baixo continuar nelas
+            const piece = this.piece();
+            const line = parseFloat(getComputedStyle(host).lineHeight);
+            // (a ficha e a capa que sumiram guardam o espaço do tamanho, como sempre)
+            if (!piece || !line || cardLookSized(this.look())) return { snapped: null };
+            const cs = getComputedStyle(piece);
+            const total = piece.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
+            // (a folga de um pixel, como em ui/line-snap.ts: uns décimos a mais não sobem uma linha)
+            return { snapped: Math.max(1, Math.ceil((total - 1) / line)) * line };
+          }
+          const w0 = card.offsetWidth;
+          const h0 = card.offsetHeight;
+          const style = getComputedStyle(host);
+          const alto = parseFloat(style.getPropertyValue('--widget-alto')) || h0;
+          // a linha toda, sem o respiro dos lados
+          const room = host.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          if (!w0 || !h0 || room <= 0) return null;
+          // o que sai pela beirada de cima da ficha (a orelha), do tamanho dela (sem a escala)
+          let over = 0;
+          for (const el of Array.from(card.querySelectorAll<HTMLElement>('.aba-cat'))) {
+            if (el.offsetParent === card) over = Math.max(over, -el.offsetTop);
+          }
+          const em = parseFloat(style.fontSize) || 16;
+          const tape = TOP_ROOM * em;
+          const gap = over ? EAR_GAP * em : 0;
+          // a ficha e a folga cabem juntas na altura do tamanho
+          const fitH = Math.min((alto - tape) / h0, (alto - gap) / (h0 + over));
+          const s = Math.max(0.2, Math.min(fitH, room / w0, MAX_SCALE));
+          // (para baixo: arredondadas para cima, a ficha passava uns décimos da altura do tamanho, e o
+          // texto de baixo saía da pauta)
+          const next = { s: Math.floor(s * 1000) / 1000, w: Math.floor(w0 * s), h: Math.floor(h0 * s), top: Math.floor(Math.max(over * s + gap, tape)) };
+          const line = parseFloat(style.lineHeight);
+          const narrow = room / w0 < Math.min(fitH, MAX_SCALE) && line > 0;
+          return { box: next, snapped: narrow ? Math.ceil((next.top + next.h + 4) / line) * line : null };
+        };
+        const aplica = (plano: PlanoDaFicha): void => {
+          if (!plano) return;
+          const next = plano.box;
+          const now = this.box();
+          if (next && (now.s !== next.s || now.w !== next.w || now.h !== next.h || now.top !== next.top)) setBox(next);
+          setSnapped(plano.snapped);
+        };
+        const fit = () => aplica(mede());
+        const medicao: Medicao<PlanoDaFicha> = { mede, aplica };
+        const later = () => medirNoQuadro(medicao);
+        this.refit = later;
+        const ro = new ResizeObserver(later);
+        ro.observe(host);
+        // a ficha muda de altura (o título quebra, a capa chega); a caixa que corta muda o que cabe
+        const watchCard = () => {
+          const card = this.escala()?.nativeElement.firstElementChild;
+          if (card) ro.observe(card);
+          // a tira e o texto inteiro mudam de altura (a seta fecha, o texto cresce)
           const piece = this.piece();
-          const line = parseFloat(getComputedStyle(host).lineHeight);
-          // (a ficha e a capa que sumiram guardam o espaço do tamanho, como sempre)
-          if (!piece || !line || cardLookSized(this.look())) return setSnapped(null);
-          const cs = getComputedStyle(piece);
-          const total = piece.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
-          // (a folga de um pixel, como em ui/line-snap.ts: uns décimos a mais não sobem uma linha)
-          setSnapped(Math.max(1, Math.ceil((total - 1) / line)) * line);
-          return;
-        }
-        const w0 = card.offsetWidth;
-        const h0 = card.offsetHeight;
-        const style = getComputedStyle(host);
-        const alto = parseFloat(style.getPropertyValue('--widget-alto')) || h0;
-        // a linha toda, sem o respiro dos lados
-        const room = host.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        if (!w0 || !h0 || room <= 0) return;
-        // o que sai pela beirada de cima da ficha (a orelha), do tamanho dela (sem a escala)
-        let over = 0;
-        for (const el of Array.from(card.querySelectorAll<HTMLElement>('.aba-cat'))) {
-          if (el.offsetParent === card) over = Math.max(over, -el.offsetTop);
-        }
-        const em = parseFloat(style.fontSize) || 16;
-        const tape = TOP_ROOM * em;
-        const gap = over ? EAR_GAP * em : 0;
-        // a ficha e a folga cabem juntas na altura do tamanho
-        const fitH = Math.min((alto - tape) / h0, (alto - gap) / (h0 + over));
-        const s = Math.max(0.2, Math.min(fitH, room / w0, MAX_SCALE));
-        // (para baixo: arredondadas para cima, a ficha passava uns décimos da altura do tamanho, e o
-        // texto de baixo saía da pauta)
-        const next = { s: Math.floor(s * 1000) / 1000, w: Math.floor(w0 * s), h: Math.floor(h0 * s), top: Math.floor(Math.max(over * s + gap, tape)) };
-        const now = this.box();
-        if (now.s !== next.s || now.w !== next.w || now.h !== next.h || now.top !== next.top) setBox(next);
-        const line = parseFloat(style.lineHeight);
-        const narrow = room / w0 < Math.min(fitH, MAX_SCALE) && line > 0;
-        setSnapped(narrow ? Math.ceil((next.top + next.h + 4) / line) * line : null);
-      };
-      const later = () => {
-        if (!frame) frame = requestAnimationFrame(fit);
-      };
-      this.refit = later;
-      const ro = new ResizeObserver(later);
-      ro.observe(host);
-      // a ficha muda de altura (o título quebra, a capa chega); a caixa que corta muda o que cabe
-      const watchCard = () => {
-        const card = this.escala()?.nativeElement.firstElementChild;
-        if (card) ro.observe(card);
-        // a tira e o texto inteiro mudam de altura (a seta fecha, o texto cresce)
-        const piece = this.piece();
-        if (piece) ro.observe(piece);
-      };
-      watchCard();
-      // a ficha aparece depois (achada mais tarde, quando o mural da pessoa chega): medida na hora, antes da pintura
-      // (o aviso do MutationObserver vem antes dela), como no primeiro desenho logo abaixo
-      const mo = new MutationObserver(() => {
+          if (piece) ro.observe(piece);
+        };
         watchCard();
-        fit();
-      });
-      mo.observe(host, { childList: true, subtree: false });
-      fit();
-      destroy.onDestroy(() => {
-        ro.disconnect();
-        mo.disconnect();
-        cancelAnimationFrame(frame);
-        this.refit = null;
-      });
+        // a ficha aparece depois (achada mais tarde, quando o mural da pessoa chega): medida na hora, antes da pintura
+        // (o aviso do MutationObserver vem antes dela), como no primeiro desenho logo abaixo
+        const mo = new MutationObserver(() => {
+          watchCard();
+          fit();
+        });
+        mo.observe(host, { childList: true, subtree: false });
+        destroy.onDestroy(() => {
+          ro.disconnect();
+          mo.disconnect();
+          esquecerMedicao(medicao);
+          this.refit = null;
+        });
+        // a primeira medida logo depois do primeiro desenho, antes da pintura, com as das outras peças: lida aqui e
+        // escrita na fase de escrever
+        return { medicao, plano: mede() };
+      },
+      write: (r: { medicao: Medicao<PlanoDaFicha>; plano: PlanoDaFicha } | undefined) => r?.medicao.aplica(r.plano),
     });
   }
 

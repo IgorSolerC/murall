@@ -2802,21 +2802,25 @@ export class RichEditor {
       });
     }
     // o alto preso: o marco, acima da folha, saiu inteiro pela beira do que rola
-    afterRenderEffect((onCleanup) => {
-      if (!this.grows() || typeof IntersectionObserver === 'undefined') return;
-      const mark = this.host.nativeElement.querySelector<HTMLElement>(':scope > .papel > .marca-alto');
-      if (!mark) return;
-      const watch = new IntersectionObserver(
-        (seen) => {
-          const e = seen[seen.length - 1];
-          // (com a folha escondida, conta como preso, sem nada para mostrar: ela voltando no alto, sem o marco à
-          // vista, o observador não avisa de novo; voltando no começo, avisa)
-          this.stuck.set(!e.isIntersecting);
-        },
-        { root: scrollerOf(mark) },
-      );
-      watch.observe(mark);
-      onCleanup(() => watch.disconnect());
+    // (na fase de ler, com as medidas das outras peças: o que rola em volta pergunta os estilos, e na fase de sempre,
+    // depois de elas escreverem, refazia o layout da página antes da pintura)
+    afterRenderEffect({
+      earlyRead: (onCleanup) => {
+        if (!this.grows() || typeof IntersectionObserver === 'undefined') return;
+        const mark = this.host.nativeElement.querySelector<HTMLElement>(':scope > .papel > .marca-alto');
+        if (!mark) return;
+        const watch = new IntersectionObserver(
+          (seen) => {
+            const e = seen[seen.length - 1];
+            // (com a folha escondida, conta como preso, sem nada para mostrar: ela voltando no alto, sem o marco à
+            // vista, o observador não avisa de novo; voltando no começo, avisa)
+            this.stuck.set(!e.isIntersecting);
+          },
+          { root: scrollerOf(mark) },
+        );
+        watch.observe(mark);
+        onCleanup(() => watch.disconnect());
+      },
     });
     // o painel aberto acompanha o cursor (e o que muda de lugar em volta dele), nunca em cima dele
     afterRenderEffect((onCleanup) => {

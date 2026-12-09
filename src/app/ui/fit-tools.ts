@@ -19,10 +19,17 @@ export class FitTools {
   constructor() {
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
-      const observer = new ResizeObserver(() => this.schedule());
+      // o observador já mede uma vez ao começar; e é nele que se pergunta pelas letras: perguntar no meio do desenho
+      // obriga o navegador a calcular os estilos da página inteira ali (no Editar da anotação, 30ms a mais antes de
+      // ele aparecer), e o aviso do observador chega com tudo já calculado
+      let letras = false;
+      const observer = new ResizeObserver(() => {
+        this.schedule();
+        if (letras) return;
+        letras = true;
+        void document.fonts?.ready.then(() => this.schedule());
+      });
       observer.observe(this.host);
-      // o observador já mede uma vez ao começar
-      void document.fonts?.ready.then(() => this.schedule());
       destroy.onDestroy(() => {
         observer.disconnect();
         cancelAnimationFrame(this.frame);

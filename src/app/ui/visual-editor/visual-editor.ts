@@ -5,9 +5,11 @@ import {
   ComponentRef,
   ElementRef,
   EnvironmentInjector,
+  Injector,
   OnDestroy,
   OnInit,
   ViewEncapsulation,
+  afterNextRender,
   createComponent,
   effect,
   inject,
@@ -311,6 +313,8 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
   readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly appRef = inject(ApplicationRef);
   private readonly injector = inject(EnvironmentInjector);
+  /** O da folha (os ganchos depois do desenho vão embora com ela). */
+  private readonly injetor = inject(Injector);
   private view?: EditorView;
   /** O último texto escrito (ou recebido): o que chega igual a ele não refaz nada. */
   private ultimo = '';
@@ -462,8 +466,14 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
       clipboardTextSerializer: (slice) => textoDoSlice(slice),
     });
     this.ultimo = texto;
-    this.mede();
-    document.fonts?.ready.then(() => this.mede());
+    // o espaço da letra: o último medido, escrito na hora, sem ler a página (perguntar os estilos no meio da montagem
+    // refazia o layout da página pela metade, ~10ms a mais no Editar); conferido logo depois do primeiro desenho, com
+    // as medidas das outras peças. Na primeira vez, sem um medido, mede aqui: os widgets se medem já com ele
+    if (ultimoEspaco) this.host.style.setProperty('--vis-espaco', `${ultimoEspaco}px`);
+    else this.mede();
+    afterNextRender({ earlyRead: () => this.espaco(), write: (w) => this.poeEspaco(w) }, { injector: this.injetor });
+    // (no quadro seguinte: perguntar pelas letras no meio do desenho calcula os estilos da página inteira ali)
+    requestAnimationFrame(() => document.fonts?.ready.then(() => this.mede()));
     this.emiteEstado();
     this.pronto.emit(this);
   }
@@ -1339,16 +1349,44 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
 
   /** A largura de um espaço na letra da folha: o recuo de cada linha é contado em espaços, como na leitura. */
   private mede(): void {
-    const dom = this.view?.dom as HTMLElement | undefined;
-    if (!dom?.isConnected) return;
-    const s = document.createElement('span');
-    s.textContent = ' '.repeat(40);
-    s.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${getComputedStyle(dom).font}`;
-    this.host.append(s);
-    const w = s.getBoundingClientRect().width / 40;
-    s.remove();
-    if (w > 0) this.host.style.setProperty('--vis-espaco', `${w}px`);
+    this.poeEspaco(this.espaco());
   }
+
+  /** Só lê: a largura do espaço (0: a folha fora da página). */
+  private espaco(): number {
+    const dom = this.view?.dom as HTMLElement | undefined;
+    if (!dom?.isConnected) return 0;
+    return larguraDoEspaco(getComputedStyle(dom), getComputedStyle(this.host));
+  }
+
+  /** Só escreve (e guarda, para o próximo Visual começar com ele). */
+  private poeEspaco(w: number): void {
+    if (!(w > 0)) return;
+    ultimoEspaco = w;
+    const px = `${w}px`;
+    if (this.host.style.getPropertyValue('--vis-espaco') !== px) this.host.style.setProperty('--vis-espaco', px);
+  }
+}
+
+/** A largura do espaço que o último Visual mediu (a folha tem a mesma letra quase sempre). */
+let ultimoEspaco = 0;
+
+let regua: CanvasRenderingContext2D | null | undefined;
+/**
+ * A largura de um espaço na letra de `letra` (com o espaçamento de `espacos`, de quem fica em volta), medida no canvas:
+ * um espaço posto na página para medir obrigava o navegador a refazer o layout da página inteira, no meio da montagem
+ * do Visual (no Editar da anotação, uns 10ms a mais antes de ele aparecer); o canvas só pede os estilos.
+ */
+export function larguraDoEspaco(letra: CSSStyleDeclaration, espacos: CSSStyleDeclaration): number {
+  if (regua === undefined) regua = document.createElement('canvas').getContext('2d');
+  if (!regua) return 0;
+  regua.font = `${letra.fontStyle} ${letra.fontWeight} ${letra.fontSize} ${letra.fontFamily}`;
+  // o espaço entre as letras vale para o espaço também (o canvas o conhece pelo nome); o entre as palavras, o canvas
+  // ignora no measureText: somado como a página o soma, entre os 40 espaços da medida de sempre (39 vezes)
+  const c = regua as CanvasRenderingContext2D & { letterSpacing?: string };
+  c.letterSpacing = espacos.letterSpacing === 'normal' ? '0px' : espacos.letterSpacing;
+  const palavras = parseFloat(espacos.wordSpacing) || 0;
+  return (regua.measureText(' '.repeat(40)).width + palavras * 39) / 40;
 }
 
 /** As letras de cada célula de uma fileira. */
