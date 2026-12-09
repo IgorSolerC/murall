@@ -109,6 +109,61 @@ describe('a nota colada no texto (o widget Nota)', () => {
     expect(inner.hasAttribute('data-veu')).toBeFalse();
   });
 
+  it('duas fichas coladas se medem juntas: as duas leem a página antes de qualquer uma escrever (o Editar que demorava, 09/dez)', async () => {
+    // (as duas criadas antes de irem para a página: o TestBed tira da página a anterior quando cria outra)
+    const fichas = [1, 2].map(() => TestBed.createComponent(LinkedCard));
+    fichas.forEach((f, i) => {
+      f.componentRef.setInput('args', ['#rjogo1', 'Hollow Knight']);
+      const host = f.nativeElement as HTMLElement;
+      host.setAttribute('data-ficha', String(i + 1));
+      host.style.setProperty('--widget-alto', '200px');
+      host.style.width = '500px';
+      document.body.appendChild(host);
+    });
+    // quem lê (o getComputedStyle, com a ficha) e quem escreve (o estilo da ficha e da caixa dela), na ordem: ler
+    // depois de outra ficha escrever obriga o navegador a refazer o layout da página inteira. As escritas vêm de um
+    // MutationObserver, lido a cada leitura (os registros entregues e os que ainda vão ser)
+    const log: string[] = [];
+    const entregues: MutationRecord[] = [];
+    const mo = new MutationObserver((rs) => entregues.push(...rs));
+    const escritas = () => {
+      const r = [...entregues.splice(0), ...mo.takeRecords()];
+      if (r.some((m) => (m.target as Element).closest('[data-ficha]'))) log.push('escreve');
+    };
+    const original = window.getComputedStyle;
+    try {
+      // as duas fichas desenhadas e medidas
+      for (let i = 0; i < 30 && fichas.some((f) => !(f.nativeElement as HTMLElement).querySelector('.escala app-review-card')); i++) {
+        await new Promise((r) => setTimeout(r, 40));
+        await fichas[1].whenStable();
+      }
+      await new Promise((r) => setTimeout(r, 200));
+      mo.observe(document.body, { attributes: true, attributeFilter: ['style'], subtree: true });
+      window.getComputedStyle = function (alvo: Element, p?: string | null) {
+        escritas();
+        const ficha = alvo.closest('[data-ficha]')?.getAttribute('data-ficha');
+        if (ficha) log.push(`lê ${ficha}`);
+        return original.call(window, alvo, p);
+      };
+      // a linha estreita: as duas encolhem no mesmo quadro
+      for (const f of fichas) (f.nativeElement as HTMLElement).style.width = '250px';
+      // (a largura posta agora não conta como escrita de uma ficha)
+      mo.takeRecords();
+      await new Promise((r) => setTimeout(r, 120));
+      escritas();
+      const escrita = log.indexOf('escreve');
+      expect(escrita).withContext(log.join(', ')).toBeGreaterThan(0);
+      expect([...new Set(log.slice(0, escrita))].sort()).withContext(log.join(', ')).toEqual(['lê 1', 'lê 2']);
+    } finally {
+      window.getComputedStyle = original;
+      mo.disconnect();
+      for (const f of fichas) {
+        (f.nativeElement as HTMLElement).remove();
+        f.destroy();
+      }
+    }
+  });
+
   it('é a ficha simples de verdade, de outro mural, colada (o estrago de fora não a come)', async () => {
     await show(['#rjogo1', 'Hollow Knight']);
     const inner = el.querySelector('app-review-card')!;

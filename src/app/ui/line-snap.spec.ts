@@ -46,6 +46,48 @@ class PecaCheia {
   }
 }
 
+/** Três peças numa anotação, como os widgets do texto. */
+@Component({
+  selector: 'app-tres-pecas',
+  imports: [PecaPauta],
+  template: `@for (i of [1, 2, 3]; track i) {
+    <app-peca-pauta [attr.data-peca]="i" />
+  }`,
+})
+class TresPecas {}
+
+/**
+ * Anota quem lê a página (o getComputedStyle, com a peça) e quem escreve nela (o estilo do host das peças, onde a pauta
+ * põe a altura), na ordem. Ler logo depois de outra peça escrever obriga o navegador a refazer o layout da página
+ * inteira. (As escritas vêm de um MutationObserver, lido a cada leitura: as que vieram antes dela.)
+ */
+function espiaLerEscrever(): { log: string[]; solta: () => void } {
+  const log: string[] = [];
+  // (os registros que o observador já entregou, e os que ainda vai entregar: todos de antes da leitura)
+  const entregues: MutationRecord[] = [];
+  const mo = new MutationObserver((rs) => entregues.push(...rs));
+  mo.observe(document.body, { attributes: true, attributeFilter: ['style'], subtree: true });
+  const escritas = () => {
+    const rs = [...entregues.splice(0), ...mo.takeRecords()];
+    if (rs.some((r) => (r.target as Element).matches('app-peca-pauta'))) log.push('escreve');
+  };
+  const original = window.getComputedStyle;
+  window.getComputedStyle = function (el: Element, p?: string | null) {
+    escritas();
+    const peca = el.closest('[data-peca]')?.getAttribute('data-peca');
+    if (peca) log.push(`lê ${peca}`);
+    return original.call(window, el, p);
+  };
+  return {
+    log,
+    solta: () => {
+      escritas();
+      mo.disconnect();
+      window.getComputedStyle = original;
+    },
+  };
+}
+
 describe('A peça em linhas inteiras da pauta (snapToLines)', () => {
   const quadros = () => new Promise((r) => setTimeout(r, 80));
 
@@ -160,6 +202,50 @@ describe('A peça em linhas inteiras da pauta (snapToLines)', () => {
       // sem sobra, sem folga
       expect(f.componentInstance.host.style.getPropertyValue('--pauta-folga')).toBe('');
       f.destroy();
+    });
+  });
+
+  describe('várias peças medem juntas: todas leem, depois todas escrevem (o Editar que demorava, 09/dez)', () => {
+    let espiao: ReturnType<typeof espiaLerEscrever> | null = null;
+    afterEach(() => espiao?.solta());
+
+    /** As peças que leram a página antes da primeira escrita. */
+    const leramAntes = (log: string[]) => {
+      const escrita = log.indexOf('escreve');
+      return [...new Set(log.slice(0, escrita < 0 ? log.length : escrita))].sort();
+    };
+
+    it('logo depois do primeiro desenho', async () => {
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      espiao = espiaLerEscrever();
+      const fixture = TestBed.createComponent(TresPecas);
+      document.body.appendChild(fixture.nativeElement);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      espiao.solta();
+      expect(espiao.log).toContain('escreve');
+      expect(leramAntes(espiao.log)).toEqual(['lê 1', 'lê 2', 'lê 3']);
+      fixture.destroy();
+    });
+
+    it('quando mudam de altura depois (pelo observador, num quadro só)', async () => {
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      const fixture = TestBed.createComponent(TresPecas);
+      document.body.appendChild(fixture.nativeElement);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      // (passado o primeiro segundo e meio, a conta depois de cada desenho para: fica só o observador)
+      await new Promise((r) => setTimeout(r, 1700));
+      espiao = espiaLerEscrever();
+      for (const peca of fixture.nativeElement.querySelectorAll('.peca') as NodeListOf<HTMLElement>) peca.style.height = '145px';
+      await quadros();
+      await quadros();
+      espiao.solta();
+      expect(espiao.log).toContain('escreve');
+      expect(leramAntes(espiao.log)).toEqual(['lê 1', 'lê 2', 'lê 3']);
+      const alturas = [...fixture.nativeElement.querySelectorAll('app-peca-pauta')].map((h) => (h as HTMLElement).getBoundingClientRect().height);
+      expect(alturas).toEqual([180, 180, 180]);
+      fixture.destroy();
     });
   });
 });

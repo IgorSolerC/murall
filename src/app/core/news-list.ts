@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-09-nota-colada-sem-entrada',
+    id: '2026-12-09-editar-mais-rapido',
     version: '1.66.3',
     kind: 'ajustes',
     date: '2026-12-09',
@@ -35,6 +35,7 @@ export const NEWS: NewsEntry[] = [
     melhorias: [
       'Escrevendo uma anotação, tocar num card Vazio sem título abre a linha de cima com "Título (opcional)" apagado, para escrever o título; no que fecha na leitura, a linha e a dica ficam sempre à vista.',
       'Escrevendo, os botões do card, da Fala e do bloco de código aparecem embaixo dele, na mesma tirinha dos widgets e das imagens, e não mais em cima do card ou no canto do código; os da Fala não saem mais da tela.',
+      'O Editar da anotação aberta aparece mais rápido, sobretudo nas que têm muitos widgets e anotações coladas: eles se medem juntos, de uma vez, e não mais um depois do outro.',
     ],
     correcoes: [
       'No card Vazio sem título, o texto fica no meio do papel, com a mesma folga em cima e embaixo, na anotação aberta, na cartolina e escrevendo.',

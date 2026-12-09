@@ -71,16 +71,23 @@ falta. Quem pegar daqui: leia "Contexto" e "Como trabalhar" antes de mexer, e ma
 - [x] No Editar, as caixinhas, marcadores e números que penduram na margem não são mais cortados (laboratório,
       3037af26: `.texto-no-lugar .vis-folha.vis-cresce > .ProseMirror { overflow-x: visible }` em
       `ui/visual-editor/visual-editor.scss`; o `overflow-clip-margin` não vale com o corte num eixo só).
+- [x] O Editar aparece bem mais rápido (BUILD 1336). Medido do clique até a pintura, numa janela de verdade, no
+      laboratório (`.angular/pulos/inp-editar.mjs`, Event Timing; `trace-editar.mjs` diz cada layout e quem o pediu):
+      em desenvolvimento, o primeiro 584 → ~400 ms e os seguintes 312 → 128 ms; na build de produção, ~160 ms o
+      primeiro e ~100 ms os seguintes. A causa: cada peça lia a página e logo escrevia (a pauta de cada widget em
+      `ui/line-snap.ts`, depois de cada desenho do app no primeiro 1,5 s; as fichas coladas em `ui/linked-card.ts`; o
+      espaço da letra do Visual, medido com um `<span>` no `ngOnInit`), e cada leitura depois de uma escrita refazia o
+      layout da página inteira (o site tem 67 container queries: até um `getComputedStyle` refaz o layout). Agora as
+      peças leem todas e depois escrevem todas: nas fases `earlyRead`/`write` do Angular depois do desenho e, fora dele,
+      num quadro só (`ui/medir-junto.ts`, `medirNoQuadro`); o espaço da letra é medido no canvas e o último medido já
+      entra na montagem (`larguraDoEspaco` em `ui/visual-editor/visual-editor.ts`); a régua pergunta pelas fontes no
+      aviso do observador (`ui/fit-tools.ts`); o `scrollerOf` do alto preso vai na fase de ler (`ui/rich-editor.ts`).
+      O que sobra: ~40 ms de script (montar o Visual e os widgets) e o layout do próprio Visual (~30 ms). Os ~2 s que o
+      dono viu não se repetiram aqui (o mais lento foi 1,3 s com a CPU 4× mais lenta, no primeiro); se continuar lento
+      na janela dele, medir lá com o `inp-editar.mjs`.
 
 ## A fazer (laboratório)
 
-- [ ] **Clicar em Editar demora ~2 s até o modo edição aparecer**: tem que ser instantâneo. Num teste antigo, sem
-      janela, tudo levou < 50 ms, então meça como o dono usa: a primeira vez depois de abrir a página (o pedaço do
-      editor ainda não baixado: o `@defer` do RichEditor e do Visual) e as seguintes, do clique até o Visual pintado
-      (Performance do DevTools ou `performance.now()` no clique e num `requestAnimationFrame` quando
-      `.texto-no-lugar .ProseMirror` aparecer). Prováveis: o código do editor baixado só no primeiro Editar; o
-      ProseMirror montando o texto todo e os widgets de uma vez. Caminho: pré-carregar o editor num momento calmo ao
-      abrir a anotação (como o `preloadLazy` de `ui/note-widget.ts`) e não travar a montagem.
 - [ ] **A barra de baixo do Editar (estilo, inserir, desfazer, B, Cancelar, Salvar) cresce e encolhe com as lupas
       do tamanho da letra**: ela não é do texto, fica sempre do mesmo tamanho. Pista: o `[style.zoom]="textZoom()"`
       está no `.texto-no-lugar` (`ui/review-reader.ts`), e a régua (o `dock` do RichEditor, com o `.pe-no-lugar`)
@@ -95,6 +102,17 @@ falta. Quem pegar daqui: leia "Contexto" e "Como trabalhar" antes de mexer, e ma
       camada, ou fechado na hora pelo clique). Conferir que abrem no Editar no lugar, no computador e no celular.
 - [ ] O contador (widget) refaz a entrada dele (o carimbo e os números caindo) a cada troca leitura↔Editar: com a
       troca imperceptível, ele não deveria animar de novo (`animacoes.mjs` mostra).
+- [ ] **O callout com o cursor passa por cima da barra de cima da anotação** (o nome, as lupas, as abas das seções)
+      ao rolar no Editar (fotos do dono, 09/dez). Pista: o bloco do cursor sobe por cima das linhas de baixo para
+      mostrar os botões (BUILD 1330, `lugaresNoPe` em `ui/visual-editor/controles.ts`), com um `z-index` que não fica
+      preso dentro da folha; falta um contexto de empilhamento no lugar do texto (`.texto-no-lugar`, ou na folha do
+      Visual) que o segure abaixo da barra.
+- [ ] **A Fala e os cards fechados mudam de tamanho no Editar, e a tela chacoalha** (fotos do dono, 09/dez): na
+      leitura, a Fala fechada é um balão do tamanho do texto ("Bom dia! Vamos ao castelo hoje? ›"); no Editar, ela
+      abre (mostra o corpo, "Mio pergunta logo cedo.") e ocupa a linha toda, e tudo embaixo desce. O D4 de
+      `PLANO-TEXTO-UNICO.md` diz que a escrita mostra o card fechado aberto; o dono quer a troca sem chacoalhar ("no
+      futuro essa tela de edição será o padrão do sistema"): o fechado fica fechado e do tamanho da leitura até o cursor
+      entrar nele (como a linha do título do Vazio sem título, que abre com o cursor).
 
 ## Fim
 
