@@ -92,6 +92,85 @@ feature por vez, cada uma fechada com `/code-review medium` antes da próxima; n
       (`carretel` 2,6 s, `disco-gira` 1,8 s) começam do zero na peça nova, e o disco "pula" de ângulo. Conserto: a fase
       pelo relógio da página (o `startTime` da animação alinhado a um múltiplo da duração), para a peça nova seguir de
       onde a velha estava. Entra com a R3 (a troca imperceptível).
+- [ ] **A6. O ar em cima de um título que vem depois de um card é maior escrevendo** (achado pelo dono em 09/dez, numa
+      anotação dele no laboratório, "Notas!", id `rmxgi4ujib871497e7326`, em http://localhost:4851). O trecho:
+
+      ```
+      > [!lista] Jeito desconhecido
+      > Fica com a cara da Nota.
+
+      ## Cores
+      > [!nota|azul] Nota azul
+      > Outra cor no mesmo jeito.
+      ```
+
+      Isto é, um card, **uma linha em branco** e um título `##`. Lendo (a anotação aberta), entre o fim do papel do card
+      "Jeito desconhecido" e o risco embaixo de "Cores" há cerca de 72px; escrevendo (o Visual no lugar, depois de
+      Editar), cerca de 77px: o título e tudo o que vem depois descem uns **5px** ao entrar no Editar (medido nas fotos
+      do dono, a 100%, na janela de ~760px; confirmar com régua). O resto do texto em volta bate: o erro é a linha em branco
+      entre o fim de um card e um título, que vale mais no Visual que na leitura (ou o título depois de um card perde, na
+      leitura, um ar que no Visual ele ganha). Viola a regra "O texto das anotações: uma folha só" do CLAUDE.md.
+      Onde olhar: o ar da linha em branco e do título nos mixins de `ui/_formatado.scss` (`folha-da-nota`), a linha em
+      branco do Visual depois da última linha de um card (o pé do card, `vis-cartao-pe`, em `ui/visual-editor/cartoes.ts`
+      e `cartoes.scss`) e o título da leitura que vem logo depois de um `.cartao` (`ui/rich-text.ts`). A nota de prova
+      de `ui/texto-unico.spec.ts` não tem esse caso (tem card, linha em branco e card; card e texto colado; nunca card,
+      linha em branco e título): **pôr na nota dele** `'> [!nota] Antes', '> O texto.', '', '## Um título', 'Depois.'`
+      (também com `#` e `###`, e com o card fechado `-`), ver o spec falhar e consertar até a linha bater no pixel, lendo,
+      no Visual e na cartolina. Depois, `scripts/texto-unico-pixels.mjs` na anotação inteira.
+- [ ] **A7. Card dentro de card quebra no Visual** (mesma anotação, seção "Tudo dentro de um card"). O trecho:
+
+      ```
+      > [!info|verde-agua] Card cheio
+      > ### Um título
+      > - [ ] Uma tarefa
+      > - Um item
+      > ---
+      > | A | B |
+      > | --- | --- |
+      > | 1 | 2 |
+      > ```js
+      > const dentro = true;
+      > ```
+      > {{contador: 25/12/2026 | Natal | mini}}
+      > > [!dica] Card dentro de card
+      > > Fica cru no Visual.
+      ```
+
+      Lendo, as duas últimas linhas viram um card Dica de verdade (o papel verde-água com a lâmpada e o título "Card dentro
+      de card", e "Fica cru no Visual." na folha clara), dentro da folha clara do "Card cheio". Escrevendo, o Visual
+      mostra as duas linhas **cruas**, com as marcas à vista (`> [!dica] Card dentro de card` e `> Fica cru no Visual.`),
+      numa caixa de borda tracejada com a barra de citação à esquerda: é a linha `cru` do esquema do Visual
+      (`ui/visual-editor/schema.ts`, o nó `cru`, e `cartoes.ts`, que pula o `CRU`), o que o Visual faz com o que não sabe
+      desenhar. O card de fora fica uns 43px mais curto escrevendo (as duas linhas cruas são mais baixas que o card de dentro) e tudo embaixo sobe: o texto
+      pula ao entrar no Editar. O pedido: o card aninhado se escreve no Visual como se lê (o papel, o título e o miolo,
+      com o cursor dentro), em qualquer profundidade que a leitura desenha, e o Markdown que sai é o mesmo `> > `.
+      Prova: o caso na nota do `texto-unico.spec.ts` (um card com um card dentro, com e sem título, fechado `-` e aberto)
+      e um teste do Visual que escreve dentro do card de dentro e confere o Markdown.
+      Duas diferenças menores no mesmo card, nas fotos do dono (conferir medindo): a divisória `> ---` aparece na leitura
+      (o risco embaixo de "Um item") e **não aparece escrevendo** (o vão está lá, o risco não); e os números da tabela de
+      dentro ("1", "2") saem roxos na leitura e pretos no Visual.
+- [ ] **A8. A Fala com linhas dentro fica da largura toda por um quadro ao entrar no Editar** (mesma anotação, seção
+      "Conversa"). O trecho:
+
+      ```
+      > [!fala|lilas] Mio: Bom dia! Vamos ao castelo hoje?
+      > Mio pergunta logo cedo.
+      > [!fala|verde] Kenta: Vamos, mas **depois do café**.
+      > [!fala|verde] Kenta: E levamos água.
+      ```
+
+      Lendo, o balão lilás da Mio é do tamanho do que diz (`fit-content`, ~240px, com "Mio pergunta logo cedo." na folha
+      clara embaixo do título). Ao apertar Editar, **no primeiro quadro** do Visual esse balão aparece esticado até a
+      beirada direita da coluna do texto (a largura toda) e, no quadro seguinte, encolhe para o tamanho certo: um piscar
+      bem visível. Só a Fala que tem linhas dentro (o corpo embaixo do título); as do Kenta, só com o título, já nascem
+      certas. A causa: no Visual, a largura dessa Fala é uma sobra à direita (`--fala-sobra`) medida por `medeFalas`
+      (`ui/visual-editor/cartoes.ts`) **depois** de o Visual desenhar; até a medida chegar, o papel tem a largura toda.
+      O conserto tem de deixar o primeiro quadro já certo: medir antes da primeira pintura (na montagem do Visual, numa
+      leitura de layout antes de a tela mostrar) ou trocar a leitura pelo Visual só depois de as Falas estarem medidas (a
+      leitura que escreve no lugar já espera o Visual ter a altura do texto, em `voltaAoLugar`; esperar também a medida).
+      Prova: um teste que entra no Editar com essa conversa e confere a largura do balão no primeiro quadro em que o Visual
+      aparece (um `MutationObserver` ou um `requestAnimationFrame` logo depois da troca), igual à da leitura com 1px de
+      folga; e a foto quadro a quadro da entrada (`.angular/pulos`), sem o balão largo.
 - [x] **A4. Os testes da leitura que falhavam no laboratório** (laboratório aac41057): os dois do `edit-beside` mediam durante a entrada do
       diálogo (o `settle` agora espera as animações); o do menu do Mais ganhou o "Detalhes" do laboratório
       (`f00cc1b0`). E dois do `rich-editor.grows.spec.ts` que falhavam conforme a ordem: o lugar que rola ficava embaixo
@@ -220,9 +299,12 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       Texto original da rodada: Tirar do `ReviewEditor` o estado e o salvar para a peça de rascunho, sem
       mudar nada na tela. Prova: todos os `review-editor*.spec.ts` passam sem mudar; um spec novo da peça (montar,
       "mudou?", salvar com a base, conflito numa compartilhada).
-- [ ] **R2. A fileira de etiquetas como peça (D3).** A fileira e a `parte` saem do `review-editor.html` para uma peça
-      própria, usada pelo `ReviewEditor` (análises e anotações, igual a hoje). Prova: os specs do editor
-      (`props`, `labels`, `defaults`, `audience`) passam; fotos do editor iguais.
+- [x] **R2. O miolo das partes como peça (D3)** (laboratório 835a7b41). O que cada etiqueta abre (Grupo, Pasta, Tags,
+      Data, Capa e Quem vê) sai do `ReviewEditor` para `ui/parte-da-nota.ts` (`ParteDaNota`), que lê e escreve no
+      `NotaRascunho` de quem usa; as contas da data vão para o rascunho e a tira de papel para `ui/_tira.scss`. A fileira
+      fica com cada um (o editor, a de papel de sempre; a leitura, a sem caixa da R3). Prova: os 204 specs do editor, do
+      rascunho, da peça e da folha da pasta passam, e as partes abertas no editor saem iguais pixel a pixel antes e depois,
+      no computador e no celular.
 - [ ] **R3. A cabeça da escrita (D3, D5).** O nome na fita e o subtítulo se escrevem no lugar (a E3); a linha das etiquetas
       embaixo deles, nos dois modos, sem caixa, com Quem vê na ponta e o fio; a faixa de tópicos do alto sai (D3); Ouvir, Minimizar e Ver só a cartolina somem
       escrevendo. Prova: `medir.mjs` sem mudança de altura no Editar (o caso sem tópicos medido e mostrado); a
