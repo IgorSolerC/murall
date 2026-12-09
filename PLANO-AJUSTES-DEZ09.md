@@ -85,6 +85,11 @@ falta. Quem pegar daqui: leia "Contexto" e "Como trabalhar" antes de mexer, e ma
       O que sobra: ~40 ms de script (montar o Visual e os widgets) e o layout do próprio Visual (~30 ms). Os ~2 s que o
       dono viu não se repetiram aqui (o mais lento foi 1,3 s com a CPU 4× mais lenta, no primeiro); se continuar lento
       na janela dele, medir lá com o `inp-editar.mjs`.
+- [x] O callout com o cursor não passa mais por cima da barra de cima da anotação (BUILD 1337): o bloco do cursor e
+      a tirinha dos botões dele têm `z-index: 3` (para ficar por cima das linhas de baixo), e o sumário preso no alto
+      tem 2; o texto do Visual (`.vis-folha > .ProseMirror` em `ui/visual-editor/visual-editor.scss`) agora é um
+      empilhamento próprio (`isolation: isolate`), e o 3 só vale entre as linhas. O ampliar dos widgets sobe em
+      popover, fora dele. Teste em `cartoes.spec.ts`.
 
 ## A fazer (laboratório)
 
@@ -102,11 +107,6 @@ falta. Quem pegar daqui: leia "Contexto" e "Como trabalhar" antes de mexer, e ma
       camada, ou fechado na hora pelo clique). Conferir que abrem no Editar no lugar, no computador e no celular.
 - [ ] O contador (widget) refaz a entrada dele (o carimbo e os números caindo) a cada troca leitura↔Editar: com a
       troca imperceptível, ele não deveria animar de novo (`animacoes.mjs` mostra).
-- [ ] **O callout com o cursor passa por cima da barra de cima da anotação** (o nome, as lupas, as abas das seções)
-      ao rolar no Editar (fotos do dono, 09/dez). Pista: o bloco do cursor sobe por cima das linhas de baixo para
-      mostrar os botões (BUILD 1330, `lugaresNoPe` em `ui/visual-editor/controles.ts`), com um `z-index` que não fica
-      preso dentro da folha; falta um contexto de empilhamento no lugar do texto (`.texto-no-lugar`, ou na folha do
-      Visual) que o segure abaixo da barra.
 - [ ] **A Fala e os cards fechados mudam de tamanho no Editar, e a tela chacoalha** (fotos do dono, 09/dez): na
       leitura, a Fala fechada é um balão do tamanho do texto ("Bom dia! Vamos ao castelo hoje? ›"); no Editar, ela
       abre (mostra o corpo, "Mio pergunta logo cedo.") e ocupa a linha toda, e tudo embaixo desce. O D4 de

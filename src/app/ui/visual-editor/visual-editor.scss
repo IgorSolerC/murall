@@ -30,6 +30,11 @@
   --t2-mais: 1.09;
   --caixa-sobe: 3px;
   position: relative;
+  // um empilhamento só do texto: o bloco do cursor sobe por cima das linhas de baixo (z-index 3, com os botões dele,
+  // controles.scss), e esse 3 vale só entre as linhas; solto, passava por cima do que fica em volta da folha, como o
+  // sumário preso no alto da anotação aberta (pedido do dono em 09/dez: "Callouts selecionados aparecem em cima da
+  // UI"). O ampliar dos widgets sobe na camada de cima (popover), fora dele
+  isolation: isolate;
   flex: 1 0 auto;
   min-height: calc(var(--ritmo) * var(--linhas, 6) + 8px);
   max-height: 22rem;
