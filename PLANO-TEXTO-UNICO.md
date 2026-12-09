@@ -75,7 +75,24 @@ títulos maiores da leitura maximizada, a caixinha 3px acima na unidade de 1rem,
 (11,2rem, D6). Pixel a pixel (`pixels.mjs`, a cartolina sem o zoom da "Ver só a cartolina" e com as feitas e os cards
 abertos), na unidade de 1rem e na de 0,912rem, a cartolina é a leitura (0,04%: o relógio, o tocador e os links que a
 ficha fora do mural não resolve, D4). Fotos 2x no mural, na cartolina clara e na preta, no computador e no celular.
-Próxima: rodada 5 (o laboratório).
+Rodada 5 feita (na branch `lab/editar-na-leitura`, só do laboratório): sozinha, a sua anotação se edita ali mesmo. O
+Editar troca o texto pelo Visual (o `app-rich-editor` com `naLeitura`: sem as abas, a Ajuda e a tela cheia, sem o papel
+do campo), e o pé da leitura vira o da escrita (a mesma faixa de 54px, a régua à esquerda, Cancelar e Salvar à direita,
+presa embaixo; no celular a régua sobe para cima do teclado). O sumário lê os títulos do Visual; o widget no Visual não
+pendura as listas dele (como o `.widget` da leitura). Com `?semente` no endereço e sem conta, o mural ganha a
+"Laboratório: um de cada" (a amostra do PDF, mais os cards Nota, Info, Feito e Perigo e a Nota em tira). Pixel a pixel,
+a anotação aberta antes e depois do Editar, a nota inteira: 0,063% no computador (o spoiler e os relógios), 0,24% no
+celular (os botões do toque e o relógio). Nenhuma linha se mexe.
+Rodada 6 feita (BUILD 1326): a trava de D7 (`ui/texto-unico.spec.ts`: a mesma nota na anotação aberta, no Visual e na
+cartolina, com as regras de verdade de cada uma, na mesma unidade e coluna; cada linha no lugar da régua até menos de um
+pixel, pela beirada da primeira letra; o código e a tabela inteiros), a regra no CLAUDE.md da raiz, a ferramenta em
+`scripts/texto-unico-pixels.mjs` e a crítica final (`.impeccable/critique/`, 23/40 antes das correções). Da crítica,
+o laboratório ganhou (lab/editar-na-leitura): fechar, minimizar ou trocar de nota com o texto por salvar pergunta antes,
+e a nota aberta de novo começa lendo; Esc cancela e Ctrl+S salva; o Cancelar e o Salvar na ponta da régua do pé, numa
+faixa só; as caixinhas e os números das listas inteiros na margem também no Visual; a prova por pixels passa a
+fotografar a margem (0,055% no computador, 0,21% no celular). Em aberto, para o dono: um sinal de que se escreve além do
+pé, e guardar o rascunho fora da memória (recarregar a página o perde).
+Próxima: rodada 7 (o fechamento), e o dono testa o laboratório.
 
 ## 3. A crítica de antes (Impeccable, medida)
 
@@ -218,13 +235,13 @@ fundo iguais e tamanhos de fonte iguais e identifique pela diferença dos pixels
    efeitos da leitura (cards pastel, H3 cinza, divisória fina). Prova: `compara.mjs` dá a leitura × 0,912, e
    `pixels.mjs` (as três na mesma unidade e no mesmo fundo) zero pixel diferente fora de D4 e do que só a ficha faz;
    fotos nas cartolinas claras e escuras, completa e compacta, na visita.
-5. **O laboratório.** Numa worktree à parte (`lab/editar-na-leitura`, nada disso vai para a `main` antes do ok): a
+5. **O laboratório.** (Feita.) Numa worktree à parte (`lab/editar-na-leitura`, nada disso vai para a `main` antes do ok): a
    anotação maximizada em que o EDITAR troca o texto pelo Visual no mesmo lugar, com a régua do Visual no pé da
    folha e Salvar/Cancelar. A nota de teste tem um de cada: bloco, marca na linha, widget em cada jeito, card em cada
    tipo e a Fala, tabela nos cinco jeitos, listas aninhadas, tarefas com corpo, código com linguagem, link de nota,
    de lembrete e para fora, imagem colada do aparelho. Um script prova que nenhuma linha se mexe ao apertar Editar:
    a foto de antes e a de depois do Editar, pixel a pixel (`pixels.mjs`), no computador e no celular.
-6. **Crítica final** (Impeccable, com as fotos de depois), DESIGN.md, Novidades. A trava de D7: o
+6. **Crítica final** (Feita.) (Impeccable, com as fotos de depois), DESIGN.md, Novidades. A trava de D7: o
    `ui/texto-unico.spec.ts` na suíte e a regra no CLAUDE.md da raiz.
 7. **Fechamento.** `/code-review high`, build de produção, suíte uma vez, commit e push. Depois, o dono testa o
    laboratório; a tarefa termina com o ok dele.
@@ -234,7 +251,7 @@ fundo iguais e tamanhos de fonte iguais e identifique pela diferença dos pixels
 - `node .angular/texto-unico/mede.mjs <porta> <prefixo> [cel]` (env `SO=leitura,visual,cartolina`): mede e fotografa.
 - `node .angular/texto-unico/compara.mjs <prefixo> visual cartolina`: as três lado a lado, em em.
 - `node .angular/texto-unico/compara.mjs --px antes-leitura.json depois-leitura.json`: a leitura não mudou?
-- `node .angular/texto-unico/pixels.mjs <porta> <prefixo> [cel]` (env `SO=visual,cartolina`, `PENDURA=1`): as três
+- `node scripts/texto-unico-pixels.mjs <porta> <prefixo> [cel]` (env `SO=visual,cartolina`, `PENDURA=1`): as três
   fotografadas nas mesmas condições e comparadas pixel a pixel com a leitura (D7); `medidas/<prefixo>-px-dif-*.png`
   mostra o que difere.
 - Servidor: `texto-unico` em `.claude/launch.json` (ng serve na 4843).

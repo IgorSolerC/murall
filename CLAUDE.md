@@ -36,6 +36,23 @@ configurações, os montes de hoje e o que é privado.
    uma peça da visita importar o que escreve. E ganha um teste que faz na visita o que o dono faz (como em
    `src/app/ui/visit-study.spec.ts`, "a parede é a mesma dos seus Flashcards").
 
+## O texto das anotações: uma folha só
+
+Pedido do dono do projeto em 08/dez/2026: "nunca mais a cartolina, editor visual e anotação maximizada tenham
+chance de serem diferentes". **O texto de uma anotação se desenha igual na anotação aberta (a régua, que não muda),
+no editor Visual e na cartolina do mural.** Só a unidade muda (`--folha`: 1rem na aberta e no Visual, 0,912rem na
+cartolina); o ar, as listas, os títulos, os cards e os widgets crescem junto com ela.
+
+1. **As mesmas regras.** As três usam `formatado.folha-da-nota` e os mixins de `src/app/ui/_formatado.scss`; cada
+   uma diz só a unidade e a razão dos widgets (`--folha-escala`). O Visual tira do texto as mesmas contas da
+   leitura pelas mesmas funções de `core/` (`falaNaConversa`, `linkLastWord`…). Nada de respiro, linha ou tamanho
+   próprio numa delas.
+2. **O que pode diferir** está em D4 de `PLANO-TEXTO-UNICO.md` (a escrita mostra o spoiler e o card fechado; a
+   cartolina conta as tarefas feitas). Mais nada.
+3. **A prova.** `src/app/ui/texto-unico.spec.ts` monta a mesma nota nas três e falha com uma linha um pixel fora.
+   Mexeu no texto de uma delas (uma marca nova, um bloco novo, um respiro): rode-o, e ponha o que for novo na nota
+   dele. A nota inteira, com os widgets, se prova por pixels com `scripts/texto-unico-pixels.mjs`.
+
 ## Sair da conta apaga TUDO o que o site guarda no navegador
 
 Pedido do dono do projeto, depois de um incidente em 26/out/2026: o mural de uma conta foi parar em outra
