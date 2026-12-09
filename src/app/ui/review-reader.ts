@@ -939,7 +939,7 @@ export class ReviewReader implements Room {
     const r = this.review();
     if (!r) return;
     // o laboratório: sozinha, a sua anotação se edita ali mesmo, no lugar do texto
-    if (!tab && !this.split() && this.owner() === null && this.writable() && isNote(r)) return this.editarNoLugar();
+    if (!tab && this.editaNoLugar()) return this.editarNoLugar();
     if (!this.split()) return tab ? this.editBoard.emit(r.id) : this.edit.emit(r.id);
     const other = this.other();
     if (other?.editingId() === r.id) {
@@ -964,10 +964,18 @@ export class ReviewReader implements Room {
   /** As anotações que os links podem abrir. */
   protected readonly linkNotes = computed(() => this.store.reviews());
 
-  /** Escrevendo no lugar, com o texto diferente do guardado. */
+  /** O Editar desta escreve no lugar do texto: a sua anotação, sozinha (sem a outra ao lado). */
+  protected readonly editaNoLugar = computed(() => {
+    const r = this.review();
+    return !!r && !this.split() && this.owner() === null && this.writable() && isNote(r);
+  });
+
+  /** A anotação como estava ao apertar Editar (a base do Salvar, como o `prev` do editor de sempre). */
+  private baseNoLugar: Review | null = null;
+  /** Escrevendo no lugar, com o texto diferente do de quando se começou. */
   private temRascunho(): boolean {
     const r = this.review();
-    return this.noLugar() && !!r && this.rascunho() !== (this.store.get(r.id) ?? r).text;
+    return this.noLugar() && !!r && this.rascunho() !== (this.baseNoLugar ?? this.store.get(r.id) ?? r).text;
   }
 
   /** O que se escreveu e não se salvou se perde: pergunta antes (true: pode descartar). */
@@ -992,6 +1000,7 @@ export class ReviewReader implements Room {
     const r = this.review();
     if (!r) return;
     const now = this.store.get(r.id) ?? r;
+    this.baseNoLugar = now;
     this.rascunho.set(now.text);
     this.noLugar.set(true);
     afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLElement>('.texto-no-lugar .ProseMirror')?.focus({ preventScroll: true }), { injector: this.injector });
@@ -1001,9 +1010,12 @@ export class ReviewReader implements Room {
     const r = this.review();
     const now = r && (this.store.get(r.id) ?? r);
     if (!now) return this.noLugar.set(false);
-    if (this.rascunho() !== now.text) {
+    // como o editor de sempre: a de quando se começou vai junto, e o que chegou de outro aparelho enquanto se escrevia
+    // fica guardado como uma versão (não some calado)
+    const base = this.baseNoLugar ?? now;
+    if (this.rascunho() !== base.text) {
       const next: Review = { ...now, text: this.rascunho(), updatedAt: new Date().toISOString() };
-      this.store.update(next);
+      this.store.update(next, base);
       this.review.set(next);
     } else if (now !== r) this.review.set(now);
     this.noLugar.set(false);
@@ -1587,6 +1599,9 @@ export class ReviewReader implements Room {
       const shared = this.sharedHere();
       return [
         { id: 'fixar', label: pinned ? 'Desafixar' : 'Fixar no topo', icon: pinned ? this.UnpinIcon : this.PinIcon },
+        // o laboratório: o Editar daqui escreve no lugar; o nome, o grupo, a pasta e as tags abrem o editor de sempre, como
+        // os Detalhes do canvas (ui/note-menu.ts)
+        ...(this.editaNoLugar() ? [{ id: 'detalhes-editor', label: 'Detalhes', icon: this.InfoIcon, dialog: true, hint: 'O nome, o grupo, a pasta, as tags e quem vê' }] : []),
         // quem só lê não abre o editor: o grupo, o assunto e as tags (que são de cada um) mudam numa folha
         ...(this.writable() ? [] : [{ id: 'organizar', label: 'Grupo e tags', icon: this.GroupIcon, dialog: true }]),
         // dividir com outras pessoas (ou ver quem está, para quem não gere a anotação)
@@ -1616,6 +1631,7 @@ export class ReviewReader implements Room {
     else if (id === 'link') this.linkOpen.set(true);
     else if (id === 'organizar') this.organizeOpen.set(true);
     else if (id === 'outra-vez') this.whenFree(() => this.revisit.emit(r.id));
+    else if (id === 'detalhes-editor') this.whenFree(() => this.edit.emit(r.id));
     else if (id === 'lado-a-lado') this.side.toggle(r.id);
     // (apagar esta não pergunta pelo editor da outra: ela fica, R1)
     else if (id === 'remover') this.remove.emit(r.id);

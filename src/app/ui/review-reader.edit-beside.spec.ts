@@ -623,5 +623,23 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     await settle();
     expect(outer().querySelector('.texto-no-lugar')).toBeNull();
     expect(outer().querySelector('.text')).not.toBeNull();
+
+    // o que chegou de outro aparelho enquanto se escrevia fica guardado como uma versão, como no editor de sempre
+    await edit(outer());
+    const guardadas: Review[][] = [];
+    spyOn(store as unknown as { keep(rs: Review[], why: string): void }, 'keep').and.callFake((rs: Review[]) => guardadas.push(rs));
+    store.update({ ...store.get('nota-a')!, text: 'Veio da nuvem.', updatedAt: new Date(Date.now() + 1000).toISOString() });
+    (reader as unknown as { rascunho: { set(v: string): void } }).rascunho.set('Escrito aqui.');
+    botao('Salvar').click();
+    await settle();
+    expect(store.get('nota-a')!.text).toBe('Escrito aqui.');
+    expect(guardadas.map((rs) => rs[0].text)).toEqual(['Veio da nuvem.']);
+
+    // o nome, o grupo e as tags: os Detalhes do Mais abrem o editor de sempre
+    const mais = (reader as unknown as { moreItems(): { id: string; label: string }[] }).moreItems();
+    expect(mais.find((m) => m.id === 'detalhes-editor')?.label).toBe('Detalhes');
+    (reader as unknown as { onMore(id: string): void }).onMore('detalhes-editor');
+    await settle();
+    expect(asks).toEqual(['nota-a']);
   });
 });
