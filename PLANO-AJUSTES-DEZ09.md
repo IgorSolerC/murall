@@ -34,13 +34,27 @@ main (commit, BUILD, Novidades 1.66.3) e é copiado para o laboratório. Marque 
       fora da folha.
 - [x] **Animação estranha das anotações anexadas ao entrar no Editar**: tirar (BUILD 1335: a ficha colada passava pelo véu das fichas do mural, ui/veil.ts; agora `data-sem-veu`). O contador ainda refaz a entrada dele (o carimbo e os números caindo) a cada troca: entra no item da troca imperceptível.
 - [ ] **Cancelar e Salvar voltam para onde se estava na edição**: a troca escrita↔leitura tem que ser
-      imperceptível (o Editar já guarda a rolagem).
+      imperceptível (o Editar já guarda a rolagem). **Escrito no laboratório, sem commit**: `saiDoLugar()` em
+      `ui/review-reader.ts` (a primeira linha à vista no Visual, `ancoraDaEscrita`, volta ao mesmo lugar da tela na
+      leitura, `linhaDaLeitura`: pela ordem se as contas batem, senão pelo texto; acerta antes da primeira pintura e a
+      cada quadro por 1 s, até quem lê rolar). Falta medir com `.angular/pulos/medir-volta.mjs` (ROLA=900/2200,
+      SAIDA=cancelar|salvar: a linha tem que ter uma posição só em todos os quadros) e commitar no laboratório.
 - [ ] **A barra de baixo do Editar (estilo, inserir, desfazer, B, Cancelar, Salvar) cresce e encolhe com as lupas
       do tamanho da letra**: ela não é do texto, fica sempre do mesmo tamanho.
 - [ ] **A barra de baixo do Editar fica colada embaixo** também na anotação curta (hoje ela sobe logo abaixo do
       texto e deixa a folha vazia embaixo).
 - [ ] **Os seletores da barra que abrem outra janela (T, +, carimbo, o de layout) não abrem**: consertar.
-- [ ] **Lag de 2–3 s no Editar**: não se reproduziu (tudo < 50 ms). Se voltar, perguntar qual ação.
+- [ ] **Clicar em Editar demora ~2 s até o modo edição aparecer**: tem que ser instantâneo (pedido de novo em 09/dez,
+      depois do "lag de 2–3 s", que não tinha se reproduzido: nas medidas headless tudo < 50 ms). Medir no
+      laboratório do clique até o Visual pintado (o `@defer` do RichEditor e do Visual, o ProseMirror montando o texto
+      todo, os widgets); provável: o pedaço do editor baixado só no primeiro Editar e o Visual montado de uma vez.
+      Carregar antes (num momento calmo, ao abrir a anotação) e montar sem travar.
+- [ ] **No Editar, o que fica à esquerda do texto (caixinhas, marcadores, números) some** (no computador, onde as
+      listas penduram na margem). Causa: `overflow-x: clip` em `.vis-folha.vis-cresce > .ProseMirror`
+      (`ui/visual-editor/visual-editor.scss`) corta o que pendura. **Escrito no laboratório, sem commit**:
+      `overflow-clip-margin: calc(var(--lista-pendura, 0) * 2em)`. Falta conferir a foto
+      (`.angular/pulos/margem-foto.mjs` → lista-leitura.png e lista-editar.png) e commitar no laboratório (é só do
+      laboratório: no main a lista não pendura no Visual).
 
 ## Fim
 
