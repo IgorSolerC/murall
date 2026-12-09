@@ -22,7 +22,7 @@ medido.
 
 Considerações do dono: estética e uso intuitivo; reaproveitar peças e padrões, sem reinventar; o compartilhado não pode
 quebrar (duas pessoas ao mesmo tempo); peça usada em vários lugares é testada em todos; desempenho em murais de
-milhares de fichas e em aparelhos fracos; o editor bonito **com e sem pauta**; Impeccable no começo e no fim; uma
+milhares de fichas e em aparelhos fracos; Impeccable no começo e no fim; uma
 feature por vez, cada uma fechada com `/code-review medium` antes da próxima; no fim, `/code-review high`.
 
 ## Contexto
@@ -47,8 +47,8 @@ feature por vez, cada uma fechada com `/code-review medium` antes da próxima; n
 - **O que vai onde**: o que conserta uma peça que o main também tem vai no main e é copiado para o laboratório; o que é
   da tela única vai só no laboratório. O laboratório vai para o main **só com o ok do dono**.
 - **A anotação de teste**: a "Laboratório: um de cada", montada com `?semente` (`http://localhost:4851/?semente#/anotacoes`).
-  Não recarregue nem mexa na aba do dono, e **não mude ajustes guardados numa aba da mesma origem** (as lupas, a pauta,
-  o escuro passam para a aba dele): meça num Chrome à parte.
+  Não recarregue nem mexa na aba do dono, e **não mude ajustes guardados numa aba da mesma origem** (as lupas e o
+  escuro passam para a aba dele): meça num Chrome à parte.
 - **Scripts de medida** (`D:/Projetos/AvaliadorGamesSolo/.angular/pulos/`, fora do git, `node`, puppeteer-core, sem
   janela, contra o laboratório): `medir.mjs` (`ETAPAS=abrir,editar,cancelar`: toda mudança de altura; vazio = nada
   chacoalha), `medir-volta.mjs`, `animacoes.mjs`, `zoom-regua.mjs` (a régua e o texto com as lupas), `inp-editar.mjs`
@@ -56,7 +56,7 @@ feature por vez, cada uma fechada com `/code-review medium` antes da próxima; n
 
 ## Como trabalhar (regras do dono)
 
-- **Uma feature por vez**: cada rodada termina com medição, fotos 2x (computador e celular, pauta ligada e desligada,
+- **Uma feature por vez**: cada rodada termina com medição, fotos 2x (computador e celular,
   claro e escuro), `/code-review medium`, as correções dele, commit e push. Só então a próxima.
 - **Commit** no nome do usuário, sem `Co-Authored-By`, push logo depois; mensagem em português no estilo do `git log`
   (o pedido entre aspas, a causa, o conserto, o medido, o teste).
@@ -74,17 +74,46 @@ feature por vez, cada uma fechada com `/code-review medium` antes da próxima; n
 
 - [x] A barra de baixo do Editar não cresce mais com as lupas (laboratório 51870add): o zoom vai só na folha do
       Visual (`zoomDoTexto` do RichEditor). Régua em 54 px e Salvar em 38 px com +2 (antes 64,8 e 45,6).
-- [ ] **A1. A barra de baixo colada no pé também na anotação curta**: hoje ela sobe logo abaixo do pouco texto.
-      `ui/review-reader.scss` (`.texto-no-lugar`, `.lendo .body:has(> .texto-no-lugar)`) e o `dock` de
-      `ui/rich-editor.ts`.
-- [ ] **A2. Os seletores da barra (T, +, carimbo, tabela/layout) não abrem no Editar no lugar.** `ui/rich-editor.ts`
-      (`reveal(menu)` perto da linha 3200, o `docked`): cortado por `overflow`, atrás de outra camada, ou fechado pelo
-      próprio clique. Conferir no computador e no celular.
-- [ ] **A3. O contador refaz a entrada a cada troca leitura↔Editar** (`animacoes.mjs` mostra): com a troca
-      imperceptível, ele não anima de novo.
-- [ ] **A4. Os três testes da leitura que já falham no laboratório**: `review-reader.layout.spec.ts:438` (o menu ganhou
-      o "Detalhes") e `review-reader.edit-beside.spec.ts` "o Editar guarda onde se lia" e "sozinha, o Editar troca o
-      texto…" (a linha se mexe 4–12 px no Chrome sem janela do teste). Entender se é o teste ou a troca.
+- [x] **A1. O pé do Editar é o pé da leitura** (laboratório 710286e6; pedido do dono em 09/dez: "a barra de baixo do
+      modo de edição leva o scroll da página inteira junto… Use o modo de visualização como base"). A régua morava
+      dentro do que rola, presa com sticky: a rolagem passava por trás dela e os botões seguiam as margens do texto. Agora
+      o RichEditor deixa a régua num molde (`reguaFora`, `regua()`) e a leitura a desenha no próprio pé
+      (`.foot.escrevendo`), fora do que rola, com o Cancelar e o Salvar no lugar do Finalizar e do Editar. A anotação
+      curta fica certa de graça (o pé é o da ficha). Os menus abrem para cima e a régua é a medida deles
+      (`container: folha`); no celular, presa no teclado, ela leva o Pronto.
+- [x] **A2. Os seletores da régua abrem** (laboratório d6775399). Com a régua no pé, Formatar, Inserir, Templates,
+      a grade da tabela, os painéis (link, lembrete) e os widgets abrem por cima, sem rolar o texto, no computador e no
+      celular (`.angular/pulos/a2-seletores.mjs`, `a2-inserir.mjs`). O que sobrava: o Esc com a grade da tabela aberta
+      saía do Editar (ela é `.menu` com `role="group"`, e o Esc da leitura só procurava `role="menu"`).
+- [x] **A3. O carimbo do contador não bate de novo na troca** (laboratório 9fd12d17; `ui/countdown.ts`, `trocouDeLugar`): o contador que entra
+      com os mesmos parâmetros logo depois de um igual sair só trocou de lugar. Ao abrir a anotação, ou quando a data
+      chega com ele na tela, o carimbo ainda bate.
+- [ ] **A5. Os laços que recomeçam na troca**: o piscar do contador (`pisca`, 1 s) e o carretel e o disco da música
+      (`carretel` 2,6 s, `disco-gira` 1,8 s) começam do zero na peça nova, e o disco "pula" de ângulo. Conserto: a fase
+      pelo relógio da página (o `startTime` da animação alinhado a um múltiplo da duração), para a peça nova seguir de
+      onde a velha estava. Entra com a R3 (a troca imperceptível).
+- [x] **A4. Os testes da leitura que falhavam no laboratório** (laboratório aac41057): os dois do `edit-beside` mediam durante a entrada do
+      diálogo (o `settle` agora espera as animações); o do menu do Mais ganhou o "Detalhes" do laboratório
+      (`f00cc1b0`). E dois do `rich-editor.grows.spec.ts` que falhavam conforme a ordem: o lugar que rola ficava embaixo
+      do relatório do Jasmine, que cresce com os specs de antes (agora preso no alto da janela).
+- Nota de infraestrutura: no karma, as fontes do `@fontsource` não carregam (`./media/*.woff2` não é servido); os
+  testes de medida usam a letra de sobra. Não muda o que eles provam (comparam a leitura com a escrita na mesma letra).
+
+### A crítica do começo (R0)
+
+Guardada em `.impeccable/critique/2026-12-09T17-49-31Z__src-app-ui-review-reader-ts.md`: lab 24/40, ReviewEditor 25/40.
+O que ela pede e onde entra:
+- [x] Menus da régua que não abriam (P0): A1 e A2.
+- [ ] O estado "escrevendo" e "não salvo" no pé, e o cursor nunca fora da tela (P1): **R5**.
+- [ ] O Pronto do celular discreto e só com o teclado aberto (P1; os dois ✓ já não aparecem juntos): **R5**.
+- [ ] "Detalhes" com dois sentidos, o Cancelar do editor aberto pela leitura que cai no mural, a folha ao lado que fica
+      aberta ao entrar na escrita (P1): **R1** (o Cancelar) e **R4** (o trilho).
+- [ ] Riscos de D3: as etiquetas no lugar dos tópicos tiram a navegação da nota longa escrevendo e escondem Capa e Quem
+      vê na fileira que rola; o sumário pula de lugar ao abrir uma folha ao lado. **Decidir com o dono antes da R2.**
+- [ ] D4: "Ao lado" separado por um vão (é ação, não lugar); Kanban e Flashcards sem grupo levam ao Grupo; no celular,
+      um botão "Ficha" (ou o pé) em vez de cinco ícones. D5: a barra do alto não encolhe no computador (lugares
+      desabilitados). D7: Esc em camadas. **Nas rodadas delas.**
+- [ ] O ReviewEditor, que fica para análises e canvas, na mão limpa (P2): **Fim**.
 
 ## Parte B: a tela única (o brief, pelo Impeccable `shape`)
 
@@ -157,8 +186,8 @@ na visita, nas fichas do mural, no PDF nem no Markdown.
 Cada rodada: um commit (ou poucos, um por item), testes novos, medida antes e depois, fotos 2x, `/code-review medium`
 e as correções antes da próxima. Marque aqui com o BUILD.
 
-- [ ] **R0. Começo.** Crítica do Impeccable (`critique`) do laboratório escrevendo e do `ReviewEditor` hoje, guardada
-      em `.impeccable/critique/`; as medidas de base (`medir.mjs`, `inp-editar.mjs`, fotos 2x com e sem pauta); fechar
+- [ ] **R0. Começo.** (feitas: a crítica, a Parte A com `/code-review medium` (o Esc conta só o `.menu` do pé) e as fotos de D3 em `.angular/pulos/d3-{1,2}-{pc,cel}.png`, mandadas ao dono; falta a escolha dele, antes da R2) Crítica do Impeccable (`critique`) do laboratório escrevendo e do `ReviewEditor` hoje, guardada
+      em `.impeccable/critique/`; as medidas de base (`medir.mjs`, `inp-editar.mjs`, fotos 2x); fechar
       D3 com o dono pelas fotos. A Parte A inteira (A1–A4), um commit por item.
 - [ ] **R1. O rascunho num lugar só (D2).** Tirar do `ReviewEditor` o estado e o salvar para a peça de rascunho, sem
       mudar nada na tela. Prova: todos os `review-editor*.spec.ts` passam sem mudar; um spec novo da peça (montar,
@@ -182,7 +211,7 @@ e as correções antes da próxima. Marque aqui com o BUILD.
 - [ ] **R7. Lado a lado (D9).** Cada lado escreve no lugar; o `editor-lado` some para anotações. Prova: os specs
       `review-reader.edit-beside` e `review-editor.beside` reescritos para a tela única.
 - [ ] **R8. O celular.** As cinco na barra do alto, a folha de baixo, a régua sobre o teclado, a fita escrevendo.
-      Fotos 2x a 375 px e a 768 px, com e sem pauta, claro e escuro.
+      Fotos 2x a 375 px e a 768 px, claro e escuro.
 - [ ] **R9. O compartilhado e a visita.** Duas pessoas na mesma anotação (uma escrevendo, outra salvando), o Kanban e
       os flashcards de um grupo compartilhado; `visita-mesmas-pecas.test.mjs` atualizado (a leitura continua sem
       importar o que escreve: a escrita entra pela página do dono).
@@ -194,5 +223,5 @@ e as correções antes da próxima. Marque aqui com o BUILD.
 - [ ] Crítica final do Impeccable (`critique`, depois `polish`) da tela única, com as correções.
 - [ ] `/code-review high` e as correções.
 - [ ] Suíte inteira uma vez (sem janela), build de produção, `texto-unico.spec.ts` e `scripts/texto-unico-pixels.mjs`.
-- [ ] Fotos 2x de cada peça, computador e celular, pauta ligada e desligada, claro e escuro.
+- [ ] Fotos 2x de cada peça, computador e celular, claro e escuro.
 - [ ] O laboratório atualizado e empurrado; o ok do dono; só então para o main (BUILD, Novidades).
