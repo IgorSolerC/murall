@@ -3,9 +3,13 @@
 /** O nome em dois andares: o que vem antes do primeiro ":" vira a fita grande, e o resto o subtítulo. Só quando os
  *  dois-pontos vêm até o 28º caractere e sobram mais de 6 depois ("Conversa 38: Sufixo de coisa…"); senão, o nome
  *  inteiro, sem subtítulo ("Hora: 10h" fica como está). Os hífens do subtítulo não quebram a linha. */
-export function nomeEmDois(nome: string): { nome: string; sub: string | null } {
+export function nomeEmDois(nome: string, cru = false): { nome: string; sub: string | null } {
   const i = nome.indexOf(':');
-  if (i > 0 && i <= 28 && nome.length - i > 6) return { nome: nome.slice(0, i).trim(), sub: nome.slice(i + 1).trim().replace(/-/g, '‑') };
+  // (`cru`: o subtítulo como foi escrito, para a escrita; na leitura, os hífens não quebram a linha)
+  if (i > 0 && i <= 28 && nome.length - i > 6) {
+    const sub = nome.slice(i + 1).trim();
+    return { nome: nome.slice(0, i).trim(), sub: cru ? sub : sub.replace(/-/g, '‑') };
+  }
   return { nome, sub: null };
 }
 

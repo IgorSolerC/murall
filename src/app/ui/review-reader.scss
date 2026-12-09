@@ -1624,14 +1624,15 @@ dialog.reader.lendo.ao-lado {
   font-weight: 700;
 }
 
-/* a capa no alto da folha: a letra do nome começa onde começa a letra do texto (a fita tem 1,6rem de borda) */
+/* a capa no alto da folha: a letra do nome começa onde começa a letra do texto (a fita tem 1,6rem de borda, e o texto
+   a folga de 8px dele; D3 de PLANO-EDITAR-NA-LEITURA.md: o nome, o subtítulo e as etiquetas numa borda só) */
 .lendo .body:has(> .capa) {
   padding-top: 6px;
 }
 
 .capa {
   position: relative;
-  margin: 0 0 0.6rem -1.6rem;
+  margin: 0 0 0.6rem calc(8px - 1.6rem);
 }
 
 .capa-nome {
@@ -1688,6 +1689,76 @@ dialog.reader.lendo.ao-lado {
   font: 600 calc(1.12rem * var(--titulo-escala, 1)) / 1.25 var(--f-titulo-leitura);
   color: rgb(21 21 21 / 0.62);
   text-wrap: pretty;
+}
+
+/* ===== a cabeça escrevendo (D3 de PLANO-EDITAR-NA-LEITURA.md, a E3) =====
+   O nome se escreve na própria fita, com o cursor nela, e um lápis solto (sem fundo) depois da ponta; o subtítulo, no
+   lugar dele. Nada muda de tamanho entre ler e escrever, e nada de caixa. */
+.capa.escrevendo .capa-nome {
+  position: relative;
+  overflow: visible;
+}
+
+.capa.escrevendo :is(.capa-fita, .capa-sub) {
+  cursor: text;
+  outline: none;
+  caret-color: currentColor;
+}
+
+/* vazios: o que vai ali, apagado (o nome da anotação nova, o subtítulo aberto pelo Enter) */
+.capa.escrevendo :is(.capa-fita, .capa-sub).vazia::before {
+  content: attr(data-vazio);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.capa.escrevendo .capa-sub {
+  min-width: 8rem;
+}
+
+.capa-lapis {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: -2.5px;
+  }
+}
+
+@media (pointer: coarse) {
+  .capa-lapis {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* a linha das etiquetas começa na borda do texto, como o subtítulo (a capa sai 1,6rem para a esquerda, pela fita), e
+   acaba na borda direita do texto (sem a folga dele) ou, com o sumário ao lado, na da coluna dele */
+.capa > app-linha-da-nota {
+  margin-left: calc(1.6rem - 12px);
+  margin-right: 8px;
+}
+
+.lendo .body.com-sumario.sum-lado > .capa > app-linha-da-nota {
+  margin-right: calc(var(--margem) - var(--margem-dir));
 }
 
 /* ===== o sumário "Nesta nota" (★ Final, rodada 7) =====
@@ -1826,62 +1897,6 @@ dialog.reader.lendo.ao-lado {
   opacity: 1;
 }
 
-/* numa folha estreita (o celular, duas lado a lado, a janela pequena): fichas paradas no alto da folha, de beirada a
-   beirada, a do tópico em que se está mais forte */
-.body.com-sumario:not(.sum-lado) > .sumario {
-  top: -6px;
-  height: auto;
-  margin: 0 calc(-1 * var(--margem-dir)) 0.4rem calc(-1 * var(--margem-esq));
-  padding: 0.5rem var(--margem-dir) 0.55rem var(--margem-esq);
-  background: var(--paper);
-  box-shadow: 0 1px 0 rgb(21 21 21 / 0.07);
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario :is(.sum-rotulo, .sum-tela) {
-  display: none;
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario ol {
-  display: flex;
-  gap: 0.35rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* a ficha que não cabe some aos poucos na beirada, em vez de cortada seca */
-  mask-image: linear-gradient(to right, #000 calc(100% - 1.6rem), transparent);
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario li {
-  flex: none;
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario li button {
-  width: auto;
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.88rem;
-  white-space: nowrap;
-  background: rgb(21 21 21 / 0.05);
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario li.na-tela button {
-  background: tons.fundo(0.94, 0.4, 0.04);
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario li.aqui button {
-  background: tons.fundo(0.9, 0.7, 0.07);
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario li button::before {
-  display: none;
-}
-
-@media (max-width: 600px) {
-  .body.com-sumario:not(.sum-lado) > .sumario {
-    margin-inline: -16px;
-    padding-inline: 16px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .lendo .faixa-nome .title.mini {
     transition: opacity 0.2s;
@@ -1915,7 +1930,7 @@ dialog.reader.lendo.ao-lado {
   }
 
   .capa {
-    margin-left: -0.4rem;
+    margin-left: calc(8px - 0.4rem);
   }
 
   .capa-nome {
@@ -1925,6 +1940,10 @@ dialog.reader.lendo.ao-lado {
   .capa-sub {
     font-size: calc(0.93rem * var(--titulo-escala, 1));
     margin-left: 0.4rem;
+  }
+
+  .capa > app-linha-da-nota {
+    margin-left: calc(0.4rem - 12px);
   }
 }
 

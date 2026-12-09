@@ -29,7 +29,7 @@ import { ROOM, Room } from './room';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
 import { NOTES, cap, g, profileOf } from '../core/kinds';
-import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneCount, doneDate, isDone, SCORE_LABEL, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf } from '../core/review';
+import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneCount, doneDate, isDone, SCORE_LABEL, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf, todayISO } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SideBySide } from '../core/side-by-side';
 import { lookOf } from '../core/paper';
@@ -103,6 +103,11 @@ import { StudyStore } from '../core/study-store';
 import { FichaLinks } from '../core/ficha-link';
 import { OrganizeSheet } from './organize-sheet';
 import { ReviewEditor, SavedEvent } from './review-editor';
+import { LinhaDaNota, etiquetasDaNota } from './linha-da-nota';
+import { ParteDaNota, type ParteId } from './parte-da-nota';
+import { NotaRascunho } from './nota-rascunho';
+import { categoryLibrary, tagLibrary } from '../core/note-labels';
+import { Cloud } from '../core/cloud-config';
 import { SharedStore } from '../core/shared-store';
 import { SyncConflicts } from '../core/sync-conflicts';
 import { accessSummary, namesOf } from '../core/access';
@@ -277,7 +282,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
 
 @Component({
   selector: 'app-review-reader',
-  imports: [NgTemplateOutlet, RichEditor, BackdropClose, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
+  imports: [NgTemplateOutlet, RichEditor, BackdropClose, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // cada leitura é a sala das peças ampliadas dela (ui/room.ts): com duas abertas, o zoom fica no lado dela
   providers: [{ provide: ROOM, useExisting: forwardRef(() => ReviewReader) }],
@@ -360,11 +365,13 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
             }
             <!-- ouvir a nota em voz alta (PLANO-VOZ.md): o menu das três línguas abre sempre; a fita vai ao pé
                  da folha. Sem texto, ou com o texto escondido, ou num navegador sem voz, não aparece -->
-            @if (voz.speaks() && r.text.trim() && !masked() && vista() !== 'cartolina') {
+            @if (voz.speaks() && r.text.trim() && !masked() && vista() !== 'cartolina' && !noLugar()) {
               <button #ouvir type="button" class="icon-btn vista-btn ouvir" aria-haspopup="menu" [class.ligado]="!!fita()?.reading()" aria-label="Ouvir a nota" title="Ouvir a nota" (click)="fita()?.choose($event, ouvir)">
                 <lucide-icon [img]="ListenIcon" [size]="16" aria-hidden="true" />
               </button>
             }
+            <!-- escrevendo, sem Minimizar e sem Ver só a cartolina (D5 de PLANO-EDITAR-NA-LEITURA.md) -->
+            @if (!noLugar()) {
             <div class="vistas" role="group" aria-label="Jeito de ver a ficha">
               @if (solta()) {
                 <button type="button" class="icon-btn vista-btn minimizar" (click)="minimize()" aria-label="Minimizar: ver como fica no mural" title="Ver como fica no mural">
@@ -376,6 +383,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                 </button>
               }
             </div>
+            }
             @if (!solta()) {
               <!-- com duas abertas, o X de cada uma fecha só ela, e a outra fica sozinha (PLANO-LADO-A-LADO.md, D2) -->
               @let rotulo = split() ? 'Fechar só esta' : 'Fechar';
@@ -390,13 +398,47 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
             <!-- a capa (rodada 6): o nome na fita grande e o subtítulo (o que vem depois do ":") embaixo (a finalizada
                  diz isso no pé); rola junto com o texto, e nada muda de tamanho (a fita pequena só aparece por cima) -->
             @if (comCapa()) {
-              <div #capaFicha class="capa">
-                <span class="capa-nome" aria-hidden="true" data-voz><span class="capa-fita">{{ partesDoNome().nome }}</span></span>
-                @if (partesDoNome().sub; as sub) {<span class="capa-sub" aria-hidden="true" data-voz>{{ sub }}</span>}
+              <div #capaFicha class="capa" [class.escrevendo]="noLugar()" (keydown)="teclaNoLugar($event)">
+                @if (noLugar()) {
+                  <!-- escrevendo (D3 de PLANO-EDITAR-NA-LEITURA.md, a E3): o nome na própria fita, com um lápis solto depois
+                       da ponta, e o subtítulo no lugar dele; nada muda de tamanho. Enter no nome vai ao subtítulo; nele, ao texto -->
+                  <span class="capa-nome"><span #fitaNome class="capa-fita" contenteditable="plaintext-only" role="textbox" aria-label="Nome da anotação" data-vazio="Nome da anotação" [class.vazia]="!nomeEscrito()" [textContent]="nomeDoComeco().nome" (input)="escreveuNome()" (keydown)="teclaNoNome($event, 'nome')"></span><button type="button" class="capa-lapis" aria-label="Escrever o nome" title="Escrever o nome" (click)="focaNome()"><lucide-icon [img]="EditIcon" [size]="15" aria-hidden="true" /></button></span>
+                  @if (subAberto()) {
+                    <span #subNome class="capa-sub" contenteditable="plaintext-only" role="textbox" aria-label="Subtítulo" data-vazio="Subtítulo" [class.vazia]="!subEscrito()" [textContent]="nomeDoComeco().sub" (input)="escreveuNome()" (keydown)="teclaNoNome($event, 'sub')" (blur)="saiuDoSub()"></span>
+                  }
+                } @else {
+                  <span class="capa-nome" aria-hidden="true" data-voz><span class="capa-fita">{{ partesDoNome().nome }}</span></span>
+                  @if (partesDoNome().sub; as sub) {<span class="capa-sub" aria-hidden="true" data-voz>{{ sub }}</span>}
+                }
+                <!-- a linha das etiquetas (D3): a mesma lendo e escrevendo; escrevendo, cada uma abre a sua parte por cima do texto -->
+                @if (note()) {
+                  <app-linha-da-nota [etiquetas]="etiquetas()" [escrevendo]="noLugar()" [aberta]="parteAberta()" sx="-leitura" (alterna)="alternaParte($event)" (fecha)="fechaParte()">
+                    @if (noLugar() && parteAberta(); as p) {
+                      <app-parte-da-nota
+                        [r]="nota"
+                        [parte]="p"
+                        sx="-leitura"
+                        [grupoPreso]="nota.lockedGroup()"
+                        [grupos]="gruposAMao()"
+                        [tagsAMao]="tagsAMao()"
+                        [jogo]="nota.game()"
+                        [kind]="nota.kind()"
+                        [resumo]="nota.sharedSummary()"
+                        [travada]="nota.structureLocked()"
+                        [comFeed]="comFeed()"
+                        (pronto)="fechaParte()"
+                        (capa)="nota.setNoteCover($event.coverUrl)"
+                        (compartilhar)="openShare()"
+                      />
+                    }
+                  </app-linha-da-nota>
+                }
               </div>
               <!-- o sumário (rodada 7): os títulos do texto; o traço marca o tópico em que se está e a faixa, os que estão
-                   na tela. Ao lado do texto numa folha larga (parado no alto enquanto rola); na estreita, fichas no alto -->
-              @if (topicos().length) {
+                   na tela. Ao lado do texto numa folha larga (parado no alto enquanto rola). Onde não cabe ao lado (estreita, o
+                   celular, o lado a lado), não aparece (o dono, 09/dez: "Pode deixar de mostrar o tópico nesses casos que não
+                   cabe mostrar do lado"), lendo e escrevendo, para o texto não pular ao entrar no Editar -->
+              @if (topicos().length && sumLado()) {
                 <nav class="sumario" aria-label="Nesta nota">
                   <div class="sum-dentro">
                     <p class="sum-rotulo" aria-hidden="true">Nesta nota</p>
@@ -1054,19 +1096,185 @@ export class ReviewReader implements Room {
     return !!r && !this.split() && this.owner() === null && this.writable() && isNote(r);
   });
 
+  // ===== A cabeça da escrita (PLANO-EDITAR-NA-LEITURA.md, R3 e D3) =====
+  /**
+   * O rascunho da anotação que se escreve no lugar: o nome, as etiquetas e quem vê (o mesmo do editor de sempre, D2).
+   * Começa no Editar (`startFrom`); o texto fica em `rascunho` até salvar.
+   */
+  protected readonly nota = new NotaRascunho();
+  /** A parte aberta de uma etiqueta da linha (escrevendo), ou null. */
+  protected readonly parteAberta = signal<ParteId | null>(null);
+  private readonly linhaDaNota = viewChild(LinhaDaNota);
+  private readonly parteDaNota = viewChild(ParteDaNota);
+  private readonly fitaNome = viewChild<ElementRef<HTMLElement>>('fitaNome');
+  private readonly subNome = viewChild<ElementRef<HTMLElement>>('subNome');
+  /** O nome e o subtítulo como estavam no Editar (o que a fita e o subtítulo mostram ao começar). */
+  protected readonly nomeDoComeco = signal({ nome: '', sub: '' });
+  /** O que está escrito na fita e no subtítulo agora. */
+  protected readonly nomeEscrito = signal('');
+  protected readonly subEscrito = signal('');
+  /** O subtítulo à mostra: o da anotação, ou o aberto pelo Enter no nome (vazio, some ao sair dele). */
+  protected readonly subAberto = signal(false);
+  /** A cabeça como estava no Editar (o "mudou?" do nome, das etiquetas e de quem vê). */
+  private cabecaDoComeco = '';
+  private readonly cloud = inject(Cloud);
+
+  /**
+   * As etiquetas da linha da cabeça: lendo, as da anotação aberta (as vazias não aparecem); escrevendo, as do rascunho,
+   * com a Capa. Quem vê só nas suas, com conta (ou numa compartilhada), como no editor.
+   */
+  protected readonly etiquetas = computed(() => {
+    const r = this.review();
+    if (!r || !this.note()) return [];
+    const meu = this.owner() === null;
+    const comQuem = meu && (!!this.sharedEntry() || !!this.cloud.config());
+    if (this.noLugar()) {
+      const n = this.nota;
+      const c = n.noteCategory();
+      const pasta = n.noteFolder();
+      const caminho = n.folders.tree().path(pasta);
+      const resumo = n.sharedSummary();
+      return etiquetasDaNota({
+        escrevendo: true,
+        grupo: c,
+        corDoGrupo: c ? categoryColorHex(this.settings.categoryLook(c).color) : null,
+        pasta: n.folders.nameOf(pasta),
+        caminhoDaPasta: caminho.length ? pathLabel(caminho) : null,
+        tags: n.noteTags(),
+        data: n.dateValue(),
+        dataValida: n.dateValid(),
+        hoje: n.today(),
+        capa: !!n.game()?.coverUrl,
+        quem: !comQuem ? null : resumo ? { curto: resumo.short, falado: resumo.line, icone: this.SharedIcon } : this.quemDe(n.isPrivate()),
+      });
+    }
+    const pasta = meu ? this.ownFolders.of(r) : null;
+    const caminho = this.ownFolders.tree().path(pasta);
+    const s = this.sharedHere();
+    return etiquetasDaNota({
+      escrevendo: false,
+      grupo: r.category?.trim() || null,
+      corDoGrupo: this.groupEar()?.color ?? null,
+      pasta: this.ownFolders.nameOf(pasta),
+      caminhoDaPasta: caminho.length ? pathLabel(caminho) : null,
+      tags: r.tags ?? [],
+      data: r.completedAt,
+      dataValida: true,
+      hoje: todayISO(),
+      capa: null,
+      quem: !comQuem ? null : s ? { curto: s.line, falado: s.title, icone: this.SharedIcon } : this.quemDe(isPrivate(r)),
+    });
+  });
+
+  private quemDe(privada: boolean): { curto: string; falado: string; icone: LucideIconData } {
+    return privada ? { curto: 'Privada', falado: 'privada: só você vê', icone: this.PrivateIcon } : { curto: 'Pública', falado: 'pública: quem abre o seu mural vê', icone: this.PublicIcon };
+  }
+
+  /** Os grupos e as tags que a Parte sugere (as tags, das anotações do mesmo grupo). */
+  protected readonly gruposAMao = computed(() => categoryLibrary(this.store.notes(), this.settings.madeGroups()));
+  protected readonly tagsAMao = computed(() => tagLibrary(this.store.notes(), this.settings.pinnedTags(), this.nota.noteCategory()));
+  /** A pública que vai ao Feed ao salvar (a setinha do editor; aqui, a dica em Quem vê). */
+  protected readonly comFeed = computed(() => !this.nota.readOnly() && !!this.cloud.config() && !this.nota.isPrivate() && this.nota.wasAudience() !== 'publicar');
+
+  /** Abre (ou fecha) a parte de uma etiqueta, com o foco nela. */
+  protected alternaParte(id: ParteId): void {
+    const abrir = this.parteAberta() !== id;
+    this.parteAberta.set(abrir ? id : null);
+    if (abrir) afterNextRender(() => this.parteDaNota()?.focar(), { injector: this.injector });
+  }
+
+  /** Abre a parte que falta (o "Voltar" de uma pergunta do salvar). */
+  private abreParte(id: ParteId): void {
+    this.linhaDaNota()?.mostra(id);
+    this.parteAberta.set(id);
+    afterNextRender(() => this.parteDaNota()?.focar(), { injector: this.injector });
+  }
+
+  /** O Pronto (ou o Esc) da parte aberta: ela fecha, e o foco volta à etiqueta. */
+  protected fechaParte(): void {
+    const id = this.parteAberta();
+    this.parteAberta.set(null);
+    if (id) afterNextRender(() => this.linhaDaNota()?.focaEtiqueta(id), { injector: this.injector });
+  }
+
+  /** O nome inteiro, juntando a fita e o subtítulo ("Nome: subtítulo"); sem mexer, o de antes, como estava escrito. */
+  private nomeJunto(): string {
+    const inicio = this.nomeDoComeco();
+    const nome = this.nomeEscrito().trim();
+    const sub = this.subEscrito().trim();
+    if (nome === inicio.nome.trim() && sub === inicio.sub.trim()) return this.baseNoLugar?.game.name ?? nome;
+    return sub ? `${nome}: ${sub}` : nome;
+  }
+
+  /** A fita ou o subtítulo mudou: o nome do rascunho acompanha (as quebras de linha viram espaço). */
+  protected escreveuNome(): void {
+    const ler = (el: HTMLElement | undefined) => (el?.textContent ?? '').replace(/\s*\n\s*/g, ' ');
+    this.nomeEscrito.set(ler(this.fitaNome()?.nativeElement));
+    if (this.subAberto()) this.subEscrito.set(ler(this.subNome()?.nativeElement));
+    this.nota.setNoteTitle(this.nomeJunto());
+  }
+
+  /** Enter no nome vai ao subtítulo (abrindo-o); no subtítulo, ao texto. */
+  protected teclaNoNome(e: KeyboardEvent, onde: 'nome' | 'sub'): void {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    if (e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    if (onde === 'sub') {
+      this.editorNoLugar()?.focus();
+      return;
+    }
+    this.subAberto.set(true);
+    afterNextRender(() => this.cursorNoFim(this.subNome()?.nativeElement), { injector: this.injector });
+  }
+
+  /** O subtítulo vazio some ao sair dele (a cabeça volta ao tamanho de antes). */
+  protected saiuDoSub(): void {
+    if (!this.subEscrito().trim() && !this.nomeDoComeco().sub) this.subAberto.set(false);
+  }
+
+  /** O lápis (ou o salvar sem nome): o cursor no fim da fita. */
+  protected focaNome(): void {
+    this.cursorNoFim(this.fitaNome()?.nativeElement);
+  }
+
+  private cursorNoFim(el: HTMLElement | undefined): void {
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    const sel = window.getSelection();
+    sel?.selectAllChildren(el);
+    sel?.collapseToEnd();
+  }
+
+  /** O nome, as etiquetas ou quem vê mudaram desde o Editar. */
+  private cabecaMudou(): boolean {
+    return this.noLugar() && JSON.stringify(this.nota.state()) !== this.cabecaDoComeco;
+  }
+
+  /** Começa a cabeça do Editar: o rascunho como a anotação está, a fita e o subtítulo, nenhuma parte aberta. */
+  private comecaCabeca(now: Review): void {
+    this.nota.startFrom(now);
+    const p = nomeEmDois(now.game.name, true);
+    this.nomeDoComeco.set({ nome: p.nome, sub: p.sub ?? '' });
+    this.nomeEscrito.set(p.nome);
+    this.subEscrito.set(p.sub ?? '');
+    this.subAberto.set(!!p.sub);
+    this.parteAberta.set(null);
+    this.cabecaDoComeco = JSON.stringify(this.nota.state());
+  }
+
   /** A anotação como estava ao apertar Editar (a base do Salvar, como o `prev` do editor de sempre). */
   private baseNoLugar: Review | null = null;
   /** Escrevendo no lugar, com o texto diferente do de quando se começou. */
   private temRascunho(): boolean {
     const r = this.review();
-    return this.noLugar() && !!r && this.rascunho() !== (this.baseNoLugar ?? this.store.get(r.id) ?? r).text;
+    return this.noLugar() && !!r && (this.rascunho() !== (this.baseNoLugar ?? this.store.get(r.id) ?? r).text || this.cabecaMudou());
   }
 
   /** O que se escreveu e não se salvou se perde: pergunta antes (true: pode descartar). */
   private perguntaDescartar(): Promise<boolean> {
     return this.confirmar.ask({
       title: 'Descartar o que você mudou?',
-      text: 'O texto ainda não foi salvo. Saindo agora, o que você mudou nele se perde.',
+      text: 'A anotação ainda não foi salva. Saindo agora, o que você mudou nela se perde.',
       confirm: 'Descartar',
       cancel: 'Continuar',
     });
@@ -1095,6 +1303,7 @@ export class ReviewReader implements Room {
     this.alturaDaLeitura.set(alto);
     this.baseNoLugar = now;
     this.rascunho.set(now.text);
+    this.comecaCabeca(now);
     this.noLugar.set(true);
     afterNextRender(() => this.voltaAoLugar(corpo, rolagem, alto * 0.95, ancora), { injector: this.injector });
   }
@@ -1152,13 +1361,49 @@ export class ReviewReader implements Room {
     pm.focus({ preventScroll: true });
     if (!linha) return;
     const texto = document.createTreeWalker(linha, NodeFilter.SHOW_TEXT).nextNode();
+    // (o Visual guarda 120px embaixo do cursor, e a linha à vista perto do pé da folha o faria rolar: com a cabeça mais
+    // alta, numa janela baixa, o texto pulava ao entrar no Editar. Pôr o cursor não rola nada)
+    // (o ProseMirror rola no selectionchange, depois deste quadro: a rolagem volta no próprio evento, antes da pintura)
+    // Só essa rolagem volta: a da pessoa, logo depois, fica
+    const rolagem = corpo.scrollTop;
+    const solta = () => corpo.removeEventListener('scroll', volta);
+    const volta = () => {
+      solta();
+      if (this.noLugar() && corpo.scrollTop !== rolagem) corpo.scrollTop = rolagem;
+    };
+    corpo.addEventListener('scroll', volta, { passive: true });
+    setTimeout(solta, 250);
     window.getSelection()?.collapse(texto ?? linha, 0);
   }
 
-  protected salvarNoLugar(): void {
+  /** O salvar da cabeça está esperando (uma pergunta, a nuvem): não vai duas vezes. */
+  private salvando = false;
+
+  protected async salvarNoLugar(): Promise<void> {
     const r = this.review();
     const now = r && (this.store.get(r.id) ?? r);
     if (!now) return this.noLugar.set(false);
+    if (this.salvando) return;
+    // o nome, as etiquetas ou quem vê mudaram: grava tudo pelo rascunho, como o editor de sempre (as perguntas, a base
+    // de quando se começou, os links que passam para o nome novo, o grupo compartilhado que muda na nuvem)
+    if (this.cabecaMudou()) {
+      if (!this.nota.noteTitle().trim()) return this.focaNome();
+      if (!this.nota.dateValid()) return this.abreParte('data');
+      this.nota.text.set(this.rascunho());
+      const audience = this.nota.isPrivate() ? 'privada' : this.nota.announces() ? 'publicar' : 'visivel';
+      this.salvando = true;
+      let gravada;
+      try {
+        gravada = await this.nota.saveNote({ audience, studyOnly: false, linkTitle: null, voltar: (parte) => this.abreParte(parte) });
+      } finally {
+        this.salvando = false;
+      }
+      if (!gravada || !this.noLugar()) return;
+      const next = this.store.get(gravada.id);
+      if (next) this.review.set(next);
+      this.saiDoLugar();
+      return;
+    }
     // como o editor de sempre: a de quando se começou vai junto, e o que chegou de outro aparelho enquanto se escrevia
     // fica guardado como uma versão (não some calado)
     const base = this.baseNoLugar ?? now;
@@ -2873,7 +3118,7 @@ export class ReviewReader implements Room {
   /** O tópico em que se está (o índice em `topicos`) e os que estão na tela, do primeiro ao último. */
   protected readonly aqui = signal(-1);
   private readonly naTela = signal<[number, number] | null>(null);
-  /** O sumário ao lado do texto, numa folha larga; na estreita (o celular, duas lado a lado), fichas no alto. */
+  /** O sumário ao lado do texto, numa folha larga; na estreita (o celular, duas lado a lado), não aparece (D3). */
   protected readonly sumLado = signal(true);
   /** A faixa atrás dos tópicos que estão na tela: onde começa e a altura, medidas nos itens. */
   protected readonly faixaSum = signal<{ y: number; h: number } | null>(null);
@@ -2949,11 +3194,7 @@ export class ReviewReader implements Room {
     const faixa = a && z && ol ? { y: ol.offsetTop + a.offsetTop, h: z.offsetTop + z.offsetHeight - a.offsetTop } : null;
     const antes = this.faixaSum();
     if (faixa?.y !== antes?.y || faixa?.h !== antes?.h) this.faixaSum.set(faixa);
-    // nas fichas do alto, a do tópico em que se está fica à vista
     const li = lis[this.aqui()];
-    if (!this.sumLado() && ol && li && (li.offsetLeft < ol.scrollLeft || li.offsetLeft + li.offsetWidth > ol.scrollLeft + ol.clientWidth)) {
-      ol.scrollTo({ left: li.offsetLeft - 12, behavior: 'smooth' });
-    }
     // ao lado, numa lista mais alta que a tela (muitos títulos), o tópico em que se está também fica à vista
     const caixa = ol?.parentElement;
     if (this.sumLado() && ol && li && caixa && caixa.scrollHeight > caixa.clientHeight) {
@@ -2968,9 +3209,7 @@ export class ReviewReader implements Room {
     if (!body || !t) return;
     this.escolhido = i;
     this.aqui.set(i);
-    // nas fichas do alto, o título para logo abaixo delas
-    const fichas = this.sumLado() ? 0 : (body.querySelector<HTMLElement>(':scope > .sumario')?.offsetHeight ?? 0);
-    const top = t.el ? t.el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - fichas - 12 : 0;
+    const top = t.el ? t.el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 12 : 0;
     body.scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     this.leituraRolou();
   }
@@ -3505,6 +3744,7 @@ export class ReviewReader implements Room {
     // editor aberto (também os que não são role="menu", como a grade do tamanho da tabela), ele fecha só o menu
     if (this.noLugar()) {
       e.preventDefault();
+      if (this.parteAberta()) return this.fechaParte();
       if (!this.dialog().nativeElement.querySelector(':is(.texto-no-lugar, .foot.escrevendo) :is([role="menu"], [role="listbox"], .painel:not([hidden])), .foot.escrevendo .menu')) void this.cancelarNoLugar();
       return;
     }

@@ -9,6 +9,7 @@ import {
   Stock,
   TEXT_MAX,
   audienceFields,
+  artIdOf,
   audienceOf,
   formatReviewDateLong,
   isCanvas,
@@ -29,7 +30,8 @@ import { Confirm } from './confirm';
 import { lookKey, randomCategoryColor } from '../core/category-looks';
 import { asksTag, newNoteAudience, prefsOf } from '../core/mural-config';
 import { SharedStore } from '../core/shared-store';
-import { namesOf } from '../core/access';
+import { accessSummary, namesOf } from '../core/access';
+import { canManage, canWrite } from '../core/shared-notes';
 import { intoGroupAsk, intoPublicGroupAsk } from '../core/shared-group-ask';
 import { SharedGroupsStore } from '../core/shared-groups-store';
 import type { SharedGroup } from '../core/shared-groups';
@@ -91,6 +93,32 @@ export class NotaRascunho {
    */
   readonly artId = signal('');
 
+  /**
+   * Começa a escrever uma anotação que já existe, como ela está (a leitura que escreve no lugar, PLANO-EDITAR-NA-LEITURA.md,
+   * R3): quem é, o nome e a capa, quem vê, as etiquetas, a data, o texto e a cartolina. O Kanban e o flashcard moram nas
+   * peças deles.
+   */
+  startFrom(review: Review): void {
+    this.kind.set(review.kind);
+    this.editing.set(review);
+    this.id.set(review.id);
+    this.revisitRoot.set(review.revisitOf ?? null);
+    this.artId.set(artIdOf(review));
+    this.audienceTouched = false;
+    this.bornQuiet.set(false);
+    this.visibility.set(review.private ? 'privada' : 'publica');
+    this.noteRank.set(review.noteRank ?? null);
+    this.stock.set(review.stock ?? this.store.nextStock(review.kind));
+    this.setLook(review);
+    this.game.set(review.game);
+    this.today.set(todayISO());
+    this.setDateParts(review.completedAt);
+    this.noteCategory.set(review.category ?? null);
+    this.noteFolder.set(isNote(review) ? this.folders.of(review) : null);
+    this.noteTags.set([...(review.tags ?? [])]);
+    this.text.set(review.text);
+  }
+
   // ── o nome e a capa ──
   readonly game = signal<PickedGame | null>(null);
   readonly noteTitle = computed(() => this.game()?.name ?? '');
@@ -113,6 +141,35 @@ export class NotaRascunho {
   readonly liveShared = computed(() => (this.sharedRole() ? (this.store.get(this.id()) ?? null) : null));
   /** O grupo de uma anotação de grupo compartilhado mudando na nuvem (o Salvar espera, e não vai duas vezes). */
   readonly movingGroup = signal(false);
+  /**
+   * Quem só lê a compartilhada não escreve nela: só o lugar dela no quadro e a carta, que são de cada um (o grupo e as
+   * tags ficam em "Grupo e tags", na leitura).
+   */
+  readonly readOnly = computed(() => {
+    const role = this.sharedRole();
+    return !!role && !canWrite(role);
+  });
+  /** Numa compartilhada: quem vê fica como está (o grupo, o assunto e as tags são de cada um). */
+  readonly structureLocked = computed(() => {
+    const role = this.sharedRole();
+    return !!role && !canManage(role);
+  });
+  /** Quem vê a compartilhada, no resumo curto (a etiqueta) e na frase inteira (a dica); ver core/access.ts. */
+  readonly sharedSummary = computed(() => {
+    const e = this.sharedRole() ? this.shared.get(this.id()) : null;
+    if (!e) return null;
+    const live = this.liveShared() ?? e.view;
+    // (contando o grupo compartilhado dela: vale o mais aberto)
+    return accessSummary(this.sharedGroups.accessOf(e, this.account.account()?.codigo ?? null, live));
+  });
+  /** O grupo compartilhado em que a anotação aberta já está (o Grupo dela não se troca aqui). */
+  readonly lockedGroup = computed(() => {
+    const e = this.editing() ? this.shared.get(this.id()) : null;
+    // o dono do grupo muda o grupo dela daqui (ver `SharedGroupsStore.moveNote`)
+    if (!e?.grupo || this.sharedGroups.movesNotesOf(e.grupo)) return null;
+    // (com os grupos ainda chegando, o nome que a anotação mostra: o grupo continua preso)
+    return this.sharedGroups.names().get(e.grupo) ?? e.view?.category ?? 'compartilhado';
+  });
 
   // ── quem vê ──
   /**

@@ -106,10 +106,7 @@ import { reducedMotion } from '../core/motion';
 import { anchorFor, caretY, scrollToShow } from './caret-follow';
 import { SharedStore } from '../core/shared-store';
 import { Desk, type EditorPart, type EditorTab } from '../core/desk';
-import { canManage, canWrite, removalOf } from '../core/shared-notes';
-import { accessSummary } from '../core/access';
-import { SharedGroupsStore } from '../core/shared-groups-store';
-import { CloudAccount } from '../core/cloud-account';
+import { removalOf } from '../core/shared-notes';
 import { ShareSheet } from './share-sheet';
 import { KanbanStore } from '../core/kanban-store';
 import { Backup } from '../core/backup';
@@ -607,7 +604,6 @@ export class ReviewEditor {
   protected readonly id = this.r.id;
   protected readonly editing = this.r.editing;
   private readonly shared = inject(SharedStore);
-  private readonly account = inject(CloudAccount);
   /** O papel de quem edita uma anotação compartilhada (null: não é compartilhada). */
   protected readonly sharedRole = this.r.sharedRole;
   private readonly desk = inject(Desk);
@@ -622,28 +618,11 @@ export class ReviewEditor {
    * Quem só lê a compartilhada não escreve nela: o editor abre só com as abas Kanban e Flashcard, o lugar
    * dela no quadro e a carta, que são de cada um (o grupo e as tags ficam em "Grupo e tags", na leitura).
    */
-  protected readonly readOnly = computed(() => {
-    const role = this.sharedRole();
-    return !!role && !canWrite(role);
-  });
+  protected readonly readOnly = this.r.readOnly;
   /** O editor de uma compartilhada: quem vê fica como está (o grupo, o assunto e as tags são de cada um). */
-  protected readonly structureLocked = computed(() => {
-    const role = this.sharedRole();
-    return !!role && !canManage(role);
-  });
-  /**
-   * A compartilhada como está no mural agora: quem vê muda em Compartilhar (aberto daqui ou da
-   * leitura), não no editor, então é esta que diz se ela é privada, e não a que o editor abriu.
-   */
-  private readonly liveShared = this.r.liveShared;
+  protected readonly structureLocked = this.r.structureLocked;
   /** Quem vê a compartilhada, no resumo curto (a etiqueta) e na frase inteira (a dica); ver core/access.ts. */
-  protected readonly sharedSummary = computed(() => {
-    const e = this.sharedRole() ? this.shared.get(this.id()) : null;
-    if (!e) return null;
-    const live = this.liveShared() ?? e.view;
-    // (contando o grupo compartilhado dela: vale o mais aberto)
-    return accessSummary(this.sharedGroups.accessOf(e, this.account.account()?.codigo ?? null, live));
-  });
+  protected readonly sharedSummary = this.r.sharedSummary;
   /** A folha Compartilhar, aberta pelo "Quem vê?" da compartilhada. */
   protected readonly shareOpen = signal(false);
   /** Como a ficha editada estava: publicada, só no mural (sem Feed) ou privada; null na ficha nova. */
@@ -1617,17 +1596,10 @@ export class ReviewEditor {
     this.saved.emit({ id, isNew, ...(relinked ? { relinked } : {}), ...(slept ? { slept } : {}), ...(privateInPublic ? { privateInPublic } : {}), ...(onlyPlace ? { onlyPlace } : {}), ...(acted ? { acted } : {}) });
   }
 
-  private readonly sharedGroups = inject(SharedGroupsStore);
   /** O grupo de uma anotação de grupo compartilhado mudando na nuvem (o Salvar espera, e não vai duas vezes). */
   protected readonly movingGroup = this.r.movingGroup;
   /** O grupo compartilhado em que a anotação aberta já está (o Grupo dela não se troca aqui). */
-  protected readonly lockedGroup = computed(() => {
-    const e = this.editing() ? this.shared.get(this.id()) : null;
-    // o dono do grupo muda o grupo dela daqui (ver `SharedGroupsStore.moveNote`)
-    if (!e?.grupo || this.sharedGroups.movesNotesOf(e.grupo)) return null;
-    // (com os grupos ainda chegando, o nome que a anotação mostra: o grupo continua preso)
-    return this.sharedGroups.names().get(e.grupo) ?? e.view?.category ?? 'compartilhado';
-  });
+  protected readonly lockedGroup = this.r.lockedGroup;
 
   /** Guarda só o nome e a capa, fora do mural, para terminar a resenha depois. */
   protected saveForLater(): void {

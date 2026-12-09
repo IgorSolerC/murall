@@ -117,6 +117,9 @@ describe('A nota nova a partir de um trecho (ReviewReader)', () => {
       }
     }
     expect(found).withContext(`"${piece}" no texto`).not.toBeNull();
+    // (quem seleciona vê o trecho: na janela baixa dos testes, ele pode estar abaixo da folha)
+    found!.node.parentElement!.scrollIntoView({ block: 'center' });
+    await wait(30);
     const range = document.createRange();
     range.setStart(found!.node, found!.at);
     range.setEnd(found!.node, found!.at + piece.length);

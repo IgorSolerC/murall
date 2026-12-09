@@ -597,8 +597,13 @@ describe('Ouvir a nota na ficha aberta', () => {
     await settle();
     await listen('ja');
     const target = [...el.querySelectorAll<HTMLElement>('.text .sutil, .text .enf')].find((e) => e.textContent!.includes('Cadê'))!;
-    const box = target.getBoundingClientRect();
-    const tap = () => target.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: box.left + 6, clientY: box.top + box.height / 2, button: 0 }));
+    // (o toque acha a frase pelo ponto da tela: ela à vista na hora, como para quem toca; na janela baixa dos testes,
+    // com a cabeça da leitura, ela ficava atrás da fita da voz, no pé da folha)
+    const tap = () => {
+      target.scrollIntoView({ block: 'start' });
+      const box = target.getBoundingClientRect();
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: box.left + 6, clientY: box.top + box.height / 2, button: 0 }));
+    };
     // logo depois de o menu fechar, o clique é o que o fechou: não é escolher a frase
     tap();
     await settle();

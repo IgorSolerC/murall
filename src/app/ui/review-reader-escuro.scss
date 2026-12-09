@@ -102,23 +102,6 @@
   background: tons.fundo(0.29, 0.3, 0.03, var(--sum-cor));
 }
 
-.leitura-escura .body.com-sumario:not(.sum-lado) > .sumario {
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.07);
-}
-
-.leitura-escura .body.com-sumario:not(.sum-lado) > .sumario li button {
-  background: rgb(255 255 255 / 0.06);
-}
-
-.leitura-escura .body.com-sumario:not(.sum-lado) > .sumario li.na-tela button {
-  background: tons.fundo(0.3, 0.3, 0.035, var(--sum-cor));
-}
-
-.leitura-escura .body.com-sumario:not(.sum-lado) > .sumario li.aqui button {
-  background: tons.fundo(0.34, 0.4, 0.045, var(--sum-cor));
-  box-shadow: inset 0 0 0 1px #{tons.fundo(0.52, 0.6, 0.08, var(--sum-cor))};
-}
-
 /* o botão de tinta (o Editar, o Escolher a versão) é tinta com a letra amarela; no escuro, a tinta vira o amarelo e a letra, o preto */
 .leitura-escura .btn-ink:not(.danger) {
   background: var(--hi);

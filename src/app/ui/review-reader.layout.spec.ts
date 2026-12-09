@@ -17,6 +17,7 @@ import { CalendarStore } from '../core/calendar-store';
 import { StudyStore } from '../core/study-store';
 import { boardIdFor, freshBoard } from '../core/kanban';
 import { ReviewReader } from './review-reader';
+import { alargaJanela, devolveJanela } from '../testing/janela-larga';
 
 /**
  * A ficha aberta, arrumada para ler: o nome escrito na faixa da cartolina, quem vê como um desenho
@@ -99,6 +100,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
 
   afterEach(() => {
     el.querySelector('dialog')?.close();
+    devolveJanela();
     localStorage.clear();
   });
 
@@ -224,7 +226,18 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     }
   });
 
+  it('numa folha estreita, sem os tópicos: eles só ficam ao lado do texto (D3 de PLANO-EDITAR-NA-LEITURA.md), nem a faixa do alto', async () => {
+    fixture.componentInstance.open(note('n-estreita', 'Roteiro', { text: ['Começo', '# Primeiro', 'Texto', '## Segundo', 'Mais'].join(String.fromCharCode(10, 10)) }));
+    await settle();
+    expect(q('.body')!.clientWidth).toBeLessThan(900);
+    expect(q('.body')!.classList).not.toContain('sum-lado');
+    expect(q('.sumario')).toBeNull();
+    // a capa e o texto como numa nota sem títulos
+    expect(q('.text')!.getBoundingClientRect().top - q('.capa')!.getBoundingClientRect().bottom).toBeLessThan(40);
+  });
+
   it('o sumário "Nesta nota": os títulos do texto (os dos cards não), marca onde se está, e clicar leva ao título', async () => {
+    alargaJanela();
     const frase = 'Uma linha de texto comprida o bastante para a folha rolar.';
     const corpo = ['Começo', '# Primeiro', ...Array<string>(30).fill(frase), '> [!info]- Card', '> ## No card', '## Segundo', ...Array<string>(40).fill(frase), '## Terceiro', ...Array<string>(40).fill(frase)].join('\n\n');
     fixture.componentInstance.open(note('n-sum', 'Roteiro', { text: corpo }));
@@ -236,6 +249,8 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     };
     await settle();
     await quadros();
+    // (a folha entra girando um pouco: medir no meio da entrada dava altura à vaga de altura zero)
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)));
     const nav = q('.body > nav.sumario')!;
     expect(nav).not.toBeNull();
     expect(nav.getAttribute('aria-label')).toBe('Nesta nota');
@@ -245,7 +260,8 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(q('.sumario li.aqui')).toBe(itens()[0]);
     // numa folha larga, ao lado do texto, sem tirar o texto do lugar: a vaga tem altura zero e a lista fica à direita
     const body = q('.body')!;
-    if (body.clientWidth >= 900) {
+    expect(body.clientWidth).toBeGreaterThanOrEqual(900);
+    {
       expect(body.classList).toContain('sum-lado');
       expect(nav.getBoundingClientRect().height).toBe(0);
       expect(q('.sum-dentro')!.getBoundingClientRect().left).toBeGreaterThan(q('.body .text')!.getBoundingClientRect().right);
@@ -259,16 +275,16 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(segundo.getAttribute('aria-current')).toBe('location');
     const titulo = qa('.text .titulo').find((t) => words(t) === 'Segundo')!;
     const alto = titulo.getBoundingClientRect().top - body.getBoundingClientRect().top;
-    // (o título para 12px abaixo do alto, ou das fichas paradas no alto numa folha estreita, a não ser que a folha acabe antes)
+    // (o título para 12px abaixo do alto, a não ser que a folha acabe antes)
     const fim = body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
-    const fichas = body.classList.contains('sum-lado') ? 0 : nav.offsetHeight;
-    expect(alto).withContext('abaixo das fichas').toBeGreaterThanOrEqual(fichas);
-    expect(fim || alto < fichas + body.clientHeight / 3).withContext(`a ${alto}px do alto`).toBeTrue();
+    expect(alto).toBeGreaterThanOrEqual(0);
+    expect(fim || alto < body.clientHeight / 3).withContext(`a ${alto}px do alto`).toBeTrue();
     // a fita pequena da barra diz o mesmo tópico
     expect(q('.mini-secao')?.dataset['texto']).toBe('Segundo');
   });
 
   it('o sumário já vem no primeiro desenho, e nada se mexe por ele: a capa e o alto do texto no mesmo lugar sem ele', async () => {
+    alargaJanela();
     const corpo = ['Começo', '# Primeiro', 'Texto', '## Segundo', 'Mais'].join('\n\n');
     // sem esperar quadro nenhum: o sumário e a coluna dele já estão lá quando a tela mostra a folha
     fixture.componentInstance.open(note('n-com', 'Mercado', { text: corpo, doneAt: '2026-11-01T12:00:00.000Z' }));
@@ -283,17 +299,21 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
       return { capa: Math.round(body.getBoundingClientRect().left + body.clientWidth - capa.right), alto: Math.round(text.top - capa.bottom) };
     };
     await settle();
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)));
     const com = medida();
     const lado = q('.body')!.classList.contains('sum-lado');
     fixture.componentInstance.open(note('n-sem-titulos', 'Mercado', { text: 'Começo\n\nTexto', doneAt: '2026-11-01T12:00:00.000Z' }));
     await settle();
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)));
     expect(q('.sumario')).toBeNull();
-    // ao lado, a capa vai até a mesma beirada e o texto começa à mesma distância dela; nas fichas do
-    // alto, o texto desce o que elas ocupam
-    // (um pixel de arredondamento)
+    // ao lado, a capa vai até a beirada da folha como se o sumário não estivesse lá, e o texto começa à mesma distância
+    // dela. Sem o sumário a folha fica simétrica (BUILD 1236: as duas margens viram 4,2rem, a da direita era 3rem), e a
+    // capa acaba esse 1,2rem antes (um pixel de arredondamento)
     const sem = medida();
-    expect(Math.abs(com.capa - sem.capa)).toBeLessThanOrEqual(1);
-    if (lado) expect(Math.abs(com.alto - sem.alto)).toBeLessThanOrEqual(1);
+    expect(lado).toBeTrue();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    expect(Math.abs(sem.capa - com.capa - 1.2 * rem)).toBeLessThanOrEqual(1);
+    expect(Math.abs(com.alto - sem.alto)).toBeLessThanOrEqual(1);
   });
 
   it('sem títulos, ou com um título só, sem sumário', async () => {

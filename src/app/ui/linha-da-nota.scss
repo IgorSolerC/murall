@@ -1,0 +1,150 @@
+@use 'paper-kit' as kit;
+@use 'props-editor';
+
+/* A linha das etiquetas da cabeça (D3 de PLANO-EDITAR-NA-LEITURA.md, a V1 com a E3). A letra de cada etiqueta começa na
+   borda do texto: o fundo da mão limpa (só no mouse e na aberta) sobra 12px para fora dela, e quem usa puxa a linha
+   12px para a esquerda. Nada de caixa: nem aguada, nem contorno, nem sublinhado. */
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+  margin: 14px 0 0 -12px;
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-bottom: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  /* não cabe: rola de lado, e a borda direita se apaga; Quem vê vai junto, no fim */
+  &.rola {
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+}
+
+.dir {
+  display: flex;
+  margin-left: auto;
+}
+
+.etq {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 22rem;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: 500 0.92rem/1 var(--f-ui);
+  white-space: nowrap;
+  /* lendo, quieta */
+  color: color-mix(in srgb, var(--ink) 66%, transparent);
+
+  .desenho {
+    flex: none;
+    opacity: 0.55;
+  }
+}
+
+.txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cor {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.seta {
+  flex: none;
+  margin: 0 -3px 0 0;
+  opacity: 0.55;
+}
+
+/* escrevendo: o valor em tinta cheia, o desenho a 70% e a setinha; a vazia com o verbo, apagada. Só o mouse (9%) e a
+   aberta (14%) ganham o fundo da mão limpa, e o foco o anel de sempre */
+.escrevendo .etq {
+  cursor: pointer;
+  color: var(--ink);
+  transition: background-color var(--t-quick, 0.15s) ease;
+
+  .desenho {
+    opacity: 0.7;
+  }
+
+  &.vazia {
+    color: color-mix(in srgb, var(--ink) 58%, transparent);
+  }
+
+  &.errada {
+    color: var(--error-ink);
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+
+  &[aria-expanded='true'] {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: -2.5px;
+  }
+}
+
+@media (pointer: coarse) {
+  .etq {
+    height: 44px;
+  }
+}
+
+.fio {
+  height: 1px;
+  margin-left: 12px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+/* a parte aberta: o papel solto do editor, embaixo da etiqueta dela, por cima do texto (sem empurrar nada) */
+.parte-solta {
+  @include props-editor.papel-solto;
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 2px);
+  left: clamp(0px, var(--x, 0px), calc(100% - min(26rem, 100%)));
+  width: min(26rem, 100%);
+  margin-top: 0;
+  text-align: left;
+  /* um papel claro de verdade, também na leitura escura (a tinta da folha escura não vale nele) */
+  --ink: #151515;
+  --ink-2: rgb(21 21 21 / 0.78);
+  --paper: #f7f4ec;
+  color: var(--ink);
+}
+
+.parte-pronto {
+  @include kit.botao-papel;
+  justify-self: end;
+  min-height: 40px;
+  margin: -4px -6px 0 0;
+  padding: 6px 12px 5px;
+  font-size: 0.84rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .escrevendo .etq {
+    transition: none;
+  }
+}
