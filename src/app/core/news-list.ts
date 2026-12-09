@@ -27,13 +27,14 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-09-questao-sem-vao',
+    id: '2026-12-09-botoes-embaixo',
     version: '1.66.3',
     kind: 'ajustes',
     date: '2026-12-09',
-    title: 'O card sem título e a Questão mais justa',
+    title: 'Os cards, a Questão e os botões de edição embaixo',
     melhorias: [
       'Escrevendo uma anotação, tocar num card Vazio sem título abre a linha de cima com "Título (opcional)" apagado, para escrever o título; no que fecha na leitura, a linha e a dica ficam sempre à vista.',
+      'Escrevendo, os botões do card, da Fala e do bloco de código aparecem embaixo dele, na mesma tirinha dos widgets e das imagens, e não mais em cima do card ou no canto do código; os da Fala não saem mais da tela.',
     ],
     correcoes: [
       'No card Vazio sem título, o texto fica no meio do papel, com a mesma folga em cima e embaixo, na anotação aberta, na cartolina e escrevendo.',

@@ -400,11 +400,6 @@
   }
 }
 
-// no bloco do cursor, a pílula da linguagem (controles.scss) toma o lugar do nome impresso
-.vis-folha:focus-within > .ProseMirror > pre.codigo.vis-codigo-ativo > .codigo-lingua {
-  display: none;
-}
-
 // O cursor de lacuna (perto de uma peça, no começo ou no fim do texto): um risco vermelho como o cursor
 .vis-folha .ProseMirror-gapcursor {
   display: none;

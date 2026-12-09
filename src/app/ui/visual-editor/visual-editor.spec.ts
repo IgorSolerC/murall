@@ -9,6 +9,7 @@ import { SETTINGS_KEY } from '../../core/settings';
 import { linguaDe } from './schema';
 import { RichText } from '../rich-text';
 import { VisualEditor } from './visual-editor';
+import { medeLugarNoPe } from './controles';
 import { EstadoVisual, PedidoLink } from './visual-api';
 
 /** A folha da leitura (ui/review-reader.scss, `.text`), para pôr o Visual ao lado dela. */
@@ -326,12 +327,16 @@ describe('o modo Visual do texto', () => {
         (view.dom as HTMLElement).focus();
         noTexto(12);
         const controles = pre.querySelector<HTMLElement>('.vis-codigo-controles')!;
+        medeLugarNoPe(view);
         const c = controles.getBoundingClientRect();
         const p = pre.getBoundingClientRect();
-        expect(getComputedStyle(controles).display).toBe('flex');
-        expect(c.top + c.height / 2).toBeCloseTo(p.top + line, 0); // no meio da primeira linha, depois da meia linha de respiro
-        expect(p.right - c.right).toBeLessThan(12);
-        expect(c.left).toBeGreaterThan(p.left + p.width / 2);
+        expect(getComputedStyle(controles.parentElement!).display).toBe('block');
+        // embaixo do bloco, na cartela dos widgets, a 6px da beirada da esquerda (pedido do dono em 09/dez); a
+        // linguagem impressa fica no canto, como na leitura
+        expect(c.top).toBeLessThan(p.bottom);
+        expect(c.bottom).toBeGreaterThan(p.bottom);
+        expect(c.left - p.left).toBeCloseTo(6, 0);
+        expect(getComputedStyle(lingua).display).not.toBe('none');
       });
 
       it('a primeira linha comprida ganha a largura do canto, sem o ProseMirror reler o bloco', async () => {
