@@ -19,6 +19,21 @@ describe('contador (o bloquinho)', () => {
   }
   const text = (el: HTMLElement, sel: string) => el.querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
+  it('o carimbo bate ao chegar, e não de novo no mesmo contador que só trocou de lugar (a leitura que vira o Editar)', () => {
+    now.set(at(2026, 10, 17, 12));
+    const anima = (el: HTMLElement) => getComputedStyle(el.querySelector('.carimbo')!).animationName;
+    const primeiro = make(['16/10/2026', 'Feira']);
+    expect(anima(primeiro)).withContext('o primeiro bate').toContain('carimba');
+    // a leitura vira o Editar: a peça sai e a do Visual entra logo depois, com os mesmos parâmetros
+    TestBed.resetTestingModule();
+    const trocado = make(['16/10/2026', 'Feira']);
+    expect(anima(trocado)).withContext('o que trocou de lugar').toBe('none');
+    // outro contador, que nunca esteve na tela, bate
+    TestBed.resetTestingModule();
+    const outro = make(['15/10/2026', 'Outra feira']);
+    expect(anima(outro)).withContext('outro contador').toContain('carimba');
+  });
+
   it('uma vez só e todo ano: a data, como sempre', () => {
     now.set(at(2026, 10, 17, 12));
     const once = make(['19/11/2026 18:00', 'GTA VI']);
