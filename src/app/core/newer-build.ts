@@ -84,12 +84,21 @@ export class NewerBuild {
   private readonly toasts = inject(Toasts);
   /** Recarregar a página (trocado nos testes). */
   reload = () => location.reload();
-  /** Já mostrou o bilhete (uma vez por página). */
-  private warned = false;
+  /** A pessoa está editando algo (folha aberta ou campo de texto em foco): avisa sem recarregar à força. */
+  isBusy = (): boolean =>
+    typeof document !== 'undefined' &&
+    (!!document.querySelector('dialog[open]') || !!document.activeElement?.matches('input, textarea, [contenteditable="true"]'));
+  /** Já mostrou o bilhete (`aqui` tem prioridade sobre `nuvem`, porque avisa que mudanças locais não ficam). */
+  private warned: 'nuvem' | 'aqui' | null = null;
 
   constructor() {
     if (typeof window === 'undefined') return;
     const heard = (ev: StorageEvent) => {
+      try {
+        if (ev.storageArea && ev.storageArea !== localStorage) return;
+      } catch {
+        return;
+      }
       if (ev.key === BUILD_SEEN_KEY && ev.newValue !== null) this.seen(Number(ev.newValue), true);
     };
     window.addEventListener('storage', heard);
@@ -100,11 +109,21 @@ export class NewerBuild {
 
   /** Uma build mais nova foi vista (`here`: neste navegador; senão, na nuvem). Devolve se esta é a velha. */
   seen(build: number, here: boolean): boolean {
-    const out = newerBuildSeen(build, { freeze: here, reload: () => this.reload() });
-    if (out === 'ja-tentou' && !this.warned) {
-      this.warned = true;
-      this.toasts.show(here ? NEWER_FROZEN_TEXT : NEWER_TEXT, { label: 'Recarregar', run: () => this.reload() }, 30000);
+    if (!Number.isInteger(build) || build <= BUILD) return false;
+    if (this.isBusy()) {
+      if (here) freezeStorage();
+      this.warn(here);
+      return true;
     }
+    const out = newerBuildSeen(build, { freeze: here, reload: () => this.reload() });
+    if (out === 'ja-tentou') this.warn(here);
     return out !== 'nao';
+  }
+
+  private warn(here: boolean): void {
+    const level = here ? 'aqui' : 'nuvem';
+    if (this.warned === 'aqui' || this.warned === level) return;
+    this.warned = level;
+    this.toasts.show(here ? NEWER_FROZEN_TEXT : NEWER_TEXT, { label: 'Recarregar', run: () => this.reload() }, 30000);
   }
 }

@@ -3,6 +3,7 @@
   "short_name": "Murall",
   "description": "Seu mural pessoal de resenhas de jogos, livros, filmes, séries, animes e músicas, salvo no seu navegador.",
   "lang": "pt-BR",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

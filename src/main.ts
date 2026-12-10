@@ -16,15 +16,16 @@ void reloading.then((r) => (r ? undefined : bootstrapApplication(App, appConfig)
 
 // O mural offline (public/sw.js). No `ng serve` fica de fora, para não servir arquivo velho.
 if (!isDevMode() && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
+  const registerSw = () => {
     navigator.serviceWorker.register('sw.js').catch(() => undefined);
     // Na primeira visita a página carregou antes do service worker existir, e depois de sair da conta
     // a limpeza apagou o que ele tinha guardado: os arquivos dela (código, estilos, fontes, texturas)
     // não ficaram no cache. Ele guarda agora o que faltar (e o resto do código desta versão, o que só
     // chega quando alguém toca: ver keepVersion em public/sw.js), senão o offline abre em branco.
-    // Depois da limpeza, para ela não apagar o que acabou de ser guardado.
-    void Promise.all([navigator.serviceWorker.ready, booted])
-      .then(([reg]) => {
+    // Depois da limpeza e só se não estiver recarregando por ser build velha.
+    void Promise.all([navigator.serviceWorker.ready, reloading])
+      .then(([reg, isReloading]) => {
+        if (isReloading) return;
         const arquivos = performance
           .getEntriesByType('resource')
           .map((e) => e.name)
@@ -33,5 +34,7 @@ if (!isDevMode() && 'serviceWorker' in navigator) {
         reg.active?.postMessage({ tipo: 'guardar-versao', economia, arquivos });
       })
       .catch(() => undefined);
-  });
+  };
+  if (document.readyState === 'complete') registerSw();
+  else window.addEventListener('load', registerSw, { once: true });
 }

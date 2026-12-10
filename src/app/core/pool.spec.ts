@@ -1,9 +1,38 @@
 import { chunks, inPool } from './pool';
 
 describe('pool', () => {
-  it('parte a lista em pedaços', () => {
+  it('parte a lista em pedaços (e não trava com tamanho <= 0)', () => {
     expect(chunks([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
     expect(chunks([], 3)).toEqual([]);
+    expect(chunks([1, 2], 0)).toEqual([[1], [2]]);
+    expect(chunks([1, 2], -5)).toEqual([[1], [2]]);
+  });
+
+  it('inPool com tamanho <= 0 roda com 1 worker e captura erro síncrono em next() esperando workers ativos', async () => {
+    const items = [1, 2];
+    const done: number[] = [];
+    await inPool(0, () => items.shift() ?? null, async (n) => {
+      done.push(n);
+    });
+    expect(done).toEqual([1, 2]);
+
+    let calls = 0;
+    const finished: number[] = [];
+    await expectAsync(
+      inPool(
+        2,
+        () => {
+          calls++;
+          if (calls === 1) return 1;
+          throw new Error('next-falhou');
+        },
+        async (n) => {
+          await new Promise((r) => setTimeout(r, 10));
+          finished.push(n);
+        },
+      ),
+    ).toBeRejectedWithError('next-falhou');
+    expect(finished).toEqual([1]);
   });
 
   it('faz até N ao mesmo tempo, e o próximo é escolhido na hora', async () => {

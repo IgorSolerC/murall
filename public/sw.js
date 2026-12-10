@@ -37,6 +37,8 @@ const MAX_PAGE_FILES = 400;
 let keeping = null;
 /** As capas já postas no fim da fila nesta vida do service worker. */
 const refreshed = new Set();
+/** Evita dezenas de `trim(cache)` em paralelo quando muitas capas chegam juntas. */
+let trimming = false;
 const COVER_HOSTS =/(^|\.)(wikimedia\.org|steamstatic\.com|rawg\.io|openlibrary\.org|archive\.org|tmdb\.org|anilist\.co|mzstatic\.com)$/;
 
 self.addEventListener('install', (event) => {
@@ -63,8 +65,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
 
   if (url.origin === self.location.origin) {
-    // O que é de uma conta (um pedido com a sessão) nunca passa pelo cache.
-    if (req.headers.has('authorization')) return;
+    // O que é de uma conta (um pedido com a sessão) nunca passa pelo cache, nem o próprio service worker.
+    if (req.headers.has('authorization') || url.pathname.endsWith('/sw.js')) return;
     // O mural é uma página só (as rotas vão no #). Outra navegação (privacidade.html, /privacidade, um
     // ícone ou o cloud.json abertos na aba) passa direto: não pode virar a página guardada.
     if (req.mode === 'navigate') {
@@ -75,14 +77,15 @@ self.addEventListener('fetch', (event) => {
     else event.respondWith(asset(req, event));
     return;
   }
-  if (req.destination === 'image' && COVER_HOSTS.test(url.hostname)) event.respondWith(cover(req));
+  if (req.destination === 'image' && COVER_HOSTS.test(url.hostname)) event.respondWith(cover(req, event));
 });
 
-/** A página: a rede tem 4 segundos; depois disso (ou sem rede), vale a guardada. */
+/** A página: a rede tem 4 segundos; depois disso (ou sem rede / erro do servidor), vale a guardada. */
 async function page(req, event) {
   const cache = await caches.open(SHELL);
   let saving = Promise.resolve();
-  const network = fetch(req).then((res) => {
+  // no-cache revalida no servidor (ETag/304) em vez de ficar preso no max-age do HTTP cache após um deploy
+  const network = fetch(req.url, { cache: 'no-cache' }).then((res) => {
     if (cacheable(res) && isHtml(res)) {
       // com a página nova guardada (e com rede), é a hora de guardar o resto dela e tirar o que é de
       // versões antigas; quem pediu economia de dados só leva o que usar
@@ -94,15 +97,20 @@ async function page(req, event) {
   // se o prazo vencer e a rede falhar depois, ninguém mais espera por ela
   network.catch(() => undefined);
   event.waitUntil(network.then(() => saving, () => undefined));
-  const timeout = new Promise((resolve) => setTimeout(resolve, 4000));
+  let timer;
+  const timeout = new Promise((resolve) => (timer = setTimeout(resolve, 4000)));
+  let res;
   try {
-    const res = await Promise.race([network, timeout]);
-    if (res) return res;
+    res = await Promise.race([network, timeout]);
   } catch {
     /* sem rede: vale a guardada */
+  } finally {
+    clearTimeout(timer);
   }
+  if (res && res.ok) return res;
   const cached = await cache.match('./');
-  return cached ?? network;
+  if (cached) return cached;
+  return res ?? network;
 }
 
 /** Rede primeiro; sem rede, a última cópia guardada. */
@@ -125,14 +133,13 @@ async function asset(req, event) {
   const cache = await caches.open(SHELL);
   const cached = await cache.match(req);
   if (cached && VERSIONED.test(new URL(req.url).pathname)) return cached;
+  let saved = Promise.resolve();
   const network = fetch(req).then((res) => {
-    if (cacheable(res)) cache.put(req, res.clone()).catch(() => undefined);
+    if (cacheableAsset(req.url, res)) saved = cache.put(req, res.clone()).catch(() => undefined);
     return res;
   });
-  if (cached) {
-    event.waitUntil(network.catch(() => undefined));
-    return cached;
-  }
+  event.waitUntil(network.then(() => saved, () => undefined));
+  if (cached) return cached;
   return network;
 }
 
@@ -147,6 +154,11 @@ function isHtml(res) {
   return /^text\/html/i.test(res.headers.get('content-type') ?? '');
 }
 
+/** A resposta é uma imagem (e não uma página de erro ou bloqueio devolvida com 200). */
+function isImage(res) {
+  return /^image\//i.test(res.headers.get('content-type') ?? '');
+}
+
 /**
  * Pode ir para o cache: a resposta inteira (200; o 206 de um pedaço de áudio não cabe), do site ou com
  * CORS, e que não diz ser de uma pessoa só (no-store, private).
@@ -155,35 +167,53 @@ function cacheable(res) {
   return res.status === 200 && (res.type === 'basic' || res.type === 'cors' || res.type === 'default') && !/no-store|private/i.test(res.headers.get('cache-control') ?? '');
 }
 
+/** Um arquivo .js ou .css nunca deve guardar uma página HTML (ex.: fallback de proxy devolvendo 200). */
+function cacheableAsset(url, res) {
+  if (!cacheable(res)) return false;
+  if (/\.(?:js|css)$/i.test(new URL(url).pathname) && isHtml(res)) return false;
+  return true;
+}
+
 /** Capa: pede com CORS (todas as fontes aceitam) para poder guardar; se falhar, deixa o navegador pedir do jeito dele. */
-async function cover(req) {
+async function cover(req, event) {
   const cache = await caches.open(COVERS);
   const cached = await cache.match(req.url);
   if (cached) {
     // Vista de novo: vai para o fim da fila, para as capas do mural não saírem antes das miniaturas
     // de busca vistas uma vez só. Uma vez por capa enquanto o service worker está acordado.
     if (!refreshed.has(req.url)) {
+      if (refreshed.size >= MAX_COVERS) refreshed.clear();
       refreshed.add(req.url);
-      cache.put(req.url, cached.clone()).catch(() => undefined);
+      event.waitUntil(cache.put(req.url, cached.clone()).catch(() => undefined));
     }
     return cached;
   }
+  let res;
   try {
-    const res = await fetch(req.url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
-    if (cacheable(res)) {
-      await cache.put(req.url, res.clone());
-      trim(cache).catch(() => undefined);
-    }
-    return res;
+    res = await fetch(req.url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
   } catch {
     return fetch(req);
   }
+  if (cacheable(res) && isImage(res)) {
+    const save = cache
+      .put(req.url, res.clone())
+      .then(() => trim(cache))
+      .catch(() => trim(cache).catch(() => undefined));
+    event.waitUntil(save);
+  }
+  return res;
 }
 
 /** Não deixa a caixa de capas crescer sem fim: as mais antigas saem primeiro. */
 async function trim(cache) {
-  const keys = await cache.keys();
-  for (let i = 0; i < keys.length - MAX_COVERS; i++) await cache.delete(keys[i]);
+  if (trimming) return;
+  trimming = true;
+  try {
+    const keys = await cache.keys();
+    for (let i = 0; i < keys.length - MAX_COVERS; i++) await cache.delete(keys[i]);
+  } finally {
+    trimming = false;
+  }
 }
 
 /** O arquivo leva o hash da versão no nome ("chunk-6P2NQ2Y2.js", "kalam-latin-400-normal-4TKJA74U.woff2"). */
@@ -223,7 +253,7 @@ async function keepPageFiles(cache, files) {
     if (!/^https?:$/.test(url.protocol) || url.origin !== self.location.origin || isMural(url) || url.pathname.endsWith('/sw.js') || url.href === kept) continue;
     if (await cache.match(url.href)) continue;
     const res = await fetch(url.href).catch(() => null);
-    if (res && cacheable(res)) await cache.put(url.href, res).catch(() => undefined);
+    if (res && cacheableAsset(url.href, res)) await cache.put(url.href, res).catch(() => undefined);
   }
 }
 
@@ -290,14 +320,16 @@ async function versionFiles(cache, index, fetchMissing) {
     if (!res && VERSIONED.test(pathname)) {
       if (fetchMissing) {
         res = await fetch(url, { priority: 'low' }).catch(() => null);
-        if (res && cacheable(res)) await cache.put(url, res.clone()).catch(() => undefined);
+        if (res && cacheableAsset(url, res)) await cache.put(url, res.clone()).catch(() => undefined);
         else res = null;
       }
       if (!res) complete = false;
     }
     if (!res) continue;
     const text = await res.text();
-    for (const m of text.matchAll(/["'(]\.\/([\w./-]+\.(?:js|css|woff2?))["')]/g)) push(m[1], url);
+    for (const m of text.matchAll(/["'(](?:\.\/([\w./-]+\.(?:js|css|woff2?))|([\w./-]+-[A-Z0-9]{8}\.(?:js|css|woff2?)))["')]/g)) {
+      push(m[1] ?? m[2], url);
+    }
   }
   return { all: files, complete };
 }

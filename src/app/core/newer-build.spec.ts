@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Toasts } from '../ui/toast';
 import { BUILD } from './build';
-import { BUILD_SEEN_KEY, NEWER_FROZEN_TEXT, NewerBuild, TRIED_KEY, markBuild, newerBuildSeen, seenBuild } from './newer-build';
+import { BUILD_SEEN_KEY, NEWER_FROZEN_TEXT, NEWER_TEXT, NewerBuild, TRIED_KEY, markBuild, newerBuildSeen, seenBuild } from './newer-build';
 import { storageFrozen, thawStorage, writeText } from './storage';
 
 describe('a trava do site velho (PLANO-CANVAS.md, 4.1)', () => {
@@ -83,6 +83,32 @@ describe('a trava do site velho (PLANO-CANVAS.md, 4.1)', () => {
     const reload = jasmine.createSpy('reload');
     newer.reload = reload;
     window.dispatchEvent(new StorageEvent('storage', { key: BUILD_SEEN_KEY, newValue: String(BUILD - 1) }));
+    expect(reload).not.toHaveBeenCalled();
+    expect(storageFrozen()).toBeFalse();
+  });
+
+  it('no meio de uma edição, avisa sem recarregar à força (mas congela se for outra aba) e não queima o TRIED_KEY', () => {
+    const newer = TestBed.inject(NewerBuild);
+    const reload = jasmine.createSpy('reload');
+    newer.reload = reload;
+    newer.isBusy = () => true;
+    expect(newer.seen(BUILD + 1, false)).toBeTrue();
+    expect(reload).not.toHaveBeenCalled();
+    expect(storageFrozen()).toBeFalse();
+    expect(sessionStorage.getItem(TRIED_KEY)).toBeNull();
+    expect(TestBed.inject(Toasts).current()?.text).toBe(NEWER_TEXT);
+    // depois chega de outra aba no mesmo navegador: congela e sobe o aviso para o de congelado
+    expect(newer.seen(BUILD + 1, true)).toBeTrue();
+    expect(reload).not.toHaveBeenCalled();
+    expect(storageFrozen()).toBeTrue();
+    expect(TestBed.inject(Toasts).current()?.text).toBe(NEWER_FROZEN_TEXT);
+  });
+
+  it('ignora StorageEvent de sessionStorage', () => {
+    const newer = TestBed.inject(NewerBuild);
+    const reload = jasmine.createSpy('reload');
+    newer.reload = reload;
+    window.dispatchEvent(new StorageEvent('storage', { key: BUILD_SEEN_KEY, newValue: String(BUILD + 1), storageArea: sessionStorage }));
     expect(reload).not.toHaveBeenCalled();
     expect(storageFrozen()).toBeFalse();
   });

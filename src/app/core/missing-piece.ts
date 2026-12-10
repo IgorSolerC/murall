@@ -12,15 +12,19 @@ import { Toasts } from '../ui/toast';
  */
 
 /** As mensagens de cada navegador para um import que falhou, e a do Angular para um `@defer` que não carregou. */
-const MISSING = /NG0750|dynamically imported module|Importing a module script failed|Failed to load module script|Loading chunk/i;
+const MISSING = /NG0750|ChunkLoadError|dynamically imported module|Importing a module script failed|Failed to load module script|Loading chunk/i;
 
 /** O erro (ou a causa dele) é um pedaço do site que não chegou? */
 export function isMissingPiece(err: unknown): boolean {
   let e = err;
   for (let depth = 0; e && depth < 5; depth++) {
-    const message = e instanceof Error ? e.message : typeof e === 'string' ? e : '';
-    if (MISSING.test(message)) return true;
-    e = (e as { cause?: unknown }).cause;
+    if (e instanceof Error) {
+      if (MISSING.test(e.name) || MISSING.test(e.message)) return true;
+    } else if (typeof e === 'string') {
+      if (MISSING.test(e)) return true;
+    }
+    const wrapped = e as { cause?: unknown; rejection?: unknown; ngOriginalError?: unknown; originalError?: unknown };
+    e = wrapped.cause ?? wrapped.rejection ?? wrapped.ngOriginalError ?? wrapped.originalError;
   }
   return false;
 }
@@ -28,18 +32,26 @@ export function isMissingPiece(err: unknown): boolean {
 export const MISSING_ONLINE = 'Saiu uma versão nova do Murall. Recarregue a página para abrir isto.';
 export const MISSING_OFFLINE = 'Sem internet, isto ainda não abre: esta parte do Murall não estava guardada neste aparelho.';
 
+/** Prazo máximo (em ms) para o HEAD confirmar rede (alinhado ao prazo de 4 s do service worker). */
+export const REACHABLE_TIMEOUT_MS = 4000;
+
 /**
  * Há internet de verdade? O `navigator.onLine` diz que sim numa rede sem saída (o Wi-Fi que pede login,
  * o roteador sem linha), e lá recarregar só traria a mesma versão guardada. O HEAD vai à rede (o
- * service worker só atende GET) e sem cache: qualquer resposta é internet.
+ * service worker só atende GET) e sem cache: qualquer resposta é internet. Com timeout curto, para não
+ * travar minutos numa rede que descarta pacotes silenciosamente.
  */
-export async function reachable(): Promise<boolean> {
+export async function reachable(timeoutMs = REACHABLE_TIMEOUT_MS): Promise<boolean> {
   if (navigator.onLine === false) return false;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : undefined;
   try {
-    await fetch('./', { method: 'HEAD', cache: 'no-store' });
+    await fetch('./', { method: 'HEAD', cache: 'no-store', ...(controller ? { signal: controller.signal } : {}) });
     return true;
   } catch {
     return false;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 
@@ -51,15 +63,21 @@ export class MuralErrorHandler extends ErrorHandler {
   reload = () => location.reload();
   /** Há internet (trocado nos testes). */
   online = reachable;
+  /** Evita múltiplos HEAD ./ em paralelo quando vários chunks falham juntos. */
+  private checking = false;
 
   override handleError(error: unknown): void {
     super.handleError(error);
-    if (!isMissingPiece(error)) return;
+    if (!isMissingPiece(error) || this.checking) return;
+    this.checking = true;
     void this.online()
       .catch(() => false)
       .then((online) => {
         if (!online) this.toasts.show(MISSING_OFFLINE, undefined, 9000);
         else this.toasts.show(MISSING_ONLINE, { label: 'Recarregar', run: () => this.reload() }, 20000);
+      })
+      .finally(() => {
+        this.checking = false;
       });
   }
 }
