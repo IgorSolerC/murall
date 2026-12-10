@@ -5,13 +5,14 @@ import { CATEGORY_COLORS, CategoryLook, CategoryLooks, categoryColorHex, lookKey
 import { CODE_THEME_NAMES, CodeTheme } from '../core/code-langs';
 import { LOOK_KEYS } from '../core/ficha-merge';
 import { FolderTree, NoteFolder, folderTree } from '../core/folders';
+import { FOLDER_COLORS, FOLDER_DECORS, FOLDER_STICKERS, lookOf } from '../core/folder-looks';
 import { IMPORTANCE_LABEL, KanbanBoard, KanbanCard, KanbanColumn } from '../core/kanban';
 import { sortSentence } from '../core/kanban-sort';
 import { KINDS, Kind, profileOf } from '../core/kinds';
 import { AutoTab, CategoryPrefs, NotesConfig } from '../core/mural-config';
 import { NoteTemplate, TEMPLATE_FOLDER_GROUP } from '../core/note-templates';
 import { PAGE_BACKGROUNDS, PROFILE_FRAMES, PROFILE_MATERIALS, Profile, ProfileBackground, ProfileSection, SECTION_DENSITIES, WALLS_LOOKS } from '../core/profile';
-import { DIFFICULTY_LABEL, Review, SCORE_LABEL, STOCK_LABEL, Stock, VERDICT_LABEL, formatScore, isNote } from '../core/review';
+import { Bonus, DIFFICULTY_LABEL, MUSIC_FORM_LABEL, PickedGame, Review, SCORE_LABEL, STOCK_LABEL, Stock, VERDICT_LABEL, formatScore, isNote } from '../core/review';
 import { BlockKind } from '../core/sync-base';
 import { labelKey } from '../core/text';
 import { ICON, ICON_CHOICE, ICON_CHOICE_LABEL } from './icons';
@@ -140,8 +141,8 @@ function scoreWords(r: Review): string {
 
 /** Os campos da ficha que a folha mostra cada um na sua linha (o resto cai em "Outros detalhes"). */
 const FICHA_SHOWN = new Set([
-  'id', 'kind', 'text', 'createdAt', 'updatedAt', 'game', 'doneAt', 'category', 'subject', 'folder', 'tags', 'private', 'quiet',
-  'noteRank', 'completedAt', 'scores', 'weights', 'bonuses', 'finalOverride', 'verdict', 'sharedBy',
+  'id', 'kind', 'text', 'createdAt', 'updatedAt', 'game', 'doneAt', 'doneBy', 'doneMine', 'category', 'subject', 'folder', 'tags', 'private', 'quiet',
+  'noteRank', 'completedAt', 'scores', 'weights', 'bonuses', 'finalOverride', 'verdict', 'sharedBy', 'artFrom', 'canvas',
   // a aparência: os mesmos campos que a junção conta como "o papel da ficha"
   ...LOOK_KEYS,
 ]);
@@ -152,12 +153,23 @@ const FICHA_FIELD_LABEL: Record<string, string> = {
   difficulty: 'Dificuldade',
   publishedAt: 'Publicada no Feed em',
   revisitOf: 'Releitura de',
-  artFrom: 'Arte',
-  sampleUrl: 'Amostra',
-  sampleTitle: 'Amostra',
-  album: 'Álbum',
-  form: 'Álbum ou música',
 };
+
+function bonusLabel(b: Bonus): string {
+  return `${b.kind === 'favor' ? '+' : '−'} ${b.label}`;
+}
+
+/** Os dados do catálogo da obra em palavras (sem o id nem o nome interno da fonte). */
+function catalogWords(g: PickedGame): string {
+  const parts: string[] = [];
+  if (g.year) parts.push(g.year);
+  if (g.by) parts.push(g.by);
+  if (g.album) parts.push(g.album);
+  if (g.form) parts.push(MUSIC_FORM_LABEL[g.form] ?? g.form);
+  if (g.sampleTitle) parts.push(g.sampleTitle);
+  else if (g.sample) parts.push('Com amostra de som');
+  return parts.join(' · ');
+}
 
 /**
  * As linhas do que difere entre duas versões da mesma ficha (sem o texto, que a folha mostra
@@ -200,8 +212,12 @@ export function fichaRows(a: Review, b: Review, names: RowNames = NO_NAMES): Con
     };
     row('data', 'Data', ICON.calendario, d(a), d(b));
   }
-  if (!same(a.scores, b.scores) || !same(a.weights, b.weights) || !same(a.bonuses, b.bonuses) || (a.finalOverride ?? null) !== (b.finalOverride ?? null) || (a.verdict ?? null) !== (b.verdict ?? null)) {
+  if (!same(a.scores, b.scores) || !same(a.weights, b.weights) || (a.finalOverride ?? null) !== (b.finalOverride ?? null) || (a.verdict ?? null) !== (b.verdict ?? null)) {
     row('nota', 'Notas', ICON.trofeu, text(scoreWords(a)), text(scoreWords(b)));
+  }
+  if (!same(a.bonuses, b.bonuses)) {
+    const [ba, bb] = listCells((a.bonuses ?? []).map(bonusLabel), (b.bonuses ?? []).map(bonusLabel), 'Nenhum bônus');
+    row('bonus', 'Bônus', ICON.estrela, ba, bb);
   }
   if ((a.game.coverUrl ?? null) !== (b.game.coverUrl ?? null)) {
     const c = (r: Review): Cell => (r.game.coverUrl ? { kind: 'cover', url: r.game.coverUrl } : empty('Sem capa'));
@@ -223,6 +239,7 @@ export function fichaRows(a: Review, b: Review, names: RowNames = NO_NAMES): Con
     if (k === 'difficulty' && typeof v === 'string') return text(DIFFICULTY_LABEL[v as keyof typeof DIFFICULTY_LABEL] ?? v);
     if (k === 'publishedAt' && typeof v === 'string') return text(dateWords(v) ?? v);
     if (k === 'hoursPlayed' && typeof v === 'number') return text(profile.amount ? profile.amount.long(words(v)) : words(v));
+    if (k === 'revisitOf' && typeof v === 'string') return text(names.note(v) ?? 'Outra ficha');
     return wordsCell(v);
   };
   let catalog = false;
@@ -236,7 +253,11 @@ export function fichaRows(a: Review, b: Review, names: RowNames = NO_NAMES): Con
     const label = k === 'hoursPlayed' ? (profile.amount?.label ?? 'Quantidade') : (FICHA_FIELD_LABEL[k] ?? 'Outro detalhe');
     row(`outro:${k}`, label, ICON.informacao, shown(k, restA[k]), shown(k, restB[k]));
   }
-  if (catalog) row('catalogo', 'Dados do catálogo', ICON.informacao, text(words(game(a)) || 'Nenhum'), text(words(game(b)) || 'Nenhum'));
+  if (catalog) {
+    const ca = catalogWords(a.game);
+    const cb = catalogWords(b.game);
+    if (ca !== cb) row('catalogo', 'Dados do catálogo', ICON.informacao, ca ? text(ca) : empty('Nenhum'), cb ? text(cb) : empty('Nenhum'));
+  }
   return out;
 }
 
@@ -521,6 +542,33 @@ function folderRows(fa: readonly NoteFolder[], fb: readonly NoteFolder[], names:
       };
       out.push({ id: `pasta:${id}:lugar`, label: `Onde fica a pasta ${title}`, icon: ICON.guardarNaPasta, a: c(x), b: c(y) });
     }
+    if (!same(x.look, y.look)) {
+      const lx = lookOf(x.look);
+      const ly = lookOf(y.look);
+      if (lx.color !== ly.color) {
+        const label = (id: string) => FOLDER_COLORS.find((c) => c.id === id)?.label ?? id;
+        out.push({ id: `pasta:${id}:cor`, label: `Cor da pasta ${title}`, icon: ICON.paleta, a: text(label(lx.color)), b: text(label(ly.color)) });
+      }
+      if ((lx.decor ?? null) !== (ly.decor ?? null)) {
+        const cell = (d: string | undefined): Cell => (d ? text(FOLDER_DECORS.find((o) => o.id === d)?.label ?? d) : empty('Nenhum'));
+        out.push({ id: `pasta:${id}:enfeite`, label: `Enfeite da pasta ${title}`, icon: ICON.paleta, a: cell(lx.decor), b: cell(ly.decor) });
+      }
+      if (!same(lx.stickers ?? [], ly.stickers ?? [])) {
+        const label = (s: string) => FOLDER_STICKERS.find((o) => o.id === s)?.label ?? s;
+        const [sa, sb] = listCells((lx.stickers ?? []).map(label), (ly.stickers ?? []).map(label), 'Nenhum');
+        out.push({ id: `pasta:${id}:adesivos`, label: `Adesivos da pasta ${title}`, icon: ICON.estrela, a: sa, b: sb });
+      }
+      if ((lx.view ?? null) !== (ly.view ?? null)) {
+        const cell = (v: string | undefined): Cell => {
+          if (!v) return empty('Como o grupo');
+          const found = VIEWS.find((o) => o.value === v);
+          if (found) return { kind: 'icon', icon: found.icon, text: found.label };
+          const extra: Record<string, string> = { recortes: 'Recortes', grade: 'Grade', mostra: 'Mostra' };
+          return text(extra[v] ?? v);
+        };
+        out.push({ id: `pasta:${id}:vista`, label: `Pasta ${title} · Abre como`, icon: ICON.completas, a: cell(lx.view), b: cell(ly.view) });
+      }
+    }
   }
   return out;
 }
@@ -636,6 +684,17 @@ function sectionRows(sa: readonly ProfileSection[], sb: readonly ProfileSection[
       const [la, lb] = listCells(itemNames(x), itemNames(y), 'Nenhuma ficha', true);
       r('fichas', 'Fichas', la, lb);
     }
+  }
+  const idsA = sa.map((s) => s.id);
+  const idsB = sb.map((s) => s.id);
+  if (!same(idsA, idsB) && same([...idsA].sort(), [...idsB].sort())) {
+    const [la, lb] = listCells(
+      sa.map((s) => s.title || 'Sem título'),
+      sb.map((s) => s.title || 'Sem título'),
+      'Nenhuma',
+      true,
+    );
+    out.push({ id: 'secoes:ordem', label: 'Ordem das seções', icon: ICON.painel, a: la, b: lb });
   }
   return out;
 }

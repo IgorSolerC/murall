@@ -161,11 +161,12 @@ export class ConflictSheet {
   /** Os nomes que as linhas citam: o grupo pela chave, a anotação pelo id, a pasta pelo id. */
   private readonly names = computed<RowNames>(() => {
     const groups = new Map(this.kanban.categories().map((c) => [c.key, c.label]));
+    const notes = new Map(this.store.reviews().map((r) => [r.id, r.game.name]));
     // as suas pastas e as dos grupos compartilhados (as da anotação de um grupo moram no documento dele)
     const folders = new Map([...this.groupFolders.folders(), ...this.settings.notesConfig().folders].map((f) => [f.id, f.name]));
     return {
       group: (k) => groups.get(k) ?? null,
-      note: (id) => this.store.get(id)?.game.name ?? null,
+      note: (id) => notes.get(id) ?? null,
       folder: (id) => folders.get(id) ?? null,
       looks: this.settings.categoryLooks(),
     };
@@ -196,6 +197,12 @@ export class ConflictSheet {
 
   /** A versão à mostra no celular (as orelhas); no computador, as duas. Outro conflito volta à primeira. */
   protected readonly shown = linkedSignal<string | null, 'a' | 'b'>({ source: this.which, computation: () => 'a' });
+  /** O lado ativo nas orelhas (para mostrar aparelho, data e "a mais recente" no celular). */
+  protected readonly activeSide = computed<Side | null>(() => {
+    const v = this.view();
+    if (!v) return null;
+    return this.shown() === 'a' ? v.sides[0] : v.sides[1];
+  });
 
   /** O conflito de uma anotação compartilhada: duas pessoas (ou a mesma em dois aparelhos). */
   private readonly sharedView = computed<View | null>(() => {
@@ -488,9 +495,18 @@ export function differences(a: Review, b: Review): ConflictPart[] {
   return out;
 }
 
-/** O que muda entre duas versões de uma ficha da conta: o mesmo das anotações, e a nota. */
+/** O que muda entre duas versões de uma ficha da conta: o mesmo das anotações, a nota e o lugar. */
 function fichaDifferences(a: Review, b: Review): FichaPart[] {
   const out: FichaPart[] = differences(a, b);
-  if (canonicalJson(a.scores ?? null) !== canonicalJson(b.scores ?? null)) out.push('nota');
+  if (
+    canonicalJson(a.scores ?? null) !== canonicalJson(b.scores ?? null) ||
+    canonicalJson(a.weights ?? null) !== canonicalJson(b.weights ?? null) ||
+    canonicalJson(a.bonuses ?? null) !== canonicalJson(b.bonuses ?? null) ||
+    (a.finalOverride ?? null) !== (b.finalOverride ?? null) ||
+    (a.verdict ?? null) !== (b.verdict ?? null)
+  ) {
+    out.push('nota');
+  }
+  if ((a.noteRank ?? null) !== (b.noteRank ?? null)) out.push('lugar');
   return out;
 }

@@ -55,6 +55,15 @@ describe('mergeFicha (a junção de três vias de uma ficha da conta)', () => {
     expect(m.merged.tags).toEqual(['casa', 'mercado']);
   });
 
+  it('tags iguais em outra caixa ou acento não duplicam nem geram conflito', () => {
+    const note = (tags?: string[]) =>
+      review({ kind: 'anotacoes', game: { name: 'Lista', coverUrl: null, source: 'manual' }, ...(tags ? { tags } : {}) });
+    const m = mergeFicha(note(['casa', 'urgente']), note(['Casa', 'urgente', 'Mercado']), note(['casa', 'mercado']));
+    expect(m.other).toBeNull();
+    expect(m.parts).toEqual([]);
+    expect(m.merged.tags).toEqual(['Casa', 'Mercado']);
+  });
+
   it('o título mudado de jeitos diferentes é conflito do título', () => {
     const m = mergeFicha(
       review(),

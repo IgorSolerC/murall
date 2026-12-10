@@ -43,16 +43,26 @@ export function changedHunks(a: string, b: string): Hunk[] {
   return out;
 }
 
-/** O que está desenhado de cada linha: o elemento mais fundo com o maior `data-l` até ela. */
-function lineElements(root: HTMLElement): { l: number; el: HTMLElement }[] {
-  return [...root.querySelectorAll<HTMLElement>('[data-l]')].map((el) => ({ l: Number(el.dataset['l']), el })).filter((x) => Number.isFinite(x.l));
+/** O que está desenhado de cada linha: o elemento mais fundo com o maior `data-l` até ela (ordenado para busca binária). */
+function lineElements(root: HTMLElement): { l: number; el: HTMLElement; order: number }[] {
+  return [...root.querySelectorAll<HTMLElement>('[data-l]')]
+    .map((el, order) => ({ l: Number(el.dataset['l']), el, order }))
+    .filter((x) => Number.isFinite(x.l))
+    .sort((a, b) => a.l - b.l || a.order - b.order);
 }
 
 function elementFor(list: readonly { l: number; el: HTMLElement }[], line: number): HTMLElement | null {
-  let best: { l: number; el: HTMLElement } | null = null;
-  // na ordem do documento: com o mesmo número, vale o de dentro (que vem depois)
-  for (const x of list) if (x.l <= line && (!best || x.l >= best.l)) best = x;
-  return best?.el ?? null;
+  let lo = 0;
+  let hi = list.length - 1;
+  let best = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    if (list[mid].l <= line) {
+      best = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return best >= 0 ? list[best].el : null;
 }
 
 interface Token {

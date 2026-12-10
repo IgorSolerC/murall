@@ -1,4 +1,5 @@
 import { PASTA_ID_RE } from '../../../contrato/api-v1/notas';
+import { canonicalJson } from './canonical-json';
 import { lookKey } from './category-looks';
 import { FolderLook, lookOf, sanitizeFolderLook } from './folder-looks';
 import { mergeJson } from './merge-json';
@@ -512,7 +513,7 @@ export function mergeFolders<T extends GroupDocFolder>(o: readonly T[], theirs: 
   const base = new Map(o.map((f) => [f.id, f]));
   const a = new Map(theirs.map((f) => [f.id, f]));
   const b = new Map(mine.map((f) => [f.id, f]));
-  const same = (x: T | undefined, y: T | undefined) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+  const same = (x: T | undefined, y: T | undefined) => canonicalJson(x ?? null) === canonicalJson(y ?? null);
   const out: T[] = [];
   for (const id of new Set([...a.keys(), ...b.keys()])) {
     const was = base.get(id);

@@ -48,6 +48,21 @@
             </button>
           }
         </div>
+        @if (v.long && activeSide(); as s) {
+          @if (s.device?.label || s.changed || s.newest) {
+            <div class="meta-ativa">
+              @if (s.device?.label; as label) {
+                <span>{{ label }}</span>
+              }
+              @if (s.changed; as when) {
+                <span>mudada {{ when }}</span>
+              }
+              @if (s.newest) {
+                <span class="mais-nova">a mais recente</span>
+              }
+            </div>
+          }
+        }
 
         <div class="comparar" [attr.data-mostra]="shown()">
           <!-- de quem é cada coluna (fica presa no alto quando o texto rola) -->
