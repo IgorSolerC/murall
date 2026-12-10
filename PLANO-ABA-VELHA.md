@@ -103,9 +103,10 @@ mesmo.
    numa aba velha que grava sem perder o campo novo.
 2. **O IndexedDB.** `LocalData.setItem` com o passo; registro das fichas e anotações, das compartilhadas e dos
    conflitos. Teste: anotação com um campo desconhecido finalizada numa aba velha mantém o campo.
-3. **A nuvem.** O envio do mural (aba velha), as compartilhadas, os grupos e os quadros (sempre). Teste: aba velha
-   finaliza uma anotação e o mural enviado mantém os campos novos; compartilhada idem.
-4. **A troca da trava.** A build deixa de travar; o formato trava (`meu-mural:formato`, `sync.schema`); a ficha
+3. **Os documentos de mais de uma pessoa.** As compartilhadas, os grupos (Kanban, Flashcards e pastas) e os quadros
+   livres, sempre (D2). Teste: quem edita numa build velha não apaga o campo que outra pessoa pôs numa build nova.
+4. **O mural da nuvem e a troca da trava.** O envio do mural (aba velha) leva o que o mural de lá tem e ela não
+   conhece (junto com a troca, porque até ela a aba velha nem envia). A build deixa de travar; o formato trava (`meu-mural:formato`, `sync.schema`); a ficha
    "O Murall mudou por dentro" (`ui/outdated-sheet.ts`); a subida recarrega uma vez por formato. Ajustes diz o
    estado certo. Crítica do Impeccable na ficha. Fotos no computador e no celular.
 5. **A regra.** Seção no `CLAUDE.md` (toda loja nova registra o saneamento; mudança de formato sobe o

@@ -3,6 +3,7 @@ import { DestroyRef, Injectable, InjectionToken, Injector, computed, effect, inj
 import { CloudAccount, CloudError } from './cloud-account';
 import { Cloud } from './cloud-config';
 import { canonicalJson } from './canonical-json';
+import { Extras, withUnknown } from './keep-unknown';
 import { DataKey, LocalData, keepsUnknownData } from './local-data';
 import { Review, sanitizeReview } from './review';
 import { ReviewStore, SharedSink } from './review-store';
@@ -104,9 +105,14 @@ export interface SharedEntry {
   grupo: string | null;
   /** Quem a escreveu, numa de grupo. */
   criadoPor: SharedPerson | null;
+  /** O que o conteúdo da `base` tem e esta build não conhece: volta a cada envio (ver `SharedDetail.extras`). */
+  extras?: Extras | null;
   /** A anotação como ela aparece no mural (feita uma vez por mudança, para o mural saber o que mudou). */
   view: Review;
 }
+
+/** O conteúdo que sobe: a edição daqui, com o que a da nuvem tem e esta build não conhece. */
+const sentContent = (e: Pick<SharedEntry, 'extras' | 'grupo'>, r: Review) => withUnknown(sharedContent(r, !!e.grupo), e.extras);
 
 /** Um aviso do que aconteceu sem a pessoa pedir (para o bilhete do app). */
 export type SharedNotice =
@@ -222,10 +228,11 @@ function entryOf(e: Omit<SharedEntry, 'view'>): SharedEntry {
 }
 
 function storedEntry(e: SharedEntry): unknown {
-  const { view: _v, base, local, outra, conflito, ...rest } = e;
+  const { view: _v, base, local, outra, conflito, extras, ...rest } = e;
   return {
     ...rest,
-    base: json(base, !!e.grupo),
+    // a base como veio, com o que esta build não conhece: ao ler de novo, `parseDetail` acha a mesma diferença
+    base: base ? withUnknown(json(base, !!e.grupo), extras) : null,
     local: json(local, !!e.grupo),
     outra: json(outra, !!e.grupo),
     conflito: conflito ? { ...conflito, a: json(conflito.a, !!e.grupo), b: json(conflito.b, !!e.grupo) } : null,
@@ -258,6 +265,7 @@ function readEntry(raw: unknown): (SharedEntry & { migrated?: string }) | null {
     rev: detail.rev,
     versao: detail.versao,
     base: detail.dados,
+    extras: detail.extras,
     local,
     outra: local ? outra : null,
     resolver: r?.['resolver'] === true && !!local,
@@ -1264,7 +1272,7 @@ export class SharedStore implements SharedSink {
   private async pushSimple(list: readonly SharedEntry[]): Promise<void> {
     const simple = list.filter((e) => e.local && !e.outra && !e.resolver && structureKey(e.local) === structureKey(e.base));
     if (simple.length < 2) return;
-    const items = simple.map((e) => ({ e, sent: e.local!, item: { id: e.id, base: e.rev, dados: sharedContent(e.local!, !!e.grupo) } }));
+    const items = simple.map((e) => ({ e, sent: e.local!, item: { id: e.id, base: e.rev, dados: sentContent(e, e.local!) } }));
     for (const page of pagesOf(items, (x) => JSON.stringify(x.item).length)) {
       if (page.length < 2) continue;
       const account = this.loadedFor;
@@ -1317,8 +1325,8 @@ export class SharedStore implements SharedSink {
     const sent = e.local ?? e.base;
     const body = {
       base: e.rev,
-      dados: sharedContent(sent, !!e.grupo),
-      ...(e.outra ? { conflito: { b: sharedContent(e.outra, !!e.grupo) } } : e.resolver ? { resolver: true } : {}),
+      dados: sentContent(e, sent),
+      ...(e.outra ? { conflito: { b: sentContent(e, e.outra) } } : e.resolver ? { resolver: true } : {}),
     };
     let res: Response;
     try {
@@ -1661,8 +1669,10 @@ function readLeaving(raw: unknown): Map<string, Leaving> {
 }
 
 /** O que vem da nuvem e não é o conteúdo: o dono, o papel, as pessoas, quem gravou. */
-function meta(d: SharedDetail): Pick<SharedEntry, 'id' | 'dono' | 'papel' | 'membros' | 'versao' | 'atualizadoEm' | 'atualizadoPor' | 'grupo' | 'criadoPor'> {
+function meta(d: SharedDetail): Pick<SharedEntry, 'id' | 'dono' | 'papel' | 'membros' | 'versao' | 'atualizadoEm' | 'atualizadoPor' | 'grupo' | 'criadoPor' | 'extras'> {
   return {
+    // (sempre junto da `base: d.dados`: a diferença é do conteúdo que veio com ela)
+    extras: d.extras,
     id: d.id,
     dono: d.dono,
     papel: d.papel,

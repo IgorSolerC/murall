@@ -8,7 +8,7 @@ import { canonicalJson } from './canonical-json';
  *
  * - `unknownOf(raw, known)`: a diferença entre o que está guardado (`raw`, cru) e o que esta build entende dele
  *   (`known`, o saneamento do cru). São os campos que ela não conhece, os itens de lista que ela tiraria e os valores
- *   que ela trocaria (um papel novo vira o padrão). Listas de coisas com `id` vão item a item. Num site em dia, null.
+ *   que ela trocaria (um papel novo vira o padrão). Listas de coisas com nome (`id`, ou `note` nos cartões) vão item a item. Num site em dia, null.
  * - `withUnknown(mine, extras)`: o que a aba grava agora, com essa diferença de volta. O campo desconhecido volta ao
  *   item que ainda existe; o valor trocado volta só se a pessoa não o mudou aqui; o item que ela nem via volta ao
  *   fim da lista.
@@ -26,7 +26,7 @@ export interface Extras {
   was?: { raw: unknown; known: unknown };
   /** Dentro de cada campo que as duas conhecem. */
   fields?: Record<string, Extras>;
-  /** Dentro de cada item de uma lista com `id`. */
+  /** Dentro de cada item de uma lista com nome (`i:` e o `id`, ou `t:` e o `note`). */
   items?: Record<string, Extras>;
   /** Os itens que o saneamento tirou da lista (esta build nem os mostra). */
   lost?: unknown[];
@@ -34,12 +34,21 @@ export interface Extras {
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** Os itens da lista pelo `id`, ou null se algum não é item, não tem `id` ou o repete. */
+/** O nome de um item de lista: o `id` ou, nos cartões do Kanban, o `note` (como em core/merge-json.ts). */
+function itemKey(v: unknown): string | null {
+  if (!isObject(v)) return null;
+  if (typeof v['id'] === 'string') return `i:${v['id']}`;
+  if (typeof v['note'] === 'string') return `t:${v['note']}`;
+  return null;
+}
+
+/** Os itens da lista pelo nome, ou null se algum não é item, não tem nome ou o repete. */
 function byId(list: readonly unknown[]): Map<string, Record<string, unknown>> | null {
   const out = new Map<string, Record<string, unknown>>();
   for (const v of list) {
-    if (!isObject(v) || typeof v['id'] !== 'string' || out.has(v['id'])) return null;
-    out.set(v['id'], v);
+    const k = itemKey(v);
+    if (k === null || out.has(k)) return null;
+    out.set(k, v as Record<string, unknown>);
   }
   return out;
 }
@@ -50,8 +59,12 @@ function same(x: unknown, y: unknown): boolean {
   return canonicalJson(x) === canonicalJson(y);
 }
 
-/** A diferença entre o guardado (`raw`) e o que esta build entende dele (`known`), ou null sem diferença. */
-export function unknownOf(raw: unknown, known: unknown): Extras | null {
+/**
+ * A diferença entre o guardado (`raw`) e o que esta build entende dele (`known`), ou null sem diferença. `values`
+ * false deixa de fora os valores trocados (só os campos e os itens que ela não conhece): para o que o saneamento
+ * arredonda aos milhares, como as posições de um quadro, e que não vale guardar.
+ */
+export function unknownOf(raw: unknown, known: unknown, values = true): Extras | null {
   if (raw === known) return null;
   if (isObject(raw) && isObject(known)) {
     const out: Extras = {};
@@ -62,7 +75,7 @@ export function unknownOf(raw: unknown, known: unknown): Extras | null {
         (out.only ??= {})[key] = r;
         continue;
       }
-      const inner = unknownOf(r, known[key]);
+      const inner = unknownOf(r, known[key], values);
       if (inner) (out.fields ??= {})[key] = inner;
     }
     return out.only || out.fields ? out : null;
@@ -78,15 +91,27 @@ export function unknownOf(raw: unknown, known: unknown): Extras | null {
           (out.lost ??= []).push(item);
           continue;
         }
-        const inner = unknownOf(item, kept);
+        const inner = unknownOf(item, kept, values);
         if (inner) (out.items ??= {})[id] = inner;
       }
       return out.items || out.lost ? out : null;
     }
   }
   // de outro tipo (um texto onde esta build espera uma lista) não é um valor que ela não conhece, é lixo: vale o dela
-  if (typeof raw !== typeof known || raw === null || known === null || Array.isArray(raw) !== Array.isArray(known)) return null;
+  if (!values || typeof raw !== typeof known || raw === null || known === null || Array.isArray(raw) !== Array.isArray(known)) return null;
   return same(raw, known) ? null : { was: { raw, known } };
+}
+
+/** `v` tem a forma de uma diferença (o que vem guardado de outra visita: um registro estragado não derruba o envio). */
+export function asExtras(v: unknown): Extras | null {
+  if (!isObject(v)) return null;
+  const map = (m: unknown) => isObject(m) && Object.values(m).every((x) => asExtras(x) !== null);
+  if (v['only'] !== undefined && !isObject(v['only'])) return null;
+  if (v['was'] !== undefined && !(isObject(v['was']) && 'raw' in v['was'] && 'known' in v['was'])) return null;
+  if (v['fields'] !== undefined && !map(v['fields'])) return null;
+  if (v['items'] !== undefined && !map(v['items'])) return null;
+  if (v['lost'] !== undefined && !(Array.isArray(v['lost']) && v['lost'].every((x) => itemKey(x) !== null))) return null;
+  return v as Extras;
 }
 
 /** O que a aba grava (`mine`), com o que ela não conhece de volta. O mesmo objeto, se não há nada a devolver. */
@@ -109,7 +134,7 @@ export function withUnknown<T>(mine: T, extras: Extras | null | undefined): T {
     let changed = false;
     const ids = new Set<string>();
     const list = mine.map((item: unknown) => {
-      const id = isObject(item) && typeof item['id'] === 'string' ? item['id'] : null;
+      const id = itemKey(item);
       if (id === null) return item;
       ids.add(id);
       const v = withUnknown(item, extras.items?.[id]);
@@ -118,8 +143,7 @@ export function withUnknown<T>(mine: T, extras: Extras | null | undefined): T {
     });
     // o que esta build nem mostra (não há como a pessoa ter tirado): volta, no fim
     for (const item of extras.lost ?? []) {
-      const id = (item as Record<string, unknown>)['id'] as string;
-      if (ids.has(id)) continue;
+      if (ids.has(itemKey(item)!)) continue;
       list.push(item);
       changed = true;
     }

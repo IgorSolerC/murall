@@ -1311,6 +1311,25 @@ describe('anotações compartilhadas (ponta a ponta)', () => {
   });
 
   describe('compartilhar e receber', () => {
+    it('quem edita numa build velha não apaga o campo que outra pessoa pôs numa build nova (PLANO-ABA-VELHA.md)', async () => {
+      const { bia } = await sharedNote();
+      const fake = cloud.notes.get('nota-1')!;
+      fake.dados = { ...fake.dados, campoNovo: { por: 'ana' } };
+      fake.rev++;
+      fake.versao++;
+      await sync(bia);
+      bia.edit('nota-1', { text: 'arroz\nfeijão\nsal' });
+      await sync(bia);
+      expect(fake.dados['text']).toBe('arroz\nfeijão\nsal');
+      expect(fake.dados['campoNovo']).toEqual({ por: 'ana' });
+      // e continua depois de a página abrir de novo (a base guardada leva o campo)
+      const again = person('bia', bia.data);
+      again.edit('nota-1', { text: 'arroz' });
+      await sync(again);
+      expect(fake.dados['text']).toBe('arroz');
+      expect(fake.dados['campoNovo']).toEqual({ por: 'ana' });
+    });
+
     it('a de um grupo compartilhado aparece no grupo, com o nome dele aqui, e nunca vai no mural público de cada um', async () => {
       const { bia } = await sharedNote('arroz', { private: false });
       const fake = cloud.notes.get('nota-1')!;

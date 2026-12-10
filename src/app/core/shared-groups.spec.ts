@@ -521,6 +521,26 @@ describe('grupos compartilhados: o Kanban do grupo (rodada 4)', () => {
     expect((server.dados['kanban'] as { cards: { note: string }[] }).cards.map((c) => c.note)).toEqual(['n-um0001']);
   });
 
+  it('mexer no quadro numa build velha não apaga o que outra pessoa pôs nele numa build nova (PLANO-ABA-VELHA.md)', async () => {
+    const { groups, kanban } = setup();
+    await groups.sync();
+    const first = kanban.boardFor('Trabalho');
+    const col = first.columns[0]!.id;
+    kanban.update(first.id, (b, at) => placeCard(b, 'n-um0001', col, at));
+    await groups.pushAll();
+    // outra pessoa, numa build mais nova, pôs um campo no quadro e no cartão
+    const k = server.dados['kanban'] as { cards: Record<string, unknown>[] } & Record<string, unknown>;
+    server = { ...server, rev: server.rev + 1, dados: { ...server.dados, kanban: { ...k, fundoNovo: 'cortica', cards: k.cards.map((c) => ({ ...c, selo: 'urgente' })) } } };
+    await groups.sync();
+    const board = kanban.boardFor('Trabalho');
+    kanban.update(board.id, (b, at) => placeCard(b, 'n-dois001', col, at));
+    await groups.pushAll();
+    const out = server.dados['kanban'] as { fundoNovo?: string; cards: { note: string; selo?: string }[] };
+    expect(out.cards.map((c) => c.note).sort()).toEqual(['n-dois001', 'n-um0001']);
+    expect(out.fundoNovo).toBe('cortica');
+    expect(out.cards.find((c) => c.note === 'n-um0001')?.selo).toBe('urgente');
+  });
+
   it('duas pessoas mexendo ao mesmo tempo: as duas mexidas ficam (a junção cartão a cartão)', async () => {
     const { groups, kanban } = setup();
     await groups.sync();
