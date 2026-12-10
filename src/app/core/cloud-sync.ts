@@ -1090,6 +1090,9 @@ export class CloudSync {
 
   /** Baixa o que mudou na nuvem, junta, e envia se o mural daqui ficou diferente do de lá. */
   private async pullAndPush(state: SyncState): Promise<SyncState> {
+    // travada por um formato mais novo (aqui ou na nuvem; ver core/newer-build.ts): esta aba não junta nem envia, ainda
+    // que o mural de lá ainda esteja no formato dela (a aba nova pode não ter enviado ainda)
+    if (this.newer.blocked() !== null) throw this.outdated();
     // numa aba velha, o envio precisa do mural de lá inteiro (o que ele tem e esta não conhece volta junto; ver
     // `remoteExtras`): sem ele na mão, baixa inteiro, e não só "mudou desde a rev"
     const seenHere = this.remoteSeen?.conta === state.conta && this.remoteSeen.rev === state.rev;

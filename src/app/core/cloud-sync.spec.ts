@@ -1621,6 +1621,21 @@ describe('sincronização com a nuvem', () => {
     }
   });
 
+  it('a aba travada por um formato mais novo neste navegador não envia, mesmo com o mural da nuvem ainda no formato dela', async () => {
+    const old = holdOldTab();
+    try {
+      const a = device();
+      a.store.add(review('rlocal1', 'Daqui'));
+      const puts = cloud.puts;
+      old.newer.formatSeen(SYNC_SCHEMA + 1);
+      await a.sync.syncNow();
+      expect(a.sync.status()).toBe('desatualizado');
+      expect(cloud.puts).toBe(puts);
+    } finally {
+      old.done();
+    }
+  });
+
   it('mural gravado por uma build mais nova no mesmo formato: junta e envia, levando o que esta não conhece (PLANO-ABA-VELHA.md)', async () => {
     const old = holdOldTab();
     try {
