@@ -1,4 +1,5 @@
 import { canonicalJson } from './canonical-json';
+import { UnknownKeeper, isOldTab } from './keep-unknown';
 
 /**
  * O que o site guarda no localStorage, num jeito só. Ler ou gravar pode falhar (a cota cheia, o
@@ -12,6 +13,29 @@ import { canonicalJson } from './canonical-json';
  * recarregar, senão o que esta aba ainda tem na memória voltaria depois da limpeza.
  */
 let frozen = false;
+
+/** O saneamento de cada chave que guarda o que uma build mais nova pôs (ver `keepsUnknown`). */
+const keepers = new Map<string, UnknownKeeper>();
+
+/**
+ * A loja que guarda dados da pessoa diz como lê a chave dela (`sanitize`, o mesmo saneamento da leitura, que devolve
+ * a forma que ela grava). Numa aba velha (ver core/keep-unknown.ts), `writeJson` devolve ao que ela grava os campos
+ * que outra build pôs e ela não conhece; num site em dia, nada muda. Toda chave acompanhada (`onOtherTab`) registra.
+ */
+export function keepsUnknown(key: string, sanitize: (raw: unknown) => unknown): void {
+  if (!keepers.has(key)) keepers.set(key, new UnknownKeeper(sanitize));
+}
+
+/**
+ * O que uma aba velha gravou com os campos que ela não conhece (`kept`) e o que ela mesma tinha (`clean`). Quem
+ * acompanha recebe o `clean` como "o que esta aba viu": comparado ao estado dela, que não tem esses campos, ele diz
+ * que nada mudou aqui (senão toda gravação da outra aba viraria junção, e as duas ficariam regravando).
+ */
+const cleanOf = new Map<string, { kept: string; clean: string }>();
+const asSeenHere = (key: string, before: string | null): string | null => {
+  const c = cleanOf.get(key);
+  return c && c.kept === before ? c.clean : before;
+};
 
 /** Quem acompanha cada chave (ver `onOtherTab`). */
 const watched = new Map<string, Set<(before: string | null) => void>>();
@@ -94,7 +118,7 @@ export function writeJson(key: string, value: unknown): boolean {
       if (now !== before && now !== text) {
         seen.set(key, now);
         taken.delete(key);
-        for (const fn of [...fns]) fn(before);
+        for (const fn of [...fns]) fn(asSeenHere(key, before));
         return true;
       }
       // o que o effect grava é o que acabou de vir da outra aba: o gravado fica como ela o deixou
@@ -102,8 +126,12 @@ export function writeJson(key: string, value: unknown): boolean {
       taken.delete(key);
       if (same !== undefined && now !== null && same === canonicalJson(value)) return true;
     }
-    localStorage.setItem(key, text);
-    if (fns) seen.set(key, text);
+    const keeper = isOldTab() ? keepers.get(key) : undefined;
+    const kept = keeper ? keeper.keep(value, readText(key), text) : text;
+    localStorage.setItem(key, kept);
+    if (fns) seen.set(key, kept);
+    if (kept !== text) cleanOf.set(key, { kept, clean: text });
+    else cleanOf.delete(key);
     return true;
   } catch {
     /* sem armazenamento: vale só até recarregar */
@@ -148,7 +176,7 @@ export function catchUpOtherTabs(): void {
     if (now === before) continue;
     seen.set(key, now);
     taken.delete(key);
-    for (const fn of [...fns]) fn(before);
+    for (const fn of [...fns]) fn(asSeenHere(key, before));
   }
 }
 
@@ -170,7 +198,7 @@ function onStorage(e: StorageEvent): void {
     seen.set(key, now);
     taken.delete(key);
     // sem a conferência (os testes de vários aparelhos numa página), não se sabe o que esta aba viu
-    const prev = otherTabsChecked ? before : null;
+    const prev = otherTabsChecked ? asSeenHere(key, before) : null;
     for (const fn of [...fns]) fn(prev);
   }
 }

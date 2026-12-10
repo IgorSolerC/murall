@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { POMODORO_KEY, nextSession } from './pomodoro';
 import { PomodoroStore } from './pomodoro-store';
-import { onOtherTab, readJson, writeJson } from './storage';
+import { keepsUnknown, onOtherTab, readJson, writeJson } from './storage';
 import {
   MusicTrouble,
   PomodoroTrack,
@@ -93,6 +93,8 @@ export class PomodoroTracks {
     // outra aba gravou a lista (a sincronização também confere, antes de cada rodada): esta acompanha. Toda mudança
     // daqui é gravada na hora, então o que está guardado já tem tudo o que esta aba sabia
     const destroy = inject(DestroyRef);
+    // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknown(TRACKS_KEY, (raw) => readTracks(raw));
     destroy.onDestroy(onOtherTab(TRACKS_KEY, () => this.state.set(this.read())));
     // sem lista guardada ainda, ela sai do link único de antes, que mora na chave do turno
     const legacy = (e: StorageEvent) => {

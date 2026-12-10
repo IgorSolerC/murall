@@ -4,7 +4,7 @@ import { MAX_PINNED_TAGS, sanitizeTags } from './note-labels';
 import { CategoryColorId, CategoryLook, CategoryLooks, lookKey, sanitizeCategoryLooks, tagColorOf, tagLookKey } from './category-looks';
 import { CategoryPrefs, MadeGroup, NotesConfig, madeGroups, sanitizeNotesConfig, withPrefs, withSavedSubjects, withTagHidden, wishTagKey } from './mural-config';
 import { NoteTemplate, withRestoredTemplate, withTemplate } from './note-templates';
-import { onOtherTab, writeJson } from './storage';
+import { keepsUnknown, onOtherTab, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
 
 export const SETTINGS_KEY = 'mural-de-jogos:config:v1';
@@ -543,6 +543,8 @@ export class Settings {
     effect(() => writeJson(KEY, this.toStore()));
     // outra aba mudou os ajustes (a cor de uma tag, um grupo, as tags fixas): esta acompanha, senão a
     // próxima mudança daqui gravaria por cima, e a sincronização mandaria de volta o que esta tinha
+    // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknown(KEY, (raw) => readStored(raw));
     inject(DestroyRef).onDestroy(onOtherTab(KEY, (before) => this.reload(before)));
     // as escolhas de Desempenho valem no site inteiro: uma classe na raiz para cada uma que o CSS troca
     // (ver styles.scss e pages/wall-board.scss)

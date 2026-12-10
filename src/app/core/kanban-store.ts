@@ -6,7 +6,7 @@ import { isCanvas } from './review';
 import { ReviewStore } from './review-store';
 import { Settings } from './settings';
 import { StudyStore } from './study-store';
-import { onOtherTab, writeJson } from './storage';
+import { keepsUnknown, onOtherTab, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
 import { SharedGroupsStore } from './shared-groups-store';
 
@@ -215,6 +215,8 @@ export class KanbanStore {
     });
     // outra aba mexeu nos quadros: esta acompanha (senão gravaria por cima, e a sincronização mandaria
     // de volta os quadros de antes)
+    // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknown(KANBAN_KEY, sanitizeKanban);
     inject(DestroyRef).onDestroy(onOtherTab(KANBAN_KEY, (before) => this.state.set(fromOtherTab(KANBAN_KEY, before, this.state(), read, sanitizeKanban))));
     // os quadros de antes, assim que existem (ao abrir, ou vindos da nuvem)
     effect(() => {

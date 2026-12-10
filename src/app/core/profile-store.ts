@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 import { Profile, defaultProfile, sanitizeProfile } from './profile';
-import { onOtherTab, writeJson } from './storage';
+import { keepsUnknown, onOtherTab, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
 
 /** O perfil deste navegador e quando mudou (fica com "Apagar o save", como os outros ajustes). */
@@ -46,6 +46,8 @@ export class ProfileStore {
       writeJson(PROFILE_KEY, data);
     });
     // outra aba mudou o perfil: esta acompanha, sem gravar o de antes por cima
+    // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknown(PROFILE_KEY, fromRaw);
     inject(DestroyRef).onDestroy(
       onOtherTab(PROFILE_KEY, (before) => {
         const mine: StoredProfile = { perfil: this.profile(), em: this.changedAt() };

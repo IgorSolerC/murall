@@ -4,7 +4,7 @@ import { LightStock, audienceFields, isCanvas } from './review';
 import { ReviewStore } from './review-store';
 import { GroupStudies } from './group-studies';
 import { GroupStudy, bumpAfter, knownDecks, overlayStudy, personalCopy, samePart, sameDecks, studyPart } from './shared-study';
-import { onOtherTab, writeJson } from './storage';
+import { keepsUnknown, onOtherTab, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
 import {
   CardFront,
@@ -208,6 +208,8 @@ export class StudyStore {
     // o grupo que sai deste aparelho: o dono fica com os baralhos como estavam no grupo; quem não é o dono, sem eles
     this.groups.beforeLeave((id, keep) => this.leaveGroup(id, keep));
     // outra aba mexeu: esta acompanha, sem gravar o de antes por cima
+    // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknown(STUDY_KEY, sanitizeStudy);
     inject(DestroyRef).onDestroy(onOtherTab(STUDY_KEY, (before) => this.fromOtherTab(before)));
     // os baralhos de antes dos grupos, assim que existem (ao abrir, da nuvem, de outra aba), e de novo
     // quando chegam as anotações que eles esperavam

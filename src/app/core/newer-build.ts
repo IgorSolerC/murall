@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { Toasts } from '../ui/toast';
 import { BUILD } from './build';
+import { sawNewerBuild } from './keep-unknown';
 import { freezeStorage, readText, writeText } from './storage';
 
 /**
@@ -61,6 +62,8 @@ export type NewerOutcome = 'nao' | 'recarregando' | 'ja-tentou';
 export function newerBuildSeen(build: number, opts: { freeze: boolean; reload?: () => void; current?: number }): NewerOutcome {
   const current = opts.current ?? BUILD;
   if (!Number.isInteger(build) || build <= current) return 'nao';
+  // daqui em diante, gravar devolve o que a build nova pôs e esta não conhece (ver core/keep-unknown.ts)
+  sawNewerBuild();
   if (opts.freeze) freezeStorage();
   if (tried() >= build) return 'ja-tentou';
   try {
@@ -110,6 +113,7 @@ export class NewerBuild {
   /** Uma build mais nova foi vista (`here`: neste navegador; senão, na nuvem). Devolve se esta é a velha. */
   seen(build: number, here: boolean): boolean {
     if (!Number.isInteger(build) || build <= BUILD) return false;
+    sawNewerBuild();
     if (this.isBusy()) {
       if (here) freezeStorage();
       this.warn(here);

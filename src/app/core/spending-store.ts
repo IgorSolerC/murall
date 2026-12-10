@@ -20,7 +20,7 @@ import {
   PERSON_NAME_MAX,
 } from './spending';
 import { cleanLabel } from './text';
-import { onOtherTab, writeJson } from './storage';
+import { keepsUnknown, onOtherTab, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
 import { Acerto, Taxa, rateAt } from './guardado';
 
@@ -176,6 +176,8 @@ export class SpendingStore {
   constructor() {
     effect(() => writeJson(SPENDING_KEY, this.state()));
     // outra aba mexeu no livro: esta acompanha, sem gravar o de antes por cima
+    // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknown(SPENDING_KEY, sanitizeSpending);
     inject(DestroyRef).onDestroy(onOtherTab(SPENDING_KEY, (before) => this.state.set(fromOtherTab(SPENDING_KEY, before, this.state(), read, sanitizeSpending))));
   }
 
