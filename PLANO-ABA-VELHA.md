@@ -113,7 +113,7 @@ mesmo.
    por rev (`remoteSeen`), e passa para a rev nova depois do envio, para a aba velha não baixar o mural inteiro a
    cada volta.
 5. **A regra.** Seção no `CLAUDE.md` (toda loja nova registra o saneamento; mudança de formato sobe o
-   `SYNC_SCHEMA`) e `scripts/aba-velha.test.mjs`, que falha se uma chave acompanhada não registrar o saneamento.
+   `SYNC_SCHEMA`) e `scripts/aba-velha.test.mjs`, que falha se uma chave acompanhada não registrar o saneamento. **Feita (BUILD 1360).**
 
 Depois: build de produção, a suíte uma vez, smoke na dist com duas abas (uma com a build fingida mais nova),
 `/code-review high`.
