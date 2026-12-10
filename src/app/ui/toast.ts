@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injectable, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injectable, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 
 export interface ToastMsg {
   id: number;
@@ -211,9 +211,9 @@ export class Toasts {
         <div
           class="bilhete"
           (mouseenter)="toasts.hold()"
-          (mouseleave)="toasts.release()"
+          (mouseleave)="onLeave($event)"
           (focusin)="toasts.hold()"
-          (focusout)="toasts.release()"
+          (focusout)="onBlur($event)"
         >
           <p>{{ t.text }}</p>
           @if (t.action; as a) {
@@ -447,7 +447,13 @@ export class Toast {
     // quando não há aviso): o que sobe para ela, como a peça ampliada num lado da leitura e o véu dela,
     // ficaria por cima de tudo o que está só na folha, o bilhete junto. A cada aviso ele sobe de novo,
     // para ficar por último, por cima do que abriu antes dele.
+    const destroy = inject(DestroyRef);
     afterNextRender(() => raise(this.live().nativeElement));
+    destroy.onDestroy(() => {
+      const live = this.live().nativeElement;
+      const home = this.host.nativeElement;
+      if (live.parentElement && live.parentElement !== home) home.append(live);
+    });
     effect((onCleanup) => {
       const live = this.live().nativeElement;
       const home = this.host.nativeElement;
@@ -458,18 +464,40 @@ export class Toast {
         }
         return;
       }
-      const sheet = topModal();
-      const into = sheet ?? home;
-      if (live.parentElement !== into) into.append(live);
-      raise(live);
-      if (!sheet) return;
-      const back = () => {
-        home.append(live);
+      // com folhas empilhadas (ex.: confirmação em cima da leitura), ao fechar a de cima o bilhete
+      // desce para a folha que ainda está aberta por baixo, e só volta para cá quando todas fecharem
+      let watched: HTMLDialogElement | null = null;
+      const onClose = () => place();
+      const place = () => {
+        if (watched) {
+          watched.removeEventListener('close', onClose);
+          watched = null;
+        }
+        const sheet = topModal();
+        const into = sheet ?? home;
+        if (live.parentElement !== into) into.append(live);
         raise(live);
+        if (sheet) {
+          watched = sheet;
+          sheet.addEventListener('close', onClose);
+        }
       };
-      sheet.addEventListener('close', back);
-      onCleanup(() => sheet.removeEventListener('close', back));
+      place();
+      onCleanup(() => {
+        if (watched) watched.removeEventListener('close', onClose);
+      });
     });
+  }
+
+  protected onLeave(e: MouseEvent): void {
+    const el = e.currentTarget as HTMLElement;
+    if (!el.contains(document.activeElement)) this.toasts.release();
+  }
+
+  protected onBlur(e: FocusEvent): void {
+    const el = e.currentTarget as HTMLElement;
+    const next = e.relatedTarget as Node | null;
+    if ((!next || !el.contains(next)) && !el.matches(':hover')) this.toasts.release();
   }
 }
 

@@ -32,4 +32,39 @@ describe('o menu do botão direito: a opção que não vale e as setas dos lados
     fixture.destroy();
     host.remove();
   });
+
+  it('com todas as opções apagadas, o teclado foca o painel (Esc fecha) e apertar fora não rouba o foco de volta', async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(ContextMenu);
+    const host = fixture.nativeElement as HTMLElement;
+    const trigger = document.createElement('button');
+    const other = document.createElement('button');
+    document.body.append(host, trigger, other);
+    try {
+      fixture.componentRef.setInput('caption', 'Editar');
+      fixture.componentRef.setInput('sections', [[{ id: 'desfazer', label: 'Desfazer', icon: ICON.editar, disabled: true, run: () => undefined }]]);
+      fixture.componentInstance.show({ key: 'editar', x: -40, y: -40, back: trigger, by: 'teclado' });
+      await fixture.whenStable();
+      const panel = host.querySelector<HTMLElement>('.menu-contexto')!;
+      expect(document.activeElement).toBe(panel);
+      // ponto fora da tela fica encostado na margem, nunca cortado fora da viewport
+      expect(parseInt(panel.style.left, 10)).toBeGreaterThanOrEqual(8);
+      expect(parseInt(panel.style.top, 10)).toBeGreaterThanOrEqual(8);
+      panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(panel.matches(':popover-open')).toBeFalse();
+      expect(document.activeElement).toBe(trigger);
+      // apertar fora fecha sem puxar o foco de volta para o gatilho
+      fixture.componentInstance.show({ key: 'editar', x: 20, y: 20, back: trigger, by: 'mouse' });
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(panel);
+      other.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      expect(panel.matches(':popover-open')).toBeFalse();
+      expect(document.activeElement).not.toBe(trigger);
+    } finally {
+      fixture.destroy();
+      host.remove();
+      trigger.remove();
+      other.remove();
+    }
+  });
 });

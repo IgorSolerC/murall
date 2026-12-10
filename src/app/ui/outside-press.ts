@@ -9,9 +9,9 @@ export function closeOnOutsidePress(isOpen: () => boolean, host: ElementRef<HTML
   effect((onCleanup) => {
     if (!isOpen()) return;
     const outside = (e: PointerEvent) => {
-      if (!host.nativeElement.contains(e.target as Node)) close();
+      if (!(e.target instanceof Node) || !host.nativeElement.contains(e.target)) close();
     };
-    document.addEventListener('pointerdown', outside);
-    onCleanup(() => document.removeEventListener('pointerdown', outside));
+    document.addEventListener('pointerdown', outside, true);
+    onCleanup(() => document.removeEventListener('pointerdown', outside, true));
   });
 }

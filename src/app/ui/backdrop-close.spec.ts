@@ -29,5 +29,12 @@ describe('o clique no fundo da folha', () => {
     // e o clique dentro do cartão também não
     press(card, card);
     expect(fixture.componentInstance.closed).toBe(1);
+    // botão direito no fundo não arma o fechamento
+    dialog.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2 }));
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(fixture.componentInstance.closed).toBe(1);
+    // um clique solto depois de um fechamento anterior não reusa o pointerdown antigo
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(fixture.componentInstance.closed).toBe(1);
   });
 });

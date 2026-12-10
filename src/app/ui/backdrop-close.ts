@@ -14,10 +14,12 @@ export class BackdropClose {
 
   // sem devolver nada: um handler que devolve false ganha preventDefault do Angular, e o campo clicado não recebe o foco
   protected down(e: PointerEvent): void {
-    this.downOnBackdrop = e.target === e.currentTarget;
+    this.downOnBackdrop = e.button === 0 && e.target === e.currentTarget;
   }
 
   protected click(e: MouseEvent): void {
-    if (e.target === e.currentTarget && this.downOnBackdrop) this.backdropClose.emit();
+    const ok = this.downOnBackdrop;
+    this.downOnBackdrop = false;
+    if (ok && e.target === e.currentTarget) this.backdropClose.emit();
   }
 }

@@ -17,12 +17,17 @@ export class HeightVar {
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
       let frame = 0;
+      let last = -1;
       const write = () => {
         frame = 0;
-        this.host.style.setProperty(this.appHeightVar(), `${this.host.clientHeight}px`);
+        const h = this.host.clientHeight;
+        if (h === last) return;
+        last = h;
+        this.host.style.setProperty(this.appHeightVar(), `${h}px`);
       };
       // a primeira na hora: quem está dentro não desenha um quadro sem o limite
       write();
+      if (typeof ResizeObserver === 'undefined') return;
       // no quadro seguinte, e não dentro do aviso do observador: quem está dentro muda de altura com a
       // variável, e mudar ali faz o navegador acusar "ResizeObserver loop completed"
       const observer = new ResizeObserver(() => {

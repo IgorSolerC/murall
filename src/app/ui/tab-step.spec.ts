@@ -1,4 +1,4 @@
-import { swallowNextClick, tabStep } from './focus';
+import { roveRadios, swallowNextClick, tabStep } from './focus';
 
 describe('tabStep (as setas numa fileira de abas)', () => {
   it('← e → dão a volta; Home e End vão às pontas', () => {
@@ -15,9 +15,26 @@ describe('tabStep (as setas numa fileira de abas)', () => {
     expect(tabStep('ArrowDown', 0, 3, false)).toBe(-1);
   });
 
-  it('outra tecla não é de aba', () => {
+  it('outra tecla não é de aba e lista vazia nunca devolve NaN', () => {
     expect(tabStep('Enter', 1, 3)).toBe(-1);
     expect(tabStep('a', 1, 3)).toBe(-1);
+    expect(tabStep('ArrowRight', 0, 0)).toBe(-1);
+    expect(tabStep('ArrowLeft', 0, 0)).toBe(-1);
+    expect(tabStep('End', 0, 0)).toBe(-1);
+  });
+});
+
+describe('roveRadios', () => {
+  it('pula opções desabilitadas ao navegar com as setas', () => {
+    const group = document.createElement('div');
+    group.innerHTML = `<button role="radio">A</button><button role="radio" disabled>B</button><button role="radio" aria-disabled="true">C</button><button role="radio">D</button>`;
+    document.body.appendChild(group);
+    const radios = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+    group.addEventListener('keydown', roveRadios);
+    radios[0].focus();
+    radios[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(radios[3]);
+    group.remove();
   });
 });
 
