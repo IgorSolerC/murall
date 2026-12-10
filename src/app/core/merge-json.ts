@@ -28,7 +28,13 @@ export interface JsonMerge {
   conflicts: string[][];
 }
 
-const same = (x: unknown, y: unknown): boolean => canonicalJson(x ?? null) === canonicalJson(y ?? null);
+const same = (x: unknown, y: unknown): boolean => {
+  const nx = x ?? null;
+  const ny = y ?? null;
+  if (nx === ny) return true;
+  if (typeof nx !== 'object' || typeof ny !== 'object' || nx === null || ny === null) return false;
+  return canonicalJson(nx) === canonicalJson(ny);
+};
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** O nome de um item de lista (`id` ou `note`), ou null se ele não tem. */

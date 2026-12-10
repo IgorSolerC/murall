@@ -67,7 +67,10 @@ export function writeText(key: string, value: string): void {
   if (frozen) return;
   try {
     localStorage.setItem(key, value);
-    if (watched.has(key)) seen.set(key, value);
+    if (watched.has(key)) {
+      seen.set(key, value);
+      taken.delete(key);
+    }
   } catch {
     /* sem armazenamento: vale só até recarregar */
   }
@@ -120,9 +123,13 @@ export function tookFromOtherTab(key: string, value: unknown): void {
 
 /** Tira a chave (sem armazenamento, não há o que tirar). */
 export function removeKey(key: string): void {
+  if (frozen) return;
   try {
     localStorage.removeItem(key);
-    if (watched.has(key)) seen.set(key, null);
+    if (watched.has(key)) {
+      seen.set(key, null);
+      taken.delete(key);
+    }
   } catch {
     /* nada guardado */
   }
@@ -140,7 +147,31 @@ export function catchUpOtherTabs(): void {
     const before = seen.get(key) ?? null;
     if (now === before) continue;
     seen.set(key, now);
+    taken.delete(key);
     for (const fn of [...fns]) fn(before);
+  }
+}
+
+let listening = false;
+function onStorage(e: StorageEvent): void {
+  try {
+    if (e.storageArea && e.storageArea !== localStorage) return;
+  } catch {
+    return;
+  }
+  const keys = e.key === null ? [...watched.keys()] : watched.has(e.key) ? [e.key] : [];
+  for (const key of keys) {
+    const fns = watched.get(key);
+    if (!fns) continue;
+    const before = seen.get(key) ?? null;
+    const now = readText(key);
+    // já acompanhado antes do aviso chegar (por `catchUpOtherTabs` ou `writeJson`)
+    if (otherTabsChecked && now === before) continue;
+    seen.set(key, now);
+    taken.delete(key);
+    // sem a conferência (os testes de vários aparelhos numa página), não se sabe o que esta aba viu
+    const prev = otherTabsChecked ? before : null;
+    for (const fn of [...fns]) fn(prev);
   }
 }
 
@@ -154,19 +185,10 @@ export function catchUpOtherTabs(): void {
  */
 export function onOtherTab(key: string, fn: (before: string | null) => void): () => void {
   if (typeof window === 'undefined') return () => undefined;
-  const listen = (e: StorageEvent) => {
-    if (e.key !== key && e.key !== null) return;
-    try {
-      if (e.storageArea && e.storageArea !== localStorage) return;
-    } catch {
-      return;
-    }
-    const before = seen.get(key) ?? null;
-    seen.set(key, readText(key));
-    // sem a conferência (os testes de vários aparelhos numa página), não se sabe o que esta aba viu
-    fn(otherTabsChecked ? before : null);
-  };
-  window.addEventListener('storage', listen);
+  if (!listening) {
+    window.addEventListener('storage', onStorage);
+    listening = true;
+  }
   let fns = watched.get(key);
   if (!fns) {
     fns = new Set();
@@ -176,13 +198,16 @@ export function onOtherTab(key: string, fn: (before: string | null) => void): ()
   }
   fns.add(fn);
   return () => {
-    window.removeEventListener('storage', listen);
     const set = watched.get(key);
     set?.delete(fn);
     if (set && !set.size) {
       watched.delete(key);
       seen.delete(key);
       taken.delete(key);
+    }
+    if (!watched.size && listening) {
+      window.removeEventListener('storage', onStorage);
+      listening = false;
     }
   };
 }

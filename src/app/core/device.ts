@@ -1,4 +1,5 @@
 import { newId } from './review';
+import { storageFrozen } from './storage';
 
 /**
  * Este aparelho, para a pergunta do conflito dizer de onde veio cada versão ("Chrome no Windows").
@@ -47,10 +48,21 @@ export function deviceName(ua: string): string {
 
 /** Este aparelho (o número fica guardado em `kv` na primeira vez). */
 export function thisDevice(kv: { getItem(key: string): string | null; setItem(key: string, value: string): void }): DeviceTag {
-  let id = kv.getItem(DEVICE_KEY);
+  let id: string | null = null;
+  try {
+    id = kv.getItem(DEVICE_KEY);
+  } catch {
+    id = null;
+  }
   if (!id || !/^[\w-]{4,64}$/.test(id)) {
     id = newId();
-    kv.setItem(DEVICE_KEY, id);
+    if (!storageFrozen()) {
+      try {
+        kv.setItem(DEVICE_KEY, id);
+      } catch {
+        /* sem armazenamento: vale só nesta visita */
+      }
+    }
   }
   return { id, nome: deviceName(typeof navigator !== 'undefined' ? navigator.userAgent : '') };
 }

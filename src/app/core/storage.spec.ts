@@ -1,4 +1,4 @@
-import { readJson, readText, removeKey, writeJson, writeText } from './storage';
+import { catchUpOtherTabs, freezeStorage, onOtherTab, readJson, readText, removeKey, thawStorage, tookFromOtherTab, writeJson, writeText } from './storage';
 
 describe('storage', () => {
   const KEY = 'meu-mural:teste-storage';
@@ -38,5 +38,57 @@ describe('storage', () => {
     loop['eu'] = loop;
     expect(() => writeJson(KEY, loop)).not.toThrow();
     expect(readText(KEY)).toBeNull();
+  });
+
+  it('removeKey respeita freezeStorage', () => {
+    writeText(KEY, 'fica');
+    freezeStorage();
+    try {
+      removeKey(KEY);
+    } finally {
+      thawStorage();
+    }
+    expect(readText(KEY)).toBe('fica');
+  });
+
+  it('onOtherTab entrega o mesmo before para vários ouvintes e ignora aviso atrasado já acompanhado por catchUpOtherTabs', () => {
+    writeJson(KEY, { a: 1 });
+    const a: (string | null)[] = [];
+    const b: (string | null)[] = [];
+    const stopA = onOtherTab(KEY, (before) => a.push(before));
+    const stopB = onOtherTab(KEY, (before) => b.push(before));
+    try {
+      localStorage.setItem(KEY, '{"a":2}');
+      window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: '{"a":2}', storageArea: localStorage }));
+      expect(a).toEqual(['{"a":1}']);
+      expect(b).toEqual(['{"a":1}']);
+
+      // outra aba grava e catchUpOtherTabs acompanha antes do evento storage chegar
+      localStorage.setItem(KEY, '{"a":3}');
+      catchUpOtherTabs();
+      expect(a).toEqual(['{"a":1}', '{"a":2}']);
+      expect(b).toEqual(['{"a":1}', '{"a":2}']);
+
+      // evento atrasado não dispara os ouvintes uma segunda vez
+      window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: '{"a":3}', storageArea: localStorage }));
+      expect(a).toEqual(['{"a":1}', '{"a":2}']);
+      expect(b).toEqual(['{"a":1}', '{"a":2}']);
+    } finally {
+      stopA();
+      stopB();
+    }
+  });
+
+  it('writeText limpa tookFromOtherTab para não suprimir a próxima gravação', () => {
+    writeJson(KEY, { a: 1 });
+    const stop = onOtherTab(KEY, () => undefined);
+    try {
+      tookFromOtherTab(KEY, { a: 1 });
+      writeText(KEY, '{"a":2}');
+      expect(writeJson(KEY, { a: 1 })).toBeTrue();
+      expect(localStorage.getItem(KEY)).toBe('{"a":1}');
+    } finally {
+      stop();
+    }
   });
 });

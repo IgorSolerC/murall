@@ -239,11 +239,64 @@ describe('LocalData (IndexedDB)', () => {
     const again = await boot();
     expect(again.store.get('reeee1')).toBeUndefined();
   });
+
+  it('se a gravação sem joinable falhar no IndexedDB, não suja o espelho do localStorage', async () => {
+    const { data } = await boot();
+    await data.setItem(KEY, '["antes"]');
+    expect(localStorage.getItem(KEY)).toBe('["antes"]');
+    const db = (data as unknown as { db: IDBDatabase }).db;
+    const open = spyOn(db, 'transaction').and.throwError('QuotaExceededError');
+    await expectAsync(Promise.resolve(data.setItem(KEY, '["nao-coube"]'))).toBeRejected();
+    open.and.callThrough();
+    expect(localStorage.getItem(KEY)).toBe('["antes"]');
+    expect(data.getItem(KEY)).toBe('["antes"]');
+  });
+
+  it('quando só outra chave mudou no localStorage (versão antiga), um espelho velho que não coube não entra junto no foreign', async () => {
+    const { data } = await boot();
+    await data.setItem(KEY, '["v1"]');
+    await data.setItem(WISHES, '[]');
+    // espelho de KEY para de caber; IDB avança para v2 enquanto o espelho de KEY fica em v1 (com stamp batendo)
+    const real = localStorage.setItem.bind(localStorage);
+    const spy = spyOn(localStorage, 'setItem').and.callFake((k: string, v: string) => {
+      if (k === KEY) throw new DOMException('cheio', 'QuotaExceededError');
+      real(k, v);
+    });
+    await data.setItem(KEY, '["v2"]');
+    spy.and.callThrough();
+    // versão antiga altera apenas WISHES no localStorage
+    localStorage.setItem(WISHES, '[{"id":"w1"}]');
+    const again = new LocalData();
+    await again.load();
+    const foreign = again.takeForeign();
+    expect(foreign).toEqual({ [WISHES]: '[{"id":"w1"}]' });
+    again.ngOnDestroy();
+  });
+
+  it('reabre o banco se a conexão do IndexedDB fechar inesperadamente', async () => {
+    const { data } = await boot();
+    await data.setItem(KEY, '["v1"]');
+    const db = (data as unknown as { db: IDBDatabase }).db;
+    db.close();
+    db.onclose?.(new Event('close'));
+    await data.setItem(KEY, '["v2"]');
+    const fresh = new LocalData();
+    await fresh.load();
+    expect(fresh.getItem(KEY)).toBe('["v2"]');
+    fresh.ngOnDestroy();
+  });
 });
 
 describe('LocalData (localStorage, sem IndexedDB)', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
+
+  it('getItem não lança quando localStorage está bloqueado (modo restrito)', () => {
+    const data = new LocalData();
+    spyOn(Storage.prototype, 'getItem').and.throwError('SecurityError');
+    expect(() => data.getItem(KEY)).not.toThrow();
+    expect(data.getItem(KEY)).toBeNull();
+  });
 
   it('catchUp avisa o que outra aba gravou e o aviso ainda não trouxe, uma vez; o que esta grava não', async () => {
     const data = new LocalData();

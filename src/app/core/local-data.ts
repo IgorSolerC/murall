@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
 import { readText, storageFrozen } from './storage';
 
 /**
@@ -57,17 +57,20 @@ const CHANNEL = 'meu-mural:dados';
 type Mode = 'local' | 'indexeddb';
 
 @Injectable({ providedIn: 'root' })
-export class LocalData {
+export class LocalData implements OnDestroy {
   /** Até `load()` dar certo, tudo vem e vai direto do localStorage (é o que os testes usam). */
   private mode: Mode = 'local';
   private readonly cache = new Map<DataKey, string | null>();
   private db: IDBDatabase | null = null;
   private channel: BroadcastChannel | null = null;
+  private storageListener: ((e: StorageEvent) => void) | null = null;
   /** O que uma versão antiga deixou no localStorage depois da migração, para juntar. */
   private foreign: Partial<Record<DataKey, string>> | null = null;
   private readonly listeners: ((key: DataKey, before: string | null) => void)[] = [];
   /** Quantas gravações daqui cada chave já teve (ver `reload`). */
   private readonly writes = new Map<DataKey, number>();
+  /** Quantas gravações desta aba ainda estão a caminho no IndexedDB para cada chave. */
+  private readonly inFlight = new Map<DataKey, number>();
   /** As gravações no IndexedDB que ainda não terminaram (ver `settled`). */
   private readonly pending = new Set<Promise<void>>();
   /** No localStorage: o texto de cada chave como esta aba o viu por último (leu, gravou ou ouviu). */
@@ -80,8 +83,19 @@ export class LocalData {
     return this.mode;
   }
 
+  ngOnDestroy(): void {
+    this.channel?.close();
+    this.channel = null;
+    if (this.storageListener && typeof window !== 'undefined') {
+      window.removeEventListener('storage', this.storageListener);
+      this.storageListener = null;
+    }
+    this.db?.close();
+    this.db = null;
+  }
+
   async load(): Promise<void> {
-    if (typeof indexedDB === 'undefined') return;
+    if (this.db || typeof indexedDB === 'undefined') return;
     let db: IDBDatabase;
     try {
       db = await openDb();
@@ -113,11 +127,7 @@ export class LocalData {
             any = true;
           }
         }
-        if (any) {
-          // o resto das chaves vai junto (é igual ao daqui ou mais velho; juntar não muda nada)
-          for (const key of DATA_KEYS) foreign[key] ??= readText(key) ?? undefined;
-          this.foreign = foreign;
-        }
+        if (any) this.foreign = foreign;
       }
     } catch {
       db.close();
@@ -125,9 +135,8 @@ export class LocalData {
       return; // a cópia não completou: nada mudou, segue no localStorage e tenta de novo depois
     }
     for (const key of DATA_KEYS) this.stored.set(key, this.cache.get(key) ?? null);
-    this.db = db;
+    this.attachDb(db);
     this.mode = 'indexeddb';
-    db.onversionchange = () => db.close();
     if (typeof BroadcastChannel !== 'undefined') {
       this.channel = new BroadcastChannel(CHANNEL);
       this.channel.onmessage = (e) => void this.reload(e.data as DataKey);
@@ -136,7 +145,7 @@ export class LocalData {
 
   getItem(key: DataKey): string | null {
     if (this.mode === 'local') {
-      const value = localStorage.getItem(key);
+      const value = readText(key);
       this.seenLocal.set(key, value);
       return value;
     }
@@ -171,37 +180,42 @@ export class LocalData {
       return;
     }
     this.writes.set(key, (this.writes.get(key) ?? 0) + 1);
+    this.inFlight.set(key, (this.inFlight.get(key) ?? 0) + 1);
     const expected = this.cache.get(key) ?? null;
     this.cache.set(key, value);
-    let write: Promise<void>;
-    if (opts.joinable) {
-      write = writeIfUnchanged(this.db!, key, expected, value).then((current) => {
-        if (current === undefined) {
-          this.stored.set(key, value);
-          this.mirror(key, value);
-          this.channel?.postMessage(key);
-          return;
-        }
-        // outra aba gravou antes: fica o dela, e quem grava junta (uma gravação daqui mais nova, a caminho,
-        // vai dar com a mesma coisa e avisa então)
-        if (this.cache.get(key) !== value) return;
-        // a base é o que esta aba sabe que estava lá, e não a gravação de antes desta, que também cedeu e
-        // nunca foi gravada: com ela, o que aquela pôs pareceria tirado pela outra aba, e sumiria
-        const before = this.stored.get(key) ?? null;
-        this.stored.set(key, current);
-        this.cache.set(key, current);
-        this.emit(key, before);
-      });
-    } else {
-      this.mirror(key, value);
-      write = writeMany(this.db!, [[key, value]]).then(() => {
+    const run = (db: IDBDatabase): Promise<void> => {
+      if (opts.joinable) {
+        return writeIfUnchanged(db, key, expected, value).then((current) => {
+          if (current === undefined) {
+            this.stored.set(key, value);
+            this.mirror(key, value);
+            this.channel?.postMessage(key);
+            return;
+          }
+          // outra aba gravou antes: fica o dela, e quem grava junta (uma gravação daqui mais nova, a caminho,
+          // vai dar com a mesma coisa e avisa então)
+          if (this.cache.get(key) !== value) return;
+          // a base é o que esta aba sabe que estava lá, e não a gravação de antes desta, que também cedeu e
+          // nunca foi gravada: com ela, o que aquela pôs pareceria tirado pela outra aba, e sumiria
+          const before = this.stored.get(key) ?? null;
+          this.stored.set(key, current);
+          this.cache.set(key, current);
+          this.emit(key, before);
+        });
+      }
+      return writeMany(db, [[key, value]]).then(() => {
         this.stored.set(key, value);
+        this.mirror(key, value);
         this.channel?.postMessage(key);
       });
-    }
+    };
+    const write = this.db ? run(this.db) : this.reopenDb().then(run);
     const done = write.then(
-      () => undefined,
       () => {
+        this.finishFlight(key);
+      },
+      () => {
+        this.finishFlight(key);
         // não gravou (sem espaço): a mudança é só da memória, e o gravado continua o de antes. Sem voltar
         // aqui, conferir a outra aba (`catchUp`, a cada sincronização) tomaria o gravado por uma mudança dela,
         // e a memória voltaria a ele
@@ -247,8 +261,8 @@ export class LocalData {
       return;
     }
     for (const key of DATA_KEYS) {
-      // esta aba gravou enquanto lia: o que leu é de antes
-      if (this.writes.get(key) !== writes.get(key)) continue;
+      // esta aba tem gravação a caminho ou gravou enquanto lia: o que leu é de antes
+      if ((this.inFlight.get(key) ?? 0) > 0 || this.writes.get(key) !== writes.get(key)) continue;
       const value = stored.get(key);
       const now = typeof value === 'string' ? value : null;
       const before = this.cache.get(key) ?? null;
@@ -265,14 +279,15 @@ export class LocalData {
    */
   onExternalChange(listener: (key: DataKey, before: string | null) => void): void {
     this.listeners.push(listener);
-    if (this.listeners.length === 1 && typeof window !== 'undefined') {
-      window.addEventListener('storage', (e) => {
+    if (!this.storageListener && typeof window !== 'undefined') {
+      this.storageListener = (e: StorageEvent) => {
         if (this.mode !== 'local' || !(DATA_KEYS as readonly string[]).includes(e.key ?? '')) return;
         const key = e.key as DataKey;
         const before = this.seenLocal.has(key) ? this.seenLocal.get(key)! : e.oldValue;
         this.seenLocal.set(key, e.newValue);
         this.emit(key, before);
-      });
+      };
+      window.addEventListener('storage', this.storageListener);
     }
   }
 
@@ -283,17 +298,47 @@ export class LocalData {
     return f;
   }
 
+  private attachDb(db: IDBDatabase): void {
+    this.db = db;
+    db.onversionchange = () => {
+      db.close();
+      if (this.db === db) this.db = null;
+    };
+    db.onclose = () => {
+      if (this.db === db) this.db = null;
+    };
+  }
+
+  private async reopenDb(): Promise<IDBDatabase> {
+    if (this.db) return this.db;
+    if (storageFrozen()) throw new Error('armazenamento travado');
+    const db = await openDb();
+    if (storageFrozen()) {
+      db.close();
+      throw new Error('armazenamento travado');
+    }
+    this.attachDb(db);
+    return db;
+  }
+
+  private finishFlight(key: DataKey): void {
+    const left = (this.inFlight.get(key) ?? 1) - 1;
+    if (left > 0) this.inFlight.set(key, left);
+    else this.inFlight.delete(key);
+  }
+
   private emit(key: DataKey, before: string | null): void {
     for (const l of this.listeners) l(key, before);
   }
 
   private async reload(key: DataKey): Promise<void> {
     if (!this.db || !(DATA_KEYS as readonly string[]).includes(key)) return;
+    if ((this.inFlight.get(key) ?? 0) > 0) return;
     const writes = this.writes.get(key);
     try {
-      const value = (await readAll(this.db)).get(key);
-      // esta aba gravou enquanto lia: o que leu é de antes, e a gravação daqui é a mais nova
-      if (this.writes.get(key) !== writes) return;
+      const value = await readOne(this.db, key);
+      // esta aba gravou (ou tem gravação a caminho) enquanto lia: o que leu é de antes, e a gravação daqui é a mais nova
+      if ((this.inFlight.get(key) ?? 0) > 0 || this.writes.get(key) !== writes) return;
       const before = this.cache.get(key) ?? null;
       const now = typeof value === 'string' ? value : null;
       if (now === before) return;
@@ -361,6 +406,16 @@ function openDb(): Promise<IDBDatabase> {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
     request.onblocked = () => reject(new Error('bloqueado'));
+  });
+}
+
+function readOne(db: IDBDatabase, key: string): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE);
+    const get = tx.objectStore(STORE).get(key);
+    tx.oncomplete = () => resolve(get.result);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
   });
 }
 

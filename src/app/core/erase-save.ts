@@ -81,7 +81,11 @@ export function deleteDatabase(name: string): Promise<void> {
       clearTimeout(timer);
       resolve();
     };
-    const request = indexedDB.deleteDatabase(name);
-    request.onsuccess = request.onerror = done;
+    try {
+      const request = indexedDB.deleteDatabase(name);
+      request.onsuccess = request.onerror = done;
+    } catch {
+      done();
+    }
   });
 }
