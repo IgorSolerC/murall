@@ -467,6 +467,18 @@ describe('datas e iniciais (caça a bugs)', () => {
     expect(isValidDay('2024-02-29')).toBeTrue();
   });
 
+  it('data inválida com createdAt futuro também é limitada a hoje na resenha, e formatReviewDate não lança erro com data ruim', () => {
+    const r = sanitizeReview({
+      game: { name: 'Hades' },
+      scores: { final: 8 },
+      completedAt: 'lixo',
+      createdAt: '2099-05-01T10:00:00.000Z',
+    })!;
+    expect(r.completedAt).toBe(todayISO());
+    expect(formatReviewDate('invalida')).toBe('Sem data');
+    expect(formatReviewDateLong('invalida')).toBe('');
+  });
+
   it('a inicial de um nome com emoji é o emoji inteiro', () => {
     expect(initialOf('🎮 Party')).toBe('🎮');
     expect(initialOf('  zelda')).toBe('Z');
@@ -653,6 +665,27 @@ describe('rejogadas', () => {
       expect(sanitizeReview(raw('rvez01', { artFrom: 'roriginal' }))!.artFrom).toBe('roriginal');
       expect(sanitizeReview(raw('rvez01', { artFrom: '<x>' }))!.artFrom).toBeUndefined();
       expect('artFrom' in sanitizeReview(raw('rvez01'))!).toBeFalse();
+    });
+
+    it('não une uma ficha sem ano quando há dois remakes/homônimos distintos no mural (asRevisit e linkSameWorks)', () => {
+      const g = (name: string, year?: string) => ({ name, coverUrl: null, source: 'manual', ...(year ? { year } : {}) });
+      const re2005 = at('rre001', '2020-01-01', { game: g('Resident Evil 4', '2005') });
+      const re2023 = at('rre002', '2023-06-01', { game: g('Resident Evil 4', '2023') });
+      const manual = at('rre003', '2024-01-01', { game: g('Resident Evil 4') });
+      // ambíguo entre 2005 e 2023: não deve casar automaticamente com nenhum dos dois
+      expect(asRevisit([re2005, re2023], manual).revisitOf).toBeUndefined();
+      expect(linkSameWorks([re2005, re2023, manual], now)).toEqual([]);
+    });
+
+    it('ordenação determinística pelo id quando rejogadas empatam na data e no createdAt', () => {
+      const sameAt = '2024-01-01T12:00:00.000Z';
+      const a = at('rvezA1', '2023-05-01', { revisitOf: 'rsumiu', createdAt: sameAt });
+      const b = at('rvezB1', '2023-05-01', { revisitOf: 'rsumiu', createdAt: sameAt });
+      const fromAB = settleOriginal([a, b], 'rvezB1', now).find((r) => !r.revisitOf)?.id;
+      const fromBA = settleOriginal([b, a], 'rvezB1', now).find((r) => !r.revisitOf)?.id;
+      expect(fromAB).toBe('rvezA1');
+      expect(fromBA).toBe('rvezA1');
+      expect(timesOf([b, a], b).map((r) => r.id)).toEqual(['rvezA1', 'rvezB1']);
     });
   });
 });

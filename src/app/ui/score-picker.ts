@@ -16,6 +16,7 @@ let uid = 0;
           <select
             class="weight"
             [class]="w"
+            [value]="w"
             [attr.aria-label]="'Peso de ' + label() + ' na média'"
             (change)="weightChange.emit($any($event.target).value)"
           >
@@ -181,8 +182,19 @@ let uid = 0;
     }
     @media (max-width: 420px) {
       .num {
-        height: 36px;
+        height: 40px;
         font-size: 1.05rem;
+      }
+    }
+    @media (pointer: coarse) {
+      .weight {
+        min-height: 36px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      path {
+        stroke-dashoffset: 0;
+        animation: none;
       }
     }
   `,

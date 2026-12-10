@@ -162,30 +162,36 @@ export class ReviewStore {
     for (const d of this.drafts()) see(d.updatedAt);
     for (const w of this.wishes()) see(w.updatedAt);
     const del = this.deleted();
-    for (const when of [...Object.values(del.reviews), ...Object.values(del.drafts), ...Object.values(del.wishes)]) see(when);
+    for (const k in del.reviews) see(del.reviews[k]);
+    for (const k in del.drafts) see(del.drafts[k]);
+    for (const k in del.wishes) see(del.wishes[k]);
     return last;
   });
   /**
    * Os bônus que a pessoa escreveu, tirados das próprias fichas de cada mural: o mais usado primeiro.
    * Não há lista para cuidar; um bônus que nenhuma ficha usa mais some sozinho.
    */
-  readonly customBonuses = computed<Record<Kind, Bonus[]>>(() => {
-    const seen = Object.fromEntries(KINDS.map((k) => [k, new Map<string, { bonus: Bonus; n: number }>()])) as Record<
-      Kind,
-      Map<string, { bonus: Bonus; n: number }>
-    >;
-    for (const r of this.reviews()) {
-      for (const b of r.bonuses) {
-        if (isCatalogBonus(r.kind, b.id)) continue;
-        const hit = seen[r.kind].get(b.id);
-        if (hit) hit.n++;
-        else seen[r.kind].set(b.id, { bonus: b, n: 1 });
+  readonly customBonuses = computed<Record<Kind, Bonus[]>>(
+    () => {
+      const seen = Object.fromEntries(KINDS.map((k) => [k, new Map<string, { bonus: Bonus; n: number }>()])) as Record<
+        Kind,
+        Map<string, { bonus: Bonus; n: number }>
+      >;
+      for (const r of this.reviews()) {
+        if (!r.bonuses.length) continue;
+        for (const b of r.bonuses) {
+          if (isCatalogBonus(r.kind, b.id)) continue;
+          const hit = seen[r.kind].get(b.id);
+          if (hit) hit.n++;
+          else seen[r.kind].set(b.id, { bonus: b, n: 1 });
+        }
       }
-    }
-    const sorted = (m: Map<string, { bonus: Bonus; n: number }>) =>
-      [...m.values()].sort((a, b) => b.n - a.n || a.bonus.label.localeCompare(b.bonus.label, 'pt-BR')).map((x) => x.bonus);
-    return Object.fromEntries(KINDS.map((k) => [k, sorted(seen[k])])) as Record<Kind, Bonus[]>;
-  });
+      const sorted = (m: Map<string, { bonus: Bonus; n: number }>) =>
+        [...m.values()].sort((a, b) => b.n - a.n || a.bonus.label.localeCompare(b.bonus.label, 'pt-BR')).map((x) => x.bonus);
+      return Object.fromEntries(KINDS.map((k) => [k, sorted(seen[k])])) as Record<Kind, Bonus[]>;
+    },
+    { equal: sameBonusMap },
+  );
 
   /** O que foi gravado por último em cada lista (ver o efeito das resenhas). */
   private written: Record<Shelf, readonly Review[]> = shelved(this.reviews());
@@ -338,19 +344,40 @@ export class ReviewStore {
    * repete a da última pregada no mural. A pessoa troca no editor.
    */
   nextStock(kind: Kind): Stock {
-    const latest = this.reviews().filter((r) => r.kind === kind).reduce<Review | null>(
-      (acc, r) => (!acc || Date.parse(r.createdAt) > Date.parse(acc.createdAt) ? r : acc),
-      null,
-    );
+    let latest: Review | null = null;
+    let latestAt = -Infinity;
+    for (const r of this.reviews()) {
+      if (r.kind !== kind) continue;
+      const t = Date.parse(r.createdAt);
+      if (!latest || t > latestAt) {
+        latest = r;
+        latestAt = t;
+      }
+    }
     const pool = LIGHT_STOCKS.filter((s) => s !== latest?.stock);
     return pool[Math.floor(Math.random() * pool.length)];
   }
+
+  /** Índice por id para consultas O(1) mesmo com milhares de fichas. */
+  private readonly byId = computed(() => new Map(this.reviews().map((r) => [r.id, r])));
+
+  /** Índice de rejogadas por id da original para consultas O(1). */
+  private readonly revisitsByRoot = computed(() => {
+    const map = new Map<string, Review[]>();
+    for (const r of this.reviews()) {
+      if (!r.revisitOf) continue;
+      const list = map.get(r.revisitOf);
+      if (list) list.push(r);
+      else map.set(r.revisitOf, [r]);
+    }
+    return map;
+  });
 
   /** Só as anotações: as fichas (e a leitura) acham os links nelas sem filtrar a lista inteira cada uma. */
   readonly notes = computed(() => this.reviews().filter(isNote));
 
   get(id: string): Review | undefined {
-    return this.reviews().find((r) => r.id === id);
+    return this.byId().get(id);
   }
 
   /** Quando a ficha `id` foi apagada (ISO), ou null se não está entre as apagadas (ver `Deleted`). */
@@ -375,6 +402,10 @@ export class ReviewStore {
    * (ver settleOriginal). Devolve quem era e quem passou a ser a original.
    */
   private settle(id: string): OriginalSwap | null {
+    const target = this.get(id);
+    if (!target || isNote(target)) return null;
+    // atalho O(1): se não é rejogada e ninguém aponta para ela, nada pode trocar de original
+    if (!target.revisitOf && !this.revisitsByRoot().has(target.id)) return null;
     const changed = settleOriginal(this.reviews(), id, new Date().toISOString());
     if (!changed.length) return null;
     const byId = new Map(changed.map((r) => [r.id, r]));
@@ -451,7 +482,7 @@ export class ReviewStore {
 
   /** As rejogadas (releituras, reassistidas) de uma ficha original. */
   revisitsOf(id: string): Review[] {
-    return this.reviews().filter((r) => r.revisitOf === id);
+    return [...(this.revisitsByRoot().get(id) ?? [])];
   }
 
   /**
@@ -1089,6 +1120,19 @@ function withItemOf(revisit: Review, original: Review): Review {
   const { category: _was, ...rest } = revisit;
   const artist = isMusicReview(original) ? original.category : revisit.category;
   return { ...rest, game: original.game, ...(artist ? { category: artist } : {}), updatedAt: original.updatedAt };
+}
+
+/** Os bônus customizados de cada mural ficaram iguais (mesmos ids, nomes e ordem)? */
+function sameBonusMap(a: Record<Kind, Bonus[]>, b: Record<Kind, Bonus[]>): boolean {
+  for (const k of KINDS) {
+    const la = a[k];
+    const lb = b[k];
+    if (la.length !== lb.length) return false;
+    for (let i = 0; i < la.length; i++) {
+      if (la[i].id !== lb[i].id || la[i].label !== lb[i].label || la[i].kind !== lb[i].kind) return false;
+    }
+  }
+  return true;
 }
 
 /** As duas listas têm as mesmas fichas, na mesma ordem (as mesmas referências)? */

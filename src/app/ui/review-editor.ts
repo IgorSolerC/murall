@@ -841,6 +841,7 @@ export class ReviewEditor {
   protected readonly shown = computed(() => (this.overrideOn() ? this.overrideValue() : this.final()));
   protected readonly formatScore = formatScore;
   protected readonly shift = computed(() => {
+    if (!this.bonuses().length) return '';
     const f = this.final();
     const b = this.base();
     return f === null || b === null ? '' : formatShift(f - b);
@@ -952,7 +953,11 @@ export class ReviewEditor {
   /** Quantas fichas deste mural usam cada bônus: a cartela deixa os mais usados à mão. */
   protected readonly bonusUse = computed(() => {
     const use = new Map<string, number>();
-    for (const r of this.store.reviews()) if (r.kind === this.kind()) for (const b of r.bonuses) use.set(b.id, (use.get(b.id) ?? 0) + 1);
+    const kind = this.kind();
+    for (const r of this.store.reviews()) {
+      if (r.kind !== kind || !r.bonuses.length) continue;
+      for (const b of r.bonuses) use.set(b.id, (use.get(b.id) ?? 0) + 1);
+    }
     return use;
   });
   /** A categoria, o assunto e as tags da anotação (ver core/note-labels.ts). */
@@ -1409,8 +1414,8 @@ export class ReviewEditor {
     this.categories().filter((k) => counts(this.weights(), k) && (this.scores()[k] ?? null) === null),
   );
 
-  /** Todas as categorias como "Não tem": sem nota que conte, não há média para pregar. */
-  protected readonly noneCounts = computed(() => this.categories().every((k) => !counts(this.weights(), k)));
+  /** Todas as categorias como "Não tem" sem nota final na mão: sem nota que conte, não há média para pregar. */
+  protected readonly noneCounts = computed(() => !this.overrideOn() && this.categories().every((k) => !counts(this.weights(), k)));
 
   protected readonly missing = computed(() => {
     const m: string[] = [];
@@ -2015,7 +2020,9 @@ export class ReviewEditor {
   }
 
   protected setToday(): void {
-    this.setDateParts(this.today());
+    const now = todayISO();
+    this.today.set(now);
+    this.setDateParts(now);
   }
 
   protected clearDate(): void {

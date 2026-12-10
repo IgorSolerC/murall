@@ -456,6 +456,19 @@ describe('ReviewStore', () => {
       // uma rejogada depois da original não troca nada
       expect(store.add(sanitizeReview(review('rvez03', 'A', '2024-04-02T00:00:00Z', { revisitOf: 'rvez02', completedAt: '2025-01-01' }))!)).toBeNull();
       expect(store.get('rvez03')!.revisitOf).toBe('rvez02');
+      expect(store.revisitsOf('rvez02').map((r) => r.id).sort()).toEqual(['raaaa1', 'rvez01', 'rvez03']);
+    });
+
+    it('customBonuses mantém a mesma referência quando uma edição não altera bônus customizados', () => {
+      const custom = { id: 'u-f-chefes', label: 'Chefes épicos', kind: 'favor' as const };
+      const a = store.get('raaaa1')!;
+      store.update({ ...a, bonuses: [custom], updatedAt: '2024-05-01T00:00:00.000Z' });
+      const first = store.customBonuses();
+      expect(first.jogos.map((b) => b.id)).toEqual(['u-f-chefes']);
+      // editar outra ficha sem mexer em bônus preserva a referência do computed
+      const b = store.get('rbbbb1')!;
+      store.update({ ...b, text: 'texto novo', updatedAt: '2024-05-02T00:00:00.000Z' });
+      expect(store.customBonuses()).toBe(first);
     });
   });
 });

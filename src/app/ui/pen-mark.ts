@@ -47,6 +47,11 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
         clip-path: inset(-4px -4px -4px -4px);
       }
     }
+    @media (prefers-reduced-motion: reduce) {
+      svg {
+        animation: none;
+      }
+    }
   `,
 })
 export class PenMark {}
