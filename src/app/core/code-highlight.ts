@@ -60,31 +60,37 @@ export function codeHighlightLoaded(): boolean {
 // as últimas contas (o mesmo bloco é desenhado de novo a cada mudança da tela, e na ficha e na leitura)
 const CACHE = new Map<string, CodeRange[]>();
 const CACHE_MAX = 300;
+/** Acima disto (ex.: um JSON minificado ou log gigante), o bloco fica na tinta padrão para não travar a interface. */
+export const MAX_HIGHLIGHT_CHARS = 50_000;
 
 /**
  * Os pedaços coloridos do texto do bloco na linguagem do que vem depois das crases (`info`). Null sem
- * linguagem conhecida (o "text" também) ou com o colorir ainda chegando (aí ele é pedido). Sem `guarda`, a
- * conta não fica na lista das últimas (o Visual guarda a dele por nó, ver ui/visual-editor/codigos.ts).
+ * linguagem conhecida (o "text" também), texto longo demais ou com o colorir ainda chegando (aí ele é pedido).
+ * Sem `guarda`, a conta não fica na lista das últimas (o Visual guarda a dele por nó, ver ui/visual-editor/codigos.ts).
  */
 export function codeRanges(text: string, info: string, guarda = true): CodeRange[] | null {
   const lang = codeLangOf(info);
-  if (!lang || lang.id === 'plaintext' || !text) return null;
+  if (!lang || lang.id === 'plaintext' || !text || text.length > MAX_HIGHLIGHT_CHARS) return null;
   if (!colorir) {
     void loadCodeHighlight();
     return null;
   }
   const key = lang.id + '\u0000' + text;
   let out = CACHE.get(key);
-  if (!out) {
-    try {
-      out = colorir(text, lang.id);
-    } catch {
-      out = [];
-    }
-    if (!guarda) return out;
-    if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value!);
+  if (out) {
+    // LRU: promove a entrada acessada para o fim, evitando evicção de blocos visíveis
+    CACHE.delete(key);
     CACHE.set(key, out);
+    return out;
   }
+  try {
+    out = colorir(text, lang.id);
+  } catch {
+    out = [];
+  }
+  if (!guarda) return out;
+  if (CACHE.size >= CACHE_MAX) CACHE.delete(CACHE.keys().next().value!);
+  CACHE.set(key, out);
   return out;
 }
 

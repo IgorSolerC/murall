@@ -1,5 +1,5 @@
 import { CODE_GRAMMARS, CODE_LANGS, CODE_THEMES, codeLangName, codeLangOf, codeLangsFor, codeLangWord, codeThemeOf, COMMON_CODE_LANGS, typedCodeLang, withCodeLang, withCodeTheme } from './code-langs';
-import { codeHighlightLoaded, codeRanges, codeTokens, loadCodeHighlight } from './code-highlight';
+import { MAX_HIGHLIGHT_CHARS, codeHighlightLoaded, codeRanges, codeTokens, loadCodeHighlight } from './code-highlight';
 import { colorir, hasGrammar, rangesOfHtml } from './code-highlight-lib';
 import { docToText, textToDoc } from './rich-doc';
 import { fenceInfo, parseRich, plainText } from './rich-text';
@@ -140,5 +140,12 @@ describe('as cores do bloco', () => {
     expect(codeRanges('x', 'elixir')).toBeNull();
     expect(codeRanges('x', 'text')).toBeNull();
     expect(codeTokens('abc', null)).toEqual([{ t: 'abc', c: '' }]);
+  });
+
+  it('blocos acima do limite MAX_HIGHLIGHT_CHARS retornam null sem travar a thread', async () => {
+    await loadCodeHighlight();
+    const huge = 'const x = 1;\n'.repeat(Math.ceil(MAX_HIGHLIGHT_CHARS / 13) + 1);
+    expect(huge.length).toBeGreaterThan(MAX_HIGHLIGHT_CHARS);
+    expect(codeRanges(huge, 'js')).toBeNull();
   });
 });

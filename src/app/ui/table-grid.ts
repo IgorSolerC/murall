@@ -173,6 +173,7 @@ export class TableGrid {
     const grid = pastedGrid(e.clipboardData?.getData('text/plain') ?? '');
     if (!grid) return;
     e.preventDefault();
+    let applied = 0;
     this.update((d) => {
       const width = Math.min(MAX_TABLE_COLS, Math.max(d.head.length, c + Math.max(...grid.map((l) => l.length))));
       while (d.head.length < width) {
@@ -183,6 +184,7 @@ export class TableGrid {
       grid.forEach((line, i) => {
         const at = r + i;
         if (at >= MAX_TABLE_ROWS) return;
+        applied++;
         while (at >= d.rows.length) d.rows.push(Array(d.head.length).fill(''));
         line.forEach((cell, j) => {
           if (c + j >= d.head.length) return;
@@ -192,9 +194,8 @@ export class TableGrid {
         });
       });
     });
-    const rows = grid.length;
-    this.said.set(`Colado: ${rows} ${rows === 1 ? 'linha' : 'linhas'}`);
-    this.go(Math.min(r + rows - 1, this.data().rows.length - 1), c);
+    this.said.set(`Colado: ${applied} ${applied === 1 ? 'linha' : 'linhas'}`);
+    this.go(Math.min(r + applied - 1, this.data().rows.length - 1), c);
   }
 
   // ===== as linhas =====

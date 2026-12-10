@@ -1308,4 +1308,32 @@ describe('os temas do bloco de código', () => {
     expect(el.style.getPropertyValue('--recuo')).toBe('4');
     expect(parseFloat(getComputedStyle(el).marginLeft)).toBeGreaterThan(0);
   });
+
+  it('formatação aninhada em links (riscado/marca-texto) e código inline (negrito/itálico) é preservada na leitura', async () => {
+    TestBed.configureTestingModule({ imports: [RichText], providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(RichText);
+    const nota = sanitizeReview({ id: 'n1', game: { name: 'Guia' } } as Review);
+    const links: NoteLinks = { resolve: (t) => (t === 'Guia' ? nota : null), open: () => {} };
+    fixture.componentRef.setInput('text', '~~[site](https://exemplo.com)~~ ==[outro](https://exemplo.com)== ~~[[Guia]]~~ ==[[Guia]]== **`cmd`** *`flag`*');
+    fixture.componentRef.setInput('links', links);
+    document.body.appendChild(fixture.nativeElement);
+    await fixture.whenStable();
+    try {
+      const root = fixture.nativeElement as HTMLElement;
+      const urls = Array.from(root.querySelectorAll<HTMLAnchorElement>('a.elo.url'));
+      expect(urls.length).toBe(2);
+      expect(urls[0].classList.contains('riscado')).toBeTrue();
+      expect(urls[1].classList.contains('marca')).toBeTrue();
+      const elos = Array.from(root.querySelectorAll<HTMLElement>('span.elo'));
+      expect(elos.length).toBe(2);
+      expect(elos[0].classList.contains('riscado')).toBeTrue();
+      expect(elos[1].classList.contains('marca')).toBeTrue();
+      const codes = Array.from(root.querySelectorAll<HTMLElement>('code.cod'));
+      expect(codes.length).toBe(2);
+      expect(codes[0].classList.contains('negrito')).toBeTrue();
+      expect(codes[1].classList.contains('italico')).toBeTrue();
+    } finally {
+      fixture.nativeElement.remove();
+    }
+  });
 });
