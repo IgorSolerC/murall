@@ -1930,8 +1930,8 @@ export class ReviewReader implements Room {
       people.push({ code: m.codigo, name: m.nome, face: faces.get(m.codigo) ?? null });
     }
     const summary = accessSummary(state);
-    // embaixo, curto: se é privada ou pública, e o seu papel nela (a frase inteira fica na folha das pessoas)
-    const sub = `${state.public ? 'pública' : 'privada'} · você é ${e.papel}`;
+    // embaixo, curto: se é privada ou pública, e o seu papel efetivo nela (contando o grupo)
+    const sub = `${state.public ? 'pública' : 'privada'} · você é ${state.me}`;
     return { icon: this.SharedIcon, line: namesOf(people.map((x) => x.name)) || summary.short, people, sub, opens: true };
   });
   private readonly sharedDone = inject(SharedDone);

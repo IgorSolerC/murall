@@ -206,6 +206,7 @@ export async function imageAccess(
     'SELECT i.dono_id, i.tipo, i.bytes, i.pronta, ' +
       'EXISTS (SELECT 1 FROM imagem_publica p WHERE p.imagem_id = i.id AND (p.usuario_id = i.dono_id OR EXISTS (' +
       'SELECT 1 FROM nota_imagens ni JOIN notas n ON n.id = ni.nota_id WHERE ni.imagem_id = i.id AND ' +
+      "n.grupo_id IS NULL AND (NOT json_valid(n.dados) OR COALESCE(json_extract(n.dados, '$.private'), 0) = 0) AND " +
       '(n.dono_id = p.usuario_id OR EXISTS (SELECT 1 FROM nota_membros m WHERE m.nota_id = n.id AND m.usuario_id = p.usuario_id))))) OR ' +
       // a imagem de uma anotação de um grupo público (PLANO-COMPARTILHAR.md, 4.6)
       'EXISTS (SELECT 1 FROM nota_imagens ni JOIN notas n ON n.id = ni.nota_id JOIN grupos g ON g.id = n.grupo_id WHERE ni.imagem_id = i.id AND g.publico = 1) OR ' +

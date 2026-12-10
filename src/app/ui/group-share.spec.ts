@@ -248,4 +248,15 @@ describe('compartilhar um grupo: a parte da engrenagem e a etiqueta da pasta', (
     expect(noticeVerb(n!)).toBe('compartilhou um grupo com você:');
     expect(noticeSpoken(n!)).toBe('Ana compartilhou com você o grupo Trabalho. Você é gestor');
   });
+
+  it('a etiqueta da pasta em grupo público sem outros membros mostra o ícone de público sem container vazio de rostos', () => {
+    setup({ ...group('dono', []), publico: true });
+    const f = TestBed.createComponent(TagHost);
+    f.detectChanges();
+    const tag = (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.etiqueta')!;
+    expect(tag.classList.contains('sem-rostos')).toBeTrue();
+    expect(tag.querySelector('.rostos')).toBeNull();
+    expect(tag.querySelector('.icone-publico')).not.toBeNull();
+    expect(tag.querySelector('.texto')!.textContent!.trim()).toBe('Público');
+  });
 });

@@ -601,8 +601,8 @@
         <div class="quem-ve">
           <div class="quem-opts">
             <span class="quem-tag escolhida">
-              <lucide-icon [img]="isPrivate() ? PrivateIcon : EveryoneIcon" [size]="16" aria-hidden="true" />
-              {{ isPrivate() ? 'Privado' : 'Público' }}
+              <lucide-icon [img]="sharedPublic() ? EveryoneIcon : PrivateIcon" [size]="16" aria-hidden="true" />
+              {{ sharedPublic() ? 'Público' : 'Privado' }}
             </span>
             <button type="button" class="quem-tag quem-mudar" aria-haspopup="dialog" [attr.aria-describedby]="'editor-quem-dica' + sx()" (click)="shareOpen.set(true)">
               <lucide-icon [img]="SharedIcon" [size]="16" aria-hidden="true" />

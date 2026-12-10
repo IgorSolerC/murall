@@ -788,5 +788,34 @@ export function imagensSuite(label: string, getDb: () => Db, getImagesDb: () => 
       expect(slow.isError).toBe(true);
       expect(slow.content[0].text).toContain('HTTP 429');
     });
+
+    it('imagem de nota compartilhada privada não vaza para público mesmo se um membro a listar em imagem_publica, e revoga na hora quando a nota vira privada', async () => {
+      const t = await setup();
+      const ana = await t.login('ana');
+      const bia = await t.login('bia');
+      const id = newId();
+      await t.put(ana.token, id, webp(10, 10));
+      // Ana compartilha a nota pública com Bia; Bia publica no mural dela (público)
+      await t.share(ana.token, 'nota-priv-img', `Foto: murall://imagem/${id}`, [{ codigo: bia.codigo, papel: 'editor' }]);
+      await t.push(bia.token, [id]);
+      expect((await t.get(id)).status, 'nota compartilhada pública: visitante vê a imagem').toBe(200);
+      // Ana torna a nota privada: mesmo sem Bia sincronizar o mural dela, a imagem deixa de ser pública na hora
+      const detail = (await (await t.call('/v1/eu/notas/detalhes?ids=nota-priv-img', { headers: { Authorization: `Bearer ${ana.token}` } })).json()) as any;
+      t.advance(2_000);
+      const upd = await t.call('/v1/notas/nota-priv-img', {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${ana.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          base: detail.notas[0].rev,
+          dados: { ...detail.notas[0].dados, private: true },
+        }),
+      });
+      expect(upd.status).toBe(200);
+      expect((await t.get(id)).status, 'virou privada: visitante não vê mais na hora').toBe(404);
+      expect((await t.get(id, bia.token)).status, 'membro da nota privada continua vendo autenticado').toBe(200);
+      // Bia tenta publicar de novo no próprio mural mesmo com a nota privada: continua 404 para visitante
+      await t.push(bia.token, [id]);
+      expect((await t.get(id)).status, 'membro não pode tornar pública imagem de nota privada').toBe(404);
+    });
   });
 }

@@ -1035,5 +1035,67 @@ export function notasSuite(label: string, getDb: () => Db) {
         expect((await res(json('POST', '/v1/notas/lote', { itens: [{ id: 'nota-1', base: 1, dados: nota('nota-1', { text: 'x'.repeat(MAX_BULK_CHARS) }) }] }, ana.token))).status).toBe(413);
       });
     });
+
+    describe('privacidade e revogação no mural público, perfil, estudos e canvas', () => {
+      it('nota compartilhada que vira privada sai de notas, soKanban, perfil.sections[].items e estudos.cards, e aparelho velho não a recoloca em fichas_publicas', async () => {
+        const { call, share, put, advance, ana, bia } = await three();
+        await share(ana.token, 'nota-priv-1', [{ codigo: bia.codigo, papel: 'gestor' }], nota('nota-priv-1'));
+        const publicDoc = {
+          reviews: [],
+          notas: [nota('nota-priv-1'), nota('nota-pub-2')],
+          soKanban: [],
+          perfil: { sections: [{ id: 'sec-1', title: 'Destaques', items: ['nota-priv-1', 'nota-pub-2'] }] },
+          estudos: {
+            decks: [{ id: 'deck-1', name: 'D', public: true }],
+            cards: [
+              { note: 'nota-priv-1', decks: ['deck-1'], front: 'Segredo' },
+              { note: 'nota-pub-2', decks: ['deck-1'], front: 'Público' },
+            ],
+          },
+        };
+        const pushMural = async (token: string, base: number, fichas: string[]) => {
+          const form = new FormData();
+          form.append('privado', new Blob([await gzip(JSON.stringify({ reviews: [] }))], { type: 'application/gzip' }));
+          form.append('publico', new Blob([await gzip(JSON.stringify(publicDoc))], { type: 'application/gzip' }));
+          form.append('fichas', JSON.stringify(fichas));
+          const r = await call('/v1/eu/mural', { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Mural-Rev-Base': String(base) }, body: form });
+          advance(4_000);
+          return r;
+        };
+        expect((await pushMural(ana.token, 0, ['nota-priv-1', 'nota-pub-2'])).status).toBe(200);
+        // Bia (gestor) torna a nota privada sem o site da Ana abrir
+        expect((await put(bia.token, 'nota-priv-1', { base: 1, dados: nota('nota-priv-1', { private: true }) })).status).toBe(200);
+        // Visita ao mural da Ana: a nota saiu de notas, das seções do perfil e das cartas de estudos
+        const visited = await call(`/v1/murais/${ana.codigo}`);
+        expect(visited.status).toBe(200);
+        const body = JSON.parse(await gunzip(await visited.arrayBuffer()));
+        expect(body.notas.map((n: any) => n.id)).toEqual(['nota-pub-2']);
+        expect(body.perfil.sections[0].items).toEqual(['nota-pub-2']);
+        expect(body.estudos.cards.map((c: any) => c.note)).toEqual(['nota-pub-2']);
+        // Aparelho desatualizado da Ana reenvia o mural antigo (dentro da janela de conferência): fichas_publicas não reintroduz nota-priv-1
+        expect((await pushMural(ana.token, 1, ['nota-priv-1', 'nota-pub-2'])).status).toBe(200);
+        const commentsRes = await call(`/v1/murais/${ana.codigo}/comentarios/nota-priv-1`);
+        expect(commentsRes.status).toBe(404);
+      });
+
+      it('canvas compartilhado que vira privado por um gestor deixa de ser público em /v1/murais/:codigo/quadros na hora', async () => {
+        const { call, share, put, advance, ana, bia } = await three();
+        const boardId = 'B'.repeat(22);
+        const noteId = `cv-${boardId}`;
+        // Ana sobe o quadro público e compartilha a anotação do canvas com Bia (gestor)
+        const putBoard = await call(`/v1/eu/quadros/${boardId}`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${ana.token}`, 'Quadro-Rev-Base': '0', 'Quadro-Publico': '1', 'Content-Type': 'application/gzip' },
+          body: await gzip(JSON.stringify({ id: boardId, nome: 'Mapa', publico: true, itens: [] })),
+        });
+        expect(putBoard.status).toBe(200);
+        await share(ana.token, noteId, [{ codigo: bia.codigo, papel: 'gestor' }], nota(noteId));
+        expect((await call(`/v1/murais/${ana.codigo}/quadros/${boardId}`)).status).toBe(200);
+        advance(2_000);
+        // Bia (gestor) marca a anotação do canvas como privada: o quadro some do público imediatamente
+        expect((await put(bia.token, noteId, { base: 1, dados: nota(noteId, { private: true }) })).status).toBe(200);
+        expect((await call(`/v1/murais/${ana.codigo}/quadros/${boardId}`)).status).toBe(404);
+      });
+    });
   });
 }

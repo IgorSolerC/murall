@@ -682,14 +682,20 @@ export class ReviewEditor {
    * leitura), não no editor, então é esta que diz se ela é privada, e não a que o editor abriu.
    */
   private readonly liveShared = computed(() => (this.sharedRole() ? (this.store.get(this.id()) ?? null) : null));
-  /** Quem vê a compartilhada, no resumo curto (a etiqueta) e na frase inteira (a dica); ver core/access.ts. */
-  protected readonly sharedSummary = computed(() => {
+  /** O estado efetivo de acesso da compartilhada (contando o grupo compartilhado dela: vale o mais aberto). */
+  private readonly sharedAccess = computed(() => {
     const e = this.sharedRole() ? this.shared.get(this.id()) : null;
     if (!e) return null;
     const live = this.liveShared() ?? e.view;
-    // (contando o grupo compartilhado dela: vale o mais aberto)
-    return accessSummary(this.sharedGroups.accessOf(e, this.account.account()?.codigo ?? null, live));
+    return this.sharedGroups.accessOf(e, this.account.account()?.codigo ?? null, live);
   });
+  /** Quem vê a compartilhada, no resumo curto (a etiqueta) e na frase inteira (a dica); ver core/access.ts. */
+  protected readonly sharedSummary = computed(() => {
+    const a = this.sharedAccess();
+    return a ? accessSummary(a) : null;
+  });
+  /** A compartilhada é pública (ela própria ou pelo grupo compartilhado público em que está)? */
+  protected readonly sharedPublic = computed(() => this.sharedAccess()?.public ?? !this.isPrivate());
   /** A folha Compartilhar, aberta pelo "Quem vê?" da compartilhada. */
   protected readonly shareOpen = signal(false);
   /** Mudou em Compartilhar: a prévia (o cadeado) e o que o editor salva seguem a anotação. */
