@@ -1,4 +1,37 @@
 import { Injectable, Injector, inject, signal } from '@angular/core';
+import {
+  COR_ID_DE_NOME,
+  DECOR_ID_DE_NOME,
+  ESTAMPA_ALINHAMENTOS,
+  ESTAMPA_ESPACOS,
+  ESTAMPA_ID_DE_NOME,
+  ESTAMPA_TAMANHOS,
+  ESTAMPA_TINTAS,
+  ESTRAGO_ID_DE_NOME,
+  ESTETICO_ID_DE_NOME,
+  MANCHA_ID_DE_NOME,
+  PAPEL_ID_DE_NOME,
+  RABISCO_ID_DE_NOME,
+  RABISCO_TINTAS,
+  type AparenciaEntradaV1,
+} from '../../../contrato/api-v1/aparencia';
+import {
+  DEFAULT_LOOK,
+  DEFAULT_NEW_PAPER,
+  DEFAULT_PATTERN_INK,
+  DEFAULT_SCRIBBLE_INK,
+  type Damage,
+  type Decor,
+  type DecorMark,
+  type InkTone,
+  type Paper,
+  type Pattern,
+  type Scribble,
+  type Stain,
+  type StainMark,
+  pairOf,
+  splitDamages,
+} from './paper';
 import { ApiReach } from './api-reach';
 import { SharedStore } from './shared-store';
 import { andList } from './api-keys';
@@ -232,7 +265,110 @@ function withFields(r: Review, c: CamposDaNota, notes: readonly Review[], now: s
     delete next.publishedAt;
     Object.assign(next, seenAs(c.visibilidade, r, now));
   }
+  if (c.aparencia) applyAparencia(next as unknown as Record<string, unknown>, c.aparencia);
   return { next, aviso };
+}
+
+/** Aplica uma mudança parcial de aparência (nomes da tela) diretamente nos campos internos da ficha. */
+function applyAparencia(target: Record<string, unknown>, a: AparenciaEntradaV1 | undefined): Record<string, unknown> {
+  if (!a) return target;
+  const idx = (list: readonly string[], v: string) => list.findIndex((x) => dobra(x) === dobra(v));
+  const tone = (v: string | null): InkTone | undefined => (v && dobra(v) === 'preta' ? 'preto' : v && dobra(v) === 'branca' ? 'branco' : undefined);
+  const put = (k: string, v: unknown) => {
+    if (v === undefined) delete target[k];
+    else target[k] = v;
+  };
+  if (a.cor !== undefined) put('stock', COR_ID_DE_NOME.get(dobra(a.cor)));
+  if (a.papel !== undefined) {
+    const id = PAPEL_ID_DE_NOME.get(dobra(a.papel)) as Paper | undefined;
+    if (id !== (target['paper'] ?? 'cartolina')) delete target['paperSeed'];
+    put('paper', id === 'cartolina' ? undefined : id);
+  }
+  if (a.papel_sorteio !== undefined) put('paperSeed', a.papel_sorteio ?? undefined);
+  if (a.estampa !== undefined) {
+    if (a.estampa === null) {
+      for (const k of ['pattern', 'patternSpacing', 'patternSize', 'patternJitter', 'patternInk', 'patternTone', 'patternSeed']) delete target[k];
+    } else {
+      put('pattern', ESTAMPA_ID_DE_NOME.get(dobra(a.estampa)) as Pattern | undefined);
+    }
+  }
+  if (target['pattern']) {
+    if (a.estampa_espaco !== undefined) {
+      const i = a.estampa_espaco ? idx(ESTAMPA_ESPACOS, a.estampa_espaco) : -1;
+      put('patternSpacing', i >= 0 && i !== DEFAULT_LOOK.spacing ? i : undefined);
+    }
+    if (a.estampa_tamanho !== undefined) {
+      const i = a.estampa_tamanho ? idx(ESTAMPA_TAMANHOS, a.estampa_tamanho) : -1;
+      put('patternSize', i >= 0 && i !== DEFAULT_LOOK.size ? i : undefined);
+    }
+    if (a.estampa_alinhamento !== undefined) {
+      const i = a.estampa_alinhamento ? idx(ESTAMPA_ALINHAMENTOS, a.estampa_alinhamento) : -1;
+      put('patternJitter', i >= 0 && i !== DEFAULT_LOOK.jitter ? i : undefined);
+    }
+    if (a.estampa_tinta !== undefined) {
+      const i = a.estampa_tinta ? idx(ESTAMPA_TINTAS, a.estampa_tinta) : -1;
+      put('patternInk', i >= 0 && i !== DEFAULT_PATTERN_INK ? i : undefined);
+    }
+    if (a.estampa_cor_tinta !== undefined) put('patternTone', tone(a.estampa_cor_tinta));
+    if (a.estampa_sorteio !== undefined) put('patternSeed', a.estampa_sorteio ?? undefined);
+  }
+  if (a.rabisco !== undefined) {
+    if (a.rabisco === null) {
+      for (const k of ['scribble', 'scribbleInk', 'scribbleTone', 'scribbleSeed']) delete target[k];
+    } else {
+      put('scribble', RABISCO_ID_DE_NOME.get(dobra(a.rabisco)) as Scribble | undefined);
+    }
+  }
+  if (target['scribble']) {
+    if (a.rabisco_tinta !== undefined) {
+      const i = a.rabisco_tinta ? idx(RABISCO_TINTAS, a.rabisco_tinta) : -1;
+      put('scribbleInk', i >= 0 && i !== DEFAULT_SCRIBBLE_INK ? i : undefined);
+    }
+    if (a.rabisco_cor_tinta !== undefined) put('scribbleTone', tone(a.rabisco_cor_tinta));
+    if (a.rabisco_sorteio !== undefined) put('scribbleSeed', a.rabisco_sorteio ?? undefined);
+  }
+  if (a.estrago !== undefined || a.estrago_sorteio !== undefined || a.estrago_estetico !== undefined || a.estrago_estetico_sorteio !== undefined) {
+    const cur = splitDamages(target as { damage?: Damage; damageSeed?: number; wear?: Damage; wearSeed?: number });
+    const d = a.estrago !== undefined ? (a.estrago ? (ESTRAGO_ID_DE_NOME.get(dobra(a.estrago)) as Damage | undefined) : undefined) : cur.destructive;
+    const dSeed = a.estrago === null ? undefined : a.estrago_sorteio !== undefined ? (a.estrago_sorteio ?? undefined) : cur.destructiveSeed;
+    const ae = a.estrago_estetico !== undefined ? (a.estrago_estetico ? (ESTETICO_ID_DE_NOME.get(dobra(a.estrago_estetico)) as Damage | undefined) : undefined) : cur.aesthetic;
+    const aeSeed = a.estrago_estetico === null ? undefined : a.estrago_estetico_sorteio !== undefined ? (a.estrago_estetico_sorteio ?? undefined) : cur.aestheticSeed;
+    const pair = pairOf(d, dSeed, ae, aeSeed);
+    for (const k of ['damage', 'damageSeed', 'wear', 'wearSeed'] as const) put(k, pair[k]);
+  }
+  if (a.manchas !== undefined) {
+    const seeds = a.manchas_sorteios ?? [];
+    const list: StainMark[] = a.manchas
+      .map((name, i) => {
+        const stain = MANCHA_ID_DE_NOME.get(dobra(name)) as Stain | undefined;
+        return stain ? { stain, ...(typeof seeds[i] === 'number' ? { seed: seeds[i]! } : {}) } : null;
+      })
+      .filter((x): x is StainMark => x !== null);
+    put('stains', list.length ? list : undefined);
+  } else if (a.manchas_sorteios !== undefined && Array.isArray(target['stains'])) {
+    const seeds = a.manchas_sorteios ?? [];
+    put(
+      'stains',
+      (target['stains'] as StainMark[]).map((m, i) => ({ stain: m.stain, ...(typeof seeds[i] === 'number' ? { seed: seeds[i]! } : {}) })),
+    );
+  }
+  if (a.decoracoes !== undefined) {
+    const seeds = a.decoracoes_sorteios ?? [];
+    const list: DecorMark[] = a.decoracoes
+      .map((name, i) => {
+        const decor = DECOR_ID_DE_NOME.get(dobra(name)) as Decor | undefined;
+        return decor ? { decor, ...(typeof seeds[i] === 'number' ? { seed: seeds[i]! } : {}) } : null;
+      })
+      .filter((x): x is DecorMark => x !== null);
+    put('decors', list.length ? list : undefined);
+  } else if (a.decoracoes_sorteios !== undefined && Array.isArray(target['decors'])) {
+    const seeds = a.decoracoes_sorteios ?? [];
+    put(
+      'decors',
+      (target['decors'] as DecorMark[]).map((m, i) => ({ decor: m.decor, ...(typeof seeds[i] === 'number' ? { seed: seeds[i]! } : {}) })),
+    );
+  }
+  return target;
 }
 
 /** Finalizar ou abrir de novo para todos (o de sempre), sem o `NoteDone` (null: já está assim). */
@@ -270,19 +406,23 @@ export function applyNoteRequest(
     const { clear: _c, ...l } = labels(notes, d);
     if (l.category && ctx.closes?.(l.category)) return { ...failed(closedGroup(l.category)), antes: null };
     const base = sanitizeReview(
-      {
-        id: req.alvo,
-        kind: 'anotacoes',
-        game: { name: d.titulo, coverUrl: d.capa ?? null, source: 'manual' },
-        text: d.texto ?? '',
-        completedAt: d.data === undefined ? ctx.today : d.data,
-        ...l,
-        ...(d.fixada ? { noteRank: 'fixada' } : {}),
-        // nasce privada: só a chave com `publicar` diz outra coisa (o padrão do grupo é da tela)
-        ...seenAs(d.visibilidade ?? 'privada', null, now),
-        createdAt: now,
-        updatedAt: now,
-      },
+      applyAparencia(
+        {
+          id: req.alvo,
+          kind: 'anotacoes',
+          game: { name: d.titulo, coverUrl: d.capa ?? null, source: 'manual' },
+          text: d.texto ?? '',
+          completedAt: d.data === undefined ? ctx.today : d.data,
+          paper: DEFAULT_NEW_PAPER,
+          ...l,
+          ...(d.fixada ? { noteRank: 'fixada' } : {}),
+          // nasce privada: só a chave com `publicar` diz outra coisa (o padrão do grupo é da tela)
+          ...seenAs(d.visibilidade ?? 'privada', null, now),
+          createdAt: now,
+          updatedAt: now,
+        } as Record<string, unknown>,
+        d.aparencia,
+      ),
       BUILD,
     );
     if (!base || base.id !== req.alvo) return { ...failed('A nota não pôde ser criada.'), antes: null };
@@ -419,6 +559,7 @@ const FIELD_WORDS: Record<string, string> = {
   tags: 'as tags',
   data: 'a data',
   capa: 'a capa',
+  aparencia: 'a aparência',
   visibilidade: 'quem vê',
 };
 

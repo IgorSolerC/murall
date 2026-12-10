@@ -6,6 +6,7 @@
  */
 
 import { dobra, textoLimpo } from './escopos';
+import { aplicarAparenciaV1, lerAparencia, type AparenciaEntradaV1 } from './aparencia';
 import { caminhoDaPasta, pastaViva, pedacosDoCaminho, type IndiceDasPastas, type NotaV1, type PastaDaNotaV1 } from './notas';
 import { lerBaralhos, lerFrente, type FrenteV1 } from './operacoes-estudos';
 import { lerNoQuadro, type NoQuadroV1 } from './operacoes-kanban';
@@ -93,6 +94,8 @@ export interface CamposDaNota {
   data?: string | null;
   capa?: string | null;
   visibilidade?: 'privada' | 'publica';
+  /** A aparência da cartolina (cor, papel, estampa, rabisco, estragos, manchas, decorações). */
+  aparencia?: AparenciaEntradaV1;
 }
 
 export interface CriarNotaV1 extends CamposDaNota {
@@ -231,6 +234,11 @@ function lerCampos(raw: Record<string, unknown>, criando: boolean): Conferido<Ca
   if (raw['visibilidade'] !== undefined) {
     if (raw['visibilidade'] !== 'privada' && raw['visibilidade'] !== 'publica') return falha('visibilidade', 'A visibilidade é privada ou publica.');
     out.visibilidade = raw['visibilidade'];
+  }
+  if (raw['aparencia'] !== undefined) {
+    const a = lerAparencia(raw['aparencia']);
+    if (!a.ok) return a;
+    if (Object.keys(a.dados).length) out.aparencia = a.dados;
   }
   return { ok: true, dados: out };
 }
@@ -397,8 +405,8 @@ export function aplicarNaNotaV1(nota: NotaV1, op: OpNota, dados: DadosDaOp, agor
     case 'nota.apagar':
       return null;
     case 'nota.editar': {
-      const { versao: _v, pasta: _p, assunto: _a, ...campos } = dados as EditarNotaV1;
-      const n = { ...nota, ...campos } as NotaV1;
+      const { versao: _v, pasta: _p, assunto: _a, aparencia, ...campos } = dados as EditarNotaV1;
+      const n = { ...nota, ...campos, ...(aparencia ? { aparencia: aplicarAparenciaV1(nota.aparencia, aparencia) } : {}) } as NotaV1;
       const pasta = pastaPedida(dados as EditarNotaV1, nota.pasta, nota.grupo, pastas);
       return { ...n, pasta, assunto: pasta?.caminho[0] ?? null, tarefas: contarTarefas(n.texto) };
     }
@@ -474,6 +482,7 @@ export function notaDoPedido(id: string, d: CriarNotaV1, agora: string, pastas?:
     fixada: d.fixada === true,
     visibilidade: d.visibilidade ?? 'privada',
     capa: d.capa ?? null,
+    aparencia: aplicarAparenciaV1(undefined, d.aparencia ?? {}),
     tarefas: contarTarefas(texto),
     kanban: null,
     criada_em: agora,

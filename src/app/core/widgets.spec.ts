@@ -244,18 +244,18 @@ describe('widgets das anotações', () => {
     it('os parâmetros em qualquer ordem: o link, a moldura e a legenda', () => {
       expect(readMedia(['https://x.com/a.jpg', 'Praia', 'polaroide'])).toEqual({ url: 'https://x.com/a.jpg', frame: 'polaroid', caption: 'Praia' });
       expect(readMedia(['Recorte', 'https://x.com/a.jpg'])).toEqual({ url: 'https://x.com/a.jpg', frame: 'recorte', caption: '' });
-      expect(readMedia(['só legenda'])).toEqual({ url: '', frame: 'foto', caption: 'só legenda' });
+      expect(readMedia(['só legenda'])).toEqual({ url: '', frame: 'recorte', caption: 'só legenda' });
       expect(parseWidgetLine('{{Foto: https://x.com/a.jpg | Praia}}')).toEqual({ name: 'imagem', args: ['https://x.com/a.jpg', 'Praia'], size: 'medio' });
       expect(plainText('{{imagem: https://x.com/a.jpg | Praia}}')).toBe('Praia');
     });
 
     it('o adesivo: a moldura nova, depois das outras, só pelo nome (um apelido roubaria a legenda de antes)', () => {
-      expect(FRAMES.map((f) => f.value)).toEqual(['foto', 'polaroid', 'recorte', 'adesivo']);
+      expect(FRAMES.map((f) => f.value)).toEqual(['recorte', 'foto', 'polaroid', 'adesivo']);
       expect(FRAMES.at(-1)!.label).toBe('Adesivo');
       for (const word of ['adesivo', 'Adesivo', 'ADESIVO']) {
         expect(readMedia(['https://x.com/a.jpg', word, 'Praia'])).withContext(word).toEqual({ url: 'https://x.com/a.jpg', frame: 'adesivo', caption: 'Praia' });
       }
-      for (const word of ['Sticker', 'picotado']) expect(readMedia(['https://x.com/a.jpg', word])).withContext(word).toEqual({ url: 'https://x.com/a.jpg', frame: 'foto', caption: word });
+      for (const word of ['Sticker', 'picotado']) expect(readMedia(['https://x.com/a.jpg', word])).withContext(word).toEqual({ url: 'https://x.com/a.jpg', frame: 'recorte', caption: word });
       const img = widgetDef('imagem')!;
       expect(img.write({ url: 'https://x.com/a.jpg', caption: 'Praia', frame: 'adesivo' })).toEqual(['https://x.com/a.jpg', 'Praia', 'adesivo']);
       expect(img.read(['https://x.com/a.jpg', 'adesivo'])).toEqual({ url: 'https://x.com/a.jpg', caption: '', frame: 'adesivo' });
@@ -288,14 +288,15 @@ describe('widgets das anotações', () => {
     it('o formulário: o link conferido, a moldura só quando não é a de sempre', () => {
       const img = widgetDef('imagem')!;
       expect(img.write({ url: 'https://x.com/a.jpg', caption: ' Praia ', frame: 'polaroid' })).toEqual(['https://x.com/a.jpg', 'Praia', 'polaroid']);
-      expect(img.write({ url: 'https://x.com/a.jpg', frame: 'foto' })).toEqual(['https://x.com/a.jpg']);
+      expect(img.write({ url: 'https://x.com/a.jpg', frame: 'recorte' })).toEqual(['https://x.com/a.jpg']);
+      expect(img.write({ url: 'https://x.com/a.jpg', frame: 'foto' })).toEqual(['https://x.com/a.jpg', 'foto']);
       expect(img.write({ url: 'http://x.com/a.jpg' })).toBeNull();
       // a legenda que é o nome de uma moldura volta como legenda, e a moldura escolhida também
       for (const [caption, frame] of [['Recorte', 'polaroid'], ['Foto', 'foto'], ['Polaroide', 'recorte']]) {
         expect(readMedia(img.write({ url: 'https://x.com/a.jpg', caption, frame })!)).withContext(caption).toEqual({ url: 'https://x.com/a.jpg', frame: frame as Frame, caption });
       }
       // só as palavras da lista são moldura
-      expect(readMedia(['https://x.com/a.jpg', 'Constructor'])).toEqual({ url: 'https://x.com/a.jpg', frame: 'foto', caption: 'Constructor' });
+      expect(readMedia(['https://x.com/a.jpg', 'Constructor'])).toEqual({ url: 'https://x.com/a.jpg', frame: 'recorte', caption: 'Constructor' });
       expect(img.problem!({ url: 'http://x.com/a.jpg' })).toContain('https://');
       expect(img.read(['https://x.com/a.jpg', 'recorte'])).toEqual({ url: 'https://x.com/a.jpg', caption: '', frame: 'recorte' });
       const vid = widgetDef('vídeo')!;

@@ -244,7 +244,8 @@
   opacity: 0.85;
 }
 
-/* os lugares fixos: o Treinar, o Novo e o principal, juntos; na linha que quebra, descem juntos */
+/* os lugares fixos: o Treinar e o Novo juntos; na linha que quebra, descem juntos (o principal, o Estudar, é a
+   `.tinta.principal` da barra, em styles.scss, sempre na ponta) */
 .acoes-de-hoje {
   flex-wrap: wrap;
 }
@@ -264,18 +265,6 @@
 
   lucide-icon {
     flex: none;
-  }
-}
-
-/* o Estudar (e o Retomar, no lugar dele no baralho pausado): o principal da barra, a tinta inteira num fundo leve dela,
-   como o principal do pé da leitura (PLANO-HEADER.md, H2), nunca o amarelo */
-.pasta .estudar,
-.pasta .retomar {
-  opacity: 1;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-
-  &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ink) 16%, transparent);
   }
 }
 

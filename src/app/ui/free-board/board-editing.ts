@@ -365,8 +365,8 @@ export class BoardEditing {
     return this.addLines([
       // o .aseprite e o .pxmurall entram como o widget da pixel art
       ...drawn.map((src) => ({ line: `{{pixel: ${src}}}` })),
-      // a sem fundo (um PNG recortado) entra no Recorte: a Foto poria o papel branco em volta dela
-      ...stored.map((s) => ({ line: `{{imagem: murall://imagem/${s.id}${s.alpha ? ' | recorte' : ''}}}`, image: { w: s.w, h: s.h } })),
+      // toda imagem nasce no Recorte (sem bordas, o padrão de {{imagem: …}})
+      ...stored.map((s) => ({ line: `{{imagem: murall://imagem/${s.id}}}`, image: { w: s.w, h: s.h } })),
     ], at,
     );
   }
@@ -385,8 +385,8 @@ export class BoardEditing {
             p.kind === 'pixel'
               ? // o .aseprite e o .pxmurall entram como o widget da pixel art
                 { line: `{{pixel: ${p.src}}}` }
-              : // a sem fundo (um PNG recortado) entra no Recorte: a Foto poria o papel branco em volta dela
-                { line: `{{imagem: murall://imagem/${p.id}${p.alpha ? ' | recorte' : ''}}}`, image: { w: p.w, h: p.h } },
+              : // toda imagem nasce no Recorte (sem bordas, o padrão de {{imagem: …}})
+                { line: `{{imagem: murall://imagem/${p.id}}}`, image: { w: p.w, h: p.h } },
           ),
           at,
         );

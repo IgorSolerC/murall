@@ -37,8 +37,11 @@ export type AgedPaper = 'desbotado' | 'carregando';
 export const AGED_PAPERS: readonly AgedPaper[] = ['desbotado', 'carregando'];
 export const isAgedPaper = (p: Paper | null | undefined): p is AgedPaper => p === 'desbotado' || p === 'carregando';
 
+/** O papel com que toda ficha nova nasce (anotações, resenhas, Kanban…): liso, sem textura de cartolina. */
+export const DEFAULT_NEW_PAPER: Paper = 'lisa';
+
 /** Na ordem do estojo: dos lisos aos de relevo, os de fibra, os que brilham e, por último, os marcados pelo tempo. */
-export const PAPERS: readonly Paper[] = ['cartolina', 'lisa', 'canson', 'linho', 'feltro', 'verge', 'arroz', 'reciclado', 'ondulado', 'metalizado', 'perolado', 'glitter', 'desbotado', 'carregando'];
+export const PAPERS: readonly Paper[] = ['lisa', 'cartolina', 'canson', 'linho', 'feltro', 'verge', 'arroz', 'reciclado', 'ondulado', 'metalizado', 'perolado', 'glitter', 'desbotado', 'carregando'];
 
 export const PAPER_LABEL: Record<Paper, string> = {
   cartolina: 'Cartolina',

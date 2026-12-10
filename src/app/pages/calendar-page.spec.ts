@@ -142,9 +142,13 @@ describe('página do Calendário', () => {
       await settle();
       expect(text($('.periodo'))).toBe('Novembro de 2026');
       expect($('.hoje.tinta')!.getAttribute('aria-current')).toBeNull();
+      expect($('.hoje.tinta')!.getAttribute('aria-disabled')).toBeNull();
       $<HTMLButtonElement>('.hoje.tinta')!.click();
       await settle();
       expect(text($('.periodo'))).toBe('Outubro de 2026');
+      // já em hoje, o Hoje fica apagado (mas no lugar e com o foco)
+      expect($('.hoje.tinta')!.getAttribute('aria-disabled')).toBe('true');
+      expect($<HTMLButtonElement>('.hoje.tinta')!.disabled).toBeFalse();
       cell('2026-10-20').click();
       await settle();
       expect(router.url).toBe('/extras/calendario?vista=dia&dia=2026-10-20');

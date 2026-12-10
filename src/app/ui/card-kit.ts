@@ -22,6 +22,7 @@ import {
   LOOK_LABEL,
   LOOK_STEP_LABEL,
   LookKey,
+  DEFAULT_NEW_PAPER,
   PAPERS,
   PAPER_LABEL,
   PATTERNS,
@@ -1400,7 +1401,7 @@ export class CardKit {
 
   protected used(t: Tab): boolean {
     if (t !== 'cor' && this.partsMixed(t)) return true;
-    return t === 'papel' ? this.paper() !== 'cartolina' : t === 'estampa' ? !!this.pattern() : t === 'rabisco' ? !!this.scribble() : t === 'estrago' ? !!this.damage() : t === 'mancha' ? this.stains().length > 0 : t === 'decoracao' ? this.decors().length > 0 : false;
+    return t === 'papel' ? this.paper() !== DEFAULT_NEW_PAPER : t === 'estampa' ? !!this.pattern() : t === 'rabisco' ? !!this.scribble() : t === 'estrago' ? !!this.damage() : t === 'mancha' ? this.stains().length > 0 : t === 'decoracao' ? this.decors().length > 0 : false;
   }
 
   /** O retalho mostra só o que a opção muda, sobre o que a ficha já tem nas outras abas. */
@@ -1420,7 +1421,7 @@ export class CardKit {
   private setValue(v: string | null): void {
     switch (this.tab()) {
       case 'papel': {
-        const paper = (v ?? 'cartolina') as Paper;
+        const paper = (v ?? DEFAULT_NEW_PAPER) as Paper;
         this.paper.set(paper);
         this.paperSeed.set(null);
         break;

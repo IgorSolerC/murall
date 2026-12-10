@@ -65,16 +65,17 @@ describe('o espelho da API: a nota e o contexto em v1', () => {
       fixada: true,
       visibilidade: 'publica',
       capa: 'https://exemplo.com/capa.jpg',
+      aparencia: { cor: null, papel: 'Cartolina', estampa: null, rabisco: null, estrago: null, estrago_estetico: null, manchas: [], decoracoes: [] },
       tarefas: { feitas: 1, total: 2 },
       kanban: { coluna: 'Fazendo', importancia: 'importante', status: 'esperando', no_mural: true },
       criada_em: '2026-10-01T10:00:00.000Z',
       versao: '2026-10-02T10:00:00.000Z',
     });
     // a ordem dos campos é a da v1 (a impressão depende dela)
-    expect(Object.keys(v)).toEqual(['id', 'titulo', 'texto', 'grupo', 'pasta', 'assunto', 'tags', 'data', 'finalizada_em', 'finalizada_para_mim', 'fixada', 'visibilidade', 'capa', 'tarefas', 'kanban', 'criada_em', 'versao']);
+    expect(Object.keys(v)).toEqual(['id', 'titulo', 'texto', 'grupo', 'pasta', 'assunto', 'tags', 'data', 'finalizada_em', 'finalizada_para_mim', 'fixada', 'visibilidade', 'capa', 'aparencia', 'tarefas', 'kanban', 'criada_em', 'versao']);
     // no espelho, a pasta vai só pelo id (o caminho mora no contexto), no lugar dela
     const stored = notaParaOEspelho(v);
-    expect(Object.keys(stored)).toEqual(['id', 'titulo', 'texto', 'grupo', 'pasta_id', 'tags', 'data', 'finalizada_em', 'fixada', 'visibilidade', 'capa', 'tarefas', 'kanban', 'criada_em', 'versao']);
+    expect(Object.keys(stored)).toEqual(['id', 'titulo', 'texto', 'grupo', 'pasta_id', 'tags', 'data', 'finalizada_em', 'fixada', 'visibilidade', 'capa', 'aparencia', 'tarefas', 'kanban', 'criada_em', 'versao']);
     expect(stored.pasta_id).toBe('pfuncional01');
     // e a API devolve o mesmo, montando o caminho pelo contexto
     expect(notaDoEspelho(stored, indiceDasPastas(contextoV1([r], tree, [])))).toEqual(v);

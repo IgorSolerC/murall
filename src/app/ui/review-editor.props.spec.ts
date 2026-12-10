@@ -796,9 +796,21 @@ describe('o editor: a fileira de etiquetas, o Kanban e a cartolina', () => {
     expect(el.querySelector('.limpar')).toBeNull();
     const r = (fixture.componentInstance as unknown as { preview(): Review }).preview();
     expect(r.stock).toBe(store.get('nvisual1')!.stock);
-    expect(r.paper).toBe('cartolina');
+    expect(r.paper).toBe('lisa');
     expect(r.pattern).toBeUndefined();
     expect(r.stains).toBeUndefined();
+  });
+
+  it('ficha nova nasce com textura lisa; ficha antiga sem papel continua cartolina ao abrir', async () => {
+    fixture.componentInstance.open(undefined, undefined, undefined, undefined, 'anotacoes');
+    await fixture.whenStable();
+    const fresh = (fixture.componentInstance as unknown as { preview(): Review }).preview();
+    expect(fresh.paper).toBe('lisa');
+
+    store.add(note('nantiga1', {}));
+    await edit(store.get('nantiga1')!);
+    const existing = (fixture.componentInstance as unknown as { preview(): Review }).preview();
+    expect(existing.paper).toBe('cartolina');
   });
 
   it('a pasta: as do grupo à mão (também as criadas), de A a Z; tocar escolhe e fecha; um nome novo com Enter cria dentro da escolhida; salva na anotação', async () => {

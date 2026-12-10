@@ -79,4 +79,61 @@ describe('as operações nas notas', () => {
     expect(idDeFicha(Date.UTC(2026, 9, 27), 'abc123def456')).toBe(`r${Date.UTC(2026, 9, 27).toString(36)}abc123def456`);
     expect(idDeFicha(1, 'A-b')).toBe('r1b00000000000');
   });
+
+  it('aparencia: aceita nomes da tela sem ligar para acento/caixa, recusa inválidos listando os válidos e aplica edição parcial', () => {
+    const ok = conferirOp('nota.criar', {
+      titulo: 'Cartão',
+      aparencia: {
+        cor: 'azul escuro',
+        papel: 'verge',
+        estampa: 'gatinhos',
+        estampa_espaco: 'espacados',
+        estampa_cor_tinta: 'branca',
+        rabisco: 'moldura gotica',
+        estrago: 'queimada',
+        estrago_estetico: 'orelha',
+        manchas: ['cafe', 'molhada'],
+        decoracoes: ['clipe', 'adesivos fofos'],
+      },
+    });
+    expect(ok.ok).toBe(true);
+    if (!ok.ok) return;
+    const criada = notaDoPedido('r1', ok.dados as never, '2026-10-01T00:00:00.000Z');
+    expect(criada.aparencia).toEqual({
+      cor: 'Azul escuro',
+      papel: 'Vergê',
+      estampa: 'Gatinhos',
+      estampa_espaco: 'Espaçados',
+      estampa_cor_tinta: 'Branca',
+      rabisco: 'Moldura gótica',
+      estrago: 'Queimada',
+      estrago_estetico: 'Orelha',
+      manchas: ['Café', 'Molhada'],
+      decoracoes: ['Clipe', 'Adesivos fofos'],
+    });
+    // edição parcial: muda só a cor e tira a estampa, mantém o resto
+    const edit = conferirOp('nota.editar', { versao: criada.versao, aparencia: { cor: 'Rosa', estampa: null } });
+    expect(edit.ok).toBe(true);
+    if (!edit.ok) return;
+    const editada = aplicarNaNotaV1(criada, 'nota.editar', edit.dados, '2026-10-02T00:00:00.000Z') as NotaV1;
+    expect(editada.aparencia).toEqual({
+      cor: 'Rosa',
+      papel: 'Vergê',
+      estampa: null,
+      rabisco: 'Moldura gótica',
+      estrago: 'Queimada',
+      estrago_estetico: 'Orelha',
+      manchas: ['Café', 'Molhada'],
+      decoracoes: ['Clipe', 'Adesivos fofos'],
+    });
+    // erros claros com os valores válidos
+    const badCor = conferirOp('nota.criar', { titulo: 'X', aparencia: { cor: 'Turquesa' } });
+    expect(badCor.ok).toBe(false);
+    if (!badCor.ok) expect(badCor.erro).toContain('Amarelo');
+    const badEst = conferirOp('nota.criar', { titulo: 'X', aparencia: { estrago: 'Orelha' } });
+    expect(badEst.ok).toBe(false);
+    if (!badEst.ok) expect(badEst.erro).toContain('estrago_estetico');
+    const tooMany = conferirOp('nota.criar', { titulo: 'X', aparencia: { manchas: ['Café', 'Molhada', 'Sangue', 'Traças'] } });
+    expect(tooMany.ok).toBe(false);
+  });
 });

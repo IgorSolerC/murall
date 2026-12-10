@@ -14,6 +14,23 @@ import { dobra } from '../../../contrato/api-v1/escopos';
 import type { ContextoGastosV1, LancamentoV1, MesV1 } from '../../../contrato/api-v1/gastos';
 import type { QuadroV1 } from '../../../contrato/api-v1/kanban';
 import { CONTEXTO_NOTAS, ESPELHO_POR_ENVIO, notaParaOEspelho, type ContextoNotasV1, type GrupoV1, type IndiceDasPastas, type NotaNoEspelhoV1, type PastaNoIndiceV1, type NotaV1, type PastaDesfeitaV1, type PastaV1, type TipoDoEspelho } from '../../../contrato/api-v1/notas';
+import {
+  COR_NOME_DE_ID,
+  DECOR_NOME_DE_ID,
+  ESTAMPA_ALINHAMENTOS,
+  ESTAMPA_ESPACOS,
+  ESTAMPA_NOME_DE_ID,
+  ESTAMPA_TAMANHOS,
+  ESTAMPA_TINTAS,
+  ESTRAGO_NOME_DE_ID,
+  ESTETICO_NOME_DE_ID,
+  MANCHA_NOME_DE_ID,
+  PAPEL_NOME_DE_ID,
+  RABISCO_NOME_DE_ID,
+  RABISCO_TINTAS,
+  type AparenciaV1,
+} from '../../../contrato/api-v1/aparencia';
+import { DEFAULT_LOOK, DEFAULT_PATTERN_INK, DEFAULT_SCRIBBLE_INK, splitDamages } from './paper';
 import { MARCAS_DO_DICIONARIO, type MarcasDoDicionarioV1 } from '../../../contrato/api-v1/dicionario-marcas';
 import { DictionaryMarks } from './dictionary/marks-store';
 import { calendarMirror } from './api-mirror-calendar';
@@ -79,6 +96,38 @@ export interface CardView {
   onWall: boolean;
 }
 
+/** A aparência da cartolina de uma anotação no formato público v1 (nomes da tela). */
+export function aparenciaV1(r: Review): AparenciaV1 {
+  const d = splitDamages(r);
+  const manchas = (r.stains ?? []).map((m) => MANCHA_NOME_DE_ID.get(m.stain)).filter((v): v is string => !!v);
+  const decoracoes = (r.decors ?? []).map((m) => DECOR_NOME_DE_ID.get(m.decor)).filter((v): v is string => !!v);
+  const out: AparenciaV1 = {
+    cor: r.stock ? (COR_NOME_DE_ID.get(r.stock) ?? null) : null,
+    papel: PAPEL_NOME_DE_ID.get(r.paper ?? 'cartolina') ?? 'Cartolina',
+    ...(r.paperSeed !== undefined ? { papel_sorteio: r.paperSeed } : {}),
+    estampa: r.pattern ? (ESTAMPA_NOME_DE_ID.get(r.pattern) ?? null) : null,
+    ...(r.pattern && r.patternSpacing !== undefined && r.patternSpacing !== DEFAULT_LOOK.spacing ? { estampa_espaco: ESTAMPA_ESPACOS[r.patternSpacing] } : {}),
+    ...(r.pattern && r.patternSize !== undefined && r.patternSize !== DEFAULT_LOOK.size ? { estampa_tamanho: ESTAMPA_TAMANHOS[r.patternSize] } : {}),
+    ...(r.pattern && r.patternJitter !== undefined && r.patternJitter !== DEFAULT_LOOK.jitter ? { estampa_alinhamento: ESTAMPA_ALINHAMENTOS[r.patternJitter] } : {}),
+    ...(r.pattern && r.patternInk !== undefined && r.patternInk !== DEFAULT_PATTERN_INK ? { estampa_tinta: ESTAMPA_TINTAS[r.patternInk] } : {}),
+    ...(r.pattern && r.patternTone ? { estampa_cor_tinta: r.patternTone === 'preto' ? 'Preta' : 'Branca' } : {}),
+    ...(r.pattern && r.patternSeed !== undefined ? { estampa_sorteio: r.patternSeed } : {}),
+    rabisco: r.scribble ? (RABISCO_NOME_DE_ID.get(r.scribble) ?? null) : null,
+    ...(r.scribble && r.scribbleInk !== undefined && r.scribbleInk !== DEFAULT_SCRIBBLE_INK ? { rabisco_tinta: RABISCO_TINTAS[r.scribbleInk] } : {}),
+    ...(r.scribble && r.scribbleTone ? { rabisco_cor_tinta: r.scribbleTone === 'preto' ? 'Preta' : 'Branca' } : {}),
+    ...(r.scribble && r.scribbleSeed !== undefined ? { rabisco_sorteio: r.scribbleSeed } : {}),
+    estrago: d.destructive ? (ESTRAGO_NOME_DE_ID.get(d.destructive) ?? null) : null,
+    ...(d.destructive && d.destructiveSeed != null ? { estrago_sorteio: d.destructiveSeed } : {}),
+    estrago_estetico: d.aesthetic ? (ESTETICO_NOME_DE_ID.get(d.aesthetic) ?? null) : null,
+    ...(d.aesthetic && d.aestheticSeed != null ? { estrago_estetico_sorteio: d.aestheticSeed } : {}),
+    manchas,
+    ...(r.stains?.some((m) => m.seed !== undefined) ? { manchas_sorteios: r.stains.map((m) => m.seed ?? null) } : {}),
+    decoracoes,
+    ...(r.decors?.some((m) => m.seed !== undefined) ? { decoracoes_sorteios: r.decors.map((m) => m.seed ?? null) } : {}),
+  };
+  return out;
+}
+
 /** A anotação no formato público v1 (o "quem vê" é o de verdade: só no Kanban também é privada). */
 export function notaV1(r: Review, card: CardView | null, boardOnly: ReadonlySet<string>, tree: FolderTree = NO_FOLDERS): NotaV1 {
   const tasks = checkCount(r.text);
@@ -99,6 +148,7 @@ export function notaV1(r: Review, card: CardView | null, boardOnly: ReadonlySet<
     fixada: r.noteRank === 'fixada',
     visibilidade: shownToOthers(r, boardOnly) ? 'publica' : 'privada',
     capa: r.game.coverUrl ?? null,
+    aparencia: aparenciaV1(r),
     tarefas: { feitas: tasks.done, total: tasks.total },
     kanban: card ? { coluna: card.coluna, importancia: card.card.importance ?? null, status: card.card.status ?? null, no_mural: card.onWall } : null,
     criada_em: r.createdAt,

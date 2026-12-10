@@ -66,7 +66,7 @@
   <ng-container *ngTemplateOutlet="primeiro; context: { $implicit: null }" />
 } @else {
   <!-- a barra, como a dos Gastos e a do Kanban. Em cima, na ordem de quem estuda: as seções; num baralho, o caminho
-       de volta, o nome dele e o lápis; quantas para hoje (à caneta) e os montes; e os lugares fixos, com a engrenagem
+       de volta, o nome dele e o lápis; quantas para hoje (à caneta) e os montes; e os lugares fixos, com o principal
        na ponta, no mesmo lugar em Tudo, no grupo e no baralho. Embaixo,
        num baralho com cartas, a régua do mural e do Kanban: a busca e, à direita, o nível, a ordem e o tamanho -->
   <div class="pasta">
@@ -126,8 +126,8 @@
           </p>
         }
       </div>
-      <!-- os lugares fixos (PLANO-HEADER.md, rodada 3): o Treinar, o Novo e, por último, o principal (o Estudar, ou o
-           Retomar no baralho pausado), sempre no mesmo lugar em Tudo, no grupo e no baralho; a engrenagem na ponta -->
+      <!-- os lugares fixos (PLANO-HEADER.md, rodada 3): o Treinar, o Novo, a engrenagem e, na ponta, o principal (o
+           Estudar, ou o Retomar no baralho pausado), sempre no mesmo lugar em Tudo, no grupo e no baralho -->
       <div class="pasta-controles">
         <div class="pasta-grupo acoes-de-hoje">
           <ng-container *ngTemplateOutlet="treinar" />
@@ -156,8 +156,17 @@
               </span>
             </app-tab-more>
           }
+        </div>
+        <!-- as configurações dos Estudos (todos os baralhos: a mesma folha das do mural e do Kanban), logo antes do principal -->
+        <div class="pasta-grupo">
+          <button type="button" class="tinta so-icone" aria-haspopup="dialog" aria-label="Configurações dos estudos" title="Configurações dos estudos" [attr.aria-expanded]="config()" (click)="config.set(true)">
+            <lucide-icon [img]="GearIcon" [size]="18" aria-hidden="true" />
+          </button>
+        </div>
+        <!-- o principal, sempre na ponta (a crítica de 08/dez, 16:38): o Estudar, ou o Retomar no baralho pausado -->
+        <div class="pasta-grupo principal-da-barra">
           @if (deck()?.paused) {
-            <button type="button" class="tinta retomar" (click)="resumeHere(deck()!.id)">
+            <button type="button" class="tinta principal retomar" (click)="resumeHere(deck()!.id)">
               <lucide-icon [img]="PlayIcon" [size]="18" aria-hidden="true" />
               Retomar
             </button>
@@ -166,7 +175,7 @@
                  (o estudo de verdade espera o dia dele: adiantar atrapalharia o FSRS; o que sobra é treinar) -->
             <button
               type="button"
-              class="tinta estudar"
+              class="tinta principal estudar"
               aria-haspopup="dialog"
               [disabled]="!lineTotal()"
               [attr.title]="lineTotal() ? null : 'Nada para estudar hoje'"
@@ -176,12 +185,6 @@
               {{ deck() ? "Estudar" : group() ? "Estudar o grupo" : "Estudar tudo" }}
             </button>
           }
-        </div>
-        <!-- as configurações dos Estudos (todos os baralhos: a mesma folha das do mural e do Kanban), na ponta -->
-        <div class="pasta-grupo">
-          <button type="button" class="tinta so-icone" aria-haspopup="dialog" aria-label="Configurações dos estudos" title="Configurações dos estudos" [attr.aria-expanded]="config()" (click)="config.set(true)">
-            <lucide-icon [img]="GearIcon" [size]="18" aria-hidden="true" />
-          </button>
         </div>
       </div>
     </div>

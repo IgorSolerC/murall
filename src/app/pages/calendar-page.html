@@ -23,7 +23,7 @@
 <div class="pasta">
   <div class="pasta-linha">
     <div class="navegar" role="group" aria-label="Período">
-      <button type="button" class="tinta hoje" [attr.aria-current]="showsToday() ? 'date' : null" aria-keyshortcuts="t" (click)="goToday()">Hoje</button>
+      <button type="button" class="tinta hoje" [attr.aria-current]="showsToday() ? 'date' : null" [attr.aria-disabled]="showsToday() ? 'true' : null" aria-keyshortcuts="t" (click)="goToday()">Hoje</button>
       <button type="button" class="tinta so-icone" [attr.aria-label]="stepNames().prev" [title]="stepNames().prev" (click)="step(-1)">
         <lucide-icon [img]="PrevIcon" [size]="20" aria-hidden="true" />
       </button>

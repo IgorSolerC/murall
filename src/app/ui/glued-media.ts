@@ -2,7 +2,7 @@ import { ApplicationRef, ChangeDetectionStrategy, Component, DestroyRef, Element
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ICON, IconModule } from './icons';
 import { soundVolume } from '../core/volume';
-import { hostOf, httpsUrl, inlineField, parseVideo, readMedia } from '../core/widgets';
+import { DEFAULT_IMAGE_FRAME, hostOf, httpsUrl, inlineField, parseVideo, readMedia } from '../core/widgets';
 import { NgTemplateOutlet } from '@angular/common';
 import { localImageId } from '../core/images';
 import { storedImageSrc } from './stored-image';
@@ -549,7 +549,7 @@ export class GluedMedia {
   private closeZoom: (() => void) | null = null;
   private gone = false;
 
-  protected readonly media = computed(() => readMedia(this.args()));
+  protected readonly media = computed(() => readMedia(this.args(), this.kind() === 'video' ? 'foto' : DEFAULT_IMAGE_FRAME));
   /** A imagem guardada pelo Murall (`murall://imagem/ID`, ver core/images.ts), ou null (um link comum). */
   private readonly localId = computed(() => (this.kind() === 'imagem' ? localImageId(this.media().url) : null));
   /**

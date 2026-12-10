@@ -1090,13 +1090,13 @@ describe('página dos Estudos', () => {
     expect(fresh).toHaveBeenCalledWith('Estudos');
   });
 
-  it('os lugares fixos da barra: o Treinar, o Novo e o Estudar, nesta ordem, e a engrenagem na ponta', async () => {
+  it('os lugares fixos da barra: o Treinar, o Novo, a engrenagem e, na ponta, o Estudar (a crítica de 08/dez, 16:38)', async () => {
     const { kanji } = seed();
     await go(deckUrl(kanji));
-    const fixos = $('.acoes-de-hoje')!;
-    const nome = (c: Element) => (c.classList.contains('treinar') ? 'treinar' : c.classList.contains('novo-cartas') ? 'novo' : c.classList.contains('estudar') ? 'estudar' : '?');
-    expect([...fixos.children].map(nome)).toEqual(['treinar', 'novo', 'estudar']);
-    expect(fixos.nextElementSibling!.querySelector('[aria-label="Configurações dos estudos"]')).not.toBeNull();
+    const nome = (c: Element) =>
+      c.classList.contains('treinar') ? 'treinar' : c.classList.contains('novo-cartas') ? 'novo' : c.classList.contains('estudar') ? 'estudar' : c.getAttribute('aria-label') === 'Configurações dos estudos' ? 'engrenagem' : '?';
+    const fixos = [...host.querySelectorAll('.linha-estudo > .pasta-controles .tinta')];
+    expect(fixos.map(nome)).toEqual(['treinar', 'novo', 'engrenagem', 'estudar']);
     // "para hoje" à caneta, não o pincel
     expect(getComputedStyle($('.hoje-n')!).fontFamily).toContain('Caveat');
   });
@@ -1174,7 +1174,12 @@ describe('página dos Estudos', () => {
       const { kanji } = seed();
       await go(deckUrl(kanji));
       expect(text(trigger())).toBe('Treinar');
-      expect(trigger().closest('.acoes-de-hoje')!.querySelector('.estudar')).not.toBeNull();
+      expect(trigger().closest('.pasta-controles')!.querySelector('.estudar')).not.toBeNull();
+      // o principal na ponta, e a engrenagem logo antes dele (a crítica de 08/dez, 16:38)
+      const ordem = [...trigger().closest('.pasta-controles')!.querySelectorAll<HTMLElement>('.tinta')];
+      expect(ordem.at(-1)!.classList).toContain('estudar');
+      expect(ordem.at(-1)!.classList).toContain('principal');
+      expect(ordem.at(-2)!.getAttribute('aria-label')).toBe('Configurações dos estudos');
       await openMenu();
       // nsol foi respondida hoje; nlua e nfogo nunca
       expect(options().map((o) => o.getAttribute('aria-label'))).toEqual([
@@ -1278,11 +1283,11 @@ describe('página dos Estudos', () => {
     });
   });
 
-  it('a engrenagem, na ponta da pasta (em Tudo e no baralho), abre as configurações dos Estudos', async () => {
+  it('a engrenagem, logo antes do principal (em Tudo e no baralho), abre as configurações dos Estudos', async () => {
     const { kanji } = seed();
     await go('/anotacoes/estudos');
     const gear = $<HTMLButtonElement>('button[aria-label="Configurações dos estudos"]')!;
-    expect(gear.closest('.pasta-controles')!.lastElementChild!.contains(gear)).toBeTrue();
+    expect(gear.closest('.pasta-grupo')!.nextElementSibling!.querySelector('.principal.estudar')).not.toBeNull();
     gear.click();
     let dialog: HTMLDialogElement | null = null;
     for (let i = 0; i < 60 && !(dialog = document.querySelector<HTMLDialogElement>('dialog.config'))?.open; i++) await settle();
@@ -1292,7 +1297,7 @@ describe('página dos Estudos', () => {
     await settle();
     await go(deckUrl(kanji));
     const inDeck = $<HTMLButtonElement>('button[aria-label="Configurações dos estudos"]')!;
-    expect(inDeck.closest('.pasta-controles')!.lastElementChild!.contains(inDeck)).toBeTrue();
+    expect(inDeck.closest('.pasta-grupo')!.nextElementSibling!.querySelector('.principal.estudar')).not.toBeNull();
   });
 
   it('a folha do baralho: a cor e o ícone valem na hora; apagar volta para o grupo, com o Desfazer', async () => {

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input, output, viewChild } from '@angular/core';
 import { ICON, IconModule } from './icons';
+import { DEFAULT_NEW_PAPER } from '../core/paper';
 import { sampleNote } from '../core/card-look';
 import { updateColumn } from '../core/kanban';
 import { KanbanStore } from '../core/kanban-store';
@@ -96,7 +97,7 @@ export class KanbanTemplateSheet {
   constructor() {
     afterNextRender(() => {
       const col = this.column();
-      if (col) this.kit.load(col.look ?? { stock: col.color });
+      if (col) this.kit.load(col.look ?? { stock: col.color, paper: DEFAULT_NEW_PAPER });
       const el = this.dialog().nativeElement;
       el.showModal();
       el.querySelector<HTMLElement>('.fecha')?.focus();

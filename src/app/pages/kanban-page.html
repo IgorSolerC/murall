@@ -275,6 +275,23 @@
   <p id="kanban-dica" class="sr-only">
     Arraste as anotações de uma coluna para outra. No teclado, Shift e as setas; Shift+F10 abre o menu da anotação.
   </p>
+  <!-- no celular, enquanto segura uma anotação: trilho com todas as colunas no alto para soltar direto em qualquer uma -->
+  @if (touchDrag() && view().length > 1) {
+    <div class="trilho-colunas" aria-hidden="true">
+      @for (v of view(); track v.col.id) {
+        <span
+          class="trilho-col"
+          [attr.data-trilho-coluna]="v.col.id"
+          [attr.data-cor]="v.col.color"
+          [class.alvo]="drag()?.over === v.col.id"
+        >
+          <lucide-icon [img]="iconOf[v.col.icon]" [size]="14" aria-hidden="true" />
+          <span class="trilho-nome">{{ v.col.name }}</span>
+        </span>
+      }
+    </div>
+  }
+
   <!-- o quadro passa da pasta e corre até as beiradas da tela; o que fica para lá some num degradê, e
        as setas nas beiradas trazem as colunas escondidas (ver `measureEdges`) -->
   <div class="quadro-moldura">

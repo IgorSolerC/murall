@@ -77,7 +77,7 @@ import { Cloud } from '../core/cloud-config';
 import { Mural } from '../core/mural';
 import { OriginalSwap, ReviewStore } from '../core/review-store';
 import { linkKey, linkableTitle, linkedNote, notesOf, relinkAfterRename, resolveNote } from '../core/note-links';
-import { DEFAULT_LOOK, DEFAULT_PATTERN_INK, DEFAULT_SCRIBBLE_INK, Damage, DecorMark, InkTone, Paper, Pattern, PatternLook, Scribble, StainMark, isAgedPaper, lookOf } from '../core/paper';
+import { DEFAULT_LOOK, DEFAULT_NEW_PAPER, DEFAULT_PATTERN_INK, DEFAULT_SCRIBBLE_INK, Damage, DecorMark, InkTone, Paper, Pattern, PatternLook, Scribble, StainMark, isAgedPaper, lookOf } from '../core/paper';
 import { paperVars } from '../core/paper-art';
 import type { CardLook } from '../core/card-look';
 import { pinningFor } from '../core/wall-physics';
@@ -598,14 +598,14 @@ export class ReviewEditor {
 
   // ===== A cartolina: tirar de uma vez tudo o que está por cima da cor =====
 
-  /** A ficha tem algo além da cor (papel, estampa, rabisco, estrago, manchas, decorações). */
+  /** A ficha tem algo além da cor (papel diferente do padrão liso, estampa, rabisco, estrago, manchas, decorações). */
   protected readonly decorated = computed(
-    () => this.paper() !== 'cartolina' || !!this.pattern() || !!this.scribble() || !!this.damage() || this.stains().length > 0 || this.decors().length > 0,
+    () => this.paper() !== DEFAULT_NEW_PAPER || !!this.pattern() || !!this.scribble() || !!this.damage() || this.stains().length > 0 || this.decors().length > 0,
   );
 
-  /** "Só a cartolina": a cor fica, o resto sai. */
+  /** "Só a cartolina": a cor fica, o resto sai (volta para a textura lisa). */
   protected clearLayers(): void {
-    this.paper.set('cartolina');
+    this.paper.set(DEFAULT_NEW_PAPER);
     this.paperSeed.set(null);
     this.pattern.set(null);
     this.patternSeed.set(null);
@@ -914,8 +914,8 @@ export class ReviewEditor {
 
   /** A ficha em branco já nasce com uma cor sorteada; a pessoa troca pela que quiser. */
   protected readonly stock = signal<Stock>('amarelo');
-  /** O papel da cartolina, a estampa, o rabisco e o estrago: a ficha nova nasce na cartolina de sempre, sem nada. */
-  protected readonly paper = signal<Paper>('cartolina');
+  /** O papel da cartolina, a estampa, o rabisco e o estrago: a ficha nova nasce lisa, sem nada. */
+  protected readonly paper = signal<Paper>(DEFAULT_NEW_PAPER);
   /** O jeito do papel marcado pelo tempo (desbotado, carregando) que a pessoa sorteou. */
   protected readonly paperSeed = signal<number | null>(null);
   protected readonly pattern = signal<Pattern | null>(null);
@@ -1510,7 +1510,7 @@ export class ReviewEditor {
     // dela, ver artIdOf); a pessoa muda no estojo se quiser
     const look = review ?? (root ? (rootReview ?? revisitOf) : undefined);
     this.stock.set(look?.stock ?? this.store.nextStock(kind));
-    this.setLook(look ?? {});
+    this.setLook(look ?? { paper: DEFAULT_NEW_PAPER });
     this.overrideOn.set(review?.finalOverride !== undefined);
     // a nota como foi dada: com "Inteiros" em Ajustes, um 8,5 escrito como 9 viraria 9 ao salvar
     this.overrideText.set(review?.finalOverride !== undefined ? formatRawScore(review.finalOverride) : '');

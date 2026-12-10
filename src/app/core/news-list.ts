@@ -27,17 +27,21 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-09-fala-fechada',
+    id: '2026-12-09-lisa-recorte-kanban-celular',
     version: '1.66.3',
     kind: 'ajustes',
     date: '2026-12-09',
-    title: 'Os cards, a Questão e os botões de edição embaixo',
+    title: 'Visual mais limpo (papel liso e imagens sem borda), aparência no MCP e Kanban no celular',
     melhorias: [
+      'Anotações, análises, cards padrão do Kanban e fichas criadas pela API agora nascem com o papel Liso por padrão, no lugar da textura de cartolina (as fichas já existentes continuam como estavam).',
+      'Imagens anexadas nas anotações, nos canvas e em qualquer campo com widgets agora entram por padrão no modo Recorte, sem bordas brancas; quem quiser outra moldura (Foto, Polaroide ou Adesivo) continua podendo trocar.',
+      'A API e o MCP das Anotações agora leem, criam e editam a aparência inteira da cartolina (cor, papel, estampa e ajustes, rabisco, estragos, manchas e decorações, usando os nomes da tela), permitindo inclusive copiar uma anotação igualzinha.',
       'Escrevendo uma anotação, tocar num card Vazio sem título abre a linha de cima com "Título (opcional)" apagado, para escrever o título; no que fecha na leitura, a linha e a dica ficam sempre à vista.',
       'Escrevendo, os botões do card, da Fala e do bloco de código aparecem embaixo dele, na mesma tirinha dos widgets e das imagens, e não mais em cima do card ou no canto do código; os da Fala não saem mais da tela.',
       'O Editar da anotação aberta aparece mais rápido, sobretudo nas que têm muitos widgets e anotações coladas: eles se medem juntos, de uma vez, e não mais um depois do outro.',
     ],
     correcoes: [
+      'No celular, segurar e arrastar uma anotação no Kanban agora rola o quadro para os lados sem cancelar o gesto, além de mostrar um trilho no alto com todas as colunas para soltar direto em qualquer uma.',
       'No card Vazio sem título, o texto fica no meio do papel, com a mesma folga em cima e embaixo, na anotação aberta, na cartolina e escrevendo.',
       'Na Questão, embaixo do Responder sobra só a folga dos lados, como embaixo do Tentar de novo, e não mais um vão grande.',
       'Escrevendo, o card com títulos, linhas em branco, listas espaçadas ou divisória dentro fica inteiro, sem buracos entre as linhas.',
@@ -69,6 +73,7 @@ export const NEWS: NewsEntry[] = [
       'O Ordenar (e o Nível dos Flashcards) abre o menu de feltro do site, com um tique na ordem de agora, no lugar da lista do navegador. Vale no mural, nos Flashcards, na Wishlist, no Pra depois, nas pixel arts, no Dicionário e na comparação com amigos.',
       'Em telas médias, a barra das páginas cabe numa linha: as ferramentas ficam só com o desenho (o nome aparece ao parar o mouse em cima), e, mais estreita, as seções também. No celular, os botões da barra são caixas de toque.',
       'O botão de adicionar do alto diz o que cria na página (anotação, resenha, lembrete, gasto, pixel art) e some onde não há o que criar por ele: nos Flashcards, que têm o Novo na barra, e nas páginas de Outros como o Dicionário e o Pomodoro. A tecla N faz o mesmo. A coluna da ordem na tabela do Dicionário deixou o marca-texto amarelo.',
+      'Na barra, o botão principal (Estudar, Retomar, Copiar baralho) ganhou um fio escuro em volta e fica sempre na ponta, com a engrenagem dos Flashcards antes dele; o que está ligado (a vista, Marcar, MUST 1º) ganhou um tique embaixo, para os dois não se confundirem. O Hoje do Calendário e o Este mês dos Gastos ficam apagados quando já se está nele.',
       'As cartolinas ganharam o canto arredondado da barra das páginas (a vista compacta do mural guarda o canto de antes). No caminho dentro de uma pasta, a seta de voltar se afastou da borda, e as setinhas entre as pastas ficaram no meio do texto.',
       'No celular, Mural, Kanban e Flashcards (e Mural, Pra depois e Wishlist) mostram o nome, como no computador; se os nomes não couberem, viram um campo com a tela aberta, que abre a lista para escolher. As cápsulas dos grupos ficaram no creme claro da barra e, no celular, com a mesma altura e a mesma distância da barra do computador.',
       'O alto do site ficou mais leve e mais longe da página: o nome Murall direto na parede, Anotações, Análises e Outros numa linha, a aberta com um fio da cor dela embaixo (a mesma do nome da página), a sua foto e Amigos e Ajustes só com o desenho, e um botão só de adicionar. Um fio fino separa o alto do resto. O cofre de senhas tem o mesmo alto.',

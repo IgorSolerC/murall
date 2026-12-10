@@ -91,11 +91,8 @@
   }
 }
 
-/* o Hoje ligado (o fundo de tinta da barra) enquanto o período aberto tem o dia de hoje (como o ligado da pasta) */
-.pasta .hoje[aria-current] {
-  opacity: 1;
-  background: color-mix(in srgb, var(--ink) 13%, transparent);
-}
+/* o Hoje no período de hoje fica quieto e apagado (aria-disabled, `.pasta .tinta` em styles.scss): é um caminho,
+   não um ligado (a crítica de 08/dez, 16:38) */
 
 /* ===== As folhas: papel creme pendurado na parede pela espiral =====
    Lidas e mexidas o tempo todo, ficam retas (como as fichas abertas); o que é feito à mão vai nelas. */

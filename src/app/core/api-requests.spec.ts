@@ -2,7 +2,10 @@ import { NoteFolders } from './note-folders';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { StudyStore } from './study-store';
-import { ApiMirror } from './api-mirror';
+import { ApiMirror, aparenciaV1 } from './api-mirror';
+import { CATALOGO_APARENCIA } from '../../../contrato/api-v1/aparencia';
+import { DAMAGES, DAMAGE_LABEL, DECORS, DECOR_LABEL, LOOK_STEP_LABEL, PAPERS, PAPER_LABEL, PATTERNS, PATTERN_INK_LABEL, PATTERN_LABEL, SCRIBBLES, SCRIBBLE_INK_LABEL, SCRIBBLE_LABEL, STAINS, STAIN_LABEL } from './paper';
+import { STOCKS, STOCK_LABEL } from './review';
 import {
   APPLIED_KEY,
   ApiRequests,
@@ -167,6 +170,74 @@ describe('os pedidos da API: aplicar nas Anotações', () => {
     expect(n.private).toBeUndefined();
     expect(n.completedAt).toBeNull();
     expect(n.noteRank).toBe('fixada');
+  });
+
+  it('aparência: catálogo 1-para-1 com a tela, cria igualzinha (cópia) e edita só o que muda', () => {
+    expect(CATALOGO_APARENCIA.cores).toEqual(STOCKS.map((s) => STOCK_LABEL[s]));
+    expect(CATALOGO_APARENCIA.papeis).toEqual(PAPERS.map((p) => PAPER_LABEL[p]));
+    expect(CATALOGO_APARENCIA.estampas).toEqual(PATTERNS.map((p) => PATTERN_LABEL[p]));
+    expect<readonly string[]>(CATALOGO_APARENCIA.estampa_espacos).toEqual(LOOK_STEP_LABEL.spacing);
+    expect<readonly string[]>(CATALOGO_APARENCIA.estampa_tamanhos).toEqual(LOOK_STEP_LABEL.size);
+    expect<readonly string[]>(CATALOGO_APARENCIA.estampa_alinhamentos).toEqual(LOOK_STEP_LABEL.jitter);
+    expect<readonly string[]>(CATALOGO_APARENCIA.estampa_tintas).toEqual(PATTERN_INK_LABEL);
+    expect<readonly string[]>(CATALOGO_APARENCIA.rabiscos).toEqual(SCRIBBLES.map((s) => SCRIBBLE_LABEL[s]));
+    expect<readonly string[]>(CATALOGO_APARENCIA.rabisco_tintas).toEqual(SCRIBBLE_INK_LABEL);
+    expect([...CATALOGO_APARENCIA.estragos, ...CATALOGO_APARENCIA.estragos_esteticos].sort()).toEqual(DAMAGES.map((d) => DAMAGE_LABEL[d]).sort());
+    expect(CATALOGO_APARENCIA.manchas).toEqual(STAINS.map((s) => STAIN_LABEL[s]));
+    expect(CATALOGO_APARENCIA.decoracoes).toEqual(DECORS.map((d) => DECOR_LABEL[d]));
+
+    const full = {
+      cor: 'Azul escuro',
+      papel: 'Linho',
+      estampa: 'Gatinhos',
+      estampa_espaco: 'Espaçados',
+      estampa_tamanho: 'Grandes',
+      estampa_alinhamento: 'Tortos',
+      estampa_tinta: 'Escura',
+      estampa_cor_tinta: 'Branca',
+      estampa_sorteio: 42,
+      rabisco: 'Moldura gótica',
+      rabisco_tinta: 'Clarinho',
+      rabisco_cor_tinta: 'Preta',
+      rabisco_sorteio: 7,
+      estrago: 'Queimada',
+      estrago_sorteio: 11,
+      estrago_estetico: 'Orelha',
+      estrago_estetico_sorteio: 13,
+      manchas: ['Café', 'Molhada'],
+      manchas_sorteios: [5, null],
+      decoracoes: ['Clipe', 'Adesivos fofos'],
+      decoracoes_sorteios: [null, 9],
+    };
+    const created = apply('nota.criar', 'rapar000000000001', { titulo: 'Original', aparencia: full });
+    expect(created.estado).toBe('aplicado');
+    const orig = store.get('rapar000000000001')!;
+    expect(aparenciaV1(orig)).toEqual(full);
+
+    // copiar lendo e criando devolve exatamente a mesma aparência
+    const copied = apply('nota.criar', 'rapar000000000002', { titulo: 'Cópia', aparencia: aparenciaV1(orig) });
+    expect(copied.estado).toBe('aplicado');
+    expect(aparenciaV1(store.get('rapar000000000002')!)).toEqual(aparenciaV1(orig));
+
+    // editar mandando só o que muda preserva o resto
+    const edited = apply('nota.editar', orig.id, { versao: orig.updatedAt, aparencia: { cor: 'Bege', papel: 'Cartolina', estampa: null, manchas: ['Sangue'] } });
+    expect(edited.estado).toBe('aplicado');
+    expect(aparenciaV1(store.get(orig.id)!)).toEqual({
+      cor: 'Bege',
+      papel: 'Cartolina',
+      estampa: null,
+      rabisco: 'Moldura gótica',
+      rabisco_tinta: 'Clarinho',
+      rabisco_cor_tinta: 'Preta',
+      rabisco_sorteio: 7,
+      estrago: 'Queimada',
+      estrago_sorteio: 11,
+      estrago_estetico: 'Orelha',
+      estrago_estetico_sorteio: 13,
+      manchas: ['Sangue'],
+      decoracoes: ['Clipe', 'Adesivos fofos'],
+      decoracoes_sorteios: [null, 9],
+    });
   });
 
   it('a data de um dia que ainda vem fica como foi pedida, ao criar e ao editar', () => {

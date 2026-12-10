@@ -344,6 +344,8 @@ export class KanbanPage {
   }
   private readonly gear = viewChild<ElementRef<HTMLButtonElement>>('gear');
   protected readonly drag = signal<Drag | null>(null);
+  /** Arrastando com o dedo: mostra o trilho rápido das colunas no alto da tela. */
+  protected readonly touchDrag = signal(false);
   /** O que o leitor de tela ouve depois de mover pelo teclado. */
   protected readonly said = signal('');
   private readonly nearPool = inject(NearPool);
@@ -1385,6 +1387,7 @@ export class KanbanPage {
     // o lugar de todas na coluna: as alturas delas e os vãos entre elas
     const height = group.length ? this.heightOf(group) : rect.height;
     this.drag.set({ note: s.note, from: s.column, over: s.column, index: Math.max(0, index), start: Math.max(0, index), height, group });
+    this.touchDrag.set(s.touch);
     document.documentElement.classList.add('kanban-arrastando');
     return true;
   }
@@ -1427,6 +1430,13 @@ export class KanbanPage {
     if (!d || !this.ghost) return;
     const { x, y } = this.gesture.pointer;
     this.ghost.style.translate = `${x - this.grab.x}px ${y - this.grab.y}px`;
+    // no celular, arrastar até uma etiqueta do trilho no alto escolhe qualquer coluna direto (mesmo fora da tela)
+    const railCol = this.railColumnAt(x, y);
+    if (railCol) {
+      const index = this.clampSorted(d, railCol, 0);
+      if (d.over !== railCol || d.index !== index) this.drag.set({ ...d, over: railCol, index });
+      return;
+    }
     const col = this.columnAt(x);
     if (!col) return;
     const id = col.dataset['coluna']!;
@@ -1442,6 +1452,23 @@ export class KanbanPage {
     }
     index = this.clampSorted(d, id, index);
     if (d.over !== id || d.index !== index) this.drag.set({ ...d, over: id, index });
+  }
+
+  /** A etiqueta do trilho de colunas embaixo do dedo (quando arrastando no celular), ou null. */
+  private railColumnAt(x: number, y: number): string | null {
+    if (!this.touchDrag()) return null;
+    const rail = this.host.querySelector<HTMLElement>('.trilho-colunas');
+    if (!rail) return null;
+    const rr = rail.getBoundingClientRect();
+    if (y < rr.top - 8 || y > rr.bottom + 10) return null;
+    const pills = Array.from(rail.querySelectorAll<HTMLElement>('[data-trilho-coluna]'));
+    for (const p of pills) {
+      const r = p.getBoundingClientRect();
+      if (x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 8 && y <= r.bottom + 10) {
+        return p.dataset['trilhoColuna'] ?? null;
+      }
+    }
+    return null;
   }
 
   /**
@@ -1477,11 +1504,37 @@ export class KanbanPage {
   /** Perto da beirada, o quadro rola para o lado e a página para cima ou para baixo; `true` se rolou. */
   private edgeScroll(x: number, y: number): boolean {
     const q = this.quadro()?.nativeElement;
+    const touch = this.gesture.touch;
+    // no celular, a faixa lateral é mais larga para não encostar no gesto de voltar do sistema
+    const edgeX = touch ? Math.max(EDGE, Math.min(104, Math.round(innerWidth * 0.25))) : EDGE;
+    const maxX = touch ? 24 : 18;
+    const speedX = (d: number) => edgeSpeed(d, edgeX, maxX);
     const speed = (d: number) => edgeSpeed(d, EDGE);
+    let moved = false;
+    let boardMoved = false;
+    if (q) {
+      const r = q.getBoundingClientRect();
+      const left = Math.max(0, r.left);
+      const right = Math.min(innerWidth, r.right);
+      const before = q.scrollLeft;
+      if (x < left + edgeX && q.scrollLeft > 0) {
+        q.scrollLeft -= speedX(x - left);
+      } else if (x > right - edgeX && q.scrollLeft < q.scrollWidth - q.clientWidth - 1) {
+        q.scrollLeft += speedX(right - x);
+      }
+      if (q.scrollLeft !== before) {
+        moved = true;
+        boardMoved = true;
+      }
+    }
+    // no celular, quando o quadro está correndo de lado, não puxa na vertical ao mesmo tempo
+    if (touch && boardMoved) return true;
+    // com o dedo sobre o trilho de colunas no alto, não rola a página nem a coluna
+    if (this.railColumnAt(x, y)) return moved;
     // a coluna embaixo do ponteiro rola para cima ou para baixo perto do alto e do pé dela; então a
     // página espera
     const rolo = this.columnAt(x)?.querySelector<HTMLElement>('.rolo');
-    let moved = false;
+    let columnMoved = false;
     if (rolo) {
       const r = rolo.getBoundingClientRect();
       const step = (d: number) => edgeSpeed(d, COLUMN_EDGE, 16);
@@ -1489,21 +1542,12 @@ export class KanbanPage {
         if (y < r.top + COLUMN_EDGE && rolo.scrollTop > 0) {
           rolo.scrollTop -= step(y - r.top);
           moved = true;
+          columnMoved = true;
         } else if (y > r.bottom - COLUMN_EDGE && rolo.scrollTop < rolo.scrollHeight - rolo.clientHeight - 1) {
           rolo.scrollTop += step(r.bottom - y);
           moved = true;
+          columnMoved = true;
         }
-      }
-    }
-    const columnMoved = moved;
-    if (q) {
-      const r = q.getBoundingClientRect();
-      if (x < r.left + EDGE && q.scrollLeft > 0) {
-        q.scrollLeft -= speed(x - r.left);
-        moved = true;
-      } else if (x > r.right - EDGE && q.scrollLeft < q.scrollWidth - q.clientWidth) {
-        q.scrollLeft += speed(r.right - x);
-        moved = true;
       }
     }
     if (columnMoved) {
@@ -1558,6 +1602,7 @@ export class KanbanPage {
     this.ghost?.remove();
     this.ghost = null;
     if (this.drag()) this.drag.set(null);
+    if (this.touchDrag()) this.touchDrag.set(false);
     document.documentElement.classList.remove('kanban-arrastando');
   }
 }

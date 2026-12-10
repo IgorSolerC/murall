@@ -21,7 +21,7 @@
       <div class="pasta" [class.solta]="blank()">
         <div class="pasta-linha">
           <div class="navegar" role="group" aria-label="Mês">
-            <button type="button" class="tinta hoje" [attr.aria-current]="endsNow() ? 'date' : null" aria-keyshortcuts="h" (click)="goToday()">{{ overview() ? 'Até hoje' : 'Este mês' }}</button>
+            <button type="button" class="tinta hoje" [attr.aria-current]="endsNow() ? 'date' : null" [attr.aria-disabled]="endsNow() ? 'true' : null" aria-keyshortcuts="h" (click)="goToday()">{{ overview() ? 'Até hoje' : 'Este mês' }}</button>
             <button type="button" class="tinta so-icone" aria-label="Mês anterior" [title]="atFirst() ? (overview() ? 'É o primeiro mês' : 'É o primeiro mês (a data de início)') : 'Mês anterior (←)'" [disabled]="atFirst()" (click)="step(-1)">
               <lucide-icon [img]="PrevIcon" [size]="20" aria-hidden="true" />
             </button>
