@@ -9,6 +9,8 @@ import { Mural } from '../core/mural';
 import { Profile } from '../core/profile';
 import { Review, sanitizeReview } from '../core/review';
 import { SpoilerShield } from '../core/spoiler-shield';
+import { VisitBoards } from '../core/visit-boards';
+import { VisitGroups } from '../core/visit-groups';
 import { ReviewReader } from '../ui/review-reader';
 import { WallToolbar } from '../ui/wall-toolbar';
 import { ViewTransitions } from '../core/view-transitions';
@@ -27,7 +29,7 @@ import { WallBoard } from './wall-board';
 /** A leitura de mentira: a página só precisa que ela exista. */
 @Component({ selector: 'app-review-reader', template: '', providers: [{ provide: ReviewReader, useExisting: StubReader }] })
 class StubReader {
-  open(): void {
+  open(..._args: unknown[]): void {
     /* nada a abrir */
   }
 }
@@ -286,6 +288,51 @@ describe('O mural de outra pessoa (ColleagueWallPage)', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.dona')).toBeNull();
     expect(el.querySelector('.vazio h2')!.textContent).toContain('Nenhum mural aberto');
+  });
+
+  it('no Kanban da visita, entra na orelha Anotações e tocar em outra orelha volta para o mural dela', async () => {
+    const map = convertToParamMap({ secao: 'kanban' });
+    const route = { paramMap: of(map), snapshot: { paramMap: map, queryParamMap: convertToParamMap({}) } };
+    TestBed.overrideProvider(ActivatedRoute, { useValue: route });
+    const fixture = create(marina());
+    const router = TestBed.inject(Router);
+    const go = spyOn(router, 'navigateByUrl').and.resolveTo(true);
+    await settle();
+    fixture.detectChanges();
+    expect(TestBed.inject(Mural).kind()).toBe('anotacoes');
+    ears(fixture.nativeElement as HTMLElement)[0].click();
+    expect(TestBed.inject(Mural).kind()).toBe('jogos');
+    expect(go).toHaveBeenCalledWith('/comparar/mural');
+  });
+
+  it('a orelha Anotações inclui anotações abertas dos grupos públicos e não baixa quadros sem canvas', async () => {
+    const groupNote = card('anotacoes');
+    const boardsLoad = jasmine.createSpy('load').and.resolveTo();
+    const groupsStub = {
+      groups: signal([{ id: 'g1', nome: 'Equipe', look: {}, board: null, versao: '1', notes: [groupNote] }]),
+      notes: () => [groupNote],
+      load: () => Promise.resolve(),
+    };
+    const fixture = create(marina(), [
+      { provide: VisitGroups, useValue: groupsStub },
+      { provide: VisitBoards, useValue: { boards: signal([]), loading: signal(false), failed: signal(false), code: signal(null), load: boardsLoad } },
+    ]);
+    await settle();
+    fixture.detectChanges();
+    expect(ears(fixture.nativeElement as HTMLElement).map(earText)).toEqual(['Jogos, 2', 'Livros, 1', 'Anotações, 2']);
+    expect(boardsLoad).not.toHaveBeenCalled();
+  });
+
+  it('openCard dos Flashcards respeita anti-spoiler para ficha de outro mural colada no verso', async () => {
+    const jogo = card('jogos');
+    const shield = { provide: SpoilerShield, useValue: { hiddenIn: (list: readonly Review[]) => new Set(list.map((r) => r.id)) } };
+    const fixture = create(marina(), [shield]);
+    TestBed.inject(Mural).kind.set('anotacoes');
+    await settle();
+    const reader = fixture.debugElement.children.find((d) => d.componentInstance instanceof StubReader)?.componentInstance as StubReader;
+    const openSpy = spyOn(reader, 'open');
+    (fixture.componentInstance as unknown as { openCard(e: { note: Review; pool: Review[] }): void }).openCard({ note: jogo, pool: [jogo] });
+    expect(openSpy).toHaveBeenCalledWith(jogo, 'Marina', [jogo], true, 'K7QFM2XA', null, false);
   });
 });
 

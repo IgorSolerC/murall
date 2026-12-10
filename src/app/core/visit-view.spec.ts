@@ -104,6 +104,24 @@ describe('VisitView', () => {
     expect(visit.isCollapsed('comuns')).toBeFalse();
     expect(visit.showDone()).toBeFalse();
   });
+
+  it('isSecretReview protege ficha de outro mural (ex.: widget Nota nos Flashcards) mesmo na aba de Anotações', () => {
+    const game = sanitizeReview({
+      id: 'g1',
+      kind: 'jogos',
+      game: { name: 'Outer Wilds' },
+      scores: { final: 10 },
+      completedAt: '2026-10-01',
+      createdAt: '2026-10-01T10:00:00.000Z',
+      updatedAt: '2026-10-01T10:00:00.000Z',
+    })!;
+    const visit = TestBed.inject(VisitView);
+    // mural aberto é 'anotacoes', mas "Evitar spoilers" (padrão ligado) deve proteger resenhas de jogos coladas em cartas
+    expect(visit.isSecretReview(game)).toBeTrue();
+    expect(visit.isSecretReview(marina.reviews[0])).toBeFalse();
+    visit.toggleReveal();
+    expect(visit.isSecretReview(game)).toBeFalse();
+  });
 });
 
 /** O canvas na visita (PLANO-CANVAS.md, rodada 2): a mesma ficha do dono, desenhada com o quadro público dela. */

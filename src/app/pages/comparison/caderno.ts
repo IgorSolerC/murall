@@ -23,6 +23,9 @@ interface Dot {
 }
 
 
+/** Máximo de bolinhas desenhadas por degrau da régua: em 44px de altura, acima disso ficam sobrepostas no mesmo pixel. */
+const MAX_DOTS_PER_BIN = 22;
+
 /** As bolinhas de uma pessoa na régua de notas: empilhadas de meio em meio ponto. */
 function dots(finals: readonly number[], top: number): Dot[] {
   const bins = new Map<number, number>();
@@ -32,8 +35,9 @@ function dots(finals: readonly number[], top: number): Dot[] {
   }
   const out: Dot[] = [];
   for (const [b, n] of bins) {
-    const step = Math.min(8, 44 / n);
-    for (let i = 0; i < n; i++) out.push({ left: (b / top) * 100, bottom: i * step });
+    const shown = Math.min(n, MAX_DOTS_PER_BIN);
+    const step = Math.min(8, 44 / shown);
+    for (let i = 0; i < shown; i++) out.push({ left: (b / top) * 100, bottom: i * step });
   }
   return out;
 }
@@ -71,8 +75,8 @@ export class Caderno {
   protected readonly verdictIcon = VERDICT_ICON;
   protected readonly countOf = countOf;
 
-  /** A régua de notas vai até 11 só quando alguém deu um 11 na mão. */
-  protected readonly top = computed(() => (Math.max(0, ...this.you().finals, ...this.them().finals) > 10 ? 11 : 10));
+  /** A régua de notas vai até 11 só quando alguém deu um 11 na mão (`finals` já vem ordenado). */
+  protected readonly top = computed(() => (Math.max(0, this.you().finals.at(-1) ?? 0, this.them().finals.at(-1) ?? 0) > 10 ? 11 : 10));
   protected readonly ticks = computed(() => Array.from({ length: this.top() + 1 }, (_, i) => i));
 
   /** "Marina é mais exigente: dá, em média, 1,1 ponto a menos." */

@@ -67,20 +67,20 @@ export class ColleagueWallPage {
   protected readonly ProfileIcon = ICON.pessoa;
 
   protected readonly colleague = this.visit.colleague;
-  /** Os quadros públicos da pessoa aberta, trazidos uma vez por código (só na memória da página). */
+  /** Os quadros públicos da pessoa aberta, quando um canvas foi aberto direto pela URL (no mural, `VisitView` já traz quando há canvas). */
   private readonly boardsLoad = effect(() => {
     const code = this.colleague()?.codigo ?? null;
-    untracked(() => void this.visitBoards.load(code));
+    if (code && this.canvasId()) untracked(() => void this.visitBoards.load(code));
   });
   protected readonly name = this.visit.owner;
   protected readonly profile = this.mural.profile;
 
   /**
-   * Entrando nos Estudos da pessoa, a orelha aberta é a das Anotações (o endereço pode ter vindo de um link).
+   * Entrando nos Estudos ou no Kanban da pessoa, a orelha aberta é a das Anotações (o endereço pode ter vindo de um link).
    * Só ao entrar: a orelha não é acompanhada, para a troca de mural e a volta poderem mudá-la de saída.
    */
   private readonly notesTab = effect(() => {
-    if (this.studying()) untracked(() => !isNotes(this.mural.kind()) && this.mural.kind.set(NOTES));
+    if (this.studying() || this.kanbaning()) untracked(() => !isNotes(this.mural.kind()) && this.mural.kind.set(NOTES));
   });
 
   /** Aberto pelo código: se atualiza da nuvem ao aparecer (a cada 2 minutos, no máximo). */
@@ -225,12 +225,14 @@ export class ColleagueWallPage {
     const c = this.colleague();
     if (!c) return [];
     const open = this.mural.kind();
+    const ownNoteIds = new Set(c.reviews.filter((r) => isNotes(r.kind)).map((r) => r.id));
+    const extraGroupNotes = this.visit.publicGroups.notes().filter((r) => !ownNoteIds.has(r.id) && !r.revisitOf && !r.doneAt).length;
     return KINDS.map((kind) => ({
       kind,
       label: cap(profileOf(kind).plural),
       icon: KIND_ICON[kind],
-      // as anotações finalizadas não estão no mural
-      n: c.reviews.filter((r) => r.kind === kind && !r.revisitOf && !r.doneAt).length,
+      // as anotações finalizadas não estão no mural; grupos públicos entram nas Anotações
+      n: c.reviews.filter((r) => r.kind === kind && !r.revisitOf && !r.doneAt).length + (isNotes(kind) ? extraGroupNotes : 0),
       on: kind === open,
     })).filter((w) => w.n || w.on);
   });
@@ -277,8 +279,8 @@ export class ColleagueWallPage {
   }
 
   protected switchWall(kind: Kind): void {
-    // nos Estudos: as Anotações voltam ao mural dela; outro mural, também, já nele
-    if (this.studying()) {
+    // nos Estudos ou no Kanban: as Anotações voltam ao mural dela; outro mural, também, já nele
+    if (this.studying() || this.kanbaning()) {
       this.mural.kind.set(kind);
       void this.router.navigateByUrl('/comparar/mural');
       return;
@@ -306,7 +308,7 @@ export class ColleagueWallPage {
    * no mural dela.
    */
   protected openCard(e: { note: Review; pool: Review[] }): void {
-    this.reader().open(e.note, this.name(), e.pool, this.visit.isSecret(e.note.id), this.visit.code());
+    this.reader().open(e.note, this.name(), e.pool, this.visit.isSecretReview(e.note), this.visit.code(), null, this.visit.singles().has(e.note.id));
   }
 
   protected open(id: string): void {
