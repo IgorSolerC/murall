@@ -356,4 +356,86 @@ describe('o modo estudo da voz: o texto em rabisco', () => {
     expect(host.hasAttribute('data-voz-estudo')).toBeFalse();
     expect(study.owns(host)).toBeFalse();
   });
+
+  it('com zoom na raiz (de 60% a 170%), cada rabisco continua exatamente em cima da palavra e o alvo curto mantém 24px na tela', () => {
+    const zooms = [0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7];
+    mount('<p>Primeira linha com texto.</p><p>Segunda linha mais abaixo.</p><p style="padding-left: 40px">o</p>');
+    host.style.border = '4px solid transparent';
+    host.style.padding = '12px';
+
+    for (const z of zooms) {
+      study.stop();
+      host.style.zoom = z === 1 ? '' : String(z);
+      study.start([host], 'pt-BR');
+
+      const ps = [...host.querySelectorAll('p')];
+      const checks: [number, string, number][] = [
+        [0, 'Primeira', 0],
+        [0, 'texto', 3],
+        [1, 'abaixo', 7],
+        [2, 'o', 8],
+      ];
+      for (const [pIdx, word, boxIdx] of checks) {
+        const node = ps[pIdx].firstChild!;
+        const at = node.textContent!.indexOf(word);
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + word.length);
+        const want = range.getBoundingClientRect();
+        const box = boxes()[boxIdx];
+        const got = box.firstElementChild!.getBoundingClientRect();
+        const ctx = `zoom ${Math.round(z * 100)}%, "${word}"`;
+        expect(Math.abs(got.left - want.left)).withContext(`${ctx} left`).toBeLessThan(1.2);
+        expect(Math.abs(got.top - want.top)).withContext(`${ctx} top`).toBeLessThan(1.2);
+        expect(Math.abs(got.width - want.width)).withContext(`${ctx} width`).toBeLessThan(1.2);
+        expect(Math.abs(got.height - want.height)).withContext(`${ctx} height`).toBeLessThan(1.2);
+      }
+
+      // a palavra curta ("o") continua com pelo menos 24px de alvo visual mesmo a 60%
+      const oBox = boxes()[8].getBoundingClientRect();
+      expect(oBox.width).withContext(`zoom ${Math.round(z * 100)}%, alvo de "o"`).toBeGreaterThanOrEqual(23);
+    }
+  });
+
+  it('trocar o zoom com o modo estudo já ligado redesenha os rabiscos no lugar certo sozinho', async () => {
+    mount('<p>Primeira frase longa.</p><p>Segunda frase lá embaixo.</p>');
+    study.start([host], 'pt-BR');
+
+    const checkLast = (label: string) => {
+      const node = host.querySelectorAll('p')[1].firstChild!;
+      const at = node.textContent!.indexOf('embaixo');
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + 'embaixo'.length);
+      const want = range.getBoundingClientRect();
+      const got = boxes()[boxes().length - 1].firstElementChild!.getBoundingClientRect();
+      expect(Math.abs(got.left - want.left)).withContext(`${label} left`).toBeLessThan(1.2);
+      expect(Math.abs(got.top - want.top)).withContext(`${label} top`).toBeLessThan(1.2);
+      expect(Math.abs(got.width - want.width)).withContext(`${label} width`).toBeLessThan(1.2);
+    };
+
+    for (const [zoom, label] of [['1.1', '110%'], ['1.5', '150%'], ['0.7', '70%'], ['', '100%']] as const) {
+      host.style.zoom = zoom;
+      await frame();
+      await frame();
+      checkLast(label);
+    }
+  });
+
+  it('elemento interno com zoom próprio dentro de raiz com zoom mantém rabisco no lugar e no corpo certo', () => {
+    mount('<p>Fora <span class="menor" style="display: inline-block; zoom: 0.8">dentro</span>.</p>');
+    host.style.zoom = '1.2';
+    study.start([host], 'pt-BR');
+    const inner = host.querySelector('.menor')!.firstChild!;
+    const range = document.createRange();
+    range.setStart(inner, 0);
+    range.setEnd(inner, 'dentro'.length);
+    const want = range.getBoundingClientRect();
+    const box = boxes()[1];
+    const got = box.firstElementChild!.getBoundingClientRect();
+    expect(Math.abs(got.left - want.left)).toBeLessThan(1.2);
+    expect(Math.abs(got.top - want.top)).toBeLessThan(1.2);
+    expect(Math.abs(got.width - want.width)).toBeLessThan(1.2);
+    expect(parseFloat(box.style.fontSize)).toBeCloseTo(20 * 0.8, 1);
+  });
 });

@@ -27,16 +27,17 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-10-aba-desatualizada',
+    id: '2026-12-10-modo-estudo-zoom',
     version: '1.66.4',
     kind: 'ajustes',
     date: '2026-12-10',
-    title: 'A aba aberta antes de uma atualização',
+    title: 'A aba aberta antes de uma atualização e o modo estudo da voz com zoom',
     melhorias: [
       'Quando uma atualização muda o jeito de guardar os dados, a aba de antes mostra um aviso para recarregar e não deixa mexer até isso, em vez de seguir sem salvar; se ela estiver escondida, recarrega sozinha.',
     ],
     correcoes: [
       'Numa aba aberta antes de uma atualização do Murall, o que se faz (finalizar, criar tarefas, colar imagens) fica salvo, e não se desfaz mais sozinho um ou dois segundos depois; o que a versão nova guardou também continua lá.',
+      'No modo estudo ao ouvir uma anotação (esconder o texto), os rabiscos agora ficam alinhados em cima das palavras em todos os tamanhos de texto (60% a 170%), e se ajustam na hora ao aumentar ou diminuir o tamanho.',
     ],
   },
   {

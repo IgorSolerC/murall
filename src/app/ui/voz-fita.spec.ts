@@ -684,4 +684,65 @@ describe('Ouvir a nota na ficha aberta', () => {
     expect(texts()[0]).toBe('の (De / Posse)');
     expect(texts()).toContain('私のケーキです。');
   });
+
+  it('modo estudo com zoom do texto (A− / A+) mantém os rabiscos alinhados em cima das palavras', async () => {
+    const r = fixture.componentInstance;
+    r.open(note('n-zoom', 'Estudo com zoom', 'Primeira frase da nota.\n\nSegunda frase mais abaixo.\n\nTerceira frase final.'));
+    await settle();
+    await listen('pt');
+    q<HTMLButtonElement>('.fita .estudo')!.click();
+    await settle();
+
+    const textEl = q<HTMLElement>('.text')!;
+    const checkAligned = (label: string) => {
+      const boxes = [...textEl.querySelectorAll<HTMLElement>('.voz-rabiscos > span')];
+      expect(boxes.length).withContext(label).toBeGreaterThan(0);
+      const lastP = [...textEl.querySelectorAll('p, .linha')].pop()!;
+      const walk = document.createTreeWalker(lastP, NodeFilter.SHOW_TEXT);
+      let node: Text | null = null;
+      for (let n = walk.nextNode() as Text | null; n; n = walk.nextNode() as Text | null) {
+        if (n.data.includes('final')) {
+          node = n;
+          break;
+        }
+      }
+      expect(node).withContext(`${label} nó`).not.toBeNull();
+      const at = node!.data.indexOf('final');
+      const range = document.createRange();
+      range.setStart(node!, at);
+      range.setEnd(node!, at + 'final'.length);
+      const want = range.getBoundingClientRect();
+      const got = boxes[boxes.length - 1].firstElementChild!.getBoundingClientRect();
+      expect(Math.abs(got.left - want.left)).withContext(`${label} left`).toBeLessThan(1.5);
+      expect(Math.abs(got.top - want.top)).withContext(`${label} top`).toBeLessThan(1.5);
+      expect(Math.abs(got.width - want.width)).withContext(`${label} width`).toBeLessThan(1.5);
+    };
+
+    const up = q<HTMLButtonElement>('[aria-label="Aumentar o texto"]')!;
+    const down = q<HTMLButtonElement>('[aria-label="Diminuir o texto"]')!;
+    const reset = q<HTMLButtonElement>('.tamanho-num')!;
+    expect(up).withContext('botão A+ presente na leitura maximizada').not.toBeNull();
+    // 110% e 140%
+    up.click();
+    await settle();
+    await wait(60);
+    checkAligned('110%');
+
+    for (let i = 0; i < 3; i++) up.click();
+    await settle();
+    await wait(60);
+    checkAligned('140%');
+
+    // volta a 100% e desce para 70%
+    reset.click();
+    await settle();
+    for (let i = 0; i < 3; i++) down.click();
+    await settle();
+    await wait(60);
+    checkAligned('70%');
+
+    // limpa o zoom para não afetar outros testes
+    reset.click();
+    await settle();
+  });
 });
