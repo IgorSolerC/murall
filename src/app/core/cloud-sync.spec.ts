@@ -36,7 +36,7 @@ import { Colleague, ColleagueStore } from './colleague-store';
 import { cloudColleagueId } from './cloud-murals';
 import { checkOtherTabs } from './storage';
 import { BUILD } from './build';
-import { NewerBuild, TRIED_KEY } from './newer-build';
+import { holdOldTab } from '../testing/old-tab.spec';
 
 const API = 'https://api.teste';
 const TOKEN = 'A'.repeat(43);
@@ -1602,38 +1602,52 @@ describe('sincronização com a nuvem', () => {
     });
   });
 
-  it('mural salvo por uma versão mais nova do site: para, sem juntar nem enviar', async () => {
-    await cloud.seed({ app: 'meu-mural', version: 2, sync: { schema: SYNC_SCHEMA + 1 }, reviews: [review('rnovo1', 'Do futuro')], drafts: [], wishes: [], deleted: {} });
-    const a = device();
-    a.kv.setItem(OWNER_KEY, ACCOUNT.id);
-    a.store.add(review('rlocal1', 'Daqui'));
-    const puts = cloud.puts;
-    await a.sync.syncNow();
-    expect(a.sync.status()).toBe('desatualizado');
-    expect(a.names()).toEqual(['Daqui']);
-    expect(cloud.puts).toBe(puts);
-  });
-
-  it('mural gravado por uma build mais nova do site: não junta nem envia, e a página recarrega uma vez (PLANO-CANVAS.md, 4.1)', async () => {
-    const newer = TestBed.inject(NewerBuild);
-    const reload = jasmine.createSpy('reload');
-    newer.reload = reload;
+  it('mural salvo num formato mais novo do site: para, sem juntar nem enviar, e a aba trava com a folha', async () => {
+    const old = holdOldTab();
     try {
-      await cloud.seed({ app: 'meu-mural', version: 2, build: BUILD + 1, reviews: [review('rnovo1', 'Do futuro')], drafts: [], wishes: [], deleted: {} });
+      await cloud.seed({ app: 'meu-mural', version: 2, sync: { schema: SYNC_SCHEMA + 1 }, reviews: [review('rnovo1', 'Do futuro')], drafts: [], wishes: [], deleted: {} });
       const a = device();
+      a.kv.setItem(OWNER_KEY, ACCOUNT.id);
       a.store.add(review('rlocal1', 'Daqui'));
       const puts = cloud.puts;
       await a.sync.syncNow();
       expect(a.sync.status()).toBe('desatualizado');
       expect(a.names()).toEqual(['Daqui']);
       expect(cloud.puts).toBe(puts);
-      expect(reload).toHaveBeenCalledTimes(1);
-      // de novo (a página recarregada ainda é a velha): não recarrega outra vez, nem envia
-      await a.sync.syncNow();
-      expect(reload).toHaveBeenCalledTimes(1);
-      expect(cloud.puts).toBe(puts);
+      expect(old.newer.blocked()).toBe(SYNC_SCHEMA + 1);
+      expect(old.reload).not.toHaveBeenCalled();
     } finally {
-      sessionStorage.removeItem(TRIED_KEY);
+      old.done();
+    }
+  });
+
+  it('mural gravado por uma build mais nova no mesmo formato: junta e envia, levando o que esta não conhece (PLANO-ABA-VELHA.md)', async () => {
+    const old = holdOldTab();
+    try {
+      const novo = { ...review('rnovo1', 'Do futuro'), campoDaFicha: 'da build nova' };
+      await cloud.seed({ app: 'meu-mural', version: 2, build: BUILD + 1, blocoNovo: { tudo: [1, 2] }, reviews: [novo], drafts: [], wishes: [], deleted: {} });
+      const a = device();
+      a.store.add(review('rlocal1', 'Daqui'));
+      const puts = cloud.puts;
+      await a.sync.syncNow();
+      expect(a.sync.status()).toBe('ok');
+      expect(a.names().sort()).toEqual(['Daqui', 'Do futuro']);
+      expect(cloud.puts).toBe(puts + 1);
+      expect(old.reload).not.toHaveBeenCalled();
+      expect(old.newer.blocked()).toBeNull();
+      const priv = (await cloud.read()) as unknown as { blocoNovo?: unknown; build: number; reviews: Record<string, unknown>[] };
+      expect(priv.blocoNovo).toEqual({ tudo: [1, 2] });
+      expect(priv.reviews.find((r) => r['id'] === 'rnovo1')?.['campoDaFicha']).toBe('da build nova');
+      // o que é da vez é desta aba: a build que gravou
+      expect(priv.build).toBe(BUILD);
+      // e na próxima volta (só "mudou desde a rev"), o envio ainda leva o que veio
+      a.store.add(review('rlocal2', 'Mais uma'));
+      await a.sync.syncNow();
+      const again = (await cloud.read()) as unknown as { blocoNovo?: unknown; reviews: Record<string, unknown>[] };
+      expect(again.blocoNovo).toEqual({ tudo: [1, 2] });
+      expect(again.reviews.find((r) => r['id'] === 'rnovo1')?.['campoDaFicha']).toBe('da build nova');
+    } finally {
+      old.done();
     }
   });
 
@@ -2130,9 +2144,9 @@ describe('versão do formato (SYNC_SCHEMA)', () => {
   beforeEach(() => checkOtherTabs(false));
   afterEach(() => checkOtherTabs(true));
   /**
-   * Se este teste falhar, o formato das fichas mudou: aumente SYNC_SCHEMA em cloud-sync.ts e atualize
-   * a impressão abaixo. Sem isso, um site antigo aberto pelo cache jogaria fora o campo novo ao
-   * sincronizar. Se a mudança só tirou um campo, basta a impressão (ver SYNC_SCHEMA).
+   * Se este teste falhar, a leitura das fichas mudou: atualize a impressão abaixo e veja se um site velho, que
+   * grava devolvendo o que não conhece (core/keep-unknown.ts), ainda lida com o que mudou. Se não lida (um campo
+   * que muda de sentido, um formato que ele não lê), aumente SYNC_SCHEMA (core/sync-schema.ts): a aba velha trava.
    */
   it('a leitura das fichas é a mesma desde que a impressão foi tirada, e a versão é a desta impressão', async () => {
     const source = [sanitizeReview, sanitizeNote, sanitizeDraft, sanitizeWish].map((f) => f.toString().replace(/\s+/g, '')).join('|');

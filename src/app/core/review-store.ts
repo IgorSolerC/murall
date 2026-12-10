@@ -1148,7 +1148,7 @@ function sameItems(a: readonly Review[], b: readonly Review[]): boolean {
   return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
-function sanitizeDeleted(raw: unknown): Deleted {
+export function sanitizeDeleted(raw: unknown): Deleted {
   const pick = (v: unknown): Record<string, string> => {
     const out: Record<string, string> = {};
     if (!v || typeof v !== 'object') return out;

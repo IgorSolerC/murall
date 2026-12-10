@@ -15,6 +15,7 @@ import { Choice, Confirm } from '../ui/confirm';
 import { BrowserReset } from './browser-reset';
 import { SyncConflicts } from './sync-conflicts';
 import { checkOtherTabs } from './storage';
+import { holdOldTab } from '../testing/old-tab.spec';
 
 /**
  * A sincronização com a nuvem, nas bordas: respostas de erro da API (429, 503, 401, 409 em série),
@@ -518,14 +519,19 @@ describe('sincronização: bordas e bugs conhecidos', () => {
       expect(syncPriv.timer).toBe(backoffTimer);
 
       // desatualizado: nenhum agendamento automático volta a rodar
-      const b = device();
-      const stream = new Blob([JSON.stringify({ reviews: [], sync: { schema: SYNC_SCHEMA + 1 } })]).stream().pipeThrough(new CompressionStream('gzip'));
-      await cloud.seedRaw(new Uint8Array(await new Response(stream).arrayBuffer()));
-      await b.sync.syncNow();
-      expect(b.sync.status()).toBe('desatualizado');
-      const bPriv = b.sync as unknown as { timerDue: boolean; schedule(ms: number): void };
-      bPriv.schedule(0);
-      expect(bPriv.timerDue).toBeFalse();
+      const old = holdOldTab();
+      try {
+        const b = device();
+        const stream = new Blob([JSON.stringify({ reviews: [], sync: { schema: SYNC_SCHEMA + 1 } })]).stream().pipeThrough(new CompressionStream('gzip'));
+        await cloud.seedRaw(new Uint8Array(await new Response(stream).arrayBuffer()));
+        await b.sync.syncNow();
+        expect(b.sync.status()).toBe('desatualizado');
+        const bPriv = b.sync as unknown as { timerDue: boolean; schedule(ms: number): void };
+        bPriv.schedule(0);
+        expect(bPriv.timerDue).toBeFalse();
+      } finally {
+        old.done();
+      }
     });
 
     it('ficha apagada enquanto um envio está em voo guarda a versão enviada na base (3-way merge)', async () => {

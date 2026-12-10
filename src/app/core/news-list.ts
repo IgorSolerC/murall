@@ -27,6 +27,19 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-10-aba-desatualizada',
+    version: '1.66.4',
+    kind: 'ajustes',
+    date: '2026-12-10',
+    title: 'A aba aberta antes de uma atualização',
+    melhorias: [
+      'Quando uma atualização muda o jeito de guardar os dados, a aba de antes mostra um aviso para recarregar e não deixa mexer até isso, em vez de seguir sem salvar; se ela estiver escondida, recarrega sozinha.',
+    ],
+    correcoes: [
+      'Numa aba aberta antes de uma atualização do Murall, o que se faz (finalizar, criar tarefas, colar imagens) fica salvo, e não se desfaz mais sozinho um ou dois segundos depois; o que a versão nova guardou também continua lá.',
+    ],
+  },
+  {
     id: '2026-12-09-lisa-recorte-kanban-celular',
     version: '1.66.3',
     kind: 'ajustes',

@@ -1,53 +1,69 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
-import { Toasts } from '../ui/toast';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { BUILD } from './build';
 import { sawNewerBuild } from './keep-unknown';
 import { freezeStorage, readText, writeText } from './storage';
+import { SYNC_SCHEMA } from './sync-schema';
 
 /**
- * A trava do site velho (PLANO-CANVAS.md, 4.1). O saneamento de cada build guarda só os campos que ela conhece: um
- * site aberto antes de um deploy (outra aba, outro aparelho) que regrava o que um site mais novo escreveu joga fora
- * os campos novos. Por isso, o site que vê que uma build mais nova já esteve aqui recarrega antes de gravar:
+ * A aba desatualizada (PLANO-ABA-VELHA.md). Uma aba aberta antes de um deploy (ou uma versão guardada pelo service
+ * worker) continua sendo usada depois que uma build mais nova abriu, aqui ou em outro aparelho. Há dois casos:
  *
- * - **neste navegador**: cada site marca a build dele em `BUILD_SEEN_KEY` na subida (`markBuild`, em main.ts).
- *   Abriu uma mais nova (em outra aba, ou esta é uma versão guardada pelo service worker), as outras recarregam;
- * - **na nuvem**: o mural de lá diz a build que o gravou (ver core/cloud-sync.ts): mais nova que esta, esta não
- *   junta nem envia, e recarrega.
+ * - **build mais nova, mesmo formato**: a aba segue trabalhando e gravando. Ela só passa a ser "a velha"
+ *   (`sawNewerBuild`): o que grava leva junto o que a build nova pôs e ela não conhece (core/keep-unknown.ts), e a
+ *   build nova converte o que precisar quando abrir (core/migrations.ts). Nada de aviso.
+ * - **formato mais novo** (`SYNC_SCHEMA`, core/sync-schema.ts): uma mudança que a aba velha não sabe guardar sem
+ *   estragar. Ela para de gravar (`freezeStorage`) e recarrega, uma vez por formato; se a pessoa está nela (a aba à
+ *   vista), não recarrega à força: a folha `app-outdated` cobre o site e pede para recarregar.
  *
- * Uma vez só por aba e por build (`TRIED_KEY`, no sessionStorage): se a página recarregada ainda é a velha (sem
- * rede, o servidor ainda não trocou), ela fica, e o bilhete pede para recarregar depois. Neste navegador, além
- * disso, ela para de gravar (`freezeStorage`): há uma aba mais nova aqui mesmo, que guarda o que vale.
+ * Os sinais: cada site marca a build e o formato dele neste navegador na subida (`markBuild` e `markFormat`, em
+ * main.ts), e o mural da nuvem diz a build e o formato de quem o gravou (ver core/cloud-sync.ts).
  */
 
 /** A build mais nova que já abriu neste navegador (sai na limpeza do Sair: começa com `meu-mural:`). */
 export const BUILD_SEEN_KEY = 'meu-mural:build';
-/** Até que build esta aba já recarregou por causa da trava (no sessionStorage: é só desta aba). */
-export const TRIED_KEY = 'meu-mural:recarregou-build';
+/** O formato mais novo que já abriu neste navegador. */
+export const FORMAT_SEEN_KEY = 'meu-mural:formato';
+/** Até que formato esta aba já recarregou por causa da trava (no sessionStorage: é só desta aba). */
+export const TRIED_KEY = 'meu-mural:recarregou-formato';
 
-export const NEWER_TEXT = 'Saiu uma versão nova do Murall. Recarregue a página para continuar.';
-export const NEWER_FROZEN_TEXT = 'Saiu uma versão nova do Murall, aberta em outra aba. Recarregue esta: o que mudar aqui não fica guardado.';
-
-/** A build mais nova que já abriu neste navegador (0: nenhuma marcada). */
-export function seenBuild(): number {
-  const n = Number(readText(BUILD_SEEN_KEY));
+function positive(text: string | null): number {
+  const n = Number(text);
   return Number.isInteger(n) && n > 0 ? n : 0;
 }
 
+/** A build mais nova que já abriu neste navegador (0: nenhuma marcada). */
+export function seenBuild(): number {
+  return positive(readText(BUILD_SEEN_KEY));
+}
+
+/** O formato mais novo que já abriu neste navegador (0: nenhum marcado). */
+export function seenFormat(): number {
+  return positive(readText(FORMAT_SEEN_KEY));
+}
+
 /**
- * Na subida (main.ts, depois da limpeza): marca esta build como a mais nova que abriu aqui, se for. Devolve a
- * mais nova que já tinha aberto: maior que `BUILD`, esta é a velha.
+ * Na subida (main.ts, depois da limpeza): marca esta build como a mais nova que abriu aqui, se for; se já abriu uma
+ * mais nova, esta é a velha (`sawNewerBuild`). Devolve a mais nova que já tinha aberto. A marca também trava as abas
+ * de antes da build 1359, que não sabem guardar o que não conhecem e recarregam ao vê-la.
  */
 export function markBuild(build = BUILD): number {
   const seen = seenBuild();
   if (seen < build) writeText(BUILD_SEEN_KEY, String(build));
+  else if (seen > build) sawNewerBuild();
   return seen;
 }
 
-/** Até que build esta aba já recarregou. */
+/** Na subida: marca o formato desta build, se for o mais novo. Devolve o mais novo que já tinha aberto. */
+export function markFormat(format = SYNC_SCHEMA): number {
+  const seen = seenFormat();
+  if (seen < format) writeText(FORMAT_SEEN_KEY, String(format));
+  return seen;
+}
+
+/** Até que formato esta aba já recarregou. */
 function tried(): number {
   try {
-    const n = Number(sessionStorage.getItem(TRIED_KEY));
-    return Number.isInteger(n) && n > 0 ? n : 0;
+    return positive(sessionStorage.getItem(TRIED_KEY));
   } catch {
     return 0;
   }
@@ -56,20 +72,20 @@ function tried(): number {
 export type NewerOutcome = 'nao' | 'recarregando' | 'ja-tentou';
 
 /**
- * Uma build mais nova que esta foi vista (`build`): recarrega, uma vez por aba e por build. `freeze` para de gravar
- * antes (e depois, se já tentou): é o caso de uma aba mais nova neste navegador. Devolve o que aconteceu.
+ * Um formato mais novo que o desta build foi visto (`format`): para de gravar e recarrega, uma vez por aba e por
+ * formato. Devolve o que aconteceu ('ja-tentou': a página recarregada ainda é a velha, sem rede ou com o servidor
+ * ainda na versão de antes; ela fica parada, e quem chamou avisa).
  */
-export function newerBuildSeen(build: number, opts: { freeze: boolean; reload?: () => void; current?: number }): NewerOutcome {
-  const current = opts.current ?? BUILD;
-  if (!Number.isInteger(build) || build <= current) return 'nao';
-  // daqui em diante, gravar devolve o que a build nova pôs e esta não conhece (ver core/keep-unknown.ts)
+export function newerFormatSeen(format: number, opts: { reload?: () => void; current?: number } = {}): NewerOutcome {
+  const current = opts.current ?? SYNC_SCHEMA;
+  if (!Number.isInteger(format) || format <= current) return 'nao';
   sawNewerBuild();
-  if (opts.freeze) freezeStorage();
-  if (tried() >= build) return 'ja-tentou';
+  freezeStorage();
+  if (tried() >= format) return 'ja-tentou';
   try {
     // direto, e não pelo `writeText`: a trava acabou de congelar o armazenamento, e esta marca é justamente o que
     // impede a página de recarregar sem fim (é só desta aba, começa com meu-mural: e sai na limpeza do Sair)
-    sessionStorage.setItem(TRIED_KEY, String(build));
+    sessionStorage.setItem(TRIED_KEY, String(format));
   } catch {
     // sem sessionStorage, não há como saber se já tentou: não recarrega, para não girar sem fim
     return 'ja-tentou';
@@ -79,20 +95,17 @@ export function newerBuildSeen(build: number, opts: { freeze: boolean; reload?: 
 }
 
 /**
- * O lado do app da trava: ouve a marca de outra aba e diz, num bilhete, quando a página não pôde recarregar
- * sozinha. A sincronização chama `seen` com a build do mural da nuvem.
+ * O lado do app da trava: ouve as marcas de outra aba e diz quando esta não pode mais ser usada (`blocked`, que a
+ * folha `app-outdated` mostra). A sincronização chama `seen` e `formatSeen` com o que veio no mural da nuvem.
  */
 @Injectable({ providedIn: 'root' })
 export class NewerBuild {
-  private readonly toasts = inject(Toasts);
   /** Recarregar a página (trocado nos testes). */
   reload = () => location.reload();
-  /** A pessoa está editando algo (folha aberta ou campo de texto em foco): avisa sem recarregar à força. */
-  isBusy = (): boolean =>
-    typeof document !== 'undefined' &&
-    (!!document.querySelector('dialog[open]') || !!document.activeElement?.matches('input, textarea, [contenteditable="true"]'));
-  /** Já mostrou o bilhete (`aqui` tem prioridade sobre `nuvem`, porque avisa que mudanças locais não ficam). */
-  private warned: 'nuvem' | 'aqui' | null = null;
+  /** A aba está escondida (ninguém nela): pode recarregar sem interromper ninguém (trocado nos testes). */
+  hidden = (): boolean => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+  /** O formato mais novo que trava esta aba (null: ela segue). */
+  readonly blocked = signal<number | null>(null);
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -102,32 +115,42 @@ export class NewerBuild {
       } catch {
         return;
       }
-      if (ev.key === BUILD_SEEN_KEY && ev.newValue !== null) this.seen(Number(ev.newValue), true);
+      if (ev.newValue === null) return;
+      if (ev.key === BUILD_SEEN_KEY) this.seen(Number(ev.newValue));
+      else if (ev.key === FORMAT_SEEN_KEY) this.formatSeen(Number(ev.newValue));
+    };
+    // travada e à vista: quando a pessoa sai da aba, ela recarrega sozinha (uma vez), e volta já na versão nova
+    const away = () => {
+      const format = this.blocked();
+      if (format !== null && this.hidden()) newerFormatSeen(format, { reload: () => this.reload() });
     };
     window.addEventListener('storage', heard);
-    inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', heard));
-    // a subida já viu (main.ts) e não recarregou: ou já tinha tentado, ou está recarregando
-    if (seenBuild() > BUILD) this.seen(seenBuild(), true);
+    document.addEventListener('visibilitychange', away);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('storage', heard);
+      document.removeEventListener('visibilitychange', away);
+    });
+    // a subida já viu (main.ts) e não recarregou: já tinha tentado nesta aba
+    if (seenFormat() > SYNC_SCHEMA) this.formatSeen(seenFormat());
   }
 
-  /** Uma build mais nova foi vista (`here`: neste navegador; senão, na nuvem). Devolve se esta é a velha. */
-  seen(build: number, here: boolean): boolean {
+  /** Uma build mais nova foi vista (neste navegador ou na nuvem): esta aba é a velha, e segue. Devolve se é. */
+  seen(build: number): boolean {
     if (!Number.isInteger(build) || build <= BUILD) return false;
     sawNewerBuild();
-    if (this.isBusy()) {
-      if (here) freezeStorage();
-      this.warn(here);
-      return true;
-    }
-    const out = newerBuildSeen(build, { freeze: here, reload: () => this.reload() });
-    if (out === 'ja-tentou') this.warn(here);
-    return out !== 'nao';
+    return true;
   }
 
-  private warn(here: boolean): void {
-    const level = here ? 'aqui' : 'nuvem';
-    if (this.warned === 'aqui' || this.warned === level) return;
-    this.warned = level;
-    this.toasts.show(here ? NEWER_FROZEN_TEXT : NEWER_TEXT, { label: 'Recarregar', run: () => this.reload() }, 30000);
+  /**
+   * Um formato mais novo foi visto: esta aba para de gravar. Escondida, recarrega (uma vez); à vista, ou se já
+   * recarregou e ainda é a velha, trava com a folha. Devolve se travou.
+   */
+  formatSeen(format: number): boolean {
+    if (!Number.isInteger(format) || format <= SYNC_SCHEMA) return false;
+    sawNewerBuild();
+    freezeStorage();
+    if (this.hidden() && newerFormatSeen(format, { reload: () => this.reload() }) === 'recarregando') return true;
+    if ((this.blocked() ?? 0) < format) this.blocked.set(format);
+    return true;
   }
 }

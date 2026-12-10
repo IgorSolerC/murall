@@ -6,7 +6,7 @@ import { saveBeforeCloud } from './cloud-before';
 import { Cloud } from './cloud-config';
 import { CloudAccount, CloudError } from './cloud-account';
 import { BrowserReset, OWNER_KEY } from './browser-reset';
-import { Review, isNote, isPrivate, sanitizeReview, shelfOf, storedNote } from './review';
+import { Review, isNote, isPrivate, sanitizeDraft, sanitizeReview, sanitizeWish, shelfOf, storedNote } from './review';
 import { BUILD } from './build';
 import { Place, SharedStore, sanitizePlaces } from './shared-store';
 import { SharedPerson } from './shared-notes';
@@ -34,7 +34,9 @@ import { WidgetAnswers } from './widget-answers-store';
 import { StudyState, sanitizeStudy, studyToSync } from './study';
 import { StudyStore } from './study-store';
 import { publicStudy, publicStudyGroups } from './public-study';
-import { BackupPayload, KnownVersion, ReviewStore, canonicalJson, payloadReviews } from './review-store';
+import { BackupPayload, KnownVersion, ReviewStore, canonicalJson, payloadReviews, sanitizeDeleted } from './review-store';
+import { sanitizeVersions, storedVersions } from './kept-versions';
+import { Extras, isOldTab, unknownOf, withUnknown } from './keep-unknown';
 import { Settings } from './settings';
 import { hideCardTitles } from './widgets';
 import { Confirm } from '../ui/confirm';
@@ -95,173 +97,8 @@ export { OWNER_KEY };
  */
 export const BASE_KEY = 'meu-mural:nuvem:base';
 
-/**
- * A versão do formato do mural na nuvem. Aumente quando `sanitizeReview`, `sanitizeNote`, `sanitizeDraft` ou
- * `sanitizeWish` passarem a guardar um campo novo, ou quando o mural da nuvem ganhar um campo: um
- * site antigo (aberto pelo cache do modo offline) que receber um mural de versão maior para de
- * sincronizar em vez de jogar fora o que não conhece. O teste "versão do formato" em
- * cloud-sync.spec.ts lembra disso.
- *
- * 2: as chaves de busca (`chaves`) passaram a ir no mural da nuvem.
- * 3: as fichas privadas (`private`, `publishedAt`). Um site antigo jogaria a marca fora e publicaria a ficha.
- * 4: de onde sai o desenho do papel (`artFrom`), depois que uma rejogada mais antiga vira a original.
- *    Um site antigo jogaria o campo fora e redesenharia as cartolinas da obra.
- * 5: as anotações (`notas`, ao lado de `reviews`). Um site antigo enviaria o mural sem elas.
- * 6: a anotação finalizada (`doneAt`) e o lugar dela no mural (`noteRank`). Um site antigo jogaria
- *    os dois fora, e a anotação voltaria a ser aberta e comum em todo aparelho.
- * 7: a categoria e as tags da anotação (`category`, `tags`, no lugar dos adesivos) e as tags fixas
- *    (`tagsFixas`, só no mural privado). Um site antigo leria a anotação sem categoria nem tags.
- * 8: a força da tinta da estampa (`patternInk`). Um site antigo jogaria o campo fora, e a estampa
- *    voltaria à tinta de sempre.
- * 9: a ficha visível sem publicar (`quiet`). Um site antigo jogaria a marca fora e avisaria quem segue.
- * 10: o desenho e a cor das categorias das anotações (`categorias`, só no mural privado). Um site
- *     antigo enviaria o mural sem eles, e os outros aparelhos voltariam ao jeito de sempre.
- * 11: o perfil (`perfil`). Um site antigo enviaria o mural sem ele, e o perfil sumiria para quem
- *     visita até outro aparelho enviar de novo.
- * 12: o mural de músicas (`musicas`, ao lado de `reviews`, e os campos do item: `form`, `sample`,
- *     `sampleTitle`, `album`). Um site antigo enviaria o mural sem elas.
- * 13: Desbotada no sol e Carregou pela metade viraram papel (`paper`, `paperSeed`), e a mancha e a
- *     decoração viraram listas de até três (`stains`, `decors`), com a build que gravou (`build`). Um
- *     site antigo leria a ficha sem as manchas, as decorações e o desbotado, e as enviaria assim.
- * 14: as configurações do mural de anotações (`muralAnotacoes`, só no mural privado: a privacidade de
- *     quem nasce, a cor da sub-nota, a ordem e o que cada categoria muda). Um site antigo enviaria o
- *     mural sem elas, e os outros aparelhos voltariam ao padrão.
- * 15: a categoria escondida nas configurações do mural (`hidden`, a aba sempre no "Mais"). Um site
- *     antigo jogaria a marca fora e a enviaria assim, e a aba voltaria para cima em todo aparelho.
- * 16: as versões guardadas (`versoes`, só no mural privado: as que perderam numa junção). Um site
- *     antigo enviaria o mural sem elas, e elas sumiriam dos outros aparelhos.
- * 17: a anotação compartilhada de outra pessoa no mural público leva de quem é (`sharedBy`). Ela só vai
- *     no público (as compartilhadas nunca vão no mural privado), mas a leitura da anotação mudou.
- *
- * 18: os quadros Kanban das anotações (`kanban`, só no mural privado, juntados quadro a quadro). Um
- *     site antigo enviaria o mural sem eles, e um aparelho novo não os receberia até outro enviar.
- * 19: cada quadro Kanban é de uma categoria (`category`, o id sai dela) e as características viraram
- *     tags das anotações. Um site antigo jogaria a categoria fora e enviaria os quadros assim.
- * 20: a ordem de cada coluna do Kanban (`sort`, a ordem e o desempate). Um site antigo jogaria a ordem
- *     fora e enviaria o quadro assim, e as colunas voltariam a ficar à mão em todo aparelho.
- * 21: as tags que nascem escondidas no filtro das anotações (`hiddenTags`, nas configurações do mural,
- *     só no mural privado). Um site antigo jogaria a lista fora e a enviaria assim, e as tags voltariam
- *     a aparecer em todo aparelho.
- * 22: o card padrão das colunas do Kanban (`look`, `dresses`) e a marca das anotações vestidas por
- *     ele (`dress`, com o visual de antes). Um site antigo jogaria os dois fora e enviaria o quadro
- *     assim, e as anotações não voltariam mais ao visual delas ao sair da coluna.
- * 23: os conflitos da junção de três vias que esperam a pessoa escolher (`conflitos`, só no mural
- *     privado, com as duas versões) e o aparelho que enviou o mural (`sync.aparelho`). Um site antigo
- *     enviaria o mural sem eles, e a versão de um aparelho num conflito sumiria dos outros.
- * 24: para onde foi o quadro Kanban de uma categoria renomeada (`movedTo`), quando cada anotação andou
- *     no quadro (o `at` da anotação no quadro, que decide a anotação mexida nos dois aparelhos) e o
- *     lugar das anotações compartilhadas no mural da pessoa (`lugares`: fixada, sub-nota). Um site
- *     antigo jogaria os três fora: o que outro aparelho mexesse no quadro de antes se perderia, e fixar
- *     uma compartilhada voltaria a valer só no aparelho em que foi feito.
- * 25: a coluna do Kanban que a seta de avançar pula (`skip`). Um site antigo jogaria a marca fora e
- *     enviaria o quadro assim, e a seta voltaria a parar nela em todo aparelho.
- * 26: os lembretes do Calendário das anotações (`calendario`, só no mural privado, juntados lembrete a
- *     lembrete). Um site antigo enviaria o mural sem eles, e eles sumiriam da nuvem.
- * 27: o lembrete ligado ao Google Agenda (`google`), as repetições que vêm de lá (`every`, `days`,
- *     `until`) e os eventos do Google a apagar (`googleTrash`). Um site antigo jogaria os campos fora e,
- *     sem o `google`, o outro aparelho mandaria tudo de novo como mudança.
- * 28: o lembrete de vários dias e a hora do fim (`end`, `endTime`), as repetições que faltavam do Google
- *     (`nth`, `count`, `strict`, `weekStart`), a marcação que não avisa (`quiet`) e o que o Google já sabe
- *     dele (`google.skip`, `google.quiet`). Um site antigo jogaria os campos fora e enviaria o lembrete
- *     assim: a viagem voltaria a ter um dia só e a repetição mudaria nos outros aparelhos.
- * 29: os grupos das anotações e as colunas do Kanban escolhem o ícone na mesma cartela (a soma das duas
- *     de antes, ver core/icon-choices.ts). Um site antigo jogaria fora o ícone que a cartela dele não
- *     tinha (o grupo ficaria com o de sempre, a coluna com o círculo) e enviaria assim.
- * 30: as dependências de uma anotação no quadro Kanban (`deps`). Um site antigo jogaria o campo fora e
- *     enviaria o quadro assim, e as dependências sumiriam em todo aparelho.
- * 31: o status de uma anotação no quadro Kanban (`status`, as palavras ao lado da importância). Um site
- *     antigo jogaria o campo fora e enviaria o quadro assim, e o status sumiria em todo aparelho.
- * 32: a anotação do quadro Kanban que fica só no Kanban, ou também no mural (`wall`), e o grupo cujas
- *     anotações do quadro ficam só no Kanban (`kanbanOnly`, nas configurações do mural). Um site antigo
- *     jogaria os dois fora e enviaria assim, e as anotações voltariam ao mural em todo aparelho.
- * 33: as anotações do quadro ficam só no Kanban por padrão, e o grupo que as quer no mural também
- *     guarda `kanbanOnly: false`. Um site da 32 jogaria o `false` fora e enviaria assim, e o grupo
- *     voltaria a esconder as anotações do quadro em todo aparelho.
- * 34: a aba "Tudo" do mural de anotações aparece só com `showAll` (nas configurações do mural). Um site
- *     da 33 jogaria o campo fora e enviaria assim, e a aba sumiria de novo em todo aparelho.
- * 35: o assunto da anotação (`subject`, entre o grupo e as tags) e os assuntos criados nas
- *     configurações do mural (`subjects`, por grupo). Um site da 34 jogaria os dois fora e enviaria
- *     assim, e o assunto sumiria das anotações em todo aparelho.
- * 36: o grupo, o assunto e as tags das anotações compartilhadas são de cada pessoa e vão no lugar delas
- *     (`lugares`: `category`, `subject`, `tags`, `org`). Um site da 35 jogaria os quatro fora e enviaria
- *     assim, e a compartilhada voltaria a "Sem grupo" nos outros aparelhos.
- * 37: a visualização com que cada grupo abre no mural (`view`, nas configurações do mural). Um site da
- *     36 jogaria o campo fora e enviaria assim, e o grupo voltaria a abrir na última usada.
- * 38: o livro-caixa dos Gastos (`gastos`, só no mural privado, juntado lançamento a lançamento). Um site
- *     antigo enviaria o mural sem ele, e os gastos sumiriam da nuvem.
- * 39: se cada saída dos Gastos precisava (`need`: luxo, conforto ou indispensável). Um site da 38 jogaria o
- *     campo fora e enviaria o lançamento assim, e a resposta sumiria em todo aparelho.
- * 40: com quem foi cada saída dos Gastos (`people`) e as pessoas do livro (`people` em `gastos`). Um site
- *     da 39 jogaria os dois fora e enviaria assim, e os gastos voltariam a ser só seus em todo aparelho.
- * 41: o mês em que um lançamento dos Gastos conta (`shift`, a fatura de antes ou a de depois). Um site da 40
- *     jogaria o campo fora e enviaria assim, e a compra voltaria para o mês do dia em todo aparelho.
- * 42: a ordem com que cada grupo abre no mural (`sort`, nas configurações do mural). Um site da 41
- *     jogaria o campo fora e enviaria assim, e o grupo voltaria a abrir na última ordem usada.
- * 43: as abas Fixadas e Compartilhadas do mural de anotações (`showPinned`, `showShared`, nas
- *     configurações do mural). Um site da 42 jogaria os dois fora e enviaria assim, e as abas voltariam
- *     a aparecer em todo aparelho.
- * 44: as cores das abas que o mural gera (`autoColors`, nas configurações do mural); o olho delas passou
- *     a dizer só se ficam em pé (desligado, no "Mais"). Um site da 43 jogaria as cores fora e enviaria assim.
- * 45: os templates do texto (`templates`, nas configurações do mural: o menu "Templates" da régua). Um
- *     site da 44 jogaria a lista fora e enviaria assim, e os templates sumiriam em todo aparelho.
- * 46: "Esconder os grupos vazios" (`hideEmpty`, nas configurações do mural, ligado quando falta). Um site
- *     da 45 jogaria o campo fora e enviaria assim, e o desligado voltaria a ligar em todo aparelho.
- * 47: os estragos novos da beirada (`damage`: `postal`, `recortado`, `tirinhas`, `puido`). Um site da 46
- *     não os conhece e jogaria o estrago fora ao enviar a ficha, e ela voltaria inteira em todo aparelho.
- * 48: as estampas novas (`pattern`: `pautado`, `quadriculado`, `pontilhado`, `milimetrado`, `vichy`,
- *     `meiotom`, `dinheiro`, `compras`, `escritorio`, `saude`, `viagem`). Um site da 47 não as conhece e
- *     jogaria a estampa fora ao enviar a ficha, e ela voltaria lisa em todo aparelho.
- * 49: o ícone do lembrete do Calendário (`icon`, da cartela dos grupos e das colunas). Um site da 48 não
- *     conhece o campo e o jogaria fora ao enviar o calendário, e o lembrete voltaria sem ícone em todo aparelho.
- * 50: os Estudos (`estudos`, só no mural privado, juntados carta a carta e baralho a baralho; ver
- *     PLANO-ESTUDOS.md). Um site antigo enviaria o mural sem eles, e as cartas e o progresso sumiriam da nuvem.
- * 51: o desenho das cartas de cada baralho dos Estudos (`look` no baralho). Um site da 50 jogaria o campo
- *     fora ao enviar os Estudos, e o baralho voltaria para a Clássica em todo aparelho.
- * 52: o grupo de cada baralho dos Estudos (`group`, PLANO-ESTUDOS-GRUPOS.md). Um site da 51 jogaria o campo
- *     fora ao enviar os Estudos, e o baralho perderia o grupo (e as cartas, até a conversão de novo).
- * 53: o baralho público (`public`) e "Esconder o progresso nos Estudos" (`hideProgress` na configuração),
- *     PLANO-BARALHOS-PUBLICOS.md. Um site da 52 jogaria os dois fora, e o baralho deixaria de ser público.
- * 54: as pastas das anotações no lugar do assunto (`folder` na anotação e no lugar das compartilhadas,
- *     `folders` nas configurações do mural; PLANO-PASTAS.md). Um site da 53 jogaria os dois fora e enviaria
- *     assim, e as anotações sairiam das pastas em todo aparelho.
- * 55: o que cada grupo mostra também ao abrir no mural (`shows`, nas configurações do mural: as finalizadas, as
- *     só no Kanban, as só nos Flashcards). Um site da 54 jogaria o campo fora e enviaria assim, e o grupo
- *     voltaria a abrir sem elas em todo aparelho.
- *
- * 56: a Wishlist repensada (PLANO-WISHLIST.md): as tags, a pasta e o lembrete do desejo (`tags`, `folder`,
- *     `note`) e a cor das tags dela (`wishTagColors` nas configurações do mural de anotações, onde também moram
- *     as pastas dela). Um site da 55 jogaria os campos fora ao enviar, e o desejo perderia tudo em todo aparelho.
- *
- * Tirar um campo não pede versão nova (só a impressão do teste muda): o site antigo continua lendo o
- * que conhece, só não recebe mais o que saiu. Saiu assim o tamanho da anotação (`noteSize`, 1.23.9).
- * 57: a descrição do desejo (o `note`) passa a ser o texto das anotações, até 4000 letras: um site da 56
- *     cortaria em 280 ao enviar.
- * 58: a galeria de pixel arts (`pixelArts`, só no mural privado, juntada obra a obra; PLANO-PIXEL-ARTS.md). Um
- *     site antigo enviaria o mural sem ela, e as obras sumiriam da nuvem.
- * 59: as camadas das obras da galeria (`pixelArts[].layers`, PLANO-CAMADAS.md): um site da 58 limparia cada obra
- *     sem elas e mandaria de volta só o desenho achatado.
- * 60: a voz que lê o título dos flashcards de um baralho ao virar (`estudos.decks[].voice`). Um site da 59
- *     limparia o baralho sem ela, e o baralho voltaria a ficar sem voz em todo aparelho.
- * 61: o baralho pausado (`estudos.decks[].paused`, desde quando). Um site da 60 limparia o baralho sem a pausa, e ele
- *     voltaria a chamar para estudar em todo aparelho, com as cartas acumulando como atrasadas.
- * 62: as mini-pastas dos templates do texto (`muralAnotacoes.dados.templates[].folder`, com as pastas no grupo
- *     `templates:as-mini-pastas-dos-templates` de `folders`). Um site da 61 limparia cada template sem a pasta, e todos voltariam soltos.
- * 63: o grupo criado à mão, sem anotação (`muralAnotacoes.dados.categories[chave].name`, PLANO-NOVO-GRUPO.md). Um site da
- *     62 limparia o nome das configurações, e o grupo vazio sumiria em todo aparelho.
- * 64: os baralhos e as cartas de um grupo compartilhado moram no documento do grupo (PLANO-FLASHCARDS-GRUPO.md), e os
- *     Estudos guardados levam só uma cópia deles. Um site da 63 mudaria só a cópia, e a mudança não chegaria ao grupo.
- * 65: as marcas do Dicionário Japonês (`dicionario`, aprendida e favorita, só no mural privado, juntadas palavra a
- *     palavra; PLANO-DICIONARIO.md, 4.2). Um site da 64 enviaria o mural sem elas, e as marcas sumiriam da nuvem.
- * 66: o canvas (`canvas` nas anotações, o id do quadro; PLANO-CANVAS.md, 4.1). Um site da 65 limparia a anotação sem
- *     o campo; ele volta pelo id (`cv-` e o do quadro), mas o site velho não deve nem enviar. Desde a build 1049, a
- *     build do mural também trava (ver core/newer-build.ts): campo novo não precisa mais esperar esta versão.
- * 67: as pixel arts em arquivos (PLANO-ASEPRITE.md): o `art` da obra leva o endereço do arquivo (`murall://pixel/ID`) e o
- *     `size`. Um site da 66 não acharia desenho nenhum, jogaria a obra fora e a mandaria embora da nuvem.
- * 68: a anotação pode ser de um dia que ainda vem. Um site da 67 traria a data para hoje ao ler e enviaria assim.
- * 69: quem finalizou só para si (`doneBy` nas anotações compartilhadas; PLANO-FINALIZAR-PARA-MIM.md). Um site da 68
- *     limparia a anotação sem as marcas, e elas sumiriam para todos.
- */
-export const SYNC_SCHEMA = 69;
+export { SYNC_SCHEMA } from './sync-schema';
+import { SYNC_SCHEMA } from './sync-schema';
 
 export { SYNC_STORAGE };
 export type { KeyValueStore };
@@ -796,6 +633,53 @@ export function withFichas(data: Record<string, unknown>, fichas: readonly Revie
   return out;
 }
 
+/**
+ * O mural da nuvem como esta build o enviaria (a forma de `push`): o que o cru tem a mais é o que ela não conhece
+ * (ver core/keep-unknown.ts). O que é da vez (a build, a data, o aparelho) fica como veio: vale o desta aba. As listas
+ * levam tudo o que o saneamento aceita, mesmo o que esta aba não enviaria (as compartilhadas): o que ela não manda
+ * conta como tirado, e não como desconhecido.
+ */
+export function knownDoc(data: Record<string, unknown>): Record<string, unknown> {
+  const from = buildOf(data);
+  const list = <T>(key: string, read: (x: unknown) => T | null, stored: (x: T) => unknown = (x) => x) =>
+    Array.isArray(data[key]) ? (data[key] as unknown[]).map((x) => read(x)).filter((x): x is T => x !== null).map(stored) : undefined;
+  const blocks: Record<string, unknown> = {
+    chaves: keysOf(data),
+    tagsFixas: pinnedTagsOf(data),
+    categorias: categoryLooksOf(data),
+    perfil: profileOf(data),
+    muralAnotacoes: notesConfigOf(data),
+    kanban: kanbanPrintOf(data),
+    conflitos: conflictsPrintOf(data),
+    lugares: placesOf(data),
+    calendario: calendarPrintOf(data),
+    gastos: spendingPrintOf(data),
+    estudos: studyPrintOf(data),
+    pixelArts: pixelPrintOf(data),
+    dicionario: dictMarksPrintOf(data),
+    pomodoroMusicas: tracksOf(data),
+    respostas: answersOf(data),
+  };
+  const out: Record<string, unknown> = {
+    app: data['app'],
+    version: data['version'],
+    build: data['build'],
+    exportedAt: data['exportedAt'],
+    owner: data['owner'],
+    sync: data['sync'],
+    reviews: list('reviews', (x) => sanitizeReview(x, from)),
+    notas: list('notas', (x) => sanitizeReview(x, from), storedNote),
+    musicas: list('musicas', (x) => sanitizeReview(x, from)),
+    drafts: list('drafts', sanitizeDraft),
+    wishes: list('wishes', sanitizeWish),
+    deleted: data['deleted'] === undefined ? undefined : sanitizeDeleted(data['deleted']),
+    versoes: data['versoes'] === undefined ? undefined : storedVersions(sanitizeVersions(data['versoes'], from)),
+  };
+  for (const [k, v] of Object.entries(blocks)) if (v !== null) out[k] = v;
+  for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
+  return out;
+}
+
 /** Os ajustes que vieram da nuvem: os dados de cada um e quando mudou (null: não veio). */
 export function blocksOf(data: Record<string, unknown>): Record<BlockKind, { dados: unknown; em: string } | null> {
   const keys = keysOf(data);
@@ -870,6 +754,8 @@ export class CloudSync {
   private soon = false;
   private readonly appRef = inject(ApplicationRef);
   private readonly newer = inject(NewerBuild);
+  /** Numa aba velha: o último mural que veio da nuvem, cru, e o que ele tem e esta build não conhece. */
+  private remoteSeen: { conta: string; rev: number; data: Record<string, unknown> | null; extras?: Extras | null } | null = null;
 
   readonly status = signal<SyncStatus>('fora');
   /** O que mostrar junto do estado (erros e avisos), já em português. */
@@ -1204,7 +1090,10 @@ export class CloudSync {
 
   /** Baixa o que mudou na nuvem, junta, e envia se o mural daqui ficou diferente do de lá. */
   private async pullAndPush(state: SyncState): Promise<SyncState> {
-    let remote = await this.fetchRemote(state.rev);
+    // numa aba velha, o envio precisa do mural de lá inteiro (o que ele tem e esta não conhece volta junto; ver
+    // `remoteExtras`): sem ele na mão, baixa inteiro, e não só "mudou desde a rev"
+    const seenHere = this.remoteSeen?.conta === state.conta && this.remoteSeen.rev === state.rev;
+    let remote = await this.fetchRemote(isOldTab() && !seenHere ? undefined : state.rev);
     // quando o mural daqui foi lido para comparar e enviar: o que mudou depois (durante o envio) ainda
     // não está na nuvem, e o "salvo em" não pode passar por cima disso (ver o aviso do link da ficha)
     let takenAt = Date.now();
@@ -1213,6 +1102,7 @@ export class CloudSync {
       let here = '';
       if (remote.kind === 'doc') {
         if (this.tooNew(remote.data)) throw this.outdated();
+        if (isOldTab()) this.remoteSeen = { conta: state.conta, rev: remote.rev, data: remote.data };
         this.integrate(state.conta, remote, this.knownFor(state));
         // o público da nuvem agora é o que veio com este mural (de outro aparelho, talvez com outra regra)
         state = { ...state, rev: remote.rev, publicas: publicPrintOf(remote.data) };
@@ -1235,8 +1125,12 @@ export class CloudSync {
       const publicas = await this.publicPrint();
       if (here === state.impressao && publicas === (state.publicas ?? '')) break;
       if (attempt >= 3) throw new CloudError('Outros aparelhos estão gravando ao mesmo tempo. Tento de novo daqui a pouco.', 'conflito', 409);
+      const unknown = this.remoteExtras(state.conta, state.rev);
       try {
-        const rev = await this.push(snap.doc, state.rev, snap.keys, snap.tags, snap.looks, snap.profile, snap.config, snap.kanban, snap.conflitos, snap.places, snap.calendario, snap.gastos, snap.estudos, snap.pixel, snap.dicionario, snap.pomodoro, snap.respostas, here + publicas, publicas);
+        const rev = await this.push(snap.doc, state.rev, snap.keys, snap.tags, snap.looks, snap.profile, snap.config, snap.kanban, snap.conflitos, snap.places, snap.calendario, snap.gastos, snap.estudos, snap.pixel, snap.dicionario, snap.pomodoro, snap.respostas, here + publicas, publicas, unknown);
+        // o que foi é o daqui mais o que não conhece: na rev nova, o que ela não conhece é o mesmo (e a próxima volta
+        // não precisa baixar o mural inteiro de novo)
+        if (isOldTab()) this.remoteSeen = { conta: state.conta, rev, data: null, extras: unknown };
         state = { ...state, rev, impressao: here, publicas };
         this.writeState(state);
         this.writeBase(state.conta, versionsOf(snap.doc));
@@ -1998,6 +1892,7 @@ export class CloudSync {
     respostas: WidgetAnswersState | null,
     print: string,
     publicas: string,
+    unknown: Extras | null = null,
   ): Promise<number> {
     const now = Date.now();
     this.pushes = this.pushes.filter((p) => now - p.at < PUSH_WINDOW);
@@ -2014,7 +1909,8 @@ export class CloudSync {
     }
     const name = this.account.account()?.nome ?? '';
     // as chaves só no privado: o público e o arquivo de backup nunca levam
-    const privateText = JSON.stringify({ ...doc, ...(keys ? { chaves: keys } : {}), ...(tags ? { tagsFixas: tags } : {}), ...(looks ? { categorias: looks } : {}), ...(profile ? { perfil: profile } : {}), ...(config ? { muralAnotacoes: config } : {}), ...(kanban ? { kanban } : {}), ...(conflitos ? { conflitos } : {}), ...(places ? { lugares: places } : {}), ...(calendario ? { calendario } : {}), ...(gastos ? { gastos } : {}), ...(estudos ? { estudos } : {}), ...(pixel ? { pixelArts: pixel } : {}), ...(dicionario ? { dicionario } : {}), ...(pomodoro ? { pomodoroMusicas: pomodoro } : {}), ...(respostas ? { respostas } : {}), sync: { schema: SYNC_SCHEMA, aparelho: this.device, publico: publicas } });
+    // numa aba velha, com o que o mural de lá tem e ela não conhece (ver `remoteExtras`)
+    const privateText = JSON.stringify(withUnknown({ ...doc, ...(keys ? { chaves: keys } : {}), ...(tags ? { tagsFixas: tags } : {}), ...(looks ? { categorias: looks } : {}), ...(profile ? { perfil: profile } : {}), ...(config ? { muralAnotacoes: config } : {}), ...(kanban ? { kanban } : {}), ...(conflitos ? { conflitos } : {}), ...(places ? { lugares: places } : {}), ...(calendario ? { calendario } : {}), ...(gastos ? { gastos } : {}), ...(estudos ? { estudos } : {}), ...(pixel ? { pixelArts: pixel } : {}), ...(dicionario ? { dicionario } : {}), ...(pomodoro ? { pomodoroMusicas: pomodoro } : {}), ...(respostas ? { respostas } : {}), sync: { schema: SYNC_SCHEMA, aparelho: this.device, publico: publicas } }, unknown));
     const privado = await gzip(privateText);
     if (privado.size > MAX_GZ_BYTES) {
       throw new CloudError('O mural ficou grande demais para a nuvem (passa de 1,8 MB compactado). Ele continua salvo aqui.', 'mural-grande-demais', 413);
@@ -2152,20 +2048,39 @@ export class CloudSync {
     return Array.from(new Uint8Array(digest).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
   }
 
+  /**
+   * O que o mural da nuvem na rev `rev` tem e esta build não conhece (só numa aba velha; ver core/keep-unknown.ts):
+   * volta no envio, e o que uma build mais nova pôs lá não some porque esta aba mexeu numa anotação.
+   */
+  private remoteExtras(conta: string, rev: number): Extras | null {
+    const seen = this.remoteSeen;
+    // de uma conta, nunca para outra (CLAUDE.md, "Sair da conta apaga TUDO")
+    if (!isOldTab() || !seen || seen.conta !== conta || seen.rev !== rev) return null;
+    if (seen.extras === undefined && seen.data) {
+      seen.extras = unknownOf(seen.data, knownDoc(seen.data));
+      seen.data = null; // o mural inteiro não fica na memória: o que importa dele já está em `extras`
+    }
+    return seen.extras ?? null;
+  }
+
   private noteClock(res: Response): void {
     const cloud = Date.parse(res.headers.get('Mural-Agora') ?? '');
     if (Number.isFinite(cloud)) this.clockSkew.set(cloud - Date.now());
   }
 
   /**
-   * O mural da nuvem foi gravado por um site mais novo (o formato da sincronização, ou só a build: ver
-   * core/newer-build.ts)? Este não junta nem envia: o saneamento dele jogaria fora os campos que não conhece. Pela
-   * build, a página também recarrega (uma vez), para virar o site novo.
+   * O mural da nuvem é de um formato mais novo do que este site sabe ler (ver core/sync-schema.ts)? Este não junta
+   * nem envia, e a trava (core/newer-build.ts) recarrega a página ou avisa. Uma build mais nova no mesmo formato não
+   * trava: esta aba passa a ser a velha, e o envio leva junto o que o mural de lá tem e ela não conhece.
    */
   private tooNew(data: Record<string, unknown>): boolean {
-    if (isNewerSchema(data)) return true;
+    if (isNewerSchema(data)) {
+      this.newer.formatSeen((data['sync'] as { schema: number }).schema);
+      return true;
+    }
     const from = buildOf(data);
-    return from > BUILD && this.newer.seen(from, false);
+    if (from > BUILD) this.newer.seen(from);
+    return false;
   }
 
   private outdated(): CloudError {

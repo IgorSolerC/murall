@@ -107,8 +107,11 @@ mesmo.
    livres, sempre (D2). Teste: quem edita numa build velha não apaga o campo que outra pessoa pôs numa build nova.
 4. **O mural da nuvem e a troca da trava.** O envio do mural (aba velha) leva o que o mural de lá tem e ela não
    conhece (junto com a troca, porque até ela a aba velha nem envia). A build deixa de travar; o formato trava (`meu-mural:formato`, `sync.schema`); a ficha
-   "O Murall mudou por dentro" (`ui/outdated-sheet.ts`); a subida recarrega uma vez por formato. Ajustes diz o
-   estado certo. Crítica do Impeccable na ficha. Fotos no computador e no celular.
+   "O Murall foi atualizado" (`ui/outdated-sheet.ts`); a subida recarrega uma vez por formato. Ajustes diz o
+   estado certo. Crítica do Impeccable na ficha. Fotos no computador e no celular. **Feita (BUILD 1359).** O
+   `SYNC_SCHEMA` mudou para `core/sync-schema.ts` (a trava o lê sem ciclo). O que veio da nuvem fica por conta e
+   por rev (`remoteSeen`), e passa para a rev nova depois do envio, para a aba velha não baixar o mural inteiro a
+   cada volta.
 5. **A regra.** Seção no `CLAUDE.md` (toda loja nova registra o saneamento; mudança de formato sobe o
    `SYNC_SCHEMA`) e `scripts/aba-velha.test.mjs`, que falha se uma chave acompanhada não registrar o saneamento.
 
@@ -121,3 +124,6 @@ Depois: build de produção, a suíte uma vez, smoke na dist com duas abas (uma 
   até o próximo envio de uma aba em dia. Os dados do dono não perdem nada; só a vitrine fica um envio atrasada.
 - **Formato novo vindo só de outra pessoa** (numa compartilhada) não trava a aba velha: o `sync.schema` é do mural
   de cada um. Já é assim hoje, e o passo da D3 protege os campos.
+- **Voltar o site para uma build mais velha** (desfazer um deploy) deixa a marca `meu-mural:build` da mais nova no
+  navegador, e as abas seguem como "velhas": o passo continua rodando (sem perder nada, só um pouco mais de trabalho)
+  até a próxima build passar da marca.

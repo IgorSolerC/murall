@@ -1,4 +1,4 @@
-import { BUILD_SEEN_KEY, TRIED_KEY } from './newer-build';
+import { BUILD_SEEN_KEY, FORMAT_SEEN_KEY, TRIED_KEY } from './newer-build';
 import { BOARDS_VERSION_KEY, SHARED_BOARDS_KEY } from './free-board-sync';
 import { ACCOUNT_KEY, SESSION_KEY } from './cloud-account';
 import { BEFORE_CLOUD_DB, readBeforeCloud, saveBeforeCloud } from './cloud-before';
@@ -131,12 +131,14 @@ describe('limpar o navegador (sair da conta)', () => {
     expect(localStorage.getItem(SHARED_BOARDS_KEY)).toBeNull();
   });
 
-  it('a marca da build mais nova que abriu aqui e o "já recarreguei" da aba (a trava do site velho) saem na limpeza', async () => {
+  it('as marcas da build e do formato mais novos que abriram aqui e o "já recarreguei" da aba (a aba velha) saem na limpeza', async () => {
     signedInBrowser();
     localStorage.setItem(BUILD_SEEN_KEY, '2000');
+    localStorage.setItem(FORMAT_SEEN_KEY, '200');
     sessionStorage.setItem(TRIED_KEY, '2000');
     await wipeBrowser();
     expect(localStorage.getItem(BUILD_SEEN_KEY)).toBeNull();
+    expect(localStorage.getItem(FORMAT_SEEN_KEY)).toBeNull();
     expect(sessionStorage.getItem(TRIED_KEY)).toBeNull();
   });
 
