@@ -91,9 +91,12 @@ describe('a vigia do DOM', () => {
     }
   });
 
-  it('sem nonce (desenvolvimento), os estilos do Angular passam', () => {
+  it('sem nonce (desenvolvimento), os estilos do Angular passam; nonce vazio não aprova estilo sem nonce', () => {
     const { doc } = documento(null);
     expect(new VigiaDoDom(doc, () => undefined).estranho(doc.head.appendChild(doc.createElement('style')))).toBeNull();
+    const { doc: docVazio, raiz } = documento(null);
+    raiz.setAttribute('ngcspnonce', '');
+    expect(new VigiaDoDom(docVazio, () => undefined).estranho(docVazio.head.appendChild(docVazio.createElement('style')))).toBe('<style> fora do cofre');
   });
 
   it('observando, avisa do que uma extensão acrescentar', async () => {

@@ -48,8 +48,10 @@
         <ul class="lista" role="list">
           @for (i of p.itens; track i.id) {
             @let it = i.item!;
+            @let rotulo = nome(it);
+            @let dom = dominio(it.url);
             @let vezes = vezesVazada(it);
-            @let segunda = !!(it.usuario || it.outras.length || (dominio(it.url) && it.titulo));
+            @let segunda = !!(it.usuario || it.outras.length || (dom && it.titulo));
             <li class="linha" [class.aberta]="aberto() === i.id" [class.uma-linha]="!segunda">
               @let naVez = daVez() === i.id;
               <button
@@ -61,10 +63,10 @@
                 aria-keyshortcuts="U S"
                 (click)="abrir.emit(i)"
               >
-                <cofre-monograma [nome]="nome(it)" [icone]="it.icone" [cor]="it.cor" [pequeno]="true" />
+                <cofre-monograma [nome]="rotulo" [icone]="it.icone" [cor]="it.cor" [pequeno]="true" />
                 <span class="textos">
                   <span class="titulo-linha">
-                    <span class="titulo" [title]="nome(it)">{{ nome(it) }}</span>
+                    <span class="titulo" [title]="rotulo">{{ rotulo }}</span>
                     @if (vezes > 0) {
                       <span class="selo-vazada">Vazada</span>
                     }
@@ -73,8 +75,8 @@
                     <span class="usuario-linha">
                       @if (it.usuario) {
                         <span class="usuario" translate="no">{{ it.usuario }}</span>
-                      } @else if (dominio(it.url) && it.titulo) {
-                        <span class="usuario" translate="no">{{ dominio(it.url) }}</span>
+                      } @else if (dom && it.titulo) {
+                        <span class="usuario" translate="no">{{ dom }}</span>
                       }
                       @if (it.outras.length) {
                         <span class="mais-senhas">+{{ it.outras.length }}<span class="visivel-so-leitor"> {{ it.outras.length === 1 ? 'senha' : 'senhas' }}</span></span>
@@ -91,7 +93,7 @@
                       class="rapido"
                       [attr.tabindex]="naVez ? null : -1"
                       [class.feito]="foiCopiado(i, 'usuario')"
-                      [attr.aria-label]="'Copiar o user de ' + nome(it)"
+                      [attr.aria-label]="'Copiar o user de ' + rotulo"
                       title="Copiar o user (U)"
                       (click)="copiar.emit({ item: i, campo: 'usuario' })"
                     >
@@ -105,7 +107,7 @@
                       [attr.tabindex]="naVez ? null : -1"
                       [class.pede]="it.protegida"
                       [class.feito]="foiCopiado(i, 'senha')"
-                      [attr.aria-label]="it.protegida ? 'A senha de ' + nome(it) + ' pede a passkey: abrir' : 'Copiar a senha de ' + nome(it)"
+                      [attr.aria-label]="it.protegida ? 'A senha de ' + rotulo + ' pede a passkey: abrir' : 'Copiar a senha de ' + rotulo"
                       [title]="it.protegida ? 'Pede a passkey: abre a senha (S)' : 'Copiar a senha (S)'"
                       (click)="copiar.emit({ item: i, campo: 'senha' })"
                     >

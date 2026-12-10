@@ -149,6 +149,7 @@ export const ICONES = {
 } as const satisfies Record<string, readonly Elemento[]>;
 
 export type NomeDoIcone = keyof typeof ICONES;
+const DESENHOS_DA_CARTELA = new Map<IdDoIcone, readonly (readonly [string, object])[]>(CARTELA_DE_ICONES.map((i) => [i.id, i.desenho]));
 
 /**
  * Um ícone do cofre: `<cofre-icone nome="copiar" />`, ou um da cartela do site, que a pessoa escolhe
@@ -197,7 +198,7 @@ export class Icone {
   readonly cartela = input<IdDoIcone | null>(null);
   protected readonly desenho = computed<readonly (readonly [string, object])[]>(() => {
     const id = this.cartela();
-    if (id) return CARTELA_DE_ICONES.find((i) => i.id === id)?.desenho ?? [];
+    if (id) return DESENHOS_DA_CARTELA.get(id) ?? [];
     const nome = this.nome();
     return nome ? ICONES[nome] : [];
   });

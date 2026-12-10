@@ -72,7 +72,6 @@ type OndeConfirma = number | 'historico' | 'editar';
 export class ItemDoCofre {
   private readonly servicos = inject(SERVICOS);
   private readonly area = inject(AreaDeTransferencia);
-  private readonly timers: ReturnType<typeof setTimeout>[] = [];
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -170,6 +169,7 @@ export class ItemDoCofre {
   private timerRevelar: ReturnType<typeof setTimeout> | null = null;
   private timerCopiado: ReturnType<typeof setTimeout> | null = null;
   private timerDestravado: ReturnType<typeof setTimeout> | null = null;
+  private timerParaDigitar: ReturnType<typeof setTimeout> | null = null;
 
   private readonly fecharParaDigitar = viewChild<ElementRef<HTMLButtonElement>>('fecharDigitar');
   private readonly primeiroCampo = viewChild<ElementRef<HTMLInputElement>>('primeiroCampo');
@@ -185,7 +185,7 @@ export class ItemDoCofre {
       this.idDoAlvo();
       untracked(() => {
         this.revelada.set(null);
-        this.paraDigitar.set(null);
+        this.fecharParaDigitarFolha();
         this.gerador.set(null);
         this.mostrarNoCampo.set(new Set());
         this.copiado.set(null);
@@ -196,13 +196,13 @@ export class ItemDoCofre {
       });
     });
     inject(DestroyRef).onDestroy(() => {
-      for (const t of [...this.timers, this.timerRevelar, this.timerCopiado, this.timerDestravado]) if (t) clearTimeout(t);
+      for (const t of [this.timerRevelar, this.timerCopiado, this.timerDestravado, this.timerParaDigitar]) if (t) clearTimeout(t);
     });
   }
 
   /** O Esc fecha o que estiver por cima: a senha grande, a confirmação, ou a cartela de ícones (o foco volta ao selo). */
   protected esc(): void {
-    this.paraDigitar.set(null);
+    this.fecharParaDigitarFolha();
     if (this.calando() !== null) this.cancelarCalar();
     if (this.confirmandoEm() !== null && !this.conferindo()) this.fecharConfirmacao();
     if (this.escolhendoIcone()) this.fecharCartela();
@@ -254,8 +254,10 @@ export class ItemDoCofre {
     this.mudarAviso.emit({ id, resumo, como });
   }
 
-  private depois(ms: number, fazer: () => void): void {
-    this.timers.push(setTimeout(fazer, ms));
+  protected fecharParaDigitarFolha(): void {
+    if (this.timerParaDigitar) clearTimeout(this.timerParaDigitar);
+    this.timerParaDigitar = null;
+    this.paraDigitar.set(null);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -276,7 +278,7 @@ export class ItemDoCofre {
     const revelada = this.revelada();
     if (revelada !== null && entradas[revelada]?.protegida) this.revelada.set(null);
     const digitando = this.paraDigitar();
-    if (digitando !== null && entradas[digitando]?.protegida) this.paraDigitar.set(null);
+    if (digitando !== null && entradas[digitando]?.protegida) this.fecharParaDigitarFolha();
     this.fecharConfirmacao();
   }
 
@@ -446,7 +448,7 @@ export class ItemDoCofre {
     // o que estava aberto por índice deixa de apontar para a entrada certa
     this.gerador.set(null);
     this.mostrarNoCampo.set(new Set());
-    afterNextRender(() => document.getElementById(`item-rotulo-${Math.max(0, n - 1)}`)?.focus() ?? document.getElementById('item-mais-entrada')?.focus(), { injector: this.injector });
+    afterNextRender(() => (document.getElementById(`item-rotulo-${Math.max(0, n - 1)}`) ?? document.getElementById('item-mais-entrada'))?.focus(), { injector: this.injector });
   }
 
   protected alternarMostrarNoCampo(n: number): void {
@@ -541,10 +543,12 @@ export class ItemDoCofre {
   }
 
   protected mostrarParaDigitar(n: number): void {
+    if (this.timerParaDigitar) clearTimeout(this.timerParaDigitar);
     this.paraDigitar.set(n);
-    this.depois(MOSTRAR_PARA_DIGITAR_MS, () => {
+    this.timerParaDigitar = setTimeout(() => {
+      this.timerParaDigitar = null;
       if (this.paraDigitar() === n) this.paraDigitar.set(null);
-    });
+    }, MOSTRAR_PARA_DIGITAR_MS);
   }
 
   protected gruposEmTrechos(senha: string) {

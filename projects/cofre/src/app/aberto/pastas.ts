@@ -3,6 +3,7 @@ import { nomeDoItem } from './monograma';
 
 /** Um texto para comparar sem maiúsculas nem acentos. */
 export const simples = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const COMPARADOR = new Intl.Collator('pt-BR');
 
 /** Uma pasta da lista: as senhas de um grupo, já em ordem, e o jeito dele. A chave é o nome sem acento nem maiúscula ('' é Sem grupo). */
 export interface Pasta {
@@ -37,7 +38,7 @@ export function jeitosDosGrupos(itens: readonly ItemNaLista[]): Map<string, Jeit
  * grafia da senha mudada por último, para que corrigir o nome numa senha já mostre o certo.
  */
 export function gruposDoCofre(itens: readonly ItemNaLista[]): string[] {
-  return [...ultimaDeCadaGrupo(itens).values()].map((i) => i.grupo).sort((a, b) => simples(a).localeCompare(simples(b), 'pt-BR'));
+  return [...ultimaDeCadaGrupo(itens).values()].map((i) => i.grupo).sort((a, b) => COMPARADOR.compare(simples(a), simples(b)));
 }
 
 /**
@@ -57,7 +58,7 @@ export function emPastas(itens: readonly ItemNaLista[], grupos: readonly string[
   const pastas = [...grupos.map((nome) => ({ chave: simples(nome), nome })), { chave: '', nome: 'Sem grupo' }].map((p) => ({
     ...p,
     jeito: jeitos.get(p.chave) ?? SEM_JEITO,
-    itens: (porChave.get(p.chave) ?? []).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((x) => x.i),
+    itens: (porChave.get(p.chave) ?? []).sort((a, b) => COMPARADOR.compare(a.nome, b.nome)).map((x) => x.i),
   }));
   return pastas.filter((p) => p.itens.length);
 }

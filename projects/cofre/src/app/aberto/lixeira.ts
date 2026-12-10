@@ -34,7 +34,7 @@ export function diasNaLixeira(i: ItemNaLista, agora = Date.now()): number {
       @for (i of itens(); track i.id) {
         @let dias = diasNaLixeira(i);
         <li class="na-lixeira">
-          <cofre-monograma [nome]="nome(i.item!)" />
+          <cofre-monograma [nome]="nome(i.item!)" [icone]="i.item!.icone" [cor]="i.item!.cor" />
           <span class="textos">
             <span class="titulo">{{ nome(i.item!) }}</span>
             <span class="dias">Some em {{ dias }} {{ dias === 1 ? 'dia' : 'dias' }}</span>

@@ -90,6 +90,7 @@ export class Aberto implements OnInit {
   /** O que o leitor de tela anuncia (uma região que fica sempre na página: a que nasce já com texto pode não ser lida). */
   protected readonly anuncio = signal('');
   private timerBilhete: ReturnType<typeof setTimeout> | null = null;
+  private timerAnuncio: ReturnType<typeof setTimeout> | null = null;
   /** A última mudança no cofre, na faixa (a tela de abrir não guarda nada, então é aqui que se confere). */
   protected readonly ultimaMudanca = signal('');
   protected readonly borrado = signal(false);
@@ -118,10 +119,19 @@ export class Aberto implements OnInit {
   protected readonly contaFormatada = computed(() => `${this.conta().slice(0, 4)}-${this.conta().slice(4)}`);
   protected readonly noCofre = computed(() => this.itens().filter((i) => !i.naLixeira && i.item));
   protected readonly naLixeira = computed(() => this.itens().filter((i) => i.naLixeira && i.item));
+  /** Índice de busca normalizado uma única vez quando os itens mudam (evita NFD + regex a cada tecla). */
+  private readonly indiceDeBusca = computed(() =>
+    this.noCofre().map((i) => ({
+      item: i,
+      texto: simples([i.item!.titulo, i.item!.url, i.item!.grupo, ...entradasDo(i.item!).flatMap((e) => [e.rotulo, e.usuario])].join('\0')),
+    })),
+  );
   protected readonly achados = computed(() => {
     const q = simples(this.busca().trim());
-    // as outras entradas também: o nome delas e o user ("a conta do trabalho do Facebook")
-    return this.noCofre().filter((i) => !q || [i.item!.titulo, i.item!.url, i.item!.grupo, ...entradasDo(i.item!).flatMap((e) => [e.rotulo, e.usuario])].some((c) => simples(c).includes(q)));
+    if (!q) return this.noCofre();
+    return this.indiceDeBusca()
+      .filter((entrada) => entrada.texto.includes(q))
+      .map((entrada) => entrada.item);
   });
   /** Os grupos de todas as senhas (as pastas e as sugestões ao editar). */
   protected readonly grupos = computed(() => gruposDoCofre(this.noCofre()));
@@ -194,6 +204,10 @@ export class Aberto implements OnInit {
         io?.disconnect();
       });
     });
+    // se a edição for cancelada ou voltar ao estado salvo, um aviso de descarte antigo não pode ficar pendurado
+    effect(() => {
+      if (this.pendente() && !this.item()?.alterado()) this.pendente.set(null);
+    });
   }
 
   async ngOnInit(): Promise<void> {
@@ -205,20 +219,27 @@ export class Aberto implements OnInit {
     this.trancador.comecar();
     const janela = this.documento.defaultView;
     if (janela) {
-      // a tela some quando a janela perde o foco (seção 10), para ninguém ler por cima do ombro
+      // a tela some quando a janela perde o foco ou vai para o fundo (seção 10), para ninguém ler por cima do ombro ou no app switcher
       const borrar = () => this.borrado.set(true);
       const voltar = () => this.borrado.set(false);
+      const visibilidade = () => {
+        if (this.documento.visibilityState === 'hidden') this.borrado.set(true);
+        else if (this.documento.hasFocus()) this.borrado.set(false);
+      };
       janela.addEventListener('blur', borrar);
       janela.addEventListener('focus', voltar);
+      this.documento.addEventListener('visibilitychange', visibilidade);
       this.destroy.onDestroy(() => {
         janela.removeEventListener('blur', borrar);
         janela.removeEventListener('focus', voltar);
+        this.documento.removeEventListener('visibilitychange', visibilidade);
       });
     }
     this.destroy.onDestroy(() => {
       this.trancador?.parar();
       if (this.timerCopiado) clearTimeout(this.timerCopiado);
       if (this.timerBilhete) clearTimeout(this.timerBilhete);
+      if (this.timerAnuncio) clearTimeout(this.timerAnuncio);
     });
     await this.recarregar();
     // ligado nos Ajustes: confere todas as senhas uma vez, logo depois de abrir, em segundo plano (17.24)
@@ -266,7 +287,11 @@ export class Aberto implements OnInit {
     this.bilhete.set(texto);
     // o mesmo texto de novo (copiar a mesma senha duas vezes) também é lido: a região esvazia e volta
     this.anuncio.set('');
-    setTimeout(() => this.anuncio.set(texto), 60);
+    if (this.timerAnuncio) clearTimeout(this.timerAnuncio);
+    this.timerAnuncio = setTimeout(() => {
+      this.timerAnuncio = null;
+      this.anuncio.set(texto);
+    }, 60);
     if (this.timerBilhete) clearTimeout(this.timerBilhete);
     this.timerBilhete = setTimeout(() => this.bilhete.set(null), 6000);
   }
@@ -369,6 +394,7 @@ export class Aberto implements OnInit {
   protected irPara(vista: Vista): void {
     this.semPerderAEdicao(() => {
       this.erro.set(null);
+      if (vista !== 'senhas') this.criando.set(false);
       this.vista.set(vista);
     });
   }
@@ -685,6 +711,11 @@ export class Aberto implements OnInit {
     this.criando.set(false);
     this.busca.set('');
     this.pendente.set(null);
+    this.erro.set(null);
+    this.bilhete.set(null);
+    this.anuncio.set('');
+    this.ultimaMudanca.set('');
+    this.borrado.set(true);
     // com a carência guardada, o trancar não pede ao navegador para apagar o armazenamento (17.23)
     this.servicos.api.trancar(lerCarencia(this.servicos.pagina.armario ?? semArmario) !== null);
     this.servicos.terminar();

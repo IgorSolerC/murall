@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { inject, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable } from '@angular/core';
 import { SERVICOS } from './servicos';
 
 /** Quanto tempo até a área de transferência ser limpa. */
@@ -22,33 +22,63 @@ export const CHAVE_DA_LIMPEZA = 'cofre:limpar-copia';
 @Injectable({ providedIn: 'root' })
 export class AreaDeTransferencia {
   private readonly servicos = inject(SERVICOS);
-  private readonly janela = inject(DOCUMENT).defaultView;
+  private readonly documento = inject(DOCUMENT);
+  private readonly janela = this.documento.defaultView;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private pendente = false;
+  /** Quando a limpeza deve acontecer (ms desde 1970), para limpar logo no foco mesmo se o timer atrasou em background. */
+  private limparEm: number | null = null;
+  /** Muda a cada cópia nova: uma limpeza antiga que termine depois não cancela a limpeza da cópia nova. */
+  private geracao = 0;
 
   constructor() {
-    this.janela?.addEventListener('focus', () => void this.limparSePendente());
+    const tentar = () => void this.limparSePendente();
+    const aoFicarVisivel = () => {
+      if (this.documento.visibilityState === 'visible') void this.limparSePendente();
+    };
+    this.janela?.addEventListener('focus', tentar);
+    this.documento.addEventListener('visibilitychange', aoFicarVisivel);
+    this.documento.addEventListener('pointerdown', tentar, { capture: true, passive: true });
+    this.documento.addEventListener('keydown', tentar, { capture: true, passive: true });
+    inject(DestroyRef).onDestroy(() => {
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
+      this.janela?.removeEventListener('focus', tentar);
+      this.documento.removeEventListener('visibilitychange', aoFicarVisivel);
+      this.documento.removeEventListener('pointerdown', tentar, { capture: true });
+      this.documento.removeEventListener('keydown', tentar, { capture: true });
+    });
     // uma limpeza que a página anterior (antes de trancar) deixou por fazer
     const hora = Number(this.ler());
-    if (hora) this.marcar(hora - Date.now());
+    if (hora) this.marcar(hora);
   }
 
   /** Copia e marca a limpeza para daqui a 30 segundos. */
   async copiar(texto: string): Promise<void> {
     await this.servicos.pagina.copiar(texto);
-    this.gravar(String(Date.now() + LIMPAR_COPIA_MS));
-    this.marcar(LIMPAR_COPIA_MS);
+    this.geracao++;
+    const hora = Date.now() + LIMPAR_COPIA_MS;
+    this.gravar(String(hora));
+    this.marcar(hora);
   }
 
   /** Tenta limpar; sem foco, fica para quando a página voltar. */
   async limparSePendente(): Promise<void> {
+    if (!this.pendente && this.limparEm !== null && Date.now() >= this.limparEm) {
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
+      this.pendente = true;
+    }
     if (!this.pendente) return;
+    const geracao = this.geracao;
     try {
       await this.servicos.pagina.copiar('');
+      if (geracao !== this.geracao) return;
       this.pendente = false;
+      this.limparEm = null;
       this.gravar(null);
     } catch {
-      /* sem foco agora: tenta de novo no próximo focus */
+      /* sem foco agora: tenta de novo no próximo focus ou gesto */
     }
   }
 
@@ -56,16 +86,17 @@ export class AreaDeTransferencia {
     return this.pendente;
   }
 
-  private marcar(ms: number): void {
+  private marcar(hora: number): void {
     if (this.timer) clearTimeout(this.timer);
     this.pendente = false;
+    this.limparEm = hora;
     this.timer = setTimeout(
       () => {
         this.timer = null;
         this.pendente = true;
         void this.limparSePendente();
       },
-      Math.max(0, ms),
+      Math.max(0, hora - Date.now()),
     );
   }
 

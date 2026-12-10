@@ -1407,4 +1407,95 @@ describe('a senha vazada guardada no item (17.24)', () => {
     await esperar(fixture, () => chave().getAttribute('aria-checked') === 'false');
     expect(api.conferirAoAbrir).toEqual([true, false]);
   });
+
+  it('na lixeira, o monograma mantém o ícone e a cor escolhidos para a senha', async () => {
+    const { fixture, el } = await montar(false, [{ titulo: 'Cofre Azul', usuario: 'u', senha: 's', url: '', descricao: '', icone: 'foguete', cor: 'azul' }]);
+    botao(el, /Cofre Azul/).click();
+    await estabilizar(fixture);
+    botao(el, 'Pôr na lixeira').click();
+    await estabilizar(fixture);
+    botao(el, /Lixeira \(1\)/).click();
+    await estabilizar(fixture);
+    const selo = el.querySelector('cofre-lixeira cofre-monograma') as HTMLElement;
+    expect(selo.getAttribute('data-cor')).toBe('azul');
+    expect(selo.querySelector('cofre-icone svg')).not.toBeNull();
+  });
+
+  it('cancelar a edição limpa um aviso de descarte pendente; ao trancar, borra a tela e limpa o bilhete', async () => {
+    const { fixture, el } = await montar();
+    botao(el, /Banco/).click();
+    await estabilizar(fixture);
+    botao(el, 'Editar').click();
+    await estabilizar(fixture);
+    const titulo = el.querySelector<HTMLInputElement>('#item-titulo')!;
+    titulo.value = 'Banco mudado';
+    titulo.dispatchEvent(new Event('input'));
+    await estabilizar(fixture);
+    // tenta trocar de item: aparece o aviso de mudanças não salvas
+    botao(el, /Wi-Fi/).click();
+    await estabilizar(fixture);
+    expect(el.querySelector('.aviso-edicao')).not.toBeNull();
+    // cancela a edição e edita de novo: o aviso antigo não pode reaparecer
+    botao(el, 'Cancelar').click();
+    await estabilizar(fixture);
+    botao(el, 'Editar').click();
+    await estabilizar(fixture);
+    const titulo2 = el.querySelector<HTMLInputElement>('#item-titulo')!;
+    titulo2.value = 'Banco mudado 2';
+    titulo2.dispatchEvent(new Event('input'));
+    await estabilizar(fixture);
+    expect(el.querySelector('.aviso-edicao')).toBeNull();
+    // ao trancar, a tela fica borrada e sem bilhete
+    botao(el, /Trancar/).click();
+    await estabilizar(fixture);
+    expect(el.classList.contains('borrado')).toBe(true);
+    expect(el.querySelector('.bilhete')).toBeNull();
+  });
+
+  it('tirar uma entrada extra foca no nome da entrada anterior em vez de ir para "Outra senha"', async () => {
+    const { fixture, el } = await montar();
+    botao(el, /Banco/).click();
+    await estabilizar(fixture);
+    botao(el, 'Editar').click();
+    await estabilizar(fixture);
+    botao(el, /Outra senha neste item/).click();
+    await estabilizar(fixture);
+    const rotulo0 = el.querySelector<HTMLInputElement>('#item-rotulo-0')!;
+    rotulo0.value = 'Conta principal';
+    rotulo0.dispatchEvent(new Event('input'));
+    await estabilizar(fixture);
+    el.querySelectorAll<HTMLButtonElement>('.tirar')[1]!.click();
+    await estabilizar(fixture);
+    expect(document.activeElement?.id).toBe('item-rotulo-0');
+  });
+
+  it('reabrir "Mostrar para digitar" cancela o timer anterior e não fecha antes de 1 minuto', async () => {
+    const { fixture, el } = await montar();
+    botao(el, /Banco/).click();
+    await estabilizar(fixture);
+    jasmine.clock().install();
+    try {
+      botao(el, /Mostrar para digitar/).click();
+      fixture.detectChanges();
+      expect(el.querySelector('.para-digitar')).not.toBeNull();
+      jasmine.clock().tick(10_000);
+      botao(el, 'Fechar').click();
+      fixture.detectChanges();
+      expect(el.querySelector('.para-digitar')).toBeNull();
+      jasmine.clock().tick(45_000);
+      botao(el, /Mostrar para digitar/).click();
+      fixture.detectChanges();
+      expect(el.querySelector('.para-digitar')).not.toBeNull();
+      // passa o marco de 60 s da primeira abertura (5 s depois da segunda): continua aberto
+      jasmine.clock().tick(10_000);
+      fixture.detectChanges();
+      expect(el.querySelector('.para-digitar')).not.toBeNull();
+      // completando 60 s da segunda abertura, fecha
+      jasmine.clock().tick(50_000);
+      fixture.detectChanges();
+      expect(el.querySelector('.para-digitar')).toBeNull();
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
 });

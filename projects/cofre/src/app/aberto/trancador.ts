@@ -41,6 +41,9 @@ export class Trancador {
 
   comecar(): void {
     const janela = this.documento.defaultView;
+    if (this.documento.visibilityState === 'hidden') {
+      this.escondidaDesde ??= this.relogio.agora();
+    }
     const mexeu = () => this.mexeu();
     for (const evento of MEXER) {
       this.documento.addEventListener(evento, mexeu, { capture: true, passive: true });
@@ -58,15 +61,24 @@ export class Trancador {
     };
     this.documento.addEventListener('visibilitychange', visibilidade);
     this.desfazer.push(() => this.documento.removeEventListener('visibilitychange', visibilidade));
+    const acordou = () => this.conferir();
+    this.documento.addEventListener('resume', acordou);
+    this.desfazer.push(() => this.documento.removeEventListener('resume', acordou));
     if (janela) {
       const fechou = () => this.disparar('fechou');
       janela.addEventListener('pagehide', fechou);
       this.desfazer.push(() => janela.removeEventListener('pagehide', fechou));
+      janela.addEventListener('focus', acordou);
+      this.desfazer.push(() => janela.removeEventListener('focus', acordou));
     }
     this.desfazer.push(this.relogio.aCada(1000, () => this.conferir()));
   }
 
   mexeu(): void {
+    // confere antes de recomeçar a conta: se o aparelho dormiu com a aba visível e o relógio de 1 s parou,
+    // o primeiro toque ao acordar tranca em vez de zerar os 5 minutos
+    this.conferir();
+    if (this.trancou) return;
     this.ultimoMovimento = this.relogio.agora();
   }
 
