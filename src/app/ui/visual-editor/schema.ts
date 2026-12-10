@@ -92,10 +92,14 @@ export const schema = new Schema({
           tag: 'div.vis-cartao-topo',
           priority: 60,
           contentElement: (d) => (d as HTMLElement).querySelector('.vis-cartao-titulo') ?? (d as HTMLElement),
-          getAttrs: (d) => ({ tipo: (d as HTMLElement).dataset['tipo'] || 'nota', cor: (d as HTMLElement).dataset['tinta'] || '' }),
+          getAttrs: (d) => {
+            const el = d as HTMLElement;
+            const dobra = el.dataset['dobra'] === '-' || el.dataset['dobra'] === '+' ? el.dataset['dobra'] : '';
+            return { ...recuoDe(el), tipo: el.dataset['tipo'] || 'nota', cor: el.dataset['tinta'] || '', dobra };
+          },
         },
       ],
-      toDOM: (n) => ['div', { class: 'linha vis-cartao-topo', 'data-tipo': n.attrs['tipo'], 'data-tinta': n.attrs['cor'], 'data-jeito': calloutPaper(n.attrs['tipo'], n.attrs['cor']) }, ['span', { class: 'vis-cartao-titulo' }, 0]],
+      toDOM: (n) => ['div', { class: 'linha vis-cartao-topo', 'data-tipo': n.attrs['tipo'], 'data-tinta': n.attrs['cor'], 'data-jeito': calloutPaper(n.attrs['tipo'], n.attrs['cor']), ...(n.attrs['dobra'] ? { 'data-dobra': n.attrs['dobra'] } : {}), ...recuo(n) }, ['span', { class: 'vis-cartao-titulo' }, 0]],
     },
     citacao: {
       group: 'bloco',

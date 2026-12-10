@@ -16,7 +16,7 @@
 // Markdown e leva até lá.
 .vis-folha .vis-cru {
   position: relative;
-  outline: 1.5px dashed rgb(21 21 21 / 0.3);
+  outline: 1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent);
   outline-offset: 1px;
   border-radius: 2px;
   cursor: default;

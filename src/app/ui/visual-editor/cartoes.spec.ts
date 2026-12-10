@@ -1,9 +1,12 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { DOMParser as PMDOMParser, DOMSerializer } from 'prosemirror-model';
 import { TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
+import { cardEm } from './cartoes';
 import { VisualEditor } from './visual-editor';
 import { medeLugarNoPe } from './controles';
+import { schema } from './schema';
 import { EstadoVisual } from './visual-api';
 
 /**
@@ -667,6 +670,45 @@ describe('o card no modo Visual', () => {
       cursor(4);
       digita('!');
       expect(el(5).dataset['n']).toBe('1.');
+    });
+
+    it('cartaoTopo preserva dobra e recuo no roundtrip toDOM/parseDOM', () => {
+      const no = schema.nodes['cartaoTopo'].create({ recuo: 2, tipo: 'aviso', cor: 'azul', dobra: '-' }, schema.text('Fechado'));
+      const dom = DOMSerializer.fromSchema(schema).serializeNode(no) as HTMLElement;
+      const caixa = document.createElement('div');
+      caixa.append(dom);
+      const lido = PMDOMParser.fromSchema(schema).parse(caixa).firstChild!;
+      expect(lido.type.name).toBe('cartaoTopo');
+      expect(lido.attrs['tipo']).toBe('aviso');
+      expect(lido.attrs['cor']).toBe('azul');
+      expect(lido.attrs['dobra']).toBe('-');
+      expect(lido.attrs['recuo']).toBe(2);
+      expect(lido.textContent).toBe('Fechado');
+    });
+
+    it('cardEm encontra o card local em O(tamanho do card) e retorna null fora de cards', async () => {
+      await make('fora\n> [!nota] Um\n> a\n> b\nmeio\n> [!aviso] Dois\n> c\nfim');
+      const doc = view.state.doc;
+      expect(cardEm(doc, 0)).toBeNull();
+      expect(cardEm(doc, 1)?.topo).toBe(1);
+      expect(cardEm(doc, 1)?.ultimo).toBe(3);
+      expect(cardEm(doc, 3)?.topo).toBe(1);
+      expect(cardEm(doc, 4)).toBeNull();
+      expect(cardEm(doc, 6)?.topo).toBe(5);
+      expect(cardEm(doc, 6)?.ultimo).toBe(6);
+      expect(cardEm(doc, 7)).toBeNull();
+    });
+
+    it('aplicar estilo e atalho de lista dentro de um card mantém a linha dentro do card', async () => {
+      await make('> [!nota] T\n> linha\n> outra');
+      cursor(1);
+      fixture.componentInstance.run({ estilo: 't2' });
+      expect(valor).toBe('> [!nota] T\n> ## linha\n> outra');
+      expect(papel()).toEqual(['[', '>', '>_']);
+      cursor(2, 0);
+      digita('- ');
+      expect(valor).toBe('> [!nota] T\n> ## linha\n> - outra');
+      expect(papel()).toEqual(['[', '>', '>_']);
     });
   });
 });

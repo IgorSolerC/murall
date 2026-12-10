@@ -62,14 +62,21 @@ export function partirQuebras(tr: Transaction, linhas: readonly [PMNode, number]
     const texto = n.textContent;
     // a célula da tabela não tem quebra (o markdown não guarda): a quebra vira um espaço
     if (n.type.spec['tableRole']) {
-      for (let i = texto.length - 1; i >= 0; i--) if (texto[i] === '\n' || texto[i] === '\r') tr.insertText(' ', tr.mapping.map(pos + 1 + i), tr.mapping.map(pos + 2 + i));
+      for (let i = texto.length - 1; i >= 0; i--) {
+        if (texto[i] !== '\n' && texto[i] !== '\r') continue;
+        const de = texto[i] === '\n' && i > 0 && texto[i - 1] === '\r' ? i - 1 : i;
+        tr.insertText(' ', tr.mapping.map(pos + 1 + de), tr.mapping.map(pos + 2 + i));
+        i = de;
+      }
       continue;
     }
     for (let i = texto.length - 1; i >= 0; i--) {
       if (texto[i] !== '\n' && texto[i] !== '\r') continue;
-      const at = tr.mapping.map(pos + 1 + i);
-      tr.delete(at, at + 1);
+      const de = texto[i] === '\n' && i > 0 && texto[i - 1] === '\r' ? i - 1 : i;
+      const at = tr.mapping.map(pos + 1 + de);
+      tr.delete(at, at + (i - de + 1));
       tr.split(at);
+      i = de;
     }
   }
 }

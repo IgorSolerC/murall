@@ -187,22 +187,36 @@ export function medeLugarNoPe(view: EditorView): void {
   const { host, fim } = b;
   const lugar = host.querySelector<HTMLElement>(':scope > .vis-lugar-pe');
   if (!lugar) return;
-  const alto = fim === host ? host.offsetHeight : fim.offsetTop + fim.offsetHeight - host.offsetTop;
+  const alto = `${Math.round(fim === host ? host.offsetHeight : fim.offsetTop + fim.offsetHeight - host.offsetTop)}px`;
   // (no lugar, e não no bloco: o ProseMirror relê o bloco cujos atributos mudam; o lugar ele ignora)
-  lugar.style.setProperty('--lugar-alto', `${Math.round(alto)}px`);
+  if (lugar.style.getPropertyValue('--lugar-alto') !== alto) lugar.style.setProperty('--lugar-alto', alto);
   const esq = host.offsetLeft + lugar.offsetLeft;
-  lugar.style.setProperty('--controles-max', `${Math.max(120, Math.round(view.dom.clientWidth - esq - 6))}px`);
+  const max = `${Math.max(120, Math.round(view.dom.clientWidth - esq - 6))}px`;
+  if (lugar.style.getPropertyValue('--controles-max') !== max) lugar.style.setProperty('--controles-max', max);
 }
 
 /** Mede o lugar dos botões a cada mudança (o cursor que troca de bloco, a linha que entra no card) e no redimensionar. */
 export function lugaresNoPe(): Plugin {
   return new Plugin({
     view: (view) => {
-      const mede = () => medeLugarNoPe(view);
+      let ultimoHost: HTMLElement | null = null;
+      const mede = () => {
+        ultimoHost = blocoComBotoes(view)?.host ?? null;
+        medeLugarNoPe(view);
+      };
       const janela = view.dom.ownerDocument.defaultView;
       janela?.addEventListener('resize', mede);
       mede();
-      return { update: mede, destroy: () => janela?.removeEventListener('resize', mede) };
+      return {
+        update: (v, antes) => {
+          const host = blocoComBotoes(v)?.host ?? null;
+          if (v.state.doc !== antes.doc || host !== ultimoHost) {
+            ultimoHost = host;
+            if (host) medeLugarNoPe(v);
+          }
+        },
+        destroy: () => janela?.removeEventListener('resize', mede),
+      };
     },
   });
 }

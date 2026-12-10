@@ -378,6 +378,26 @@ describe('colar e copiar no modo Visual', () => {
       cola({ 'text/html': '<h3>Lista</h3><ol start="3"><li>três</li><li>quatro</li></ol>', 'text/plain': 'Lista' });
       expect(valor).toBe('antes\n### Lista\n3. três\n4. quatro\ndepois');
     });
+
+    it('copiar um card leva o título e as linhas de dentro no text/html (sem sumir)', async () => {
+      await make('> [!aviso] Atenção\n> Corpo do **card**\n> [!fala|lilas] Mio: Oi!');
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, view.state.doc.content.size - 1)));
+      const data = copia();
+      const html = data.getData('text/html');
+      expect(html).toContain('<blockquote>');
+      expect(html).toContain('<strong>Atenção</strong>');
+      expect(html).toContain('Corpo do <strong');
+      expect(html).toContain('<strong>Mio: Oi!</strong>');
+    });
+
+    it('Ctrl+Shift+V com uma URL por cima de uma palavra selecionada cola a URL como texto puro (não vira link)', async () => {
+      await make('clique aqui');
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 8, 12)));
+      (view as unknown as { input: { shiftKey: boolean } }).input.shiftKey = true;
+      cola({ 'text/plain': 'https://example.com' });
+      expect(view.state.doc.textContent).toBe('clique https://example.com');
+      expect(view.dom.querySelector('a')).toBeNull();
+    });
   });
 });
 
