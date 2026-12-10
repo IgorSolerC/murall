@@ -435,6 +435,8 @@ export function pedidosSuite(label: string, getDb: () => Db) {
       const p = (await t.body(t.ai(secret, 'POST', '/ext/v1/notas', { titulo: 'Uma' }))).pedido;
       t.advance(30 * DAY + 1000);
       expect((await t.body(t.json('GET', '/v1/eu/pedidos', undefined, me.token))).itens).toEqual([]);
+      // mesmo antes de a limpeza gravar "expirado", aprovar ou recusar um pedido vencido responde 409
+      expect((await t.json('POST', `/v1/eu/pedidos/${p.id}/recusar`, undefined, me.token)).status).toBe(409);
       await cleanup(t.deps);
       expect((await t.db.first<{ estado: string }>('SELECT estado FROM api_pedidos WHERE id = ?', [p.id]))!.estado).toBe('expirado');
       t.advance(31 * DAY);
@@ -446,6 +448,21 @@ export function pedidosSuite(label: string, getDb: () => Db) {
       await t.ai(k.segredo, 'POST', '/ext/v1/notas', { titulo: 'Duas' });
       await eraseNow(t.deps, again.token);
       expect((await t.db.first<{ n: number }>('SELECT COUNT(*) AS n FROM api_pedidos'))!.n).toBe(0);
+    });
+
+    it('pedido aguardando aprovação já expirado não pode ser aprovado nem recusado; pegar em lote deduplica ids', async () => {
+      const t = await setup();
+      const { secret, me } = await t.ready({ aprovacao: 'tudo' });
+      const p = (await t.body(t.ai(secret, 'POST', '/ext/v1/notas', { titulo: 'Aprovar tarde' }))).pedido;
+      expect(p.estado).toBe('aguardando-aprovacao');
+      t.advance(30 * DAY + 1000);
+      expect((await t.json('POST', `/v1/eu/pedidos/${p.id}/aprovar`, undefined, me.token)).status).toBe(409);
+      expect((await t.json('POST', `/v1/eu/pedidos/${p.id}/recusar`, undefined, me.token)).status).toBe(409);
+      expect((await t.db.first<{ estado: string }>('SELECT estado FROM api_pedidos WHERE id = ?', [p.id]))!.estado).toBe('aguardando-aprovacao');
+      const k2 = await t.newKey(me.token, { aprovacao: 'nunca' });
+      const q = (await t.body(t.ai(k2.segredo, 'POST', '/ext/v1/notas', { titulo: 'Pendente' }))).pedido;
+      const got = await t.body(t.json('POST', '/v1/eu/pedidos/pegar', { aparelho: 'aparelho-A', ids: [q.id, q.id] }, me.token));
+      expect(got.pegos).toEqual([q.id]);
     });
   });
 

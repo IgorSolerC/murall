@@ -64,6 +64,7 @@ import { OPS_DE_GASTO } from '../../../contrato/api-v1/operacoes-gastos';
 import { OPS_DOS_MURAIS } from '../../../contrato/api-v1/operacoes-murais';
 import { OPS_DO_KANBAN, type NoQuadroV1 } from '../../../contrato/api-v1/operacoes-kanban';
 import { OPS_DOS_ESTUDOS } from '../../../contrato/api-v1/operacoes-estudos';
+import { OPS_DO_QUADRO_LIVRE } from '../../../contrato/api-v1/quadros-livres';
 import { CalendarResult, applyCalendarRequest, calendarTitle, calendarWords, isCalendarOp, undoCalendar } from './api-requests-calendar';
 import { CalendarStore } from './calendar-store';
 import { MuralResult, applyMuralRequest, isMuralOp, muralTitle, muralWords, undoMural } from './api-requests-murals';
@@ -542,8 +543,8 @@ export function fits(item: AppliedItem): AppliedItem {
 /** O que basta para desfazer: o pedido, o que ele fez e a nota de antes. */
 export type UndoTarget = Pick<AppliedItem, 'id' | 'alvo'> & { op: string; antes?: unknown; resultado?: unknown };
 
-/** O que cria algo (o Desfazer tira): a nota, o lançamento, a coluna, o lembrete, o desejo, o pra depois, a ficha. */
-const CREATES = new Set(['nota.criar', 'gasto.lancar', 'coluna.criar', 'lembrete.criar', 'desejo.por', 'pra-depois.por', 'ficha.criar', 'baralho.criar']);
+/** O que cria algo (o Desfazer tira): a nota, o lançamento, a coluna, o lembrete, o desejo, o pra depois, a ficha, o baralho, o canvas. */
+const CREATES = new Set(['nota.criar', 'gasto.lancar', 'coluna.criar', 'lembrete.criar', 'desejo.por', 'pra-depois.por', 'ficha.criar', 'baralho.criar', 'quadro-livre.criar']);
 
 /** Dá para desfazer? Só o que entrou e mudou algo (o que cria, ou o que tem o de antes). */
 export function undoable(t: { estado: string; op: string; antes?: unknown }): boolean {
@@ -1118,7 +1119,7 @@ export class ApiRequests {
   /** Os pendentes que este site sabe aplicar e que ainda não entraram aqui, na ordem de chegada. */
   private due(list: readonly SiteRequest[]): SiteRequest[] {
     const done = new Set(this.readItems().map((i) => i.id));
-    const known: readonly string[] = [...OPS_DE_NOTA, ...OPS_DE_GASTO, ...OPS_DO_KANBAN, ...OPS_DO_CALENDARIO, ...OPS_DOS_MURAIS, ...OPS_DOS_ESTUDOS];
+    const known: readonly string[] = [...OPS_DE_NOTA, ...OPS_DE_GASTO, ...OPS_DO_KANBAN, ...OPS_DO_CALENDARIO, ...OPS_DOS_MURAIS, ...OPS_DOS_ESTUDOS, ...OPS_DO_QUADRO_LIVRE];
     return list.filter((r) => r.estado === 'pendente' && !done.has(r.id) && known.includes(r.op));
   }
 
@@ -1128,6 +1129,7 @@ export class ApiRequests {
    */
   spendingGone(r: Pick<SiteRequest, 'op' | 'alvo'> & { dados?: unknown }): boolean {
     if (isKanbanOp(r.op)) return this.kanbanGone(r);
+    if (r.op === 'quadro-livre.acrescentar') return !this.freeBoards.get(r.alvo);
     if (r.op === 'lembrete.editar' || r.op === 'lembrete.apagar') return !this.calendar.get(r.alvo);
     if (r.op === 'baralho.editar' || r.op === 'baralho.apagar') return !this.study.deck(r.alvo);
     if (r.op === 'carta.por') return !this.ownNote(r.alvo);

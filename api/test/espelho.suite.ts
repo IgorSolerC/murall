@@ -147,6 +147,32 @@ export function espelhoSuite(label: string, getDb: () => Db) {
       expect(got.hashes.contexto).toEqual({ notas: 'ab'.repeat(8) });
     });
 
+    it('se a rev do mural mudar no meio do envio ao espelho, devolve 409 e não altera api_espelho_estado nem gasta cota', async () => {
+      const t = await setup();
+      const { me, rev } = await t.ready();
+      const beforeState = await t.db.first<{ rev: number; linhas_dia: number }>('SELECT rev, linhas_dia FROM api_espelho_estado WHERE usuario_id = ?', [me.id]);
+      // simula um PUT /v1/eu/mural chegando exatamente entre a conferência inicial e o batch de escrita do espelho
+      const origBatch = t.db.batch.bind(t.db);
+      let raced = false;
+      t.db.batch = async (stmts) => {
+        if (!raced && stmts.some((s) => s.sql.includes('INSERT INTO api_espelho_estado'))) {
+          raced = true;
+          await origBatch([{ sql: 'UPDATE murais SET rev = rev + 1 WHERE usuario_id = ?', params: [me.id] }]);
+        }
+        return origBatch(stmts);
+      };
+      try {
+        const res = await t.mirror(me.token, { rev, poe: [t.item(nota('tarde'))] });
+        expect(res.status).toBe(409);
+        expect((await t.body(res)).erro).toBe('espelho-atrasado');
+      } finally {
+        t.db.batch = origBatch;
+      }
+      expect(await t.db.first("SELECT 1 FROM api_espelho WHERE usuario_id = ? AND id = 'tarde'", [me.id])).toBeNull();
+      const afterState = await t.db.first<{ rev: number; linhas_dia: number }>('SELECT rev, linhas_dia FROM api_espelho_estado WHERE usuario_id = ?', [me.id]);
+      expect(afterState).toEqual(beforeState);
+    });
+
     it.each([
       [{ poe: [{ tipo: 'nota', id: 'x1', hash: 'ab'.repeat(8), dados: { ...nota('x1'), titulo: 'x'.repeat(201) } }] }, 'forma'],
       [{ poe: [{ tipo: 'nota', id: 'x1', hash: 'ab'.repeat(8), dados: nota('x2') }] }, 'id'],

@@ -619,6 +619,17 @@ describe('os pedidos da API: o serviço (ApiRequests)', () => {
     expect(await s.peek()).toBeTrue();
     expect(s.counts()).toEqual({ pendentes: 1, aprovar: 0 });
   });
+
+  it('pedidos de quadro-livre (criar/acrescentar) entram em due() e applyOpen()', async () => {
+    const { s } = setup();
+    open = [req('pd_ql1', 'quadro-livre.criar', 'abcdefghijklmnopqrstuv', { nome: 'Mapa', grupo: 'Trabalho' })];
+    expect(await s.peek()).toBeTrue();
+    s.noteHeads(heads(1));
+    expect(await s.applyOpen('aparelho1')).toBeTrue();
+    await s.conclude();
+    const sent = calls.find((c) => c.path === '/v1/eu/pedidos/concluir')!.body.itens;
+    expect(sent.map((i: { id: string; estado: string }) => [i.id, i.estado])).toEqual([['pd_ql1', 'aplicado']]);
+  });
 });
 
 describe('os pedidos da API: em palavras e o que muda', () => {
@@ -685,6 +696,7 @@ describe('os pedidos da API: em palavras e o que muda', () => {
 
   it('dá para desfazer só o que entrou e mudou algo', () => {
     expect(undoable({ estado: 'aplicado', op: 'nota.criar', antes: null })).toBeTrue();
+    expect(undoable({ estado: 'aplicado', op: 'quadro-livre.criar', antes: null })).toBeTrue();
     expect(undoable({ estado: 'aplicado', op: 'nota.fixar', antes: null })).toBeFalse();
     expect(undoable({ estado: 'aplicado', op: 'nota.fixar', antes: {} })).toBeTrue();
     expect(undoable({ estado: 'recusado', op: 'nota.criar' })).toBeFalse();
