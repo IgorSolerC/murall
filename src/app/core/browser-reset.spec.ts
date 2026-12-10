@@ -779,4 +779,22 @@ describe('limpar o navegador (sair da conta)', () => {
       stop();
     });
   });
+
+  it('"Apagar o save" também apaga o banco do forno (meu-mural:forno)', async () => {
+    await guardarNoForno('k1', new Blob(['x']));
+    expect((await fornoGuardado()).imagens).toBe(1);
+    await eraseSave();
+    expect(await databases()).not.toContain(FORNO_DB);
+    expect(await lerDoForno('k1')).toBeNull();
+  });
+
+  it('resetOnBoot limpa sessão ou conta órfã (estado meio-logado) mesmo sem OWNER_KEY', async () => {
+    localStorage.setItem(SESSION_KEY, 'A'.repeat(43));
+    expect(await resetOnBoot()).toBeFalse();
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ codigo: 'K7QF-M2XA', nome: 'Igor' }));
+    expect(await resetOnBoot()).toBeFalse();
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+  });
 });

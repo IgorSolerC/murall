@@ -342,6 +342,17 @@ describe('conta na nuvem', () => {
     expect(saveKeys(localStorage)).toEqual(['meu-mural:dados']);
   });
 
+  it('estado meio-logado (só o token sem a conta): signedIn é false e não envia Authorization', async () => {
+    localStorage.setItem(SESSION_KEY, TOKEN);
+    const calls = fakeFetch(json({ ok: true }));
+    const account = setup();
+    await settle();
+    expect(account.signedIn()).toBeFalse();
+    await account.request('/v1/status');
+    const headers = calls[0]!.init.headers as Record<string, string>;
+    expect(headers['Authorization']).toBeUndefined();
+  });
+
   it('limpa o nome como a nuvem e reconhece o aparelho', () => {
     expect(cleanName('  Igor \n Soler​ ')).toBe('Igor Soler');
     expect(cleanName('   ')).toBeNull();

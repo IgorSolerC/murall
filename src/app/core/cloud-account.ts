@@ -119,8 +119,14 @@ export function readToken(): string | null {
 export class CloudAccount {
   private readonly cloud = inject(Cloud);
   private readonly settings = inject(Settings);
-  private readonly token = signal<string | null>(readToken());
-  readonly account = signal<CloudAccountInfo | null>(readAccount());
+  // só existe sessão quando o token e a conta estão ambos íntegros (nunca meio-logado enviando Bearer)
+  private readonly initialSession = (() => {
+    const token = readToken();
+    const account = readAccount();
+    return token !== null && account !== null ? { token, account } : { token: null, account: null };
+  })();
+  private readonly token = signal<string | null>(this.initialSession.token);
+  readonly account = signal<CloudAccountInfo | null>(this.initialSession.account);
   readonly signedIn = computed(() => this.token() !== null && this.account() !== null);
 
   constructor() {

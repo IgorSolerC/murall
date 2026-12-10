@@ -326,7 +326,7 @@ export async function dropLoose(deps: Deps, now: Date): Promise<number> {
     [new Date(now.getTime() - LOOSE_DAYS * DAY_MS).toISOString()],
   );
   if (old.length === 0) return 0;
-  await dropBytes(deps, old.map((o) => o.id));
+  await dropBytes(deps, old);
   await deps.db.batch(dropStatements(old));
   return old.length;
 }
@@ -347,25 +347,41 @@ export function noteImageStatements(noteId: string, texts: readonly string[], gu
 
 /**
  * Tirar imagens (os dados e a conta delas). Os bytes saem antes, do outro banco (`dropBytes`), para nunca
- * sobrar byte sem dono. A conta só desce se a linha ainda existe (dois apagares ao mesmo tempo descontam
- * uma vez só): cada imagem desconta do dono e da nuvem antes de sair.
+ * sobrar byte sem dono. A conta só desce pelo que ainda existe em `imagens` (dois apagares ao mesmo tempo
+ * descontam uma vez só): em lote via `json_each`, mantendo 6 statements mesmo para centenas de imagens.
  */
 export function dropStatements(images: readonly { id: string; dono_id: string; bytes: number }[]): Statement[] {
-  return images.flatMap((img) => [
+  if (images.length === 0) return [];
+  const ids = JSON.stringify([...new Set(images.map((img) => img.id))]);
+  return [
     {
-      sql: 'UPDATE imagens_uso SET imagens = imagens - 1, bytes = bytes - ? WHERE usuario_id IN (?, ?) AND EXISTS (SELECT 1 FROM imagens WHERE id = ?)',
-      params: [img.bytes, img.dono_id, ALL, img.id],
+      sql:
+        'UPDATE imagens_uso SET ' +
+        'imagens = imagens - (SELECT COUNT(*) FROM imagens WHERE dono_id = imagens_uso.usuario_id AND id IN (SELECT value FROM json_each(?))), ' +
+        'bytes = bytes - (SELECT COALESCE(SUM(bytes), 0) FROM imagens WHERE dono_id = imagens_uso.usuario_id AND id IN (SELECT value FROM json_each(?))) ' +
+        'WHERE usuario_id IN (SELECT DISTINCT dono_id FROM imagens WHERE id IN (SELECT value FROM json_each(?)))',
+      params: [ids, ids, ids],
     },
-    { sql: 'DELETE FROM imagens WHERE id = ?', params: [img.id] },
-    // quem a mostrava e as anotações que a usavam
-    { sql: 'DELETE FROM imagem_publica WHERE imagem_id = ?', params: [img.id] },
-    { sql: 'DELETE FROM nota_imagens WHERE imagem_id = ?', params: [img.id] },
-    { sql: 'DELETE FROM quadro_imagens WHERE imagem_id = ?', params: [img.id] },
-  ]);
+    {
+      sql:
+        'UPDATE imagens_uso SET ' +
+        'imagens = imagens - (SELECT COUNT(*) FROM imagens WHERE id IN (SELECT value FROM json_each(?))), ' +
+        'bytes = bytes - (SELECT COALESCE(SUM(bytes), 0) FROM imagens WHERE id IN (SELECT value FROM json_each(?))) ' +
+        'WHERE usuario_id = ?',
+      params: [ids, ids, ALL],
+    },
+    { sql: 'DELETE FROM imagens WHERE id IN (SELECT value FROM json_each(?))', params: [ids] },
+    // quem a mostrava e as anotações/quadros que a usavam
+    { sql: 'DELETE FROM imagem_publica WHERE imagem_id IN (SELECT value FROM json_each(?))', params: [ids] },
+    { sql: 'DELETE FROM nota_imagens WHERE imagem_id IN (SELECT value FROM json_each(?))', params: [ids] },
+    { sql: 'DELETE FROM quadro_imagens WHERE imagem_id IN (SELECT value FROM json_each(?))', params: [ids] },
+  ];
 }
 
 /** Até 100 parâmetros por consulta no D1: os ids vão em lotes. */
 const CHUNK = 90;
+/** Quantos statements no máximo por chamada a `imagesDb.batch` (evita estourar limites em contas grandes). */
+const MAX_BATCH_STATEMENTS = 50;
 
 export function chunks<T>(list: readonly T[], size = CHUNK): T[][] {
   const out: T[][] = [];
@@ -373,12 +389,22 @@ export function chunks<T>(list: readonly T[], size = CHUNK): T[][] {
   return out;
 }
 
-/** Tira os bytes destes ids do banco das imagens (sem ele, não há o que tirar). */
-export async function dropBytes(deps: Deps, ids: readonly string[]): Promise<void> {
-  if (!deps.imagesDb || ids.length === 0) return;
-  // (e os pedaços de trás de uma pixel art grande; o que não existe não custa nada)
-  const all = ids.flatMap((id) => Array.from({ length: PARTS_MAX }, (_, i) => (i ? `${id}:${i}` : id)));
-  await deps.imagesDb.batch(chunks(all).map((part) => ({ sql: `DELETE FROM bytes WHERE id IN (${part.map(() => '?').join(', ')})`, params: [...part] })));
+/**
+ * Tira os bytes destes ids do banco das imagens (sem ele, não há o que tirar).
+ * Quando o tamanho (`bytes`) é informado, só gera chaves de pedaços extras (`id:1`, `id:2`…) se passar de `PART_BYTES`.
+ */
+export async function dropBytes(deps: Deps, items: readonly (string | { id: string; bytes?: number })[]): Promise<void> {
+  if (!deps.imagesDb || items.length === 0) return;
+  const all = items.flatMap((item) => {
+    const id = typeof item === 'string' ? item : item.id;
+    const size = typeof item === 'string' ? undefined : item.bytes;
+    const parts = size === undefined ? PARTS_MAX : Math.max(1, Math.min(PARTS_MAX, Math.ceil(size / PART_BYTES)));
+    return Array.from({ length: parts }, (_, i) => (i ? `${id}:${i}` : id));
+  });
+  const statements = chunks(all).map((part) => ({ sql: `DELETE FROM bytes WHERE id IN (${part.map(() => '?').join(', ')})`, params: [...part] }));
+  for (const batch of chunks(statements, MAX_BATCH_STATEMENTS)) {
+    await deps.imagesDb.batch(batch);
+  }
 }
 
 /**
@@ -411,10 +437,11 @@ export async function finishHalfSent(deps: Deps, now: Date): Promise<void> {
     for (const r of rows) there.add(r.id);
   }
   // (a pixel art que parou no meio deixa pedaços sem o primeiro: saem junto)
-  await dropBytes(deps, stale.filter((x) => !there.has(x.id)).map((x) => x.id));
+  const missing = stale.filter((x) => !there.has(x.id));
+  await dropBytes(deps, missing);
   const ready = stale.filter((s) => there.has(s.id));
   await deps.db.batch([
     ...chunks(ready.map((s) => s.id)).map((part) => ({ sql: `UPDATE imagens SET pronta = 1 WHERE id IN (${part.map(() => '?').join(', ')})`, params: [...part] })),
-    ...dropStatements(stale.filter((s) => !there.has(s.id))),
+    ...dropStatements(missing),
   ]);
 }

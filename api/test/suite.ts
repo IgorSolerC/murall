@@ -785,6 +785,93 @@ export function apiSuite(label: string, getDb: () => Db) {
           expect(perguntou).toBe(true);
           expect(await db.all('SELECT * FROM usuarios')).toHaveLength(0);
         });
+
+        it('apagar a conta atualiza quadros_versao de membros de quadros compartilhados e de grupos dos outros', async () => {
+          const { login, db, at, erase } = await account();
+          const donoGrupo = (await login({ sub: 'dono-grupo' })).body;
+          const colegaGrupo = (await login({ sub: 'colega-grupo' })).body;
+          const membroQuadro = (await login({ sub: 'membro-quadro' })).body;
+          const donoQuadro = (await login({ sub: 'dono-quadro' })).body;
+          const ids = await db.all<{ id: string; google_sub: string }>('SELECT id, google_sub FROM usuarios');
+          const idOf = (sub: string) => ids.find((u) => u.google_sub === sub)!.id;
+          const me = idOf('eu');
+          const dg = idOf('dono-grupo');
+          const cg = idOf('colega-grupo');
+          const mq = idOf('membro-quadro');
+          const dq = idOf('dono-quadro');
+          await db.batch([
+            // grupo de outra pessoa com um quadro criado por quem vai sair
+            { sql: "INSERT INTO grupos (id, dono_id, rev, versao, dados, publico, criado_em, atualizado_em, atualizado_por) VALUES ('g1', ?, 1, 1, '{}', 0, '2026-10-06', '2026-10-06', ?)", params: [dg, dg] },
+            { sql: "INSERT INTO grupo_membros (grupo_id, usuario_id, papel, convidado_por, criado_em) VALUES ('g1', ?, 'editor', ?, '2026-10-06')", params: [me, dg] },
+            { sql: "INSERT INTO grupo_membros (grupo_id, usuario_id, papel, convidado_por, criado_em) VALUES ('g1', ?, 'leitor', ?, '2026-10-06')", params: [cg, dg] },
+            { sql: "INSERT INTO quadros (id, usuario_id, rev, dados, bytes, atualizado_em, gravacao, publico, grupo_id) VALUES ('q-no-grupo', ?, 1, x'1f8b', 2, '2026-10-06', 'g', 0, 'g1')", params: [me] },
+            // quadro solto dela compartilhado com membroQuadro
+            { sql: "INSERT INTO quadros (id, usuario_id, rev, dados, bytes, atualizado_em, gravacao, publico) VALUES ('q-meu', ?, 1, x'1f8b', 2, '2026-10-06', 'g', 0)", params: [me] },
+            { sql: "INSERT INTO quadro_membros (quadro_id, usuario_id, papel, convidado_por, criado_em) VALUES ('q-meu', ?, 'editor', ?, '2026-10-06')", params: [mq, me] },
+            // quadro solto de donoQuadro em que ela era membro
+            { sql: "INSERT INTO quadros (id, usuario_id, rev, dados, bytes, atualizado_em, gravacao, publico) VALUES ('q-outro', ?, 1, x'1f8b', 2, '2026-10-06', 'g', 0)", params: [dq] },
+            { sql: "INSERT INTO quadro_membros (quadro_id, usuario_id, papel, convidado_por, criado_em) VALUES ('q-outro', ?, 'leitor', ?, '2026-10-06')", params: [me, dq] },
+          ]);
+          await erase();
+          await cleanup(at(7));
+          // o quadro no grupo passou para o dono do grupo; o dela sumiu; ela saiu do de outro
+          expect(await db.first('SELECT usuario_id FROM quadros WHERE id = ?', ['q-no-grupo'])).toEqual({ usuario_id: dg });
+          expect(await db.first('SELECT id FROM quadros WHERE id = ?', ['q-meu'])).toBeNull();
+          expect(await db.all('SELECT * FROM quadro_membros')).toEqual([]);
+          // todos os afetados tiveram quadros_versao incrementado
+          const versoes = await db.all<{ id: string; quadros_versao: number }>('SELECT id, quadros_versao FROM usuarios');
+          const vOf = (uid: string) => versoes.find((v) => v.id === uid)!.quadros_versao;
+          expect(vOf(dg)).toBeGreaterThan(0);
+          expect(vOf(cg)).toBeGreaterThan(0);
+          expect(vOf(mq)).toBeGreaterThan(0);
+          expect(vOf(dq)).toBeGreaterThan(0);
+          // só para evitar unused warnings
+          expect([donoGrupo.token, colegaGrupo.token, membroQuadro.token, donoQuadro.token]).toHaveLength(4);
+        });
+
+        it('apagar a conta não faz queries de dropGoneParents para comentários pais não apagados', async () => {
+          const { login, db, at, erase } = await account();
+          await login({ sub: 'outro' });
+          const ids = await db.all<{ id: string; google_sub: string }>('SELECT id, google_sub FROM usuarios');
+          const me = ids.find((u) => u.google_sub === 'eu')!.id;
+          const them = ids.find((u) => u.google_sub === 'outro')!.id;
+          await db.batch([
+            { sql: "INSERT INTO comentarios (id, dono_id, ref, autor_id, texto, criado_em, apagado) VALUES ('c-vivo', ?, 'r1', ?, 'oi', '2026-10-06', 0)", params: [them, them] },
+            { sql: "INSERT INTO comentarios (id, dono_id, ref, autor_id, texto, criado_em, resposta_a, apagado) VALUES ('c-resp1', ?, 'r1', ?, 'opa', '2026-10-06', 'c-vivo', 0)", params: [them, me] },
+            { sql: "INSERT INTO comentarios (id, dono_id, ref, autor_id, texto, criado_em, apagado) VALUES ('c-apagado', ?, 'r1', ?, '', '2026-10-06', 1)", params: [them, them] },
+            { sql: "INSERT INTO comentarios (id, dono_id, ref, autor_id, texto, criado_em, resposta_a, apagado) VALUES ('c-resp2', ?, 'r1', ?, 'tchau', '2026-10-06', 'c-apagado', 0)", params: [them, me] },
+          ]);
+          await erase();
+          const checkedParents: string[] = [];
+          const tracked: Db = {
+            first: (sql, params) => {
+              if (sql.includes('SELECT id, apagado, resposta_a FROM comentarios WHERE id = ?')) checkedParents.push(String(params?.[0]));
+              return db.first(sql, params);
+            },
+            all: (sql, params) => db.all(sql, params),
+            batch: (statements) => db.batch(statements),
+          };
+          await cleanup({ ...at(7), db: tracked });
+          expect(checkedParents).toEqual(['c-apagado']);
+          expect(await db.all<{ id: string }>('SELECT id FROM comentarios')).toEqual([{ id: 'c-vivo' }]);
+        });
+
+        it('sair-de-todos com chaves: true também limpa oauth_codigos pendentes das chaves da conta', async () => {
+          const { api, mine, db } = await account();
+          const me = (await db.first<{ id: string }>('SELECT id FROM usuarios'))!.id;
+          await db.batch([
+            {
+              sql: "INSERT INTO api_chaves (id, usuario_id, hash, nome, origem, escopos, aprovacao, criada_em, expira_em) VALUES ('ch_1', ?, 'h1', 'Claude', 'oauth', '[]', 'nunca', '2026-10-06', '2027-10-06')",
+              params: [me],
+            },
+            {
+              sql: "INSERT INTO oauth_codigos (hash, chave_id, cliente_id, retorno, desafio, expira_em) VALUES ('cod1', 'ch_1', 'oc_1', 'https://a', 'd', '2026-10-07')",
+            },
+          ]);
+          expect((await api()('POST', '/v1/auth/sair-de-todos', { chaves: true }, mine.token)).status).toBe(200);
+          expect(await db.all('SELECT * FROM api_chaves')).toEqual([]);
+          expect(await db.all('SELECT * FROM oauth_codigos')).toEqual([]);
+        });
       });
 
       it('com a nuvem em só leitura, o GET /v1/eu funciona e o login é recusado', async () => {

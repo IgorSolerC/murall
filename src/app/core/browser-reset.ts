@@ -118,14 +118,18 @@ export async function resetOnBoot(): Promise<boolean> {
   let orphan: boolean;
   let foreign: boolean;
   let erase: boolean;
+  let halfLogin: boolean;
   try {
     erase = localStorage.getItem(ERASE_KEY) !== null;
     request = readRequest(localStorage.getItem(RESET_KEY));
     const owner = localStorage.getItem(OWNER_KEY);
+    const token = readToken();
     const account = readAccount();
     // sem a sessão ou sem a conta inteira (uma das duas não coube ao entrar, ou se estragou), ninguém
     // está neste navegador: o app abre como fora da conta, e o mural dela não pode ficar à mostra
-    orphan = owner !== null && (readToken() === null || account === null);
+    orphan = owner !== null && (token === null || account === null);
+    // mesmo sem dono marcado (entrou e o navegador fechou ou encheu no meio): nunca deixar meio-logado
+    halfLogin = !orphan && (token === null) !== (account === null);
     // a sessão é de outra conta (entrou noutra aba, que fechou antes da primeira sincronização): o mural
     // daqui não é dela e sai, ficando só a sessão, como ao entrar (ver `firstSync` em core/cloud-sync.ts)
     foreign = !orphan && owner !== null && account?.id !== undefined && account.id !== owner;
@@ -133,6 +137,14 @@ export async function resetOnBoot(): Promise<boolean> {
     return false;
   }
   if (!request && !orphan && !foreign) {
+    if (halfLogin) {
+      try {
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(ACCOUNT_KEY);
+      } catch {
+        /* sem localStorage */
+      }
+    }
     if (!erase) return false;
     // o pedido sai por último: se a aba fechar no meio, a próxima subida termina
     await eraseSave(new Set([ERASE_KEY]));

@@ -4,6 +4,7 @@ import { COLLEAGUES_DB } from './colleague-store';
 import { DATA_DB } from './local-data';
 import { IMAGES_DB } from './image-store';
 import { BOARDS_DB } from './free-board-store';
+import { FORNO_DB } from './forno-store';
 import { DRAFTS_DB } from './pixel-drafts';
 import { NEWS_SEEN_KEY } from './news';
 import { PROFILE_KEY } from './profile-store';
@@ -25,9 +26,9 @@ export const PREFIXES = ['mural-de-jogos:', 'meu-mural:'];
 const KEEP = new Set([SETTINGS_KEY, PROFILE_KEY, SESSION_KEY, ACCOUNT_KEY, NEWS_SEEN_KEY]);
 /**
  * Os bancos do IndexedDB: as listas, os backups de colegas, a cópia de antes da nuvem, as imagens coladas, os
- * quadros livres e os rascunhos da pixel art.
+ * quadros livres, o forno de imagens e os rascunhos da pixel art.
  */
-const DATABASES = [DATA_DB, COLLEAGUES_DB, BEFORE_CLOUD_DB, IMAGES_DB, BOARDS_DB, DRAFTS_DB];
+const DATABASES = [DATA_DB, COLLEAGUES_DB, BEFORE_CLOUD_DB, IMAGES_DB, BOARDS_DB, FORNO_DB, DRAFTS_DB];
 /** Na sessão: o save acabou de ser apagado, para Ajustes avisar depois de recarregar. */
 const ERASED = 'meu-mural:save-apagado';
 

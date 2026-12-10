@@ -91,7 +91,13 @@ export function accountRoutes(app: Hono, deps: Deps): void {
       deps,
       [
         { sql: 'DELETE FROM sessoes WHERE usuario_id = ?', params: [s.userId] },
-        ...(keys ? [{ sql: 'DELETE FROM api_chaves WHERE usuario_id = ?', params: [s.userId] }, refuseOpen(s.userId, deps.now())] : []),
+        ...(keys
+          ? [
+              { sql: 'DELETE FROM oauth_codigos WHERE chave_id IN (SELECT id FROM api_chaves WHERE usuario_id = ?)', params: [s.userId] },
+              { sql: 'DELETE FROM api_chaves WHERE usuario_id = ?', params: [s.userId] },
+              refuseOpen(s.userId, deps.now()),
+            ]
+          : []),
       ],
       3 * MAX_SESSIONS + (keys ? 4 * MAX_CHAVES : 0),
     );
