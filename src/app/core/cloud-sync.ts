@@ -885,6 +885,8 @@ export class CloudSync {
   private timer: ReturnType<typeof setTimeout> | undefined;
   /** Há uma rodada marcada (o `timer` ainda não disparou). */
   private timerDue = false;
+  /** Até quando uma pausa/backoff de falha deve ser respeitada por disparos automáticos (ms). */
+  private backoffUntil = 0;
   private failures = 0;
   /** Os envios dos últimos 10 minutos: quando e a impressão digital do que foi. */
   private pushes: { at: number; print: string }[] = [];
@@ -897,6 +899,7 @@ export class CloudSync {
   private askWhenVisible = false;
   /** O mural local mudou por causa da própria sincronização: não agenda outra por isso. */
   private applying = false;
+  private applyTimer: ReturnType<typeof setTimeout> | undefined;
   private lastAttempt = 0;
   /** As fichas e os quadros como estavam na última vez que a base olhou (ver `captureBase`). */
   private seenReviews: readonly Review[] = this.store.reviews();
@@ -904,7 +907,10 @@ export class CloudSync {
 
   constructor() {
     const destroy = inject(DestroyRef);
-    destroy.onDestroy(() => clearTimeout(this.timer));
+    destroy.onDestroy(() => {
+      clearTimeout(this.timer);
+      clearTimeout(this.applyTimer);
+    });
     // a ficha (ou o quadro) da base mudou aqui: a versão de antes fica guardada para a junção de três vias
     effect(() => {
       this.store.reviews();
@@ -928,6 +934,8 @@ export class CloudSync {
         untracked(() => {
           clearTimeout(this.timer);
           this.timerDue = false;
+          this.backoffUntil = 0;
+          this.failures = 0;
           this.status.set('fora');
           this.message.set(null);
           this.waitingChoice = false;
@@ -1009,7 +1017,14 @@ export class CloudSync {
           this.schedule(0);
         } else if (Date.now() - this.lastAttempt > MINUTE) this.schedule(0);
       };
-      const onOnline = () => this.active() && this.schedule(0);
+      const onOnline = () => {
+        if (!this.active()) return;
+        if (this.status() === 'sem-rede') {
+          this.backoffUntil = 0;
+          this.failures = 0;
+        }
+        this.schedule(0);
+      };
       document.addEventListener('visibilitychange', onVisible);
       window.addEventListener('online', onOnline);
       const every = setInterval(() => {
@@ -1033,6 +1048,7 @@ export class CloudSync {
   /** Sincroniza agora (o botão em Ajustes). Também é a volta da primeira sincronização adiada. */
   async syncNow(): Promise<void> {
     this.waitingChoice = false;
+    this.backoffUntil = 0;
     // quem pediu agora (o botão, o Sair) quer as imagens tentadas de novo, mesmo esperando um "não" de antes
     this.imageSync.retry();
     clearTimeout(this.timer);
@@ -1042,8 +1058,12 @@ export class CloudSync {
     await this.run();
   }
 
-  private schedule(ms: number): void {
+  private schedule(ms: number, force = false): void {
     if (this.waitingChoice) return;
+    if (!force) {
+      if (this.status() === 'desatualizado') return;
+      if (this.backoffUntil > Date.now() + ms) return;
+    }
     clearTimeout(this.timer);
     this.timerDue = true;
     this.timer = setTimeout(() => {
@@ -1174,6 +1194,7 @@ export class CloudSync {
       // as imagens coladas aqui sobem depois do mural (o texto que as usa já está lá)
       await this.sendImages();
       this.failures = 0;
+      this.backoffUntil = 0;
       this.status.set('ok');
       this.imageSync.synced();
     } catch (err) {
@@ -1188,12 +1209,16 @@ export class CloudSync {
     // não está na nuvem, e o "salvo em" não pode passar por cima disso (ver o aviso do link da ficha)
     let takenAt = Date.now();
     for (let attempt = 0; ; attempt++) {
+      let snap: ReturnType<CloudSync['takeLocalSnapshot']> | null = null;
+      let here = '';
       if (remote.kind === 'doc') {
         if (this.tooNew(remote.data)) throw this.outdated();
         this.integrate(state.conta, remote, this.knownFor(state));
         // o público da nuvem agora é o que veio com este mural (de outro aparelho, talvez com outra regra)
         state = { ...state, rev: remote.rev, publicas: publicPrintOf(remote.data) };
-        const here = await fingerprint(this.store.snapshot(), this.localKeys(), this.localTags(), this.localLooks(), this.localProfile(), this.localConfig(), this.localKanban(), this.conflicts.toSync(), this.localPlaces(), this.localCalendar(), this.localSpending(), this.localStudy(), this.localPixel(), this.localDictionary(), this.localTracks(), this.localAnswers());
+        takenAt = Date.now();
+        snap = this.takeLocalSnapshot();
+        here = await this.localPrint(snap);
         if (here === (await this.remotePrint(remote.data))) state = { ...state, impressao: here };
         this.writeState(state);
       } else if (remote.kind === 'none' && state.rev !== 0) {
@@ -1202,35 +1227,20 @@ export class CloudSync {
         this.writeState(state);
       }
 
-      takenAt = Date.now();
-      const doc = this.store.snapshot(this.account.account()?.nome ?? '');
-      const keys = this.localKeys();
-      const tags = this.localTags();
-      const looks = this.localLooks();
-      const profile = this.localProfile();
-      const config = this.localConfig();
-      const kanban = this.localKanban();
-      const places = this.localPlaces();
-      const conflitos = this.conflicts.toSync();
-      const calendario = this.localCalendar();
-      const gastos = this.localSpending();
-      const estudos = this.localStudy();
-      const pixel = this.localPixel();
-      const dicionario = this.localDictionary();
-      const pomodoro = this.localTracks();
-      const respostas = this.localAnswers();
-      const here = await fingerprint(doc, keys, tags, looks, profile, config, kanban, conflitos, places, calendario, gastos, estudos, pixel, dicionario, pomodoro, respostas);
+      if (!snap) {
+        takenAt = Date.now();
+        snap = this.takeLocalSnapshot();
+        here = await this.localPrint(snap);
+      }
       const publicas = await this.publicPrint();
       if (here === state.impressao && publicas === (state.publicas ?? '')) break;
       if (attempt >= 3) throw new CloudError('Outros aparelhos estão gravando ao mesmo tempo. Tento de novo daqui a pouco.', 'conflito', 409);
       try {
-        const boards = this.kanban.state().boards;
-        const blocks = this.blocksNow();
-        const rev = await this.push(doc, state.rev, keys, tags, looks, profile, config, kanban, conflitos, places, calendario, gastos, estudos, pixel, dicionario, pomodoro, respostas, here + publicas, publicas);
+        const rev = await this.push(snap.doc, state.rev, snap.keys, snap.tags, snap.looks, snap.profile, snap.config, snap.kanban, snap.conflitos, snap.places, snap.calendario, snap.gastos, snap.estudos, snap.pixel, snap.dicionario, snap.pomodoro, snap.respostas, here + publicas, publicas);
         state = { ...state, rev, impressao: here, publicas };
         this.writeState(state);
-        this.writeBase(state.conta, versionsOf(doc));
-        this.rebaseAfterPush(state.conta, doc, boards, blocks);
+        this.writeBase(state.conta, versionsOf(snap.doc));
+        this.rebaseAfterPush(state.conta, snap.doc, snap.boards, snap.blocks);
         break;
       } catch (err) {
         if (!(err instanceof CloudError && err.status === 409)) throw err;
@@ -1244,6 +1254,34 @@ export class CloudSync {
     // sem nunca atrapalhar a sincronização)
     void this.apiMirror.afterSync(state.rev);
     return { ...state, em: now };
+  }
+
+  /** Captura síncrona e atômica do estado local (incluindo quadros e ajustes para a base pós-envio). */
+  private takeLocalSnapshot() {
+    return {
+      doc: this.store.snapshot(this.account.account()?.nome ?? ''),
+      keys: this.localKeys(),
+      tags: this.localTags(),
+      looks: this.localLooks(),
+      profile: this.localProfile(),
+      config: this.localConfig(),
+      kanban: this.localKanban(),
+      places: this.localPlaces(),
+      conflitos: this.conflicts.toSync(),
+      calendario: this.localCalendar(),
+      gastos: this.localSpending(),
+      estudos: this.localStudy(),
+      pixel: this.localPixel(),
+      dicionario: this.localDictionary(),
+      pomodoro: this.localTracks(),
+      respostas: this.localAnswers(),
+      boards: this.kanban.state().boards,
+      blocks: this.blocksNow(),
+    };
+  }
+
+  private localPrint(s: ReturnType<CloudSync['takeLocalSnapshot']>): Promise<string> {
+    return fingerprint(s.doc, s.keys, s.tags, s.looks, s.profile, s.config, s.kanban, s.conflitos, s.places, s.calendario, s.gastos, s.estudos, s.pixel, s.dicionario, s.pomodoro, s.respostas);
   }
 
   /**
@@ -1387,8 +1425,7 @@ export class CloudSync {
       this.dictionary.count() > 0 ||
       this.localTracks() !== null ||
       this.answers.count() > 0 ||
-      this.study.saved().cards.length > 0 ||
-      this.study.saved().decks.length > 0 ||
+      this.localStudy() !== null ||
       this.kanban.state().boards.some((b) => b.cards.length > 0) ||
       BLOCK_KINDS.some((kind) => this.blockAt(kind) !== null) ||
       this.images.count() > 0 ||
@@ -1414,12 +1451,15 @@ export class CloudSync {
     const spent = this.spending.state().entries.length;
     const reminders = this.calendar.state().reminders.length;
     const cards = this.study.saved().cards.length;
+    const decks = this.study.saved().decks.length;
     const arts = this.pixel.count();
     const sketches = this.pixelDrafts.count();
     const marked = this.dictionary.count();
     // as da pessoa: a rádio de sempre intocada vem em todo aparelho
     const songs = this.localTracks()?.tracks.filter((t) => t.at || t.id !== DEFAULT_TRACK_ID).length ?? 0;
     const answered = this.answers.count();
+    const boards = this.freeBoards.count();
+    const imgs = this.images.count();
     const kept = this.store.versions().length;
     const parts = [
       ...(n ? [plural(n, 'resenha', 'resenhas')] : []),
@@ -1427,13 +1467,15 @@ export class CloudSync {
       ...(extra ? [`${extra} na fila e na wishlist`] : []),
       ...(spent ? [plural(spent, 'gasto', 'gastos')] : []),
       ...(reminders ? [plural(reminders, 'lembrete', 'lembretes')] : []),
-      ...(cards ? [plural(cards, 'flashcard', 'flashcards')] : []),
+      ...(cards ? [plural(cards, 'flashcard', 'flashcards')] : decks ? [plural(decks, 'baralho', 'baralhos')] : []),
+      ...(boards ? [plural(boards, 'quadro livre', 'quadros livres')] : []),
       ...(arts ? [plural(arts, 'pixel art', 'pixel arts')] : []),
       ...(sketches ? [plural(sketches, 'rascunho de pixel art', 'rascunhos de pixel art')] : []),
       ...(marked ? [plural(marked, 'palavra marcada no dicionário', 'palavras marcadas no dicionário')] : []),
       ...(songs ? [plural(songs, 'música do Pomodoro', 'músicas do Pomodoro')] : []),
       ...(answered ? [plural(answered, 'resposta de questão ou treino', 'respostas de questões e treinos')] : []),
       ...(kept ? [plural(kept, 'versão guardada', 'versões guardadas')] : []),
+      ...(imgs && !n && !notes && !boards ? [plural(imgs, 'imagem', 'imagens')] : []),
     ];
     if (!parts.length) return 'ajustes e um perfil mudados aqui';
     return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} e ${parts[parts.length - 1]}`;
@@ -1687,10 +1729,11 @@ export class CloudSync {
       if (there && there.updatedAt !== r.updatedAt) fichas[r.id] = there;
     }
     const board = kanbanOf(data)?.boards ?? [];
+    const boardById = new Map(board.map((x) => [x.id, x]));
     const quadrosV = Object.fromEntries(board.map((b) => [b.id, b.at]));
     const quadros: Record<string, KanbanBoard> = {};
     for (const b of this.kanban.state().boards) {
-      const there = board.find((x) => x.id === b.id);
+      const there = boardById.get(b.id);
       if (there && there.at !== b.at) quadros[b.id] = there;
     }
     // o ajuste que a nuvem não tem é o de sempre (quem mudar primeiro muda a partir dele)
@@ -1703,19 +1746,28 @@ export class CloudSync {
     this.writeBaseContent({ conta, fichas, quadrosV, quadros, ajustes });
   }
 
-  /** Depois de enviar, o enviado é a base (o que mudou aqui durante o envio guarda a versão enviada). */
+  /** Depois de enviar, o enviado é a base (o que mudou ou foi apagado aqui durante o envio guarda a versão enviada). */
   private rebaseAfterPush(conta: string, doc: BackupPayload, boards: readonly KanbanBoard[], ajustes: Partial<Record<BlockKind, unknown>>): void {
     const sent = new Map<string, Review>();
     for (const r of [...doc.reviews, ...(doc.notas ?? []), ...(doc.musicas ?? [])] as Review[]) sent.set(r.id, r);
     const fichas: Record<string, Review> = {};
+    const nowIds = new Set<string>();
     for (const r of this.store.reviews()) {
+      nowIds.add(r.id);
       const was = sent.get(r.id);
       const ficha = was && was.updatedAt !== r.updatedAt ? sanitizeReview(was, BUILD) : null;
       if (ficha) fichas[r.id] = ficha;
     }
+    // ficha apagada enquanto o envio estava em voo: guarda a versão enviada como base para o 3-way merge
+    for (const [id, was] of sent) {
+      if (nowIds.has(id)) continue;
+      const ficha = sanitizeReview(was, BUILD);
+      if (ficha) fichas[id] = ficha;
+    }
+    const sentBoards = new Map(boards.map((x) => [x.id, x]));
     const quadros: Record<string, KanbanBoard> = {};
     for (const b of this.kanban.state().boards) {
-      const was = boards.find((x) => x.id === b.id);
+      const was = sentBoards.get(b.id);
       if (was && was.at !== b.at) quadros[b.id] = was;
     }
     this.writeBaseContent({ conta, fichas, quadrosV: Object.fromEntries(boards.map((b) => [b.id, b.at])), quadros, ajustes });
@@ -1883,6 +1935,7 @@ export class CloudSync {
 
   private apply(fn: () => void): void {
     this.applying = true;
+    clearTimeout(this.applyTimer);
     try {
       fn();
       // o que a sincronização mudou não é mudança daqui (a base não guarda nada por isso)
@@ -1890,7 +1943,10 @@ export class CloudSync {
       this.seenBoards = this.kanban.state().boards;
     } finally {
       // os effects do mural rodam depois; o envio que eles agendariam já está sendo feito aqui
-      setTimeout(() => (this.applying = false), 0);
+      this.applyTimer = setTimeout(() => {
+        this.applyTimer = undefined;
+        this.applying = false;
+      }, 0);
     }
   }
 
@@ -2044,8 +2100,9 @@ export class CloudSync {
     form.append('fichas', JSON.stringify([...new Set([...shownIds, ...boardIds, ...this.publicGroupNotes()])]));
     // as imagens coladas: as que estão à mostra (a nuvem as entrega a quem visita) e todas as que o mural
     // usa, com as dos quadros livres, que moram fora do mural (as outras ficam soltas e saem da nuvem em 30 dias)
-    const usadas = [...new Set([...localImageIds(privateText + publicText), ...(await this.freeBoards.imageIds())])];
-    form.append('imagens', JSON.stringify({ publicas: localImageIds(publicText), usadas }));
+    const publicasImgs = localImageIds(publicText);
+    const usadas = [...new Set([...localImageIds(privateText), ...publicasImgs, ...(await this.freeBoards.imageIds())])];
+    form.append('imagens', JSON.stringify({ publicas: publicasImgs, usadas }));
     const res = await this.account.requestRaw('/v1/eu/mural', { method: 'PUT', headers: { 'Mural-Rev-Base': String(base) }, body: form });
     // só o envio que a nuvem gravou conta para a válvula: sem rede, o 409, o 429 ou a nuvem fora do ar já
     // esperam do jeito deles, e contá-los trocava o "sem conexão" por "envios demais" depois de 3 tentativas
@@ -2121,6 +2178,10 @@ export class CloudSync {
 
   private fail(err: unknown): void {
     const e = err instanceof CloudError ? err : new CloudError('Algo deu errado na sincronização.', 'erro', 0);
+    const backoff = (ms: number) => {
+      this.backoffUntil = Date.now() + ms;
+      this.schedule(ms, true);
+    };
     if (e.code === 'desatualizado') {
       this.status.set('desatualizado');
       this.message.set(e.message);
@@ -2133,29 +2194,41 @@ export class CloudSync {
         return;
       }
       // a recusa era de outra sessão (o pedido saiu antes de entrar de novo) e esta continua: tenta de novo,
-      // em vez de parar como fora da conta até a próxima mudança
-      this.status.set('sincronizando');
-      this.message.set(null);
+      // mas sem travar eternamente em "sincronizando" se o erro persistir
       this.failures++;
-      this.schedule(Math.min(30 * MINUTE, 5_000 * 2 ** (this.failures - 1)));
+      if (this.failures <= 2) {
+        this.status.set('sincronizando');
+        this.message.set(null);
+      } else {
+        this.status.set('erro');
+        this.message.set(e.message);
+      }
+      backoff(Math.min(30 * MINUTE, 5_000 * 2 ** (this.failures - 1)));
       return;
     }
     if (e.status === 0 && e.code === 'sem-rede') {
       this.status.set('sem-rede');
       this.message.set('Sem conexão com a nuvem. O mural está salvo neste aparelho e sobe quando a conexão voltar.');
       this.failures++;
-      this.schedule(Math.min(30 * MINUTE, 30_000 * 2 ** (this.failures - 1)));
+      backoff(Math.min(30 * MINUTE, 30_000 * 2 ** (this.failures - 1)));
       return;
     }
     if (e.status === 429) {
-      this.status.set('sincronizando');
-      this.schedule(5_000);
+      this.failures++;
+      if (this.failures <= 2) {
+        this.status.set('sincronizando');
+        backoff(5_000);
+      } else {
+        this.status.set('pausado');
+        this.message.set(e.message);
+        backoff(Math.min(5 * MINUTE, 10_000 * 2 ** (this.failures - 3)));
+      }
       return;
     }
     if (e.status === 503) {
       this.status.set('pausado');
       this.message.set(e.message);
-      this.schedule(30 * MINUTE);
+      backoff(30 * MINUTE);
       return;
     }
     this.status.set('erro');
@@ -2163,12 +2236,12 @@ export class CloudSync {
     if (e.code === 'envios-demais') {
       // volta sozinha quando o envio mais antigo sai da janela de 10 minutos
       const oldest = Math.min(...this.pushes.map((p) => p.at));
-      this.schedule(Math.max(MINUTE, oldest + PUSH_WINDOW - Date.now()));
+      backoff(Math.max(MINUTE, oldest + PUSH_WINDOW - Date.now()));
       return;
     }
     if (e.code !== 'mural-grande-demais' && e.code !== 'sem-compressao') {
       this.failures++;
-      this.schedule(Math.min(30 * MINUTE, 30_000 * 2 ** (this.failures - 1)));
+      backoff(Math.min(30 * MINUTE, 30_000 * 2 ** (this.failures - 1)));
     }
   }
 
@@ -2202,7 +2275,9 @@ export class CloudSync {
     await this.syncNow();
     // as compartilhadas (editadas ou apagadas aqui e ainda não enviadas) sobem por conta própria
     if (this.shared.unsent()) await this.shared.sync().catch(() => undefined);
-    const sent = (await this.everythingSent()) && !this.shared.unsent();
+    // os quadros livres (editados ou apagados aqui e ainda não enviados) também sobem por conta própria
+    if (this.freeBoards.hasDirty()) await this.freeBoardSync.flush().catch(() => undefined);
+    const sent = (await this.everythingSent()) && !this.shared.unsent() && !this.freeBoards.hasDirty();
     // as imagens coladas que não subiram (sem rede, o limite do dia, a cota cheia): sair as apaga daqui
     const images = await this.images.unsent();
     if (!sent || images) {

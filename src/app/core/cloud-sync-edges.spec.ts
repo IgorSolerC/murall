@@ -2,6 +2,10 @@ import { EnvironmentInjector, createEnvironmentInjector, provideZonelessChangeDe
 import { TestBed } from '@angular/core/testing';
 import { ACCOUNT_KEY, CloudAccount, SESSION_KEY } from './cloud-account';
 import { Cloud } from './cloud-config';
+import { readBaseContent } from './sync-base';
+import { FreeBoardStore } from './free-board-store';
+import { FreeBoardSync } from './free-board-sync';
+import { StudyStore } from './study-store';
 import { CloudSync, KeyValueStore, OWNER_KEY, STATE_KEY, SYNC_AUTO, SYNC_SCHEMA, SYNC_STORAGE } from './cloud-sync';
 import { LocalData } from './local-data';
 import { Review, sanitizeDraft, sanitizeReview, sanitizeWish } from './review';
@@ -485,6 +489,126 @@ describe('sincronização: bordas e bugs conhecidos', () => {
       expect(a.sync.message()).toContain('volta sozinha');
       // ficou agendada uma nova tentativa (e não parada até recarregar)
       expect((a.sync as unknown as { timer: unknown }).timer).toBeDefined();
+    });
+
+    it('429 em série: depois de 2 tentativas rápidas, pausa com a mensagem em vez de travar em "sincronizando"', async () => {
+      const a = device();
+      a.store.add(review('raaaa1', 'Celeste'));
+      const always429: Override = (path, method) =>
+        path === '/v1/eu/mural' && method === 'PUT' ? cloud.json({ erro: 'devagar', mensagem: 'Muitos envios seguidos.' }, 429) : null;
+      cloud.overrides.push(always429, always429, always429);
+      await a.sync.syncNow();
+      expect(a.sync.status()).toBe('sincronizando');
+      await a.sync.syncNow();
+      expect(a.sync.status()).toBe('sincronizando');
+      await a.sync.syncNow();
+      expect(a.sync.status()).toBe('pausado');
+      expect(a.sync.message()).toBe('Muitos envios seguidos.');
+    });
+
+    it('pausado (503) e desatualizado: schedule automático não fura o backoff nem reagenda', async () => {
+      const a = device();
+      a.store.add(review('raaaa1', 'Celeste'));
+      cloud.overrides.push((path) => (path === '/v1/eu/mural' ? cloud.json({ erro: 'cota-diaria', mensagem: 'A nuvem chegou ao limite de hoje.' }, 503) : null));
+      await a.sync.syncNow();
+      expect(a.sync.status()).toBe('pausado');
+      const syncPriv = a.sync as unknown as { timer: unknown; schedule(ms: number): void };
+      const backoffTimer = syncPriv.timer;
+      syncPriv.schedule(0);
+      expect(syncPriv.timer).toBe(backoffTimer);
+
+      // desatualizado: nenhum agendamento automático volta a rodar
+      const b = device();
+      const stream = new Blob([JSON.stringify({ reviews: [], sync: { schema: SYNC_SCHEMA + 1 } })]).stream().pipeThrough(new CompressionStream('gzip'));
+      await cloud.seedRaw(new Uint8Array(await new Response(stream).arrayBuffer()));
+      await b.sync.syncNow();
+      expect(b.sync.status()).toBe('desatualizado');
+      const bPriv = b.sync as unknown as { timerDue: boolean; schedule(ms: number): void };
+      bPriv.schedule(0);
+      expect(bPriv.timerDue).toBeFalse();
+    });
+
+    it('ficha apagada enquanto um envio está em voo guarda a versão enviada na base (3-way merge)', async () => {
+      const a = device();
+      a.store.add(review('raaaa1', 'Celeste'));
+      cloud.duringPut = () => {
+        cloud.duringPut = null;
+        a.store.remove('raaaa1');
+      };
+      await a.sync.syncNow();
+      expect(a.store.reviews().length).toBe(0);
+      const base = readBaseContent(a.kv, ACCOUNT.id);
+      expect(base.fichas['raaaa1']?.game.name).toBe('Celeste');
+    });
+
+    it('sair da conta tenta subir quadros livres pendentes e avisa antes de perder se não subiram', async () => {
+      const kv = memoryKv();
+      kv.setItem(OWNER_KEY, ACCOUNT.id);
+      const reset = new FakeReset();
+      const asks: string[] = [];
+      let flushCalls = 0;
+      let dirty = true;
+      const injector = createEnvironmentInjector(
+        [
+          { provide: LocalData, useClass: MemoryData },
+          ReviewStore,
+          Settings,
+          CloudAccount,
+          CloudSync,
+          SyncConflicts,
+          { provide: SYNC_STORAGE, useValue: kv },
+          { provide: SYNC_AUTO, useValue: false },
+          { provide: Cloud, useValue: { ready: Promise.resolve(), config: () => ({ api: API, googleClientId: 'x.apps.googleusercontent.com' }) } },
+          { provide: BrowserReset, useValue: reset },
+          { provide: FreeBoardStore, useValue: { ready: Promise.resolve(), count: () => (dirty ? 1 : 0), hasDirty: () => dirty, imageIds: async () => [] } },
+          { provide: FreeBoardSync, useValue: { noteVersion: () => undefined, flush: async () => { flushCalls++; } } },
+          {
+            provide: Confirm,
+            useValue: {
+              choose: async () => null,
+              ask: async (q: { title: string }) => {
+                asks.push(q.title);
+                // aceita sair, mas recusa perder o quadro livre que não subiu
+                return asks.length === 1;
+              },
+            },
+          },
+        ],
+        parent,
+      );
+      injectors.push(injector);
+      const sync = injector.get(CloudSync);
+      await sync.syncNow();
+      expect(await sync.signOut()).toBeFalse();
+      expect(flushCalls).toBe(1);
+      expect(asks).toEqual(['Sair da conta?', 'Ainda tem coisa só aqui']);
+      expect(reset.requests).toEqual([]);
+      dirty = false;
+    });
+
+    it('describe() menciona quadros livres e baralhos sem cartas na pergunta da primeira sincronização', () => {
+      const kv = memoryKv();
+      const injector = createEnvironmentInjector(
+        [
+          { provide: LocalData, useClass: MemoryData },
+          ReviewStore,
+          Settings,
+          CloudAccount,
+          CloudSync,
+          SyncConflicts,
+          { provide: SYNC_STORAGE, useValue: kv },
+          { provide: SYNC_AUTO, useValue: false },
+          { provide: Cloud, useValue: { ready: Promise.resolve(), config: () => ({ api: API, googleClientId: 'x.apps.googleusercontent.com' }) } },
+          { provide: FreeBoardStore, useValue: { ready: Promise.resolve(), count: () => 2, hasDirty: () => false, imageIds: async () => [] } },
+          { provide: StudyStore, useValue: { saved: () => ({ decks: [{ id: 'd1', name: 'Japonês', at: '2026-01-01T00:00:00Z' }], cards: [], removed: {}, config: { at: '' } }), view: () => ({ decks: [], cards: [] }), config: () => ({}) } },
+        ],
+        parent,
+      );
+      injectors.push(injector);
+      const sync = injector.get(CloudSync);
+      const desc = (sync as unknown as { describe(doc: unknown): string }).describe(injector.get(ReviewStore).snapshot());
+      expect(desc).toContain('1 baralho');
+      expect(desc).toContain('2 quadros livres');
     });
   });
 });

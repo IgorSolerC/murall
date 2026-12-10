@@ -86,9 +86,33 @@ export class QuietWork {
       this.handle.end();
     };
     if (left <= 0 || !p) return go();
-    if (p.total) this.handle.set({ ...p, done: p.total, quiet: true });
+    if (p.total) {
+      this.handle.set({
+        ...p,
+        done: p.total,
+        quiet: true,
+        stop: {
+          label: 'Esconder',
+          run: () => {
+            clearTimeout(this.leaving);
+            this.hidden = true;
+            go();
+          },
+        },
+      });
+    }
     clearTimeout(this.leaving);
     this.leaving = setTimeout(go, left);
+  }
+
+  dispose(): void {
+    clearTimeout(this.timer);
+    clearTimeout(this.leaving);
+    this.timer = undefined;
+    this.leaving = undefined;
+    this.last = null;
+    this.shownAt = 0;
+    this.handle.end();
   }
 
   private paint(): void {
