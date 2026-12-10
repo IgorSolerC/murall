@@ -3,7 +3,7 @@ import { DestroyRef, Injectable, InjectionToken, Injector, computed, effect, inj
 import { CloudAccount, CloudError } from './cloud-account';
 import { Cloud } from './cloud-config';
 import { canonicalJson } from './canonical-json';
-import { DataKey, LocalData } from './local-data';
+import { DataKey, LocalData, keepsUnknownData } from './local-data';
 import { Review, sanitizeReview } from './review';
 import { ReviewStore, SharedSink } from './review-store';
 import {
@@ -354,6 +354,8 @@ export class SharedStore implements SharedSink {
   private readonly told = new Set<string>();
 
   constructor() {
+    // numa aba velha, o que outra build pôs nas compartilhadas guardadas e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknownData(SHARED_KEY, sanitizeStored);
     this.store.attachShared(this);
     // a conta mudou (entrou, saiu, trocou): as compartilhadas dela, e só elas
     effect(() => {
@@ -1622,6 +1624,27 @@ function storedFrom(value: unknown): Stored {
   const lugares = raw?.lugares && typeof raw.lugares === 'object' ? raw.lugares : {};
   const saindo = raw?.saindo && typeof raw.saindo === 'object' ? raw.saindo : {};
   return { contas: Object.fromEntries(Object.entries(contas).filter(([, v]) => Array.isArray(v))) as Record<string, unknown[]>, lugares, saindo };
+}
+
+/** O guardado como esta build o lê e o regrava (ver `keepsUnknown` em core/local-data.ts). */
+function sanitizeStored(value: unknown): Stored {
+  const s = storedFrom(value);
+  const entry = (raw: unknown) => {
+    const read = readEntry(raw);
+    if (!read) return null;
+    const { migrated: _m, ...e } = read;
+    return storedEntry(e);
+  };
+  return {
+    contas: Object.fromEntries(Object.entries(s.contas).map(([acc, list]) => [acc, list.map(entry).filter((x) => x !== null)])),
+    lugares: s.lugares,
+    saindo: Object.fromEntries(
+      Object.entries(s.saindo).map(([acc, raw]) => [
+        acc,
+        Object.fromEntries([...readLeaving(raw)].map(([id, l]) => [id, { modo: l.modo, em: l.em, nota: storedEntry(l.entry), lugar: l.place }])),
+      ]),
+    ),
+  };
 }
 
 /** As que estavam saindo quando a aba fechou (o pedido vai na próxima conferida). */

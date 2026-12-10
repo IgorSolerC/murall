@@ -1,6 +1,8 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CALENDAR_KEY, CalendarStore } from './calendar-store';
+import { ReviewStore } from './review-store';
+import { sanitizeReview, storedNote } from './review';
 import { forgetNewerBuild, sawNewerBuild, unknownOf, UnknownKeeper, withUnknown } from './keep-unknown';
 import { keepsUnknown, onOtherTab, writeJson } from './storage';
 
@@ -150,6 +152,28 @@ describe('keep-unknown: a aba velha não joga fora o que não conhece', () => {
       expect(out.reminders.map((r: { id: string }) => r.id).sort()).toEqual(['r1', 'r2']);
       expect(out.reminders.find((r: { id: string }) => r.id === 'r1').cor).toBe('roxa-nova');
       expect(out.campoNovo).toEqual({ x: 1 });
+    });
+  });
+
+  describe('as anotações (no LocalData)', () => {
+    const NOTES_KEY = 'mural-de-jogos:anotacoes:v1';
+    afterEach(() => localStorage.removeItem(NOTES_KEY));
+
+    it('finalizar numa aba velha guarda o "feito" e mantém o campo que só a build nova conhece', () => {
+      const base = storedNote(
+        sanitizeReview({ id: 'nota0001', kind: 'anotacoes', game: { name: 'Mercado' }, text: '- [ ] leite', createdAt: '2026-10-01T10:00:00.000Z', updatedAt: '2026-10-01T10:00:00.000Z' })!,
+      );
+      localStorage.setItem(NOTES_KEY, JSON.stringify([{ ...base, doneByNovo: ['ana'] }]));
+      sawNewerBuild();
+      TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+      const store = TestBed.inject(ReviewStore);
+      const n = store.get('nota0001')!;
+      expect((n as unknown as Record<string, unknown>)['doneByNovo']).toBeUndefined();
+      store.update({ ...n, text: '- [x] leite', updatedAt: '2026-10-02T10:00:00.000Z' });
+      TestBed.tick();
+      const out = JSON.parse(localStorage.getItem(NOTES_KEY)!);
+      expect(out[0].text).toBe('- [x] leite');
+      expect(out[0].doneByNovo).toEqual(['ana']);
     });
   });
 });

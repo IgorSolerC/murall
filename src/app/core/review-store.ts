@@ -5,7 +5,7 @@ import { ImageStore } from './image-store';
 import { FreeBoardStore } from './free-board-store';
 import { BUILD } from './build';
 import { buildOf } from './migrations';
-import { DataKey, LocalData } from './local-data';
+import { DataKey, LocalData, keepsUnknownData } from './local-data';
 import { canonicalJson } from './canonical-json';
 import { KeptReason, KeptVersion, mergeVersions, sameContent, sanitizeVersions, storedVersions } from './kept-versions';
 import { Bonus, Draft, Kind, LIGHT_STOCKS, newId, Relevance, ROTATION_STOCKS, Review, SHELVES, Shelf, Stock, Wish, WishPatch, asRevisit, isCatalogBonus, isMusicReview, isNote, linkSameWorks, sanitizeDraft, sanitizeReview, sanitizeWish, settleOriginal, withWishPatch, shelfOf, storedNote } from './review';
@@ -221,6 +221,14 @@ export class ReviewStore {
   };
 
   constructor() {
+    // numa aba velha, o que outra build pôs nas fichas e esta não conhece fica (ver core/keep-unknown.ts)
+    const list = <T>(sanitize: (raw: unknown) => T | null, stored: (x: T) => unknown = (x) => x) => (raw: unknown) =>
+      (Array.isArray(raw) ? raw : []).map((x) => sanitize(x)).filter((x): x is T => x !== null).map(stored);
+    for (const shelf of SHELVES) keepsUnknownData(SHELF_KEY[shelf], list((x) => sanitizeReview(x), shelf === 'notas' ? storedNote : undefined));
+    keepsUnknownData(DRAFTS_KEY, list(sanitizeDraft));
+    keepsUnknownData(WISHES_KEY, list(sanitizeWish));
+    keepsUnknownData(DELETED_KEY, (raw) => sanitizeDeleted(raw));
+    keepsUnknownData(VERSIONS_KEY, (raw) => storedVersions(sanitizeVersions(raw)));
     // as fichas da mesma obra pregadas soltas, de antes de a ficha de nome igual virar rejogada sozinha:
     // viram uma obra só, com a mais antiga como original (gravado já, pelo efeito abaixo)
     this.linkSameWorks();

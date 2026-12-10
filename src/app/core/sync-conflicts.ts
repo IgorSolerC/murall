@@ -8,7 +8,7 @@ import { FICHA_PART_LABEL, FichaPart, mergeFicha } from './ficha-merge';
 import { IMPORTANCE_LABEL, KanbanBoard, sanitizeBoard } from './kanban';
 import { KanbanStore } from './kanban-store';
 import { sameContent } from './kept-versions';
-import { DataKey, LocalData } from './local-data';
+import { DataKey, LocalData, keepsUnknownData } from './local-data';
 import { mergeJson } from './merge-json';
 import { sanitizeNotesConfig } from './mural-config';
 import { MAX_PINNED_TAGS, sanitizeTags } from './note-labels';
@@ -285,6 +285,13 @@ export class SyncConflicts {
   readonly notice = signal<{ chave: string; alvo: string; titulo: string; at: number } | null>(null);
 
   constructor() {
+    // numa aba velha, o que outra build pôs nos conflitos e esta não conhece fica (ver core/keep-unknown.ts). A build
+    // gravada é a de quem gravou: a desta aba vale (a build nova converte o que ela pôs ao ler).
+    keepsUnknownData(CONFLICTS_KEY, (raw) => {
+      const r = raw as { build?: unknown; lista?: unknown } | null;
+      const from = Number.isInteger(r?.build) ? (r!.build as number) : 0;
+      return { build: r?.build, lista: storedConflicts(sanitizeConflicts(r?.lista, from)) };
+    });
     this.data.onExternalChange((key, before) => {
       if (key === CONFLICTS_KEY) this.fromOtherTab(before);
     });

@@ -1,4 +1,5 @@
 import { Injectable, OnDestroy } from '@angular/core';
+import { UnknownKeeper, isOldTab } from './keep-unknown';
 import { readText, storageFrozen } from './storage';
 
 /**
@@ -54,6 +55,18 @@ const MIGRATED = 'migrado';
 const MIRROR_STAMPS = 'mural-de-jogos:espelho:v1';
 const CHANNEL = 'meu-mural:dados';
 
+/** O saneamento de cada chave (ver `keepsUnknownData`). */
+const keepers = new Map<DataKey, UnknownKeeper>();
+
+/**
+ * Quem grava a chave diz como a lê (`sanitize`, a forma que ele grava). Numa aba velha (ver core/keep-unknown.ts),
+ * `LocalData.setItem` devolve ao que ela grava o que outra build pôs e ela não conhece; num site em dia, nada muda.
+ * (Fora da classe: os testes trocam o LocalData por um de mentira, e quem registra não precisa saber.)
+ */
+export function keepsUnknownData(key: DataKey, sanitize: (raw: unknown) => unknown): void {
+  if (!keepers.has(key)) keepers.set(key, new UnknownKeeper(sanitize));
+}
+
 type Mode = 'local' | 'indexeddb';
 
 @Injectable({ providedIn: 'root' })
@@ -77,6 +90,24 @@ export class LocalData implements OnDestroy {
   private readonly seenLocal = new Map<DataKey, string | null>();
   /** No IndexedDB: o que esta aba sabe que está gravado em cada chave (o `cache` já traz a gravação a caminho). */
   private readonly stored = new Map<DataKey, string | null>();
+
+  /** O que uma aba velha gravou com os campos que não conhece, e o que ela tinha (ver `emit`). */
+  private readonly cleanOf = new Map<DataKey, { kept: string; clean: string }>();
+
+  /** O texto a gravar, com o que a build nova pôs no guardado (`stored`) e esta não conhece (ver `keepsUnknownData`). */
+  private keepUnknown(key: DataKey, value: string, stored: string | null): string {
+    const keeper = isOldTab() ? keepers.get(key) : undefined;
+    if (!keeper) return value;
+    let kept = value;
+    try {
+      kept = keeper.keepText(value, stored);
+    } catch {
+      /* não é JSON: vai como está */
+    }
+    if (kept !== value) this.cleanOf.set(key, { kept, clean: value });
+    else this.cleanOf.delete(key);
+    return kept;
+  }
 
   /** Onde os dados estão agora (para Ajustes e para os testes). */
   get where(): Mode {
@@ -165,6 +196,7 @@ export class LocalData implements OnDestroy {
   setItem(key: DataKey, value: string, opts: { joinable?: boolean } = {}): Promise<void> | void {
     // o navegador vai ser limpo: gravar agora recriaria o banco que está saindo
     if (storageFrozen()) return;
+    value = this.keepUnknown(key, value, this.mode === 'local' ? localStorage.getItem(key) : (this.cache.get(key) ?? null));
     if (this.mode === 'local') {
       if (opts.joinable && this.seenLocal.has(key)) {
         const seen = this.seenLocal.get(key)!;
@@ -328,6 +360,10 @@ export class LocalData implements OnDestroy {
   }
 
   private emit(key: DataKey, before: string | null): void {
+    // o que esta aba gravou com os campos que não conhece, para quem ouve, é o que ela tinha: comparado ao estado
+    // dela (sem esses campos), diz que nada mudou aqui, e a junção não roda à toa
+    const c = this.cleanOf.get(key);
+    if (c && c.kept === before) before = c.clean;
     for (const l of this.listeners) l(key, before);
   }
 

@@ -162,6 +162,26 @@ export class UnknownKeeper {
    * se quem chama já o tem (sem nada a devolver, é ele que volta, sem serializar de novo).
    */
   keep(mine: unknown, stored: string | null, text?: string): string {
+    this.read(stored);
+    const out = withUnknown(mine, this.extras);
+    const result = out === mine && text !== undefined ? text : JSON.stringify(out);
+    // o que esta aba grava continua com a mesma diferença (os itens dela que saíram não voltam: não estão em `mine`)
+    this.text = result;
+    return result;
+  }
+
+  /** Como `keep`, com `mine` em texto: só é lido quando há o que devolver (gravar uma lista grande não a relê à toa). */
+  keepText(text: string, stored: string | null): string {
+    this.read(stored);
+    if (!this.extras) {
+      this.text = text;
+      return text;
+    }
+    return this.keep(JSON.parse(text), stored, text);
+  }
+
+  /** A diferença do texto guardado, lida uma vez por texto. */
+  private read(stored: string | null): void {
     if (stored !== this.text) {
       this.text = stored;
       this.extras = null;
@@ -172,10 +192,5 @@ export class UnknownKeeper {
         /* ilegível: não há o que guardar dele */
       }
     }
-    const out = withUnknown(mine, this.extras);
-    const result = out === mine && text !== undefined ? text : JSON.stringify(out);
-    // o que esta aba grava continua com a mesma diferença (os itens dela que saíram não voltam: não estão em `mine`)
-    this.text = result;
-    return result;
   }
 }
