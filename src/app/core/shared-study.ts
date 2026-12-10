@@ -62,9 +62,41 @@ function bareCard(c: StudyCard): Omit<StudyCard, 'srs' | 'stats'> {
   return rest;
 }
 
+/** Garante que a hora de uma edição/remoção avance após `base` (protege contra relógio adiantado de outro membro). */
+export function bumpAfter(base: string, candidate: string): string {
+  if (candidate > base) return candidate;
+  const ms = Date.parse(base);
+  return Number.isFinite(ms) ? new Date(ms + 1).toISOString() : candidate;
+}
+
 /** A mesma coisa sem contar a hora (a hora que anda sozinha não é mudança). */
-const sameDeck = (a: Deck, b: Deck) => canonicalJson({ ...bareDeck(a), at: '' }) === canonicalJson({ ...bareDeck(b), at: '' });
-const sameCard = (a: StudyCard, b: StudyCard) => canonicalJson({ ...bareCard(a), at: '' }) === canonicalJson({ ...bareCard(b), at: '' });
+function sameDeck(a: Deck, b: Deck): boolean {
+  return (
+    a.id === b.id &&
+    a.name === b.name &&
+    a.icon === b.icon &&
+    a.color === b.color &&
+    a.newPerDay === b.newPerDay &&
+    a.wall === b.wall &&
+    a.look === b.look &&
+    a.public === b.public &&
+    a.voice === b.voice &&
+    a.order === b.order
+  );
+}
+
+function sameCard(a: StudyCard, b: StudyCard): boolean {
+  return (
+    a.note === b.note &&
+    a.added === b.added &&
+    a.wall === b.wall &&
+    a.front.title === b.front.title &&
+    a.front.subtitle === b.front.subtitle &&
+    a.front.image === b.front.image &&
+    a.decks.length === b.decks.length &&
+    a.decks.every((id, i) => id === b.decks[i])
+  );
+}
 
 /** A parte dos Estudos do documento do grupo, conferida (o grupo de cada baralho é `group`); null sem ela. */
 export function readStudyPart(raw: unknown, group: string): StudyPart | null {
@@ -73,7 +105,8 @@ export function readStudyPart(raw: unknown, group: string): StudyPart | null {
   const st = sanitizeStudy({ decks: r['decks'], cards: r['cards'], removed: r['removed'] });
   return {
     decks: st.decks.map((d) => ({ ...bareDeck(d), ...(group ? { group } : {}) }) as Deck),
-    cards: st.cards,
+    // o documento do grupo nunca carrega progresso FSRS de outra pessoa (defesa em profundidade)
+    cards: st.cards.map((c) => ({ ...bareCard(c), srs: freshSrs(c.added), stats: NO_STATS })),
     removed: st.removed,
   };
 }
@@ -135,7 +168,8 @@ export function overlayStudy(saved: StudyState, groups: readonly GroupStudy[]): 
     ...docDecks.map((d) => {
       const m = mine.get(d.id);
       if (!m) return d;
-      return { ...d, newPerDay: m.newPerDay, ...(m.paused ? { paused: m.paused } : {}), ...(m.pauseAt ? { pauseAt: m.pauseAt } : {}) };
+      // preserva `at` da cópia guardada para que uma edição no grupo não sobrescreva `newPerDay` entre aparelhos da mesma conta
+      return { ...d, at: m.at, newPerDay: m.newPerDay, ...(m.paused ? { paused: m.paused } : {}), ...(m.pauseAt ? { pauseAt: m.pauseAt } : {}) };
     }),
   ].sort(byOrder);
   const cards: StudyCard[] = [];
@@ -193,7 +227,7 @@ export function studyPart(st: StudyState, g: GroupStudy, others: ReadonlySet<str
     const next = { ...bareDeck(d), newPerDay: was ? was.newPerDay : d.newPerDay, ...(pub ? { public: true as const } : {}) } as Deck;
     if (!pub) delete next.public;
     if (g.name) next.group = g.name;
-    decks.push(was && sameDeck(next, was) ? was : next);
+    decks.push(was ? (sameDeck(next, was) ? was : { ...next, at: bumpAfter(was.at, next.at) }) : next);
     live.add(d.id);
   }
   for (const d of cur.decks) {
@@ -219,7 +253,7 @@ export function studyPart(st: StudyState, g: GroupStudy, others: ReadonlySet<str
     }
     if (!was && buried(cardKey(c.note), c.at)) continue;
     const next: StudyCard = { ...c, decks: ds, srs: was?.srs ?? freshSrs(c.added), stats: was?.stats ?? NO_STATS };
-    cards.push(was && sameCard(next, was) ? was : next);
+    cards.push(was ? (sameCard(next, was) ? was : { ...next, at: bumpAfter(was.at, next.at) }) : next);
     kept.add(c.note);
   }
   for (const c of cur.cards) {

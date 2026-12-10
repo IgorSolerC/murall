@@ -14,6 +14,7 @@ import {
   groupId,
   groupNameOf,
   groupStructureOf,
+  publicGroupData,
 } from '../domain/shared-group';
 import { HttpError } from '../errors';
 import { Deps, Statement } from '../ports';
@@ -496,7 +497,7 @@ function publicGroupRoutes(app: Hono, deps: Deps): void {
     ]);
     const page = notes.slice(0, PUBLIC_NOTES_PAGE);
     return c.json({
-      grupo: { id, versao, dados: parse(g.dados), atualizadoEm: g.atualizado_em },
+      grupo: { id, versao, dados: publicGroupData(parse(g.dados)), atualizadoEm: g.atualizado_em },
       notas: page.map((n) => parse(n.dados)).filter((n) => n !== null),
       ...(notes.length > PUBLIC_NOTES_PAGE ? { depois: page.at(-1)!.id } : {}),
     });

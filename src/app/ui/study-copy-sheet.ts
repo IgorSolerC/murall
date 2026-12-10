@@ -175,6 +175,10 @@ export class StudyCopySheet {
   protected readonly cardsLabel = computed(() => (this.count() === 1 ? '1 flashcard' : `${this.count()} flashcards`));
   protected readonly phrase = computed(() => {
     const n = this.count();
+    const shared = this.sharedGroup();
+    if (shared && shared.write) {
+      return `${n === 1 ? 'O flashcard entra como uma anotação' : `Os ${n} flashcards entram como anotações`} no grupo compartilhado ${shared.name}, só nos Flashcards. O progresso começa do zero.`;
+    }
     return `${n === 1 ? 'O flashcard vira uma anotação sua' : `Os ${n} flashcards viram anotações suas`}, ${n === 1 ? 'privada' : 'privadas'}, só nos Flashcards. O progresso começa do zero.`;
   });
   /** Sem lugar, ou o erro da última tentativa. */
