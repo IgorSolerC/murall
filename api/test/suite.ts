@@ -872,6 +872,16 @@ export function apiSuite(label: string, getDb: () => Db) {
           expect(await db.all('SELECT * FROM api_chaves')).toEqual([]);
           expect(await db.all('SELECT * FROM oauth_codigos')).toEqual([]);
         });
+
+        it('sair e sair-de-todos funcionam mesmo quando a cota diária de gravações acabou', async () => {
+          const { api, mine, login, db, deps } = await account();
+          const second = (await login()).body;
+          await db.batch([{ sql: 'UPDATE uso_diario SET linhas_gravadas = ?', params: [deps.config.dailyRowBudget] }]);
+          expect((await api()('POST', '/v1/auth/sair', {}, mine.token)).status).toBe(200);
+          expect((await api()('GET', '/v1/eu', undefined, mine.token)).status).toBe(401);
+          expect((await api()('POST', '/v1/auth/sair-de-todos', {}, second.token)).status).toBe(200);
+          expect((await api()('GET', '/v1/eu', undefined, second.token)).status).toBe(401);
+        });
       });
 
       it('com a nuvem em só leitura, o GET /v1/eu funciona e o login é recusado', async () => {

@@ -77,6 +77,7 @@ function pedido<T>(req: IDBRequest<T>): Promise<T> {
 
 /** A imagem guardada da chave, ou null (sem banco, aba anônima: null, e o forno assa). */
 export async function lerDoForno(chave: string): Promise<Blob | null> {
+  if (storageFrozen()) return null;
   try {
     const db = await abrir();
     const achada = (await pedido(db.transaction(STORE).objectStore(STORE).get(chave))) as Guardada | undefined;
@@ -134,6 +135,7 @@ export interface AtalhoGuardado {
 }
 
 export async function lerAtalho(atalho: string): Promise<AtalhoGuardado | null> {
+  if (storageFrozen()) return null;
   try {
     const db = await abrir();
     return ((await pedido(db.transaction(ATALHOS).objectStore(ATALHOS).get(atalho))) as AtalhoGuardado | undefined) ?? null;

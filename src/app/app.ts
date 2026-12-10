@@ -187,7 +187,13 @@ export class App {
     // a página recarregou limpa depois de sair da conta, em qualquer parte do site (ver core/browser-reset.ts)
     const reset = takeReset();
     if (reset === 'saiu') this.toasts.show('Você saiu da conta. Nada dela ficou neste navegador.');
-    else if (reset === 'apagou') this.toasts.show('Conta apagada. Nada dela ficou neste navegador.');
+    else if (reset === 'expirou') {
+      this.toasts.show(
+        'Sua sessão acabou. Nada da conta ficou neste navegador — entre de novo para sincronizar.',
+        { label: 'Entrar', run: () => void this.router.navigate(['/ajustes'], { queryParams: { aba: 'conta' } }) },
+        9000,
+      );
+    } else if (reset === 'apagou') this.toasts.show('Conta apagada. Nada dela ficou neste navegador.');
     // a cor de fundo da parede entra na hora (o desenho chega depois, num pedaço à parte)
     effect(() => {
       const wall = PAGE_BACKGROUNDS.find((w) => w.id === this.siteWall());

@@ -7,7 +7,7 @@ import { DATA_DB } from './local-data';
 import { eraseSave, takeErased } from './erase-save';
 import { IMAGES_DB, ImageStore } from './image-store';
 import { BOARDS_DB, FreeBoardStore } from './free-board-store';
-import { FORNO_DB, fornoGuardado, guardarNoForno, lerDoForno } from './forno-store';
+import { FORNO_DB, fornoGuardado, guardarNoForno, lerAtalho, lerDoForno } from './forno-store';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { APPLIED_KEY } from './api-requests';
@@ -796,5 +796,70 @@ describe('limpar o navegador (sair da conta)', () => {
     localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ codigo: 'K7QF-M2XA', nome: 'Igor' }));
     expect(await resetOnBoot()).toBeFalse();
     expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+  });
+
+  it('resetOnBoot não mantém sessão pela metade mesmo quando RESET_KEY pede keep: ["sessao"]', async () => {
+    localStorage.setItem(SESSION_KEY, 'A'.repeat(43));
+    localStorage.setItem('meu-mural:gastos:v1', '{"entries":[]}');
+    localStorage.setItem(RESET_KEY, JSON.stringify({ keep: ['sessao'], motivo: 'entrou' }));
+    expect(await resetOnBoot()).toBeTrue();
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+    expect(localStorage.getItem('meu-mural:gastos:v1')).toBeNull();
+  });
+
+  it('motivo "expirou" (sessão vencida / 401) é preservado em resetOnBoot e entregue por takeReset', async () => {
+    signedInBrowser();
+    localStorage.setItem(RESET_KEY, JSON.stringify({ keep: [], motivo: 'expirou' }));
+    expect(await resetOnBoot()).toBeTrue();
+    expect(takeReset()).toBe('expirou');
+    expect(takeReset()).toBeNull();
+  });
+
+  it('lerDoForno e lerAtalho respeitam storageFrozen e não recriam o banco do forno durante o reload', async () => {
+    await wipeBrowser();
+    freezeStorage();
+    try {
+      expect(await lerDoForno('k1')).toBeNull();
+      expect(await lerAtalho('a1')).toBeNull();
+      expect(await databases()).not.toContain(FORNO_DB);
+    } finally {
+      thawStorage();
+    }
+  });
+
+  it('quando localStorage está cheio ao pedir limpeza, libera espaço e grava RESET_KEY imediatamente (antes dos bancos terminarem)', async () => {
+    signedInBrowser();
+    const realSetItem = Storage.prototype.setItem;
+    let firstFail = true;
+    spyOn(Storage.prototype, 'setItem').and.callFake(function (this: Storage, k: string, v: string) {
+      if (firstFail && k === RESET_KEY) {
+        firstFail = false;
+        throw new DOMException('QuotaExceededError', 'QuotaExceededError');
+      }
+      return realSetItem.call(this, k, v);
+    });
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const reset = TestBed.inject(BrowserReset);
+    const reloaded = new Promise<void>((resolve) => (reset.reload = resolve));
+    const freeze = jasmine.createSpy('freeze');
+    reset.freeze = freeze;
+    reset.request('saiu');
+    // síncrono, antes mesmo de wipeBrowser/deleteDatabase terminar: outras abas já recebem RESET_KEY
+    expect(freeze).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('meu-mural:gastos:v1')).toBeNull();
+    expect(JSON.parse(localStorage.getItem(RESET_KEY)!)).toEqual({ keep: [], motivo: 'saiu' });
+    await reloaded;
+    expect(localStorage.getItem('outro-site:coisa')).toBe('fica');
+  });
+
+  it('watchOtherTabs ignora StorageEvent de sessionStorage', () => {
+    const reload = jasmine.createSpy('reload');
+    const freeze = jasmine.createSpy('freeze');
+    const stop = watchOtherTabs(reload, freeze);
+    window.dispatchEvent(new StorageEvent('storage', { key: RESET_KEY, newValue: '{"keep":[],"motivo":"saiu"}', storageArea: sessionStorage }));
+    expect(freeze).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    stop();
   });
 });

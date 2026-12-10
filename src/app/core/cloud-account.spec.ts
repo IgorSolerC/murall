@@ -353,6 +353,41 @@ describe('conta na nuvem', () => {
     expect(headers['Authorization']).toBeUndefined();
   });
 
+  it('rename/newCode/chooseCode/cancelDelete que chegam depois de sair ou trocar de conta não sobrescrevem a conta atual', async () => {
+    localStorage.setItem(SESSION_KEY, TOKEN);
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ id: 'c1', codigo: 'K7QF-M2XA', nome: 'Igor', apagarEm: '2026-10-30T15:00:00.000Z' }));
+    const net = heldFetch();
+    const account = setup();
+    await settle();
+    await net.answer(json({ id: 'c1', codigo: 'K7QF-M2XA', nome: 'Igor', apagarEm: '2026-10-30T15:00:00.000Z' }));
+
+    const renaming = account.rename('Nome Velho');
+    const recoding = account.newCode();
+    const canceling = account.cancelDelete();
+    // saiu da conta enquanto os pedidos estavam no ar
+    account.forget();
+    await net.answer(json({ nome: 'Nome Velho' }));
+    await net.answer(json({ codigo: 'ZZZZ-9999' }));
+    await net.answer(json({ ok: true }));
+    await Promise.all([renaming, recoding, canceling]);
+
+    expect(account.account()).toBeNull();
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+  });
+
+  it('signOut envia AbortSignal e sai localmente mesmo quando o pedido falha', async () => {
+    localStorage.setItem(SESSION_KEY, TOKEN);
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ codigo: 'K7QF-M2XA', nome: 'Igor' }));
+    const calls = fakeFetch(json({ codigo: 'K7QF-M2XA', nome: 'Igor' }), new Error('timeout'));
+    const account = setup();
+    await settle();
+    await account.signOut();
+    expect(calls[1]!.url).toBe(`${API}/v1/auth/sair`);
+    expect(calls[1]!.init.signal).toBeDefined();
+    expect(account.signedIn()).toBeFalse();
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+
   it('limpa o nome como a nuvem e reconhece o aparelho', () => {
     expect(cleanName('  Igor \n Soler​ ')).toBe('Igor Soler');
     expect(cleanName('   ')).toBeNull();

@@ -160,7 +160,10 @@ export class CloudAccount {
    * Chama a API e devolve a resposta crua (o mural vem em bytes). Erro vira CloudError com a
    * mensagem da nuvem; uma sessão recusada (401) sai da conta neste navegador.
    */
-  async requestRaw(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string>; keepalive?: boolean } = {}): Promise<Response> {
+  async requestRaw(
+    path: string,
+    init: { method?: string; body?: unknown; headers?: Record<string, string>; keepalive?: boolean; signal?: AbortSignal } = {},
+  ): Promise<Response> {
     await this.cloud.ready;
     const config = this.cloud.config();
     if (!config) throw new CloudError('A nuvem não está disponível agora.', 'sem-nuvem', 0);
@@ -178,6 +181,7 @@ export class CloudAccount {
         method: init.method ?? 'GET',
         headers,
         ...(init.keepalive ? { keepalive: true } : {}),
+        ...(init.signal ? { signal: init.signal } : {}),
         body: init.body === undefined ? undefined : isForm ? (init.body as FormData) : isBlob ? (init.body as Blob) : JSON.stringify(init.body),
       });
     } catch {
@@ -194,7 +198,7 @@ export class CloudAccount {
   }
 
   /** Chama a API e lê a resposta JSON. */
-  async request<T>(path: string, init: { method?: string; body?: unknown; keepalive?: boolean } = {}): Promise<T> {
+  async request<T>(path: string, init: { method?: string; body?: unknown; keepalive?: boolean; signal?: AbortSignal } = {}): Promise<T> {
     const res = await this.requestRaw(path, init);
     return (await res.json().catch(() => null)) as T;
   }
@@ -238,34 +242,45 @@ export class CloudAccount {
   }
 
   async rename(name: string): Promise<void> {
+    const token = this.token();
     const res = await this.request<{ nome: string }>('/v1/eu', { method: 'PATCH', body: { nome: name } });
+    if (!token || this.token() !== token) return;
     const account = this.account();
     if (account) this.setAccount({ ...account, nome: res.nome });
   }
 
   /** Sorteia um código novo: o antigo para de abrir o mural. */
   async newCode(): Promise<string> {
+    const token = this.token();
     const res = await this.request<{ codigo: string }>('/v1/eu/codigo', { method: 'POST' });
-    const account = this.account();
-    if (account) this.setAccount({ ...account, codigo: res.codigo });
+    if (token && this.token() === token) {
+      const account = this.account();
+      if (account) this.setAccount({ ...account, codigo: res.codigo });
+    }
     return res.codigo;
   }
 
   /** Troca o código por um escolhido (`ABCD-1234`). Se já é de outra pessoa, a nuvem recusa com `codigo-em-uso` e nada muda. */
   async chooseCode(code: string): Promise<string> {
+    const token = this.token();
     const res = await this.request<{ codigo: string }>('/v1/eu/codigo', { method: 'PUT', body: { codigo: code } });
-    const account = this.account();
-    if (account) this.setAccount({ ...account, codigo: res.codigo });
+    if (token && this.token() === token) {
+      const account = this.account();
+      if (account) this.setAccount({ ...account, codigo: res.codigo });
+    }
     return res.codigo;
   }
 
-  /** Sai neste navegador. Mesmo sem internet a sessão local vai embora (a da nuvem vence sozinha). */
+  /** Sai neste navegador. Mesmo sem internet (ou com rede travada) a sessão local vai embora (a da nuvem vence sozinha). */
   async signOut(): Promise<void> {
+    const abort = typeof AbortController === 'undefined' ? null : new AbortController();
+    const timer = abort ? setTimeout(() => abort.abort(), 5_000) : undefined;
     try {
-      await this.request('/v1/auth/sair', { method: 'POST' });
+      await this.request('/v1/auth/sair', { method: 'POST', ...(abort ? { signal: abort.signal } : {}) });
     } catch {
       /* sai daqui de qualquer jeito */
     } finally {
+      if (timer !== undefined) clearTimeout(timer);
       this.forget();
     }
   }
@@ -283,20 +298,25 @@ export class CloudAccount {
    * a sessão daqui vai junto (devolve null).
    */
   async deleteAccount(credential: string): Promise<string | null> {
+    const token = this.token();
     const res = await this.request<{ apagarEm?: unknown } | null>('/v1/eu', { method: 'DELETE', body: { credential } });
     if (typeof res?.apagarEm === 'string') {
       // marcada para sair em 7 dias (não apagada): mesmo que a sessão daqui tenha caído no meio
-      const account = this.account();
-      if (account) this.setAccount({ ...account, apagarEm: res.apagarEm });
+      if (token && this.token() === token) {
+        const account = this.account();
+        if (account) this.setAccount({ ...account, apagarEm: res.apagarEm });
+      }
       return res.apagarEm;
     }
-    this.forget();
+    if (token && this.token() === token) this.forget();
     return null;
   }
 
   /** Desmarca o apagar da conta (que esperava os 7 dias). */
   async cancelDelete(): Promise<void> {
+    const token = this.token();
     await this.request('/v1/eu/cancelar-apagar', { method: 'POST' });
+    if (!token || this.token() !== token) return;
     const account = this.account();
     if (account) {
       const { apagarEm: _, ...rest } = account;

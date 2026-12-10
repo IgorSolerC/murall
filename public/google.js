@@ -16,18 +16,21 @@
     /* segue */
   }
   var msg = document.getElementById('msg');
-  // guardada sempre: a página do Murall que abriu esta ouve a mudança (o Google pode ter cortado o
-  // `opener`), ou termina ao abrir o Calendário
-  try {
-    localStorage.setItem('meu-mural:google-retorno', JSON.stringify(data));
-  } catch (e) {
-    /* sem localStorage: só a mensagem */
-  }
-  if (window.opener && !window.opener.closed) {
+  var hasPayload = !!(data.codigo || data.estado || data.erro);
+  // guardada sempre que veio resposta do Google: a página do Murall que abriu esta ouve a mudança (o
+  // Google pode ter cortado o `opener`), ou termina ao abrir o Calendário
+  if (hasPayload) {
     try {
-      window.opener.postMessage(data, location.origin);
+      localStorage.setItem('meu-mural:google-retorno', JSON.stringify(data));
     } catch (e) {
-      /* segue */
+      /* sem localStorage: só a mensagem */
+    }
+    if (window.opener && !window.opener.closed) {
+      try {
+        window.opener.postMessage(data, location.origin);
+      } catch (e) {
+        /* segue */
+      }
     }
   }
   if (msg) msg.textContent = data.erro ? 'A ligação não foi feita. Pode fechar esta janela.' : 'Pronto. Pode voltar para o Murall.';

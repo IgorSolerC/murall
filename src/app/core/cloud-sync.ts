@@ -2316,7 +2316,7 @@ export class CloudSync {
    * compartilhadas, a agenda, o nome), e depois de um logout nada do que o site guardou fica (CLAUDE.md).
    */
   private leftAccount(): void {
-    this.reset.request('saiu');
+    this.reset.request('expirou');
   }
 
   private writeState(state: SyncState | null): void {

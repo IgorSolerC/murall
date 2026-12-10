@@ -1590,7 +1590,7 @@ describe('sincronização com a nuvem', () => {
       TestBed.tick();
       owned.account.forget();
       TestBed.tick();
-      expect(owned.reset.requests).toEqual([{ motivo: 'saiu', keep: [] }]);
+      expect(owned.reset.requests).toEqual([{ motivo: 'expirou', keep: [] }]);
     });
 
     it('a sessão que acabou antes de escolher o que fazer com o mural de ninguém também limpa tudo, como o Sair', async () => {
@@ -1598,7 +1598,7 @@ describe('sincronização com a nuvem', () => {
       TestBed.tick();
       anon.account.forget();
       TestBed.tick();
-      expect(anon.reset.requests).toEqual([{ motivo: 'saiu', keep: [] }]);
+      expect(anon.reset.requests).toEqual([{ motivo: 'expirou', keep: [] }]);
     });
   });
 
