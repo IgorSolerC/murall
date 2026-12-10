@@ -29,6 +29,7 @@ function readCache(): { rawg: boolean; tmdb: boolean } {
 export class SiteKeys {
   private readonly cloud = inject(Cloud);
   private readonly cached = readCache();
+  private readonly dropped = new Set<SiteCatalog>();
   readonly rawg = signal(this.cached.rawg);
   readonly tmdb = signal(this.cached.tmdb);
   /** Resolve quando a nuvem respondeu (ou não deu para perguntar). */
@@ -42,6 +43,7 @@ export class SiteKeys {
 
   /** A chave do site parou de servir (recusada, no limite, sem secret): até recarregar, a busca não usa mais. */
   drop(which: SiteCatalog): void {
+    this.dropped.add(which);
     this[which].set(false);
   }
 
@@ -61,9 +63,11 @@ export class SiteKeys {
       const res = await fetch(`${api}/v1/catalogo`, { signal: ctrl.signal });
       if (!res.ok) throw new Error(String(res.status));
       const data = (await res.json()) as Record<string, unknown>;
-      this.rawg.set(data['rawg'] === true);
-      this.tmdb.set(data['tmdb'] === true);
-      writeJson(CACHE_KEY, { rawg: this.rawg(), tmdb: this.tmdb() });
+      const rawg = data['rawg'] === true;
+      const tmdb = data['tmdb'] === true;
+      this.rawg.set(!this.dropped.has('rawg') && rawg);
+      this.tmdb.set(!this.dropped.has('tmdb') && tmdb);
+      writeJson(CACHE_KEY, { rawg, tmdb });
     } catch {
       // sem resposta (offline, nuvem fora): fica o que ela disse da última vez; se falhar, a busca volta sozinha
     } finally {

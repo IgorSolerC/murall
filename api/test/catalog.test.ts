@@ -97,9 +97,22 @@ describe('busca com as chaves do site', () => {
     expect(body.next).toBe('https://api.rawg.io/api/games?page=2&search=zelda');
     expect(body.previous).toBe('https://api.rawg.io/api/games?page=1');
     expect(body.results[0].name).toBe('Zelda');
-    // a chave curta do TMDB também
+    // a chave curta do TMDB também, e chaves com caracteres codificados na URL
     const tmdb = setup({ tmdb: 'abc123', rawg: '' }, () => Response.json({ link: 'https://api.themoviedb.org/3/x?api_key=abc123&page=2' }));
     expect(await (await tmdb.get('/v1/catalogo/tmdb/search/movie?query=x')).json()).toEqual({ link: 'https://api.themoviedb.org/3/x?page=2' });
+    const special = setup({ tmdb: '', rawg: 'a+b/c=' }, () =>
+      Response.json({ next: 'https://api.rawg.io/api/games?key=a%2Bb%2Fc%3D&page=2' }),
+    );
+    const specialBody = await (await special.get('/v1/catalogo/rawg/games?search=zelda')).json();
+    expect(specialBody).toEqual({ next: 'https://api.rawg.io/api/games?page=2' });
+  });
+
+  it('um 200 do catálogo que não é JSON (HTML de erro) vira 502 e não entra no cache do navegador', async () => {
+    const { get } = setup({ tmdb: '', rawg: 'r' }, () => new Response('<html>error 522</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }));
+    const res = await get('/v1/catalogo/rawg/games?search=hades');
+    expect(res.status).toBe(502);
+    expect(((await res.json()) as { erro: string }).erro).toBe('catalogo-fora');
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
   });
 
   it('recusa endereços que o site não usa, pedidos de fora do site e parâmetros enormes', async () => {

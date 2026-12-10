@@ -1,7 +1,7 @@
 import { sameTitle } from './game-lookup';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { BOOK_DEADLINE_MS, GameLookup, LookupError, PRIMARY_DEADLINE_MS, PRIMARY_REST_MS, imageLoads } from './game-lookup';
+import { BOOK_DEADLINE_MS, GameLookup, LookupError, PRIMARY_DEADLINE_MS, PRIMARY_REST_MS, SEARCH_CACHE_TTL_MS, imageLoads } from './game-lookup';
 import { Settings } from './settings';
 import { Cloud } from './cloud-config';
 import { SiteKeys } from './site-keys';
@@ -305,8 +305,20 @@ describe('GameLookup', () => {
       expect(lookup.keyProblem('jogos')).toBeNull();
       // a chave recusada não é o catálogo fora do ar: a próxima busca tenta de novo, e a chave nova apaga o aviso
       settings.tmdbKey.set('certa');
+      expect(lookup.keyProblem('filmes')).toBeNull();
       fetchSpy.and.callFake(() => json({ results: [{ id: 1, title: 'Duna', release_date: '2021-10-21', poster_path: null }] }));
       expect((await lookup.search('duna', signal, 'filmes'))[0].source).toBe('tmdb');
+      expect(lookup.keyProblem('filmes')).toBeNull();
+    });
+
+    it('apagar a chave recusada em Ajustes já limpa o aviso, e coverChoices também diz quando a chave do TMDB foi recusada', async () => {
+      settings.tmdbKey.set('errada');
+      fetchSpy.and.callFake((input: RequestInfo | URL) => (String(input).includes('themoviedb') ? json({ status_code: 7 }, 401) : json({ query: { pages: [] } })));
+      const film = { name: 'Duna', coverUrl: null, source: 'tmdb' as const, sourceId: 'movie/438631' };
+      const { notes } = await lookup.coverChoices(film, 'filmes', signal);
+      expect(notes).toEqual(['A chave do TMDB foi recusada. Confira em Ajustes.']);
+      expect(lookup.keyProblem('filmes')).toBe('A chave do TMDB foi recusada. Confira em Ajustes.');
+      settings.tmdbKey.set('');
       expect(lookup.keyProblem('filmes')).toBeNull();
     });
   });
@@ -504,6 +516,49 @@ describe('GameLookup', () => {
       await lookup.search('hades', signal, 'jogos');
       expect(calls()[0]).toContain('wikipedia.org');
     });
+
+    it('derrubar uma chave do site enquanto /v1/catalogo ainda responde não deixa a resposta atrasada religar a chave', async () => {
+      let resolveCatalog!: (r: Response) => void;
+      localStorage.setItem('mural-de-jogos:chaves-do-site:v1', JSON.stringify({ rawg: true, tmdb: true }));
+      fetchSpy.and.callFake((input: RequestInfo | URL) =>
+        String(input) === `${API}/v1/catalogo`
+          ? new Promise<Response>((r) => {
+              resolveCatalog = r;
+            })
+          : json({}),
+      );
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideZonelessChangeDetection(),
+          { provide: Cloud, useValue: { ready: Promise.resolve(), config: () => ({ api: API, googleClientId: 'x.apps.googleusercontent.com' }) } },
+        ],
+      });
+      const fresh = TestBed.inject(SiteKeys);
+      await Promise.resolve();
+      fresh.drop('rawg');
+      resolveCatalog(new Response(JSON.stringify({ rawg: true, tmdb: true }), { status: 200 }));
+      await fresh.ready;
+      expect(fresh.rawg()).toBeFalse();
+      expect(fresh.tmdb()).toBeTrue();
+    });
+
+    it('busca já cancelada ou cancelada esperando as chaves do site não chama a rede', async () => {
+      fetchSpy.and.callFake(() => new Promise<Response>(() => undefined));
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideZonelessChangeDetection(),
+          { provide: Cloud, useValue: { ready: Promise.resolve(), config: () => ({ api: API, googleClientId: 'x.apps.googleusercontent.com' }) } },
+        ],
+      });
+      const freshLookup = TestBed.inject(GameLookup);
+      const ctrl = new AbortController();
+      const pending = freshLookup.search('hades', ctrl.signal, 'jogos');
+      ctrl.abort();
+      await expectAsync(pending).toBeRejectedWith(jasmine.objectContaining({ name: 'AbortError' }));
+      expect(calls()).toEqual([]);
+    });
   });
 
   describe('a Wikipedia de reserva, quando o catálogo principal falha', () => {
@@ -654,6 +709,35 @@ describe('GameLookup', () => {
     expect(lookup.sourceName('filmes')).toBe('Wikipedia');
     settings.tmdbKey.set('abc');
     expect(lookup.sourceName('series')).toBe('TMDB');
+  });
+
+  it('reaproveita buscas repetidas da memória até expirar e ignora capas sem https', async () => {
+    const now = Date.now();
+    const clock = spyOn(Date, 'now').and.returnValue(now);
+    settings.rawgKey.set('minha');
+    fetchSpy.and.callFake(() =>
+      json({
+        results: [
+          { id: 1, name: 'Hades', released: '', background_image: 'http://media.rawg.io/media/games/inseguro.jpg', stores: [] },
+          { id: 2, name: 'Hades II', released: '2024-05-06', background_image: 'https://media.rawg.io/media/games/ok.jpg', stores: [] },
+        ],
+      }),
+    );
+    const first = await lookup.search('Hades', signal, 'jogos');
+    expect(first[0].coverUrl).toBeNull();
+    expect(first[0].year).toBeUndefined();
+    expect(first[1].coverUrl).toBe('https://media.rawg.io/media/resize/640/-/games/ok.jpg');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // mesma busca (sem ligar para caixa/espaço): vem do cache, sem bater na rede
+    const second = await lookup.search(' hades ', signal, 'jogos');
+    expect(second.map((h) => h.name)).toEqual(['Hades', 'Hades II']);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // depois do prazo do cache, busca de novo
+    clock.and.returnValue(now + SEARCH_CACHE_TTL_MS + 1);
+    await lookup.search('hades', signal, 'jogos');
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });
 

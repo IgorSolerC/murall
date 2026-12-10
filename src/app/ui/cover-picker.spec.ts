@@ -9,6 +9,7 @@ import { localImageId } from '../core/images';
 import { samplePng } from '../core/images.spec';
 import { PickedGame } from '../core/review';
 import { CoverPicker } from './cover-picker';
+import { GameLookup } from '../core/game-lookup';
 import { PIXEL_GALLERY_KEY, PixelGallery } from '../core/pixel-gallery-store';
 import { artValues } from '../core/pixel-gallery';
 
@@ -136,6 +137,49 @@ describe('a capa do aparelho no seletor de capa', () => {
     await settle(fixture, () => !!el.querySelector('.aviso'));
     expect(el.querySelector('.aviso')?.textContent).toContain('não abre aqui');
     expect(changed.length).toBe(0);
+  });
+
+  it('colar link valida URL https com host e limpa o erro ao editar o campo', async () => {
+    const { fixture, el } = await make();
+    el.querySelector<HTMLButtonElement>('.colar-btn')!.click();
+    fixture.detectChanges();
+    const input = el.querySelector<HTMLInputElement>('input[type="url"]')!;
+    const usar = el.querySelector<HTMLButtonElement>('.colar .btn-quiet')!;
+
+    input.value = 'https://';
+    input.dispatchEvent(new Event('input'));
+    usar.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.field-error')?.textContent).toContain('https://');
+
+    // editar o campo já limpa o erro anterior
+    input.value = 'https://exemplo.com/capa.jpg';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(el.querySelector('.field-error')).toBeNull();
+  });
+
+  it('não mostra dica de chave da RAWG quando a busca de jogos já usa a RAWG do site', async () => {
+    TestBed.configureTestingModule({
+      imports: [CoverPicker],
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: Cloud, useValue: { ready: Promise.resolve(), config: () => null } },
+        {
+          provide: GameLookup,
+          useValue: {
+            gamesSource: () => ({ name: 'RAWG', own: false }),
+            coverChoices: () => Promise.resolve({ choices: [], notes: [] }),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(CoverPicker);
+    fixture.componentRef.setInput('game', { name: 'Hades', coverUrl: null, source: 'wikipedia', sourceId: '1' });
+    fixture.componentRef.setInput('kind', 'jogos');
+    await settle(fixture, () => !(fixture.nativeElement as HTMLElement).querySelector('.esperando'));
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).not.toContain('Com uma chave da RAWG em Ajustes');
   });
 });
 
