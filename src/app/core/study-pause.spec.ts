@@ -209,6 +209,19 @@ describe('pausar e retomar um baralho (core/study.ts)', () => {
       expect(card(merged, 'k1').srs).toEqual(card(resumed, 'k1').srs);
       expect(merged.decks.find((d) => d.id === 'da')!.paused).toBeUndefined();
     }
+    // e se o aparelho que retomou também respondeu a carta antes de o outro editar a frente, o boletim acompanha o progresso
+    const answered = answer(resumed, 'k1', true, at(30.5), 'da');
+    for (const merged of [mergeStudy(answered, edited), mergeStudy(edited, answered)]) {
+      expect(card(merged, 'k1').front.title).toBe('Sol');
+      expect(card(merged, 'k1').srs).toEqual(card(answered, 'k1').srs);
+      expect(card(merged, 'k1').stats).toEqual(card(answered, 'k1').stats);
+    }
+  });
+
+  it('na junção, empate de pauseAt produz o mesmo resultado em qualquer ordem', () => {
+    const a = pauseDeck(sample(), 'da', iso(NOW));
+    const b = { ...a, decks: a.decks.map((d) => (d.id === 'da' ? { ...d, paused: undefined, pauseAt: iso(NOW) } : d)) };
+    expect(mergeStudy(a, b)).toEqual(mergeStudy(b, a));
   });
 
   it('thawSrs: a nunca respondida fica como está; a respondida depois da pausa anda desde a resposta', () => {

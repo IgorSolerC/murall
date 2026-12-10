@@ -159,4 +159,36 @@ describe('a fila do dia (core/study-queue.ts)', () => {
     expect(freshSrs(iso(NOW)).state).toBe('nova');
     expect(DEFAULT_FSRS.learning).toEqual([1, 10]);
   });
+
+  it('allCounts bate exatamente com dayQueue em 50 cenários aleatórios (múltiplos baralhos, pausados, sorteio e limites)', () => {
+    let seed = 42;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 2 ** 32;
+    };
+    for (let s = 0; s < 50; s++) {
+      let st = emptyStudy();
+      const deckIds = ['d1', 'd2', 'd3', 'd4'];
+      for (const id of deckIds) {
+        st = addDeck(st, id.toUpperCase(), 'amarelo', minus(30), null, id).state;
+        st = updateDeck(st, id, { newPerDay: Math.floor(rand() * 6) }, minus(29));
+      }
+      if (rand() < 0.5) st = { ...st, decks: st.decks.map((d, i) => (i === 1 ? { ...d, paused: minus(2), pauseAt: minus(2) } : d)) };
+      st = setConfig(st, { maxReviews: Math.floor(rand() * 8), newOrder: rand() < 0.5 ? 'sorteio' : 'entrada' }, minus(28));
+      for (let i = 0; i < 20; i++) {
+        const ds = deckIds.filter(() => rand() < 0.45);
+        if (!ds.length) ds.push(deckIds[i % deckIds.length]!);
+        st = addCard(st, `c${i}`, ds, {}, minus(25 - i));
+        const r = rand();
+        if (r < 0.35) st = inReview(st, `c${i}`, r < 0.25 ? '2026-11-02' : '2026-11-03');
+        else if (r < 0.55) st = answer(st, `c${i}`, rand() < 0.5, new Date(NOW.getTime() - Math.floor(rand() * 30) * 60_000), ds[0]);
+      }
+      const live = (n: string) => n !== 'c0';
+      const { total, byDeck } = allCounts(st, NOW, live);
+      expect(total).withContext(`seed ${s} total`).toEqual(dayQueue(st, NOW, undefined, live).counts);
+      for (const d of st.decks) {
+        expect(byDeck.get(d.id)).withContext(`seed ${s} deck ${d.id}`).toEqual(dayQueue(st, NOW, d.id, live).counts);
+      }
+    }
+  });
 });

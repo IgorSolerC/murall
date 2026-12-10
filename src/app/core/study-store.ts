@@ -44,7 +44,6 @@ import {
   setCardWall,
   setConfig,
   setDecks,
-  studyOnWall,
   thawSrs,
   updateDeck,
   updateFront,
@@ -121,6 +120,8 @@ export class StudyStore {
   /** Os Estudos como valem agora: cada carta só nos baralhos do grupo dela (ver `liveStudy`). */
   readonly view = computed(() => liveStudy(this.state(), this.groupOf), { equal: sameView });
   readonly decks = computed(() => this.state().decks);
+  private readonly deckById = computed(() => new Map(this.decks().map((d) => [d.id, d])));
+  private readonly hasPaused = computed(() => this.decks().some((d) => !!d.paused));
   readonly cards = computed(() => this.view().cards);
   readonly config = computed(() => this.state().config);
   /** Quando os Estudos mudaram aqui (para a sincronização enviar). */
@@ -170,11 +171,18 @@ export class StudyStore {
    */
   readonly votes = computed<ReadonlyMap<string, boolean>>(() => {
     const out = new Map<string, boolean>();
-    const decks = this.decks();
+    const byId = this.deckById();
     for (const c of this.cards()) {
       if (!this.live(c.note)) continue;
-      const vote = studyOnWall(c, decks);
-      if (vote !== null) out.set(c.note, vote);
+      let any = false;
+      let wall = false;
+      for (const id of c.decks) {
+        const d = byId.get(id);
+        if (!d) continue;
+        any = true;
+        if (d.wall) wall = true;
+      }
+      if (any) out.set(c.note, c.wall ?? wall);
     }
     return out;
   });
@@ -329,13 +337,13 @@ export class StudyStore {
       const srs = thawSrs(c.srs, since, now);
       if (srs === c.srs) return c;
       changed = true;
-      return { ...c, srs };
+      return { ...c, srs, ...(c.at <= was!.at ? { at: this.stamp() } : {}) };
     });
     return changed ? { ...next, cards } : next;
   }
 
   deck(id: string): Deck | undefined {
-    return this.decks().find((d) => d.id === id);
+    return this.deckById().get(id);
   }
 
   /**
@@ -472,6 +480,7 @@ export class StudyStore {
    * retomado agora (`thawSrs`): a que faltavam 3 dias continua faltando 3 dias, a pausa inteira.
    */
   shown(card: StudyCard, now = this.now()): StudyCard {
+    if (!this.hasPaused()) return card;
     const since = frozenSince(card, this.decks());
     return since ? { ...card, srs: thawSrs(card.srs, since, now) } : card;
   }

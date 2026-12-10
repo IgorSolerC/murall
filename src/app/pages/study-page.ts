@@ -322,16 +322,36 @@ export class StudyPage {
     const { byDeck } = this.counts();
     const now = this.now();
     const byId = this.notesById();
-    const next = this.byNext();
+    const grouped = new Map<string, { card: Card; note: Review }[]>();
+    for (const c of this.study.cards()) {
+      const note = byId.get(c.note);
+      if (!note) continue;
+      for (const id of c.decks) {
+        let list = grouped.get(id);
+        if (!list) {
+          list = [];
+          grouped.set(id, list);
+        }
+        list.push({ card: c, note });
+      }
+    }
     return this.study.decks().map((deck) => {
       const counts = byDeck.get(deck.id) ?? { novas: 0, aprender: 0, revisar: 0 };
-      const views: CardView[] = [];
-      for (const c of this.study.cards()) {
-        const note = byId.get(c.note);
-        if (note && c.decks.includes(deck.id)) views.push(this.view(c, deck.id, note.game.name, pinningFor(note.id, note.stock).stock, now));
-      }
-      views.sort(next);
-      return { deck, cards: views.length, counts, today: countTotal(counts), top: views[0] ?? null, under: views.slice(1, 4).map((v) => v.stock) };
+      const raw = grouped.get(deck.id) ?? [];
+      if (!raw.length) return { deck, cards: 0, counts, today: countTotal(counts), top: null, under: [] };
+      const ranked = raw
+        .map(({ card, note }) => {
+          const shown = deck.paused ? this.study.shown(card, now) : card;
+          return { card, note, unknown: shown.srs.state === 'nova', due: shown.srs.due, added: shown.added, title: frontTitle(shown, note.game.name) };
+        })
+        .sort((a, b) => {
+          if (a.unknown !== b.unknown) return a.unknown ? 1 : -1;
+          return a.unknown ? a.added.localeCompare(b.added) : a.due.localeCompare(b.due) || nameCollator.compare(a.title, b.title);
+        });
+      const first = ranked[0]!;
+      const top = this.view(first.card, deck.id, first.note.game.name, pinningFor(first.note.id, first.note.stock).stock, now);
+      const under = ranked.slice(1, 4).map((v) => pinningFor(v.note.id, v.note.stock).stock);
+      return { deck, cards: raw.length, counts, today: countTotal(counts), top, under };
     });
   });
 
@@ -352,11 +372,24 @@ export class StudyPage {
     const views = this.decks();
     const st = this.study.view();
     const now = this.now();
+    const deckGroup = new Map<string, string>();
+    for (const v of views) if (v.deck.group) deckGroup.set(v.deck.id, groupKey(v.deck.group));
+    const cardsByGroup = new Map<string, number>();
+    for (const c of st.cards) {
+      if (!this.study.live(c.note)) continue;
+      const seen = new Set<string>();
+      for (const id of c.decks) {
+        const gk = deckGroup.get(id);
+        if (gk && !seen.has(gk)) {
+          seen.add(gk);
+          cardsByGroup.set(gk, (cardsByGroup.get(gk) ?? 0) + 1);
+        }
+      }
+    }
     const list = [...labels].map(([key, label]): GroupTab => {
       const decks = views.filter((v) => inGroup(v.deck, label));
-      const ids = new Set(decks.map((v) => v.deck.id));
-      const counts = decks.length ? dayQueue(st, now, [...ids], this.study.live).counts : NO_COUNTS;
-      const cards = st.cards.filter((c) => this.study.live(c.note) && c.decks.some((d) => ids.has(d))).length;
+      const counts = !decks.length ? NO_COUNTS : decks.length === 1 ? decks[0]!.counts : dayQueue(st, now, decks.map((v) => v.deck.id), this.study.live).counts;
+      const cards = cardsByGroup.get(key) ?? 0;
       const look = looks[key] ?? {};
       return { id: studyGroupId(label), key, label, look, color: categoryColorHex(look.color), decks, cards, notes: notes.get(key) ?? 0, counts, today: countTotal(counts) };
     });
@@ -497,7 +530,7 @@ export class StudyPage {
    */
   protected resumeHere(id: string): void {
     this.resume(id);
-    this.focusTabAfter('.acoes-de-hoje .estudar:not(:disabled)', '.acoes-de-hoje app-tab-more.treinar button', '.ajustes-baralho');
+    this.focusTabAfter('.principal-da-barra .estudar:not(:disabled)', '.acoes-de-hoje app-tab-more.treinar button', '.ajustes-baralho');
   }
 
   /** Pausa o baralho, com o aviso do que muda. */

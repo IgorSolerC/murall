@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { diaDeEstudo, filaDeAgora, type FilaDoDiaV1 } from '../../contrato/api-v1/estudos';
 import { conferirOp, opMuda } from '../../contrato/api-v1/operacoes';
 import { acharBaralho, conferirOpEstudo, moverBaralho } from '../../contrato/api-v1/operacoes-estudos';
+import { studyDayIn } from '../src/domain/mirror';
 
 /** O contrato das operações dos Estudos (contrato/api-v1/operacoes-estudos.ts) e a fila de agora. */
 describe('as operações dos Estudos', () => {
@@ -108,5 +109,17 @@ describe('a fila de agora', () => {
     const sp = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
     expect(diaDeEstudo(new Date('2026-10-07T06:59:00Z'), sp)).toBe('2026-10-06');
     expect(diaDeEstudo(new Date('2026-10-07T07:00:00Z'), sp)).toBe('2026-10-07');
+  });
+
+  it('studyDayIn vira exatamente às 4h mesmo em dias de horário de verão (spring-forward e fall-back)', () => {
+    // America/New_York spring-forward em 2026-03-08 (02:00 EST -> 03:00 EDT): 08:00Z é 04:00 EDT
+    expect(studyDayIn('America/New_York', new Date('2026-03-08T07:59:00Z'))).toBe('2026-03-07');
+    expect(studyDayIn('America/New_York', new Date('2026-03-08T08:00:00Z'))).toBe('2026-03-08');
+    // America/New_York fall-back em 2026-11-01 (01:00-02:00 repetida): 08:30Z é 03:30 EST, 09:00Z é 04:00 EST
+    expect(studyDayIn('America/New_York', new Date('2026-11-01T08:30:00Z'))).toBe('2026-10-31');
+    expect(studyDayIn('America/New_York', new Date('2026-11-01T09:00:00Z'))).toBe('2026-11-01');
+    // virada de ano antes das 4h
+    expect(studyDayIn('America/Sao_Paulo', new Date('2026-01-01T06:59:00Z'))).toBe('2025-12-31');
+    expect(studyDayIn('America/Sao_Paulo', new Date('2026-01-01T07:00:00Z'))).toBe('2026-01-01');
   });
 });

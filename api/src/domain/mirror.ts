@@ -21,6 +21,7 @@ import { dobra } from '../../../contrato/api-v1/escopos';
 import {
   BARALHOS_POR_CARTA,
   CONTEXTO_ESTUDOS,
+  DIA_VIRA_AS,
   ESTADOS_DA_CARTA,
   ESTILOS,
   FILA_MAX,
@@ -986,4 +987,23 @@ export function todayIn(fuso: string | null, now: Date): string {
   } catch {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
   }
+}
+
+/** O dia de estudo no fuso da conta (`AAAA-MM-DD`, vira às `turnsAt`h sem o pulo do horário de verão). */
+export function studyDayIn(fuso: string | null, now: Date, turnsAt = DIA_VIRA_AS): string {
+  const partsOf = (timeZone: string) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = partsOf(fuso ?? 'America/Sao_Paulo');
+  } catch {
+    parts = partsOf('America/Sao_Paulo');
+  }
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const y = get('year');
+  const m = get('month');
+  const d = get('day');
+  const h = get('hour') % 24;
+  const dt = h < turnsAt ? new Date(Date.UTC(y, m - 1, d - 1)) : new Date(Date.UTC(y, m - 1, d));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
 }

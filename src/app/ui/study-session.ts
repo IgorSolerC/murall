@@ -243,7 +243,8 @@ export class StudySession {
       if (!item) this.spoken.set('Rodada completa.');
       return;
     }
-    const up = nextUp(this.study.view(), new Date(), this.scope(), this.study.live);
+    this.study.tick();
+    const up = nextUp(this.study.view(), this.study.now(), this.scope(), this.study.live);
     this.current.set(up.item);
     this.revealed.set(false);
     this.finished.set(!up.item);
