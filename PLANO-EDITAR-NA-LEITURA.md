@@ -301,17 +301,32 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       estética em massa (que também usam o `card-kit`) conferidos.
 - [ ] **R5. As peças da folha ao lado na mão limpa (o dono, 13/dez).** O pedido, com prints do estojo, das cores, do
       Kanban e dos Flashcards abertos na folha ao lado: "modernizar essas telas. Colocar os botões, ícones, estrutura e
-      etc para o novo padrão de estética do sistema". O padrão é a mão limpa do DESIGN.md ("The two hands", a tabela
-      medida da leitura maximizada): são máquina, não conteúdo. Elas ainda usam a mão de papel (as linhas 8 e 9 do "What
-      still contradicts it"). O que vira o quê:
-      - **As abas do estojo** (Cor, Papel, Estampa, Rabisco, Estrago, Mancha, Decoração, hoje etiquetas de papel pardo com
-        o desenho em cima do nome): uma fileira de abas quietas na voz dos controles (desenho Lucide de 16px e o nome em
-        Barlow Condensed), a escolhida com a lavagem de 14% ou o tom da cartolina (`_tons-da-cartolina.scss`: `fundo` e
-        `fio`, como o aceso do trilho). Sem trapézio nem orelha (não é pasta). Onde não cabe, rola de lado e apaga na
-        borda, sem cortar uma aba.
-      - **As cores e os papéis**: amostras com 8px de canto, a escolhida com o anel de tinta e o visto (não só a
-        borda), o nome no leitor de tela e no `title`. O título da seção no rótulo de caixa alta (0,72rem, 60%) e o valor
-        escolhido ao lado em Barlow, sem o tom apagado de hoje ("COR DA CARTOLINA  lilás").
+      etc para o novo padrão de estética do sistema"; e, com o print da Estampa rolando de lado: "Não é para essas telas
+      serem scrolláveis horizontalmente. Coloque nos planos para refinar muito essas telas". O padrão é a mão limpa do
+      DESIGN.md ("The two hands", a tabela medida da leitura maximizada): são máquina, não conteúdo. Elas ainda usam a mão
+      de papel (as linhas 8 e 9 do "What still contradicts it").
+
+      **Nada rola de lado, nunca.** A folha, o estojo e cada peça cabem na largura que têm (360 a 430px no computador, a
+      tela inteira no celular, de 320px): o que não cabe numa linha quebra para a seguinte, encolhe o nome ou vira menu.
+      Nenhuma fileira rola de lado, nem por dentro (a régua de assuntos da Estampa e da Decoração, que hoje rola e se
+      arrasta, vira o menu de feltro de um valor só, ou fichas que quebram linha). A prova é um teste:
+      `.angular/pulos/r4-largura.mjs` vira spec (cada parte, cada aba do estojo, cada estado, a 1440, 1180, 790, 390 e
+      320px, claro e escuro) e falha se um elemento da folha passar da borda dela ou rolar de lado (fora o que é o texto
+      da nota: o bloco de código e a tabela da prévia rolam dentro da ficha, como no mural).
+
+      O que vira o quê:
+      - **As abas do estojo** (Cor, Papel, Estampa, Rabisco, Estrago, Mancha, Decoração, hoje orelhas de papel pardo com
+        o desenho em cima do nome): abas quietas na voz dos controles (desenho Lucide de 16px e o nome em Barlow
+        Condensed), a escolhida com a lavagem de 14% ou o tom da cartolina (`_tons-da-cartolina.scss`: `fundo` e `fio`,
+        como o aceso do trilho). Sem orelha nem trapézio (não é pasta). As sete cabem sempre: em duas linhas onde uma não
+        dá, ou só o desenho com o nome no leitor de tela abaixo de um tanto.
+      - **As cores e os papéis**: amostras com 8px de canto numa grade que se ajusta à largura, a escolhida com o anel de
+        tinta e o visto (não só a borda), o nome no leitor de tela e no `title`. O título da seção no rótulo de caixa alta
+        (0,72rem, 60%) com o valor escolhido ao lado em Barlow ("COR DA CARTOLINA  lilás"), sem o tom apagado de hoje.
+      - **Estampa, Rabisco, Estrago, Mancha e Decoração**: as réguas (tamanho, alinhamento, opacidade) numa grade que
+        quebra (duas por linha na folha, uma no celular), o rótulo legível (hoje some no papel), a escolha da tinta
+        (Automática, Preta, Branca) em segmentos; as opções numa grade de desenhos com o nome embaixo, sem nome cortado
+        ("XADREZ ESCOCÊS" em duas linhas, não "UADRICULADO" cortado na borda).
       - **Etapa e Importância do Kanban**: um grupo de segmentos quietos (38px, 8px de canto), o escolhido com a lavagem
         de 14% e o desenho na cor dele (a bolinha da etapa, as barrinhas da importância); nada de contorno tracejado nem
         de borda de rabisco.
@@ -324,15 +339,24 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       - **Deixar de ser flashcard**: a ação que desfaz vai sozinha no fim, quieta em `red-deep` com o desenho, como o
         Apagar do menu de feltro; sem a caixa vermelha.
       - **A estrutura**: cada seção com o rótulo em caixa alta e um fio de 1px (8–11% de tinta) entre elas, na grade de
-        8px; a prévia (a ficha, a coluna, a carta) em cima, numa faixa só dela, e as escolhas embaixo, na mesma largura.
-        Celular: alvos de 44px e a folha de baixo.
+        8px; a prévia (a ficha, a coluna, a carta) em cima, numa faixa só dela, e as escolhas embaixo, na mesma largura e
+        nas mesmas margens da cabeça da folha. Celular: alvos de 44px e a folha de baixo.
+
+      **Refinar muito: três rodadas, uma por folha**, cada uma com o seu commit, a sua crítica do Impeccable (`critique`
+      antes, `polish` depois, as duas guardadas em `.impeccable/critique/`), fotos 2x de cada aba e de cada estado
+      (vazia, sem grupo, com carta, sem baralho, a ficha enfeitada, o escuro), a 1440, 1180, 790, 390 e 320px, olhadas de
+      perto antes de seguir, e `/code-review medium`:
+      - **R5a. O estojo e a prévia da ficha** (as sete abas e o que cada uma abre).
+      - **R5b. O Kanban** (a coluna, a etapa, a importância, a observação, as dependências, o mural).
+      - **R5c. Os Flashcards** (o baralho, a frente, o verso, o mural, o deixar de ser).
+
       As peças são compartilhadas: o `card-kit` (com `kit-look`, a Estética em massa e o editor das análises), o
       `kanban-props` e o `_kanban-kit.scss` (Editar em massa, Organizar) e o `flashcard-tab` (o editor das análises). A
       mudança vai nas próprias peças e mixins, valendo em todos esses lugares de uma vez (nada de uma cópia só para a
-      folha ao lado). Como: crítica do Impeccable (`critique`) das três folhas, eu decido a estrutura, faço, e `polish`.
-      Prova: os specs dessas peças e de quem as usa passam; `scripts/matizes` e a etiqueta de ações sem falha nova;
-      fotos 2x antes e depois de cada lugar que usa as peças, computador e celular, claro e escuro. Muda o que já foi
-      aprovado em outros lugares (a Estética em massa, o Organizar): o ok do dono pelas fotos antes de seguir.
+      folha ao lado), e o teste de largura passa nesses lugares também. Prova: os specs dessas peças e de quem as usa
+      passam; `scripts/matizes` e a etiqueta de ações sem falha nova; fotos antes e depois de cada lugar que usa as peças.
+      Muda o que já foi aprovado em outros lugares (a Estética em massa, o Organizar): o ok do dono pelas fotos antes de
+      seguir.
 - [ ] **R6. Salvar, Cancelar e o resto (D7).** O Salvar grava tudo pelo rascunho; descartar pergunta por qualquer
       mudança; Apagar e Finalizar no Mais; Ctrl+S e Esc. Prova: specs da leitura escrevendo, incluindo uma
       compartilhada mudada por outra pessoa no meio (o conflito aparece, nada se perde).
