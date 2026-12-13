@@ -299,19 +299,53 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       folha ao lado com o estojo e a ficha, o Kanban e a coluna, o flashcard e a frente e o verso. Prova: tudo o que
       os specs `review-editor.flashcard`, `canvas`, `preview` cobrem para anotações, feito pela tela única; o estojo e a
       estética em massa (que também usam o `card-kit`) conferidos.
-- [ ] **R5. Salvar, Cancelar e o resto (D7).** O Salvar grava tudo pelo rascunho; descartar pergunta por qualquer
+- [ ] **R5. As peças da folha ao lado na mão limpa (o dono, 13/dez).** O pedido, com prints do estojo, das cores, do
+      Kanban e dos Flashcards abertos na folha ao lado: "modernizar essas telas. Colocar os botões, ícones, estrutura e
+      etc para o novo padrão de estética do sistema". O padrão é a mão limpa do DESIGN.md ("The two hands", a tabela
+      medida da leitura maximizada): são máquina, não conteúdo. Elas ainda usam a mão de papel (as linhas 8 e 9 do "What
+      still contradicts it"). O que vira o quê:
+      - **As abas do estojo** (Cor, Papel, Estampa, Rabisco, Estrago, Mancha, Decoração, hoje etiquetas de papel pardo com
+        o desenho em cima do nome): uma fileira de abas quietas na voz dos controles (desenho Lucide de 16px e o nome em
+        Barlow Condensed), a escolhida com a lavagem de 14% ou o tom da cartolina (`_tons-da-cartolina.scss`: `fundo` e
+        `fio`, como o aceso do trilho). Sem trapézio nem orelha (não é pasta). Onde não cabe, rola de lado e apaga na
+        borda, sem cortar uma aba.
+      - **As cores e os papéis**: amostras com 8px de canto, a escolhida com o anel de tinta e o visto (não só a
+        borda), o nome no leitor de tela e no `title`. O título da seção no rótulo de caixa alta (0,72rem, 60%) e o valor
+        escolhido ao lado em Barlow, sem o tom apagado de hoje ("COR DA CARTOLINA  lilás").
+      - **Etapa e Importância do Kanban**: um grupo de segmentos quietos (38px, 8px de canto), o escolhido com a lavagem
+        de 14% e o desenho na cor dele (a bolinha da etapa, as barrinhas da importância); nada de contorno tracejado nem
+        de borda de rabisco.
+      - **Os campos** (Observação, a Frente e o Subtítulo da carta): o campo limpo (6% de tinta, 10px de canto, o anel de
+        1,5px no foco, Barlow 1rem), no lugar da linha de caderno e da caixa de contorno.
+      - **Os botões** (Pôr dependência, Novo baralho, Escrever, Imagem, Link, Só a cartolina): a voz dos controles,
+        quietos (`pe.quieto`), o + e os desenhos em Lucide; nada tracejado, nada de papel. O baralho escolhido é um chip
+        (pílula, o tom da cartolina a 40%), como os tópicos.
+      - **Mostrar no mural**: o interruptor sem o amarelo (amarelo é foco e seleção): ligado em tinta, desligado a 20%.
+      - **Deixar de ser flashcard**: a ação que desfaz vai sozinha no fim, quieta em `red-deep` com o desenho, como o
+        Apagar do menu de feltro; sem a caixa vermelha.
+      - **A estrutura**: cada seção com o rótulo em caixa alta e um fio de 1px (8–11% de tinta) entre elas, na grade de
+        8px; a prévia (a ficha, a coluna, a carta) em cima, numa faixa só dela, e as escolhas embaixo, na mesma largura.
+        Celular: alvos de 44px e a folha de baixo.
+      As peças são compartilhadas: o `card-kit` (com `kit-look`, a Estética em massa e o editor das análises), o
+      `kanban-props` e o `_kanban-kit.scss` (Editar em massa, Organizar) e o `flashcard-tab` (o editor das análises). A
+      mudança vai nas próprias peças e mixins, valendo em todos esses lugares de uma vez (nada de uma cópia só para a
+      folha ao lado). Como: crítica do Impeccable (`critique`) das três folhas, eu decido a estrutura, faço, e `polish`.
+      Prova: os specs dessas peças e de quem as usa passam; `scripts/matizes` e a etiqueta de ações sem falha nova;
+      fotos 2x antes e depois de cada lugar que usa as peças, computador e celular, claro e escuro. Muda o que já foi
+      aprovado em outros lugares (a Estética em massa, o Organizar): o ok do dono pelas fotos antes de seguir.
+- [ ] **R6. Salvar, Cancelar e o resto (D7).** O Salvar grava tudo pelo rascunho; descartar pergunta por qualquer
       mudança; Apagar e Finalizar no Mais; Ctrl+S e Esc. Prova: specs da leitura escrevendo, incluindo uma
       compartilhada mudada por outra pessoa no meio (o conflito aparece, nada se perde).
-- [ ] **R6. Criar na mesma tela (D8).** "Nova anotação" (o botão do alto, a tecla N, o Novo de uma pasta, o "criar" de
+- [ ] **R7. Criar na mesma tela (D8).** "Nova anotação" (o botão do alto, a tecla N, o Novo de uma pasta, o "criar" de
       um link sem anotação) abre a leitura escrevendo. Prova: specs de criação com o grupo e a pasta de origem.
-- [ ] **R7. Lado a lado (D9).** Cada lado escreve no lugar; o `editor-lado` some para anotações. Prova: os specs
+- [ ] **R8. Lado a lado (D9).** Cada lado escreve no lugar; o `editor-lado` some para anotações. Prova: os specs
       `review-reader.edit-beside` e `review-editor.beside` reescritos para a tela única.
-- [ ] **R8. O celular.** As cinco na barra do alto, a folha de baixo, a régua sobre o teclado, a fita escrevendo.
+- [ ] **R9. O celular.** As cinco na barra do alto, a folha de baixo, a régua sobre o teclado, a fita escrevendo.
       Fotos 2x a 375 px e a 768 px, claro e escuro.
-- [ ] **R9. O compartilhado e a visita.** Duas pessoas na mesma anotação (uma escrevendo, outra salvando), o Kanban e
+- [ ] **R10. O compartilhado e a visita.** Duas pessoas na mesma anotação (uma escrevendo, outra salvando), o Kanban e
       os flashcards de um grupo compartilhado; `visita-mesmas-pecas.test.mjs` atualizado (a leitura continua sem
       importar o que escreve: a escrita entra pela página do dono).
-- [ ] **R10. Tirar o caminho velho das anotações.** `app.html` não abre mais o `ReviewEditor` para anotações; o que
+- [ ] **R11. Tirar o caminho velho das anotações.** `app.html` não abre mais o `ReviewEditor` para anotações; o que
       ficou sem uso sai, fora a prévia guardada (D6). Prova: nenhum spec das análises e do canvas quebra.
 
 ## Fim
