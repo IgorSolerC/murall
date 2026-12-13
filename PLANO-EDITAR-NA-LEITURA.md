@@ -353,7 +353,12 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       antes, `polish` depois, as duas guardadas em `.impeccable/critique/`), fotos 2x de cada aba e de cada estado
       (vazia, sem grupo, com carta, sem baralho, a ficha enfeitada, o escuro), a 1440, 1180, 790, 390 e 320px, olhadas de
       perto antes de seguir, e `/code-review medium`:
-      - **R5a. O estojo e a prévia da ficha** (as sete abas e o que cada uma abre).
+      - [x] **R5a. O estojo e a prévia da ficha** (as sete abas e o que cada uma abre). Feito no laboratório (b7d1b37f):
+        as abas da máquina em dois grupos que quebram linha, os rótulos na tinta de quem mostra o estojo (`--kit-tinta`,
+        `--kit-fundo`), as cores lisas sem textura nem borda e os papéis de canto redondo (o dono, 13/dez), as opções
+        quietas com o nome comprido quebrando, os assuntos em fichas que quebram linha, os ajustes limpos e a Tinta num
+        segmento; no escuro, a prévia fica nas cores da ficha (o dono, 13/dez). O teste de largura passa por cada aba de
+        280 a 620px (`card-kit.spec.ts`). Fica para a R5b, junto com o resto da folha, o Voltar para o texto a 320px.
       - **R5b. O Kanban** (a coluna, a etapa, a importância, a observação, as dependências, o mural).
       - **R5c. Os Flashcards** (o baralho, a frente, o verso, o mural, o deixar de ser).
 
