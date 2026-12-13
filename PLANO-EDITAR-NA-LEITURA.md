@@ -295,10 +295,17 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       Editar; clique fora fecha `.parte-solta`; `min-height: 54px` na linha evita pulo sem etiquetas e sem conta;
       `teclaNoLugar` e `editaNoLugar` protegidos (5 testes novos em `review-reader.cabeca.spec.ts`). Fica para a R4: a troca
       de grupo e o Kanban/flashcard.
-- [ ] **R4. O trilho da escrita e a folha ao lado (D4, D6).** Anotação, Cartolina, Kanban, Flashcards e Ao lado; a
-      folha ao lado com o estojo e a ficha, o Kanban e a coluna, o flashcard e a frente e o verso. Prova: tudo o que
-      os specs `review-editor.flashcard`, `canvas`, `preview` cobrem para anotações, feito pela tela única; o estojo e a
-      estética em massa (que também usam o `card-kit`) conferidos.
+- [x] **R4. O trilho da escrita e a folha ao lado (D4, D6)** (laboratório b36fe13c). Anotação, Cartolina, Kanban,
+      Flashcards e Ao lado; a folha ao lado com o estojo e a ficha, o Kanban e a coluna, o flashcard e a frente e o
+      verso. Prova: tudo o que os specs `review-editor.flashcard`, `canvas`, `preview` cobrem para anotações, feito pela
+      tela única; o estojo e a estética em massa (que também usam o `card-kit`) conferidos.
+      Feito: a folha ao lado (`escrita-lado.ts`, num pedaço à parte), o lugar no quadro no rascunho (`kanban-rascunho.ts`,
+      o mesmo do editor das análises), as partes na barra do alto abaixo de 900px (também no celular). O movimento, pelo
+      pedido do dono (13/dez, "super clean e gostoso"), em `folha-ao-lado-motion.ts`: só translate; a primeira vez a
+      folha se monta escondida (já na chegada do mouse na etiqueta) e anda depois do quadro pesado; fechando, volta para
+      trás da anotação à vista e só então sai; reabrir no meio volta pelo mesmo caminho. O estojo deixou de rolar de lado
+      (a coluna do `card-kit`). Fica para a R5: a fileira de assuntos ainda rola por dentro, e o "Voltar para o texto"
+      quebra em duas linhas a 320px.
 - [ ] **R5. As peças da folha ao lado na mão limpa (o dono, 13/dez).** O pedido, com prints do estojo, das cores, do
       Kanban e dos Flashcards abertos na folha ao lado: "modernizar essas telas. Colocar os botões, ícones, estrutura e
       etc para o novo padrão de estética do sistema"; e, com o print da Estampa rolando de lado: "Não é para essas telas
