@@ -8,6 +8,7 @@ import { CloudAccount } from '../core/cloud-account';
 import { LocalData } from '../core/local-data';
 import { Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
+import { Settings } from '../core/settings';
 import { SHARED_AUTO } from '../core/shared-store';
 import { KanbanStore } from '../core/kanban-store';
 import { StudyStore } from '../core/study-store';
@@ -305,6 +306,33 @@ describe('O trilho da escrita e a folha ao lado (ReviewReader, PLANO-EDITAR-NA-L
       const abas = lado.querySelector('app-card-kit .abas')!.getBoundingClientRect();
       expect(abas.right).withContext(`${nome}: as abas dentro do estojo`).toBeLessThanOrEqual(kit.right + 1);
     }
+  });
+
+  it('na leitura escura, a prévia é a ficha do mural nas cores dela: a tinta, o marca-texto e a tarja não escurecem (o dono, 13/dez)', async () => {
+    store.add(note('escura1', 'Pão', { category: 'Receitas', text: 'Sovar por ==dez minutos== e ||descansar||.' }));
+    await abre('escura1');
+    await editar();
+    const cores = async (escura: boolean) => {
+      TestBed.inject(Settings).readerDark.set(escura);
+      await settle();
+      const lado = await parte('cartolina');
+      const palco = lado.querySelector<HTMLElement>('.palco')!;
+      const ficha = palco.querySelector<HTMLElement>('.formatado, .corpo, p') ?? palco;
+      const marca = palco.querySelector<HTMLElement>('.marca');
+      const tarja = palco.querySelector<HTMLElement>('.spoiler');
+      return {
+        escura: !!lado.closest('.leitura-escura') || lado.classList.contains('leitura-escura'),
+        tinta: getComputedStyle(ficha).color,
+        marca: marca ? getComputedStyle(marca).getPropertyValue('--marca-cor').trim() : null,
+        tarja: tarja ? getComputedStyle(tarja).getPropertyValue('--tarja').trim() : null,
+      };
+    };
+    const claro = await cores(false);
+    const escuro = await cores(true);
+    expect(escuro.escura).withContext('a folha ao lado está no escuro').toBeTrue();
+    expect(claro.marca).withContext('a prévia mostra o marca-texto').not.toBeNull();
+    expect(claro.tarja).withContext('a prévia mostra a tarja').not.toBeNull();
+    expect({ ...escuro, escura: false }).toEqual({ ...claro, escura: false });
   });
 
   it('fechando, a folha fica à vista saindo (sem receber clique) e só então some; a anotação aparece embaixo', async () => {

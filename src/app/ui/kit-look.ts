@@ -127,7 +127,7 @@ export class KitLook {
     }
     app-card-kit {
       max-width: none;
-      /* a régua dos assuntos corre por dentro: não alarga o estojo */
+      /* nada alarga o estojo: ele cabe na largura de quem o mostra */
       grid-template-columns: minmax(0, 1fr);
     }
   `,

@@ -192,7 +192,7 @@ describe('CardKit: várias manchas e decorações', () => {
     fixture.detectChanges();
     pick('Branca');
     expect(host.patternLook().tone).toBe('branco');
-    expect(el.querySelector('.tinta .giz')!.textContent).toContain('Branca');
+    expect(el.querySelector('.tinta .rotulo')!.textContent).toContain('Branca');
     expect(tones()[2].getAttribute('aria-checked')).toBe('true');
     expect(tones()[2].getAttribute('role')).toBe('radio');
     pick('Automática');
@@ -206,20 +206,30 @@ describe('CardKit: várias manchas e decorações', () => {
     expect(host.scribbleTone()).toBeNull();
   });
 
-  it('com o botão solto fora da régua de assuntos, passar o mouse por cima não arrasta', async () => {
-    await open('estampa');
-    const strip = el.querySelector<HTMLElement>('.assuntos')!;
-    const ev = (type: string, x: number, buttons: number) =>
-      strip.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', button: 0, buttons, clientX: x, bubbles: true }));
-    strip.scrollLeft = 0;
-    // apertou num assunto e soltou fora da régua sem ter andado 5px: o pointerup não chega aqui
-    ev('pointerdown', 100, 1);
-    ev('pointermove', 102, 1);
-    // depois, o mouse só passa por cima, sem botão
-    ev('pointermove', 40, 0);
-    ev('pointermove', 10, 0);
-    expect(strip.classList.contains('arrastando')).toBeFalse();
-    expect(strip.scrollLeft).toBe(0);
+  it('nada rola de lado (o dono, 13/dez): em cada aba, de 280 a 620px, tudo cabe na largura do estojo', async () => {
+    host.pattern.set('gatinhos');
+    host.decors.set([{ decor: 'teia', seed: 4 }, { decor: 'purpurina', seed: 2 }]);
+    host.stains.set([{ stain: 'cafe', seed: 1 }]);
+    for (const largura of [280, 386, 620]) {
+      el.style.display = 'block';
+      el.style.width = `${largura}px`;
+      for (const tab of ['cor', 'papel', 'estampa', 'rabisco', 'estrago', 'mancha', 'decoracao']) {
+        await open(tab);
+        const kit = el.querySelector('app-card-kit')!;
+        const borda = kit.getBoundingClientRect();
+        const passam = [...kit.querySelectorAll<HTMLElement>('*')]
+          .filter((e) => {
+            const b = e.getBoundingClientRect();
+            return b.width > 0 && (b.right > borda.right + 1 || b.left < borda.left - 1);
+          })
+          .map((e) => e.className || e.tagName);
+        expect(passam).withContext(`${tab} a ${largura}px: passam da borda`).toEqual([]);
+        const rolam = [kit, ...kit.querySelectorAll<HTMLElement>('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX));
+        expect(rolam.length).withContext(`${tab} a ${largura}px: algo rola de lado`).toBe(0);
+      }
+    }
+    // os assuntos quebram linha, sem rolagem nem arrasto
+    expect(getComputedStyle(el.querySelector('.assuntos')!).flexWrap).toBe('wrap');
   });
 });
 

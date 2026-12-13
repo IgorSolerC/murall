@@ -16,8 +16,20 @@
   }
 }
 
-/* o pedaço da parede: de beirada a beirada da folha, com a sombra da faixa caindo nele */
+/* o pedaço da parede: de beirada a beirada da folha, com a sombra da faixa caindo nele. A prévia é a ficha do mural:
+   no tema escuro da leitura, ela fica com as cores de sempre (o dono, 13/dez: "mantenha a cor da anotação"), sem a
+   tinta clara e o papel grafite que a folha escura troca (review-reader-escuro.scss) */
 .palco {
+  --paper: #f7f4ec;
+  --papel-ficha: #fbf9f2;
+  --ink: #151515;
+  --ink-2: rgb(21 21 21 / 0.78);
+  --ink-suave: initial;
+  --pen: initial;
+  --chifre-ink: initial;
+  --sum-cor: initial;
+  --focus: var(--hi);
+  color: var(--ink);
   position: sticky;
   top: 0;
   z-index: 1;
@@ -72,8 +84,11 @@ app-flashcard-preview {
   padding: 14px 22px 22px;
 }
 
-/* o estojo inteiro, sem a rolagem dele: quem rola é a folha */
+/* o estojo inteiro, sem a rolagem dele: quem rola é a folha. No papel, desenhado com a tinta da folha (ui/card-kit.ts) */
 .estojo {
+  --kit-tinta: var(--ink);
+  --kit-fundo: var(--paper);
+  --focus: var(--ink);
   min-width: 0;
 }
 

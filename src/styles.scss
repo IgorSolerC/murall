@@ -2148,8 +2148,9 @@ $cartolinas-neutras: "[data-cor='cinza'], [data-cor='cinza-escuro'], [data-cor='
    cards, que no escuro escurecem junto. Só o texto da própria folha: a peça colada nele (o widget, a Nota com a
    cartolina dela) é papel claro e fica como sempre (to (app-note-widget), e a tinta escura de volta embaixo); a
    Questão, que é um card, escurece junto (ui/question-widget.scss), e o texto dela segue o da folha. O
-   :scope com as duas classes passa à frente das regras de sempre do texto, que são do componente. */
-@scope (.leitura-escura) to (app-note-widget:not([data-escurece]), .tabela-peca[data-papel-proprio], .tabela-rolo:is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo) > .tabela-papel) {
+   :scope com as duas classes passa à frente das regras de sempre do texto, que são do componente. A prévia da ficha
+   na folha ao lado da escrita (ui/escrita-lado.scss, .palco) também fica de fora: é a ficha do mural, nas cores dela. */
+@scope (.leitura-escura) to (app-note-widget:not([data-escurece]), :scope.escrita-lado .palco, .tabela-peca[data-papel-proprio], .tabela-rolo:is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo) > .tabela-papel) {
   :scope.cartolina.leitura-escura {
     @each $jeito, $p in $papeis-dos-cards {
       --cp-#{$jeito}: #{list.nth($p, 3)};
