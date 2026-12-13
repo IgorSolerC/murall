@@ -162,8 +162,8 @@
   border: 0;
   border-radius: 2px;
   background: transparent;
-  color: rgb(21 21 21 / 0.78);
-  box-shadow: inset 0 0 0 1.5px rgb(21 21 21 / 0.4);
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 40%, transparent);
   font-family: var(--f-marker);
   font-size: 1rem;
   line-height: 1.1;
@@ -171,7 +171,7 @@
   transition: background-color var(--t-ui) var(--ease-ui);
 
   &:hover {
-    background: rgb(21 21 21 / 0.06);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
     color: var(--ink);
   }
 
@@ -202,10 +202,10 @@
   min-height: 44px;
   padding: 6px 11px 5px 9px;
   /* o recorte ainda na cartela: o contorno tracejado */
-  border: 1.5px dashed rgb(21 21 21 / 0.42);
+  border: 1.5px dashed color-mix(in srgb, var(--ink) 42%, transparent);
   border-radius: 2px;
   background: transparent;
-  color: rgb(21 21 21 / 0.74);
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
   outline-offset: 2px;
   font-family: var(--f-label);
   font-weight: 800;
@@ -225,7 +225,7 @@
   }
 
   &:hover {
-    background-color: rgb(21 21 21 / 0.06);
+    background-color: color-mix(in srgb, var(--ink) 6%, transparent);
     color: var(--ink);
   }
 
@@ -248,7 +248,7 @@
   }
 
   &.nenhuma.colado {
-    --imp: rgb(21 21 21 / 0.55);
+    --imp: color-mix(in srgb, var(--ink) 55%, transparent);
     color: var(--ink);
   }
 }
@@ -264,7 +264,7 @@
   padding: 12px 0;
 
   & + & {
-    border-top: 1.5px dashed rgb(21 21 21 / 0.18);
+    border-top: 1.5px dashed color-mix(in srgb, var(--ink) 18%, transparent);
   }
 
   @container kprops (max-width: 420px) {

@@ -9,7 +9,6 @@ import {
   afterNextRender,
   computed,
   contentChild,
-  linkedSignal,
   effect,
   inject,
   input,
@@ -112,9 +111,7 @@ import { KanbanStore } from '../core/kanban-store';
 import { Backup } from '../core/backup';
 import { Toasts } from './toast';
 import { NotaRascunho } from './nota-rascunho';
-import { KanbanActions } from '../core/kanban-actions';
-import { KanbanDeps } from '../core/kanban-deps';
-import { Importance, KanbanBoard, cleanStatus, setImportance, setStatus } from '../core/kanban';
+import { cleanStatus } from '../core/kanban';
 import { SaveKey } from './save-key';
 import { BESIDE_MEDIA, DICTIONARY_ROW } from './beside';
 import { CardPicker } from './card-picker';
@@ -413,74 +410,32 @@ export class ReviewEditor {
     return formatReviewDate(v, v.length === 10 && v.startsWith(this.today().slice(0, 4)));
   });
 
-  // ===== O lugar no quadro do grupo (a aba Kanban) =====
+  // ===== O lugar no quadro do grupo (a aba Kanban): no rascunho (ui/kanban-rascunho.ts), o mesmo da leitura que escreve =====
 
   private readonly kanban = inject(KanbanStore);
-  private readonly kanbanActions = inject(KanbanActions);
-  private readonly kanbanDeps = inject(KanbanDeps);
+  private readonly kb = this.r.kanban;
   /** O quadro do grupo da anotação (cada grupo tem o seu), ou null sem grupo. */
-  protected readonly kbBoard = computed<KanbanBoard | null>(() => {
-    const c = this.notes() ? this.noteCategory()?.trim() : '';
-    return c ? this.kanban.boardFor(c) : null;
-  });
-  /**
-   * A etapa (a coluna), a importância, o status e as dependências escolhidos: valem ao salvar (ver
-   * `applyBoard`).
-   */
-  protected readonly kbColumn = signal<string | null>(null);
-  protected readonly kbImportance = signal<Importance | null>(null);
-  protected readonly kbStatus = signal('');
-  protected readonly kbDeps = signal<readonly string[]>([]);
-  /** O lugar como estava ao abrir (ou ao trocar de grupo): salvar só grava o que mudou aqui, sem desfazer o que outra aba mudou nesse meio-tempo. */
-  private kbStart: { column: string | null; importance: Importance | null; status: string; deps: readonly string[] } = { column: null, importance: null, status: '', deps: [] };
-  /** Também no mural (`true`) ou só no Kanban, escolhido aqui; null: o que já vale (o da anotação, ou o do grupo). */
-  private readonly kbWallChoice = signal<boolean | null>(null);
-  /** Também no mural ou só no Kanban: o escolhido, senão o da anotação no quadro, senão o do grupo de agora. */
-  protected readonly kbWall = computed(() => {
-    const chosen = this.kbWallChoice();
-    if (chosen !== null) return chosen;
-    const card = this.kbBoard()?.cards.find((c) => c.note === this.id());
-    const category = this.noteCategory();
-    return card ? this.kanban.isOnWall(card, category) : !this.kanban.groupKanbanOnly(category);
-  });
+  protected readonly kbBoard = this.kb.board;
+  /** A etapa (a coluna), a importância, o status e as dependências escolhidos: valem ao salvar. */
+  protected readonly kbColumn = this.kb.column;
+  protected readonly kbImportance = this.kb.importance;
+  protected readonly kbStatus = this.kb.status;
+  protected readonly kbDeps = this.kb.deps;
+  /** Também no mural ou só no Kanban. */
+  protected readonly kbWall = this.kb.wall;
   protected setKbWall(wall: boolean): void {
-    this.kbWallChoice.set(wall);
+    this.kb.setWall(wall);
   }
-
   /** A coluna escolhida, ou null fora do quadro (ou sem grupo): é ela que acende o pontinho da aba. */
-  protected readonly kbColumnNow = computed(() => this.kbBoard()?.columns.find((c) => c.id === this.kbColumn()) ?? null);
-
+  protected readonly kbColumnNow = this.kb.columnNow;
   /** O nome da aba para quem não vê o pontinho: o que ela diz, e a etapa. */
-  protected readonly kbTabLabel = computed(() => {
-    const col = this.kbColumnNow();
-    if (col) return `Kanban: ${col.name}, no quadro ${this.noteCategory()}${this.kbWall() ? '' : ', só no Kanban'}`;
-    return this.kbBoard() ? 'Kanban: ainda não é tarefa' : 'Kanban: sem grupo';
-  });
-
-  /**
-   * Onde "Transformar em tarefa" põe a anotação (e onde o palco a mostra, apagada, antes): de volta à última
-   * coluna escolhida (a de quando abriu, ou a tocada antes de "Deixar de ser tarefa"), ou na de onde a nova foi pedida (a do mesmo quadro); sem nenhuma, na primeira.
-   */
-  protected readonly kbFirstColumn = computed(() => {
-    const spot = this.editing() ? null : this.kanban.pending();
-    return this.kbLastColumn() ?? (spot && spot.board === this.kbBoard()?.id ? spot.column : null);
-  });
-  /** A última coluna escolhida (a de quando abriu, ou a que a pessoa tocou antes de "Deixar de ser tarefa"). */
-  private readonly kbLastColumn = linkedSignal<string | null, string | null>({
-    source: () => this.kbColumn(),
-    computation: (column, before) => column ?? before?.value ?? null,
-  });
-
-  /** A coluna de onde ela parte (a de quando o editor abriu): chegando numa coluna com card padrão, o palco a mostra vestida. */
-  protected readonly kbFrom = signal<string | null>(null);
-
+  protected readonly kbTabLabel = this.kb.label;
+  /** Onde "Transformar em tarefa" põe a anotação (e onde o palco a mostra, apagada, antes). */
+  protected readonly kbFirstColumn = this.kb.firstColumn;
+  /** A coluna de onde ela parte (a de quando o editor abriu). */
+  protected readonly kbFrom = this.kb.from;
   /** O lugar como está agora, para o palco: a observação ainda sendo escrita também. */
-  protected readonly kbPlace = computed<KanbanPlace>(() => ({
-    column: this.kbColumnNow()?.id ?? null,
-    importance: this.kbImportance(),
-    status: cleanStatus(this.kanbanProps()?.draft() ?? this.kbStatus()),
-    deps: this.kbDeps(),
-  }));
+  protected readonly kbPlace = computed<KanbanPlace>(() => this.kb.place(this.kanbanProps()?.draft()));
 
   /** Sem grupo, a aba Kanban leva até o grupo: de volta à aba da anotação, com a etiqueta aberta. */
   protected chooseGroup(): void {
@@ -490,89 +445,22 @@ export class ReviewEditor {
 
   /** O lugar como está no quadro do grupo de agora (ou o pedido pela coluna de onde a nova veio). */
   protected syncBoard(): void {
-    const b = this.kbBoard();
-    const card = b?.cards.find((c) => c.note === this.id());
-    const spot = this.editing() ? null : this.kanban.pending();
-    let column = card?.column ?? null;
-    // a nova pedida de uma coluna: nela; trocado o grupo, na primeira coluna do quadro do grupo novo
-    if (b && spot) column = b.id === spot.board && b.columns.some((c) => c.id === spot.column) ? spot.column : (b.columns[0]?.id ?? null);
-    this.kbColumn.set(column);
-    this.kbImportance.set(card?.importance ?? null);
-    this.kbStatus.set(card?.status ?? '');
-    this.kbDeps.set(card?.deps ?? []);
-    this.kbWallChoice.set(null);
-    this.kbStart = { column: card?.column ?? null, importance: card?.importance ?? null, status: cleanStatus(card?.status ?? ''), deps: card?.deps ?? [] };
-    this.kbFrom.set(card?.column ?? null);
-    // o editor serve a outra anotação agora: a última coluna é a dela, não a da anterior
-    this.kbLastColumn.set(column);
+    this.kb.sync();
   }
 
-  /**
-   * Leva o que foi escolhido na aba Kanban para o quadro. A nova cai lá pelo pedido (`pending`, ver
-   * App.onSaved, que finaliza se a coluna finaliza); a que já existia anda como no quadro (com a
-   * pergunta das dependências e o Desfazer), e a importância e o status mudam depois de ela chegar.
-   */
+  /** Leva o que foi escolhido na aba Kanban para o quadro (ver `KanbanRascunho.apply`). */
   private applyBoard(id: string, isNew: boolean): void {
-    const b = this.kbBoard();
-    const column = this.kbColumn();
-    const status = cleanStatus(this.kbStatus());
-    const deps = this.kbDeps();
-    const wall = this.kbWallChoice();
-    if (isNew) {
-      // a escolha igual à do grupo não é guardada: a anotação segue o grupo
-      const own = wall !== null && wall === this.kanban.groupKanbanOnly(this.noteCategory()) ? { wall } : {};
-      this.kanban.pending.set(b && column ? { board: b.id, column, importance: this.kbImportance(), status, deps: [...deps], ...own } : null);
-      return;
-    }
-    if (!b) return;
-    const card = b.cards.find((c) => c.note === id);
-    const start = this.kbStart;
-    if (column === null) {
-      if (card && start.column !== null) this.kanbanActions.remove(b, id);
-      return;
-    }
-    const importance = this.kbImportance();
-    const rank = () => {
-      this.kanban.update(b.id, (board, at) => {
-        const now = board.cards.find((c) => c.note === id);
-        if (!now) return board;
-        const ranked = importance !== start.importance && now.importance !== importance ? setImportance(board, id, importance, at) : board;
-        return status !== start.status ? setStatus(ranked, id, status, at) : ranked;
-      });
-      // a que acabou de entrar no quadro ganha as dependências agora (antes, não tinha onde guardar)
-      if (deps.join() !== start.deps.join() && deps.join() !== this.kanbanDeps.idsOf(id).join()) this.kanbanDeps.set(id, deps);
-      if (wall !== null) this.kanban.setOnWall(id, wall);
-    };
-    // quem já está no quadro: tudo antes de andar (levar para uma coluna que finaliza pergunta pelas dependências
-    // de agora) e nada se perde se a resposta for esperar; quem chega só tem onde guardar depois de chegar
-    if (card) rank();
-    if (column !== start.column && card?.column !== column) this.kanbanActions.move(b.id, id, column, undefined, card ? undefined : rank);
+    this.kb.apply(id, isNew);
   }
 
-  // ===== A cartolina: tirar de uma vez tudo o que está por cima da cor =====
+  // ===== A cartolina: tirar de uma vez tudo o que está por cima da cor (no rascunho) =====
 
   /** A ficha tem algo além da cor (papel, estampa, rabisco, estrago, manchas, decorações). */
-  protected readonly decorated = computed(
-    () => this.paper() !== 'cartolina' || !!this.pattern() || !!this.scribble() || !!this.damage() || this.stains().length > 0 || this.decors().length > 0,
-  );
+  protected readonly decorated = this.r.decorated;
 
   /** "Só a cartolina": a cor fica, o resto sai. */
   protected clearLayers(): void {
-    this.paper.set('cartolina');
-    this.paperSeed.set(null);
-    this.pattern.set(null);
-    this.patternSeed.set(null);
-    this.scribble.set(null);
-    this.scribbleSeed.set(null);
-    // a tinta escolhida sai junto: a próxima estampa ou o próximo rabisco começam na automática
-    this.scribbleTone.set(null);
-    this.patternLook.update(({ tone: _, ...rest }) => rest);
-    this.damage.set(null);
-    this.damageSeed.set(null);
-    this.wear.set(null);
-    this.wearSeed.set(null);
-    this.stains.set([]);
-    this.decors.set([]);
+    this.r.clearLayers();
   }
 
   /** O nome da anotação, escrito na faixa: a tira cresce com ele (Enter vai para o texto). */

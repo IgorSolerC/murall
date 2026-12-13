@@ -106,6 +106,9 @@ import { ReviewEditor, SavedEvent } from './review-editor';
 import { LinhaDaNota, etiquetasDaNota } from './linha-da-nota';
 import { ParteDaNota, type ParteId } from './parte-da-nota';
 import { NotaRascunho } from './nota-rascunho';
+import { EscritaLado, type ParteDoLado } from './escrita-lado';
+import { FolhaAoLadoMotion, type PecasDoLado } from './folha-ao-lado-motion';
+import { whenIdle } from '../core/idle';
 import { categoryLibrary, tagLibrary } from '../core/note-labels';
 import { Cloud } from '../core/cloud-config';
 import { SharedStore } from '../core/shared-store';
@@ -282,7 +285,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
 
 @Component({
   selector: 'app-review-reader',
-  imports: [NgTemplateOutlet, RichEditor, BackdropClose, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
+  imports: [NgTemplateOutlet, RichEditor, BackdropClose, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // cada leitura é a sala das peças ampliadas dela (ui/room.ts): com duas abertas, o zoom fica no lado dela
   providers: [{ provide: ROOM, useExisting: forwardRef(() => ReviewReader) }],
@@ -291,6 +294,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
       #dialog
       class="sheet reader"
       [class.com-lado]="sideOpen()"
+      [class.com-escrita]="noLugar()"
       [class.solta]="!!solta()"
       [class.lendo]="lendo()"
       [class.so-a-cartolina]="vista() === 'cartolina'"
@@ -371,8 +375,33 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                 <lucide-icon [img]="ListenIcon" [size]="16" aria-hidden="true" />
               </button>
             }
-            <!-- escrevendo, sem Minimizar e sem Ver só a cartolina (D5 de PLANO-EDITAR-NA-LEITURA.md) -->
-            @if (!noLugar()) {
+            <!-- escrevendo, sem Minimizar e sem Ver só a cartolina (D5 de PLANO-EDITAR-NA-LEITURA.md). Onde o trilho da
+                 escrita não cabe de pé (abaixo de 900px), as partes da anotação vêm aqui, só com o desenho (D4) -->
+            @if (noLugar()) {
+              <div class="vistas partes-escrita" role="group" aria-label="Partes da anotação">
+                @for (x of trilhoEscrita(); track x.id) {
+                  @if (x.id !== 'ao-lado') {
+                    <button
+                      type="button"
+                      class="icon-btn vista-btn parte-btn"
+                      [attr.data-trilho]="x.id"
+                      [attr.aria-pressed]="(ladoEscrita() ?? 'anotacao') === x.id"
+                      [attr.aria-controls]="x.id === 'anotacao' ? null : 'leitura-escrita' + sufixo()"
+                      [attr.aria-label]="x.label"
+                      [title]="x.label"
+                      (click)="trilhoEscritaPicked(x.id)"
+                      (pointerenter)="preparaLado(x.id)"
+                      (focus)="preparaLado(x.id)"
+                    >
+                      <lucide-icon [img]="x.icon" [size]="16" aria-hidden="true" />
+                      @if (x.marca) {
+                        <span class="etq-marca" aria-hidden="true"></span>
+                      }
+                    </button>
+                  }
+                }
+              </div>
+            } @else {
             <div class="vistas" role="group" aria-label="Jeito de ver a ficha">
               @if (solta()) {
                 <button type="button" class="icon-btn vista-btn minimizar" (click)="minimize()" aria-label="Minimizar: ver como fica no mural" title="Ver como fica no mural">
@@ -429,6 +458,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                         [travada]="nota.structureLocked()"
                         [comFeed]="comFeed()"
                         (pronto)="fechaParte()"
+                        (grupoMudou)="nota.kanban.sync()"
                         (capa)="nota.setNoteCover($event.coverUrl)"
                         (compartilhar)="openShare()"
                       />
@@ -639,6 +669,31 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
           <!-- escrevendo no lugar: o mesmo pé, fora do que rola, com a régua do Visual (o molde é do RichEditor, que a
                deixa para quem a desenha: reguaFora) e, na ponta, o Cancelar e o Salvar na voz do Finalizar e do Editar -->
           <footer class="foot escrevendo" (keydown)="teclaNoLugar($event)">
+            <!-- o trilho da escrita (D4): no lugar de Detalhes, Comentários e Ao lado, a Anotação (o texto sozinho), a
+                 Cartolina, o Kanban e os Flashcards, que abrem a folha ao lado, e o Ao lado, à parte -->
+            <nav class="trilho trilho-escrita" aria-label="Partes da anotação">
+              @for (x of trilhoEscrita(); track x.id) {
+                <button
+                  type="button"
+                  class="etq-trilho"
+                  [attr.data-trilho]="x.id"
+                  [attr.aria-pressed]="x.id === 'ao-lado' ? null : (ladoEscrita() ?? 'anotacao') === x.id"
+                  [attr.aria-haspopup]="x.id === 'ao-lado' ? 'dialog' : null"
+                  [attr.aria-controls]="x.id === 'ao-lado' || x.id === 'anotacao' ? null : 'leitura-escrita' + sufixo()"
+                  [attr.aria-label]="x.label"
+                  [title]="x.label"
+                  (click)="trilhoEscritaPicked(x.id)"
+                  (pointerenter)="preparaLado(x.id)"
+                  (focus)="preparaLado(x.id)"
+                >
+                  <lucide-icon [img]="x.icon" [size]="16" aria-hidden="true" />
+                  <span class="etq-nome" aria-hidden="true">{{ x.name }}</span>
+                  @if (x.marca) {
+                    <span class="etq-marca" aria-hidden="true"></span>
+                  }
+                </button>
+              }
+            </nav>
             @if (editorNoLugar()?.regua(); as regua) {
               <ng-container *ngTemplateOutlet="regua.tpl; context: regua.ctx" />
             } @else {
@@ -743,6 +798,30 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
           </ng-template>
         </article>
 
+        <!-- a folha ao lado da escrita (PLANO-EDITAR-NA-LEITURA.md, D4): a Cartolina, o Kanban e os Flashcards, cada um com a
+             prévia dele. Montada na primeira vez que abre, e fica (escondida na Anotação) até a escrita acabar: a carta
+             mora na peça dela, e nada se perde ao trocar de parte -->
+        @if (noLugar() && ladoMontado()) {
+          <aside [id]="'leitura-escrita' + sufixo()" class="ficha cartolina lado escrita-lado" [hidden]="!ladoEscrita()" [class.saindo]="ladoSaindo()" [class.chegando]="ladoChegando()" [attr.inert]="ladoSaindo() ? '' : null" [class.com-capa]="comCapa()" [class.leitura-escura]="escura()" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" [attr.aria-labelledby]="'escrita-titulo' + sufixo()" (keydown)="teclaNoLugar($event)">
+            <header class="head" [style]="comCapa() ? null : headPaper()">
+              <button type="button" class="btn-quiet volta-ficha" (click)="abreLado(null)">
+                <lucide-icon [img]="BackIcon" [size]="18" aria-hidden="true" />
+                Voltar para o texto
+              </button>
+              <h3 class="lado-titulo" [id]="'escrita-titulo' + sufixo()">{{ nomeDoLado() }}</h3>
+              <button type="button" class="icon-btn fecha-lado" (click)="abreLado(null)" [attr.aria-label]="'Fechar ' + nomeDoLado()">
+                <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
+              </button>
+            </header>
+            <div class="lado-corpo escrita-corpo">
+              @defer (on immediate) {
+                <app-escrita-lado #escritaLado [nota]="nota" [parte]="ultimaParte()" [idSuffix]="sufixo()" (chooseGroup)="escolheGrupo()" (editBack)="voltaAoTexto()" />
+              } @placeholder {
+                <p class="abrindo" role="status"><span class="carregando" aria-hidden="true"></span>Abrindo…</p>
+              }
+            </div>
+          </aside>
+        }
         <!-- a folha ao lado (PLANO-LEITURA-UNIFICADA.md, D6): os Detalhes da anotação, do trilho -->
         @if (lendo() && detailsOpen() && details(); as dt) {
           <aside [id]="'leitura-detalhes' + sufixo()" class="ficha cartolina lado detalhes-lado" [class.com-capa]="comCapa()" [class.leitura-escura]="escura()" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" [attr.aria-labelledby]="'detalhes-titulo' + sufixo()">
@@ -1211,6 +1290,224 @@ export class ReviewReader implements Room {
     this.parteAberta.set(null);
   }
 
+  // ===== O trilho da escrita e a folha ao lado (PLANO-EDITAR-NA-LEITURA.md, R4 e D4) =====
+  /** A parte aberta na folha ao lado da escrita (a Cartolina, o Kanban ou os Flashcards), ou null: só o texto. */
+  protected readonly ladoEscrita = signal<ParteDoLado | null>(null);
+  /** A última parte aberta: a folha fechada guarda a dela (o Kanban sai, a carta e o estojo ficam montados). */
+  protected readonly ultimaParte = signal<ParteDoLado>('cartolina');
+  /** A folha já foi montada nesta escrita (fica até ela acabar). */
+  protected readonly ladoMontado = signal(false);
+  /** A folha fechando: ainda à vista, voltando para trás da anotação (folha-ao-lado-motion.ts). */
+  protected readonly ladoSaindo = signal(false);
+  /** A folha abrindo pela primeira vez: escondida até a peça dela chegar e se desenhar, para andar já pronta. */
+  protected readonly ladoChegando = signal(false);
+  private readonly movLado = new FolhaAoLadoMotion();
+  private readonly paraOLado = inject(DestroyRef).onDestroy(() => this.movLado.para());
+  // pela marca do template, não pela classe: citar a classe traria o estojo e as peças dos Estudos ao bundle da leitura
+  private readonly escritaLado = viewChild<EscritaLado>('escritaLado');
+  /** O lugar no Kanban como estava no Editar (o "mudou?" dele). */
+  private kanbanDoComeco = '';
+  protected readonly WriteIcon = ICON.escrever;
+  protected readonly KitIcon = ICON.paleta;
+  protected readonly CardsIcon = ICON.camadas;
+  protected readonly BoardIcon = ICON.colunas;
+  /** A carta guardada desta anotação (o pontinho dos Flashcards antes de a folha abrir). */
+  private readonly cartaGuardada = computed(() => {
+    const r = this.review();
+    return !!r && this.study.cardOf().has(r.id);
+  });
+
+  /**
+   * As etiquetas do trilho escrevendo: Anotação (o texto sozinho), Cartolina, Kanban e Flashcards, com o pontinho de
+   * quando têm algo (a ficha enfeitada, a coluna, a carta), e o Ao lado onde cabem duas.
+   */
+  protected readonly trilhoEscrita = computed(() => {
+    const n = this.nota;
+    const carta = this.escritaLado()?.flashcardOn() ?? this.cartaGuardada();
+    const out: { id: 'anotacao' | ParteDoLado | 'ao-lado'; name: string; label: string; icon: LucideIconData; marca: boolean }[] = [
+      { id: 'anotacao', name: 'Anotação', label: 'Anotação: só o texto', icon: this.WriteIcon, marca: false },
+      { id: 'cartolina', name: 'Cartolina', label: n.decorated() ? 'Cartolina: com papel, estampa ou enfeites' : 'Cartolina', icon: this.KitIcon, marca: n.decorated() },
+      { id: 'kanban', name: 'Kanban', label: n.kanban.label(), icon: this.BoardIcon, marca: !!n.kanban.columnNow() },
+      { id: 'flashcard', name: 'Flashcards', label: carta ? 'Flashcards: esta anotação é um flashcard' : 'Flashcards: ainda não é um flashcard', icon: this.CardsIcon, marca: carta },
+    ];
+    if (this.canBeside()) out.push({ id: 'ao-lado', name: 'Ao lado', label: 'Abrir outra coisa ao lado, para consultar', icon: this.AddIcon, marca: false });
+    return out;
+  });
+
+  /** O nome da folha aberta, no alto dela. */
+  protected readonly nomeDoLado = computed(() => ({ cartolina: 'Cartolina', kanban: 'Kanban', flashcard: 'Flashcards' })[this.ultimaParte()]);
+
+  protected trilhoEscritaPicked(id: 'anotacao' | ParteDoLado | 'ao-lado'): void {
+    if (id === 'ao-lado') {
+      this.abreLado(null);
+      this.pickBeside.set(true);
+      return;
+    }
+    if (id === 'anotacao') return this.voltaAoTexto();
+    // a etiqueta acesa fecha a folha, como no trilho da leitura
+    this.abreLado(this.ladoEscrita() === id ? null : id, true);
+  }
+
+  /**
+   * A mão chegou na etiqueta de uma parte (ou o foco): a folha se monta já, escondida, para o clique só a mostrar. A
+   * primeira Cartolina (o estojo e a prévia da ficha) levava meio segundo se montando depois do clique, antes de andar.
+   */
+  protected preparaLado(id: 'anotacao' | ParteDoLado | 'ao-lado'): void {
+    if (id === 'anotacao' || id === 'ao-lado' || !this.noLugar() || this.ladoEscrita() || this.ladoSaindo()) return;
+    if (this.ladoMontado() && this.ultimaParte() === id) return;
+    this.escritaLado()?.flush();
+    this.ultimaParte.set(id);
+    this.ladoMontado.set(true);
+  }
+
+  /** Abre a folha ao lado numa parte (ou fecha, com null). Abrindo pelo trilho, o foco vai para a folha. */
+  protected abreLado(p: ParteDoLado | null, foco = false): void {
+    // a observação do Kanban que está sendo escrita passa a valer antes de a parte sair
+    this.escritaLado()?.flush();
+    this.editorNoLugar()?.fecharPaineis();
+    this.parteAberta.set(null);
+    const de = this.ladoEscrita();
+    if (p) {
+      this.ultimaParte.set(p);
+      this.ladoMontado.set(true);
+    }
+    this.ladoEscrita.set(p);
+    this.moveOLado(de, p);
+    if (foco && p) void this.focaNoLado();
+  }
+
+  /** O foco na folha aberta, desenhada: a que se desenha escondida (`ladoChegando`) ganha o foco quando aparecer. */
+  private async focaNoLado(): Promise<void> {
+    const ate = performance.now() + 3000;
+    let lado: HTMLElement | null = null;
+    do {
+      await umQuadro();
+      lado = this.dialog().nativeElement.querySelector<HTMLElement>(`#leitura-escrita${this.sufixo()}`);
+    } while ((!lado || lado.classList.contains('chegando')) && this.ladoEscrita() && performance.now() < ate);
+    if (lado && this.ladoEscrita() && !lado.classList.contains('chegando')) lado.focus({ preventScroll: true });
+  }
+
+  /**
+   * O movimento da folha entre `de` e `para` (folha-ao-lado-motion.ts). Abrindo, mede a anotação antes e anda depois de
+   * desenhada; fechando, a folha fica à vista (`ladoSaindo`) até chegar atrás da anotação, e só então sai.
+   */
+  private moveOLado(de: ParteDoLado | null, para: ParteDoLado | null): void {
+    const nuncaApareceu = this.ladoChegando();
+    if (!para) this.ladoChegando.set(false);
+    if (!this.noLugar() || !FolhaAoLadoMotion.pode()) return;
+    const mov = this.movLado;
+    const dialog = this.dialog().nativeElement;
+    const pecas = (): PecasDoLado | null => {
+      const artigo = dialog.querySelector<HTMLElement>(':scope > .par > article');
+      if (!artigo) return null;
+      return { artigo, lado: dialog.querySelector<HTMLElement>(`#leitura-escrita${this.sufixo()}`), trilho: dialog.querySelector<HTMLElement>('.foot.escrevendo .trilho-escrita') };
+    };
+    if (para && this.ladoSaindo()) {
+      // abriu de novo no meio do fechar: volta pelo mesmo caminho
+      mov.volta();
+      this.ladoSaindo.set(false);
+      if (de !== para) afterNextRender(() => mov.troca(pecas()?.lado ?? null), { injector: this.injector });
+      return;
+    }
+    if (para && !de) {
+      const agora = pecas();
+      if (!agora) return;
+      mov.medeFechada(agora.artigo, agora.trilho);
+      const anda = (): void => {
+        afterNextRender(() => {
+          const depois = pecas();
+          if (!depois || !this.ladoEscrita()) return;
+          this.acertaSumario();
+          mov.abre(depois);
+        }, { injector: this.injector });
+      };
+      // a folha se desenha antes, escondida e fora da conta da largura: a peça dela chega num pedaço à parte, e a parte
+      // se monta e se mede (a prévia da Cartolina, o Kanban). Andando antes, isso caía no meio do caminho e o travava.
+      // Até ela ficar pronta (dois quadros depois), a anotação fica como está, e só a etiqueta acende
+      this.ladoChegando.set(true);
+      void this.ladoPronto().then(async () => {
+        await umQuadro();
+        await umQuadro();
+        if (!this.ladoChegando()) return;
+        this.ladoChegando.set(false);
+        if (this.ladoEscrita()) anda();
+      });
+      return;
+    }
+    if (para && de !== para) {
+      afterNextRender(() => mov.troca(pecas()?.lado ?? null), { injector: this.injector });
+      return;
+    }
+    if (!para && de) {
+      // fechou antes de aparecer (ainda se desenhando escondida): só some, sem andar nem passar à vista
+      if (nuncaApareceu) return;
+      const agora = pecas();
+      if (!agora) return;
+      const saiu = mov.fecha(agora, () => {
+        this.ladoSaindo.set(false);
+        afterNextRender(() => {
+          this.acertaSumario();
+          mov.assenta(pecas());
+        }, { injector: this.injector });
+      });
+      if (saiu) this.ladoSaindo.set(true);
+    }
+  }
+
+  /** A etiqueta de uma parte à vista: a do trilho do pé, ou (abaixo de 900px, e com duas abertas) a da barra do alto. */
+  private etiquetaDaParte(dialog: HTMLElement, p: string): HTMLElement | null {
+    return [...dialog.querySelectorAll<HTMLElement>(`:is(.trilho-escrita, .partes-escrita) [data-trilho="${p}"]`)].find((e) => e.getClientRects().length > 0) ?? null;
+  }
+
+  /** De volta ao texto (a Anotação do trilho, o verso da carta): a folha fecha e o cursor volta onde estava. */
+  protected voltaAoTexto(): void {
+    this.abreLado(null);
+    this.editorNoLugar()?.focus();
+  }
+
+  /** O Kanban e a carta sem grupo levam ao Grupo, na linha das etiquetas. */
+  protected escolheGrupo(): void {
+    this.abreLado(null);
+    this.abreParte('grupo');
+  }
+
+  /**
+   * Trocado o grupo de uma anotação que é carta, a peça da carta precisa estar montada para o salvar (os baralhos de
+   * mesmo nome no grupo novo, a carta que fica guardada fora deles): ela chega escondida, sem abrir a folha.
+   */
+  private readonly montaPelaCarta = effect(() => {
+    if (!this.noLugar() || this.ladoMontado()) return;
+    const antes = this.nota.editing()?.category ?? null;
+    if ((this.nota.noteCategory() ?? null) !== antes && untracked(() => this.cartaGuardada())) {
+      this.ultimaParte.set('flashcard');
+      this.ladoMontado.set(true);
+    }
+  });
+
+  /** A folha montada, quando ela chegar (o pedaço dela vem à parte); null se não foi montada ou não chegou a tempo. */
+  private async ladoPronto(limite = 3000): Promise<EscritaLado | null> {
+    if (!this.ladoMontado()) return null;
+    const ate = performance.now() + limite;
+    while (!this.escritaLado() && this.ladoMontado() && performance.now() < ate) await new Promise((ok) => setTimeout(ok, 16));
+    return this.escritaLado() ?? null;
+  }
+
+  /** O lugar no Kanban ou a carta mudaram desde o Editar. */
+  private ladoMudou(): boolean {
+    return this.nota.kanban.snapshot() !== this.kanbanDoComeco || !!this.escritaLado()?.flashcardMudou();
+  }
+
+  /**
+   * Salvou a anotação `id`: o lugar no quadro e a carta, como ficaram na folha ao lado (como o `finishNote` do editor).
+   * A carta que ficou guardada fora dos baralhos e a privada que entrou num baralho público avisam como no editor.
+   */
+  private aplicaLado(id: string, lado: EscritaLado | null): void {
+    if (this.nota.kanban.snapshot() !== this.kanbanDoComeco) this.nota.kanban.apply(id, false);
+    if (!lado) return;
+    const { slept, privateInPublic } = lado.applyFlashcard(id);
+    if (slept || privateInPublic) this.saved.emit({ id, isNew: false, acted: true, ...(slept ? { slept } : {}), ...(privateInPublic ? { privateInPublic } : {}) });
+  }
+
   /** O nome inteiro, juntando a fita e o subtítulo ("Nome: subtítulo"); sem mexer, o de antes, como estava escrito. */
   private nomeJunto(): string {
     const inicio = this.nomeDoComeco();
@@ -1276,6 +1573,14 @@ export class ReviewReader implements Room {
     this.parteAberta.set(null);
     this.tentouSalvar.set(false);
     this.cabecaDoComeco = JSON.stringify(this.nota.state());
+    // o lugar no quadro como está agora; a folha ao lado começa fechada (e desmontada)
+    this.nota.kanban.sync();
+    this.kanbanDoComeco = this.nota.kanban.snapshot();
+    this.ladoEscrita.set(null);
+    this.ladoMontado.set(false);
+    this.ladoSaindo.set(false);
+    this.ladoChegando.set(false);
+    this.movLado.para();
   }
 
   /** A anotação como estava ao apertar Editar (a base do Salvar, como o `prev` do editor de sempre). */
@@ -1283,7 +1588,7 @@ export class ReviewReader implements Room {
   /** Escrevendo no lugar, com o texto diferente do de quando se começou. */
   private temRascunho(): boolean {
     const r = this.review();
-    return this.noLugar() && !!r && (this.rascunho() !== (this.baseNoLugar ?? this.store.get(r.id) ?? r).text || this.cabecaMudou());
+    return this.noLugar() && !!r && (this.rascunho() !== (this.baseNoLugar ?? this.store.get(r.id) ?? r).text || this.cabecaMudou() || this.ladoMudou());
   }
 
   /** O que se escreveu e não se salvou se perde: pergunta antes (true: pode descartar). */
@@ -1313,6 +1618,9 @@ export class ReviewReader implements Room {
     this.picked.set(null);
     this.quote.set(null);
     this.quickNote.set(null);
+    // a folha ao lado da leitura (os Detalhes, os comentários) fecha: escrevendo, o trilho é outro
+    this.detailsOpen.set(false);
+    this.commentsOpen.set(false);
     // onde se estava lendo: o Visual chega depois (o @defer), e a página, mais curta nesse meio tempo, voltaria ao
     // alto; o lugar guarda a altura do texto até ele chegar, e a rolagem volta ao que era (as linhas são as mesmas)
     const corpo = this.dialog().nativeElement.querySelector<HTMLElement>('.body');
@@ -1326,6 +1634,8 @@ export class ReviewReader implements Room {
     this.rascunho.set(now.text);
     this.comecaCabeca(now);
     this.noLugar.set(true);
+    // a peça da folha ao lado (a Cartolina, o Kanban, os Flashcards) baixa à toa: a primeira parte abre sem esperar a rede
+    whenIdle(() => void import('./escrita-lado'), 2000, { after: 600, deadline: { timeRemaining: () => 0 } });
     afterNextRender(() => this.voltaAoLugar(corpo, rolagem, alto * 0.95, ancora), { injector: this.injector });
   }
 
@@ -1406,6 +1716,22 @@ export class ReviewReader implements Room {
     if (!now) return this.noLugar.set(false);
     if (this.salvando) return;
     this.tentouSalvar.set(true);
+    // a observação do Kanban que está sendo escrita vale; virando carta sem baralho, a folha da carta diz o que falta
+    this.escritaLado()?.flush();
+    this.salvando = true;
+    let lado: EscritaLado | null;
+    try {
+      // salvar espera a peça chegar (a rede lenta): sem ela, a carta mudada de grupo não iria junto
+      lado = await this.ladoPronto(30000);
+    } finally {
+      this.salvando = false;
+    }
+    if (!this.noLugar()) return;
+    if (this.ladoMontado() && !lado) {
+      this.toasts.show('A Cartolina, o Kanban e os Flashcards não carregaram. Confira a conexão e salve de novo.');
+      return;
+    }
+    if (lado && !lado.flashcardValid()) return this.abreLado('flashcard', true);
     if (this.rascunho().trim().length > TEXT_MAX) {
       this.toasts.show(`O texto passou do limite de ${TEXT_MAX.toLocaleString('pt-BR')} caracteres.`);
       this.editorNoLugar()?.focus();
@@ -1433,6 +1759,7 @@ export class ReviewReader implements Room {
       if (!this.noLugar() || (gravada.viaNuvem && this.review()?.id !== gravada.id)) return;
       const next = this.store.get(gravada.id);
       if (next) this.review.set(next);
+      this.aplicaLado(gravada.id, lado);
       this.saiDoLugar();
       return;
     }
@@ -1444,6 +1771,8 @@ export class ReviewReader implements Room {
       this.store.update(next, base);
       this.review.set(next);
     } else if (now !== r) this.review.set(now);
+    // só o lugar no quadro ou a carta mudaram: a anotação fica como está, com a hora dela
+    this.aplicaLado(now.id, lado);
     this.saiDoLugar();
   }
 
@@ -1462,6 +1791,11 @@ export class ReviewReader implements Room {
     const ancora = corpo && pm ? ancoraDaEscrita(corpo, pm) : null;
     const rolagem = corpo?.scrollTop ?? 0;
     this.parteAberta.set(null);
+    this.ladoEscrita.set(null);
+    this.ladoMontado.set(false);
+    this.ladoSaindo.set(false);
+    this.ladoChegando.set(false);
+    this.movLado.para();
     this.noLugar.set(false);
     if (!corpo) return;
     this.pararVolta?.();
@@ -1734,8 +2068,8 @@ export class ReviewReader implements Room {
     // o dicionário (ou a segunda que se edita) sozinho: a escolhida entra à direita dele (D6, R2)
     if (!this.review() && this.segunda()) return this.adoptBeside(r);
     if (this.fitsBeside()) this.openBeside(r);
-    // (o editor sozinho com a tela que estreitou: a escolhida não toma o lugar do que se escreve)
-    else if (this.editingHere()) return;
+    // (o editor sozinho com a tela que estreitou, ou a escrita no lugar: a escolhida não toma o lugar do que se escreve)
+    else if (this.editingHere() || this.noLugar()) return;
     else this.followCard(r);
   }
 
@@ -2455,7 +2789,7 @@ export class ReviewReader implements Room {
   /** A folha dos Detalhes à mostra; trocar de ficha fecha, como a dos comentários. */
   protected readonly detailsOpen = linkedSignal({ source: this.reviewId, computation: () => false });
   /** Alguma folha ao lado está aberta (os Detalhes ou os comentários). */
-  protected readonly sideOpen = computed(() => this.commentsOpen() || this.detailsOpen());
+  protected readonly sideOpen = computed(() => this.commentsOpen() || this.detailsOpen() || (this.noLugar() && ((this.ladoEscrita() !== null && !this.ladoChegando()) || this.ladoSaindo())));
   /** Qual: a etiqueta do trilho dela fica acesa. */
   protected readonly sideShown = computed<'detalhes' | 'comentarios' | null>(() => (this.detailsOpen() ? 'detalhes' : this.commentsOpen() ? 'comentarios' : null));
   protected readonly InfoIcon = ICON.informacao;
@@ -3187,6 +3521,14 @@ export class ReviewReader implements Room {
   private soltaEscolhido(): void {
     this.escolhido = -1;
   }
+  /**
+   * O sumário ao lado ou não, já: a folha ao lado da escrita abriu ou fechou, e a largura do texto mudou de uma vez. Pela
+   * observação do tamanho, ele mudava quadros depois, com o texto espremido entre o sumário e a beirada no caminho.
+   */
+  private acertaSumario(): void {
+    const body = this.bodyRef()?.nativeElement;
+    if (body && this.comCapa()) this.sumLado.set(body.clientWidth >= 900);
+  }
   private medeLeitura(): void {
     const body = this.bodyRef()?.nativeElement;
     if (!body || !this.comCapa()) return;
@@ -3800,6 +4142,15 @@ export class ReviewReader implements Room {
     if (this.noLugar()) {
       e.preventDefault();
       if (this.parteAberta()) return this.fechaParte();
+      // a folha ao lado aberta: o Esc fecha só ela, e o foco volta à etiqueta dela
+      const aberta = this.ladoEscrita();
+      if (aberta) {
+        const p = aberta;
+        this.abreLado(null);
+        const dialog = this.dialog().nativeElement;
+        afterNextRender(() => this.etiquetaDaParte(dialog, p)?.focus({ preventScroll: true }), { injector: this.injector });
+        return;
+      }
       if (!this.dialog().nativeElement.querySelector(':is(.texto-no-lugar, .foot.escrevendo) :is([role="menu"], [role="listbox"], .painel:not([hidden])), .foot.escrevendo .menu')) void this.cancelarNoLugar();
       return;
     }
@@ -3815,4 +4166,15 @@ export class ReviewReader implements Room {
     this.setView('leitura');
   }
 
+}
+
+/** O próximo quadro (ou, sem quadros, como na janela coberta, um instante depois: o que vier antes). */
+function umQuadro(): Promise<void> {
+  return new Promise((ok) => {
+    const t = setTimeout(ok, 100);
+    requestAnimationFrame(() => {
+      clearTimeout(t);
+      ok();
+    });
+  });
 }

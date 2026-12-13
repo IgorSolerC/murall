@@ -56,6 +56,64 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* o pontinho da parte que tem algo, escrevendo (a ficha enfeitada, a coluna do Kanban, a carta; o mesmo das abas do
+   editor de sempre), no ombro do desenho, recortado do papel */
+.etq-marca {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 2px var(--paper);
+}
+
+/* escrevendo, o Ao lado é uma ação, não uma parte da anotação: fica à parte das outras (a crítica de 09/dez, D4) */
+.trilho-escrita .etq-trilho[data-trilho='ao-lado'] {
+  margin-left: 8px;
+}
+
+/* as partes da anotação na barra do alto, escrevendo: só onde o trilho não fica de pé (abaixo de 900px, e com duas
+   abertas); lá, o trilho do pé sai (o pé é da régua) */
+.partes-escrita {
+  display: none;
+}
+
+.parte-btn {
+  position: relative;
+
+  &[aria-pressed='true'] {
+    opacity: 1;
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+
+  .etq-marca {
+    top: 5px;
+    right: 5px;
+  }
+}
+
+@media (max-width: 899.98px) {
+  .partes-escrita {
+    display: flex;
+  }
+
+  .trilho-escrita {
+    display: none;
+  }
+}
+
+.reader.dupla {
+  .partes-escrita {
+    display: flex;
+  }
+
+  .trilho-escrita {
+    display: none;
+  }
+}
+
 /* "Ao lado" só onde cabem duas (BESIDE_MEDIA, em review-reader.ts) */
 .etq-trilho[data-trilho='ao-lado'] {
   display: none;
@@ -128,6 +186,26 @@
   .etq-n {
     top: 5px;
     right: calc(50% - 25px);
+  }
+
+  .etq-marca {
+    top: 9px;
+    right: calc(50% - 14px);
+  }
+
+  /* de pé, o Ao lado vem depois de um fio, no vão de uma etiqueta para a outra */
+  .trilho-escrita .etq-trilho[data-trilho='ao-lado'] {
+    margin: 13px 0 0;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: -7px;
+      left: 14px;
+      right: 14px;
+      height: 1px;
+      background: color-mix(in srgb, var(--ink) 12%, transparent);
+    }
   }
 }
 
@@ -275,7 +353,8 @@
    O "só a cartolina" (e, na folha aberta pelo link, o minimizar no lugar dele) sai da barra no celular: sobra lugar para
    o nome e para os botões de toda hora. O grupo fica, vazio, para continuar empurrando o X para a direita. */
 @media (max-width: 600px) {
-  .faixa-nome .vistas > .vista-btn {
+  /* (as partes da escrita ficam: no celular, são o caminho para a Cartolina, o Kanban e os Flashcards) */
+  .faixa-nome .vistas:not(.partes-escrita) > .vista-btn {
     display: none;
   }
 }

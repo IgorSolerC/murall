@@ -657,6 +657,11 @@ app-judge-label {
     transition: width 320ms var(--ease-physical);
   }
 
+  /* escrevendo, a folha ao lado anda por translação (folha-ao-lado-motion.ts): a largura muda de uma vez, escondida */
+  dialog.reader.lendo.com-escrita {
+    transition: none;
+  }
+
   /* a etiqueta acesa do trilho já fecha a folha: o X dela, ao lado do da ficha, sai (no celular fica o "Voltar") */
   .reader:not(.dupla, .ao-lado) .lado .fecha-lado {
     display: none;
@@ -765,6 +770,36 @@ app-judge-label {
   display: none;
 }
 
+/* a folha da escrita fechada (a Anotação do trilho) fica montada, fora da vista: a carta e o estojo não se perdem */
+.lado[hidden] {
+  display: none;
+}
+
+/* fechando, a folha da escrita fica à vista até chegar atrás da anotação (folha-ao-lado-motion.ts) */
+.lado.escrita-lado.saindo[hidden] {
+  display: flex;
+  pointer-events: none;
+}
+
+/* abrindo, ela se desenha escondida, fora da conta da largura, até ficar pronta para andar */
+.reader .lado.escrita-lado.chegando {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (min-width: 1180px) {
+  .reader:not(.dupla, .ao-lado) .lado.escrita-lado.chegando {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+}
+
+/* a folha da escrita: a prévia vai de beirada a beirada, e quem rola é o corpo (a prévia fica presa no alto dele) */
+.escrita-corpo {
+  padding: 0;
+}
+
 /* com a folha por cima, a ficha sai do caminho do teclado e do leitor de tela (o tamanho dela fica). Só a ficha da
    própria leitura (`>`): com duas abertas, a folha de uma não esconde a outra (PLANO-LADO-A-LADO.md, D1) */
 .com-lado > .par {
@@ -773,6 +808,12 @@ app-judge-label {
 
 .com-lado > .par > article {
   visibility: hidden;
+}
+
+/* a folha da escrita saindo por cima dela (folha-ao-lado-motion.ts): a anotação já aparece embaixo, e o foco volta
+   para a etiqueta da parte, que mora nela */
+.com-lado > .par:has(> .escrita-lado.saindo) > article {
+  visibility: visible;
 }
 
 /* a folha ao lado, de 1180px, só com a leitura sozinha: com duas abertas, cada folha cobre a ficha do lado dela, como
@@ -795,6 +836,10 @@ app-judge-label {
     flex: none;
     width: var(--lado-w);
     animation: puxa-folha 320ms var(--ease-physical);
+  }
+
+  .reader:not(.dupla, .ao-lado) .lado.escrita-lado {
+    animation: none;
   }
 
   /* a folha ao lado é uma janela à parte (o dono, 07/dez: a emenda colada parecia sobra de papel, e o tracejado no

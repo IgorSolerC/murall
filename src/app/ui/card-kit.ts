@@ -377,6 +377,9 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
 
     :host {
       display: grid;
+      /* a coluna na largura do estojo: a fileira de assuntos da Estampa (que rola por dentro dela) alargava a coluna até
+         o fim dela, e o estojo inteiro passava da folha e rolava de lado */
+      grid-template-columns: minmax(0, 1fr);
       width: 100%;
       max-width: 420px;
       min-width: 0;

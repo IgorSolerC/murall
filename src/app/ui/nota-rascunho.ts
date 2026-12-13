@@ -38,6 +38,7 @@ import type { SharedGroup } from '../core/shared-groups';
 import { CloudAccount, CloudError } from '../core/cloud-account';
 import { MONTHS_LONG } from '../core/dates';
 import { Toasts } from './toast';
+import { KanbanRascunho } from './kanban-rascunho';
 
 /** O ano mais antigo aceito na data (o mesmo limite da validação dos backups). */
 export const MIN_YEAR = 1971;
@@ -212,6 +213,8 @@ export class NotaRascunho {
   /** A pasta da anotação (o id), ou null solta na raiz do grupo. */
   readonly noteFolder = signal<string | null>(null);
   readonly noteTags = signal<string[]>([]);
+  /** O lugar da anotação no quadro do grupo (a etapa, a importância, o status, as dependências): vale ao salvar. */
+  readonly kanban = new KanbanRascunho(this);
   /**
    * Toda categoria nova (nenhuma anotação nela ainda) ganha uma das cores, sorteada, assim que é
    * escolhida: a prévia e o "Ícone e cor" já mostram a cor, e dá para trocar ou tirar ali. Uma vez só
@@ -365,6 +368,30 @@ export class NotaRascunho {
     this.wearSeed.set(look.wearSeed ?? null);
     this.stains.set([...(look.stains ?? [])]);
     this.decors.set([...(look.decors ?? [])]);
+  }
+
+  /** A ficha tem algo além da cor (papel, estampa, rabisco, estrago, manchas, decorações): o pontinho da Cartolina. */
+  readonly decorated = computed(
+    () => this.paper() !== 'cartolina' || !!this.pattern() || !!this.scribble() || !!this.damage() || this.stains().length > 0 || this.decors().length > 0,
+  );
+
+  /** "Só a cartolina": a cor fica, o resto sai. */
+  clearLayers(): void {
+    this.paper.set('cartolina');
+    this.paperSeed.set(null);
+    this.pattern.set(null);
+    this.patternSeed.set(null);
+    this.scribble.set(null);
+    this.scribbleSeed.set(null);
+    // a tinta escolhida sai junto: a próxima estampa ou o próximo rabisco começam na automática
+    this.scribbleTone.set(null);
+    this.patternLook.update(({ tone: _, ...rest }) => rest);
+    this.damage.set(null);
+    this.damageSeed.set(null);
+    this.wear.set(null);
+    this.wearSeed.set(null);
+    this.stains.set([]);
+    this.decors.set([]);
   }
 
   /** Os ajustes da estampa como vão para a ficha: o de sempre não vai. */

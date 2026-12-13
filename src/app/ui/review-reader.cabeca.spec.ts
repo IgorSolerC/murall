@@ -156,7 +156,8 @@ describe('A cabeça da escrita na leitura (ReviewReader, PLANO-EDITAR-NA-LEITURA
     expect(pasta.textContent).toContain('Pôr numa pasta');
     // sem Ouvir e sem Ver só a cartolina (D5)
     expect(q('.vista-btn.ouvir')).toBeNull();
-    expect(q('.vistas')).toBeNull();
+    expect(q('.vistas:not(.partes-escrita)')).toBeNull();
+    expect(q('.ver-cartolina, .minimizar')).toBeNull();
   });
 
   it('o nome na fita e o subtítulo se escrevem no lugar; o Enter no nome abre o subtítulo; Salvar grava "nome: subtítulo"', async () => {
