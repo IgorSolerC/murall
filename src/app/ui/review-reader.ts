@@ -823,8 +823,8 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
           </aside>
         }
         <!-- a folha ao lado (PLANO-LEITURA-UNIFICADA.md, D6): os Detalhes da anotação, do trilho -->
-        @if (lendo() && detailsOpen() && details(); as dt) {
-          <aside [id]="'leitura-detalhes' + sufixo()" class="ficha cartolina lado detalhes-lado" [class.com-capa]="comCapa()" [class.leitura-escura]="escura()" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" [attr.aria-labelledby]="'detalhes-titulo' + sufixo()">
+        @if (lendo() && (detailsOpen() || leituraLadoSaindo() === 'detalhes') && details(); as dt) {
+          <aside [id]="'leitura-detalhes' + sufixo()" class="ficha cartolina lado detalhes-lado" [class.saindo]="leituraLadoSaindo() === 'detalhes'" [attr.inert]="leituraLadoSaindo() === 'detalhes' ? '' : null" [class.com-capa]="comCapa()" [class.leitura-escura]="escura()" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" [attr.aria-labelledby]="'detalhes-titulo' + sufixo()">
             <header class="head" [style]="comCapa() ? null : headPaper()">
               <button type="button" class="btn-quiet volta-ficha" (click)="toggleDetails(false)">
                 <lucide-icon [img]="BackIcon" [size]="18" aria-hidden="true" />
@@ -855,8 +855,8 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
         }
         @if (lendo() && commentable()) {
           @if (commentTarget(); as ct) {
-            @if (commentsOpen()) {
-              <aside [id]="'leitura-comentarios' + sufixo()" class="ficha cartolina lado comentarios-lado" [class.com-capa]="comCapa()" [class.leitura-escura]="escura()" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" aria-labelledby="comentarios-titulo">
+            @if (commentsOpen() || leituraLadoSaindo() === 'comentarios') {
+              <aside [id]="'leitura-comentarios' + sufixo()" class="ficha cartolina lado comentarios-lado" [class.saindo]="leituraLadoSaindo() === 'comentarios'" [attr.inert]="leituraLadoSaindo() === 'comentarios' ? '' : null" [class.com-capa]="comCapa()" [class.leitura-escura]="escura()" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" aria-labelledby="comentarios-titulo">
                 <header class="head" [style]="comCapa() ? null : headPaper()">
                   <!-- em tela estreita a folha cobre a ficha: o caminho de volta fica à esquerda, escrito -->
                   <button type="button" class="btn-quiet volta-ficha" (click)="toggleComments(false)">
@@ -1421,12 +1421,14 @@ export class ReviewReader implements Room {
           mov.abre(depois);
         }, { injector: this.injector });
       };
-      // a folha se desenha antes, escondida e fora da conta da largura: a peça dela chega num pedaço à parte, e a parte
-      // se monta e se mede (a prévia da Cartolina, o Kanban). Andando antes, isso caía no meio do caminho e o travava.
-      // Até ela ficar pronta (dois quadros depois), a anotação fica como está, e só a etiqueta acende
+      if (this.escritaLado()) {
+        // já montada (pré-aquecida no hover/foco ou aberta antes): anda no próximo quadro sem atraso
+        anda();
+        return;
+      }
+      // primeira montagem: a folha se desenha escondida até o @defer chegar, depois anda suave
       this.ladoChegando.set(true);
       void this.ladoPronto().then(async () => {
-        await umQuadro();
         await umQuadro();
         if (!this.ladoChegando()) return;
         this.ladoChegando.set(false);
@@ -1580,6 +1582,7 @@ export class ReviewReader implements Room {
     this.ladoMontado.set(false);
     this.ladoSaindo.set(false);
     this.ladoChegando.set(false);
+    this.leituraLadoSaindo.set(null);
     this.movLado.para();
   }
 
@@ -1795,6 +1798,7 @@ export class ReviewReader implements Room {
     this.ladoMontado.set(false);
     this.ladoSaindo.set(false);
     this.ladoChegando.set(false);
+    this.leituraLadoSaindo.set(null);
     this.movLado.para();
     this.noLugar.set(false);
     if (!corpo) return;
@@ -2788,8 +2792,16 @@ export class ReviewReader implements Room {
   // ===== O trilho e os Detalhes (PLANO-LEITURA-UNIFICADA.md, D5–D7) =====
   /** A folha dos Detalhes à mostra; trocar de ficha fecha, como a dos comentários. */
   protected readonly detailsOpen = linkedSignal({ source: this.reviewId, computation: () => false });
-  /** Alguma folha ao lado está aberta (os Detalhes ou os comentários). */
-  protected readonly sideOpen = computed(() => this.commentsOpen() || this.detailsOpen() || (this.noLugar() && ((this.ladoEscrita() !== null && !this.ladoChegando()) || this.ladoSaindo())));
+  /** A folha de leitura (Detalhes ou Comentários) voltando para trás da anotação ao fechar. */
+  protected readonly leituraLadoSaindo = linkedSignal({ source: this.reviewId, computation: (): 'detalhes' | 'comentarios' | null => null });
+  /** Alguma folha ao lado está aberta (os Detalhes, os comentários ou a folha da escrita). */
+  protected readonly sideOpen = computed(
+    () =>
+      this.commentsOpen() ||
+      this.detailsOpen() ||
+      this.leituraLadoSaindo() !== null ||
+      (this.noLugar() && ((this.ladoEscrita() !== null && !this.ladoChegando()) || this.ladoSaindo())),
+  );
   /** Qual: a etiqueta do trilho dela fica acesa. */
   protected readonly sideShown = computed<'detalhes' | 'comentarios' | null>(() => (this.detailsOpen() ? 'detalhes' : this.commentsOpen() ? 'comentarios' : null));
   protected readonly InfoIcon = ICON.informacao;
@@ -2816,20 +2828,82 @@ export class ReviewReader implements Room {
 
   /** Abre ou fecha a folha dos Detalhes (fecha a dos comentários): o foco vai para ela e, fechando, volta à etiqueta. */
   protected toggleDetails(open = !this.detailsOpen()): void {
+    const de = this.sideShown();
+    const para: 'detalhes' | 'comentarios' | null = open ? 'detalhes' : null;
     // (com duas abertas, a folha cobre a ficha do lado dela, e a outra fica: PLANO-LADO-A-LADO.md, D1)
+    const dialog = this.dialog().nativeElement;
+    if (para && !de && !this.leituraLadoSaindo()) this.medeFechadaLeitura(dialog);
     if (open) {
       this.commentsOpen.set(false);
       this.quote.set(null);
     }
     this.detailsOpen.set(open);
     this.picked.set(null);
-    const dialog = this.dialog().nativeElement;
+    this.moveLadoLeitura(de, para);
     setTimeout(() => {
       if (open) return dialog.querySelector<HTMLElement>(`#leitura-detalhes${this.sufixo()}`)?.focus({ preventScroll: true });
       const active = document.activeElement;
       if (active instanceof HTMLElement && active.isConnected && dialog.contains(active) && !active.closest('.detalhes-lado')) return;
       dialog.querySelector<HTMLElement>('.etq-trilho[data-trilho="detalhes"]')?.focus({ preventScroll: true });
     });
+  }
+
+  private pecasLeitura(dialog: HTMLElement, qual: 'detalhes' | 'comentarios' | null): PecasDoLado | null {
+    const artigo = dialog.querySelector<HTMLElement>(':scope > .par > article');
+    if (!artigo) return null;
+    const sel = qual === 'detalhes' ? `#leitura-detalhes${this.sufixo()}` : qual === 'comentarios' ? `#leitura-comentarios${this.sufixo()}` : null;
+    return {
+      artigo,
+      lado: sel ? dialog.querySelector<HTMLElement>(sel) : null,
+      trilho: dialog.querySelector<HTMLElement>('.foot .trilho:not(.trilho-escrita)'),
+    };
+  }
+
+  private medeFechadaLeitura(dialog: HTMLElement): void {
+    if (!this.lendo() || this.noLugar() || !FolhaAoLadoMotion.pode()) return;
+    const agora = this.pecasLeitura(dialog, null);
+    if (agora) this.movLado.medeFechada(agora.artigo, agora.trilho);
+  }
+
+  private moveLadoLeitura(de: 'detalhes' | 'comentarios' | null, para: 'detalhes' | 'comentarios' | null): void {
+    if (!this.lendo() || this.noLugar() || !FolhaAoLadoMotion.pode()) {
+      this.leituraLadoSaindo.set(null);
+      return;
+    }
+    const mov = this.movLado;
+    const dialog = this.dialog().nativeElement;
+    if (para && this.leituraLadoSaindo()) {
+      const saindo = this.leituraLadoSaindo();
+      this.leituraLadoSaindo.set(null);
+      if (saindo === para) {
+        mov.volta();
+      } else {
+        mov.para();
+        afterNextRender(() => mov.troca(this.pecasLeitura(dialog, para)?.lado ?? null), { injector: this.injector });
+      }
+      return;
+    }
+    if (para && !de) {
+      afterNextRender(() => {
+        const depois = this.pecasLeitura(dialog, para);
+        if (!depois || this.sideShown() !== para) return;
+        mov.abre(depois);
+      }, { injector: this.injector });
+      return;
+    }
+    if (para && de !== para) {
+      afterNextRender(() => mov.troca(this.pecasLeitura(dialog, para)?.lado ?? null), { injector: this.injector });
+      return;
+    }
+    if (!para && de) {
+      const agora = this.pecasLeitura(dialog, de);
+      if (!agora) return;
+      const saiu = mov.fecha(agora, () => {
+        this.leituraLadoSaindo.set(null);
+        afterNextRender(() => mov.assenta(this.pecasLeitura(dialog, null)), { injector: this.injector });
+      });
+      if (saiu) this.leituraLadoSaindo.set(de);
+    }
   }
 
   /**
@@ -2923,14 +2997,18 @@ export class ReviewReader implements Room {
    * quem a abriu, sempre sem rolar a ficha: ela fica onde a pessoa estava lendo.
    */
   protected toggleComments(open = !this.commentsOpen()): void {
+    const de = this.sideShown();
+    const para: 'detalhes' | 'comentarios' | null = open ? 'comentarios' : null;
     // (com duas abertas, a folha cobre a ficha do lado dela, e a outra fica: PLANO-LADO-A-LADO.md, D1)
-    if (open) this.detailsOpen.set(false);
     const dialog = this.dialog().nativeElement;
+    if (para && !de && !this.leituraLadoSaindo()) this.medeFechadaLeitura(dialog);
+    if (open) this.detailsOpen.set(false);
     const active = document.activeElement instanceof HTMLElement && dialog.contains(document.activeElement) ? document.activeElement : null;
     if (open) this.commentsOpener = active?.matches('.etq-trilho') ? active : null;
     this.commentsOpen.set(open);
     this.picked.set(null);
     if (!open) this.quote.set(null);
+    this.moveLadoLeitura(de, para);
     setTimeout(() => {
       if (open) return dialog.querySelector<HTMLElement>(`#leitura-comentarios${this.sufixo()}`)?.focus({ preventScroll: true });
       // fechou pela própria porta (a etiqueta do trilho): o foco já está nela, e fica
@@ -3527,7 +3605,7 @@ export class ReviewReader implements Room {
    */
   private acertaSumario(): void {
     const body = this.bodyRef()?.nativeElement;
-    if (body && this.comCapa()) this.sumLado.set(body.clientWidth >= 900);
+    if (body && this.comCapa() && !this.sideOpen()) this.sumLado.set(body.clientWidth >= 900);
   }
   private medeLeitura(): void {
     const body = this.bodyRef()?.nativeElement;
@@ -3540,7 +3618,9 @@ export class ReviewReader implements Room {
     let mudou = false;
     if (this.refazTopicos) {
       this.refazTopicos = false;
-      this.sumLado.set(body.clientWidth >= 900);
+      // mantém sumLado estável enquanto a folha ao lado está aberta: o CSS já esconde a coluna de tópicos no mesmo
+      // quadro e devolve exatamente --sum-espaco, mantendo a coluna de texto na mesma largura (zero reflow)
+      if (!this.sideOpen()) this.sumLado.set(body.clientWidth >= 900);
       const text = this.textEl()?.nativeElement;
       // um título só não faz sumário (o "Início" conta: a nota com um título no meio tem os dois lugares)
       const achados = text ? sumarioDe(text) : [];

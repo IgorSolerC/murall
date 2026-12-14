@@ -14,7 +14,7 @@ export type PecasDoLado = { artigo: HTMLElement; lado: HTMLElement | null; trilh
 type Lugar = { artigo: DOMRect; trilho: DOMRect | null };
 
 const aVista = (el: HTMLElement | null): el is HTMLElement => !!el && el.getClientRects().length > 0;
-const anda = (dx: number, dy: number): string => (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 ? 'none' : `translate(${dx}px, ${dy}px)`);
+const anda = (dx: number, dy: number): string => (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 ? 'none' : `translate3d(${dx}px, ${dy}px, 0)`);
 /** A folha ao lado da anotação (de 1180px), e não por cima dela (no celular, e com duas abertas). */
 const aoLado = (artigo: DOMRect, lado: DOMRect): boolean => lado.left >= artigo.right - 1;
 
@@ -30,6 +30,7 @@ const aoLado = (artigo: DOMRect, lado: DOMRect): boolean => lado.left >= artigo.
  */
 export class FolhaAoLadoMotion {
   private correndo: Animation[] = [];
+  private promovidos: HTMLElement[] = [];
   /** O fim do fechar, esperando as peças chegarem atrás da anotação. */
   private aoFechar: (() => void) | null = null;
   /** Onde a anotação e o trilho estavam com a folha fechada: o fechar volta para lá. */
@@ -83,32 +84,39 @@ export class FolhaAoLadoMotion {
       this.vai(p.trilho, [{ transform: anda(a.right + vao - t.left, antes.trilho.top - t.top - dy) }, { transform: 'none' }], ABRE, CURVA_ABRE);
     }
     // o que está escrito na folha chega depois do papel, sem brigar com o texto que se mexe
-    for (const c of p.lado.children) this.vai(c as HTMLElement, [{ opacity: 0 }, { opacity: 1 }], 220, 'linear', 110);
-    this.depoisDoPeso();
+    for (const c of p.lado.children) this.vai(c as HTMLElement, [{ opacity: 0 }, { opacity: 1 }], 220, 'linear', 90);
+    this.depoisDoPeso(Math.abs(antes.artigo.width - a.width) >= 1 ? 2 : 1);
   }
 
   /**
-   * O quadro em que a anotação muda de largura é pesado (o texto se rearruma, as fotos coladas recortam o picote, o
-   * Visual mede os balões): andando junto com ele, o primeiro quadro à vista já chegava quase no fim. As peças ficam
-   * no ponto de partida até ele (e o seguinte) passar, e só então andam.
+   * Segura a animação no ponto de partida até o quadro de layout passar (1 rAF quando a largura não muda; 2 rAFs se
+   * houve rearranjo pesado), e limpa o will-change ao terminar.
    */
-  private depoisDoPeso(): void {
+  private depoisDoPeso(quadros = 1): void {
     const estes = this.correndo;
     for (const x of estes) x.pause();
     let foi = false;
     const anda = (): void => {
       if (foi) return;
       foi = true;
-      if (this.correndo === estes) for (const x of estes) x.play();
+      if (this.correndo === estes) {
+        for (const x of estes) x.play();
+        void Promise.all(estes.map((x) => x.finished)).then(
+          () => {
+            if (this.correndo === estes) this.limpa();
+          },
+          () => undefined,
+        );
+      }
     };
     let n = 0;
     const quadro = (): void => {
-      if (++n < 2) requestAnimationFrame(quadro);
+      if (++n < quadros) requestAnimationFrame(quadro);
       else anda();
     };
     requestAnimationFrame(quadro);
     // sem quadros (a janela coberta), andam assim mesmo
-    setTimeout(anda, 400);
+    setTimeout(anda, 300);
   }
 
   /** Trocou de parte com a folha aberta: só o miolo, num esmaecer curto. */
@@ -201,11 +209,18 @@ export class FolhaAoLadoMotion {
 
   private vai(el: HTMLElement, quadros: Keyframe[], duration: number, easing: string, delay = 0, fill: FillMode = 'backwards'): void {
     if (quadros.every((q) => (q['transform'] ?? 'none') === 'none' && q['opacity'] === undefined)) return;
+    const prop = quadros.some((q) => q['transform'] !== undefined) ? 'transform' : 'opacity';
+    if (!this.promovidos.includes(el)) {
+      el.style.willChange = prop;
+      this.promovidos.push(el);
+    }
     this.correndo.push(el.animate(quadros, { duration, easing, delay, fill }));
   }
 
   private limpa(): void {
     for (const x of this.correndo) x.cancel();
     this.correndo = [];
+    for (const el of this.promovidos) el.style.willChange = '';
+    this.promovidos = [];
   }
 }
