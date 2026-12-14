@@ -68,6 +68,16 @@ describe('ParteDaNota (o miolo das partes da ficha, sobre o rascunho)', () => {
     el.remove();
   });
 
+  it('Quem vê numa compartilhada diz o acesso dela: pública pelo grupo, mesmo marcada como privada (o 1344 da main)', () => {
+    // a anotação privada num grupo compartilhado público: quem vê é todo mundo, e a etiqueta não pode dizer Privado
+    Object.defineProperty(r, 'sharedRole', { value: () => 'dono' });
+    Object.defineProperty(r, 'sharedPublic', { value: () => true });
+    r.visibility.set('privada');
+    const f = monta('quem');
+    const tag = (f.nativeElement as HTMLElement).querySelector('.quem-tag.escolhida')!;
+    expect(tag.textContent!.trim()).toBe('Público');
+  });
+
   it('o Grupo: escolher outro tira da pasta, avisa quem usa e fecha; com o grupo compartilhado, só o diz', () => {
     r.noteCategory.set('Viagens');
     r.noteFolder.set('p1');
