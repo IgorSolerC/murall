@@ -1301,6 +1301,8 @@ export class ReviewReader implements Room {
   protected readonly ladoSaindo = signal(false);
   /** A folha abrindo pela primeira vez: escondida até a peça dela chegar e se desenhar, para andar já pronta. */
   protected readonly ladoChegando = signal(false);
+  /** As partes já pintadas visíveis ao menos uma vez (com layout/ResizeObserver feitos: reabrir desliza sem lag). */
+  private readonly partesPintadas = new Set<ParteDoLado>();
   private readonly movLado = new FolhaAoLadoMotion();
   private readonly paraOLado = inject(DestroyRef).onDestroy(() => this.movLado.para());
   // pela marca do template, não pela classe: citar a classe traria o estojo e as peças dos Estudos ao bundle da leitura
@@ -1421,23 +1423,26 @@ export class ReviewReader implements Room {
           mov.abre(depois);
         }, { injector: this.injector });
       };
-      if (this.escritaLado()?.jaViu(para)) {
-        // parte já montada antes: zero construção de DOM, desliza já no próximo quadro
+      if (this.escritaLado()?.jaViu(para) && this.partesPintadas.has(para)) {
+        // parte já pintada visível antes: zero layout/paint inicial, desliza já no próximo quadro a 120fps
         anda();
         return;
       }
-      // primeira montagem desta parte (Cartolina, Kanban ou Flashcards): desenha escondida até terminar a construção
-      // pesada, e só então dispara o deslize liso em GPU (sem lagspike no meio da animação)
+      // primeira exibição desta parte (Cartolina, Kanban ou Flashcards): desenha com visibility:hidden (não display:none)
+      // por 2 quadros para o navegador concluir layout, ResizeObserver e decodificação antes de o deslize em GPU começar
       this.ladoChegando.set(true);
       void this.ladoPronto().then(async () => {
         await umQuadro();
+        await umQuadro();
         if (!this.ladoChegando()) return;
+        this.partesPintadas.add(para);
         this.ladoChegando.set(false);
         if (this.ladoEscrita()) anda();
       });
       return;
     }
     if (para && de !== para) {
+      this.partesPintadas.add(para);
       afterNextRender(() => mov.troca(pecas()?.lado ?? null), { injector: this.injector });
       return;
     }
@@ -1583,6 +1588,7 @@ export class ReviewReader implements Room {
     this.ladoMontado.set(false);
     this.ladoSaindo.set(false);
     this.ladoChegando.set(false);
+    this.partesPintadas.clear();
     this.leituraLadoSaindo.set(null);
     this.movLado.para();
     // pré-aquece o pedaço @defer da folha ao lado em tempo ocioso (sem bloquear a entrada no Editar)
@@ -1803,6 +1809,7 @@ export class ReviewReader implements Room {
     this.ladoMontado.set(false);
     this.ladoSaindo.set(false);
     this.ladoChegando.set(false);
+    this.partesPintadas.clear();
     this.leituraLadoSaindo.set(null);
     this.movLado.para();
     this.noLugar.set(false);

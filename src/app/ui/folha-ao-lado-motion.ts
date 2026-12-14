@@ -3,9 +3,9 @@ import { reducedMotion } from '../core/motion';
 /** O abrir: a curva física do site, que chega quase lá cedo e assenta devagar. */
 const ABRE = 360;
 const CURVA_ABRE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-/** O fechar, um tanto mais curto: quem volta ao texto quer o texto. */
-const FECHA = 300;
-const CURVA_FECHA = 'cubic-bezier(0.65, 0, 0.35, 1)';
+/** O fechar, curto e contínuo na mesma curva física: sem arrastar no fim. */
+const FECHA = 260;
+const CURVA_FECHA = 'cubic-bezier(0.22, 1, 0.36, 1)';
 /** O que sobra no fim do fechar (a anotação mudou de altura, a janela mudou de tamanho): um ajuste curto. */
 const ASSENTA = 180;
 
@@ -268,20 +268,19 @@ export class FolhaAoLadoMotion {
       const t = p.trilho.getBoundingClientRect();
       this.vai(p.trilho, [{ transform: anda(chegou.trilho.left - t.left - dx, chegou.trilho.top - t.top - dy) }, { transform: 'none' }], ASSENTA, CURVA_ABRE);
     }
-    // o sumário ("Nesta nota") volta desdobrando suavemente só depois que o espaço abriu (sem piscar no quadro 0)
+    // o sumário ("Nesta nota") volta desdobrando imediatamente no espaço que reabriu (sem pausa morta nem flash)
     const sumDentro = p.artigo.querySelector<HTMLElement>('.body.com-sumario.sum-lado > .sumario .sum-dentro');
     if (aVista(sumDentro)) {
       sumDentro.style.transformOrigin = 'left center';
       this.vai(
         sumDentro,
         [
-          { opacity: 0, transform: 'translate3d(-24px, 0, 0) scaleX(0.65)', offset: 0 },
-          { opacity: 0, transform: 'translate3d(-18px, 0, 0) scaleX(0.76)', offset: 0.28 },
-          { opacity: 1, transform: 'none', offset: 1 },
+          { opacity: 0, transform: 'translate3d(-18px, 0, 0) scaleX(0.78)' },
+          { opacity: 1, transform: 'none' },
         ],
-        280,
+        220,
         CURVA_ABRE,
-        40,
+        0,
         'both',
       );
     }
