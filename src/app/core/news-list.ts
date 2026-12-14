@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-tudo-na-mesma-tela-e-a-coluna',
+    id: '2026-12-14-tudo-na-mesma-tela-e-as-perguntas',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -50,6 +50,7 @@ export const NEWS: NewsEntry[] = [
       'Na anotação compartilhada que você só lê, o Editar abre só o que é seu: o lugar no Kanban e o flashcard.',
       'O Detalhes de um canvas abre com o nome, o grupo, as tags e quem vê em cima do próprio quadro, e volta para ele ao salvar.',
       'O menu da setinha ao lado do salvar abre igual ao do Mais, e na leitura escura também fica escuro.',
+      'As perguntas do site (apagar, descartar, sem tag, pôr num grupo) ficaram lisas e mais claras, e escuras por cima da leitura escura; com várias respostas, como ao apagar um lembrete que repete, cada uma fica na sua linha. Mover para pasta, O que ficou de fora e Google Agenda seguem o mesmo jeito.',
       'As pastas ficaram mais limpas nas Anotações, na Wishlist e na galeria de pixel arts: papel liso, cantos mais redondos, a aba em curva, e as de dentro num leque alinhado, com linhas no lugar dos textos apertados (do tamanho das de verdade; a sem texto mostra só a do título) e sem serrilhado na borda; com o mouse em cima, o leque abre.',
       'O granulado de cartolina ficou só no papel Cartolina: o Canson, o Linho, o Feltro, o Glitter e os outros agora partem do liso e mostram só a textura deles.',
     ],

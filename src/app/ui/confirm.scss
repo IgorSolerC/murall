@@ -1,50 +1,81 @@
-@use 'caixinha-caneta' as cx;
-@use 'sheet';
+@use 'janela-limpa' as jl;
 
+/* A pergunta (ui/confirm.ts) e o aviso da aba desatualizada (ui/outdated-sheet.ts): a janela da mão limpa
+   (ui/_janela-limpa.scss), com o título, o que acontece e as respostas. Nada de barra nem de fio dividindo: a folha é
+   pequena, e o espaço já separa. */
 :host {
   display: contents;
 }
 
 dialog.confirma {
-  max-width: min(440px, calc(100vw - 24px));
+  @include jl.folha(440px);
 }
 
-.ficha {
-  --stock: var(--stock-vermelho);
-  position: relative;
-  rotate: -0.6deg;
+.janela {
+  @include jl.janela;
+
+  &.perigo {
+    --fio: var(--stock-vermelho);
+  }
+
+  &.escura {
+    @include jl.escura;
+  }
 }
 
-/* uma escolha (não um "apagar?"): ficha azul, sem vermelho */
-.ficha[data-cor='azul'] {
-  --stock: var(--stock-azul);
+.titulo {
+  @include jl.titulo;
+  flex: none;
+  padding: 22px 22px 0;
 }
 
-.head {
-  margin-bottom: 4px;
+.corpo {
+  @include jl.corpo;
+  padding-block: 10px 14px;
+
+  p {
+    max-width: 48ch;
+    color: color-mix(in srgb, var(--ink) 86%, transparent);
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
 }
 
-.body p {
-  max-width: 46ch;
-  font-size: 1.02rem;
-  line-height: 1.5;
+.pe {
+  @include jl.pe;
+  padding: 0 14px 14px;
 }
 
-.foot .actions {
-  justify-content: flex-end;
-  flex-wrap: wrap;
+.botao {
+  @include jl.botao;
 }
 
-/* três respostas: as duas outras numa linha só delas, em cima do Cancelar e da principal */
-.outras {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-basis: 100%;
+/* a escolha: uma resposta por linha, da largura da janela */
+.respostas {
+  display: grid;
+  gap: 6px;
+  padding: 2px 22px 12px;
 }
 
-/* "Nunca mais me perguntar isso": a caixinha a caneta (ui/_caixinha-caneta.scss). */
+.resposta {
+  @include jl.resposta;
+}
+
+/* "Nunca mais me perguntar isso" */
 .nunca {
-  @include cx.caixinha;
+  @include jl.caixinha;
+}
+
+@media (max-width: 560px) {
+  .titulo {
+    padding: 20px 18px 0;
+  }
+
+  .respostas {
+    padding-inline: 18px;
+  }
+
+  .pe {
+    padding: 0 10px calc(10px + env(safe-area-inset-bottom));
+  }
 }

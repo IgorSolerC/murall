@@ -669,7 +669,7 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
       ['Não abriram 1', ['quebrado.png']],
       ['Não são imagens 1', ['nota.txt']],
     ]);
-    left.querySelector<HTMLButtonElement>('.aplicar')!.click();
+    left.querySelector<HTMLButtonElement>('[data-entendi]')!.click();
     await until(() => !document.querySelector('app-left-sheet'));
     expect(document.querySelector('app-left-sheet')).toBeNull();
   });

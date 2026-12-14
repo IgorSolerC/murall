@@ -181,7 +181,7 @@ describe('a folha da aba desatualizada (app-outdated)', () => {
     expect(esc.defaultPrevented).toBeTrue();
     // o navegador pode fechar sem perguntar: travada, ela volta
     dialog.close();
-    await new Promise((r) => setTimeout(r));
+    for (let i = 0; i < 100 && !dialog.open; i++) await new Promise((r) => setTimeout(r, 10));
     expect(dialog.open).toBeTrue();
 
     buttons[0].click();
