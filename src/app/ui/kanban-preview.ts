@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input } from '@angular/core';
 import { withLook } from '../core/card-look';
 import { FRESH_AT, Importance, KanbanBoard, KanbanCard, belongs, cardsIn, readDense } from '../core/kanban';
-import { sortCards } from '../core/kanban-sort';
 import { Review } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 
@@ -20,31 +19,24 @@ export interface KanbanPlace {
 /**
  * A anotação no palco do editor, na aba Kanban: a coluna escolhida do quadro do grupo, com a etiqueta
  * dela (o desenho, o nome, a conta e o selo "Finaliza"), e a anotação nela como vai ficar, com a
- * importância, a observação e as dependências de agora, no lugar da coluna onde vai cair (a ordem dela,
- * ou o fim), entre as vizinhas apagadas. A coluna que veste o card padrão já a mostra vestida. Ainda não
- * sendo tarefa, a coluna onde ela entraria, apagada; sem grupo, só a ficha. Mostrar a coluna de verdade
- * explica a aba sem nenhuma frase, como a frente e o verso na aba Flashcard (ui/flashcard-preview.ts).
+ * importância, a observação e as dependências de agora. Só ela: o palco é baixo, e as vizinhas de antes
+ * empurravam a própria anotação para fora da vista (pedido do dono em 14/dez/2026); quantas há na coluna,
+ * a etiqueta já diz. A coluna que veste o card padrão já a mostra vestida. Ainda não sendo tarefa, a coluna
+ * onde ela entraria, apagada; sem grupo, só a ficha. Mostrar a coluna de verdade explica a aba sem nenhuma
+ * frase, como a frente e o verso na aba Flashcard (ui/flashcard-preview.ts).
  */
 @Component({
   selector: 'app-kanban-preview',
   imports: [KanbanColumnHead, KanbanNote],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.ainda-nao]': '!on()', '[class.titulos]': 'dense()', '[class.continua]': 'more()' },
+  host: { '[class.ainda-nao]': '!on()', '[class.titulos]': 'dense()' },
   template: `
     @if (column(); as col) {
       <section class="coluna" [attr.data-cor]="col.color" [class.finaliza]="col.finishes" [attr.aria-label]="'Coluna ' + col.name" inert>
         <!-- a mesma etiqueta da coluna do quadro (a peça do quadro e da visita) -->
-        <app-kanban-column-head [col]="col" [total]="items().length" [ids]="false" />
+        <app-kanban-column-head [col]="col" [total]="total()" [ids]="false" />
         <ol class="fichas">
-          @if (at() > 0) {
-            <!-- as de cima, que não cabem: a beirada de baixo delas, saindo de trás da etiqueta (no estreito, também a de logo antes) -->
-            <li class="pilha" [class.so-estreito]="at() === 1" aria-hidden="true"><i></i><i></i></li>
-          }
-          @for (it of shown(); track it.card.note) {
-            <li [class.vizinha]="!it.me" [class.antes]="it.before">
-              <app-kanban-note [review]="it.note" [card]="it.card" [dense]="dense()" [still]="true" />
-            </li>
-          }
+          <li><app-kanban-note [review]="dressed()" [card]="card()" [dense]="dense()" [still]="true" /></li>
         </ol>
       </section>
     } @else {
@@ -97,42 +89,14 @@ export class KanbanPreview {
     return { note: this.note().id, column: this.column()?.id ?? '', importance: p.importance, status: p.status, ...(p.deps.length ? { deps: [...p.deps] } : {}), at: FRESH_AT };
   });
 
-  /** As anotações do quadro que estão nele de verdade (as do grupo dele), como na página. */
-  private readonly notes = computed(() => {
-    const b = this.board();
-    const out = new Map<string, Review>();
-    if (b) for (const r of this.store.notes()) if (belongs(b, r)) out.set(r.id, r);
-    return out;
-  });
-
-  /** A coluna inteira, com esta no lugar dela: onde já estava, senão no fim; com a ordem da coluna, onde a ordem a põe. */
-  protected readonly items = computed(() => {
+  /** Quantas a coluna tem, contando esta (só as que estão no quadro de verdade, as do grupo dele, como na página). */
+  protected readonly total = computed(() => {
     const b = this.board();
     const col = this.column();
-    if (!b || !col) return [];
-    const me = this.card();
-    const notes = this.notes();
-    const here = cardsIn(b, col.id).filter((c) => c.note === me.note || notes.has(c.note));
-    const at = here.findIndex((c) => c.note === me.note);
-    const list = here.filter((c) => c.note !== me.note);
-    list.splice(at < 0 ? list.length : at, 0, me);
-    const self = this.dressed();
-    return col.sort?.length ? sortCards(list, col.sort, (id) => (id === me.note ? self : notes.get(id))) : list;
-  });
-
-  /** O lugar dela na coluna (0: a primeira). */
-  protected readonly at = computed(() => Math.max(0, this.items().findIndex((c) => c.note === this.card().note)));
-  /** Há mais embaixo do que está à vista: a coluna continua, sumindo no pé do palco. */
-  protected readonly more = computed(() => this.at() + 2 < this.items().length);
-
-  /** O que cabe no palco: ela, a de antes e a de depois (apagadas). */
-  protected readonly shown = computed(() => {
-    const all = this.items();
-    const me = this.card().note;
-    const at = this.at();
-    const notes = this.notes();
-    return all
-      .slice(Math.max(0, at - 1), at + 2)
-      .map((card) => (card.note === me ? { card, note: this.dressed(), me: true, before: false } : { card, note: notes.get(card.note)!, me: false, before: all.indexOf(card) < at }));
+    if (!b || !col) return 0;
+    const me = this.note().id;
+    const live = new Set<string>();
+    for (const r of this.store.notes()) if (belongs(b, r)) live.add(r.id);
+    return 1 + cardsIn(b, col.id).filter((c) => c.note !== me && live.has(c.note)).length;
   });
 }

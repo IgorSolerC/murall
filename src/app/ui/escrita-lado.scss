@@ -92,6 +92,16 @@ app-flashcard-preview {
   height: clamp(190px, 29dvh, 300px);
 }
 
+/* a coluna com uma anotação só (a etiqueta, o nome em duas linhas, as tags, a importância e a observação) inteira,
+   também na janela baixa do notebook */
+app-kanban-preview {
+  height: clamp(226px, 29dvh, 300px);
+
+  @media (min-width: 1024px) {
+    height: clamp(268px, 29dvh, 300px);
+  }
+}
+
 /* ===== A mesa: a peça de sempre, no papel da folha ===== */
 .mesa {
   display: grid;
