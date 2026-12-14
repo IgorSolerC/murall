@@ -791,10 +791,11 @@ app-judge-label {
 }
 
 /* pré-aquecimento em paralelo (tempo ocioso ao entrar no Editar) e folha quente fechada em desktop:
-   visibility:hidden (não display:none) mantém layout e medidas prontos na memória para abrir a 120fps sem lagspike */
+   opacity:0 + pointer-events:none + z-index:-1 (e não display:none nem visibility:hidden) faz o Chrome
+   já concluir layout, paint e rasterização em GPU antes do clique — abrindo a 120fps sem lagspike */
 .lado.escrita-lado.aquecendo[hidden] {
   display: flex;
-  visibility: hidden;
+  opacity: 0;
   position: absolute;
   top: 0;
   right: 0;
@@ -807,7 +808,7 @@ app-judge-label {
 @media (min-width: 1180px) {
   .reader:not(.dupla, .ao-lado) .lado.escrita-lado[hidden]:not(.saindo) {
     display: flex;
-    visibility: hidden;
+    opacity: 0;
     position: absolute;
     top: 0;
     right: 0;

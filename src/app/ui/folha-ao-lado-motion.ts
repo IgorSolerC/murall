@@ -12,7 +12,6 @@ const ASSENTA = 180;
 /** A anotação, a folha da escrita e o trilho de pé (fora da ficha, mas filho dela: anda com ela). */
 export type PecasDoLado = { artigo: HTMLElement; lado: HTMLElement | null; trilho: HTMLElement | null };
 type Lugar = { artigo: DOMRect; lado: DOMRect | null; trilho: DOMRect | null };
-type SumarioSnap = { el: HTMLElement; rect: DOMRect; parRect: DOMRect };
 
 const aVista = (el: HTMLElement | null): el is HTMLElement => !!el && el.getClientRects().length > 0;
 const anda = (dx: number, dy: number): string => (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 ? 'none' : `translate3d(${dx}px, ${dy}px, 0)`);
@@ -32,8 +31,6 @@ const aoLado = (artigo: DOMRect, lado: DOMRect): boolean => lado.left >= artigo.
 export class FolhaAoLadoMotion {
   private correndo: Animation[] = [];
   private promovidos: HTMLElement[] = [];
-  private fantasma: HTMLElement | null = null;
-  private sumSnap: SumarioSnap | null = null;
   /** O fim do fechar, esperando as peças chegarem atrás da anotação. */
   private aoFechar: (() => void) | null = null;
   /** Onde a anotação e o trilho estavam com a folha fechada: o fechar volta para lá. */
@@ -55,15 +52,13 @@ export class FolhaAoLadoMotion {
   para(): void {
     this.aoFechar = null;
     this.aberta = null;
-    this.sumSnap = null;
     this.limpa();
   }
 
-  /** Antes de abrir: onde a anotação está, com a folha fechada (e um retrato do sumário para espremê-lo suave). */
+  /** Antes de abrir: onde a anotação está, com a folha fechada. */
   medeFechada(artigo: HTMLElement, trilho: HTMLElement | null): void {
     this.limpa();
     this.fechada = { artigo: artigo.getBoundingClientRect(), lado: null, trilho: aVista(trilho) ? trilho.getBoundingClientRect() : null };
-    this.sumSnap = this.capturaSumario(artigo);
   }
 
   /** Antes de fechar (ainda com .com-lado): onde cada peça está aberta, para partir dali sem nenhum pulo. */
@@ -73,72 +68,6 @@ export class FolhaAoLadoMotion {
       lado: aVista(p.lado) ? p.lado.getBoundingClientRect() : null,
       trilho: aVista(p.trilho) ? p.trilho.getBoundingClientRect() : null,
     };
-  }
-
-  private capturaSumario(artigo: HTMLElement): SumarioSnap | null {
-    const sum = artigo.querySelector<HTMLElement>('.body.com-sumario.sum-lado > .sumario');
-    const dentro = sum?.querySelector<HTMLElement>('.sum-dentro') ?? null;
-    const par = artigo.parentElement;
-    if (!sum || !aVista(dentro) || !par) return null;
-    const rect = dentro.getBoundingClientRect();
-    const parRect = par.getBoundingClientRect();
-    const clone = sum.cloneNode(true) as HTMLElement;
-    const palco = artigo.ownerDocument.createElement('div');
-    palco.className = 'sum-fantasma-palco';
-    palco.setAttribute('aria-hidden', 'true');
-    // estilos inline obrigatórios: elemento criado via JS não leva o _ngcontent da encapsulação do componente
-    palco.style.position = 'absolute';
-    palco.style.zIndex = '2';
-    palco.style.overflow = 'hidden';
-    palco.style.pointerEvents = 'none';
-    palco.style.userSelect = 'none';
-    if (artigo.classList.contains('leitura-escura')) palco.classList.add('leitura-escura');
-    const cs = getComputedStyle(artigo);
-    for (const v of ['--ink', '--ink-2', '--ink-suave', '--sum-cor', '--stock']) {
-      const val = cs.getPropertyValue(v).trim();
-      if (val) palco.style.setProperty(v, val);
-    }
-    clone.style.position = 'static';
-    clone.style.height = 'auto';
-    const cd = clone.querySelector<HTMLElement>('.sum-dentro');
-    if (cd) {
-      cd.style.position = 'static';
-      cd.style.left = 'auto';
-      cd.style.top = 'auto';
-      cd.style.width = '100%';
-      cd.style.maxHeight = `${rect.height}px`;
-      cd.scrollTop = dentro.scrollTop;
-    }
-    palco.appendChild(clone);
-    return { el: palco, rect, parRect };
-  }
-
-  private espremeSumario(artigo: HTMLElement): void {
-    const snap = this.sumSnap;
-    this.sumSnap = null;
-    const par = artigo.parentElement;
-    if (!snap || !par) return;
-    const parAgora = par.getBoundingClientRect();
-    const el = snap.el;
-    el.style.left = `${snap.rect.left - parAgora.left}px`;
-    el.style.top = `${snap.rect.top - parAgora.top}px`;
-    el.style.width = `${snap.rect.width}px`;
-    el.style.height = `${snap.rect.height}px`;
-    el.style.transformOrigin = 'left center';
-    par.appendChild(el);
-    this.fantasma = el;
-    // zera a opacidade em 75ms (antes do conteúdo da folha lateral começar a aparecer em 85ms): zero overlap
-    this.vai(
-      el,
-      [
-        { opacity: 1, transform: 'translate3d(0, 0, 0) scaleX(1)' },
-        { opacity: 0, transform: 'translate3d(-28px, 0, 0) scaleX(0.55)' },
-      ],
-      75,
-      'ease-out',
-      0,
-      'both',
-    );
   }
 
   /** Aberta (já desenhada no lugar novo): cada peça parte de onde estava. */
@@ -153,7 +82,15 @@ export class FolhaAoLadoMotion {
     }
     const dx = antes.artigo.left - a.left;
     const dy = antes.artigo.top - a.top;
+    const dw = Math.max(0, antes.artigo.width - a.width);
     this.vai(p.artigo, [{ transform: anda(dx, dy) }, { transform: 'none' }], ABRE, CURVA_ABRE);
+    // espelho do fechamento: controles alinhados à direita acompanham suavemente o encolhimento de 966->765px
+    if (dw > 1) {
+      const direita = p.artigo.querySelectorAll<HTMLElement>(
+        ':scope > .faixa-nome > :not(.title):not(.volta), :scope > .foot > :is(.actions, .pe-feita, .pe-no-lugar), app-linha-da-nota .dir',
+      );
+      for (const el of direita) this.vai(el, [{ transform: anda(dw, 0) }, { transform: 'none' }], ABRE, CURVA_ABRE);
+    }
     // a folha parte exatamente na beirada direita que a anotação ocupava antes (antes.artigo.right):
     // a silhueta total (anotação + folha) começa no mesmo pixel de antes, sem teleporte, e se abre simétrica
     this.vai(p.lado, [{ transform: anda(Math.min(0, antes.artigo.right - s.right), dy) }, { transform: 'none' }], ABRE, CURVA_ABRE);
@@ -162,10 +99,8 @@ export class FolhaAoLadoMotion {
       // o trilho parte do pixel exato em que estava (antes.trilho.left) e acompanha a abertura sem pular
       this.vai(p.trilho, [{ transform: anda(antes.trilho.left - t.left - dx, antes.trilho.top - t.top - dy) }, { transform: 'none' }], ABRE, CURVA_ABRE);
     }
-    // o que está escrito na folha chega suave a partir de 85ms (depois que o sumário já zerou em 75ms: zero overlap)
-    for (const c of p.lado.children) this.vai(c as HTMLElement, [{ opacity: 0 }, { opacity: 1 }], 200, 'ease-out', 85);
-    // o sumário ("Nesta nota") é espremido suavemente antes de desaparecer
-    this.espremeSumario(p.artigo);
+    // o conteúdo da folha entra suave junto com o deslize (sem nenhum clone de tópicos por cima)
+    for (const c of p.lado.children) this.vai(c as HTMLElement, [{ opacity: 0 }, { opacity: 1 }], 200, 'ease-out', 40);
     this.depoisDoPeso(1);
   }
 
@@ -299,7 +234,5 @@ export class FolhaAoLadoMotion {
     this.correndo = [];
     for (const el of this.promovidos) el.style.willChange = '';
     this.promovidos = [];
-    this.fantasma?.remove();
-    this.fantasma = null;
   }
 }

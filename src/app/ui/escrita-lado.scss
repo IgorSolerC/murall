@@ -2,6 +2,7 @@
    alto da folha (o que se escolhe embaixo rola por baixo dela), e a peça de sempre no papel. As medidas da prévia são
    as do palco do editor no estreito (review-editor-palcos.scss): a mesma prévia, no mesmo tamanho. */
 :host {
+  position: relative;
   display: block;
   min-height: 100%;
 }
@@ -13,6 +14,20 @@
 
   &[hidden] {
     display: none;
+  }
+}
+
+/* em desktop largo, mantém as partes já visitadas (Cartolina/Kanban/Flashcards) pré-pintadas em opacity:0
+   para alternar e reabrir sem nenhum custo de layout/rasterização */
+@media (min-width: 1180px) {
+  .parte[hidden] {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    z-index: -1;
+    overflow: hidden;
   }
 }
 

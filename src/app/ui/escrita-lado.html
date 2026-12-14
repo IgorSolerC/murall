@@ -1,6 +1,6 @@
 <!-- ===== Cartolina: a ficha como vai ficar no mural, num pedaço da parede, e o estojo embaixo ===== -->
 @if (vistas().has('cartolina')) {
-  <section class="parte" [hidden]="parte() !== 'cartolina'" aria-label="A cartolina">
+  <section class="parte" [hidden]="parte() !== 'cartolina'" [attr.inert]="parte() !== 'cartolina' ? '' : null" aria-label="A cartolina">
     <div class="palco parede">
       <div class="previa-slot" [style.height.px]="alturaPrevia() || null">
         <div #previaFrame class="previa-frame" [style.--escala]="escala()">
@@ -46,7 +46,7 @@
 
 <!-- ===== Kanban: a coluna do quadro com a anotação nela, e o lugar embaixo (fica montado depois da 1ª vez, sem lag ao reabrir) ===== -->
 @if (vistas().has('kanban')) {
-  <section class="parte" [hidden]="parte() !== 'kanban'" aria-label="O lugar no Kanban">
+  <section class="parte" [hidden]="parte() !== 'kanban'" [attr.inert]="parte() !== 'kanban' ? '' : null" aria-label="O lugar no Kanban">
     <div class="palco parede">
       <app-kanban-preview [board]="nota.kanban.board()" [note]="nota.look()" [place]="lugar()" [from]="nota.kanban.from()" [firstColumn]="nota.kanban.firstColumn()" />
     </div>
@@ -70,7 +70,7 @@
 }
 
 <!-- ===== Flashcard: a peça da carta fica montada (o estado mora nela); a prévia pesada (verso) só monta quando abrir ===== -->
-<section class="parte" [hidden]="parte() !== 'flashcard'" aria-label="O flashcard">
+<section class="parte" [hidden]="parte() !== 'flashcard'" [attr.inert]="parte() !== 'flashcard' ? '' : null" aria-label="O flashcard">
   <div class="palco parede">
     @if (vistas().has('flashcard')) {
       <app-flashcard-preview [note]="nota.look()" [front]="flashcardFront()" [stock]="nota.stock()" [deck]="flashcardDeck()" [on]="flashcardOn()" [canEditBack]="!nota.readOnly()" (editFront)="focusFront()" (editBack)="editBack.emit()" />
