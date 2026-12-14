@@ -659,8 +659,9 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                      uma conta, como no mural, e tocar nela mostra a sequência -->
                 @if (noLugar() && !soDoLado()) {
                   <!-- o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): o Editar troca o texto pelo Visual, no mesmo lugar -->
-                  <div #textoNoLugar class="texto-no-lugar" [style.min-height.px]="alturaDaLeitura() || null" (keydown)="teclaNoLugar($event)">
-                    <app-rich-editor #editorNoLugar class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [notes]="linkNotes()" [selfId]="r.id" [ownTitles]="[r.game.name]" [templates]="true" [dock]="true" [reguaFora]="true" [zoomDoTexto]="textZoom()" [(value)]="rascunho" />
+                  <!-- a folha vai até o pé do que rola (pisoNoLugar): o lugar vazio embaixo do texto também é onde se escreve -->
+                  <div #textoNoLugar class="texto-no-lugar" [style.min-height.px]="pisoNoLugar() || null" (keydown)="teclaNoLugar($event)">
+                    <app-rich-editor #editorNoLugar class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [fill]="true" [notes]="linkNotes()" [selfId]="r.id" [ownTitles]="[r.game.name]" [templates]="true" [dock]="true" [reguaFora]="true" [zoomDoTexto]="textZoom()" [(value)]="rascunho" />
                   </div>
                 } @else {
                 <div #textoFicha class="text" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
@@ -1955,6 +1956,53 @@ export class ReviewReader implements Room {
 
   /** A altura do texto lido, guardada no lugar do Visual enquanto ele chega (ver `editarNoLugar`). */
   protected readonly alturaDaLeitura = signal(0);
+
+  /**
+   * O que sobra embaixo do texto escrevendo no lugar, até o pé do que rola (ver `encheOLugar`): a folha do Visual vai
+   * até ali, e o clique no vazio embaixo das linhas já escreve. Com o texto maior que a tela, não conta.
+   */
+  private readonly alturaLivre = signal(0);
+  /** A altura mínima do lugar do texto escrevendo: a do texto lido enquanto o Visual chega, e a da tela até o pé. */
+  protected readonly pisoNoLugar = computed(() => Math.max(this.alturaDaLeitura(), this.alturaLivre()));
+
+  /**
+   * Escrevendo no lugar, a folha enche o que rola até o pé (pedido do dono em 14/dez: o campo era de seis linhas, com a
+   * tela vazia embaixo). Mede o alto do lugar do texto no que rola e o que vem depois dele (a altura que eles têm não
+   * depende do piso, então a conta não corre atrás de si mesma) e refaz quando a janela, a capa ou o texto mudam.
+   */
+  private readonly encheOLugar = effect((onCleanup) => {
+    const lugar = this.textoNoLugar()?.nativeElement;
+    const corpo = this.bodyEl();
+    if (!lugar || !corpo || typeof ResizeObserver === 'undefined') return untracked(() => this.alturaLivre.set(0));
+    const mede = () => {
+      if (!lugar.isConnected) return;
+      const caixa = corpo.getBoundingClientRect();
+      const meu = lugar.getBoundingClientRect();
+      let depois = meu.bottom;
+      for (const filho of corpo.children) {
+        if (filho === lugar || !(filho instanceof HTMLElement)) continue;
+        const r = filho.getBoundingClientRect();
+        if (r.height > 0 && r.top >= meu.bottom - 1 && getComputedStyle(filho).position !== 'fixed') depois = Math.max(depois, r.bottom + parseFloat(getComputedStyle(filho).marginBottom || '0'));
+      }
+      const pe = parseFloat(getComputedStyle(corpo).paddingBottom || '0');
+      const alto = meu.top - caixa.top - corpo.clientTop + corpo.scrollTop;
+      this.alturaLivre.set(Math.max(0, Math.floor(corpo.clientHeight - alto - (depois - meu.bottom) - pe)));
+    };
+    const olho = new ResizeObserver(mede);
+    olho.observe(corpo);
+    for (const filho of corpo.children) olho.observe(filho);
+    // o que entra no corpo depois do Editar (a linha das reações, um aviso) também conta
+    const filhos = new MutationObserver((mudancas) => {
+      for (const m of mudancas) for (const n of m.addedNodes) if (n instanceof Element) olho.observe(n);
+      mede();
+    });
+    filhos.observe(corpo, { childList: true });
+    onCleanup(() => {
+      olho.disconnect();
+      filhos.disconnect();
+      this.alturaLivre.set(0);
+    });
+  });
 
   /**
    * Quando o Visual chega: a rolagem de antes do Editar, e o cursor na primeira linha à vista (não no começo da nota,

@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-kanban-card-limpo',
+    id: '2026-12-14-editar-ate-o-pe',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -60,6 +60,7 @@ export const NEWS: NewsEntry[] = [
       'As anotações no quadro do Kanban ficaram mais limpas: a observação entre aspas, as tags todas (sem o "+1") e, do outro lado, as dependências e os tracinhos da importância, tudo dentro da ficha, reto e na tinta dela; o quadro inteiro cabe mais na tela.',
       'No Só os títulos do Kanban, o nome vem primeiro e inteiro (sem quebrar no meio das sílabas), com a observação na linha de baixo.',
       'A lista das dependências de uma anotação do Kanban abre numa janela lisa, como as outras do site.',
+      'Escrevendo uma anotação, a folha do texto vai até o pé da tela, mesmo com poucas linhas: clicar no espaço vazio embaixo já escreve.',
     ],
     correcoes: [
       'No ateliê de pixel art, fechar a janela do Windows da Imagem sem escolher nada não fecha mais o ateliê: o desenho continua ali. O mesmo vale ao escolher uma capa na nova anotação, na Wishlist e nas outras folhas.',
