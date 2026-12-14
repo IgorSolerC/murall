@@ -1,0 +1,232 @@
+# A tela única para tudo o que ainda abre o editor de sempre
+
+O plano para levar à tela única (a leitura que escreve no lugar, `PLANO-EDITAR-NA-LEITURA.md`) tudo o que ainda abre o
+`ReviewEditor`, até ele sair do código. Quem pegar daqui: leia "O que ainda abre o editor de sempre", "Decisões" e "Como
+trabalhar", depois a rodada em aberto. Marque cada item quando terminar, com o BUILD e o que foi medido.
+
+## O pedido (dono do projeto, 14/dez)
+
+> Depois quero que faça um grande planejamento de como implementar o novo editor para tudo que está faltando.
+
+Em resposta à lista do que ficou no editor de sempre ao fim do `PLANO-EDITAR-NA-LEITURA.md` (BUILD 1365): o canvas, a
+compartilhada que só se lê, o "Ver o progresso" de uma carta, a "Nova carta" de um baralho, a nova pelo link ao lado do
+editor, as análises, os pendentes e os desejos.
+
+Valem as considerações finais do dono, as mesmas da tarefa anterior: estética e uso intuitivo e fácil; reaproveitar
+peças e padrões, sem reinventar (o novo só quando não se parece com nada que existe); o compartilhado não pode quebrar
+(duas pessoas no mesmo item ao mesmo tempo); a peça usada em vários lugares é testada em todos eles; desempenho em murais
+de milhares de fichas e em aparelhos fracos; o Impeccable no começo e no fim; uma feature por vez, cada uma fechada com
+`/code-review medium` antes da próxima, e `/code-review high` no fim.
+
+## O que ainda abre o editor de sempre (levantado no código em 14/dez, main 66eae1d4)
+
+| # | Caminho | Onde começa | O que o editor faz lá |
+|---|---|---|---|
+| 1 | **Editar uma análise** (jogos, livros, filmes, séries, animes, músicas) | o Editar da leitura (`editHere` → `edit.emit`, porque `editaNoLugar` exige `isNote`), o menu da ficha (`desk.editReview` → `app.editReview` → `editor().openAt`) | a obra na faixa (com Trocar), a fileira de etiquetas (Data, Horas nos jogos e Páginas nos livros, Dificuldade, Capa, Quem vê; Artista e Vinil na música), "Como foi?" (`app-status-picker`), "Que nota?" (`app-score-picker` por categoria, com o peso, a média ao vivo), os bônus (`app-bonus-picker`), a nota final na mão, o veredito (`app-verdict-picker`), "O que achou?" (o `RichEditor`), a aba Cartolina, o pé (Apagar, Ao lado, Cancelar, Salvar e a setinha do Feed) |
+| 2 | **Nova análise** | `newReview` fora das Anotações (`editor().open(…, mural.reviewKind())`) | a busca da obra (`app-game-search`) e, escolhida, o mesmo de 1; o "Salvar pra depois" (`saveForLater`: vira pendente) |
+| 3 | **Mais uma vez da obra** (a rejogada, releitura, reassistida) | `writeRevisit` (o Mais da leitura), `besideRevisit` (a ficha ao lado do editor) | o de 2 com a obra presa (`revisitRoot`, sem Trocar) |
+| 4 | **Terminar um pendente** | `openDraft` (Pra depois) | o de 2 com a obra do pendente (`fromDraft`); pregar tira o pendente; "Tirar dos pendentes" (`removeDraft`) |
+| 5 | **Um desejo que vira análise** | `openWish` (Wishlist) | o de 2 com a obra do desejo (`fromWish`); pregar tira o desejo |
+| 6 | **Detalhes do canvas** | o Detalhes da página do canvas (`canvas-page.ts` `details` → `desk.editReview`; `escrever` devolve false para o canvas) | a aba "Canvas": o nome e a fileira (Grupo, Pasta, Tags, Data, Quem vê); sem texto, sem Cartolina, sem Kanban e sem Flashcards (PLANO-CANVAS.md, 3.3 e 4.1) |
+| 7 | **A compartilhada que só se lê** | o Editar dela (`escrever` devolve false sem `canWrite`) | `readOnly`: o nome e o texto travados; só o Kanban e a carta, que são de cada um (`onlyPlace` ao salvar) |
+| 8 | **"Ver o progresso" de uma carta** | o menu da carta nos Flashcards (`study-page.ts`, `part: 'progresso'`) | a aba Flashcard com o progresso aberto (`flashcard().showProgress()`) |
+| 9 | **"Nova carta" de um baralho** | os Flashcards (`study.pending` → `newNoteIn` → `editor().openInCategory`) | a anotação nova já na aba Flashcard, no baralho pedido |
+| 10 | **A nova pelo link da ficha ao lado do editor** | `besideNewNote` (a leitura posta ao lado do editor de sempre) | troca o que o editor tinha pela nota nova do link (`openNote`) |
+| 11 | **O editor embutido do lado a lado** | `editHere` com duas abertas quando a do lado não escreve no lugar (análise, canvas, só-leitura): `editingHere`, `<app-review-editor #editorLado [embedded]>` | o editor inteiro dentro de um dos lados |
+
+Os testes do editor de sempre: 13 specs, 162 casos (`review-editor.audience` 16, `.beside` 13, `.canvas` 3, `.defaults`
+13, `.flashcard` 29, `.labels` 17, `.music` 6, `.preview` 9, `.props` 38, `.remove` 5, `.save-key` 5, `.scroll` 3, o
+principal 5), e o `kanban-wall.ui.spec.ts`, que o monta. Nenhum caso sai sem o equivalente na leitura (R0 faz a tabela).
+
+## Contexto
+
+- **A tela única de hoje** (`src/app/ui/review-reader.ts`, ~4.600 linhas): `editarNoLugar`, `salvarNoLugar`,
+  `cancelarNoLugar`, `saiDoLugar`, `criar`/`criaJa` (a nova), `escrever` (o Editar de fora); a cabeça (a fita do nome
+  `capa-fita`, o subtítulo, `app-linha-da-nota` com as partes de `app-parte-da-nota`); o trilho da escrita e a folha ao
+  lado (`app-escrita-lado`: Cartolina com `app-card-kit`, Kanban com `app-kanban-props`, Flashcards com
+  `app-flashcard-tab`); o pé da escrita (a régua do Visual, Mais, Cancelar, Salvar com a setinha `app-feed-menu pe`).
+- **O rascunho**: `src/app/ui/nota-rascunho.ts` (`NotaRascunho`: o nome, o grupo, a pasta, as tags, a data, a capa, quem
+  vê, `announces`/`wasAudience`, `startFrom`/`startNew`, `saveNote` com a base de quando se começou, o grupo
+  compartilhado na nuvem). O `ReviewEditor` e a leitura usam o mesmo (R1 da tarefa anterior).
+- **O editor de sempre**: `src/app/ui/review-editor.{ts,html,scss}` (2.003 + 610 + 1.082 linhas). A parte das análises:
+  `save()` (monta a `Review` com `scores`, `weights`, `bonuses`, `hoursPlayed`, `status`, `difficulty`, `verdict`,
+  `finalOverride`, `revisitOf`, os campos da cartolina e da arte), `missingScores`/`noneCounts`/`focusFirstMissing`, a
+  busca (`app-game-search`, `swapGame`), `saveForLater`/`removeDraft`/`cancelDraft`, a música (`artistValue`,
+  `musicGame`, o vinil).
+- **A leitura de uma análise** (o que fica parado ao escrever): a `.top` com a capa grande (`app-cover-sleeve`, ou o
+  `app-record-cover` na música) e a faixa do status, as `.words` (de quem, quem vê, o dia, as horas, o ano), o
+  `.judgement` (`app-judge-label` com o veredito, `app-skulls`), os bônus (`app-bonus-sticker`) e o `app-boletim`
+  embaixo; depois o texto.
+- **O laboratório**: uma branch nova, `lab/tela-unica-em-tudo`, numa worktree própria (`D:/Projetos/murall-lab-tudo`),
+  servida em `http://localhost:4852` com `?semente`. A semente ganha uma análise de cada mural (com bônus, nota na mão,
+  veredito e rejogada), um pendente, um desejo, um canvas e uma compartilhada só de leitura.
+- **Scripts de medida** (`.angular/pulos/`, fora do git): os da tarefa anterior (`medir.mjs`, `rola-lado.mjs`,
+  `r-titulo.mjs`, `r-seta.mjs`, `smoke-prod.mjs`) apontados para o laboratório novo.
+
+## Como trabalhar (regras do dono)
+
+- **Uma feature por vez**: cada rodada começa com a crítica do Impeccable (`critique` da peça que muda) e termina com o
+  `polish`, a medição, fotos 2x (computador e celular, claro e escuro), a medida "nada rola de lado" de 1440 a 320px em
+  cada estado, `/code-review medium`, as correções dele, commit e push no laboratório. Só então a próxima.
+- **Commit** no nome do usuário, sem `Co-Authored-By`, push logo depois; mensagem em português no estilo do `git log`.
+- **Outra sessão usa o mesmo checkout do main**: só os seus trechos no índice; `git diff --cached` antes do commit.
+- **No main, todo commit**: sobe `BUILD` (`src/app/core/build.ts`), uma linha nas Novidades (`src/app/core/news-list.ts`,
+  id novo; ajustes do mesmo dia numa entrada), `npx ng build` e a fumaça da produção (`smoke-prod.mjs`) antes.
+- **Teste novo** que falha sem o conserto; só os specs tocados no meio; a suíte inteira (~9 min) uma vez, no fim.
+- **As regras do CLAUDE.md da raiz**: os botões de hover pelo `_etiqueta-acoes.scss`; a visita monta as mesmas peças
+  (a leitura é peça da visita: nada que escreve entra nela por import, só pelo que a página do dono dá, e
+  `scripts/visita-mesmas-pecas.test.mjs` tem de passar); o texto numa folha só (`texto-unico.spec.ts` quando o texto da
+  anotação for tocado); a aba velha grava sem perder o que não conhece (campo novo guardado ganha o teste em
+  `keep-unknown.spec.ts`); sair da conta apaga tudo (nada novo guardado no navegador sem entrar em `wipeBrowser`).
+- **O que é de uma peça do main** (um conserto que o main também tem) vai no main e é copiado para o laboratório; o que é
+  da tela única vai só no laboratório, que vai para o main **com o ok do dono**, em levas: R1–R3 (as anotações, D8–D10)
+  podem ir antes das análises.
+
+## A direção (o brief, pelo Impeccable `shape`)
+
+**Quem e quando.** O dono, logo depois de terminar (ou largar) um jogo, um livro, um filme: a opinião está fresca, e
+pregar a ficha tem de levar menos de um minuto (PRODUCT.md). Também lendo uma análise antiga e querendo mudar a nota, o
+status ou uma frase. E o canvas, a carta e a compartilhada, que hoje caem numa tela que não é a dele. Modo Operate: dar
+a nota e escrever são a tarefa.
+
+**O resultado.** Uma folha só para ler e escrever qualquer ficha. A análise, como a anotação, acorda para a escrita no
+lugar: o que a leitura mostra (a obra, o status, o dia, as horas, a nota, os bônus, o veredito, o boletim) é o que se
+mexe, no mesmo lugar. Prova: nada pula ao entrar no Editar (`medir.mjs` vazio), as fotos iguais fora do que a escrita
+mostra de propósito, e os 162 casos do editor de sempre com o equivalente na leitura.
+
+**A mão.** A mão limpa do DESIGN.md ("The two hands") para a máquina da escrita (as etiquetas, as partes, o pé, os
+segmentos), a mão do ofício para o que é conteúdo e já está na leitura (a capa colada, a etiqueta do julgamento, os
+adesivos dos bônus, o boletim). Nada de peça nova onde já existe uma: `app-score-picker`, `app-status-picker`,
+`app-bonus-picker`, `app-verdict-picker`, `app-difficulty-picker`, `app-game-search`, `app-parte-da-nota`,
+`app-linha-da-nota`, `app-escrita-lado` e o pé da escrita mudam de lugar, e se vestem na mão limpa só onde moram na
+escrita.
+
+## Decisões
+
+- **D1. O editor de sempre sai.** Ao fim, nenhum caminho abre o `ReviewEditor`: ele, o `editor-lado` embutido na leitura
+  e o `<app-review-editor>` do `app.html` saem do código (R13). As peças que ele montava ficam (D-acima, "A mão"). O
+  palco da prévia ao vivo (a ficha sendo feita, "Ficha inteira"), que o plano anterior deixou guardado atrás de uma chave
+  (D6 dele), sai junto; a tarefa que o trouxer de volta parte da história do git (o commit de R13 diz qual) e do
+  `app-review-card` com `preview`, que continua.
+- **D2. Um rascunho para toda ficha.** O que o `ReviewEditor.save()` monta para a análise vai para o rascunho, ao lado do
+  que a `NotaRascunho` já tem: a obra (`game`, a troca, a rejogada presa), o status, as notas e os pesos, os bônus, a nota
+  na mão, o veredito, as horas, a dificuldade, o artista e o vinil, a origem (`fromDraft`, `fromWish`). Um rascunho só
+  (`NotaRascunho` vira `FichaRascunho`, com a parte da análise num arquivo dela, `ui/analise-rascunho.ts`, para a anotação
+  não carregar o que não usa), um salvar só (`saveReview` ao lado de `saveNote`, com a base de quando se começou e a
+  troca da original na rejogada, `swap`), uma pergunta de descartar só. O `ReviewEditor` passa a usá-lo primeiro (R4),
+  sem mudar nada à vista, para os 162 casos provarem a mudança antes de a leitura escrever.
+- **D3. A cabeça da análise escrevendo.** A fita é o nome da obra, que não se digita: clicar nela (ou no lápis, depois do
+  fim do nome, como na anotação) abre a busca (`app-game-search`) num papel solto por cima, com o nome atual na caixa
+  (trocar a obra); na rejogada, a fita fica presa e o lápis sai. A linha das etiquetas (`app-linha-da-nota`, com o
+  conjunto de partes da análise) traz, à esquerda: **Status** (o `app-status-picker` na parte), **Data** (com a palavra
+  do status: "Concluído em", "Jogado até", `dayLabel`), **Horas** nos jogos e **Páginas** nos livros (a parte das horas de hoje; os outros murais não contam), **Dificuldade** (o
+  `app-difficulty-picker`; só nos murais que têm), **Capa**; na música, **Artista** (a aba dela no mural) e **Vinil** (o
+  que toca); **Quem vê** na ponta direita. Lendo, a linha é a de hoje das `.words` (não muda); escrevendo, ela é a mesma
+  linha da anotação, no mesmo lugar das `.words` (o que a escrita acrescenta ocupa o lugar do que a leitura tira).
+- **D4. O julgamento no lugar.** O boletim (`app-boletim`) escrevendo vira as notas: cada linha dele, no mesmo lugar e na
+  mesma ordem, ganha o `app-score-picker` da categoria, com o peso e o "Não tem". A etiqueta do julgamento
+  (`app-judge-label`) mostra a média ao vivo; clicar nela abre a parte da nota final ("Dar a nota final na mão" / "Usar a
+  média", a média que daria). Os adesivos dos bônus ficam onde estão, com um "Bônus" na ponta da fileira que abre o
+  `app-bonus-picker` numa parte; o veredito se escolhe na mesma parte da etiqueta do julgamento (`app-verdict-picker`).
+  As caveiras abrem a Dificuldade. A capa grande e a faixa do status não mudam (a faixa abre o Status, como a etiqueta).
+  Os erros moram no lugar deles, como a fita sem nome: a nota que falta acende a linha do boletim, o status que falta a
+  etiqueta, a hora errada a etiqueta das horas; o Salvar leva o cursor ao primeiro (`focusFirstMissing`, na leitura).
+- **D5. Criar a análise.** "Nova ficha" num mural de análises (o botão do alto e a tecla N) abre a leitura escrevendo,
+  com a fita vazia e o cursor nela: a fita é a caixa da busca (digitar o nome da obra, os resultados de `app-game-search`
+  num papel solto embaixo dela); escolhida, a obra preenche a capa, o "de quem" e o ano, e o cursor vai ao Status. O
+  pendente (4) e o desejo (5) abrem a mesma nova com a obra já escolhida; a rejogada (3), com a obra presa. "Salvar pra
+  depois" (só a nova) e "Tirar dos pendentes" (o pendente) moram no Mais da escrita. Pregar vai para o mural do tipo
+  (`landSaved`: `wallPath`, `goLand`), e a leitura fecha (como a anotação nova, 14/dez).
+- **D6. O trilho da análise escrevendo**: **Ficha** (o julgamento e o texto, o lugar da escrita), **Cartolina** (a mesma
+  folha ao lado, com o estojo) e **Ao lado**. Sem Kanban e sem Flashcards (que são das anotações). O texto ("O que
+  achou?") é o Visual no lugar, como na anotação, com o mesmo convite do editor de sempre.
+- **D7. O pé da análise escrevendo** é o da anotação: a régua, Mais (Salvar pra depois, Tirar dos pendentes, Apagar),
+  Cancelar, Salvar ("Pregar no mural" / "Pregar só pra mim" na nova) com a setinha do Feed, Ctrl+S e Esc.
+- **D8. O canvas escrevendo.** O Detalhes da página do canvas abre a leitura dele (o quadro só de ver, que já existe no
+  lado a lado) escrevendo: a fita do nome e a linha (Grupo, Pasta, Tags, Data, Quem vê); o quadro fica parado, com um
+  "Editar o quadro" que leva à página dele (onde o quadro se escreve). Trilho: **Canvas** e **Ao lado** (sem Cartolina,
+  Kanban e Flashcards, como hoje). Salvar volta para a página do canvas, de onde se veio.
+- **D9. A compartilhada só de leitura.** O Editar dela abre a escrita **só do seu lado**: o texto, a fita e a linha
+  continuam como lidos (travados, com o cadeado e a frase "Só quem escreve nela muda isso"), e o trilho traz **Anotação,
+  Kanban e Flashcards**, que são de cada um. O Salvar grava só o lugar no quadro e a carta (`onlyPlace`), sem tocar na
+  anotação nem na nuvem dela. O pé diz "Editar o seu Kanban e carta" no title, e o botão continua "Editar".
+- **D10. As cartas.** "Ver o progresso" abre a anotação escrevendo, com a folha dos Flashcards ao lado e o progresso dela
+  aberto (`showProgress` pela `EscritaLado`); a carta de outra pessoa (só leitura) cai em D9. "Nova carta" de um baralho é
+  a nova anotação (`criar`) com a folha dos Flashcards aberta e o baralho pedido já escolhido (`study.pending` lido pela
+  folha, como o editor de sempre lia); Cancelar larga o pedido (`novaLargada` já limpa o `study.pending`).
+- **D11. O lado a lado sem o editor embutido.** Com duas abertas, cada lado escreve no seu lugar para todo tipo (análise,
+  canvas, só-leitura); o `editingHere`/`editor-lado` sai. A nota nova de um link abre no lado do link, escrevendo (se esse
+  lado tem algo por salvar, pergunta antes, `whenFree`); `besideNewNote` e `besideRevisit` saem com o editor (a rejogada
+  pedida da ficha ao lado abre no lado dela).
+- **D12. A música.** O vinil (`app-record-cover`) fica onde está; escrevendo, a parte **Vinil** escolhe a amostra (a de
+  hoje do editor), **Artista** escolhe a aba, e a forma (álbum ou música) vem da obra escolhida, como hoje.
+- **D13. Desempenho.** A busca, os pickers e o estojo só montam quando abrem (`@defer`); o rascunho da análise não toca no
+  store a cada toque; nada muda nas fichas do mural. Medir o Editar de uma análise (`inp-editar.mjs`) e a primeira
+  abertura de cada parte com a CPU 4× mais lenta; o bundle inicial não cresce (a leitura já está nele: o que a análise
+  acrescenta vem num pedaço à parte), e cai ao tirar o editor (R13).
+- **D14. O que não muda.** A visita e a ficha de outra pessoa (`owner() !== null`), as fichas do mural, o PDF, o
+  Markdown, a comparação com amigos e o ranking. Nenhum campo novo é guardado (a análise grava os mesmos campos de hoje):
+  se algum aparecer, ele ganha o teste da aba velha e, se for do navegador, a limpeza do logout.
+
+## Pontos que pedem o ok do dono (as fotos de cada um vão com a rodada)
+
+1. D1: o palco da prévia ao vivo sai do código com o editor (volta pela história do git, numa tarefa própria).
+2. D4: o boletim que vira as notas no lugar, a média ao vivo na etiqueta do julgamento e o veredito e a nota na mão na
+   parte dela (a maior mudança à vista).
+3. D5: a fita como a caixa da busca da obra na análise nova.
+4. D9: a escrita "só do seu lado" na compartilhada de leitura.
+
+## Rodadas
+
+- [ ] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
+  A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
+  murais, computador e celular, claro e escuro). A tabela de cobertura: cada um dos 162 casos do editor de sempre com o
+  caso que o prova na leitura (os que já existem e os que cada rodada escreve), em `PLANO-TELA-UNICA-EM-TUDO.cobertura.md`.
+- [ ] **R1. As cartas (D10).** "Ver o progresso" e "Nova carta" de um baralho na leitura. Prova: o progresso aberto na
+  folha; a nova carta pregada no baralho pedido; Cancelar larga o pedido; os casos de `review-editor.flashcard` que
+  tratam disso, portados.
+- [ ] **R2. A compartilhada só de leitura (D9).** A escrita só do seu lado. Prova: duas pessoas (uma escreve, a outra só
+  lê) mexendo ao mesmo tempo: a do lado só-leitura salva o Kanban e a carta sem gravar a anotação nem derrubar a escrita
+  da outra; o cadeado e a frase; os casos de `readOnly` portados.
+- [ ] **R3. O canvas (D8).** O Detalhes da página do canvas na leitura. Prova: o nome, o grupo e quem vê salvos; o canvas
+  compartilhado com duas pessoas; Salvar volta à página; `review-editor.canvas` portado. Depois de R3, nenhuma anotação
+  abre o editor de sempre (a leva que pode ir ao main antes, com o ok do dono).
+- [ ] **R4. O rascunho da análise (D2).** `FichaRascunho` e `ui/analise-rascunho.ts`; o `ReviewEditor` passa a usá-lo, sem
+  nada à vista. Prova: os 162 casos passam sem tocar neles; um spec novo do rascunho (montar, o "mudou?", a rejogada com a
+  troca da original, o pendente e o desejo que saem ao pregar).
+- [ ] **R5. A cabeça da análise (D3).** A fita da obra com a busca, o lápis, a linha com as partes da análise. Prova: nada
+  pula no Editar (`medir.mjs`); a linha lendo igual à de hoje; cada parte abre, muda e salva; `review-editor.labels` e
+  `.props` (as partes da análise) portados.
+- [ ] **R6. O julgamento no lugar (D4).** O boletim que vira as notas, a média ao vivo, a nota na mão, os bônus, o
+  veredito, as caveiras, os erros no lugar. Prova: as notas e os pesos gravados; a nota na mão e a volta à média; os
+  erros com o cursor no primeiro; nada rola de lado de 1440 a 320px; os casos de notas, bônus e veredito portados.
+- [ ] **R7. O texto, o trilho e o pé da análise (D6, D7).** O Visual no lugar do texto da análise, o trilho com Ficha,
+  Cartolina e Ao lado, o pé com o Mais, a setinha do Feed, Ctrl+S, Esc e a pergunta de descartar. Prova:
+  `review-editor.audience`, `.save-key`, `.remove` e `.scroll` portados; a cartolina da análise salva pela folha ao lado.
+- [ ] **R8. Criar a análise (D5).** A nova pela fita que busca, o pendente, o desejo, a rejogada, o Salvar pra depois.
+  Prova: pregar leva ao mural do tipo (também de fora dele, `goLand`); o pendente e o desejo saem ao pregar e ficam ao
+  cancelar; a rejogada mais antiga que a original troca as duas (`swap`); `review-editor.defaults` e `.spec` portados.
+- [ ] **R9. A música (D12).** Artista, Vinil e a forma. Prova: `review-editor.music` portado; o vinil toca a amostra
+  escolhida.
+- [ ] **R10. O lado a lado sem o editor embutido (D11).** Cada lado escreve no lugar para todo tipo; a nota do link no
+  lado dele; a rejogada no lado dela. Prova: `review-editor.beside` portado; duas análises escrevendo, uma em cada lado;
+  a mesma ficha não se escreve nos dois lados (o aviso de hoje).
+- [ ] **R11. O celular.** O trilho na barra do alto, a folha de baixo, a régua sobre o teclado, os pickers com alvos de
+  44px, a busca da obra com o teclado aberto. Prova: fotos 2x a 390 e 320px de cada estado, nada rola de lado.
+- [ ] **R12. O compartilhado, a visita e a aba velha.** A visita e a ficha de amigo iguais às de hoje
+  (`visita-mesmas-pecas.test.mjs`, `visit-study.spec.ts`); a aba de antes do deploy salvando uma análise sem perder
+  campo; duas abas escrevendo a mesma análise (a versão guardada, não some calado).
+- [ ] **R13. Tirar o editor de sempre (D1).** `review-editor.{ts,html,scss}`, o `editor-lado`, o `<app-review-editor>` do
+  `app.html`, os caminhos de `app.ts` (`editor()`, `besideNewNote`, `besideRevisit`, `returnTo` do editor, `handOff`), o
+  `EditorPart` reduzido ao que a leitura usa; os 13 specs do editor saem, com a tabela de cobertura toda marcada. Prova:
+  o build sem o editor, o bundle inicial e o da leitura medidos antes e depois, a suíte inteira.
+
+## Fim
+
+- [ ] Crítica final do Impeccable (`critique`, depois `polish`) da tela única nas análises, no canvas e nas cartas, com
+  as correções.
+- [ ] `/code-review high` e as correções.
+- [ ] Suíte inteira uma vez (sem janela), build de produção, fumaça da produção com dados salvos (uma análise criada,
+  editada e com a nota mudada; um pendente terminado; um desejo pregado).
+- [ ] Fotos 2x de cada peça, computador e celular, claro e escuro; a medida "nada rola de lado" em cada estado.
+- [ ] O laboratório atualizado e empurrado; o ok do dono; só então para o main (BUILD, Novidades).
