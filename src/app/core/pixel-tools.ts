@@ -1,4 +1,6 @@
 import { Cell, inkChar, inkIndex, inksRgb, nearestInk } from './pixel-art';
+import { clipBox } from './pixel-grid';
+import type { Box } from './resize-box';
 
 /**
  * As ferramentas do ateliê da pixel art (ui/pixel-studio/, PLANO-ATELIE.md), como contas: o pincel, a
@@ -115,12 +117,14 @@ export function mirrored(cells: readonly Cell[], sym: Symmetry, w: number, h: nu
 
 // ===== o balde da cor inteira =====
 
-/** O balde sem o "contíguo": todo ponto da cor de `at`, em qualquer lugar da grade, vira `ink`. */
-export function replaceInk(rows: readonly string[], at: Cell, ink: number, w: number, h: number): string[] {
+/** O balde sem o "contíguo": todo ponto da cor de `at`, em qualquer lugar da tela (ou só da zona dada), vira `ink`. */
+export function replaceInk(rows: readonly string[], at: Cell, ink: number, w: number, h: number, zone?: Box | null): string[] {
   const from = rows[at.y]?.[at.x];
   const to = inkChar(ink);
   if (from === undefined || from === to) return [...rows];
-  return rows.map((r, y) => (y < h ? [...r.slice(0, w)].map((ch) => (ch === from ? to : ch)).join('') + r.slice(w) : r));
+  const b = clipBox(zone, w, h);
+  const end = b.x + b.w;
+  return rows.map((r, y) => (y >= b.y && y < b.y + b.h ? r.slice(0, b.x) + [...r.slice(b.x, end)].map((ch) => (ch === from ? to : ch)).join('') + r.slice(end) : r));
 }
 
 // ===== o tamanho da tela =====

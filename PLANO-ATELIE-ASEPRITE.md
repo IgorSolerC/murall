@@ -23,10 +23,12 @@ As condições dele (o texto que ele manda antes de toda feature), e o que cada 
 
 ## 2. Onde parou
 
-**Nada implementado.** O plano começa **depois** do PLANO-ATELIE-LAYOUT.md (faltam a rodada 4c e a 5 de lá, e há
-mudanças sem commit nos mesmos arquivos: `pixel-studio.ts`, `pixel-studio.html`, `barras.scss`, `docas.scss`). Duas
-sessões no mesmo `pixel-studio.ts` ao mesmo tempo não: esperar a de lá fechar (commit e push) e só então abrir a
-rodada 1 daqui.
+**A rodada G está feita** (BUILD 1378, 14/dez/2026; a grade sob medida e "Só na zona", pedida à parte pelo dono e passada à
+frente das outras; seção 6). Do fechamento: o /code-review achou que o `.aseprite` baixado de uma obra de antes levava a grade de
+16 × 16 (corrigido em `pixel-files.ts`, `shownGrid`); ficaram de lado três miúdos: a reta do Shift + clique usa a zona do clique,
+uma grade escolhida que vira 8 × 8 no canto deixa de acompanhar o desenho, e o começo maior que a zona dá a volta sem avisar. A
+crítica (28/40) pediu o desenho acima da folha no celular, os ícones próprios no Exibir e o motivo do Mudar a grade parado; tudo
+feito. **As rodadas 1 a 15 não começaram:** a próxima é a rodada 1.
 
 ## 3. Decisões
 
@@ -80,6 +82,28 @@ Toda rodada que muda como a obra se desenha confere, com fotos 2× no computador
 
 Ordem: primeiro o que a mão sente a cada minuto e o que estraga o desenho sem avisar; depois a camada; por fim a
 animação, em partes. Cada rodada é uma feature, fecha como manda a seção 7, e só então a próxima começa.
+
+### Rodada G. A grade sob medida e "Só na zona" (a metade da I11)
+
+Pedido do dono em 14/dez/2026: o tamanho da grade maior do jeito que ele quiser, e o balde, a varinha e as outras
+ferramentas presas à zona da grade em que começaram, como o "parar na grade" do Aseprite, valendo nos dois programas e
+guardado **em cada pixel art**.
+
+- **Onde mora.** O tamanho e o começo vão no cabeçalho do arquivo, nos campos da grade do Aseprite (bytes 36 a 43): o
+  `.aseprite` baixado abre lá com a mesma grade, e o de lá abre aqui com a dele. O "Só na zona" o Aseprite não guarda
+  em arquivo nenhum (lá é uma opção do programa): vai no bloco do Murall (`zona`). Nada novo na sincronização (D2).
+- **A grade de 8 continua a de quem nunca mexeu.** Os arquivos do Murall de antes diziam 16 × 16 no cabeçalho (o padrão
+  do Aseprite) sem ninguém ter escolhido, e a tela mostrava 8: 16 × 16 sem a marca `grade` no bloco do Murall se lê como
+  8. Quem escolhe 16 ganha a marca; o `.aseprite` que chega de fora vale pelo que diz.
+- **A grade escolhida acompanha o desenho** (mudar a tela, recortar, virar, girar); a de 8 de sempre fica no canto.
+  Mudar a grade é um passo do desfazer; o "Só na zona", como toda opção de ferramenta, não.
+- **Uma regra só:** o que começa numa zona não sai dela. Vale para o Lápis, a Borracha, o Balde, a Linha, o Retângulo, a
+  Elipse, a Varinha e a Seleção; o Mover leva o que está escolhido para onde a mão for. A simetria espelha o que coube.
+  (No Aseprite só o balde e a varinha param; aqui o dono pediu "etc, etc".)
+- **Na tela:** a folha "Grade" no molde do "Tamanho da tela", ao lado do desenho, que já mostra as linhas novas enquanto
+  se escolhe; o interruptor "Só na zona" na fita das ferramentas (Shift+Z); a zona debaixo do mouse com a moldura. Mostrar
+  ou esconder a grade continua do aparelho (Ctrl+').
+- Fica para depois: o modo ladrilhado (a outra metade da I11) e o grudar na grade ao mover (Shift+S no Aseprite).
 
 ### Rodada 1. Alt + clique fora da tela pega o transparente (C2)
 
@@ -195,7 +219,7 @@ mudou, corrigir o que aparecer, DESIGN.md (as peças novas) e a memória.
 
 Na ordem da varredura: tinta de sombra (I4), balde e varinha com tolerância e 8 direções (I5), laço e seleção
 elíptica (I6), girar livre, escalar a obra e aparar (I7), copiar e colar entre obras e com o sistema, com o D7 e o D8
-da varredura (I8), pincel da seleção (I9), trocar cor e ajustes (I10), modo ladrilhado e grade sob medida (I11),
+da varredura (I8), pincel da seleção (I9), trocar cor e ajustes (I10), modo ladrilhado (I11; a grade sob medida já foi, na rodada G),
 paletas de fora e alfa no seletor, com o D5 da varredura (I12), grupos de camadas (I13). Cada um começa pelo `shape`
 dele.
 

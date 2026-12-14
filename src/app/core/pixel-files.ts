@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, WritableSignal, effect, inject, signal, untracked } from '@angular/core';
-import { AseFile, AseProblem, asAseprite, headerOf, isAse, parseAse, writeAse } from './aseprite/ase-file';
+import { AseFile, AseProblem, asAseprite, fileGrid, headerOf, isAse, parseAse, withHeader, writeAse } from './aseprite/ase-file';
+import { sameGrid } from './pixel-grid';
 import { Raster, composeFrame } from './aseprite/compose';
 import { layersOf } from './aseprite/ase-chunks';
 import { MurallMeta, readMurall, withMurall } from './aseprite/murall-chunk';
@@ -202,7 +203,9 @@ export class PixelFiles {
         // a referência que não abre fica de fora; o desenho vem inteiro
       }
     }
-    const made = await this.keep(withMurall(file, { ...meta, ...(kept.length ? { refs: kept } : {}) }));
+    // (guardado, ele vira um arquivo daqui: a grade de 16 × 16 do Aseprite ganha a marca de que é mesmo essa)
+    const { w, h } = fileGrid(file.header, !!meta.grade);
+    const made = await this.keep(withMurall(file, { ...meta, ...(kept.length ? { refs: kept } : {}), ...(w === 16 && h === 16 ? { grade: true as const } : {}) }));
     return { ...made, look: look ?? null, title: title ?? '' };
   }
 
@@ -222,7 +225,7 @@ export class PixelFiles {
   /** O `.aseprite` para baixar: só o que o Aseprite conhece. */
   async aseprite(args: readonly string[], stored?: readonly StoredLayer[]): Promise<Blob | null> {
     const file = await this.fileOf(args, stored);
-    return file && new Blob([asAseprite(file) as Uint8Array<ArrayBuffer>], { type: 'application/x-aseprite' });
+    return file && new Blob([asAseprite(shownGrid(file)) as Uint8Array<ArrayBuffer>], { type: 'application/x-aseprite' });
   }
 
   /** O `.pxmurall` para baixar: o arquivo inteiro, com o jeito, o nome e as imagens de referência dentro. */
@@ -311,3 +314,14 @@ export async function isPixelFile(file: Blob): Promise<boolean> {
   return isAse(new Uint8Array(await file.slice(0, 128).arrayBuffer()));
 }
 
+
+/**
+ * O arquivo com a grade que o Murall mostra escrita no cabeçalho, para o Aseprite abrir com a mesma (PLANO-ATELIE-ASEPRITE.md,
+ * rodada G). Os de antes da grade diziam 16 × 16 sem ninguém ter escolhido, e aqui mostram a de 8; o que já diz a mesma
+ * fica com os bytes como vieram.
+ */
+function shownGrid(file: AseFile): AseFile {
+  const g = fileGrid(file.header, !!readMurall(file).grade);
+  if (sameGrid(fileGrid(file.header, true), g)) return file;
+  return { ...file, header: withHeader(file.header, { gridX: g.x, gridY: g.y, gridW: g.w, gridH: g.h }) };
+}

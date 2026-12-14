@@ -2,9 +2,9 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ASE_SAMPLES, sampleBytes } from '../testing/aseprite-amostras';
 import { DotsLayer } from './pixel-layers';
-import { ASE_MAGIC, parseAse } from './aseprite/ase-file';
+import { ASE_MAGIC, fileGrid, parseAse, withHeader, writeAse } from './aseprite/ase-file';
 import { readMurall } from './aseprite/murall-chunk';
-import { artDoc } from './aseprite/pixel-doc';
+import { artDoc, writeDoc } from './aseprite/pixel-doc';
 import { ImageStore } from './image-store';
 import { hashOf, localImageIds, localPixelId, localPixelUrl, newImageId, swapLocalImages } from './images';
 import { readPixelArt, readPixelRef, writePixelRef } from './pixel-art';
@@ -120,6 +120,16 @@ describe('a pixel art que mora num arquivo', () => {
     const ase = await bytesOf((await files.aseprite([f.src]))!);
     expect(ase[4] | (ase[5] << 8)).toBe(ASE_MAGIC);
     expect(new TextDecoder().decode(ase)).not.toContain('Duas');
+  });
+
+  it('o .aseprite baixado leva a grade que o Murall mostra, também o de antes da grade (16 × 16 sem a marca)', async () => {
+    const now = await writeDoc(artDoc(readPixelArt(['4x4', '1111/2222/3333/4444'])));
+    // o arquivo de antes: o cabeçalho dizia 16 × 16 (o padrão do Aseprite), e aqui ele mostra a de 8
+    const old = parseAse(writeAse({ ...now, header: withHeader(now.header, { gridW: 16, gridH: 16 }) }));
+    const id = newImageId();
+    await TestBed.inject(ImageStore).fromCloud(id, new Blob([writeAse(old) as Uint8Array<ArrayBuffer>]), 4, 4, true);
+    const ase = parseAse(await bytesOf((await files.aseprite([localPixelUrl(id)]))!));
+    expect(fileGrid(ase.header, false)).toEqual({ x: 0, y: 0, w: 8, h: 8 });
   });
 
   it('o arquivo sobrevive ao backup', async () => {

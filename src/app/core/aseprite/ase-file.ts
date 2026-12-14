@@ -1,3 +1,5 @@
+import { GRID_DEFAULT, PixelGrid, cleanGrid } from '../pixel-grid';
+
 /**
  * O arquivo da pixel art (PLANO-ASEPRITE.md): o contêiner do `.aseprite`, lido e gravado sem interpretar o que tem
  * dentro. O cabeçalho, os frames e os blocos de cada frame; o bloco fica com os bytes como vieram, então o que o Murall
@@ -135,7 +137,21 @@ export function headerOf(header: Uint8Array): AseHeader {
   };
 }
 
-/** Um cabeçalho novo, como o Aseprite faz (a opacidade das camadas vale, a grade de 16, o ponto quadrado). */
+/**
+ * A grade que o cabeçalho diz (o começo e o tamanho de cada zona). Os arquivos que o Murall fez antes de a grade se
+ * escolher diziam 16 × 16, o padrão do Aseprite, com a de 8 na tela: num arquivo daqui, o 16 × 16 só vale `chosen`
+ * (a marca no bloco do Murall). No do Aseprite vale o que está escrito.
+ */
+export function fileGrid(header: Uint8Array, chosen: boolean): PixelGrid {
+  const v = view(header);
+  const sure = chosen || v.getUint16(4, true) === ASE_MAGIC;
+  // (zero: o Aseprite de antes, sem a grade no arquivo; lá ela é de 16)
+  const g = { x: v.getInt16(36, true), y: v.getInt16(38, true), w: v.getUint16(40, true) || 16, h: v.getUint16(42, true) || 16 };
+  if (!sure && g.w === 16 && g.h === 16) return GRID_DEFAULT;
+  return cleanGrid(g) ?? GRID_DEFAULT;
+}
+
+/** Um cabeçalho novo, como o Aseprite faz (a opacidade das camadas vale, o ponto quadrado), com a grade de sempre daqui. */
 export function newHeader(width: number, height: number, depth: 8 | 16 | 32, colors: number): Uint8Array {
   const out = new Uint8Array(HEADER);
   const v = view(out);
@@ -147,8 +163,8 @@ export function newHeader(width: number, height: number, depth: 8 | 16 | 32, col
   v.setUint16(32, Math.min(256, colors), true);
   out[34] = 1;
   out[35] = 1;
-  v.setUint16(40, 16, true);
-  v.setUint16(42, 16, true);
+  v.setUint16(40, GRID_DEFAULT.w, true);
+  v.setUint16(42, GRID_DEFAULT.h, true);
   return out;
 }
 
@@ -159,6 +175,8 @@ export interface HeaderPatch {
   colors?: number;
   gridX?: number;
   gridY?: number;
+  gridW?: number;
+  gridH?: number;
 }
 
 /** O cabeçalho com alguns campos trocados (o resto como era). */
@@ -171,6 +189,8 @@ export function withHeader(header: Uint8Array, p: HeaderPatch): Uint8Array {
   if (p.colors !== undefined) v.setUint16(32, Math.min(256, p.colors), true);
   if (p.gridX !== undefined) v.setInt16(36, p.gridX, true);
   if (p.gridY !== undefined) v.setInt16(38, p.gridY, true);
+  if (p.gridW !== undefined) v.setUint16(40, p.gridW, true);
+  if (p.gridH !== undefined) v.setUint16(42, p.gridH, true);
   return out;
 }
 

@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-tudo-na-mesma-tela-e-as-perguntas',
+    id: '2026-12-14-grade-sob-medida',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -53,6 +53,8 @@ export const NEWS: NewsEntry[] = [
       'As perguntas do site (apagar, descartar, sem tag, pôr num grupo) ficaram lisas e mais claras, e escuras por cima da leitura escura; com várias respostas, como ao apagar um lembrete que repete, cada uma fica na sua linha. Mover para pasta, O que ficou de fora e Google Agenda seguem o mesmo jeito.',
       'As pastas ficaram mais limpas nas Anotações, na Wishlist e na galeria de pixel arts: papel liso, cantos mais redondos, a aba em curva, e as de dentro num leque alinhado, com linhas no lugar dos textos apertados (do tamanho das de verdade; a sem texto mostra só a do título) e sem serrilhado na borda; com o mouse em cima, o leque abre.',
       'O granulado de cartolina ficou só no papel Cartolina: o Canson, o Linho, o Feltro, o Glitter e os outros agora partem do liso e mostram só a textura deles.',
+      'No ateliê de pixel art, a grade tem o tamanho que você quiser (Exibir › Tamanho da grade…): a largura e a altura de cada zona e de onde as linhas começam, ou a caixa da seleção; ela fica guardada em cada pixel art, acompanha o desenho ao mudar, virar ou girar a tela, e o .aseprite baixado abre no Aseprite com a mesma.',
+      'No ateliê, o Só na zona (Shift+Z, na barra de opções da ferramenta) deixa o lápis, a borracha, o balde, as formas, a varinha e a seleção dentro da zona da grade em que começaram, com a moldura mostrando a zona debaixo do mouse; ele também fica guardado em cada pixel art.',
     ],
     correcoes: [
       'No ateliê de pixel art, fechar a janela do Windows da Imagem sem escolher nada não fecha mais o ateliê: o desenho continua ali. O mesmo vale ao escolher uma capa na nova anotação, na Wishlist e nas outras folhas.',
