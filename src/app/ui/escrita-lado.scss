@@ -84,11 +84,13 @@ app-flashcard-preview {
   padding: 14px 22px 22px;
 }
 
-/* o estojo inteiro, sem a rolagem dele: quem rola é a folha. No papel, desenhado com a tinta da folha (ui/card-kit.ts) */
+/* o estojo inteiro, sem a rolagem dele: quem rola é a folha. No papel, desenhado com a tinta da folha (ui/card-kit.ts).
+   Sem teto de 420px: em telas intermediárias (900–1179px), onde a folha cobre a anotação inteira, ocupa a largura toda. */
 .estojo {
   --kit-tinta: var(--ink);
   --kit-fundo: var(--paper);
   --focus: var(--ink);
+  max-width: none;
   min-width: 0;
 }
 

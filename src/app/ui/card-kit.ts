@@ -469,6 +469,13 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
       display: inline-flex;
       flex: none;
     }
+    @container (max-width: 310px) {
+      .aba {
+        padding: 6px 2px;
+        font-size: 0.64rem;
+        letter-spacing: 0.02em;
+      }
+    }
     /* com lugar, o desenho ao lado do nome, na voz dos botões (0,82rem), e os dois grupos na mesma linha se couberem */
     @container (min-width: 440px) {
       .aba-grupo {
@@ -483,6 +490,13 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
         font-size: 0.82rem;
         letter-spacing: 0.07em;
       }
+      .aba.usada::after {
+        top: 6px;
+        right: 6px;
+      }
+      .aba-conta {
+        right: 3px;
+      }
     }
     @media (pointer: coarse) {
       .aba {
@@ -496,12 +510,12 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
         }
       }
     }
-    /* a aba de uma escolha já feita ganha um pontinho, para saber o que a ficha tem sem abrir */
+    /* a aba de uma escolha já feita ganha um pontinho no ombro do ícone, para saber de qual aba ele é sem ambiguidade */
     .aba.usada::after {
       content: '';
       position: absolute;
       top: 6px;
-      right: 6px;
+      right: calc(50% - 14px);
       width: 6px;
       height: 6px;
       border-radius: 50%;
@@ -514,7 +528,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
     .aba-conta {
       position: absolute;
       top: 3px;
-      right: 3px;
+      right: calc(50% - 18px);
       display: grid;
       place-items: center;
       min-width: 16px;

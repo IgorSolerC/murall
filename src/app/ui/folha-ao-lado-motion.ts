@@ -72,13 +72,15 @@ export class FolhaAoLadoMotion {
     }
     const dx = antes.artigo.left - a.left;
     const dy = antes.artigo.top - a.top;
+    const vao = Math.max(0, s.left - a.right);
     this.vai(p.artigo, [{ transform: anda(dx, dy) }, { transform: 'none' }], ABRE, CURVA_ABRE);
-    // a folha parte de trás da anotação, com a beirada direita onde a da anotação estava: o mesmo papel no mesmo
-    // contorno, e o texto que se rearrumou fica por cima dela
-    this.vai(p.lado, [{ transform: anda(Math.min(0, antes.artigo.right - s.right), dy) }, { transform: 'none' }], ABRE, CURVA_ABRE);
+    // a folha parte completamente atrás da anotação (alinhada à beirada direita atual dela: a.right + dx), evitando
+    // que um pedaço em branco apareça sobrando quando a anotação encolhe ao abrir a folha ao lado
+    this.vai(p.lado, [{ transform: anda(Math.min(0, a.right + dx - s.right), dy) }, { transform: 'none' }], ABRE, CURVA_ABRE);
     if (aVista(p.trilho) && antes.trilho) {
       const t = p.trilho.getBoundingClientRect();
-      this.vai(p.trilho, [{ transform: anda(antes.trilho.left - t.left - dx, antes.trilho.top - t.top - dy) }, { transform: 'none' }], ABRE, CURVA_ABRE);
+      // o trilho (filho da anotação) parte colado à beirada direita da anotação e desliza junto com a folha
+      this.vai(p.trilho, [{ transform: anda(a.right + vao - t.left, antes.trilho.top - t.top - dy) }, { transform: 'none' }], ABRE, CURVA_ABRE);
     }
     // o que está escrito na folha chega depois do papel, sem brigar com o texto que se mexe
     for (const c of p.lado.children) this.vai(c as HTMLElement, [{ opacity: 0 }, { opacity: 1 }], 220, 'linear', 110);
@@ -139,12 +141,13 @@ export class FolhaAoLadoMotion {
     } else {
       const dx = alvo.artigo.left - a.left;
       const dy = alvo.artigo.top - a.top;
+      const vao = Math.max(0, s.left - a.right);
       this.vai(p.artigo, [{ transform: anda(ax, ay) }, { transform: anda(dx, dy) }], FECHA, CURVA_FECHA, 0, 'forwards');
-      this.vai(p.lado, [{ transform: anda(sx, sy) }, { transform: anda(Math.min(0, alvo.artigo.right - s.right), dy) }], FECHA, CURVA_FECHA, 0, 'forwards');
+      this.vai(p.lado, [{ transform: anda(sx, sy) }, { transform: anda(Math.min(0, a.right + dx - s.right), dy) }], FECHA, CURVA_FECHA, 0, 'forwards');
       if (aVista(p.trilho) && alvo.trilho) {
         const t = p.trilho.getBoundingClientRect();
         const [tx, ty] = de(p.trilho, 2);
-        this.vai(p.trilho, [{ transform: anda(tx, ty) }, { transform: anda(alvo.trilho.left - t.left - dx, alvo.trilho.top - t.top - dy) }], FECHA, CURVA_FECHA, 0, 'forwards');
+        this.vai(p.trilho, [{ transform: anda(tx, ty) }, { transform: anda(a.right + vao - t.left, alvo.trilho.top - t.top - dy) }], FECHA, CURVA_FECHA, 0, 'forwards');
       }
       for (const c of p.lado.children) this.vai(c as HTMLElement, [{ opacity: 1 }, { opacity: 0 }], 150, 'linear', 0, 'forwards');
       this.chegada = alvo;

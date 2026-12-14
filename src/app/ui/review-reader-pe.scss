@@ -214,14 +214,16 @@
     @include trilho-de-pe;
   }
 
-  /* com a folha ao lado, o trilho vai para a beirada dela (a largura dela é a --lado-w) */
-  .reader.com-lado:not(.dupla, .ao-lado) .trilho {
-    left: calc(100% + 2 * var(--lado-vao, 14px) + var(--lado-w));
-  }
-
   /* o dicionário sozinho tem o Ao lado de pé na beirada direita, como a leitura sozinha */
   .so-o-lado .dicionario-lado {
     @include trilho-de-pe;
+  }
+}
+
+/* com a folha ao lado (só a partir de 1180px, onde --lado-w existe e a folha fica ao lado), o trilho vai para a beirada dela */
+@media (min-width: 1180px) {
+  .reader.com-lado:not(.dupla, .ao-lado) .trilho {
+    left: calc(100% + 2 * var(--lado-vao, 14px) + var(--lado-w));
   }
 }
 
