@@ -205,9 +205,15 @@ escrita.
   Sair/Apagar; sem a setinha do Feed. O Salvar aplica só o lado (`aplicaLado`) e avisa `onlyPlace` quando mudou algo; a
   anotação que chegou de quem escreve nela enquanto isso fica intocada. O Editar do pé leva o title "Editar o seu Kanban e
   flashcard" (o "Você só lê esta anotação" fica para a análise compartilhada, que não tem lado).
-- [ ] **R3. O canvas (D8).** O Detalhes da página do canvas na leitura. Prova: o nome, o grupo e quem vê salvos; o canvas
+- [x] **R3. O canvas (D8).** O Detalhes da página do canvas na leitura. Prova: o nome, o grupo e quem vê salvos; o canvas
   compartilhado com duas pessoas; Salvar volta à página; `review-editor.canvas` portado. Depois de R3, nenhuma anotação
   abre o editor de sempre (a leva que pode ir ao main antes, com o ok do dono).
+  Feito em 14/dez (`review-reader.canvas.spec.ts`, 4 casos): `escrever` aceita o canvas; escrevendo, a capa (a fita e a
+  linha) aparece sobre o quadro, com as margens do papel, e o quadro fica de beirada a beirada; o trilho é só o Canvas (e o
+  Ao lado); o "Editar o quadro" no canto do quadro (e embaixo do aviso, se ele não chegou) leva à página dele, perguntando
+  antes se há o que salvar. Vindo do Detalhes da página (`escrever(…, fechaAoSair)`, que o App passa quando a rota é a do
+  canvas), o Salvar e o Cancelar fecham a leitura e a página fica; de outro lugar, voltam à leitura. O canvas continua
+  abrindo em tela cheia de todo lugar (D4 do PLANO-CANVAS.md): a leitura dele só aparece Ao lado e no Detalhes.
 - [ ] **R3b. Os casos das anotações, na leitura.** Os 114 casos (90 da R0 e os 24 da carta em geral que saíram da R1) do editor de sempre que provam a anotação (o nome, as
   etiquetas, as perguntas do grupo e da tag, como a nova nasce, o Kanban, a carta, a cartolina, o Apagar, o Ctrl+S, o X que
   pergunta, o limite do texto, o grupo compartilhado que muda na nuvem) refeitos na escrita da leitura, spec a spec

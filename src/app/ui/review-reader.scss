@@ -2367,6 +2367,31 @@ dialog.reader.so-a-cartolina:not(.dupla, .ao-lado) {
   inset: 0;
 }
 
+/* o canvas escrevendo (D8): a capa (a fita do nome e a linha) com as margens do papel da leitura, sobre o quadro, que vai
+   de beirada a beirada */
+.lendo .ficha.e-canvas > .body > .capa {
+  flex: none;
+  padding: 28px var(--margem-dir) 0 var(--margem-esq);
+  margin-left: calc(8px - 1.6rem);
+  margin-bottom: 0;
+  @media (max-width: 600px) {
+    padding: 24px 16px 0;
+  }
+}
+
+/* o canvas escrevendo (D8): o quadro parado, e a porta para a página dele no canto, por cima */
+/* (o quadro que ainda não chegou: a porta embaixo do aviso, do tamanho dela) */
+.body > .editar-quadro {
+  justify-self: start;
+}
+
+.canvas-leitura .editar-quadro {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}
+
 /* ===== O Dicionário Japonês ao lado (PLANO-LADO-A-LADO.md, D5) =====
    A ficha de fichário do dicionário, na cartolina vinho do verbete, da altura da leitura; o corpo é o dicionário, que
    prende a pasta em cima e rola as palavras embaixo. */

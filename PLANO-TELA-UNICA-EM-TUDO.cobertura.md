@@ -48,9 +48,9 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | só a aba do canvas: sem a Cartolina, o Kanban e o Flashcard; sem o texto; o palco desenha o canvas | R3 | o canvas escrevendo na leitura |
-| [ ] | as setas na fileira de abas não levam às abas que o canvas não tem | R3 | o canvas escrevendo na leitura |
-| [ ] | salvar os Detalhes mantém o canvas (o campo vai junto com a anotação salva) | R3 | o canvas escrevendo na leitura |
+| [x] | só a aba do canvas: sem a Cartolina, o Kanban e o Flashcard; sem o texto; o palco desenha o canvas | R3 | `review-reader.canvas`: "o Detalhes escreve o nome e a linha: só o Canvas no trilho…" |
+| [x] | as setas na fileira de abas não levam às abas que o canvas não tem | R3 | `review-reader.canvas`: o mesmo caso (o trilho e as partes do celular só têm o Canvas) |
+| [x] | salvar os Detalhes mantém o canvas (o campo vai junto com a anotação salva) | R3 | `review-reader.canvas`: "salvar mantém o canvas, com o nome e o grupo novos, e volta para a página" |
 
 ## `review-editor.defaults.spec.ts` (13)
 

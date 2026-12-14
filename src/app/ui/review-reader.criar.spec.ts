@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { Cloud } from '../core/cloud-config';
 import { CloudAccount } from '../core/cloud-account';
 import { LocalData } from '../core/local-data';
-import { Review, isCanvas, sanitizeReview } from '../core/review';
+import { Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
 import { SHARED_AUTO } from '../core/shared-store';
@@ -284,10 +284,9 @@ describe('Criar na mesma tela (ReviewReader, PLANO-EDITAR-NA-LEITURA.md, R7)', (
     expect(fita().textContent!.trim()).toBe('Pão');
   });
 
-  it('o canvas não se escreve aqui: quem usa abre o editor de sempre (a que só se lê escreve só o seu lado: review-reader.so-leitura.spec.ts)', async () => {
-    const canvas = { ...note('tela1', 'Mapa', { category: 'Viagem' }), canvas: { board: 'q1' } } as unknown as Review;
-    expect(isCanvas(canvas)).toBeTrue();
-    expect(reader.escrever(canvas)).toBeFalse();
+  it('a análise não se escreve aqui: quem usa abre o editor de sempre (o canvas e a que só se lê se escrevem: review-reader.canvas e .so-leitura)', async () => {
+    const analise = { ...note('jogo1', 'Celeste'), kind: 'jogos' } as Review;
+    expect(reader.escrever(analise)).toBeFalse();
     expect(dialog().open).toBeFalse();
   });
 });
