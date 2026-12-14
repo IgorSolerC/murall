@@ -8,7 +8,7 @@ import { LocalData } from '../core/local-data';
 import { Review, isCanvas, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
-import { SHARED_AUTO, SharedEntry, SharedStore } from '../core/shared-store';
+import { SHARED_AUTO } from '../core/shared-store';
 import { NoteFolders } from '../core/note-folders';
 import { Confirm, ConfirmOptions } from './confirm';
 import { ReviewReader } from './review-reader';
@@ -284,13 +284,10 @@ describe('Criar na mesma tela (ReviewReader, PLANO-EDITAR-NA-LEITURA.md, R7)', (
     expect(fita().textContent!.trim()).toBe('Pão');
   });
 
-  it('o canvas e a compartilhada que só se lê não se escrevem aqui: quem usa abre o editor de sempre', async () => {
+  it('o canvas não se escreve aqui: quem usa abre o editor de sempre (a que só se lê escreve só o seu lado: review-reader.so-leitura.spec.ts)', async () => {
     const canvas = { ...note('tela1', 'Mapa', { category: 'Viagem' }), canvas: { board: 'q1' } } as unknown as Review;
     expect(isCanvas(canvas)).toBeTrue();
     expect(reader.escrever(canvas)).toBeFalse();
-    store.add(note('leit1', 'Roteiro', { category: 'Viagem' }));
-    spyOn(TestBed.inject(SharedStore), 'get').and.callFake((id: string) => (id === 'leit1' ? ({ id, papel: 'leitor' } as unknown as SharedEntry) : undefined));
-    expect(reader.escrever(store.get('leit1')!)).toBeFalse();
     expect(dialog().open).toBeFalse();
   });
 });

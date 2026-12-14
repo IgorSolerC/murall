@@ -196,9 +196,15 @@ escrita.
   largar a nova e nas outras novas; e, além do plano, a carta pregada dos Flashcards fica neles ("“X” entrou em Y"), sem
   pular para o mural onde ela não está (o editor de sempre pulava). Os outros 24 casos de `review-editor.flashcard` são
   da carta em geral e vão para a R3b.
-- [ ] **R2. A compartilhada só de leitura (D9).** A escrita só do seu lado. Prova: duas pessoas (uma escreve, a outra só
+- [x] **R2. A compartilhada só de leitura (D9).** A escrita só do seu lado. Prova: duas pessoas (uma escreve, a outra só
   lê) mexendo ao mesmo tempo: a do lado só-leitura salva o Kanban e a carta sem gravar a anotação nem derrubar a escrita
   da outra; o cadeado e a frase; os casos de `readOnly` portados.
+  Feito em 14/dez (`review-reader.so-leitura.spec.ts`, 5 casos): `escrever` aceita a que só se lê, e `soDoLado` deixa o
+  nome, a linha e o texto como lidos (as tarefas não se marcam), com o cadeado e a frase "Só quem escreve nela muda isso.
+  O Kanban e o flashcard são seus." logo abaixo da linha; o trilho fica Anotação, Kanban e Flashcards; o Mais só tem o
+  Sair/Apagar; sem a setinha do Feed. O Salvar aplica só o lado (`aplicaLado`) e avisa `onlyPlace` quando mudou algo; a
+  anotação que chegou de quem escreve nela enquanto isso fica intocada. O Editar do pé leva o title "Editar o seu Kanban e
+  flashcard" (o "Você só lê esta anotação" fica para a análise compartilhada, que não tem lado).
 - [ ] **R3. O canvas (D8).** O Detalhes da página do canvas na leitura. Prova: o nome, o grupo e quem vê salvos; o canvas
   compartilhado com duas pessoas; Salvar volta à página; `review-editor.canvas` portado. Depois de R3, nenhuma anotação
   abre o editor de sempre (a leva que pode ir ao main antes, com o ok do dono).

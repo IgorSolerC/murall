@@ -386,6 +386,23 @@ app-judge-label {
 }
 
 /* quem só lê: no lugar do Editar, dito a caneta */
+/* escrevendo só o seu lado da compartilhada que só se lê (D9): o cadeado e a frase, na voz da linha das etiquetas */
+.so-do-lado {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+  /* o cadeado na altura da primeira linha (a frase quebra no celular) */
+  lucide-icon {
+    display: inline-flex;
+    flex: none;
+    margin-top: calc((1.4em - 14px) / 2);
+  }
+}
+
 .so-leitura {
   align-self: center;
   font-family: var(--f-hand);

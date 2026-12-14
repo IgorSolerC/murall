@@ -468,7 +468,8 @@ export class App {
     const r = this.store.get(id);
     if (!r) return;
     // a anotação se escreve na leitura, no lugar (PLANO-EDITAR-NA-LEITURA.md, R11), e o "Ver o progresso" de uma carta
-    // também, com a folha dos Flashcards e o progresso aberto (D10); o canvas e a que só se lê continuam no editor de sempre
+    // também, com a folha dos Flashcards e o progresso aberto (D10), e a que só se lê, só o seu lado (D9); o canvas continua no
+    // editor de sempre
     if (part === 'progresso' ? this.reader().escrever(r, 'flashcard', true) : !part && this.reader().escrever(r, tab)) return;
     this.reader().close();
     this.editor().openAt(r, tab, part);

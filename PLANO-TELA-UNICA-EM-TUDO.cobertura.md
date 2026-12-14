@@ -100,8 +100,8 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 | [ ] | a linha do verso diz o que ele é e leva à aba Anotação | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
 | [ ] | a imagem por link: o campo só abre pedido, recusa o que não é https e fecha ao valer | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
 | [ ] | só o flashcard mudou e a privada entrou num baralho público: o aviso continua vindo | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | sem grupo, quem só lê é levado a Grupo e tags, e não à aba Anotação que não tem | R2 | a compartilhada só de leitura |
-| [ ] | a nota só de leitura: o flashcard muda ao salvar, e a anotação não; o verso não leva a uma aba que não tem | R2 | a compartilhada só de leitura |
+| [x] | sem grupo, quem só lê é levado a Grupo e tags, e não à aba Anotação que não tem | R2 | `review-reader.so-leitura`: "sem grupo, a folha dos Flashcards leva a Grupo e tags na leitura…" |
+| [x] | a nota só de leitura: o flashcard muda ao salvar, e a anotação não; o verso não leva a uma aba que não tem | R2 | `review-reader.so-leitura`: "o flashcard muda ao salvar e a anotação não, nem a escrita de quem escreve nela ao mesmo tempo" |
 | [ ] | o progresso aparece recolhido depois da primeira resposta; "Recomeçar o progresso" pergunta e o flashcard volta a Desconhecido | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
 
 ## `review-editor.labels.spec.ts` (17)
@@ -179,7 +179,7 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 | [ ] | salvar só grava o que mudou aqui: o que outra aba mudou nesse meio-tempo fica | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
 | [ ] | as dependências: o seletor esconde as que fariam roda; pôr e tirar valem ao salvar | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
 | [ ] | ir para Feito com dependência aberta: "Esperar" deixa na coluna e guarda o resto; o sim leva | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | quem só lê a compartilhada: só as abas Kanban e Flashcard, o nome sem escrever, e a anotação não muda | R2 | a compartilhada só de leitura |
+| [x] | quem só lê a compartilhada: só as abas Kanban e Flashcard, o nome sem escrever, e a anotação não muda | R2 | `review-reader.so-leitura`: "o Editar dela escreve só o seu lado…" e "o Kanban é seu…" |
 | [ ] | o dono do grupo troca o grupo dela: a nuvem a leva (moveNote) com o grupo escolhido | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
 | [ ] | a nuvem recusa a troca: nada muda aqui (nem o grupo, nem o quadro), e o editor continua aberto com a escolha | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
 | [ ] | a edição vale mesmo com o editor fechado enquanto a nuvem leva a anotação para o outro grupo | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
