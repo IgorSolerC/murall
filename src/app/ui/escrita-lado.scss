@@ -1,0 +1,162 @@
+/* A folha ao lado da escrita (PLANO-EDITAR-NA-LEITURA.md, R4): em cada parte, a prévia num pedaço da parede, presa no
+   alto da folha (o que se escolhe embaixo rola por baixo dela), e a peça de sempre no papel. As medidas da prévia são
+   as do palco do editor no estreito (review-editor-palcos.scss): a mesma prévia, no mesmo tamanho. */
+:host {
+  position: relative;
+  display: block;
+  min-height: 100%;
+}
+
+.parte {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* em desktop largo, mantém as partes já visitadas (Cartolina/Kanban/Flashcards) pré-pintadas em opacity:0
+   para alternar e reabrir sem nenhum custo de layout/rasterização */
+@media (min-width: 1180px) {
+  .parte[hidden] {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    z-index: -1;
+    overflow: hidden;
+  }
+}
+
+/* o pedaço da parede: de beirada a beirada da folha, com a sombra da faixa caindo nele. A prévia é a ficha do mural:
+   no tema escuro da leitura, ela fica com as cores de sempre (o dono, 13/dez: "mantenha a cor da anotação"), sem a
+   tinta clara e o papel grafite que a folha escura troca (review-reader-escuro.scss) */
+.palco {
+  --paper: #f7f4ec;
+  --papel-ficha: #fbf9f2;
+  --ink: #151515;
+  --ink-2: rgb(21 21 21 / 0.78);
+  --ink-suave: initial;
+  --pen: initial;
+  --chifre-ink: initial;
+  --sum-cor: initial;
+  --focus: var(--hi);
+  color: var(--ink);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
+  padding: 12px 18px 14px;
+  box-shadow:
+    inset 0 12px 16px -12px rgb(0 0 0 / 0.7),
+    0 6px 10px -8px rgb(0 0 0 / 0.5);
+}
+
+/* ===== Cartolina: a ficha do mural, reta, encolhida até caber ===== */
+.previa-slot {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.previa-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  transform: scale(var(--escala, 1));
+  transform-origin: top center;
+}
+
+.previa {
+  width: 100%;
+  max-width: var(--ficha-w, 360px);
+  /* a ficha cai um pouco do alto, como no mural: dá lugar para a tachinha e para a orelha do grupo */
+  padding-top: 26px;
+  contain: layout style;
+}
+
+/* reta: torta, as pontas saíam do palco, e o que importa aqui é ver */
+.previa app-review-card {
+  --inclina: 0;
+}
+
+/* ===== Kanban e Flashcard: a coluna e os dois lados da carta, na altura do palco do editor no estreito ===== */
+app-kanban-preview,
+app-flashcard-preview {
+  height: clamp(190px, 29dvh, 300px);
+}
+
+/* ===== A mesa: a peça de sempre, no papel da folha ===== */
+.mesa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 22px 22px;
+}
+
+@media (max-width: 400px) {
+  .palco {
+    padding: 10px 12px 12px;
+  }
+
+  .mesa {
+    padding: 12px 14px 20px;
+  }
+}
+
+/* o estojo inteiro, sem a rolagem dele: quem rola é a folha. No papel, desenhado com a tinta da folha (ui/card-kit.ts).
+   Sem teto de 420px: em telas intermediárias (900–1179px), onde a folha cobre a anotação inteira, ocupa a largura toda. */
+.estojo {
+  --kit-tinta: var(--ink);
+  --kit-fundo: var(--paper);
+  --focus: var(--ink);
+  max-width: none;
+  min-width: 0;
+}
+
+/* "Só a cartolina": tirar tudo de uma vez, no canto de cima do estojo, na voz quieta dos botões de papel */
+.limpar {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: -4px -8px 0 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2, var(--ink));
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--ink) 9%, transparent);
+      color: var(--ink);
+    }
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus, var(--hi));
+    outline-offset: 1px;
+  }
+}
+
+@media (pointer: coarse) {
+  .limpar {
+    min-height: 44px;
+  }
+}

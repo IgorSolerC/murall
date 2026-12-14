@@ -1,0 +1,82 @@
+<!-- ===== Cartolina: a ficha como vai ficar no mural, num pedaço da parede, e o estojo embaixo ===== -->
+@if (vistas().has('cartolina')) {
+  <section class="parte" [hidden]="parte() !== 'cartolina'" [attr.inert]="parte() !== 'cartolina' ? '' : null" aria-label="A cartolina">
+    <div class="palco parede">
+      <div class="previa-slot" [style.height.px]="alturaPrevia() || null">
+        <div #previaFrame class="previa-frame" [style.--escala]="escala()">
+          <div class="previa" inert>
+            <app-review-card [review]="nota.look()" [preview]="true" [looks]="categoryLooks()" [empty]="!nota.noteTitle().trim()" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mesa">
+      <!-- o que está na ficha aparece nas próprias abas do estojo (o pontinho, ou quantas); aqui só o atalho de tirar
+           tudo o que está por cima da cor -->
+      @if (nota.decorated()) {
+        <button type="button" class="limpar" (click)="nota.clearLayers()">
+          <lucide-icon [img]="ClearIcon" [size]="15" aria-hidden="true" />
+          Só a cartolina
+        </button>
+      }
+      <app-card-kit
+        class="estojo"
+        [id]="nota.artId()"
+        [pinColor]="pin().pinColor"
+        [(stock)]="nota.stock"
+        [(paper)]="nota.paper"
+        [(paperSeed)]="nota.paperSeed"
+        [(pattern)]="nota.pattern"
+        [(patternLook)]="nota.patternLook"
+        [(patternSeed)]="nota.patternSeed"
+        [(scribble)]="nota.scribble"
+        [(scribbleSeed)]="nota.scribbleSeed"
+        [(scribbleInk)]="nota.scribbleInk"
+        [(scribbleTone)]="nota.scribbleTone"
+        [(damage)]="nota.damage"
+        [(damageSeed)]="nota.damageSeed"
+        [(wear)]="nota.wear"
+        [(wearSeed)]="nota.wearSeed"
+        [(stains)]="nota.stains"
+        [(decors)]="nota.decors"
+      />
+    </div>
+  </section>
+}
+
+<!-- ===== Kanban: a coluna do quadro com a anotação nela, e o lugar embaixo (fica montado depois da 1ª vez, sem lag ao reabrir) ===== -->
+@if (vistas().has('kanban')) {
+  <section class="parte" [hidden]="parte() !== 'kanban'" [attr.inert]="parte() !== 'kanban' ? '' : null" aria-label="O lugar no Kanban">
+    <div class="palco parede">
+      <app-kanban-preview [board]="nota.kanban.board()" [note]="nota.look()" [place]="lugar()" [from]="nota.kanban.from()" [firstColumn]="nota.kanban.firstColumn()" />
+    </div>
+    <div class="mesa">
+      <app-kanban-props
+        [board]="nota.kanban.board()"
+        [readOnly]="nota.readOnly()"
+        [firstColumn]="nota.kanban.firstColumn()"
+        [noteId]="nota.id()"
+        [title]="nota.noteTitle()"
+        [(column)]="nota.kanban.column"
+        [(importance)]="nota.kanban.importance"
+        [(status)]="nota.kanban.status"
+        [(deps)]="nota.kanban.deps"
+        [wall]="nota.kanban.wall()"
+        (wallChange)="nota.kanban.setWall($event)"
+        (chooseGroup)="chooseGroup.emit()"
+      />
+    </div>
+  </section>
+}
+
+<!-- ===== Flashcard: a peça da carta fica montada (o estado mora nela); a prévia pesada (verso) só monta quando abrir ===== -->
+<section class="parte" [hidden]="parte() !== 'flashcard'" [attr.inert]="parte() !== 'flashcard' ? '' : null" aria-label="O flashcard">
+  <div class="palco parede">
+    @if (vistas().has('flashcard')) {
+      <app-flashcard-preview [note]="nota.look()" [front]="flashcardFront()" [stock]="nota.stock()" [deck]="flashcardDeck()" [on]="flashcardOn()" [canEditBack]="!nota.readOnly()" (editFront)="focusFront()" (editBack)="editBack.emit()" />
+    }
+  </div>
+  <div class="mesa">
+    <app-flashcard-tab [idSuffix]="idSuffix()" [noteTitle]="nota.noteTitle()" [group]="nota.noteCategory()" [readOnly]="nota.readOnly()" (chooseGroup)="chooseGroup.emit()" (editBack)="editBack.emit()" />
+  </div>
+</section>

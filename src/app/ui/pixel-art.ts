@@ -56,26 +56,24 @@ const OBJECTS: ReadonlySet<PixelLook> = new Set<PixelLook>(['ponto-cruz', 'mican
     } @else if (missing()) {
       <div class="pixel vazio" role="note">
         <lucide-icon class="vazio-icone" [img]="EmptyIcon" [size]="22" aria-hidden="true" />
-        <span class="vazio-lado">
-          <span class="vazio-nome">{{ missing() }}</span>
-          @if (a.caption) {
-            <span class="vazio-dica">{{ a.caption }}</span>
-          }
-        </span>
+        <span class="vazio-nome">{{ missing() }}</span>
+        @if (a.caption) {
+          <span class="vazio-dica">{{ a.caption }}</span>
+        }
       </div>
     } @else {
       <!-- sem ponto nenhum: o lugar dele, tracejado, dizendo como escrever -->
       <div class="pixel vazio" role="note">
         <lucide-icon class="vazio-icone" [img]="EmptyIcon" [size]="22" aria-hidden="true" />
-        <span class="vazio-lado">
-          <span class="vazio-nome">Pixel art sem pontos</span>
-          <span class="vazio-dica">Escreva assim: <code>8x8 | 0110/1111</code></span>
-        </span>
+        <span class="vazio-nome">Pixel art sem pontos</span>
+        <span class="vazio-dica">Escreva assim: <code>8x8 | 0110/1111</code></span>
       </div>
     }
     </div>
   `,
   styles: `
+    @use 'widget-falha' as wf;
+
     :host {
       display: block;
       padding: 0.35em 0 0.45em;
@@ -154,33 +152,19 @@ const OBJECTS: ReadonlySet<PixelLook> = new Set<PixelLook>(['ponto-cruz', 'mican
     .chegando {
       min-height: max(1.5em, calc(var(--widget-alto, 12em) - 0.8em));
     }
-    /* sem pontos: o lugar dele, tracejado */
+    /* sem pontos ou ausente: mesmo aviso tracejado do widget de imagem, 100% de largura e altura do widget original */
     .vazio {
-      display: flex;
-      align-items: center;
-      gap: 0.6em;
-      width: fit-content;
-      max-width: 100%;
-      padding: 0.45em 0.8em;
-      border: 2px dashed color-mix(in srgb, currentColor 40%, transparent);
-      border-radius: 3px;
-      box-sizing: border-box;
+      @include wf.caixa;
+      min-height: max(1.5em, calc(var(--widget-alto, 12em) - 0.8em));
     }
     .vazio-icone {
-      opacity: 0.7;
-    }
-    .vazio-lado {
-      display: grid;
+      @include wf.icone;
     }
     .vazio-nome {
-      font-weight: 600;
+      @include wf.nome;
     }
     .vazio-dica {
-      font-size: 0.85em;
-      opacity: 0.8;
-    }
-    .vazio-dica code {
-      font-family: var(--f-mono);
+      @include wf.detalhe;
     }
     /* no alto (ampliado), o desenho fica reto */
     :host-context(.erguida) .desenho {

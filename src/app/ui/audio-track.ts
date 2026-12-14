@@ -62,6 +62,10 @@ const pack = (share: number) => Math.sqrt(HUB * HUB + (FULL * FULL - HUB * HUB) 
  * O vinil também é a capa das fichas do mural de músicas (ver ui/record-cover.ts): a peça `bare`,
  * solta do texto, com a capa do álbum (`art`) e sem a barra.
  */
+/** O ângulo em que o carretel ou o disco estava ao sair (chave -> ms de animação e quando): só na memória, por pouco tempo. */
+const giroAoSair = new Map<string, { fase: number; em: number }>();
+const TROCA_GIRO_MS = 1500;
+
 @Component({
   selector: 'app-audio-track',
   imports: [IconModule, NgTemplateOutlet, VolumeKnob, ZoomKnob, MuralSrc, PixelCoverFill],
@@ -92,6 +96,7 @@ const pack = (share: number) => Math.sqrt(HUB * HUB + (FULL * FULL - HUB * HUB) 
         [class.esperando]="waiting()"
         [style.--p]="share()"
         [style.--giro.deg]="tilt()"
+        [style.--fase-giro.ms]="faseGiro()"
         role="group"
         [attr.aria-label]="'Faixa' + (a.title ? ': ' + a.title : '')"
       >
@@ -573,7 +578,7 @@ const pack = (share: number) => Math.sqrt(HUB * HUB + (FULL * FULL - HUB * HUB) 
     }
     .carretel {
       transform-box: view-box;
-      animation: carretel 2.6s linear infinite;
+      animation: carretel 2.6s linear var(--fase-giro, 0ms) infinite;
       animation-play-state: paused;
     }
     .tocando .carretel {
@@ -982,6 +987,18 @@ export class AudioTrack implements Warmable {
   private startWatch = 0;
   /** A peça está na tela (para o aquecimento). */
   private inView = false;
+  /**
+   * Fase inicial do giro do carretel (2,6 s) ou do disco (1,8 s) quando a mesma peça acabou de sair (troca
+   * leitura↔Editar, A5): continua no ângulo em que estava, sem pular nem virar o selo de cabeça para baixo na primeira vez.
+   */
+  protected readonly faseGiro = computed(() => {
+    const a = this.info();
+    const dur = a.look === 'fita' ? 2600 : a.look === 'vinil' ? 1800 : 0;
+    if (!dur) return 0;
+    const salvo = giroAoSair.get(`${a.url}|${a.look}`);
+    if (!salvo || performance.now() - salvo.em >= TROCA_GIRO_MS) return 0;
+    return -Math.round(salvo.fase % dur);
+  });
 
   constructor() {
     snapToLines('.peca', () => this.bare());
@@ -1025,6 +1042,20 @@ export class AudioTrack implements Warmable {
       });
     });
     inject(DestroyRef).onDestroy(() => {
+      const anim = el.querySelector<Element>('.carretel, .sulcos')?.getAnimations?.()[0];
+      if (anim) {
+        const ct = typeof anim.currentTime === 'number' ? anim.currentTime : 0;
+        const atraso = Number(anim.effect?.getTiming().delay ?? 0) || 0;
+        const fase = ct - atraso;
+        if (fase > 0) {
+          const a = this.info();
+          if (a.look === 'fita' || a.look === 'vinil') {
+            const agora = performance.now();
+            for (const [k, v] of giroAoSair) if (agora - v.em > TROCA_GIRO_MS) giroAoSair.delete(k);
+            giroAoSair.set(`${a.url}|${a.look}`, { fase, em: agora });
+          }
+        }
+      }
       io?.disconnect();
       warmups.forget(this);
       this.resetEmbed();

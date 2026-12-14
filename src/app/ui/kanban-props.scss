@@ -85,6 +85,30 @@
   @include kk.imp-opcao;
 }
 
+/* no escuro, as barrinhas não escolhidas ganham tinta clara legível sobre o grafite; o adesivo colado segue no papel claro */
+:host-context(.leitura-escura) .imp:not(.colado) {
+  &[data-imp='critico'] {
+    --imp: #ff736e;
+  }
+  &[data-imp='importante'] {
+    --imp: #ffa14a;
+  }
+  &[data-imp='medio'] {
+    --imp: #e8be42;
+  }
+  &[data-imp='baixo'] {
+    --imp: #7aa7ff;
+  }
+  &[data-imp='baixissimo'] {
+    --imp: #c2bbb0;
+  }
+}
+
+:host-context(.leitura-escura) .imp.colado {
+  --paper: #f7f4ec;
+  --ink: #151515;
+}
+
 /* ===== Observação: só o campo ===== */
 .campo {
   @include kit.campo;
@@ -116,7 +140,7 @@
   cursor: pointer;
 
   &:hover {
-    background: rgb(21 21 21 / 0.07);
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
     color: var(--ink);
   }
 
@@ -144,7 +168,7 @@
   min-height: 48px;
 
   & + & {
-    border-top: 1px dashed rgb(21 21 21 / 0.18);
+    border-top: 1px dashed color-mix(in srgb, var(--ink) 18%, transparent);
   }
 }
 
@@ -161,7 +185,7 @@
 }
 
 .feita .dep-nome {
-  text-decoration: line-through 1.5px rgb(21 21 21 / 0.55);
+  text-decoration: line-through 1.5px color-mix(in srgb, var(--ink) 55%, transparent);
   color: var(--ink-2);
 }
 

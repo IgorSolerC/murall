@@ -10,6 +10,7 @@ import { Review, Stock, sanitizeReview } from '../core/review';
 import { SHARED_AUTO } from '../core/shared-store';
 import { CARD_ZOOM_MAX, CARD_ZOOM_MIN, ReviewReader, cardZoomFor } from './review-reader';
 import { distanciaDeMatiz, matiz, matizPintado } from '../testing/matiz';
+import { alargaJanela, devolveJanela } from '../testing/janela-larga';
 
 /**
  * Os jeitos de ver a ficha aberta: a leitura de sempre, a tela cheia (só o nome e o texto, para ler
@@ -86,6 +87,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
   });
 
   afterEach(() => {
+    devolveJanela();
     const d = el.querySelector('dialog');
     if (d?.open) fixture.componentInstance.close();
     still.remove();
@@ -324,6 +326,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
 
   // PLANO-MATIZES.md (o dono, 07/dez): oito verdes diferentes numa anotação verde; os tons da cartolina ficam no matiz dela
   it('um matiz só: a fita do título, os tópicos e o fio dos Detalhes no matiz da cartolina; o pé da finalizada, fundo e fio, no verde dela', async () => {
+    alargaJanela(); // os tópicos só ficam ao lado do texto, numa folha larga (sem os Detalhes abertos ao lado)
     // as 21 cartolinas de cor; o matiz é o pintado (o corte do sRGB fazia o fio da amarela e das escuras escorregar)
     const familias = ['vermelho', 'laranja', 'amarelo', 'verde', 'azul', 'lilas', 'rosa'];
     try {
@@ -332,12 +335,13 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       TestBed.inject(Settings).readerDark.set(escura);
       fixture.componentInstance.open(note('n-mat-' + stock, 'Palavras aprendidas', { stock, doneAt: '2026-01-02T12:00:00.000Z', text: '## Dezembro\n\nTexto.\n\n## Teste\n\nMais.' }));
       await settle();
+      const faixaDosTopicos = getComputedStyle(q('.sum-tela')!).backgroundColor;
       q<HTMLElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
       await settle();
       const cartolina = matiz(getComputedStyle(document.documentElement).getPropertyValue('--stock-' + stock.replace(/-(pastel|escuro)$/, '')).trim());
       const tons = {
         fita: getComputedStyle(q('.capa-fita') ?? q('.capa-nome')!).backgroundColor,
-        faixaDosTopicos: getComputedStyle(q('.sum-tela')!).backgroundColor,
+        faixaDosTopicos,
         fio: getComputedStyle(q('.lado-titulo')!, '::before').backgroundColor,
       };
       for (const [peca, cor] of Object.entries(tons)) {
@@ -365,6 +369,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
   }, 60000);
 
   it('nas neutras (cinza, branco, cinza escuro e preto), a fita, os tópicos e os fios ficam no cinza do card Citação, nunca rosados', async () => {
+    alargaJanela(); // os tópicos só ficam ao lado do texto, numa folha larga (sem os Detalhes abertos ao lado)
     // o Chrome lê essas cartolinas com o matiz `none`, e o `h` de oklch(from …) virava 0°, o magenta
     // (PLANO-LEITURA-ACABAMENTO.md, rodada 1); o fio somava ainda 0,035 de croma
     try {
@@ -373,12 +378,14 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
         TestBed.inject(Settings).readerDark.set(escura);
         fixture.componentInstance.open(note('n-neutra-' + stock, 'Prova', { stock, text: '## Dezembro\n\nTexto.\n\n## Teste\n\nMais.' }));
         await settle();
+        const faixaDosTopicos = getComputedStyle(q('.sum-tela')!).backgroundColor;
+        const traco = getComputedStyle(q('.sumario li button')!, '::before').backgroundColor;
         q<HTMLElement>('.etq-trilho[data-trilho="detalhes"]')!.click();
         await settle();
         const tons = {
           fita: getComputedStyle(q('.capa-fita') ?? q('.capa-nome')!).backgroundColor,
-          faixaDosTopicos: getComputedStyle(q('.sum-tela')!).backgroundColor,
-          traco: getComputedStyle(q('.sumario li button')!, '::before').backgroundColor,
+          faixaDosTopicos,
+          traco,
           fio: getComputedStyle(q('.lado-titulo')!, '::before').backgroundColor,
         };
         for (const [peca, cor] of Object.entries(tons)) {
@@ -746,6 +753,7 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
   });
 
   it('H1 e H2 ganham margem inferior generosa (claro e escuro); Nesta nota usa a cor da cartolina no escuro', async () => {
+    alargaJanela(); // os tópicos só ficam ao lado do texto, numa folha larga
     const settings = TestBed.inject(Settings);
     const md = '# FRONT ou BACK\n1. Mergear branch HML na MAIN\n\n## Apple\nTexto do subtópico.\n\n## Android\nMais texto.';
     try {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ICON, IconModule } from './icons';
 import { ZoomKnob } from './zoom-knob';
 import { pieceLift } from './piece-lift';
@@ -38,6 +38,11 @@ interface Flap {
   cur: string;
   old: string;
 }
+
+/** Os contadores que acabaram de sair (os parâmetros e quando): só na memória, por pouco tempo. */
+const saiuHaPouco = new Map<string, number>();
+/** O tempo de uma troca (a leitura que vira o Editar desenha a peça de novo em bem menos que isso). */
+const TROCA_MS = 1500;
 
 /**
  * O widget CONTADOR (ver core/widgets.ts), em quatro jeitos (o parâmetro "neon", "placar" ou
@@ -95,7 +100,7 @@ interface Flap {
                       <span class="placa-unid">{{ g.label }}</span>
                     </span>
                     @if (!last) {
-                      <span class="neon-pontos"><i></i><i></i></span>
+                      <span class="neon-pontos" [style.--fase-pisca.ms]="fasePisca"><i></i><i></i></span>
                     }
                   }
                 </div>
@@ -170,7 +175,7 @@ interface Flap {
                   }
                 </span>
                 @if (s.r.past) {
-                  <span class="carimbo">{{ s.stamp }}</span>
+                  <span class="carimbo" [class.sem-entrada]="trocouDeLugar()">{{ s.stamp }}</span>
                 }
               </div>
             }
@@ -203,17 +208,15 @@ interface Flap {
         <app-zoom-knob class="ampliar" [label]="'Ampliar o contador' + (s.title || s.name ? ': ' + (s.title || s.name) : '')" (pressed)="lift.toggle(contador)" />
       </div>
     } @else {
-      <!-- sem uma data que exista: o contador em branco diz como escrever -->
+      <!-- sem uma data que exista: mesmo aviso tracejado do widget de imagem, 100% de largura e altura do widget original -->
       <div class="contador quebrado" role="note">
-        <span class="vazio-icone" aria-hidden="true"><lucide-icon [img]="EmptyIcon" [size]="22" aria-hidden="true" /></span>
-        <span class="lado">
-          <span class="nome">Contador sem data</span>
-          <span class="dica">
-            @if (broken(); as b) {
-              “{{ b }}” não é um dia que ele entenda.
-            }
-            Escreva assim: <code>19/11/2026 18:00</code>
-          </span>
+        <lucide-icon class="vazio-icone" [img]="EmptyIcon" [size]="22" aria-hidden="true" />
+        <span class="nome">Contador sem data</span>
+        <span class="dica">
+          @if (broken(); as b) {
+            “{{ b }}” não é um dia que ele entenda.
+          }
+          Escreva assim: <code>19/11/2026 18:00</code>
         </span>
       </div>
     }
@@ -225,6 +228,7 @@ interface Flap {
   `,
   styles: `
     @use 'relogio-digital' as rd;
+    @use 'widget-falha' as wf;
 
     :host {
       /* a peça tem a altura do tamanho (ver note-widget.ts), em linhas inteiras da pauta: o texto de
@@ -414,6 +418,10 @@ interface Flap {
       -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='24'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 1.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='24'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 1.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
       animation: carimba 420ms var(--ease-physical) both;
+    }
+    /* o mesmo contador que só trocou de lugar (a leitura que vira o Editar, e volta): o carimbo já está lá */
+    .carimbo.sem-entrada {
+      animation: none;
     }
     @keyframes carimba {
       from {
@@ -726,7 +734,7 @@ interface Flap {
       border-radius: 1px;
       background: #ff4a5a;
       box-shadow: 0 0 0.2em rgb(255 30 60 / 0.9);
-      animation: pisca 1s steps(1) infinite;
+      animation: pisca 1s steps(1) var(--fase-pisca, 0ms) infinite;
     }
     @keyframes pisca {
       50% {
@@ -807,28 +815,24 @@ interface Flap {
     }
 
     /* ===== Sem data: o contorno tracejado de onde ele vai ficar ===== */
+    :host(:has(> .quebrado)) {
+      padding: 0.35em 0 0.45em;
+      box-sizing: border-box;
+    }
     .quebrado {
-      gap: 0.7em;
-      padding: 0.45em 0.8em 0.45em 0.6em;
-      border: 2px dashed color-mix(in srgb, currentColor 45%, transparent);
-      border-radius: 3px;
+      @include wf.caixa;
+      flex: 1 1 100%;
+      min-height: max(1.5em, calc(var(--widget-alto, calc(var(--line, 1.5em) * 4)) - 0.8em));
+      line-height: 1.3;
     }
     .vazio-icone {
-      display: grid;
-      opacity: 0.7;
+      @include wf.icone;
     }
     .quebrado .nome {
-      font-size: 0.98em;
+      @include wf.nome;
     }
     .dica {
-      font-family: var(--f-ui);
-      font-size: 0.8em;
-      line-height: 1.3;
-      opacity: 0.86;
-    }
-    .dica code {
-      font-family: var(--f-mono);
-      font-weight: 700;
+      @include wf.detalhe;
     }
   `,
 })
@@ -844,6 +848,8 @@ export class Countdown {
   protected readonly inline = inlineField('contador');
 
   protected readonly EmptyIcon = ICON.ampulheta;
+  /** Fase do piscar alinhada ao relógio da página (A5): na troca leitura↔Editar, o ponto continua no mesmo tempo. */
+  protected readonly fasePisca = -Math.round(performance.now() % 1000);
   /** O contador no meio da tela (ui/piece-lift.ts). */
   protected readonly lift = pieceLift();
   protected readonly SEGMENTS = SEGMENTS;
@@ -851,6 +857,18 @@ export class Countdown {
 
   constructor() {
     this.clock.use();
+    // saindo, ele avisa: o igual que entra logo depois só trocou de lugar (ver trocouDeLugar)
+    inject(DestroyRef).onDestroy(() => {
+      let key: string;
+      try {
+        key = this.args().join('|');
+      } catch {
+        return;
+      }
+      const agora = performance.now();
+      for (const [k, t] of saiuHaPouco) if (agora - t > TROCA_MS) saiuHaPouco.delete(k);
+      saiuHaPouco.set(key, agora);
+    });
     // o número da folha do calendário mudou: a de antes é arrancada (não na primeira vez, nem
     // trocando de contador ou de jeito)
     let last: { key: string; text: string; unit: string } | null = null;
@@ -865,6 +883,18 @@ export class Countdown {
       }
     });
   }
+
+  /**
+   * Este contador é o mesmo que acabou de sair (os mesmos parâmetros, há menos de TROCA_MS): a leitura que virou o
+   * Editar, ou o Editar que voltou à leitura, desenham a peça de novo, e a troca não se vê (o dono, 09/dez: o contador
+   * refazia a entrada a cada troca). Vale o que era ao nascer: o carimbo que chega com ele na tela ainda bate. Conta
+   * pelos parâmetros, não pelo lugar: qualquer contador igual que nasça logo depois (a ficha do mural ao fechar a
+   * leitura, o card que volta à tela ao rolar) também chega sem a entrada, e tudo bem: o carimbo acabou de ser visto.
+   */
+  protected readonly trocouDeLugar = computed(() => {
+    const t = saiuHaPouco.get(this.args().join('|'));
+    return t !== undefined && performance.now() - t < TROCA_MS;
+  });
 
   /** A folha que está caindo (a de antes). */
   protected readonly fallen = signal<{ text: string; unit: string } | null>(null);

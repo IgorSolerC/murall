@@ -446,6 +446,35 @@ app-judge-label {
   gap: 10px 14px;
 }
 
+/* ===== O Editar no lugar (o laboratório, PLANO-TEXTO-UNICO.md, rodada 5) =====
+   O Visual no lugar do texto: a folha dele é a da leitura (a mesma unidade, o mesmo padding), então o texto não se mexe
+   ao apertar Editar. O pé da leitura vira o da escrita (ver .foot.escrevendo): o mesmo pé, fora do que rola. */
+.texto-no-lugar {
+  position: relative;
+}
+.lendo .texto-no-lugar {
+  --lista-pendura: 1;
+  width: 100%;
+  max-width: var(--medida);
+}
+/* escrevendo, o pé é o mesmo da leitura (a faixa de 54px fora do que rola, nas margens dele): a régua do Visual à
+   esquerda, com o que sobra, e o Cancelar e o Salvar na ponta, na voz do Finalizar e do Editar */
+.foot.escrevendo {
+  flex-wrap: nowrap;
+}
+.foot.escrevendo > .regua-vaga {
+  flex: 1 1 auto;
+}
+.foot.escrevendo > .actions {
+  flex: none;
+  width: auto;
+  margin-left: auto;
+}
+/* a ferramenta ligada na leitura escura: o RichEditor a pinta pelo :host-context, que não chega à régua aqui no pé */
+.leitura-escura .foot.escrevendo ::ng-deep .ferramenta[aria-pressed='true'] {
+  color: #151515;
+}
+
 .no-text {
   font-style: italic;
   color: var(--ink-2);
@@ -618,14 +647,9 @@ app-judge-label {
   /* também no dialog: a largura da leitura com a folha ao lado conta com ela */
   dialog.reader,
   .par {
-    --lado-w: clamp(360px, 31vw, 430px);
+    --lado-w: clamp(360px, 28vw, 410px);
     /* o vão entre a leitura e a folha ao lado: duas janelas, perto (o mesmo do trilho) */
     --lado-vao: 14px;
-  }
-
-  /* abrir a folha ao lado alarga a leitura: ela anda, em vez de pular */
-  dialog.reader.lendo:not(.dupla, .ao-lado) {
-    transition: width 320ms var(--ease-physical);
   }
 
   /* a etiqueta acesa do trilho já fecha a folha: o X dela, ao lado do da ficha, sai (no celular fica o "Voltar") */
@@ -633,10 +657,9 @@ app-judge-label {
     display: none;
   }
 
-  /* lado a lado: a leitura ganha a largura da folha, até deixar o lugar do trilho de pé dos dois lados (o mesmo de
-     dialog.reader.lendo, de 900px); a ficha encolhe, a folha não */
+  /* lado a lado: a leitura ganha a largura da folha, até deixar o lugar do trilho de pé dos dois lados */
   dialog.reader.com-lado:not(.dupla, .ao-lado) {
-    max-width: min(1190px, calc(100vw - 268px));
+    max-width: min(1410px, calc(100vw - 244px));
   }
 }
 
@@ -663,8 +686,10 @@ app-judge-label {
 }
 
 .volta-ficha {
+  flex: none;
   min-height: 40px;
   color: var(--ink);
+  white-space: nowrap;
 }
 
 /* o título da folha ao lado (os Detalhes), na faixa, a pincel como o nome da ficha */
@@ -689,6 +714,8 @@ app-judge-label {
   min-height: 0;
   overflow: auto;
   padding: 12px 22px 22px;
+  contain: layout style;
+  scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--ink) 32%, transparent) transparent;
 }
 
@@ -736,6 +763,81 @@ app-judge-label {
   display: none;
 }
 
+/* a folha da escrita fechada (a Anotação do trilho) fica montada, fora da vista: a carta e o estojo não se perdem */
+.lado[hidden] {
+  display: none;
+}
+
+/* fechando, a folha ao lado fica posicionada atrás da anotação (sem afetar a largura dela, que já está em 966px) */
+.lado.saindo {
+  pointer-events: none;
+}
+
+@media (min-width: 1180px) {
+  .reader:not(.dupla, .ao-lado) .lado.saindo {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--lado-w);
+    height: 100%;
+    z-index: 0;
+  }
+}
+
+.lado.escrita-lado.saindo[hidden] {
+  display: flex;
+  visibility: visible;
+  pointer-events: none;
+}
+
+/* pré-aquecimento em paralelo (tempo ocioso ao entrar no Editar) e folha quente fechada em desktop:
+   opacity:0 + pointer-events:none + z-index:-1 (e não display:none nem visibility:hidden) faz o Chrome
+   já concluir layout, paint e rasterização em GPU antes do clique — abrindo a 120fps sem lagspike */
+.lado.escrita-lado.aquecendo[hidden] {
+  display: flex;
+  opacity: 0;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--lado-w, 403px);
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@media (min-width: 1180px) {
+  .reader:not(.dupla, .ao-lado) .lado.escrita-lado[hidden]:not(.saindo) {
+    display: flex;
+    opacity: 0;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--lado-w);
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+
+/* abrindo, ela se desenha escondida, fora da conta da largura, até ficar pronta para andar */
+.reader .lado.escrita-lado.chegando {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (min-width: 1180px) {
+  .reader:not(.dupla, .ao-lado) .lado.escrita-lado.chegando {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+}
+
+/* a folha da escrita: a prévia vai de beirada a beirada, e quem rola é o corpo (a prévia fica presa no alto dele) */
+.escrita-corpo {
+  padding: 0;
+}
+
 /* com a folha por cima, a ficha sai do caminho do teclado e do leitor de tela (o tamanho dela fica). Só a ficha da
    própria leitura (`>`): com duas abertas, a folha de uma não esconde a outra (PLANO-LADO-A-LADO.md, D1) */
 .com-lado > .par {
@@ -744,6 +846,12 @@ app-judge-label {
 
 .com-lado > .par > article {
   visibility: hidden;
+}
+
+/* a folha saindo por cima dela (folha-ao-lado-motion.ts): a anotação já aparece embaixo, e o foco volta
+   para a etiqueta da parte, que mora nela */
+.com-lado > .par:has(> .lado.saindo) > article {
+  visibility: visible;
 }
 
 /* a folha ao lado, de 1180px, só com a leitura sozinha: com duas abertas, cada folha cobre a ficha do lado dela, como
@@ -765,7 +873,7 @@ app-judge-label {
     z-index: 0;
     flex: none;
     width: var(--lado-w);
-    animation: puxa-folha 320ms var(--ease-physical);
+    contain: layout style;
   }
 
   /* a folha ao lado é uma janela à parte (o dono, 07/dez: a emenda colada parecia sobra de papel, e o tracejado no
@@ -1245,6 +1353,9 @@ dialog.reader.lendo {
      folha soma as duas à coluna, que fica com a medida inteira */
   --margem-esq: 5.4rem;
   --margem-dir: max(var(--margem), 3rem);
+  /* espaço extra reservado na direita pela coluna de tópicos ("Nesta nota"): quando a folha ao lado abre,
+     a coluna de tópicos cede exatamente esse espaço para o texto continuar com a mesma largura horizontal (zero reflow) */
+  --sum-espaco: calc(var(--margem) + 10.6rem + 2.6rem - var(--margem-dir));
   width: min(calc(100vw - 48px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir)));
   max-width: none;
   max-height: none;
@@ -1258,10 +1369,15 @@ dialog.reader.lendo {
   }
 }
 
-/* com a folha ao lado (os Detalhes, os comentários), a leitura ganha a largura dela */
+/* com a folha ao lado (Detalhes, Comentários, Cartolina, Kanban, Flashcards), a leitura ganha a largura dela;
+   se tinha coluna de tópicos ao lado, os tópicos cedem exatamente --sum-espaco para o texto manter a mesma largura */
 @media (min-width: 1180px) {
   dialog.reader.lendo.com-lado:not(.dupla, .ao-lado) {
-    width: min(calc(100vw - 2 * 134px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir) + var(--lado-w) + 14px));
+    width: min(calc(100vw - 244px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir) + var(--lado-w) + var(--lado-vao)));
+  }
+
+  dialog.reader.lendo.com-lado:not(.dupla, .ao-lado):has(.body.com-sumario.sum-lado) {
+    width: min(calc(100vw - 244px), calc(var(--medida) + var(--margem-esq) + var(--margem-dir) - var(--sum-espaco) + var(--lado-w) + var(--lado-vao)));
   }
 
   /* duas abertas dividem a largura (cada trilho deita no pé da sua), também com uma delas na cartolina */
@@ -1595,14 +1711,15 @@ dialog.reader.lendo.ao-lado {
   font-weight: 700;
 }
 
-/* a capa no alto da folha: a letra do nome começa onde começa a letra do texto (a fita tem 1,6rem de borda) */
+/* a capa no alto da folha: a letra do nome começa onde começa a letra do texto (a fita tem 1,6rem de borda, e o texto
+   a folga de 8px dele; D3 de PLANO-EDITAR-NA-LEITURA.md: o nome, o subtítulo e as etiquetas numa borda só) */
 .lendo .body:has(> .capa) {
   padding-top: 6px;
 }
 
 .capa {
   position: relative;
-  margin: 0 0 0.6rem -1.6rem;
+  margin: 0 0 0.6rem calc(8px - 1.6rem);
 }
 
 .capa-nome {
@@ -1661,6 +1778,76 @@ dialog.reader.lendo.ao-lado {
   text-wrap: pretty;
 }
 
+/* ===== a cabeça escrevendo (D3 de PLANO-EDITAR-NA-LEITURA.md, a E3) =====
+   O nome se escreve na própria fita, com o cursor nela, e um lápis solto (sem fundo) depois da ponta; o subtítulo, no
+   lugar dele. Nada muda de tamanho entre ler e escrever, e nada de caixa. */
+.capa.escrevendo .capa-nome {
+  position: relative;
+  overflow: visible;
+}
+
+.capa.escrevendo :is(.capa-fita, .capa-sub) {
+  cursor: text;
+  outline: none;
+  caret-color: currentColor;
+}
+
+/* vazios: o que vai ali, apagado (o nome da anotação nova, o subtítulo aberto pelo Enter) */
+.capa.escrevendo :is(.capa-fita, .capa-sub).vazia::before {
+  content: attr(data-vazio);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.capa.escrevendo .capa-sub {
+  min-width: 8rem;
+}
+
+.capa-lapis {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: -2.5px;
+  }
+}
+
+@media (pointer: coarse) {
+  .capa-lapis {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* a linha das etiquetas começa na borda do texto, como o subtítulo (a capa sai 1,6rem para a esquerda, pela fita), e
+   acaba na borda direita do texto (sem a folga dele) ou, com o sumário ao lado, na da coluna dele */
+.capa > app-linha-da-nota {
+  margin-left: calc(1.6rem - 12px);
+  margin-right: 8px;
+}
+
+.lendo .body.com-sumario.sum-lado > .capa > app-linha-da-nota {
+  margin-right: calc(var(--margem) - var(--margem-dir));
+}
+
 /* ===== o sumário "Nesta nota" (★ Final, rodada 7) =====
    Numa folha larga (de 900px de corpo), ao lado do texto: a coluna do texto cede 10,6rem e 2,6rem de vão (a folha
    fica do mesmo tamanho), e o sumário mora numa vaga de altura zero logo depois da capa, parada no alto enquanto rola,
@@ -1688,6 +1875,40 @@ dialog.reader.lendo.ao-lado {
   margin-right: calc(var(--margem-dir) - var(--margem) - 10.6rem - 2.6rem);
 }
 
+/* com a folha ao lado aberta (de 1180px), a coluna de tópicos some no mesmo quadro em CSS e devolve --sum-espaco
+   para a folha, mantendo a coluna de texto com exatamente a mesma largura horizontal (zero reflow, zero chacoalhada) */
+@media (min-width: 1180px) {
+  .reader.lendo.com-lado:not(.dupla, .ao-lado) .body.com-sumario.sum-lado {
+    padding-right: var(--margem-dir);
+  }
+
+  .reader.lendo.com-lado:not(.dupla, .ao-lado) .body.com-sumario.sum-lado > .capa {
+    margin-right: 0;
+  }
+
+  .reader.lendo.com-lado:not(.dupla, .ao-lado) .body.com-sumario.sum-lado > .capa > app-linha-da-nota {
+    margin-right: 8px;
+  }
+
+  .reader.lendo.com-lado:not(.dupla, .ao-lado) .body.com-sumario.sum-lado > .sumario {
+    display: none;
+  }
+}
+
+/* clone visual temporário do sumário enquanto some rápido em 75ms ao abrir a folha ao lado (folha-ao-lado-motion.ts) */
+.par > .sum-fantasma-palco {
+  position: absolute;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* no quadro em que .com-lado sai ao fechar, segura o sumário invisível até assenta() iniciar o desdobrar suave */
+.ficha.sum-voltando .body.com-sumario.sum-lado > .sumario .sum-dentro {
+  opacity: 0;
+}
+
 .sum-lado > .sumario .sum-dentro {
   position: absolute;
   top: 0;
@@ -1695,6 +1916,7 @@ dialog.reader.lendo.ao-lado {
   width: 10.6rem;
   max-height: calc(100dvh - 15rem);
   overflow: auto;
+  overscroll-behavior: contain;
   scrollbar-width: none;
 }
 
@@ -1797,62 +2019,6 @@ dialog.reader.lendo.ao-lado {
   opacity: 1;
 }
 
-/* numa folha estreita (o celular, duas lado a lado, a janela pequena): fichas paradas no alto da folha, de beirada a
-   beirada, a do tópico em que se está mais forte */
-.body.com-sumario:not(.sum-lado) > .sumario {
-  top: -6px;
-  height: auto;
-  margin: 0 calc(-1 * var(--margem-dir)) 0.4rem calc(-1 * var(--margem-esq));
-  padding: 0.5rem var(--margem-dir) 0.55rem var(--margem-esq);
-  background: var(--paper);
-  box-shadow: 0 1px 0 rgb(21 21 21 / 0.07);
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario :is(.sum-rotulo, .sum-tela) {
-  display: none;
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario ol {
-  display: flex;
-  gap: 0.35rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* a ficha que não cabe some aos poucos na beirada, em vez de cortada seca */
-  mask-image: linear-gradient(to right, #000 calc(100% - 1.6rem), transparent);
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario li {
-  flex: none;
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario li button {
-  width: auto;
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.88rem;
-  white-space: nowrap;
-  background: rgb(21 21 21 / 0.05);
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario li.na-tela button {
-  background: tons.fundo(0.94, 0.4, 0.04);
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario li.aqui button {
-  background: tons.fundo(0.9, 0.7, 0.07);
-}
-
-.body.com-sumario:not(.sum-lado) > .sumario li button::before {
-  display: none;
-}
-
-@media (max-width: 600px) {
-  .body.com-sumario:not(.sum-lado) > .sumario {
-    margin-inline: -16px;
-    padding-inline: 16px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .lendo .faixa-nome .title.mini {
     transition: opacity 0.2s;
@@ -1886,7 +2052,7 @@ dialog.reader.lendo.ao-lado {
   }
 
   .capa {
-    margin-left: -0.4rem;
+    margin-left: calc(8px - 0.4rem);
   }
 
   .capa-nome {
@@ -1896,6 +2062,10 @@ dialog.reader.lendo.ao-lado {
   .capa-sub {
     font-size: calc(0.93rem * var(--titulo-escala, 1));
     margin-left: 0.4rem;
+  }
+
+  .capa > app-linha-da-nota {
+    margin-left: calc(0.4rem - 12px);
   }
 }
 
@@ -1950,6 +2120,42 @@ dialog.reader.lendo.ao-lado {
     padding: 24px 16px calc(28px + env(safe-area-inset-bottom));
   }
 
+}
+
+@media (max-width: 400px) {
+  .lendo .par > article > .faixa-nome.com-capa {
+    gap: 2px;
+    padding-inline: 2px;
+  }
+
+  .lendo .par > article > .faixa-nome.com-capa :is(.head-acoes, .vistas, .zoom) {
+    gap: 0;
+  }
+
+  .lendo .par > article > .faixa-nome.com-capa .icon-btn {
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
+  }
+
+  .lendo .par > .lado.com-capa > .head {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .lendo .par > .lado.com-capa .volta-ficha {
+    padding-inline: 6px;
+    gap: 4px;
+    font-size: 0.78rem;
+  }
+
+  .lendo .par > .lado.com-capa .lado-titulo {
+    font-size: 1.12rem;
+    gap: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* ===== Só a cartolina: a ficha como fica no mural, grande, no meio da tela =====
@@ -2208,5 +2414,13 @@ dialog.reader.lado-primeiro {
 @media (prefers-reduced-motion: no-preference) {
   .lendo .par > .ficha {
     transition: background-color 0.25s ease-out, color 0.25s ease-out;
+  }
+}
+
+/* no celular, como a leitura: as listas na coluna (sem margem para pendurar); a faixa acima do fim da tela, e os
+   botões só com o desenho (o nome fica no leitor de tela e no title), para a régua caber */
+@media (max-width: 600px) {
+  .lendo .texto-no-lugar {
+    --lista-pendura: 0;
   }
 }

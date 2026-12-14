@@ -3,6 +3,7 @@
 @use 'paper-kit' as kit;
 @use 'props-editor' as props;
 @use 'etiqueta-acoes' as et;
+@use 'tira';
 
 /* ===== O contêiner das regras de largura (PLANO-LADO-A-LADO.md, D7) =====
    As regras de "largo", "estreito" e "celular" perguntam a largura do contêiner `editor`, não a da janela. No editor de
@@ -558,191 +559,9 @@ $sozinha-w: min(760px, calc(100vw - 24px));
   margin: 0;
 }
 
-/* ===== Tiras de papel: data e horas, com a mesma linha de caneta e o mesmo foco da busca ===== */
+/* ===== Tiras de papel: as horas, com a mesma linha de caneta e o mesmo foco da busca (a data, em ui/parte-da-nota) ===== */
 .tira {
-  min-height: 50px;
-  border-radius: 2px;
-  background: var(--campo-fundo);
-  color: var(--ink);
-  box-shadow: var(--campo-sombra);
-  transition: box-shadow var(--t-physical) var(--ease-physical);
-
-  &.errada,
-  &.errada:focus-within {
-    background: var(--campo-fundo-erro);
-    box-shadow: var(--campo-sombra-erro);
-  }
-}
-
-.tira:focus-visible,
-.tira:focus-within {
-  background: var(--campo-fundo-foco);
-  box-shadow: var(--campo-sombra-foco);
-}
-
-/* A data: dia, mês e ano numa tira só, como um formulário impresso, cada casa com o nome
-   miudinho em cima. Qualquer parte pode ficar em branco; embaixo, a caneta confere como vai ficar. */
-.campo-data {
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: end;
-  column-gap: 14px;
-  width: min(100%, 320px);
-
-  > .rotulo {
-    margin-bottom: 8px;
-  }
-
-  > .tira,
-  > .data-leitura {
-    grid-column: 1 / -1;
-  }
-}
-
-.data-atalhos {
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 2px;
-  min-height: 33px;
-  padding-bottom: 3px;
-  box-sizing: border-box;
-}
-
-.data-atalho {
-  min-height: 30px;
-  padding: 3px 7px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--f-marker);
-  font-size: 0.9rem;
-  line-height: 1;
-  text-decoration: underline 2px;
-  text-underline-offset: 4px;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: rgb(21 21 21 / 0.07);
-  }
-
-  &:disabled {
-    opacity: 0.38;
-    text-decoration: none;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 0;
-  }
-}
-
-.tira-data {
-  display: flex;
-  align-items: stretch;
-  width: 100%;
-  min-height: 56px;
-  padding: 0 6px;
-}
-
-.parte-data {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  min-width: 0;
-  padding: 6px 4px 2px;
-  border-radius: 3px;
-  cursor: text;
-
-  &:focus-within {
-    background: rgb(21 21 21 / 0.06);
-  }
-
-  input,
-  select {
-    width: 100%;
-    min-width: 0;
-    height: 30px;
-    padding: 0 2px;
-    border: 0;
-    background: transparent;
-    color: var(--ink);
-    font-family: var(--f-ui);
-    font-weight: 600;
-    font-size: 1.08rem;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-    caret-color: var(--red);
-    outline: none;
-
-    &::placeholder {
-      color: rgb(21 21 21 / 0.4);
-    }
-  }
-
-  select {
-    appearance: none;
-    text-align-last: center;
-    cursor: pointer;
-  }
-}
-
-.parte-rotulo {
-  font-family: var(--f-label);
-  font-weight: 800;
-  font-size: 0.66rem;
-  letter-spacing: 0.12em;
-  line-height: 1;
-  text-transform: uppercase;
-  text-align: center;
-  color: rgb(21 21 21 / 0.72);
-}
-
-.parte-dia {
-  flex: 0 0 3.6ch;
-}
-
-.parte-mes {
-  flex: 1 1 auto;
-}
-
-.parte-ano {
-  flex: 0 0 5.4ch;
-}
-
-.barra {
-  align-self: end;
-  padding-bottom: 7px;
-  font-family: var(--f-marker);
-  font-size: 1.25rem;
-  line-height: 1;
-  color: rgb(21 21 21 / 0.45);
-}
-
-/* tudo em branco: a tira fica quieta e a leitura explica o que acontece */
-.tira-data.vazia .barra {
-  opacity: 0.35;
-}
-
-.data-leitura {
-  min-height: 1.5em;
-  margin: 6px 2px 0;
-  font-family: var(--f-hand);
-  font-size: 1rem;
-  line-height: 1.35;
-  color: var(--ink-2);
-  text-wrap: pretty;
-
-  &.problema {
-    color: var(--ink);
-    font-weight: 700;
-  }
-
-  &.erro {
-    color: var(--error-ink);
-  }
+  @include tira.papel;
 }
 
 .campo-horas {
@@ -815,95 +634,9 @@ app-rich-editor {
   font-size: 0.95rem;
 }
 
-/* ===== Quem vê: dois recortes; o escolhido sai colado em tinta, como as etiquetas de status ===== */
-fieldset.quem-ve {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-
-.quem-opts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-}
-
-.quem {
-  position: relative;
-  cursor: pointer;
-
-  input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-}
-
-.quem-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 14px 7px;
-  border-radius: 2px;
-  outline: 1.5px dashed rgb(21 21 21 / 0.45);
-  outline-offset: -1.5px;
-  font-family: var(--f-label);
-  font-weight: 800;
-  font-size: 0.9rem;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  line-height: 1;
-  transition: rotate var(--t-ui) var(--ease-ui);
-}
-
-.quem input:checked + .quem-tag,
-.quem-tag.escolhida {
-  outline: 0;
-  background: var(--ink);
-  color: var(--paper);
-  rotate: -2deg;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 4px 8px -3px rgb(0 0 0 / 0.35);
-}
-
-.quem input:focus-visible + .quem-tag {
-  box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--focus);
-}
-
-/* a compartilhada: quem vê muda em Compartilhar; o recorte tracejado que leva até lá */
-.quem-mudar {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  transition:
-    rotate var(--t-ui) var(--ease-ui),
-    background-color var(--t-ui) var(--ease-ui);
-
-  &:hover {
-    background: rgb(21 21 21 / 0.07);
-  }
-
-  &:focus-visible {
-    outline: 2.5px solid var(--focus);
-    outline-offset: 2px;
-  }
-}
-
 /* outra anotação com o mesmo título: um lembrete, não um erro */
 .gemea {
   max-width: 60ch;
-  font-size: 0.92rem;
-  line-height: 1.45;
-  color: var(--ink-2);
-}
-
-.quem-dica {
-  margin-top: 12px;
-  max-width: 52ch;
   font-size: 0.92rem;
   line-height: 1.45;
   color: var(--ink-2);
@@ -1347,11 +1080,3 @@ fieldset.quem-ve {
 }
 
 
-/* o Grupo de uma anotação de grupo compartilhado: dito, sem a escolha (ela é do grupo) */
-.grupo-preso {
-  max-width: 46ch;
-  font-family: var(--f-hand);
-  font-size: 1.06rem;
-  line-height: 1.45;
-  color: var(--ink);
-}

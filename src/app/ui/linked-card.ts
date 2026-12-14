@@ -175,26 +175,23 @@ type PlanoDaFicha = { snapped: number | null; box?: { s: number; w: number; h: n
         }
       }
     } @else {
-      <!-- sumiu: o pedaço de papel que ficou colado, com o nome dela (ou, a privada, o cadeado) -->
-      <div class="perdida" [class.privada]="ref().hidden" data-colado data-sem-medida role="note">
+      <!-- sumiu: mesmo aviso tracejado do widget de imagem, 100% de largura e altura do widget original -->
+      <div class="perdida" [class.privada]="ref().hidden" [class.perdida-tira]="look() === 'tira'" data-sem-medida role="note">
         @if (ref().hidden) {
           <lucide-icon class="perdida-icone" [img]="PrivateIcon" [size]="22" aria-hidden="true" />
-          <span class="perdida-texto">
-            <span class="perdida-nome">Nota privada</span>
-            <span class="perdida-dica">A nota colada aqui é privada: só quem escreveu vê.</span>
-          </span>
+          <span class="perdida-nome">Nota privada</span>
+          <span class="perdida-dica">A nota colada aqui é privada: só quem escreveu vê.</span>
         } @else {
           <lucide-icon class="perdida-icone" [img]="LostIcon" [size]="22" aria-hidden="true" />
-          <span class="perdida-texto">
-            <span class="perdida-nome">{{ ref().title || 'Uma ficha' }}</span>
-            <span class="perdida-dica">{{ ref().id ? 'Essa ficha foi apagada ou não está à mostra.' : 'Nenhuma anotação com esse nome.' }}</span>
-          </span>
+          <span class="perdida-nome">{{ ref().title || 'Uma ficha' }}</span>
+          <span class="perdida-dica">{{ ref().id ? 'Essa ficha foi apagada ou não está à mostra.' : 'Nenhuma anotação com esse nome.' }}</span>
         }
       </div>
     }
   `,
   styles: `
     @use 'formatado';
+    @use 'widget-falha' as wf;
     :host {
       display: flex;
       align-items: flex-start;
@@ -204,6 +201,10 @@ type PlanoDaFicha = { snapped: number | null; box?: { s: number; w: number; h: n
       padding-inline: 0.2em;
       white-space: normal;
       text-indent: 0;
+    }
+    :host(:has(> .perdida)) {
+      padding: 0.35em 0 0.45em;
+      box-sizing: border-box;
     }
     .lugar {
       position: relative;
@@ -518,45 +519,24 @@ type PlanoDaFicha = { snapped: number | null; box?: { s: number; w: number; h: n
       --realce-grao: var(--grao-realce, var(--grao-realce-img, none));
     }
 
-    /* ===== A que sumiu: um pedaço de papel pardo rasgado, com o nome ===== */
+    /* ===== A que sumiu: mesmo aviso tracejado do widget de imagem, 100% de largura e altura do widget original ===== */
     .perdida {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 0.6em;
-      max-width: min(100%, 22em);
-      margin-top: 0.35em;
-      padding: 0.55em 0.9em 0.6em 0.75em;
-      rotate: -1.2deg;
-      background: #e9dcc0;
-      color: #473d25;
-      box-shadow:
-        0 1px 1px rgb(0 0 0 / 0.2),
-        0 3px 6px -2px rgb(0 0 0 / 0.2);
-      /* a beirada de baixo rasgada */
-      clip-path: polygon(0 0, 100% 0, 100% 86%, 93% 100%, 84% 90%, 72% 99%, 60% 91%, 47% 100%, 35% 90%, 22% 99%, 11% 91%, 0 98%);
+      @include wf.caixa;
+      flex: 1 1 100%;
+      min-height: max(1.5em, calc(var(--widget-alto, calc(var(--line, 1.5em) * 7)) - 0.8em));
+      line-height: 1.3;
+    }
+    .perdida.perdida-tira {
+      min-height: calc(var(--line, 1.5em) * 2.2);
     }
     .perdida-icone {
-      flex: none;
-      opacity: 0.75;
+      @include wf.icone;
     }
-    .perdida-texto {
-      display: grid;
-      min-width: 0;
-      line-height: 1.2;
-    }
-    /* o nome da ficha que sumiu: na letra do nome das anotações (o papel de styles.scss) */
     .perdida-nome {
-      font-family: var(--f-titulo-leitura);
-      font-weight: var(--w-titulo-leitura);
-      font-size: calc(1.05em * var(--e-titulo-leitura));
-      overflow-wrap: anywhere;
+      @include wf.nome;
     }
     .perdida-dica {
-      font-family: var(--f-label);
-      font-size: 0.72em;
-      font-weight: 700;
-      opacity: 0.85;
+      @include wf.detalhe;
     }
   `,
 })

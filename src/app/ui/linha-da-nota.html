@@ -1,0 +1,50 @@
+<div #linha class="linha" [class.escrevendo]="escrevendo()" [class.rola]="rola()" role="group" aria-label="Sobre a anotação">
+  @for (e of esquerda(); track e.id) {
+    <ng-container [ngTemplateOutlet]="etiqueta" [ngTemplateOutletContext]="{ $implicit: e }" />
+  }
+  @if (quem(); as q) {
+    <span class="dir"><ng-container [ngTemplateOutlet]="etiqueta" [ngTemplateOutletContext]="{ $implicit: q }" /></span>
+  }
+</div>
+<div class="fio" aria-hidden="true"></div>
+
+@if (escrevendo() && aberta()) {
+  <div class="parte-solta" [id]="'parte-da-leitura' + sx()" role="group" [attr.aria-label]="nomeDaAberta()" [style.--x.px]="x()">
+    <ng-content />
+    <button type="button" class="parte-pronto" (click)="fecha.emit()">Pronto</button>
+  </div>
+}
+
+<ng-template #etiqueta let-e>
+  @if (escrevendo()) {
+    <button
+      #b
+      type="button"
+      class="etq"
+      [class.vazia]="!e.cheia"
+      [class.errada]="e.errada"
+      [attr.data-parte]="e.id"
+      [attr.aria-expanded]="aberta() === e.id"
+      [attr.aria-controls]="aberta() === e.id ? 'parte-da-leitura' + sx() : null"
+      [attr.aria-label]="e.nome + ': ' + e.falado"
+      (click)="clica(e, b)"
+    >
+      <ng-container [ngTemplateOutlet]="miolo" [ngTemplateOutletContext]="{ $implicit: e }" />
+      <lucide-icon class="seta" [img]="SetaIcon" [size]="14" aria-hidden="true" />
+    </button>
+  } @else {
+    <span class="etq" [attr.data-parte]="e.id">
+      <span class="sr-only">{{ e.nome }}: {{ e.falado }}</span>
+      <ng-container [ngTemplateOutlet]="miolo" [ngTemplateOutletContext]="{ $implicit: e }" />
+    </span>
+  }
+</ng-template>
+
+<ng-template #miolo let-e>
+  @if (e.cor) {
+    <span class="cor" [style.background]="e.cor" aria-hidden="true"></span>
+  } @else {
+    <lucide-icon class="desenho" [img]="e.icone" [size]="16" aria-hidden="true" />
+  }
+  <span class="txt" aria-hidden="true">{{ e.valor }}</span>
+</ng-template>

@@ -51,8 +51,7 @@ import { motifIcon, paperVars } from '../core/paper-art';
 import { STOCKS, STOCK_LABEL, Stock, isDarkStock } from '../core/review';
 import { ICON, IconModule } from './icons';
 import { PaperArtLayer } from './paper-layer';
-import { Pin } from './pin';
-import { swallowNextClick, tabStep } from './focus';
+import { tabStep } from './focus';
 
 /** Quantos estojos já foram abertos: cada um com o seu prefixo de ids (ver `CardKit.uid`). */
 let kits = 0;
@@ -119,15 +118,17 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
  */
 @Component({
   selector: 'app-card-kit',
-  imports: [IconModule, NgTemplateOutlet, PaperArtLayer, Pin],
+  imports: [IconModule, NgTemplateOutlet, PaperArtLayer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="abas" role="tablist" aria-label="Personalizar a ficha" (keydown)="onTabKey($event)">
-      @for (t of tabs; track t.id) {
+      @for (grupo of tabGroups; track $index) {
+      <div class="aba-grupo" role="presentation">
+      @for (t of grupo; track t.id) {
         <button
           type="button"
           role="tab"
-          class="plate"
+          class="aba"
           [id]="uid + '-aba-' + t.id"
           [class.is-active]="tab() === t.id"
           [class.usada]="used(t.id)"
@@ -137,8 +138,8 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
           [attr.tabindex]="tab() === t.id ? 0 : -1"
           (click)="selectTab(t.id)"
         >
-          <lucide-icon class="aba-icone" [img]="tabIcons[t.id]" [size]="20" aria-hidden="true" />
-          <span>{{ t.label }}</span>
+          <lucide-icon class="aba-icone" [img]="tabIcons[t.id]" [size]="16" aria-hidden="true" />
+          <span class="aba-nome">{{ t.label }}</span>
           @if (marks(t.id) > 1) {
             <span class="aba-conta" aria-hidden="true">{{ marks(t.id) }}</span>
           }
@@ -147,22 +148,21 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
           }
         </button>
       }
-      <!-- as duas réguas: a da cartolina e a do que vem por cima dela -->
-      <span class="regua um" aria-hidden="true"></span>
-      <span class="regua dois" aria-hidden="true"></span>
+      </div>
+      }
     </div>
 
     <div class="painel" role="tabpanel" [id]="uid + '-painel'" [attr.aria-labelledby]="uid + '-aba-' + tab()">
       @if (tab() === 'cor') {
         <fieldset>
-          <legend class="giz">Cor da cartolina <b>{{ isMixed('stock') ? 'Várias' : stockLabels[stock()] }}</b></legend>
+          <legend class="rotulo">Cor da cartolina <b>{{ isMixed('stock') ? 'Várias' : stockLabels[stock()] }}</b></legend>
           <div class="amostras">
             @for (s of stocks; track s) {
-              <label class="cor" [class.on]="!isMixed('stock') && stock() === s">
+              <label class="cor" [class.on]="!isMixed('stock') && stock() === s" [class.escura]="isDark(s)" [title]="stockLabels[s]">
                 <input type="radio" [name]="uid + '-cor'" [value]="s" [checked]="!isMixed('stock') && stock() === s" [attr.aria-label]="stockLabels[s]" (change)="stock.set(s); touched.emit('stock')" />
-                <span class="amostra cartolina" [style]="isDark(s) ? currentDark() : current()" [style.--stock]="'var(--stock-' + s + ')'" [attr.data-cor]="s"></span>
+                <span class="amostra" [style.background]="'var(--stock-' + s + ')'" [attr.data-cor]="s"></span>
                 @if (!isMixed('stock') && stock() === s) {
-                  <app-pin class="cor-pin" [color]="pinColor()" />
+                  <lucide-icon class="visto" [img]="CheckIcon" [size]="16" aria-hidden="true" />
                 }
               </label>
             }
@@ -170,7 +170,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
         </fieldset>
       } @else {
         <fieldset>
-          <legend class="giz">
+          <legend class="rotulo">
             {{ tabLabel() }} <b>{{ tabMixed() ? (tab() === 'rabisco' || tab() === 'estrago' || tab() === 'papel' ? 'Vários' : 'Várias') : multi() ? (picked().length ? picked().length + ' de ' + maxMarks : 'Nenhuma') : tab() === 'estrago' ? damageLegend() : chosen().label }}</b>
           </legend>
           @if (multi()) {
@@ -181,7 +181,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
             <div class="ajustes" [class.apagados]="!pattern()">
               @for (k of lookKeys; track k) {
                 <label class="ajuste">
-                  <span class="giz">{{ lookLabels[k] }} <b>{{ isMixed(k) ? 'Vários' : lookSteps[k][patternLook()[k]] }}</b></span>
+                  <span class="rotulo">{{ lookLabels[k] }} <b>{{ isMixed(k) ? 'Vários' : lookSteps[k][patternLook()[k]] }}</b></span>
                   <input
                     type="range"
                     min="0"
@@ -196,7 +196,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
               }
               <!-- a força da tinta, como a do lápis do rabisco -->
               <label class="ajuste">
-                <span class="giz">Opacidade <b>{{ isMixed('ink') ? 'Várias' : patternInkSteps[patternInk()] }}</b></span>
+                <span class="rotulo">Opacidade <b>{{ isMixed('ink') ? 'Várias' : patternInkSteps[patternInk()] }}</b></span>
                 <input
                   type="range"
                   min="0"
@@ -215,7 +215,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
           @if (tab() === 'rabisco') {
             <div class="ajustes um" [class.apagados]="!scribble()">
               <label class="ajuste">
-                <span class="giz">Opacidade <b>{{ isMixed('scribbleInk') ? 'Várias' : inkSteps[scribbleInk()] }}</b></span>
+                <span class="rotulo">Opacidade <b>{{ isMixed('scribbleInk') ? 'Várias' : inkSteps[scribbleInk()] }}</b></span>
                 <input
                   type="range"
                   min="0"
@@ -233,7 +233,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
           <!-- a cor da tinta (da estampa ou do lápis): a automática é a de sempre, preta na clara e branca na escura -->
           <ng-template #tinta let-tone let-set="set" let-off="off" let-varias="varias">
             <div class="ajuste tinta" role="radiogroup" [attr.aria-labelledby]="uid + '-tinta-' + tab()">
-              <span class="giz" [id]="uid + '-tinta-' + tab()">Tinta <b>{{ varias ? 'Várias' : toneName(tone) }}</b></span>
+              <span class="rotulo" [id]="uid + '-tinta-' + tab()">Tinta <b>{{ varias ? 'Várias' : toneName(tone) }}</b></span>
               <div class="tintas">
                 @for (t of toneOptions; track t.value) {
                   <button type="button" class="assunto" role="radio" [class.on]="!varias && tone === t.value" [attr.aria-checked]="!varias && tone === t.value" [disabled]="off" (click)="set(t.value)">
@@ -287,17 +287,8 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
             @if (grouped()) {
               <!-- são muitas (as estampas, as decorações): os assuntos em cima, para ir direto ao que se quer;
                    Todas mostra tudo, com o assunto de cada bloco escrito antes dele. O assunto do que está na
-                   ficha ganha um pontinho -->
-              <!-- com o mouse, a régua também corre clicando e arrastando para o lado -->
-              <div
-                class="assuntos"
-                role="group"
-                [attr.aria-label]="tab() === 'estampa' ? 'Assunto das estampas' : 'Assunto das decorações'"
-                (pointerdown)="dragStart($event)"
-                (pointermove)="dragMove($event)"
-                (pointerup)="dragEnd($event)"
-                (pointercancel)="dragEnd($event)"
-              >
+                   ficha ganha um pontinho. Fichas que quebram linha: nada rola de lado (o dono, 13/dez) -->
+              <div class="assuntos" role="group" [attr.aria-label]="tab() === 'estampa' ? 'Assunto das estampas' : 'Assunto das decorações'">
                 @for (g of groupChips(); track g.id) {
                   <button
                     type="button"
@@ -320,7 +311,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
               @for (sec of sections(); track sec.id) {
                 <section class="bloco" [attr.aria-label]="sec.label">
                   @if (group() === 'todas') {
-                    <h3 class="giz bloco-titulo">{{ sec.label }}</h3>
+                    <h3 class="rotulo bloco-titulo">{{ sec.label }}</h3>
                   }
                   <div class="carimbos">
                     @if (group() !== 'todas') {
@@ -336,7 +327,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
               <!-- os estragos em dois blocos, cada um com o seu Nenhum: um destrutivo e um estético na mesma ficha -->
               @for (sec of damageSections; track sec.id) {
                 <section class="bloco" [attr.aria-label]="sec.label">
-                  <h3 class="giz bloco-titulo">{{ sec.label }} <b>{{ slotLabel(sec.id) }}</b></h3>
+                  <h3 class="rotulo bloco-titulo">{{ sec.label }} <b>{{ slotLabel(sec.id) }}</b></h3>
                   <div class="carimbos">
                     @for (o of sec.options; track o.value) {
                       <ng-container *ngTemplateOutlet="carimbo; context: { $implicit: o }" />
@@ -374,10 +365,12 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
   `,
   styles: `
     @use 'a11y';
-    @use 'divisorias' as div;
 
     :host {
       display: grid;
+      /* a coluna na largura do estojo: a fileira de assuntos da Estampa (que rola por dentro dela) alargava a coluna até
+         o fim dela, e o estojo inteiro passava da folha e rolava de lado */
+      grid-template-columns: minmax(0, 1fr);
       width: 100%;
       max-width: 420px;
       min-width: 0;
@@ -393,7 +386,7 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
       min-height: 0;
       overflow-y: auto;
       scrollbar-width: thin;
-      scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+      scrollbar-color: color-mix(in srgb, var(--kt) 25%, transparent) transparent;
     }
 
     @media (min-width: 1024px) {
@@ -402,121 +395,151 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
       }
     }
 
-    /* ===== Orelhas de pasta em pé em duas bordas de manilha: sete numa fileira, em dois grupos =====
-       A borda fica na mesma linha das orelhas, por cima do pé delas (como nas pastas: ver
-       _divisorias.scss); a aberta vem para a frente, emendada. */
+    /* ===== A mão limpa (DESIGN.md, "The two hands"; PLANO-EDITAR-NA-LEITURA.md, R5a) =====
+       O estojo é máquina: abas quietas, rótulos em caixa alta, o escolhido numa lavagem de tinta, fios de 1px. Tudo
+       sai da tinta de onde ele está: o giz na parede (o editor, a Estética em massa) e a tinta escura no papel (a folha
+       ao lado da escrita), que quem usa diz em --kit-tinta e --kit-fundo. As amostras são o único enfeite. */
+    :host {
+      --kt: var(--kit-tinta, var(--wall-ink));
+      --kf: var(--kit-fundo, var(--wall));
+      container-type: inline-size;
+      color: var(--kt);
+    }
+
+    /* ===== As abas: dois grupos (a cartolina; o que vem por cima dela), que quebram em duas linhas onde não cabem ===== */
     .abas {
-      display: grid;
-      /* a Decoração tem o nome mais comprido: a coluna dela é um pouco mais larga */
-      grid-template-columns: repeat(3, minmax(0, 1fr)) 10px repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
-      column-gap: 3px;
-      padding: 0 4px;
-      margin-bottom: 11px;
-      isolation: isolate;
-      --borda: 7px;
-      /* o pé das orelhas de trás (que descem 3px) não passa da borda */
-      clip-path: inset(-60px -60px 0 -60px);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid color-mix(in srgb, var(--kt) 11%, transparent);
     }
-    .regua {
-      @include div.borda-da-pasta;
-      position: relative;
-      grid-row: 1;
-      align-self: end;
-      left: auto;
-      right: auto;
-    }
-    .regua.um {
-      grid-column: 1 / 4;
-      margin-left: -4px;
-    }
-    .regua.dois {
-      grid-column: 5 / 9;
-      margin-right: -4px;
-    }
-    /* o desenho em cima, o nome embaixo: a fileira cabe inteira até no celular */
-    .plate {
-      grid-row: 1;
-      flex-direction: column;
-      justify-content: center;
-      gap: 3px;
+    .aba-grupo {
+      display: flex;
+      flex: 1 1 100%;
+      gap: 2px;
       min-width: 0;
-      min-height: 50px;
-      padding: 8px 2px calc(5px + var(--borda));
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 0.7rem;
-      letter-spacing: 0.03em;
+    }
+    .aba {
+      position: relative;
+      display: inline-flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      min-height: 52px;
+      padding: 6px 4px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: inherit;
+      opacity: 0.7;
+      font: 700 0.72rem/1 var(--f-label);
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       cursor: pointer;
+      transition:
+        opacity var(--t-ui) var(--ease-ui),
+        background-color var(--t-ui) var(--ease-ui);
 
-      span {
-        max-width: 100%;
-        overflow: hidden;
-        text-overflow: ellipsis;
+      &:hover {
+        opacity: 1;
+        background: color-mix(in srgb, var(--kt) 9%, transparent);
+      }
+      &.is-active {
+        opacity: 1;
+        background: color-mix(in srgb, var(--kt) 14%, transparent);
+      }
+      &:focus-visible {
+        opacity: 1;
+        outline: 2.5px solid var(--focus);
+        outline-offset: 1px;
       }
     }
-    /* cada orelha na coluna dela: as bordas ocupam a mesma linha, e a colocação automática pularia as células */
-    .plate:nth-child(1) {
-      grid-column: 1;
-    }
-    .plate:nth-child(2) {
-      grid-column: 2;
-    }
-    .plate:nth-child(3) {
-      grid-column: 3;
-    }
-    .plate:nth-child(4) {
-      grid-column: 5;
-    }
-    .plate:nth-child(5) {
-      grid-column: 6;
-    }
-    .plate:nth-child(6) {
-      grid-column: 7;
-    }
-    .plate:nth-child(7) {
-      grid-column: 8;
+    .aba-nome {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .aba-icone {
       display: inline-flex;
       flex: none;
     }
-    /* a aba de uma escolha já feita ganha um pontinho, para saber o que a ficha tem sem abrir */
-    .plate.usada::after {
+    @container (max-width: 310px) {
+      .aba {
+        padding: 6px 2px;
+        font-size: 0.64rem;
+        letter-spacing: 0.02em;
+      }
+    }
+    /* com lugar, o desenho ao lado do nome, na voz dos botões (0,82rem), e os dois grupos na mesma linha se couberem */
+    @container (min-width: 440px) {
+      .aba-grupo {
+        flex: 1 1 auto;
+      }
+      .aba {
+        flex: 1 1 auto;
+        flex-direction: row;
+        gap: 6px;
+        min-height: 38px;
+        padding: 0 10px;
+        font-size: 0.82rem;
+        letter-spacing: 0.07em;
+      }
+      .aba.usada::after {
+        top: 6px;
+        right: 6px;
+      }
+      .aba-conta {
+        right: 3px;
+      }
+    }
+    @media (pointer: coarse) {
+      .aba {
+        min-height: 52px;
+      }
+    }
+    @container (min-width: 440px) {
+      @media (pointer: coarse) {
+        .aba {
+          min-height: 44px;
+        }
+      }
+    }
+    /* a aba de uma escolha já feita ganha um pontinho no ombro do ícone, para saber de qual aba ele é sem ambiguidade */
+    .aba.usada::after {
       content: '';
       position: absolute;
       top: 6px;
-      right: 9px;
+      right: calc(50% - 14px);
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: currentColor;
     }
-    /* com mais de uma (manchas, decorações), o número no lugar do pontinho: uma bolinha de tinta */
-    .plate.com-conta::after {
+    /* com mais de uma (manchas, decorações, os dois estragos), o número no lugar do pontinho */
+    .aba.com-conta::after {
       content: none;
     }
     .aba-conta {
       position: absolute;
       top: 3px;
-      right: 5px;
+      right: calc(50% - 18px);
       display: grid;
       place-items: center;
-      min-width: 15px;
-      height: 15px;
-      padding: 0 3px;
-      border-radius: 8px;
-      background: #151515;
-      color: #f7f4ec;
-      /* um aro de papel: metade dela fica sobre a parede escura */
-      box-shadow: 0 0 0 1.5px #f7f4ec;
-      font-size: 0.62rem;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--kt);
+      color: var(--kf);
+      font: 700 0.72rem/1 var(--f-label);
+      letter-spacing: 0;
       font-variant-numeric: tabular-nums;
-      line-height: 1;
-    }
-    .plate:focus-visible {
-      outline: 3px solid var(--hi);
-      outline-offset: 3px;
     }
 
     fieldset {
@@ -528,20 +551,21 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
     legend {
       padding: 0;
     }
-    .giz {
+    /* o nome da seção em caixa alta, apagado; o valor ao lado, inteiro, na letra do texto */
+    .rotulo {
+      display: block;
       margin: 0 0 12px;
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 0.78rem;
-      letter-spacing: 0.12em;
-      line-height: 1.2;
+      font: 700 0.72rem/1.3 var(--f-label);
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--wall-ink-2);
-      text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+      color: color-mix(in srgb, var(--kt) 66%, transparent);
 
       b {
-        color: var(--wall-ink);
-        font-weight: 800;
+        margin-left: 6px;
+        font: 600 0.92rem/1.3 var(--f-ui);
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--kt);
       }
     }
     input[type='radio'],
@@ -549,77 +573,66 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
       @include a11y.radio-escondido;
     }
 
-    /* ===== Cor: as amostras de cartolina; a escolhida é pregada com uma tachinha ===== */
+    /* ===== Cor: as amostras de cartolina numa grade (as neons, as escuras, as pastéis); a escolhida com o anel e o visto ===== */
     .amostras {
       display: grid;
       grid-template-columns: repeat(9, minmax(0, 1fr));
-      gap: 8px;
+      gap: 8px 6px;
     }
     .cor {
       position: relative;
       display: grid;
       place-items: center;
-      height: 46px;
-      border-radius: 3px;
+      border-radius: 10px;
       cursor: pointer;
 
       &:has(input:focus-visible) {
-        outline: 3px solid var(--hi);
-        outline-offset: 1px;
+        outline: 2.5px solid var(--focus);
+        outline-offset: 4px;
       }
     }
+    /* a cor lisa, sem a textura do papel e sem borda (o dono, 13/dez): a escolhida se marca só pelo visto */
     .amostra {
       width: 100%;
-      max-width: 36px;
-      aspect-ratio: 36 / 28;
-      border-radius: 2px;
-      box-shadow:
-        0 1px 1px rgb(0 0 0 / 0.35),
-        0 5px 8px -3px rgb(0 0 0 / 0.55);
-      transition:
-        rotate var(--t-physical) var(--ease-physical),
-        translate var(--t-physical) var(--ease-physical);
+      max-width: 40px;
+      aspect-ratio: 5 / 4;
+      border-radius: 8px;
+      transition: scale var(--t-ui) var(--ease-ui);
     }
     .cor:hover .amostra {
-      translate: 0 -2px;
+      scale: 1.06;
     }
-    .cor.on .amostra {
-      rotate: -7deg;
-      translate: 0 -3px;
+    .visto {
+      position: absolute;
+      display: inline-flex;
+      color: #151515;
+      pointer-events: none;
     }
-    .cor-pin {
-      top: 2px;
-      left: calc(50% - 13px);
-      scale: 0.6;
-      animation: pino 420ms var(--ease-physical);
-    }
-    @keyframes pino {
-      from {
-        scale: 1.1;
-        opacity: 0;
-      }
+    .cor.escura .visto {
+      color: #f3ece0;
     }
 
-    /* ===== Retalhos: um pedacinho da ficha com o papel, a estampa, o rabisco ou o estrago ===== */
+    /* ===== Papel: um retalho da ficha com o papel de verdade, na cor dela ===== */
     .retalhos {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
       gap: 14px 10px;
     }
     .retalho {
       display: grid;
       justify-items: center;
-      gap: 7px;
-      padding: 4px 2px 2px;
-      border-radius: 3px;
+      align-content: start;
+      gap: 8px;
+      padding: 6px 4px 4px;
+      border-radius: 10px;
       cursor: pointer;
 
       &:has(input:focus-visible) {
-        outline: 3px solid var(--hi);
+        outline: 2.5px solid var(--focus);
         outline-offset: 1px;
       }
     }
-    /* sem fundo próprio: o papel é a camada do app-paper-art, que rasga e queima; a sombra segue o recorte */
+    /* sem fundo próprio: o papel é a camada do app-paper-art, que rasga e queima */
     .mini {
       position: relative;
       isolation: isolate;
@@ -627,88 +640,93 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
       place-items: center;
       width: 100%;
       aspect-ratio: 7 / 5;
-      border-radius: 2px;
-      filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4)) drop-shadow(0 4px 4px rgb(0 0 0 / 0.4));
-      transition:
-        rotate var(--t-physical) var(--ease-physical),
-        translate var(--t-physical) var(--ease-physical);
+      /* os cantos arredondados (o dono, 13/dez): o papel desenhado dentro é cortado neles */
+      border-radius: 8px;
+      overflow: hidden;
+      outline: 2px solid transparent;
+      outline-offset: 3px;
+      filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
+      transition: outline-color var(--t-ui) var(--ease-ui);
       /* a estampa em miniatura, para caberem vários motivos no retalho */
       --estampa-zoom: 0.5;
     }
     .retalho:hover .mini {
-      translate: 0 -2px;
+      outline-color: color-mix(in srgb, var(--kt) 30%, transparent);
     }
     .retalho.on .mini {
-      rotate: -4deg;
-      translate: 0 -3px;
+      outline-color: var(--kt);
     }
     .nada {
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 0.66rem;
-      letter-spacing: 0.1em;
+      font: 700 0.72rem/1 var(--f-label);
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: rgb(21 21 21 / 0.5);
+      color: rgb(21 21 21 / 0.55);
     }
     /* no retalho de cartolina escura, a palavra em tinta clara */
     .mini:is([data-cor$='-escuro'], [data-cor='preto']) .nada {
-      color: rgb(243 236 224 / 0.6);
+      color: rgb(243 236 224 / 0.65);
     }
     .nome {
       max-width: 100%;
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 0.72rem;
-      letter-spacing: 0.06em;
-      line-height: 1.15;
+      font: 700 0.72rem/1.15 var(--f-label);
+      letter-spacing: 0.05em;
       text-align: center;
       text-transform: uppercase;
-      color: var(--wall-ink-2);
+      text-wrap: balance;
+      /* a palavra comprida (Cybertribal) quebra com hífen; sem como, quebra assim mesmo: não alarga a opção */
+      hyphens: auto;
+      overflow-wrap: anywhere;
+      color: color-mix(in srgb, var(--kt) 72%, transparent);
     }
-    .retalho.on .nome {
-      color: var(--wall-ink);
-      text-decoration: underline 2px var(--hi);
-      text-underline-offset: 4px;
+    .retalho.on .nome,
+    .carimbo.on .nome {
+      color: var(--kt);
     }
 
-    /* ===== Estampas: um desenho a giz de cada, em grade miúda; a escolhida acende em amarelo ===== */
+    /* ===== Estampas e o resto: um desenho de traço de cada, numa grade; a escolhida na lavagem de tinta ===== */
     .carimbos {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
-      gap: 10px 4px;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 4px;
+    }
+    .vaga {
+      position: relative;
+      display: grid;
+      min-width: 0;
     }
     .carimbo {
+      position: relative;
       display: grid;
+      min-width: 0;
       justify-items: center;
       align-content: start;
-      gap: 5px;
-      padding: 6px 2px 4px;
-      border-radius: 4px;
-      color: var(--wall-ink-2);
+      gap: 6px;
+      min-height: 84px;
+      padding: 10px 4px 8px;
+      border-radius: 8px;
+      color: color-mix(in srgb, var(--kt) 76%, transparent);
       cursor: pointer;
-      transition: color var(--t-ui) var(--ease-ui);
+      transition:
+        color var(--t-ui) var(--ease-ui),
+        background-color var(--t-ui) var(--ease-ui);
 
       &:has(input:focus-visible) {
-        outline: 3px solid var(--hi);
+        outline: 2.5px solid var(--focus);
         outline-offset: 1px;
       }
       &:hover {
-        color: var(--wall-ink);
+        color: var(--kt);
+        background: color-mix(in srgb, var(--kt) 7%, transparent);
       }
       &.on {
-        color: var(--hi);
+        color: var(--kt);
+        background: color-mix(in srgb, var(--kt) 14%, transparent);
       }
     }
     .icone {
       display: grid;
-      width: 40px;
-      height: 40px;
-      filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
-      transition: translate var(--t-physical) var(--ease-physical);
-    }
-    .carimbo:hover .icone,
-    .carimbo.on .icone {
-      translate: 0 -2px;
+      width: 36px;
+      height: 36px;
     }
     .icone ::ng-deep svg {
       width: 100%;
@@ -727,67 +745,44 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
       fill: currentColor;
       stroke: none;
     }
-    /* a Lisa: o quadrado vazio, tracejado */
+    /* a Lisa (e o Nenhum): o quadrado vazio */
     .icone.lisa {
-      width: 34px;
-      height: 34px;
+      width: 30px;
+      height: 30px;
       margin: 3px;
-      border: 2px dashed currentColor;
-      border-radius: 3px;
+      border: 1.5px solid color-mix(in srgb, currentColor 55%, transparent);
+      border-radius: 6px;
     }
-    .carimbo .nome {
-      font-size: 0.64rem;
-    }
-    .carimbo {
-      position: relative;
-    }
-    /* com três na ficha, as outras esperam: apagadas, sem subir no hover */
+    /* com três na ficha, as outras esperam: apagadas */
     .carimbo.cheia {
       opacity: 0.38;
       cursor: not-allowed;
 
       &:hover {
-        color: var(--wall-ink-2);
-      }
-      &:hover .icone {
-        translate: none;
+        color: color-mix(in srgb, var(--kt) 76%, transparent);
+        background: none;
       }
     }
 
-    /* ===== Mancha e Decoração: a ordem do desenho, um selinho amarelo numerado ===== */
+    /* ===== Mancha e Decoração: a ordem do desenho num selo de tinta, e o x de tirar no outro canto ===== */
     .ordem {
+      position: absolute;
+      top: 4px;
+      right: 4px;
       display: grid;
       place-items: center;
-      flex: none;
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: var(--hi);
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 0.68rem;
-      line-height: 1;
+      background: var(--kt);
+      color: var(--kf);
+      font: 700 0.72rem/1 var(--f-label);
       font-variant-numeric: tabular-nums;
-      color: var(--ink);
-      box-shadow: 0 1px 2px rgb(0 0 0 / 0.55);
-    }
-    /* no carimbo, colado no canto de cima do desenho */
-    .carimbo .ordem {
-      position: absolute;
-      top: 1px;
-      left: calc(50% + 12px);
-      animation: pino 420ms var(--ease-physical);
-    }
-    /* o x de tirar, no canto de cima à esquerda do desenho, espelhando o número da ordem: um botão de
-       tinta escura, como a régua dos assuntos. A área de toque passa do desenho (o ::before) */
-    .vaga {
-      position: relative;
-      display: grid;
     }
     .tirar {
       position: absolute;
-      top: 0;
-      right: calc(50% + 11px);
+      top: 2px;
+      left: 2px;
       display: grid;
       place-items: center;
       width: 22px;
@@ -795,17 +790,13 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
       padding: 0;
       border: 0;
       border-radius: 50%;
-      background: rgb(16 14 13 / 0.94);
-      color: var(--wall-ink);
+      background: var(--kf);
+      color: var(--kt);
+      box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--kt) 35%, transparent);
       cursor: pointer;
-      box-shadow:
-        inset 0 0 0 1.5px rgb(241 241 236 / 0.55),
-        0 1px 2px rgb(0 0 0 / 0.55);
-      animation: pino 420ms var(--ease-physical);
-      transition:
-        background-color var(--t-ui) var(--ease-ui),
-        scale var(--t-ui) var(--ease-ui);
+      transition: background-color var(--t-ui) var(--ease-ui);
 
+      /* a área de toque passa do desenho */
       &::before {
         content: '';
         position: absolute;
@@ -813,87 +804,215 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
         border-radius: 50%;
       }
       &:hover {
-        background: rgb(46 40 36);
-        scale: 1.08;
+        background: color-mix(in srgb, var(--kt) 16%, var(--kf));
       }
       &:focus-visible {
-        outline: 3px solid var(--hi);
+        outline: 2.5px solid var(--focus);
         outline-offset: 1px;
       }
       lucide-icon {
         display: inline-flex;
       }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .tirar {
-        animation: none;
-        transition: none;
+
+    /* ===== Os assuntos (Estampa, Decoração): fichas que quebram linha; nada rola de lado ===== */
+    .assuntos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0 0 16px;
+    }
+    .assuntos .assunto {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--kt) 6%, transparent);
+      color: color-mix(in srgb, var(--kt) 80%, transparent);
+      font: 600 0.86rem/1 var(--f-ui);
+      white-space: nowrap;
+      cursor: pointer;
+      transition:
+        color var(--t-ui) var(--ease-ui),
+        background-color var(--t-ui) var(--ease-ui);
+
+      &:hover {
+        color: var(--kt);
+        background: color-mix(in srgb, var(--kt) 10%, transparent);
+      }
+      &.on {
+        color: var(--kt);
+        background: color-mix(in srgb, var(--kt) 18%, transparent);
+      }
+      &:focus-visible {
+        outline: 2.5px solid var(--focus);
+        outline-offset: 1px;
+      }
+      /* o assunto do que está na ficha: o pontinho das abas, depois do nome */
+      &.usada::after {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
       }
     }
-    .carimbo.on .nome {
-      color: var(--wall-ink);
-      text-decoration: underline 2px var(--hi);
-      text-underline-offset: 4px;
+    @media (pointer: coarse) {
+      .assuntos .assunto {
+        min-height: 40px;
+      }
+    }
+    .bloco + .bloco,
+    .carimbos + .bloco {
+      margin-top: 18px;
+    }
+    /* o assunto de cada bloco, com um fio até a borda */
+    .bloco-titulo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 8px;
+
+      &::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: color-mix(in srgb, var(--kt) 11%, transparent);
+      }
     }
 
-    /* ===== Assuntos das estampas: palavras a giz numa grade; o escolhido sublinhado em amarelo ===== */
-    /* uma régua só, grudada no alto do painel: dá para trocar de assunto lá do meio da lista; o que não
-       cabe corre para o lado, e a ponta direita some num degradê para mostrar que tem mais */
-    .assuntos,
-    .tintas {
-      display: flex;
-      gap: 3px;
-      padding: 4px;
-      border-radius: 4px;
-      background: rgb(16 14 13 / 0.94);
-      box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.06),
-        0 6px 10px -6px rgb(0 0 0 / 0.8);
+    /* ===== Os ajustes (da estampa, do lápis): réguas numa grade que quebra, e a tinta em segmentos ===== */
+    .ajustes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 14px 18px;
+      margin: 0 0 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid color-mix(in srgb, var(--kt) 11%, transparent);
+      transition: opacity var(--t-ui) var(--ease-ui);
     }
-    .assuntos {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      margin: 0 0 14px;
-      padding-right: 28px;
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
-      mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+    .ajustes.apagados {
+      opacity: 0.45;
+
+      input {
+        cursor: not-allowed;
+      }
     }
-    /* ===== A tinta: a régua de assuntos em miniatura, com a cor de cada uma num pingo ===== */
-    /* o nome e a régua na mesma linha: a escolha cabe numa fileira só, embaixo das réguas */
+    .ajuste {
+      display: grid;
+      align-content: start;
+      gap: 4px;
+      min-width: 0;
+
+      .rotulo {
+        margin: 0;
+      }
+    }
+    .ajuste input[type='range'] {
+      width: 100%;
+      height: 28px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+      appearance: none;
+      accent-color: var(--kt);
+
+      &::-webkit-slider-runnable-track {
+        height: 4px;
+        border-radius: 2px;
+        background: color-mix(in srgb, var(--kt) 18%, transparent);
+      }
+      &::-webkit-slider-thumb {
+        width: 16px;
+        height: 16px;
+        margin-top: -6px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--kt);
+        box-shadow: 0 0 0 3px var(--kf);
+        appearance: none;
+      }
+      &::-moz-range-track {
+        height: 4px;
+        border-radius: 2px;
+        background: color-mix(in srgb, var(--kt) 18%, transparent);
+      }
+      &::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--kt);
+        box-shadow: 0 0 0 3px var(--kf);
+      }
+      &:focus-visible {
+        outline: 2.5px solid var(--focus);
+        outline-offset: 2px;
+      }
+    }
+    /* a tinta: o nome e os três segmentos na mesma linha, quebrando onde não cabem */
     .ajuste.tinta {
       grid-column: 1 / -1;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px 14px;
-
-      .giz b {
-        display: inline;
-        margin-left: 4px;
-      }
     }
     .tintas {
-      align-self: start;
-      justify-self: start;
+      display: inline-flex;
       flex-wrap: wrap;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--kt) 6%, transparent);
 
       .assunto {
         display: inline-flex;
         align-items: center;
         gap: 6px;
+        min-height: 32px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 7px;
+        background: none;
+        color: color-mix(in srgb, var(--kt) 75%, transparent);
+        font: 700 0.78rem/1 var(--f-label);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition:
+          color var(--t-ui) var(--ease-ui),
+          background-color var(--t-ui) var(--ease-ui);
+
+        &:hover:not(:disabled) {
+          color: var(--kt);
+        }
+        &.on {
+          color: var(--kt);
+          background: color-mix(in srgb, var(--kt) 16%, transparent);
+        }
+        &:disabled {
+          cursor: not-allowed;
+        }
+        &:focus-visible {
+          outline: 2.5px solid var(--focus);
+          outline-offset: 1px;
+        }
       }
-      .assunto:disabled {
-        cursor: not-allowed;
+    }
+    @media (pointer: coarse) {
+      .tintas .assunto {
+        min-height: 40px;
       }
     }
     .ponto {
       width: 11px;
       height: 11px;
       border-radius: 50%;
-      box-shadow: inset 0 0 0 1.5px rgb(241 241 236 / 0.55);
+      box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--kt) 45%, transparent);
     }
     .ponto[data-tinta='preto'] {
       background: #151515;
@@ -905,146 +1024,14 @@ const isMultiTab = (t: Tab): t is MultiTab => t === 'mancha' || t === 'decoracao
     .ponto[data-tinta='auto'] {
       background: linear-gradient(135deg, #f3ece0 50%, #151515 50%);
     }
-    .assuntos::-webkit-scrollbar {
-      display: none;
-    }
-    /* arrastando com o mouse: a mãozinha fechada, sem selecionar texto */
-    .assuntos.arrastando {
-      cursor: grabbing;
-      user-select: none;
-
-      .assunto {
-        cursor: grabbing;
-      }
-    }
-    .assunto {
-      position: relative;
-      flex: none;
-      min-height: 30px;
-      padding: 5px 8px;
-      border: 0;
-      border-radius: 3px;
-      background: none;
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 0.66rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      white-space: nowrap;
-      color: var(--wall-ink-2);
-      cursor: pointer;
-      transition:
-        color var(--t-ui) var(--ease-ui),
-        background-color var(--t-ui) var(--ease-ui);
-
-      &:hover {
-        color: var(--wall-ink);
-        background: rgb(255 255 255 / 0.05);
-      }
-      &:focus-visible {
-        outline: 3px solid var(--hi);
-        outline-offset: 1px;
-      }
-      &.on {
-        color: var(--wall-ink);
-        background: rgb(255 255 255 / 0.09);
-        text-decoration: underline 2px var(--hi);
-        text-underline-offset: 4px;
-      }
-      /* o assunto da estampa escolhida: o pontinho das abas */
-      &.usada::after {
-        content: '';
-        position: absolute;
-        top: 3px;
-        right: 2px;
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        background: var(--hi);
-      }
-    }
-    .bloco + .bloco,
-    .carimbos + .bloco {
-      margin-top: 16px;
-    }
-    .bloco-titulo {
-      margin: 0 0 8px;
-      font-size: 0.7rem;
-    }
-
-    /* ===== Ajustes da estampa: quatro réguas, lado a lado acima dos retalhos ===== */
-    .ajustes {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-      margin: 0 0 16px;
-      padding-bottom: 14px;
-      border-bottom: 2px dashed rgb(255 255 255 / 0.16);
-      transition: opacity var(--t-ui) var(--ease-ui);
-    }
-    .ajustes.um {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    /* no celular, quatro lado a lado ficam curtas demais para os degraus: duas e duas */
-    @media (max-width: 520px) {
-      .ajustes:not(.um) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-    .ajustes.apagados {
-      opacity: 0.4;
-
-      input {
-        cursor: not-allowed;
-      }
-    }
-    .ajuste {
-      display: grid;
-      align-content: start;
-      gap: 2px;
-      min-width: 0;
-
-      .giz {
-        margin: 0;
-        font-size: 0.7rem;
-
-        b {
-          display: block;
-          font-size: 0.78rem;
-        }
-      }
-
-      input {
-        width: 100%;
-        height: 28px;
-        margin: 0;
-        cursor: pointer;
-      }
-
-      input:focus-visible {
-        outline: 3px solid var(--hi);
-        outline-offset: 2px;
-      }
-    }
-
-    @media (max-width: 400px) {
-      .abas {
-        grid-template-columns: repeat(3, minmax(0, 1fr)) 6px repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
-        column-gap: 2px;
-        padding: 0;
-      }
-      .regua.um {
-        margin-left: 0;
-      }
-      .regua.dois {
-        margin-right: 0;
-      }
-      .plate {
-        font-size: 0.58rem;
-        letter-spacing: 0;
-      }
-      .retalhos {
-        gap: 12px 10px;
+    @media (prefers-reduced-motion: reduce) {
+      .aba,
+      .carimbo,
+      .assunto,
+      .amostra,
+      .mini,
+      .tirar {
+        transition: none;
       }
     }
   `,
@@ -1122,6 +1109,7 @@ export class CardKit {
   protected readonly tabMixed = computed(() => this.partsMixed(this.tab()));
 
   readonly id = input.required<string>();
+  /** A cor da tachinha da ficha (a amostra escolhida já não leva tachinha: o anel e o visto, R5a; fica para quem usa). */
   readonly pinColor = input.required<string>();
   readonly stock = model.required<Stock>();
   readonly paper = model.required<Paper>();
@@ -1175,6 +1163,9 @@ export class CardKit {
     mancha: ICON.kitMancha,
   };
   protected readonly CloseIcon = ICON.fechar;
+  protected readonly CheckIcon = ICON.pronto;
+  /** As abas em dois grupos: o que é a cartolina (cor, papel, estampa) e o que vem por cima dela. */
+  protected readonly tabGroups: readonly (readonly { id: Tab; label: string }[])[] = [this.tabs.slice(0, 3), this.tabs.slice(3)];
   protected readonly stocks = STOCKS;
   protected readonly stockLabels = STOCK_LABEL;
   protected readonly lookKeys = LOOK_KEYS;
@@ -1191,10 +1182,6 @@ export class CardKit {
   /** A força da tinta da estampa; sem ela no ajuste, a Normal. */
   protected readonly patternInk = computed(() => this.patternLook().ink ?? DEFAULT_PATTERN_INK);
 
-  /** O papel e a estampa da ficha, para as amostras de cor. */
-  protected readonly current = computed(() => paperVars(this.paper(), this.pattern() ?? undefined, this.patternLook(), this.patternSeed()));
-  /** A amostra da cartolina escura: a estampa em branco. */
-  protected readonly currentDark = computed(() => paperVars(this.paper(), this.pattern() ?? undefined, this.patternLook(), this.patternSeed(), true));
   protected readonly isDark = isDarkStock;
 
   private readonly all: Record<Exclude<Tab, 'cor'>, Option[]> = {
@@ -1316,68 +1303,12 @@ export class CardKit {
   /** Troca o assunto; se a lista já tinha descido, volta para o começo dele, logo abaixo dos assuntos. */
   protected selectGroup(id: string): void {
     this.group.set(id);
-    this.showChip(id);
     const painel = this.el.querySelector<HTMLElement>('.painel'),
       ajustes = this.el.querySelector<HTMLElement>('.ajustes');
     if (!painel) return;
     // sem os ajustes em cima (a Decoração), o começo da lista é o alto do painel
     const past = ajustes ? ajustes.getBoundingClientRect().bottom - painel.getBoundingClientRect().top : -painel.scrollTop;
     if (past < 0) painel.scrollTo(0, painel.scrollTop + past);
-  }
-
-  /** O arrasto da régua com o mouse: onde começou e se já andou o bastante para não ser um clique. */
-  private drag: { id: number; x: number; left: number; moved: boolean } | null = null;
-
-  protected dragStart(e: PointerEvent): void {
-    // o toque e a caneta já rolam sozinhos; só o mouse, com o botão principal
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    const strip = e.currentTarget as HTMLElement;
-    this.drag = { id: e.pointerId, x: e.clientX, left: strip.scrollLeft, moved: false };
-  }
-
-  protected dragMove(e: PointerEvent): void {
-    const d = this.drag;
-    if (!d || e.pointerId !== d.id) return;
-    const strip = e.currentTarget as HTMLElement;
-    // o botão foi solto fora da régua antes de o arrasto pegar (sem captura, o pointerup não chega
-    // aqui): o mouse de agora só passa por cima, e não pode sair arrastando a régua
-    if (!(e.buttons & 1)) {
-      this.drag = null;
-      if (d.moved) strip.classList.remove('arrastando');
-      return;
-    }
-    const dx = e.clientX - d.x;
-    if (!d.moved) {
-      // uns pixels de folga: um clique meio tremido continua sendo clique
-      if (Math.abs(dx) < 5) return;
-      d.moved = true;
-      strip.setPointerCapture(e.pointerId);
-      strip.classList.add('arrastando');
-    }
-    strip.scrollLeft = d.left - dx;
-  }
-
-  protected dragEnd(e: PointerEvent): void {
-    const d = this.drag;
-    if (!d || e.pointerId !== d.id) return;
-    this.drag = null;
-    if (!d.moved) return;
-    const strip = e.currentTarget as HTMLElement;
-    strip.classList.remove('arrastando');
-    if (strip.hasPointerCapture(e.pointerId)) strip.releasePointerCapture(e.pointerId);
-    // o arrasto não escolhe o assunto onde o mouse foi solto
-    swallowNextClick(strip);
-  }
-
-  /** Rola a régua de assuntos até o assunto `id` aparecer inteiro. */
-  private showChip(id: string): void {
-    const strip = this.el.querySelector<HTMLElement>('.assuntos'),
-      chip = strip?.querySelector<HTMLElement>(`[data-assunto='${id}']`);
-    if (!strip || !chip) return;
-    const left = chip.offsetLeft - 4,
-      right = chip.offsetLeft + chip.offsetWidth + 32 - strip.clientWidth;
-    if (strip.scrollLeft > left) strip.scrollTo({ left, behavior: 'smooth' });
-    else if (strip.scrollLeft < right) strip.scrollTo({ left: right, behavior: 'smooth' });
   }
 
   protected selectTab(tab: Tab): void {
@@ -1387,8 +1318,6 @@ export class CardKit {
       const first = tab === 'estampa' ? this.pattern() : (this.decors()[0]?.decor ?? null);
       const g = (first && GROUPS[tab].find((x) => x.items.includes(first))?.id) || 'todas';
       this.group.set(g);
-      // a régua já desenhada: leva o assunto escolhido para dentro da vista
-      setTimeout(() => this.showChip(g));
     }
     this.el.querySelector('.painel')?.scrollTo(0, 0);
   }

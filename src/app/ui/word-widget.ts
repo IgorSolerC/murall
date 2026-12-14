@@ -130,17 +130,15 @@ import { ZoomKnob } from './zoom-knob';
         </div>
       }
       @if (lost(); as t) {
-        <div class="perdida" data-colado role="note">
-          <lucide-icon [img]="LostIcon" [size]="20" aria-hidden="true" />
-          <span class="perdida-texto">
-            @if (t === 'nada') {
-              <span class="perdida-nome">Nenhuma palavra</span>
-              <span class="perdida-dica">Escreva assim: <code>{{ '{' }}{{ '{' }}palavra: 来る{{ '}' }}{{ '}' }}</code></span>
-            } @else {
-              <span class="perdida-nome" lang="ja">{{ t }}</span>
-              <span class="perdida-dica">Não achei no dicionário.</span>
-            }
-          </span>
+        <div class="perdida" [class.sozinha]="!words().length" role="note">
+          <lucide-icon class="perdida-icone" [img]="LostIcon" [size]="22" aria-hidden="true" />
+          @if (t === 'nada') {
+            <span class="perdida-nome">Nenhuma palavra</span>
+            <span class="perdida-dica">Escreva assim: <code>{{ '{' }}{{ '{' }}palavra: 来る{{ '}' }}{{ '}' }}</code></span>
+          } @else {
+            <span class="perdida-nome" lang="ja">{{ t }}</span>
+            <span class="perdida-dica">Não achei no dicionário.</span>
+          }
         </div>
       }
     </div>

@@ -207,7 +207,8 @@ describe('o editor segue as configurações do mural', () => {
 
   describe('a data no futuro', () => {
     type Dates = { dateDay: { set(v: string): void }; dateMonth: { set(v: string): void }; dateYear: { (): string; set(v: string): void }; dateProblem(): string; dateReading(): string; stepYear(d: number): void };
-    const dates = () => fixture.componentInstance as unknown as Dates;
+    // as contas da data moram no rascunho da anotação (ui/nota-rascunho.ts), que o editor usa
+    const dates = () => (fixture.componentInstance as unknown as { r: Dates }).r;
     const put = async (y: string, m = '', d = '') => {
       dates().dateYear.set(y);
       dates().dateMonth.set(m);

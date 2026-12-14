@@ -67,7 +67,7 @@
   display: grid;
   /* o link menor: a divisão não fica na altura da que separa o título do subtítulo, e não parece um par com eles */
   grid-template-rows: minmax(0, 1fr) auto;
-  border: 1.5px dashed rgb(21 21 21 / 0.45);
+  border: 1.5px dashed color-mix(in srgb, var(--ink) 45%, transparent);
   border-radius: 6px;
   overflow: hidden;
 
@@ -98,7 +98,7 @@
   cursor: pointer;
 
   &:hover {
-    background: rgb(21 21 21 / 0.06);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 
   &:focus-visible,
@@ -114,10 +114,10 @@
 
 .link-btn {
   flex-direction: row;
-  border-top: 1.5px dashed rgb(21 21 21 / 0.3);
+  border-top: 1.5px dashed color-mix(in srgb, var(--ink) 30%, transparent);
 
   &[aria-expanded='true'] {
-    background: rgb(21 21 21 / 0.08);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
 }
 

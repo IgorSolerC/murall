@@ -374,8 +374,13 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       compartilhada mudada por outra pessoa no meio (o conflito aparece, nada se perde).
 - [ ] **R7. Criar na mesma tela (D8).** "Nova anotação" (o botão do alto, a tecla N, o Novo de uma pasta, o "criar" de
       um link sem anotação) abre a leitura escrevendo. Prova: specs de criação com o grupo e a pasta de origem.
-- [ ] **R8. Lado a lado (D9).** Cada lado escreve no lugar; o `editor-lado` some para anotações. Prova: os specs
-      `review-reader.edit-beside` e `review-editor.beside` reescritos para a tela única.
+- [x] **R8. Lado a lado (D9).** Cada lado escreve no lugar; o `editor-lado` some para anotações. Prova: os specs
+      `review-reader.edit-beside` e `review-editor.beside` reescritos para a tela única. Feito no laboratório (f43bd679 e
+      91560a32): a escrita no lugar conta como editando para tudo o que o editor embutido fazia (a segunda que fica
+      sozinha, a anotação que sai, a que só se lê do outro lado, o X de um lado, que pergunta pelo que se escreve nele);
+      o Esc com a segunda escrevendo é dela, ou do lado com o foco, e não fecha a leitura; a pergunta de descartar diz de
+      qual anotação é; salvar com duas abertas avisa quem usa; a segunda que escreve sozinha tem o Ao lado no trilho. Os
+      specs do lado a lado (119) passam; foi para a main na BUILD 1364.
 - [ ] **R9. O celular.** As cinco na barra do alto, a folha de baixo, a régua sobre o teclado, a fita escrevendo.
       Fotos 2x a 375 px e a 768 px, claro e escuro.
 - [ ] **R10. O compartilhado e a visita.** Duas pessoas na mesma anotação (uma escrevendo, outra salvando), o Kanban e

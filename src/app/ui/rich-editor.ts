@@ -1,7 +1,7 @@
 import { ImageIntake, type StoredPicture } from './image-intake';
 import type { PixelLook } from '../core/pixel-art';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, afterRenderEffect, computed, effect, inject, input, model, runInInjectionContext, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, TemplateRef, afterNextRender, afterRenderEffect, computed, effect, inject, input, model, runInInjectionContext, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
 import { FitTools } from './fit-tools';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
@@ -119,7 +119,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
   imports: [FitTools, IconModule, NgTemplateOutlet, RichText, WidgetSheet, MarkupGuide, VisualEditor, TableLooks, TemplatePicker, CodeLangsMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // presa, a régua sai da folha para a tela: a folha deixa de ser a medida dela (ver "presa")
-  host: { '[class.presa]': 'docked() !== null', '[class.encher]': 'fill()', '[class.cresce]': 'grows()', '[class.no-alto]': 'stuck()' },
+  host: { '[class.presa]': 'docked() !== null', '[class.encher]': 'fill()', '[class.cresce]': 'grows()', '[class.no-alto]': 'stuck()', '[class.na-leitura]': 'naLeitura()', '[class.regua-fora]': 'reguaFora()' },
   template: `
     <ng-template #campo let-big="big">
       <!-- O alto da folha, como nos editores de sempre: os dois jeitos de escrever (o Visual, vendo
@@ -191,409 +191,14 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
         [id]="areaId + (big ? '-papel-g' : '-papel')"
         [attr.aria-labelledby]="areaId + (visual() ? '-aba-visual' : '-aba-markdown') + (big ? '-g' : '')"
       >
-        <!-- no celular, enquanto se escreve, a régua desce e fica presa em cima do teclado (ver "presa") -->
-        <div
-          #regua
-          class="regua"
-          [class.presa]="docked() === big"
-          role="toolbar"
-          aria-label="Formatação do texto"
-          [attr.aria-controls]="big ? areaId + '-grande' : areaId"
-          (focusout)="onRulerFocusOut($event, area)"
-        >
-          <!-- Os dois menus com nome, onde mora tudo (como os do Word e do Docs): "Formatar" (o texto
-               e o parágrafo) e "Inserir" (links, tabela, divisória e os widgets) -->
-          <span class="menu-ancora" (focusout)="onMenuFocusOut($event)">
-            <button
-              type="button"
-              class="menu-botao"
-              data-menu="formatar"
-              aria-haspopup="menu"
-              [attr.aria-expanded]="isOpen('formatar', big)"
-              [attr.aria-controls]="isOpen('formatar', big) ? areaId + '-formatar' : null"
-              aria-label="Formatar"
-              title="Formatar: negrito, títulos, listas e o resto"
-              (pointerdown)="$event.preventDefault()"
-              (click)="toggleMenu('formatar', big, $event, area)"
-              (keydown.arrowdown)="$event.preventDefault(); openMenu('formatar', big, true)"
-            >
-              <lucide-icon [img]="FormatIcon" [size]="18" aria-hidden="true" />
-              <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
-            </button>
-            @if (isOpen('formatar', big)) {
-              <div class="menu" [class.duas]="docked() !== big" role="menu" tabindex="-1" [id]="areaId + '-formatar'" aria-label="Formatar" (keydown)="onMenuKey($event, area)">
-                <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-texto'">
-                  <p class="menu-secao" [id]="areaId + '-sec-texto'" aria-hidden="true">Texto</p>
-                  @for (t of textMarks; track t.act) {
-                    <button type="button" role="menuitem" tabindex="-1" class="menu-op" [attr.aria-keyshortcuts]="t.aria" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="act(area, big, t.act)">
-                      <lucide-icon [img]="t.icon" [size]="17" aria-hidden="true" />
-                      <span class="menu-op-nome">
-                        @switch (t.act) {
-                          @case ('bold') { <b>Negrito</b> }
-                          @case ('italic') { <i>Itálico</i> }
-                          @case ('strike') { <s>Riscado</s> }
-                          @case ('mark') { <mark>Marca-texto</mark> }
-                          @case ('spoiler') { <span class="tarja-amostra">Spoiler</span> }
-                          @case ('subtle') { <span data-estilo="sutil">Sutil</span> }
-                          @default { <code>Código</code> }
-                        }
-                      </span>
-                      @if (t.keys) {
-                        <kbd class="atalho" aria-hidden="true">{{ t.keys }}</kbd>
-                      }
-                    </button>
-                  }
-                </div>
-                <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-paragrafo'">
-                  <p class="menu-secao" [id]="areaId + '-sec-paragrafo'" aria-hidden="true">Parágrafo</p>
-                  <ng-container *ngTemplateOutlet="estilos; context: { area, big }" />
-                  <span class="menu-fio" role="separator"></span>
-                  @for (l of lists; track l.act) {
-                    <button type="button" role="menuitem" tabindex="-1" class="menu-op" [attr.aria-keyshortcuts]="l.aria" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="act(area, big, l.act)">
-                      <lucide-icon [img]="l.icon" [size]="17" aria-hidden="true" />
-                      <span class="menu-op-nome">{{ l.name }}</span>
-                      <kbd class="atalho" aria-hidden="true">{{ l.keys }}</kbd>
-                    </button>
-                  }
-                  <!-- a descrição de um item: uma linha recuada que continua dele (no celular, o único jeito
-                       fácil, sem Shift+Enter) -->
-                  <button type="button" role="menuitem" tabindex="-1" class="menu-op" aria-keyshortcuts="Shift+Enter" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="act(area, big, 'inside')">
-                    <lucide-icon [img]="InsideIcon" [size]="17" aria-hidden="true" />
-                    <span class="menu-op-nome">Linha dentro do item</span>
-                    <kbd class="atalho" aria-hidden="true">Shift+Enter</kbd>
-                  </button>
-                </div>
-              </div>
-            }
-          </span>
-          <span class="menu-ancora" (focusout)="onMenuFocusOut($event)">
-            <button
-              type="button"
-              class="menu-botao"
-              data-menu="inserir"
-              aria-haspopup="menu"
-              [attr.aria-expanded]="isOpen('inserir', big)"
-              [attr.aria-controls]="isOpen('inserir', big) ? areaId + '-inserir' : null"
-              aria-label="Inserir"
-              title="Inserir: link, divisória e widgets (contador, imagem, tabela…)"
-              (pointerdown)="$event.preventDefault()"
-              (click)="toggleMenu('inserir', big, $event, area)"
-              (keydown.arrowdown)="$event.preventDefault(); openMenu('inserir', big, true)"
-            >
-              <lucide-icon [img]="PlusIcon" [size]="18" aria-hidden="true" />
-              <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
-            </button>
-            @if (isOpen('inserir', big)) {
-              <div class="menu" [class.duas]="docked() !== big" role="menu" tabindex="-1" [id]="areaId + '-inserir'" aria-label="Inserir" (keydown)="onMenuKey($event, area)">
-                <div class="menu-coluna">
-                  <div class="menu-grupo" role="group" [attr.aria-labelledby]="areaId + '-sec-links'">
-                  <p class="menu-secao" [id]="areaId + '-sec-links'" aria-hidden="true">Links e blocos</p>
-                  @for (o of inserts(); track o.act) {
-                    <button type="button" role="menuitem" tabindex="-1" class="menu-op" [attr.aria-keyshortcuts]="o.aria" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="act(area, big, o.act)">
-                      <lucide-icon [img]="o.icon" [size]="17" aria-hidden="true" />
-                      <span class="menu-op-nome">{{ o.name }}</span>
-                      @if (o.keys) {
-                        <kbd class="atalho" aria-hidden="true">{{ o.keys }}</kbd>
-                      } @else if (o.typed) {
-                        <kbd class="jeito" [title]="'Ou escreva ' + o.typed + ' no texto'">{{ o.typed }}</kbd>
-                      }
-                    </button>
-                  }
-                  </div>
-                  <!-- as outras categorias de widgets (o Dicionário), à vista, embaixo dos links -->
-                  @for (g of widgetGroups.slice(1); track g.name) {
-                    <ng-container *ngTemplateOutlet="grupoDeWidgets; context: { $implicit: g, area, big }" />
-                  }
-                </div>
-                <div class="menu-coluna">
-                  <ng-container *ngTemplateOutlet="grupoDeWidgets; context: { $implicit: widgetGroups[0], area, big }" />
-                </div>
-              </div>
-            }
-            <!-- o Inserir › Tabela do Visual: a grade para escolher o tamanho (como no Docs); a fileira de
-                 cima é o cabeçalho, que toda tabela tem, e acende junto com as colunas -->
-            @if (isOpen('tamanho', big)) {
-              <div class="menu tamanho" role="group" tabindex="-1" aria-label="O tamanho da tabela" (keydown)="onSizeKey($event, area, big)">
-                <p class="menu-secao" aria-hidden="true">Tabela</p>
-                <div class="tamanho-grade" [style.--cols]="SIZE_COLS.length" (pointerleave)="sizeHover.set(null)">
-                  @for (c of SIZE_COLS; track c) {
-                    <span class="tamanho-cabeca" [class.aceso]="(sizeHover()?.c ?? 0) >= c" aria-hidden="true"></span>
-                  }
-                  @for (r of SIZE_ROWS; track r) {
-                    @for (c of SIZE_COLS; track c) {
-                      <button
-                        type="button"
-                        tabindex="-1"
-                        class="tamanho-q"
-                        [class.aceso]="(sizeHover()?.c ?? 0) >= c && (sizeHover()?.r ?? 0) >= r"
-                        [attr.data-c]="c"
-                        [attr.data-r]="r"
-                        [attr.aria-label]="sizeName(c, r)"
-                        (pointerdown)="$event.preventDefault()"
-                        (pointerenter)="sizeHover.set({ c, r })"
-                        (focus)="sizeHover.set({ c, r })"
-                        (click)="putTable(big, c, r)"
-                      ></button>
-                    }
-                  }
-                </div>
-                <p class="tamanho-legenda" aria-hidden="true">{{ sizeHover() ? sizeName(sizeHover()!.c, sizeHover()!.r) : 'Escolha o tamanho' }}</p>
-              </div>
-            }
-          </span>
-          <!-- os templates: os textos que a pessoa escreve sempre, para pôr no cursor ou copiar (o seletor
-               mora em ui/template-picker.ts, num pedaço à parte; a folha de criar e mexer, em ui/template-sheet.ts) -->
-          @if (templates()) {
-            <span class="menu-ancora">
-              <button
-                type="button"
-                class="menu-botao"
-                data-menu="modelos"
-                aria-haspopup="dialog"
-                [attr.aria-expanded]="templatesOpen() && templatesFrom()?.big === big"
-                aria-label="Templates"
-                title="Templates: textos prontos para pôr no cursor ou copiar"
-                (pointerdown)="$event.preventDefault()"
-                (click)="openTemplates(big, $event)"
-              >
-                <lucide-icon [img]="TemplatesIcon" [size]="18" aria-hidden="true" />
-                <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
-              </button>
-            </span>
-          }
-          <!-- o menu "Tabela" do Visual, enquanto o cursor está numa tabela (como no Docs): as fileiras e as
-               colunas (pôr, mover, tirar), o alinhamento da coluna, o jeito e a folha da tabela -->
-          @if (visual() && visualState().tabela; as tb) {
-            <span class="menu-ancora" (focusout)="onMenuFocusOut($event)">
-              <button
-                type="button"
-                class="menu-botao"
-                data-menu="tabela"
-                aria-haspopup="menu"
-                [attr.aria-expanded]="isOpen('tabela', big)"
-                [attr.aria-controls]="isOpen('tabela', big) ? areaId + '-tabela' : null"
-                aria-label="Tabela"
-                title="Tabela: fileiras, colunas, alinhar e o jeito"
-                (pointerdown)="$event.preventDefault()"
-                (click)="toggleMenu('tabela', big, $event, area)"
-                (keydown.arrowdown)="$event.preventDefault(); openMenu('tabela', big, true)"
-              >
-                <lucide-icon [img]="TableIcon" [size]="18" aria-hidden="true" />
-                <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
-              </button>
-              @if (isOpen('tabela', big)) {
-                <div class="menu" [class.duas]="docked() !== big" role="menu" tabindex="-1" [id]="areaId + '-tabela'" aria-label="Tabela" (keydown)="onMenuKey($event, area)">
-                  <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-fileiras'">
-                    <p class="menu-secao" [id]="areaId + '-sec-fileiras'" aria-hidden="true">Fileiras e colunas</p>
-                    @for (o of tableOps; track o.act) {
-                      @if (o.act === 'subirFileira') {
-                        <span class="menu-fio" role="separator"></span>
-                      }
-                      @let off = tableOff(o.act, tb);
-                      <button type="button" role="menuitem" tabindex="-1" class="menu-op" [class.apagado]="off" [attr.aria-disabled]="off || null" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="tableAct(big, o.act, off)">
-                        <lucide-icon [img]="o.icon" [size]="17" aria-hidden="true" />
-                        <span class="menu-op-nome">{{ o.name }}</span>
-                      </button>
-                    }
-                  </div>
-                  <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-coluna'">
-                    <p class="menu-secao" [id]="areaId + '-sec-coluna'" aria-hidden="true">Alinhar a coluna</p>
-                    @for (a of tableAligns; track a.name) {
-                      <button type="button" role="menuitemradio" tabindex="-1" class="menu-op" [attr.aria-checked]="(tb.alinhar === 'left' ? null : tb.alinhar) === a.value" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="tableAct(big, { alinhar: a.value }, false)">
-                        <lucide-icon [img]="a.icon" [size]="17" aria-hidden="true" />
-                        <span class="menu-op-nome">{{ a.name }}</span>
-                      </button>
-                    }
-                    <span class="menu-fio" role="separator"></span>
-                    <p class="menu-secao" aria-hidden="true">Jeito</p>
-                    @defer (on immediate) {
-                      <app-table-looks role="group" aria-label="Jeito da tabela" [jeito]="tb.jeito" (pick)="tableAct(big, { jeito: $event }, false)" />
-                    } @placeholder {
-                      <div aria-hidden="true" [style.height.px]="64"></div>
-                    }
-                    <span class="menu-fio" role="separator"></span>
-                    @for (o of tableCuts; track o.act) {
-                      @let off = tableOff(o.act, tb);
-                      <button type="button" role="menuitem" tabindex="-1" class="menu-op" [class.apagado]="off" [attr.aria-disabled]="off || null" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="tableAct(big, o.act, off)">
-                        <lucide-icon [img]="o.icon" [size]="17" aria-hidden="true" />
-                        <span class="menu-op-nome">{{ o.name }}</span>
-                      </button>
-                    }
-                    <button type="button" role="menuitem" tabindex="-1" class="menu-op" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="openTableSheet(big)">
-                      <lucide-icon [img]="EditIcon" [size]="17" aria-hidden="true" />
-                      <span class="menu-op-nome">Abrir na folha</span>
-                    </button>
-                  </div>
-                </div>
-              }
-            </span>
-          }
-          <!-- o menu "Card", enquanto o cursor está num card (nos dois modos): o jeito dele (o papel e o
-               desenho), a cor própria, se fecha na leitura, e desfazer o card (o que tem dentro fica no texto) -->
-          @if (cardHere(); as cd) {
-            <span class="menu-ancora" (focusout)="onMenuFocusOut($event)">
-              <button
-                type="button"
-                class="menu-botao"
-                data-menu="card"
-                aria-haspopup="menu"
-                [attr.aria-expanded]="isOpen('card', big)"
-                [attr.aria-controls]="isOpen('card', big) ? areaId + '-card' : null"
-                aria-label="Card"
-                title="Card: o jeito, a cor e o fechar na leitura"
-                (pointerdown)="$event.preventDefault()"
-                (click)="toggleMenu('card', big, $event, area)"
-                (keydown.arrowdown)="$event.preventDefault(); openMenu('card', big, true)"
-              >
-                <lucide-icon [img]="CardIcon" [size]="18" aria-hidden="true" />
-                <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
-              </button>
-              @if (isOpen('card', big)) {
-                <div class="menu" [class.duas]="docked() !== big" role="menu" tabindex="-1" [id]="areaId + '-card'" aria-label="Card" (keydown)="onMenuKey($event, area)">
-                  <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-jeito'">
-                    <p class="menu-secao" [id]="areaId + '-sec-jeito'" aria-hidden="true">Jeito</p>
-                    @for (d of cardLooks; track d.look) {
-                      <button type="button" role="menuitemradio" tabindex="-1" class="menu-op cartao-op" [attr.data-jeito]="cardPaperOf(d.look, cd.cor)" [attr.aria-checked]="cd.jeito === d.look" [title]="d.about" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, { jeito: d.look })">
-                        <span class="cartao-amostra" [class.fala]="d.look === 'fala'" aria-hidden="true">@if (cardIconOf(d.look); as desenho) {<lucide-icon [img]="desenho" [size]="15" />}</span>
-                        <span class="menu-op-nome">{{ d.name }}</span>
-                        @if (cd.jeito === d.look) {
-                          <lucide-icon class="marcado" [img]="ChosenIcon" [size]="16" aria-hidden="true" />
-                        }
-                      </button>
-                    }
-                  </div>
-                  <div class="menu-coluna">
-                    <!-- a cor: a do jeito, a da cartolina e os dez papéis, cada um com o desenho deste card -->
-                    <div class="menu-grupo" role="group" [attr.aria-labelledby]="areaId + '-sec-cor'">
-                      <p class="menu-secao" [id]="areaId + '-sec-cor'" aria-hidden="true">Cor: {{ cardColorName(cd.cor) }}</p>
-                      <button type="button" role="menuitemradio" tabindex="-1" class="menu-op cartao-op" [attr.data-jeito]="cardPaperOf(cd.jeito, '')" [attr.aria-checked]="cd.cor === ''" title="A cor do jeito do card" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, { cor: '' })">
-                        <span class="cartao-amostra" aria-hidden="true">@if (cardIconOf(cd.jeito); as desenho) {<lucide-icon [img]="desenho" [size]="15" />}</span>
-                        <span class="menu-op-nome">{{ cardDefaultColor }}</span>
-                        @if (cd.cor === '') {
-                          <lucide-icon class="marcado" [img]="ChosenIcon" [size]="16" aria-hidden="true" />
-                        }
-                      </button>
-                      <button type="button" role="menuitemradio" tabindex="-1" class="menu-op cartao-op" [attr.data-jeito]="cardCartolina.paper" [attr.aria-checked]="cd.cor === cardCartolina.word" title="O mesmo matiz da cartolina" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, { cor: cardCartolina.word })">
-                        <span class="cartao-amostra" aria-hidden="true">@if (cardIconOf(cd.jeito); as desenho) {<lucide-icon [img]="desenho" [size]="15" />}</span>
-                        <span class="menu-op-nome">{{ cardCartolina.name }}</span>
-                        @if (cd.cor === cardCartolina.word) {
-                          <lucide-icon class="marcado" [img]="ChosenIcon" [size]="16" aria-hidden="true" />
-                        }
-                      </button>
-                      <div class="cor-papeis">
-                        @for (c of cardPapers; track c.word) {
-                          <button type="button" role="menuitemradio" tabindex="-1" class="menu-op cartao-op cor-op" [attr.data-jeito]="c.paper" [attr.aria-checked]="cd.cor === c.word" [attr.aria-label]="c.name" [title]="c.name" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, { cor: c.word })">
-                            <span class="cartao-amostra" aria-hidden="true">@if (cd.cor === c.word ? ChosenIcon : cardIconOf(cd.jeito); as desenho) {<lucide-icon [img]="desenho" [size]="15" />}</span>
-                          </button>
-                        }
-                      </div>
-                    </div>
-                    <span class="menu-fio" role="separator"></span>
-                    <div class="menu-grupo" role="group" [attr.aria-labelledby]="areaId + '-sec-dobra'">
-                      <p class="menu-secao" [id]="areaId + '-sec-dobra'" aria-hidden="true">Na leitura</p>
-                      @for (f of cardFolds; track f.value) {
-                        <button type="button" role="menuitemradio" tabindex="-1" class="menu-op" [attr.aria-checked]="cd.dobra === f.value" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, { dobra: f.value })">
-                          <lucide-icon [img]="f.icon" [size]="17" aria-hidden="true" />
-                          <span class="menu-op-nome">{{ f.name }}</span>
-                          @if (cd.dobra === f.value) {
-                            <lucide-icon class="marcado" [img]="ChosenIcon" [size]="16" aria-hidden="true" />
-                          }
-                        </button>
-                      }
-                    </div>
-                    <span class="menu-fio" role="separator"></span>
-                    <button type="button" role="menuitem" tabindex="-1" class="menu-op" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, 'desfazer')">
-                      <lucide-icon [img]="UnwrapIcon" [size]="17" aria-hidden="true" />
-                      <span class="menu-op-nome">Desfazer o card</span>
-                    </button>
-                  </div>
-                </div>
-              }
-            </span>
-          }
-          <!-- o menu "Código", enquanto o cursor está num bloco de código (nos dois modos, como o do card): a
-               linguagem (as cores), copiar o código e desfazer o bloco (ver ui/code-langs-menu.ts) -->
-          @if (codeHere(); as co) {
-            <span class="menu-ancora" (focusout)="onMenuFocusOut($event)">
-              <button
-                type="button"
-                class="menu-botao"
-                data-menu="codigo"
-                aria-haspopup="menu"
-                [attr.aria-expanded]="isOpen('codigo', big)"
-                [attr.aria-controls]="isOpen('codigo', big) ? areaId + '-codigo' : null"
-                aria-label="Código"
-                title="Código: a linguagem, o tema e copiar"
-                (pointerdown)="$event.preventDefault()"
-                (click)="toggleMenu('codigo', big, $event, area)"
-                (keydown.arrowdown)="$event.preventDefault(); openMenu('codigo', big, true)"
-              >
-                <lucide-icon [img]="CodeBlockIcon" [size]="18" aria-hidden="true" />
-                <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
-              </button>
-              @if (isOpen('codigo', big)) {
-                <!-- (num pedaço à parte: o menu só chega quando abre; ele mesmo põe o foco no campo) -->
-                @defer (on immediate) {
-                <app-code-langs
-                  class="menu"
-                  [class.duas]="docked() !== big"
-                  [id]="areaId + '-codigo'"
-                  [lingua]="co.lingua"
-                  (pick)="codeAct(area, big, { lingua: $event })"
-                  (theme)="codeAct(area, big, { tema: $event })"
-                  (copy)="codeAct(area, big, 'copiar')"
-                  (undo)="codeAct(area, big, 'desfazer')"
-                  (leave)="onTemplatesLeave($event, big)"
-                />
-                }
-              }
-            </span>
-          }
-          <span class="fio menus-fio" aria-hidden="true"></span>
-          <!-- os botões de sempre, à mão (tudo também está nos menus). Primeiro desfazer e refazer, como no
-               Docs: no celular não tem Ctrl+Z. Sem lugar, os outros saem na vez de cada um, \`data-sai\`
-               (ui/fit-tools.ts): as tarefas e a numerada, o riscado, a lista, o sutil, o itálico, o
-               marca-texto e, por último, o negrito. Os links ficam só no "Inserir" (pedido do usuário) -->
-          <div class="ferramentas" appFitTools>
-            <button type="button" class="ferramenta" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" aria-keyshortcuts="Control+Z" (pointerdown)="$event.preventDefault()" (click)="history(area, 'undo')">
-              <lucide-icon [img]="UndoIcon" [size]="18" aria-hidden="true" />
-            </button>
-            <button type="button" class="ferramenta" title="Refazer (Ctrl+Y)" aria-label="Refazer" aria-keyshortcuts="Control+Y Control+Shift+Z" (pointerdown)="$event.preventDefault()" (click)="history(area, 'redo')">
-              <lucide-icon [img]="RedoIcon" [size]="18" aria-hidden="true" />
-            </button>
-            <span class="fio" data-sai="7" aria-hidden="true"></span>
-            <button type="button" class="ferramenta" data-sai="7" title="Negrito (Ctrl+B)" aria-label="Negrito" aria-keyshortcuts="Control+B" [attr.aria-pressed]="pressed('bold')" (pointerdown)="$event.preventDefault()" (click)="act(area, big, 'bold')">
-              <lucide-icon [img]="BoldIcon" [size]="18" aria-hidden="true" />
-            </button>
-            <button type="button" class="ferramenta" data-sai="4" title="Texto sutil: menor e mais claro, para os detalhes" aria-label="Texto sutil" [attr.aria-pressed]="pressed('subtle')" (pointerdown)="$event.preventDefault()" (click)="act(area, big, 'subtle')">
-              <lucide-icon [img]="SubtleIcon" [size]="18" aria-hidden="true" />
-            </button>
-            <button type="button" class="ferramenta" data-sai="5" title="Itálico (Ctrl+I)" aria-label="Itálico" aria-keyshortcuts="Control+I" [attr.aria-pressed]="pressed('italic')" (pointerdown)="$event.preventDefault()" (click)="act(area, big, 'italic')">
-              <lucide-icon [img]="ItalicIcon" [size]="18" aria-hidden="true" />
-            </button>
-            <button type="button" class="ferramenta" data-sai="2" title="Riscado (Ctrl+Shift+X)" aria-label="Riscado" aria-keyshortcuts="Control+Shift+X" [attr.aria-pressed]="pressed('strike')" (pointerdown)="$event.preventDefault()" (click)="act(area, big, 'strike')">
-              <lucide-icon [img]="StrikeIcon" [size]="18" aria-hidden="true" />
-            </button>
-            <button type="button" class="ferramenta" data-sai="6" title="Marca-texto (Ctrl+Shift+H)" aria-label="Marca-texto" aria-keyshortcuts="Control+Shift+H" [attr.aria-pressed]="pressed('mark')" (pointerdown)="$event.preventDefault()" (click)="act(area, big, 'mark')">
-              <lucide-icon [img]="MarkIcon" [size]="18" aria-hidden="true" />
-            </button>
-            <span class="fio" data-sai="3" aria-hidden="true"></span>
-            @for (l of lists; track l.act) {
-              <button type="button" class="ferramenta" [attr.data-sai]="l.act === 'ul' ? 3 : 1" [title]="l.name + ' (' + l.keys + ')'" [attr.aria-label]="l.name" [attr.aria-keyshortcuts]="l.aria" [attr.aria-pressed]="listPressed(l.act)" (pointerdown)="$event.preventDefault()" (click)="act(area, big, l.act)">
-                <lucide-icon [img]="l.icon" [size]="19" aria-hidden="true" />
-              </button>
-            }
-          </div>
-          <!-- presa em cima do teclado: "Pronto" fecha o teclado (e a régua volta para o alto da folha) -->
-          <button type="button" class="pronto" aria-label="Pronto: fechar o teclado" title="Pronto" (pointerdown)="$event.preventDefault()" (click)="blurSheet(area, big)">
-            <lucide-icon [img]="DoneIcon" [size]="20" aria-hidden="true" />
-          </button>
-        </div>
+        @if (!reguaFora() || big) {
+          <ng-container *ngTemplateOutlet="reguaTpl; context: { area, big }" />
+        }
         <!-- na folha que cresce (ver grows), os painéis abrem junto do cursor, nunca em cima dele (ver
              placeDrawer): o fim da folha pode estar muito longe -->
         @if (grows() && !big) {
           <i class="marca-alto" aria-hidden="true"></i>
-          <div class="gaveta" (focusout)="onRulerFocusOut($event, area)">
+          <div class="gaveta" (focusout)="onRulerFocusOut($event, area, big)">
             <ng-container *ngTemplateOutlet="paineis; context: { area, big }" />
           </div>
         }
@@ -601,7 +206,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
              primeira vez que a aba abre, e fica (escondido na aba Markdown, guardando o desfazer dele);
              enquanto ele chega, a folha mostra o texto pela leitura, no mesmo lugar -->
         @if (visualOpened()) {
-          <div class="visual" [class.grande]="big" [hidden]="!visual()" (keydown)="onVisualKey($event, big)" (paste)="onVisualPaste($event, big)" (dragover)="onDragOver($event)" (drop)="onVisualDrop($event)">
+          <div class="visual" [class.grande]="big" [hidden]="!visual()" [style.zoom]="big ? null : zoomDoTexto()" (keydown)="onVisualKey($event, big)" (paste)="onVisualPaste($event, big)" (dragover)="onDragOver($event)" (drop)="onVisualDrop($event)">
             @defer (on immediate) {
               <app-visual-editor
                 [texto]="value()"
@@ -623,7 +228,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
                 (pedeTirarPeca)="removePiece(area, big)"
                 (pronto)="onVisualReady($event, big)"
                 (foco)="onAreaFocus(big)"
-                (desfoco)="onAreaBlur($event, regua)"
+                (desfoco)="onAreaBlur($event, big)"
                 (pedeMarkdown)="switchMode(false, big, $event)"
                 (aviso)="toasts.show($event)"
                 (imagem)="putVisualImage(big, $event)"
@@ -661,7 +266,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
           (cut)="onCopy($event, area, true)"
           (dragover)="onDragOver($event)"
           (drop)="onDrop($event, area)"
-          (blur)="onAreaBlur($event, regua)"
+          (blur)="onAreaBlur($event, big)"
         ></textarea>
         <!-- na folha que cresce, o que vem do cursor abre junto dele (ver placeAtCaret) -->
         @if (grows() && !big) {
@@ -687,6 +292,410 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
 
     <!-- o que vem do cursor: a tirinha do widget tocado no Markdown (no Visual, os botões moram na própria
          peça, ver visual-editor/pecas.ts) e a lista do "[[" -->
+    <!-- A régua (os menus Formatar e Inserir e os botões): no alto da folha; com reguaFora, onde quem usa a desenha
+         (o pé da leitura, ui/review-reader.ts), pelo regua(). O molde é daqui: os botões falam com este editor -->
+    <ng-template #reguaTpl let-area="area" let-big="big">
+      <!-- no celular, enquanto se escreve, a régua desce e fica presa em cima do teclado (ver "presa") -->
+      <div
+        class="regua"
+        [id]="reguaId(big)"
+        [class.presa]="docked() === big"
+        [class.no-pe]="reguaFora() && !big"
+        role="toolbar"
+        aria-label="Formatação do texto"
+        [attr.aria-controls]="big ? areaId + '-grande' : areaId"
+        (focusout)="onRulerFocusOut($event, area, big)"
+      >
+        <!-- Os dois menus com nome, onde mora tudo (como os do Word e do Docs): "Formatar" (o texto
+             e o parágrafo) e "Inserir" (links, tabela, divisória e os widgets) -->
+        <span class="menu-ancora" (focusout)="onMenuFocusOut($event)">
+          <button
+            type="button"
+            class="menu-botao"
+            data-menu="formatar"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="isOpen('formatar', big)"
+            [attr.aria-controls]="isOpen('formatar', big) ? areaId + '-formatar' : null"
+            aria-label="Formatar"
+            title="Formatar: negrito, títulos, listas e o resto"
+            (pointerdown)="$event.preventDefault()"
+            (click)="toggleMenu('formatar', big, $event, area)"
+            (keydown.arrowdown)="$event.preventDefault(); openMenu('formatar', big, true)"
+          >
+            <lucide-icon [img]="FormatIcon" [size]="18" aria-hidden="true" />
+            <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
+          </button>
+          @if (isOpen('formatar', big)) {
+            <div class="menu" [class.duas]="docked() !== big" role="menu" tabindex="-1" [id]="areaId + '-formatar'" aria-label="Formatar" (keydown)="onMenuKey($event, area)">
+              <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-texto'">
+                <p class="menu-secao" [id]="areaId + '-sec-texto'" aria-hidden="true">Texto</p>
+                @for (t of textMarks; track t.act) {
+                  <button type="button" role="menuitem" tabindex="-1" class="menu-op" [attr.aria-keyshortcuts]="t.aria" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="act(area, big, t.act)">
+                    <lucide-icon [img]="t.icon" [size]="17" aria-hidden="true" />
+                    <span class="menu-op-nome">
+                      @switch (t.act) {
+                        @case ('bold') { <b>Negrito</b> }
+                        @case ('italic') { <i>Itálico</i> }
+                        @case ('strike') { <s>Riscado</s> }
+                        @case ('mark') { <mark>Marca-texto</mark> }
+                        @case ('spoiler') { <span class="tarja-amostra">Spoiler</span> }
+                        @case ('subtle') { <span data-estilo="sutil">Sutil</span> }
+                        @default { <code>Código</code> }
+                      }
+                    </span>
+                    @if (t.keys) {
+                      <kbd class="atalho" aria-hidden="true">{{ t.keys }}</kbd>
+                    }
+                  </button>
+                }
+              </div>
+              <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-paragrafo'">
+                <p class="menu-secao" [id]="areaId + '-sec-paragrafo'" aria-hidden="true">Parágrafo</p>
+                <ng-container *ngTemplateOutlet="estilos; context: { area, big }" />
+                <span class="menu-fio" role="separator"></span>
+                @for (l of lists; track l.act) {
+                  <button type="button" role="menuitem" tabindex="-1" class="menu-op" [attr.aria-keyshortcuts]="l.aria" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="act(area, big, l.act)">
+                    <lucide-icon [img]="l.icon" [size]="17" aria-hidden="true" />
+                    <span class="menu-op-nome">{{ l.name }}</span>
+                    <kbd class="atalho" aria-hidden="true">{{ l.keys }}</kbd>
+                  </button>
+                }
+                <!-- a descrição de um item: uma linha recuada que continua dele (no celular, o único jeito
+                     fácil, sem Shift+Enter) -->
+                <button type="button" role="menuitem" tabindex="-1" class="menu-op" aria-keyshortcuts="Shift+Enter" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="act(area, big, 'inside')">
+                  <lucide-icon [img]="InsideIcon" [size]="17" aria-hidden="true" />
+                  <span class="menu-op-nome">Linha dentro do item</span>
+                  <kbd class="atalho" aria-hidden="true">Shift+Enter</kbd>
+                </button>
+              </div>
+            </div>
+          }
+        </span>
+        <span class="menu-ancora" (focusout)="onMenuFocusOut($event)">
+          <button
+            type="button"
+            class="menu-botao"
+            data-menu="inserir"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="isOpen('inserir', big)"
+            [attr.aria-controls]="isOpen('inserir', big) ? areaId + '-inserir' : null"
+            aria-label="Inserir"
+            title="Inserir: link, divisória e widgets (contador, imagem, tabela…)"
+            (pointerdown)="$event.preventDefault()"
+            (click)="toggleMenu('inserir', big, $event, area)"
+            (keydown.arrowdown)="$event.preventDefault(); openMenu('inserir', big, true)"
+          >
+            <lucide-icon [img]="PlusIcon" [size]="18" aria-hidden="true" />
+            <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
+          </button>
+          @if (isOpen('inserir', big)) {
+            <div class="menu" [class.duas]="docked() !== big" role="menu" tabindex="-1" [id]="areaId + '-inserir'" aria-label="Inserir" (keydown)="onMenuKey($event, area)">
+              <div class="menu-coluna">
+                <div class="menu-grupo" role="group" [attr.aria-labelledby]="areaId + '-sec-links'">
+                <p class="menu-secao" [id]="areaId + '-sec-links'" aria-hidden="true">Links e blocos</p>
+                @for (o of inserts(); track o.act) {
+                  <button type="button" role="menuitem" tabindex="-1" class="menu-op" [attr.aria-keyshortcuts]="o.aria" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="act(area, big, o.act)">
+                    <lucide-icon [img]="o.icon" [size]="17" aria-hidden="true" />
+                    <span class="menu-op-nome">{{ o.name }}</span>
+                    @if (o.keys) {
+                      <kbd class="atalho" aria-hidden="true">{{ o.keys }}</kbd>
+                    } @else if (o.typed) {
+                      <kbd class="jeito" [title]="'Ou escreva ' + o.typed + ' no texto'">{{ o.typed }}</kbd>
+                    }
+                  </button>
+                }
+                </div>
+                <!-- as outras categorias de widgets (o Dicionário), à vista, embaixo dos links -->
+                @for (g of widgetGroups.slice(1); track g.name) {
+                  <ng-container *ngTemplateOutlet="grupoDeWidgets; context: { $implicit: g, area, big }" />
+                }
+              </div>
+              <div class="menu-coluna">
+                <ng-container *ngTemplateOutlet="grupoDeWidgets; context: { $implicit: widgetGroups[0], area, big }" />
+              </div>
+            </div>
+          }
+          <!-- o Inserir › Tabela do Visual: a grade para escolher o tamanho (como no Docs); a fileira de
+               cima é o cabeçalho, que toda tabela tem, e acende junto com as colunas -->
+          @if (isOpen('tamanho', big)) {
+            <div class="menu tamanho" role="group" tabindex="-1" aria-label="O tamanho da tabela" (keydown)="onSizeKey($event, area, big)">
+              <p class="menu-secao" aria-hidden="true">Tabela</p>
+              <div class="tamanho-grade" [style.--cols]="SIZE_COLS.length" (pointerleave)="sizeHover.set(null)">
+                @for (c of SIZE_COLS; track c) {
+                  <span class="tamanho-cabeca" [class.aceso]="(sizeHover()?.c ?? 0) >= c" aria-hidden="true"></span>
+                }
+                @for (r of SIZE_ROWS; track r) {
+                  @for (c of SIZE_COLS; track c) {
+                    <button
+                      type="button"
+                      tabindex="-1"
+                      class="tamanho-q"
+                      [class.aceso]="(sizeHover()?.c ?? 0) >= c && (sizeHover()?.r ?? 0) >= r"
+                      [attr.data-c]="c"
+                      [attr.data-r]="r"
+                      [attr.aria-label]="sizeName(c, r)"
+                      (pointerdown)="$event.preventDefault()"
+                      (pointerenter)="sizeHover.set({ c, r })"
+                      (focus)="sizeHover.set({ c, r })"
+                      (click)="putTable(big, c, r)"
+                    ></button>
+                  }
+                }
+              </div>
+              <p class="tamanho-legenda" aria-hidden="true">{{ sizeHover() ? sizeName(sizeHover()!.c, sizeHover()!.r) : 'Escolha o tamanho' }}</p>
+            </div>
+          }
+        </span>
+        <!-- os templates: os textos que a pessoa escreve sempre, para pôr no cursor ou copiar (o seletor
+             mora em ui/template-picker.ts, num pedaço à parte; a folha de criar e mexer, em ui/template-sheet.ts) -->
+        @if (templates()) {
+          <span class="menu-ancora">
+            <button
+              type="button"
+              class="menu-botao"
+              data-menu="modelos"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="templatesOpen() && templatesFrom()?.big === big"
+              aria-label="Templates"
+              title="Templates: textos prontos para pôr no cursor ou copiar"
+              (pointerdown)="$event.preventDefault()"
+              (click)="openTemplates(big, $event)"
+            >
+              <lucide-icon [img]="TemplatesIcon" [size]="18" aria-hidden="true" />
+              <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
+            </button>
+          </span>
+        }
+        <!-- o menu "Tabela" do Visual, enquanto o cursor está numa tabela (como no Docs): as fileiras e as
+             colunas (pôr, mover, tirar), o alinhamento da coluna, o jeito e a folha da tabela -->
+        @if (visual() && visualState().tabela; as tb) {
+          <span class="menu-ancora" (focusout)="onMenuFocusOut($event)">
+            <button
+              type="button"
+              class="menu-botao"
+              data-menu="tabela"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="isOpen('tabela', big)"
+              [attr.aria-controls]="isOpen('tabela', big) ? areaId + '-tabela' : null"
+              aria-label="Tabela"
+              title="Tabela: fileiras, colunas, alinhar e o jeito"
+              (pointerdown)="$event.preventDefault()"
+              (click)="toggleMenu('tabela', big, $event, area)"
+              (keydown.arrowdown)="$event.preventDefault(); openMenu('tabela', big, true)"
+            >
+              <lucide-icon [img]="TableIcon" [size]="18" aria-hidden="true" />
+              <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
+            </button>
+            @if (isOpen('tabela', big)) {
+              <div class="menu" [class.duas]="docked() !== big" role="menu" tabindex="-1" [id]="areaId + '-tabela'" aria-label="Tabela" (keydown)="onMenuKey($event, area)">
+                <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-fileiras'">
+                  <p class="menu-secao" [id]="areaId + '-sec-fileiras'" aria-hidden="true">Fileiras e colunas</p>
+                  @for (o of tableOps; track o.act) {
+                    @if (o.act === 'subirFileira') {
+                      <span class="menu-fio" role="separator"></span>
+                    }
+                    @let off = tableOff(o.act, tb);
+                    <button type="button" role="menuitem" tabindex="-1" class="menu-op" [class.apagado]="off" [attr.aria-disabled]="off || null" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="tableAct(big, o.act, off)">
+                      <lucide-icon [img]="o.icon" [size]="17" aria-hidden="true" />
+                      <span class="menu-op-nome">{{ o.name }}</span>
+                    </button>
+                  }
+                </div>
+                <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-coluna'">
+                  <p class="menu-secao" [id]="areaId + '-sec-coluna'" aria-hidden="true">Alinhar a coluna</p>
+                  @for (a of tableAligns; track a.name) {
+                    <button type="button" role="menuitemradio" tabindex="-1" class="menu-op" [attr.aria-checked]="(tb.alinhar === 'left' ? null : tb.alinhar) === a.value" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="tableAct(big, { alinhar: a.value }, false)">
+                      <lucide-icon [img]="a.icon" [size]="17" aria-hidden="true" />
+                      <span class="menu-op-nome">{{ a.name }}</span>
+                    </button>
+                  }
+                  <span class="menu-fio" role="separator"></span>
+                  <p class="menu-secao" aria-hidden="true">Jeito</p>
+                  @defer (on immediate) {
+                    <app-table-looks role="group" aria-label="Jeito da tabela" [jeito]="tb.jeito" (pick)="tableAct(big, { jeito: $event }, false)" />
+                  } @placeholder {
+                    <div aria-hidden="true" [style.height.px]="64"></div>
+                  }
+                  <span class="menu-fio" role="separator"></span>
+                  @for (o of tableCuts; track o.act) {
+                    @let off = tableOff(o.act, tb);
+                    <button type="button" role="menuitem" tabindex="-1" class="menu-op" [class.apagado]="off" [attr.aria-disabled]="off || null" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="tableAct(big, o.act, off)">
+                      <lucide-icon [img]="o.icon" [size]="17" aria-hidden="true" />
+                      <span class="menu-op-nome">{{ o.name }}</span>
+                    </button>
+                  }
+                  <button type="button" role="menuitem" tabindex="-1" class="menu-op" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="openTableSheet(big)">
+                    <lucide-icon [img]="EditIcon" [size]="17" aria-hidden="true" />
+                    <span class="menu-op-nome">Abrir na folha</span>
+                  </button>
+                </div>
+              </div>
+            }
+          </span>
+        }
+        <!-- o menu "Card", enquanto o cursor está num card (nos dois modos): o jeito dele (o papel e o
+             desenho), a cor própria, se fecha na leitura, e desfazer o card (o que tem dentro fica no texto) -->
+        @if (cardHere(); as cd) {
+          <span class="menu-ancora" (focusout)="onMenuFocusOut($event)">
+            <button
+              type="button"
+              class="menu-botao"
+              data-menu="card"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="isOpen('card', big)"
+              [attr.aria-controls]="isOpen('card', big) ? areaId + '-card' : null"
+              aria-label="Card"
+              title="Card: o jeito, a cor e o fechar na leitura"
+              (pointerdown)="$event.preventDefault()"
+              (click)="toggleMenu('card', big, $event, area)"
+              (keydown.arrowdown)="$event.preventDefault(); openMenu('card', big, true)"
+            >
+              <lucide-icon [img]="CardIcon" [size]="18" aria-hidden="true" />
+              <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
+            </button>
+            @if (isOpen('card', big)) {
+              <div class="menu" [class.duas]="docked() !== big" role="menu" tabindex="-1" [id]="areaId + '-card'" aria-label="Card" (keydown)="onMenuKey($event, area)">
+                <div class="menu-coluna" role="group" [attr.aria-labelledby]="areaId + '-sec-jeito'">
+                  <p class="menu-secao" [id]="areaId + '-sec-jeito'" aria-hidden="true">Jeito</p>
+                  @for (d of cardLooks; track d.look) {
+                    <button type="button" role="menuitemradio" tabindex="-1" class="menu-op cartao-op" [attr.data-jeito]="cardPaperOf(d.look, cd.cor)" [attr.aria-checked]="cd.jeito === d.look" [title]="d.about" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, { jeito: d.look })">
+                      <span class="cartao-amostra" [class.fala]="d.look === 'fala'" aria-hidden="true">@if (cardIconOf(d.look); as desenho) {<lucide-icon [img]="desenho" [size]="15" />}</span>
+                      <span class="menu-op-nome">{{ d.name }}</span>
+                      @if (cd.jeito === d.look) {
+                        <lucide-icon class="marcado" [img]="ChosenIcon" [size]="16" aria-hidden="true" />
+                      }
+                    </button>
+                  }
+                </div>
+                <div class="menu-coluna">
+                  <!-- a cor: a do jeito, a da cartolina e os dez papéis, cada um com o desenho deste card -->
+                  <div class="menu-grupo" role="group" [attr.aria-labelledby]="areaId + '-sec-cor'">
+                    <p class="menu-secao" [id]="areaId + '-sec-cor'" aria-hidden="true">Cor: {{ cardColorName(cd.cor) }}</p>
+                    <button type="button" role="menuitemradio" tabindex="-1" class="menu-op cartao-op" [attr.data-jeito]="cardPaperOf(cd.jeito, '')" [attr.aria-checked]="cd.cor === ''" title="A cor do jeito do card" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, { cor: '' })">
+                      <span class="cartao-amostra" aria-hidden="true">@if (cardIconOf(cd.jeito); as desenho) {<lucide-icon [img]="desenho" [size]="15" />}</span>
+                      <span class="menu-op-nome">{{ cardDefaultColor }}</span>
+                      @if (cd.cor === '') {
+                        <lucide-icon class="marcado" [img]="ChosenIcon" [size]="16" aria-hidden="true" />
+                      }
+                    </button>
+                    <button type="button" role="menuitemradio" tabindex="-1" class="menu-op cartao-op" [attr.data-jeito]="cardCartolina.paper" [attr.aria-checked]="cd.cor === cardCartolina.word" title="O mesmo matiz da cartolina" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, { cor: cardCartolina.word })">
+                      <span class="cartao-amostra" aria-hidden="true">@if (cardIconOf(cd.jeito); as desenho) {<lucide-icon [img]="desenho" [size]="15" />}</span>
+                      <span class="menu-op-nome">{{ cardCartolina.name }}</span>
+                      @if (cd.cor === cardCartolina.word) {
+                        <lucide-icon class="marcado" [img]="ChosenIcon" [size]="16" aria-hidden="true" />
+                      }
+                    </button>
+                    <div class="cor-papeis">
+                      @for (c of cardPapers; track c.word) {
+                        <button type="button" role="menuitemradio" tabindex="-1" class="menu-op cartao-op cor-op" [attr.data-jeito]="c.paper" [attr.aria-checked]="cd.cor === c.word" [attr.aria-label]="c.name" [title]="c.name" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, { cor: c.word })">
+                          <span class="cartao-amostra" aria-hidden="true">@if (cd.cor === c.word ? ChosenIcon : cardIconOf(cd.jeito); as desenho) {<lucide-icon [img]="desenho" [size]="15" />}</span>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                  <span class="menu-fio" role="separator"></span>
+                  <div class="menu-grupo" role="group" [attr.aria-labelledby]="areaId + '-sec-dobra'">
+                    <p class="menu-secao" [id]="areaId + '-sec-dobra'" aria-hidden="true">Na leitura</p>
+                    @for (f of cardFolds; track f.value) {
+                      <button type="button" role="menuitemradio" tabindex="-1" class="menu-op" [attr.aria-checked]="cd.dobra === f.value" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, { dobra: f.value })">
+                        <lucide-icon [img]="f.icon" [size]="17" aria-hidden="true" />
+                        <span class="menu-op-nome">{{ f.name }}</span>
+                        @if (cd.dobra === f.value) {
+                          <lucide-icon class="marcado" [img]="ChosenIcon" [size]="16" aria-hidden="true" />
+                        }
+                      </button>
+                    }
+                  </div>
+                  <span class="menu-fio" role="separator"></span>
+                  <button type="button" role="menuitem" tabindex="-1" class="menu-op" (pointerdown)="$event.preventDefault()" (pointerenter)="$any($event.currentTarget).focus()" (click)="cardAct(area, big, 'desfazer')">
+                    <lucide-icon [img]="UnwrapIcon" [size]="17" aria-hidden="true" />
+                    <span class="menu-op-nome">Desfazer o card</span>
+                  </button>
+                </div>
+              </div>
+            }
+          </span>
+        }
+        <!-- o menu "Código", enquanto o cursor está num bloco de código (nos dois modos, como o do card): a
+             linguagem (as cores), copiar o código e desfazer o bloco (ver ui/code-langs-menu.ts) -->
+        @if (codeHere(); as co) {
+          <span class="menu-ancora" (focusout)="onMenuFocusOut($event)">
+            <button
+              type="button"
+              class="menu-botao"
+              data-menu="codigo"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="isOpen('codigo', big)"
+              [attr.aria-controls]="isOpen('codigo', big) ? areaId + '-codigo' : null"
+              aria-label="Código"
+              title="Código: a linguagem, o tema e copiar"
+              (pointerdown)="$event.preventDefault()"
+              (click)="toggleMenu('codigo', big, $event, area)"
+              (keydown.arrowdown)="$event.preventDefault(); openMenu('codigo', big, true)"
+            >
+              <lucide-icon [img]="CodeBlockIcon" [size]="18" aria-hidden="true" />
+              <lucide-icon class="seta" [img]="ChevronIcon" [size]="13" aria-hidden="true" />
+            </button>
+            @if (isOpen('codigo', big)) {
+              <!-- (num pedaço à parte: o menu só chega quando abre; ele mesmo põe o foco no campo) -->
+              @defer (on immediate) {
+              <app-code-langs
+                class="menu"
+                [class.duas]="docked() !== big"
+                [id]="areaId + '-codigo'"
+                [lingua]="co.lingua"
+                (pick)="codeAct(area, big, { lingua: $event })"
+                (theme)="codeAct(area, big, { tema: $event })"
+                (copy)="codeAct(area, big, 'copiar')"
+                (undo)="codeAct(area, big, 'desfazer')"
+                (leave)="onTemplatesLeave($event, big)"
+              />
+              }
+            }
+          </span>
+        }
+        <span class="fio menus-fio" aria-hidden="true"></span>
+        <!-- os botões de sempre, à mão (tudo também está nos menus). Primeiro desfazer e refazer, como no
+             Docs: no celular não tem Ctrl+Z. Sem lugar, os outros saem na vez de cada um, \`data-sai\`
+             (ui/fit-tools.ts): as tarefas e a numerada, o riscado, a lista, o sutil, o itálico, o
+             marca-texto e, por último, o negrito. Os links ficam só no "Inserir" (pedido do usuário) -->
+        <div class="ferramentas" appFitTools>
+          <button type="button" class="ferramenta" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" aria-keyshortcuts="Control+Z" (pointerdown)="$event.preventDefault()" (click)="history(area, 'undo')">
+            <lucide-icon [img]="UndoIcon" [size]="18" aria-hidden="true" />
+          </button>
+          <button type="button" class="ferramenta" title="Refazer (Ctrl+Y)" aria-label="Refazer" aria-keyshortcuts="Control+Y Control+Shift+Z" (pointerdown)="$event.preventDefault()" (click)="history(area, 'redo')">
+            <lucide-icon [img]="RedoIcon" [size]="18" aria-hidden="true" />
+          </button>
+          <span class="fio" data-sai="7" aria-hidden="true"></span>
+          <button type="button" class="ferramenta" data-sai="7" title="Negrito (Ctrl+B)" aria-label="Negrito" aria-keyshortcuts="Control+B" [attr.aria-pressed]="pressed('bold')" (pointerdown)="$event.preventDefault()" (click)="act(area, big, 'bold')">
+            <lucide-icon [img]="BoldIcon" [size]="18" aria-hidden="true" />
+          </button>
+          <button type="button" class="ferramenta" data-sai="4" title="Texto sutil: menor e mais claro, para os detalhes" aria-label="Texto sutil" [attr.aria-pressed]="pressed('subtle')" (pointerdown)="$event.preventDefault()" (click)="act(area, big, 'subtle')">
+            <lucide-icon [img]="SubtleIcon" [size]="18" aria-hidden="true" />
+          </button>
+          <button type="button" class="ferramenta" data-sai="5" title="Itálico (Ctrl+I)" aria-label="Itálico" aria-keyshortcuts="Control+I" [attr.aria-pressed]="pressed('italic')" (pointerdown)="$event.preventDefault()" (click)="act(area, big, 'italic')">
+            <lucide-icon [img]="ItalicIcon" [size]="18" aria-hidden="true" />
+          </button>
+          <button type="button" class="ferramenta" data-sai="2" title="Riscado (Ctrl+Shift+X)" aria-label="Riscado" aria-keyshortcuts="Control+Shift+X" [attr.aria-pressed]="pressed('strike')" (pointerdown)="$event.preventDefault()" (click)="act(area, big, 'strike')">
+            <lucide-icon [img]="StrikeIcon" [size]="18" aria-hidden="true" />
+          </button>
+          <button type="button" class="ferramenta" data-sai="6" title="Marca-texto (Ctrl+Shift+H)" aria-label="Marca-texto" aria-keyshortcuts="Control+Shift+H" [attr.aria-pressed]="pressed('mark')" (pointerdown)="$event.preventDefault()" (click)="act(area, big, 'mark')">
+            <lucide-icon [img]="MarkIcon" [size]="18" aria-hidden="true" />
+          </button>
+          <span class="fio" data-sai="3" aria-hidden="true"></span>
+          @for (l of lists; track l.act) {
+            <button type="button" class="ferramenta" [attr.data-sai]="l.act === 'ul' ? 3 : 1" [title]="l.name + ' (' + l.keys + ')'" [attr.aria-label]="l.name" [attr.aria-keyshortcuts]="l.aria" [attr.aria-pressed]="listPressed(l.act)" (pointerdown)="$event.preventDefault()" (click)="act(area, big, l.act)">
+              <lucide-icon [img]="l.icon" [size]="19" aria-hidden="true" />
+            </button>
+          }
+        </div>
+        <!-- presa em cima do teclado: "Pronto" fecha o teclado (e a régua volta para o alto da folha) -->
+        <button type="button" class="pronto" aria-label="Pronto: fechar o teclado" title="Pronto" (pointerdown)="$event.preventDefault()" (click)="blurSheet(area, big)">
+          <lucide-icon [img]="DoneIcon" [size]="20" aria-hidden="true" />
+        </button>
+      </div>
+    </ng-template>
+
     <!-- uma categoria de widgets no Inserir (os de sempre, ou o Dicionário) -->
     <ng-template #grupoDeWidgets let-g let-area="area" let-big="big">
       <div class="menu-grupo" role="group" [attr.aria-labelledby]="areaId + '-sec-' + g.name">
@@ -1647,6 +1656,10 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       outline: 3px solid var(--ink);
       outline-offset: 2px;
     }
+    :host-context(.leitura-escura) .regua.presa .pronto {
+      background: var(--hi);
+      color: #151515;
+    }
     /* a lista da "[[" com a régua presa: logo acima dela, onde se está escrevendo (embaixo do texto
        inteiro ela ficaria fora da tela) */
     .elos.presa {
@@ -1672,6 +1685,66 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     .visual > app-visual-editor {
       flex: 1 0 auto;
+    }
+
+    /* ===== No lugar da leitura (naLeitura, o laboratório): o texto onde a leitura o põe, sem o alto nem o papel ===== */
+    :host(.na-leitura) {
+      --topo-h: 0px;
+      --cabeca-h: 0px;
+    }
+    :host(.na-leitura) > .cabeca {
+      display: none !important;
+    }
+    :host(.na-leitura) .papel {
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    :host(.na-leitura) .papel:focus-within {
+      box-shadow: none;
+    }
+    /* a régua no pé de quem usa (reguaFora): só as ferramentas, na altura e no fundo do pé dele, sem o fio vermelho do
+       caderno; o que sobra dela vai para os botões dele (o Cancelar e o Salvar, na ponta) */
+    .regua.no-pe:not(.presa) {
+      /* fora da folha, ela é a medida dos menus (as regras de @container folha, como as da folha) */
+      container: folha / inline-size;
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0;
+      border-bottom: 0;
+      background: none;
+    }
+    /* no pé, os menus abrem para cima, por cima do texto (embaixo é a beira da janela), e cabem na janela */
+    .regua.no-pe:not(.presa) .menu {
+      top: auto;
+      bottom: calc(100% + 6px);
+      max-height: min(34rem, calc(var(--vv-h, 100dvh) - 140px));
+      transform-origin: bottom left;
+      animation-name: menu-sobe;
+    }
+    @keyframes menu-sobe {
+      from {
+        opacity: 0;
+        translate: 0 4px;
+        scale: 0.98;
+      }
+    }
+    /* presa em cima do teclado (no celular), os painéis ficam logo acima dela, como os da régua que mora na folha */
+    :host(.presa.regua-fora) > .papel:not(.grande) > .gaveta {
+      position: fixed;
+      z-index: 41;
+      top: calc(var(--vv-top, 0px) + var(--vv-h, 100dvh) - 60px);
+      display: block;
+      height: auto;
+      min-height: 0;
+      translate: 0 -100%;
+    }
+    :host(.presa.regua-fora) > .papel:not(.grande) > .gaveta > .painel {
+      position: static;
+      max-height: calc(var(--vv-h, 100dvh) - 136px);
+    }
+    :host(.presa.regua-fora) > .papel:not(.grande) > .gaveta > .guia {
+      height: calc(var(--vv-h, 100dvh) - 136px);
     }
     .visual.grande,
     .visual.grande > app-visual-editor {
@@ -1759,7 +1832,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       transition: background-color var(--t-ui) var(--ease-ui);
     }
     .painel-fechar:hover {
-      background: rgb(21 21 21 / 0.07);
+      background: color-mix(in srgb, var(--ink) 7%, transparent);
     }
     .painel-fechar:focus-visible {
       outline: 3px solid var(--ink);
@@ -1819,7 +1892,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     .painel-campo input::placeholder {
       /* 4,5:1 no papel do painel */
-      color: rgb(21 21 21 / 0.64);
+      color: color-mix(in srgb, var(--ink) 64%, transparent);
     }
     .painel-campo small {
       font-weight: 600;
@@ -1860,6 +1933,10 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       outline: 3px solid var(--ink);
       outline-offset: 2px;
     }
+    :host-context(.leitura-escura) .painel-ok {
+      background: var(--hi);
+      color: #151515;
+    }
     @media (max-width: 559px) {
       .painel-campo {
         grid-template-columns: minmax(0, 1fr);
@@ -1875,7 +1952,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
         padding: 8px 10px;
         background: var(--papel-ficha);
         box-shadow:
-          inset 0 2px 0 rgb(21 21 21 / 0.12),
+          inset 0 2px 0 color-mix(in srgb, var(--ink) 12%, transparent),
           0 -10px 14px -12px rgb(0 0 0 / 0.4);
       }
       .painel-acoes .painel-ok {
@@ -1971,7 +2048,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       border-radius: 3px;
       background: var(--papel-ficha);
       box-shadow:
-        0 0 0 1px rgb(21 21 21 / 0.14),
+        0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent),
         0 2px 4px rgb(0 0 0 / 0.16),
         0 14px 28px -12px rgb(0 0 0 / 0.55);
       transform-origin: top left;
@@ -2009,7 +2086,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     .menu-coluna + .menu-coluna {
       margin-top: 4px;
       padding-top: 6px;
-      background: linear-gradient(to right, rgb(21 21 21 / 0.16) 50%, transparent 50%) left top / 8px 1.5px repeat-x;
+      background: linear-gradient(to right, color-mix(in srgb, var(--ink) 16%, transparent) 50%, transparent 50%) left top / 8px 1.5px repeat-x;
     }
     /* ===== A grade do tamanho da tabela (o Inserir › Tabela do Visual): quadradinhos de papel; a fileira
        de cima, mais baixa e em tinta quando acesa, é o cabeçalho ===== */
@@ -2027,12 +2104,12 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     .tamanho-q {
       display: block;
       border-radius: 2px;
-      box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.22);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
     }
     .tamanho-cabeca {
       height: 9px;
       margin-bottom: 2px;
-      background: rgb(21 21 21 / 0.06);
+      background: color-mix(in srgb, var(--ink) 6%, transparent);
     }
     .tamanho-cabeca.aceso {
       background: var(--ink);
@@ -2043,14 +2120,14 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       height: 22px;
       padding: 0;
       border: 0;
-      background-color: #fffdf8;
+      background-color: var(--campo-papel, #fffdf8);
       background-image: var(--paper-grain);
       background-blend-mode: multiply;
       cursor: pointer;
     }
     .tamanho-q.aceso {
       background-color: rgb(240 188 49 / 0.6);
-      box-shadow: inset 0 0 0 1.5px rgb(21 21 21 / 0.55);
+      box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent);
     }
     .tamanho-q:focus-visible {
       outline: 2px solid var(--ink);
@@ -2089,7 +2166,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       .menu.duas .menu-coluna + .menu-coluna {
         margin-top: 0;
         padding: 0 0 0 8px;
-        background: linear-gradient(rgb(21 21 21 / 0.16) 50%, transparent 50%) left top / 1.5px 8px repeat-y;
+        background: linear-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 50%, transparent 50%) left top / 1.5px 8px repeat-y;
       }
     }
     @keyframes menu-cai {
@@ -2106,7 +2183,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     .menu-fio {
       margin: 4px 8px;
-      border-top: 2px dashed rgb(21 21 21 / 0.16);
+      border-top: 2px dashed color-mix(in srgb, var(--ink) 16%, transparent);
     }
     .menu-op {
       display: grid;
@@ -2124,7 +2201,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     }
     .menu-op:hover,
     .menu-op:focus-visible {
-      background: rgb(21 21 21 / 0.07);
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
     }
     .menu-op:focus-visible {
       outline: 3px solid var(--ink);
@@ -2249,7 +2326,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
     .menu-op .jeito {
       padding: 1px 5px;
       border-radius: 2px;
-      background: rgb(21 21 21 / 0.07);
+      background: color-mix(in srgb, var(--ink) 9%, transparent);
       font-family: var(--f-mono);
       font-weight: 700;
       font-size: 0.86rem;
@@ -2376,11 +2453,14 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       cursor: pointer;
     }
     .elo-op:hover {
-      background: rgb(21 21 21 / 0.06);
+      background: color-mix(in srgb, var(--ink) 7%, transparent);
     }
     /* a escolhida: o marca-texto amarelo, o mesmo do link na leitura */
     .elo-op.ativa {
       background: rgb(240 188 49 / 0.55);
+    }
+    :host-context(.leitura-escura) .elo-op.ativa {
+      background: rgb(240 188 49 / 0.24);
     }
     .elo-nome {
       overflow: hidden;
@@ -2615,7 +2695,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
       .folha > .painel .painel-acoes {
         margin-bottom: 0;
         box-shadow:
-          inset 0 2px 0 rgb(21 21 21 / 0.12),
+          inset 0 2px 0 color-mix(in srgb, var(--ink) 12%, transparent),
           inset 0 -2px 0 var(--ink),
           0 -10px 14px -12px rgb(0 0 0 / 0.4);
       }
@@ -2711,6 +2791,52 @@ export class RichEditor {
    * (a anotação e a resenha); o comentário e o perfil ficam sem ele.
    */
   readonly templates = input(false);
+  /**
+   * A folha no lugar do texto da anotação aberta (o laboratório, PLANO-TEXTO-UNICO.md, rodada 5): sem o alto (as abas,
+   * a Ajuda, a tela cheia) e sem o papel do campo, o texto fica onde a leitura o põe; a régua vai para o pé, presa
+   * embaixo enquanto se rola. Junto com `grows`.
+   */
+  readonly naLeitura = input(false);
+  /**
+   * O tamanho da letra da leitura (as lupas da anotação aberta), só no texto: a régua, os painéis e os botões de quem
+   * usa ficam do tamanho de sempre (antes, o zoom vinha no lugar inteiro, e a régua do pé crescia junto).
+   */
+  readonly zoomDoTexto = input<number | null>(null);
+  /**
+   * A régua mora fora do editor, onde quem usa a desenha (`regua()`): no pé da leitura, o mesmo pé do Finalizar e do
+   * Editar, fora do que rola (antes, presa embaixo dentro da folha, ela rolava junto com a página e seguia as margens
+   * do texto). Só a da folha pequena; a da tela cheia fica nela.
+   */
+  readonly reguaFora = input(false);
+  private readonly reguaTpl = viewChild<TemplateRef<unknown>>('reguaTpl');
+  private readonly areas = viewChildren<ElementRef<HTMLTextAreaElement>>('area');
+  /** A régua da folha pequena para quem a desenha fora (com `reguaFora`): o molde e o que ele usa. */
+  readonly regua = computed(() => {
+    const tpl = this.reguaTpl();
+    const area = this.areas().find((a) => !a.nativeElement.closest('.papel.grande'))?.nativeElement;
+    return this.reguaFora() && tpl && area ? { tpl, ctx: { area, big: false } } : null;
+  });
+  /** O id da régua (a da tela cheia, com -g): quem procura por ela a acha também fora do editor. */
+  protected reguaId(big: boolean): string {
+    return this.areaId + (big ? '-regua-g' : '-regua');
+  }
+  /** A régua de uma folha (na folha ou fora dela, com `reguaFora`). */
+  private reguaEl(big = this.menu()?.big ?? this.big()): HTMLElement {
+    return document.getElementById(this.reguaId(big)) ?? this.host.nativeElement;
+  }
+
+  /** Fecha menus e painéis abertos da régua (ex.: quando outra parte da folha abre por cima). */
+  fecharPaineis(): void {
+    this.menu.set(null);
+    this.closePanels();
+    this.docked.set(null);
+  }
+
+  /** A régua e a gaveta (os painéis) de uma folha, onde quer que a régua esteja. */
+  private reguaEGaveta(big: boolean): (Element | null)[] {
+    const papel = document.getElementById(this.areaId + (big ? '-papel-g' : '-papel'));
+    return [document.getElementById(this.reguaId(big)), papel?.querySelector(':scope > .gaveta') ?? null];
+  }
 
   /** Em qual folha a régua está presa em cima do teclado (null: no alto da folha, como sempre). */
   protected readonly docked = signal<boolean | null>(null);
@@ -2981,9 +3107,8 @@ export class RichEditor {
     const from = this.templatesFrom();
     if (open || !from) return;
     if (from.byKey && !this.templateUsed) {
-      const buttons = this.host.nativeElement.querySelectorAll<HTMLElement>('.menu-botao[data-menu="modelos"]');
-      // a régua da folha grande (no diálogo) é a segunda
-      setTimeout(() => buttons[from.big ? buttons.length - 1 : 0]?.focus());
+      const btn = this.reguaEl(from.big).querySelector<HTMLElement>('.menu-botao[data-menu="modelos"]');
+      setTimeout(() => btn?.focus());
     } else setTimeout(() => this.focusSheet(from.big));
   }
 
@@ -3204,7 +3329,7 @@ export class RichEditor {
     this.closePanels();
     this.menu.set({ name, big });
     setTimeout(() => {
-      const menu = this.host.nativeElement.querySelector<HTMLElement>('.menu');
+      const menu = this.reguaEl(big).querySelector<HTMLElement>('.menu');
       // o "Código" põe o foco no campo da linguagem sozinho, quando chega (ver ui/code-langs-menu.ts)
       if (name !== 'codigo') (first ? this.menuItems()[0] : menu)?.focus({ preventScroll: true });
       // o menu inteiro na tela (embaixo da folha, ele pode cair atrás do pé do editor); preso em cima
@@ -3214,7 +3339,7 @@ export class RichEditor {
   }
 
   private menuItems(): HTMLElement[] {
-    return Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.menu .menu-op'));
+    return Array.from(this.reguaEl().querySelectorAll<HTMLElement>('.menu .menu-op'));
   }
 
   /**
@@ -3236,7 +3361,7 @@ export class RichEditor {
     else if (e.key === 'Home') go(0);
     else if (e.key === 'End') go(items.length - 1);
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      const cols = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.menu .menu-coluna'));
+      const cols = Array.from(this.reguaEl().querySelectorAll<HTMLElement>('.menu .menu-coluna'));
       if (cols.length < 2) return;
       const col = Math.max(0, cols.findIndex((c) => c.contains(document.activeElement)));
       const row = at < 0 ? 0 : Array.from(cols[col].querySelectorAll('.menu-op')).indexOf(items[at]);
@@ -3262,7 +3387,7 @@ export class RichEditor {
     const i = cores.indexOf(items[at]);
     let next: HTMLElement | null | undefined;
     if (e.key === 'ArrowRight') next = cores[(i + 1) % cores.length];
-    else if (e.key === 'ArrowLeft') next = i % COLS ? cores[i - 1] : this.host.nativeElement.querySelector<HTMLElement>('.menu .menu-coluna .menu-op[aria-checked="true"]');
+    else if (e.key === 'ArrowLeft') next = i % COLS ? cores[i - 1] : this.reguaEl().querySelector<HTMLElement>('.menu .menu-coluna .menu-op[aria-checked="true"]');
     else if (e.key === 'ArrowDown') next = cores[i + COLS] ?? items[items.indexOf(cores[cores.length - 1]) + 1];
     else if (e.key === 'ArrowUp') next = cores[i - COLS] ?? items[items.indexOf(cores[0]) - 1];
     else return false;
@@ -3275,9 +3400,7 @@ export class RichEditor {
   private backToMenuButton(): void {
     const m = this.menu();
     this.menu.set(null);
-    const buttons = this.host.nativeElement.querySelectorAll<HTMLElement>(`.menu-botao[data-menu="${m?.name}"]`);
-    // a régua da folha grande (no diálogo) é a segunda
-    buttons[m?.big ? buttons.length - 1 : 0]?.focus();
+    this.reguaEl(!!m?.big).querySelector<HTMLElement>(`.menu-botao[data-menu="${m?.name}"]`)?.focus();
   }
 
   /** O foco saiu do menu (um toque fora, outro campo): ele fecha. */
@@ -3325,7 +3448,7 @@ export class RichEditor {
       e.preventDefault();
       const to = { c: Math.min(Math.max(c, 1), this.SIZE_COLS.length), r: Math.min(Math.max(r, 1), this.SIZE_ROWS.length) };
       this.sizeHover.set(to);
-      this.host.nativeElement.querySelector<HTMLElement>(`.tamanho-q[data-c="${to.c}"][data-r="${to.r}"]`)?.focus();
+      this.reguaEl(big).querySelector<HTMLElement>(`.tamanho-q[data-c="${to.c}"][data-r="${to.r}"]`)?.focus();
     };
     if (e.key === 'ArrowRight') go(at.c + 1, at.r);
     else if (e.key === 'ArrowLeft') go(at.c - 1, at.r);
@@ -4419,21 +4542,20 @@ export class RichEditor {
     if ((big || this.dock()) && this.dockMedia?.matches) this.docked.set(big);
   }
 
-  protected onAreaBlur(e: FocusEvent, ruler: HTMLElement): void {
+  protected onAreaBlur(e: FocusEvent, big: boolean): void {
     // saiu da folha (sem ser para a lista, que não pega o foco): a lista automática fecha
     if (this.linking()?.auto) this.linking.set(null);
     // para um menu da própria régua (o "Mais", os widgets) ou um painel aberto, ela continua presa
     const to = e.relatedTarget as Node | null;
-    if (!ruler.contains(to) && !ruler.parentElement?.querySelector(':scope > .gaveta')?.contains(to)) this.docked.set(null);
+    if (!this.reguaEGaveta(big).some((lugar) => lugar?.contains(to))) this.docked.set(null);
   }
 
   /** O foco saiu da régua presa (de um menu dela, de um painel) para fora da folha: ela volta para o lugar dela. */
-  protected onRulerFocusOut(e: FocusEvent, area: HTMLTextAreaElement): void {
+  protected onRulerFocusOut(e: FocusEvent, area: HTMLTextAreaElement, big: boolean): void {
     const to = e.relatedTarget as Node | null;
-    const paper = (e.currentTarget as HTMLElement).parentElement;
     // para a folha (a do Markdown ou a do Visual), ela continua presa
-    const sheet = this.visual() ? paper?.querySelector('.visual') : area;
-    const kept = [sheet, paper?.querySelector(':scope > .regua'), paper?.querySelector(':scope > .gaveta')];
+    const sheet = this.visual() ? document.getElementById(this.areaId + (big ? '-papel-g' : '-papel'))?.querySelector(':scope > .visual') : area;
+    const kept = [sheet, ...this.reguaEGaveta(big)];
     if (!kept.some((place) => place?.contains(to))) this.docked.set(null);
   }
 
@@ -5263,7 +5385,7 @@ export class RichEditor {
       // depois de a grade aparecer (o Inserir, com o foco, saiu da tela): pelo teclado, o primeiro quadradinho
       afterNextRender(
         () => {
-          const grade = this.host.nativeElement.querySelector<HTMLElement>('.menu.tamanho');
+          const grade = this.reguaEl(big).querySelector<HTMLElement>('.menu.tamanho');
           (byKeyboard ? grade?.querySelector<HTMLElement>('.tamanho-q') : grade)?.focus({ preventScroll: true });
           this.swappingMenu = false;
         },

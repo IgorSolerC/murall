@@ -27,6 +27,20 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-14-editar-na-anotacao-aberta',
+    version: '1.66.5',
+    kind: 'ajustes',
+    date: '2026-12-14',
+    title: 'Editar a anotação aberta ali mesmo e o estojo da cartolina mais limpo',
+    melhorias: [
+      'Na anotação aberta, o Editar escreve ali mesmo, sem trocar de tela: o texto fica onde estava, o nome e o subtítulo se escrevem no próprio lugar, e o grupo, a pasta, as tags, a data, a capa e quem vê se trocam na linha embaixo do título.',
+      'Escrevendo, o lado da anotação tem Anotação, Cartolina, Kanban, Flashcards e Ao lado: a Cartolina, o Kanban e os Flashcards abrem numa folha ao lado, com a ficha, a coluna ou a carta à vista, e o texto não sai do lugar.',
+      'Com duas anotações lado a lado, cada uma se escreve no seu lado.',
+      'O estojo da cartolina (escrevendo, no editor e na Estética em massa) ficou mais limpo: abas com desenho e nome, cores lisas, papéis de canto redondo, e os assuntos das estampas e decorações quebram linha em vez de rolar para o lado.',
+      'Na leitura escura, a prévia da cartolina fica nas cores da ficha, como no mural.',
+    ],
+  },
+  {
     id: '2026-12-10-modo-estudo-zoom',
     version: '1.66.4',
     kind: 'ajustes',

@@ -99,10 +99,10 @@ describe('editar as marcadas (BulkEditSheet)', () => {
       await mount([A, B]);
       expect(el.querySelector('.amostra-cor')).toBeNull();
       await open();
-      expect(inSheet('.painel .giz b').textContent).toBe('Várias');
+      expect(inSheet('.painel .rotulo b').textContent).toBe('Várias');
       expect(sheet()!.querySelectorAll('.amostras input:checked').length).toBe(0);
       await tab('Estampa');
-      expect(inSheet('.painel .giz b').textContent!.trim()).toBe('Vichy');
+      expect(inSheet('.painel .rotulo b').textContent!.trim()).toBe('Vichy');
       expect(chips()).toEqual([]);
     });
 
@@ -170,7 +170,7 @@ describe('editar as marcadas (BulkEditSheet)', () => {
       await mount([note('ncart00005', { pattern: 'vichy', patternSize: 4 }), note('ncart00006', { pattern: 'vichy', patternSize: 2 })]);
       await open();
       await tab('Estampa');
-      const size = () => Array.from(sheet()!.querySelectorAll('app-card-kit .ajuste .giz'), (g) => g.textContent!.trim()).find((t) => t.startsWith('Tamanho'));
+      const size = () => Array.from(sheet()!.querySelectorAll('app-card-kit .ajuste .rotulo'), (g) => g.textContent!.trim()).find((t) => t.startsWith('Tamanho'));
       expect(size()).toContain('Vários');
       await pick('Pautado');
       expect(size()).not.toContain('Vários');

@@ -21,22 +21,27 @@ $r-folha: 10px;
   // a folga do texto (`--c-lado`, da beirada do papel ao texto), na linha de cima a da faixa, nas de dentro a da folha
   // clara
   > :is(.vis-cartao-topo, .vis-no-cartao) {
-    --c-lado: calc(#{$m} + var(--cartao-miolo-lado, calc(#{formatado.$cartao-lado-n} * var(--vis-letra) - #{$m})));
-    --c-fora: calc(var(--vis-corpo, 0) * var(--vis-letra) + var(--c-lado));
+    --c-miolo-lado: calc(#{$m} + var(--cartao-miolo-lado, calc(#{formatado.$cartao-lado-n} * var(--vis-letra) - #{$m})));
+    --c-lado: var(--c-miolo-lado);
+    --c-fora-aninhado: calc(var(--vis-nivel, 0) * var(--c-miolo-lado));
+    --c-fora: calc(var(--vis-corpo, 0) * var(--vis-letra) + var(--c-fora-aninhado) + var(--c-lado));
     --c-miolo: #{formatado.cartao-miolo-cor()};
     position: relative;
     margin-left: var(--c-fora);
     // a Fala com linhas dentro: do tamanho do que diz (a sobra é medida, ver `medeFalas` em cartoes.ts)
-    margin-right: calc(var(--c-lado) + var(--fala-sobra, 0px));
+    margin-right: calc(var(--c-fora-aninhado) + var(--c-lado) + var(--fala-sobra, 0px));
     color: #1b1916;
-    border-image: linear-gradient(
-        to right,
-        var(--c-papel) $m,
-        var(--c-miolo) $m,
-        var(--c-miolo) calc(100% - #{$m}),
-        var(--c-papel) calc(100% - #{$m})
+    border-image: var(
+        --vis-papel,
+        linear-gradient(
+          to right,
+          var(--c-papel) $m,
+          var(--c-miolo) $m,
+          var(--c-miolo) calc(100% - #{$m}),
+          var(--c-papel) calc(100% - #{$m})
+        )
       )
-      fill 0 / 0 / calc(1px + var(--ar-antes, 0px)) var(--c-lado) calc(1px + var(--ar-depois, 0px)) var(--c-fora);
+      fill 0 / 0 / calc(1px + var(--ar-antes, 0px)) calc(var(--c-fora-aninhado) + var(--c-lado)) calc(1px + var(--ar-depois, 0px)) var(--c-fora);
   }
   // o papel da tabela no card por cima da linha de baixo, que (com a margem negativa da sombra dele) começa no pé
   // do papel e o cobriria com a folha do card, a beirada e a sombra junto. Só o papel: a linha inteira por cima
@@ -47,13 +52,16 @@ $r-folha: 10px;
   }
   > pre.codigo.vis-no-cartao {
     margin-left: calc(var(--c-fora) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));
-    border-image-outset: 1px var(--c-lado) 1px calc(var(--c-fora) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));
+    border-image-outset: 1px calc(var(--c-fora-aninhado) + var(--c-lado)) 1px calc(var(--c-fora) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));
   }
 
   // A de cima se pinta inteira num ::after por baixo das letras (o z-index 0 faz da linha o fundo delas, como no
-  // bloco de código): assim ela tem os cantos redondos da folha e os do alto da folha clara
+  // bloco de código): assim ela tem os cantos redondos da folha e os do alto da folha clara. Quando aninhada
+  // (.vis-cartao-aninhado), o border-image dela pinta os cards de fora por baixo do ::after
   > .vis-cartao-topo {
     z-index: 0;
+  }
+  > .vis-cartao-topo:not(.vis-cartao-aninhado) {
     border-image: none;
   }
   > .vis-cartao-topo::after {
@@ -62,7 +70,7 @@ $r-folha: 10px;
     z-index: -2;
     top: -1px;
     bottom: -1px;
-    left: calc(var(--c-fora) * -1);
+    left: calc(var(--vis-corpo, 0) * var(--vis-letra) * -1 - var(--c-lado));
     right: calc(var(--c-lado) * -1);
     height: auto;
     pointer-events: none;
@@ -87,7 +95,7 @@ $r-folha: 10px;
     content: '';
     position: absolute;
     z-index: -1;
-    left: calc(#{$m} - var(--c-fora));
+    left: calc(#{$m} - var(--vis-corpo, 0) * var(--vis-letra) - var(--c-lado));
     right: calc(#{$m} - var(--c-lado));
     bottom: -1px;
     height: var(--c-miolo-cima);
@@ -126,10 +134,23 @@ $r-folha: 10px;
     bottom: 0;
   }
 
+  // o pé de um card aninhado: embrulhado na caixa que pinta o papel dos cards de fora
+  > .vis-cartao-pe-caixa {
+    --c-miolo-lado: calc(#{$m} + var(--cartao-miolo-lado, calc(#{formatado.$cartao-lado-n} * var(--vis-letra) - #{$m})));
+    --c-fora-aninhado: calc(var(--vis-nivel, 0) * var(--c-miolo-lado));
+    display: block;
+    padding-inline: var(--c-fora-aninhado);
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    border-image: var(--vis-papel) fill 0 / 0 / 1px 0 1px 0;
+  }
+
   // O pé, depois da última linha (a peça de cartoes.ts): o resto da linha embaixo do texto, o fim da folha clara
   // com os cantos redondos e a moldura. Da largura do card (a folha vai da beirada do texto até a margem da
   // direita, como o papel de cada linha)
-  > .vis-cartao-pe {
+  > .vis-cartao-pe:not(.vis-cartao-pe-caixa),
+  > .vis-cartao-pe-caixa > .vis-cartao-pe-miolo {
     --c-miolo: #{formatado.cartao-miolo-cor()};
     position: relative;
     z-index: 0;
@@ -144,13 +165,16 @@ $r-folha: 10px;
     background: var(--c-papel);
   }
   // o do Vazio sem título com a linha escondida: a folga de baixo igual à de cima (o texto no meio)
-  > .vis-cartao-pe[data-sem-topo] {
+  > .vis-cartao-pe:not(.vis-cartao-pe-caixa)[data-sem-topo],
+  > .vis-cartao-pe-caixa > .vis-cartao-pe-miolo[data-sem-topo] {
     height: calc(#{formatado.cartao-sem-topo-folga(var(--line))} + #{$m});
   }
-  > .vis-fim-ativo + .vis-cartao-pe[data-sem-topo] {
+  > .vis-fim-ativo + .vis-cartao-pe:not(.vis-cartao-pe-caixa)[data-sem-topo],
+  > .vis-fim-ativo + .vis-cartao-pe-caixa > .vis-cartao-pe-miolo[data-sem-topo] {
     height: calc(var(--cartao-miolo-baixo, calc(var(--line) * #{1 - formatado.$cartao-miolo-cima} - #{$m})) + #{$m});
   }
-  > .vis-cartao-pe::before {
+  > .vis-cartao-pe:not(.vis-cartao-pe-caixa)::before,
+  > .vis-cartao-pe-caixa > .vis-cartao-pe-miolo::before {
     content: '';
     position: absolute;
     inset: 0 #{$m} #{$m};
@@ -174,7 +198,8 @@ $r-folha: 10px;
     overflow: hidden;
     visibility: hidden;
   }
-  > .vis-dobrada + .vis-cartao-pe {
+  > .vis-dobrada + :is(.vis-cartao-pe, .vis-cartao-pe-caixa),
+  > .vis-dobrada-0 + .vis-cartao-pe-caixa + :is(.vis-cartao-pe, .vis-cartao-pe-caixa) {
     display: none;
   }
 
@@ -205,10 +230,12 @@ $r-folha: 10px;
     border-radius: 4px 12px 0 0;
     clip-path: inset(0 0 12px 0);
   }
-  > .vis-cartao-pe[data-fala] {
+  > .vis-cartao-pe:not(.vis-cartao-pe-caixa)[data-fala],
+  > .vis-cartao-pe-caixa > .vis-cartao-pe-miolo[data-fala] {
     border-radius: 0 0 16px 16px;
   }
-  > .vis-cartao-pe[data-fala]::before {
+  > .vis-cartao-pe:not(.vis-cartao-pe-caixa)[data-fala]::before,
+  > .vis-cartao-pe-caixa > .vis-cartao-pe-miolo[data-fala]::before {
     top: -12px;
     border-radius: 0 0 12px 12px;
     clip-path: inset(12px 0 0 0);
@@ -279,6 +306,12 @@ $r-folha: 10px;
   // o que vem logo depois de um card (não outro card, nem um título, nem a divisória): o respiro da folha
   > .vis-depois-cartao {
     margin-top: var(--cartao-depois, 0px);
+  }
+  // a linha em branco entre um card e um título (ou divisória): na leitura ela fica depois do `--cartao-depois` e,
+  // vazia (`min-height: 0`), junta essa margem com a do título (fica a maior, a do título); aqui o <br> do ProseMirror
+  // impede essa junção, então descontamos `--cartao-depois` embaixo (A6 de PLANO-EDITAR-NA-LEITURA.md)
+  > .vis-depois-cartao.vis-em-branco:has(+ :is(.titulo, .divisoria)) {
+    margin-bottom: calc(-1 * var(--cartao-depois, 0px));
   }
 
   // o desenho e a setinha do tamanho dos da leitura, na unidade da folha (os mesmos mixins)
@@ -352,14 +385,24 @@ $r-folha: 10px;
   }
   // o rótulo (###) um tom atrás do texto, como na leitura (a tinta das linhas do card, acima, não o escurece)
   > .t3.vis-no-cartao {
-    color: color-mix(in srgb, #1b1916 62%, transparent);
+    color: color-mix(in srgb, var(--c-texto, #1b1916) 62%, transparent);
   }
-  // a divisória dentro do card: o mesmo risco, desenhado no papel (o recorte dela levaria o papel junto)
+  // a divisória dentro do card: o traço vai num ::after por cima do border-image (fill), que cobria o background (A7),
+  // pintado com currentColor + mask para acompanhar automaticamente o claro e o escuro
   > .divisoria.vis-no-cartao {
     opacity: 1;
     -webkit-mask: none;
     mask: none;
-    // a opacidade da máscara (0,34) vai para o próprio traço: a do elemento esmaeceria o papel junto
-    background: formatado.divisoria-traco('%231b1916', 0.34) center / 100% 8px no-repeat;
+    background: none;
+  }
+  > .divisoria.vis-no-cartao::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: currentColor;
+    opacity: 0.34;
+    -webkit-mask: formatado.divisoria-traco() center / 100% 8px no-repeat;
+    mask: formatado.divisoria-traco() center / 100% 8px no-repeat;
   }
 }

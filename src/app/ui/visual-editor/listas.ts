@@ -1,7 +1,7 @@
 import { Node as PMNode } from 'prosemirror-model';
 import { Command, EditorState, Plugin, PluginKey, PluginSpec, TextSelection, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView, NodeView } from 'prosemirror-view';
-import { Escrita } from '../../core/rich-doc';
+import { Escrita, pilhaCartao } from '../../core/rich-doc';
 import { Block, blockLine, bodyIndent, bodyOf, calloutLine, indentOf, itemEnd, lineKind, linesOf, nextNumber, ownerItem, parseRich, renumberAfter } from '../../core/rich-text';
 import { levarDesenho } from './ajustes';
 import { linkarEndereco } from './links';
@@ -64,7 +64,8 @@ function mapaDoTexto(doc: PMNode, escrever: Escritor): Mapa | null {
     primeira.push(no.length);
     const n = linesOf(l.fonte!.texto).length;
     // dentro de um card, as linhas sem o "> " da frente (a lista de dentro é lida como a leitura a lê)
-    if (l.cartao !== undefined && l.kind !== 'cru') for (let k = no.length; k < no.length + n; k++) linhas[k] = calloutLine(linhas[k]) ?? linhas[k];
+    const prof = l.kind !== 'cru' ? pilhaCartao(l).length : 0;
+    for (let d = 0; d < prof; d++) for (let k = no.length; k < no.length + n; k++) linhas[k] = calloutLine(linhas[k]) ?? linhas[k];
     for (let k = 0; k < n; k++) no.push(i);
   });
   return { linhas, primeira, no, texto: e.texto };

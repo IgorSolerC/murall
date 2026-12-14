@@ -149,13 +149,22 @@ describe('uma ficha ao lado do editor (para consultar enquanto se escreve)', () 
   const side = () => el.querySelector<HTMLDialogElement>('app-review-editor > dialog.editor > app-review-reader[data-lado="direita"] > dialog.reader.ao-lado');
   const leftSide = () => el.querySelector<HTMLDialogElement>('app-review-editor > dialog.editor > app-review-reader[data-lado="esquerda"] > dialog.reader.ao-lado');
   const shell = () => el.querySelector<HTMLElement>('app-review-editor:not(.no-lado)')!;
+  /** A ficha ao lado escreve no lugar (a tela única, PLANO-EDITAR-NA-LEITURA.md, D9): o Editar e um nome novo na fita. */
   const editSide = async () => {
     [...side()!.querySelectorAll<HTMLButtonElement>('.par .foot .btn-ink')].find((b) => b.textContent?.includes('Editar'))!.click();
     await settle();
-    retitle(sideEditor()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!, 'Cronograma novo');
+    for (let i = 0; i < 40 && !side()!.querySelector('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await settle();
+    const fita = sideFita()!;
+    fita.textContent = 'Cronograma novo';
+    fita.dispatchEvent(new Event('input', { bubbles: true }));
     await settle();
   };
-  const sideEditor = () => side()?.querySelector<HTMLDialogElement>(':scope > app-review-editor dialog.editor') ?? null;
+  /** A ficha ao lado está escrevendo no lugar. */
+  const sideWrites = () => !!side()?.classList.contains('com-escrita');
+  const sideFita = () => side()?.querySelector<HTMLElement>(':scope > .par .capa-fita') ?? null;
+  /** O Ao lado do trilho da escrita da ficha ao lado (no DOM: à vista só onde cabem duas). */
+  const sideBeside = () => side()?.querySelector<HTMLButtonElement>(':scope > .par .trilho-escrita [data-trilho="ao-lado"]') ?? null;
   const title = () => editor().querySelector<HTMLTextAreaElement>(':scope > .ficha #editor-titulo-nota')!;
   const besideBtn = () => editor().querySelector<HTMLButtonElement>(':scope > .ficha .etq-ao-lado');
 
@@ -250,12 +259,12 @@ describe('uma ficha ao lado do editor (para consultar enquanto se escreve)', () 
     expect(leftSide()?.open).withContext('a salva, à esquerda').toBeTrue();
     expect(leftSide()!.querySelector('.par > article h2')!.textContent!.trim()).toBe('Plano da fornada');
     expect(leftSide()!.classList).toContain('vao-a-direita');
-    expect(sideEditor()?.open).toBeTrue();
-    expect(sideEditor()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!.value).toBe('Cronograma novo');
+    expect(sideWrites()).toBeTrue();
+    expect(sideFita()!.textContent).toBe('Cronograma novo');
     // (ids que não se repetem entre as duas)
     expect(leftSide()!.querySelector('#leitura-titulo-3')).not.toBeNull();
     // a de lá salva: ninguém mais escreve, e as duas passam para a leitura de sempre, na mesma ordem
-    sideEditor()!.querySelector<HTMLButtonElement>('.ficha button[type=submit]')!.click();
+    [...side()!.querySelectorAll<HTMLButtonElement>(':scope > .par .foot.escrevendo .actions button')].find((x) => x.textContent?.includes('Salvar'))!.click();
     await settle();
     await wait(50);
     await settle();
@@ -278,7 +287,7 @@ describe('uma ficha ao lado do editor (para consultar enquanto se escreve)', () 
     expect(leftSide()).toBeNull();
     expect(side()!.classList).toContain('sem-vao');
     // o Ao lado do editor que ficou sozinho abre o seletor deste editor, sem a que se edita
-    const ask = sideEditor()!.querySelector<HTMLButtonElement>('.etq-ao-lado');
+    const ask = sideBeside();
     expect(ask).withContext('o Ao lado').not.toBeNull();
     ask!.click();
     for (let i = 0; i < 40 && !document.querySelector('app-card-picker dialog[open]'); i++) await settle();
@@ -288,9 +297,9 @@ describe('uma ficha ao lado do editor (para consultar enquanto se escreve)', () 
     await settle();
     expect(leftSide()?.open).toBeTrue();
     expect(leftSide()!.querySelector('.par > article h2')!.textContent!.trim()).toBe('Receita de pão');
-    expect(sideEditor()?.open).withContext('o que se escreve, intacto').toBeTrue();
-    expect(sideEditor()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!.value).toBe('Cronograma novo');
-    expect(sideEditor()!.querySelector('.etq-ao-lado')).withContext('com duas, o Ao lado sai').toBeNull();
+    expect(sideWrites()).withContext('o que se escreve, intacto').toBeTrue();
+    expect(sideFita()!.textContent).toBe('Cronograma novo');
+    expect(sideBeside()).withContext('com duas, o Ao lado sai').toBeNull();
   });
 
   it('com a folha fora da frente, o que troca o editor pergunta pelo de lá e não passa para a leitura no meio', async () => {
@@ -299,7 +308,7 @@ describe('uma ficha ao lado do editor (para consultar enquanto se escreve)', () 
     editor().querySelector<HTMLButtonElement>('.cancelar')!.click();
     await settle();
     // o foco foi para o que se escreve ao lado (a folha sumiu com ele)
-    expect(sideEditor()!.contains(document.activeElement)).withContext('o foco no editor de lá').toBeTrue();
+    expect(side()!.contains(document.activeElement)).withContext('o foco no que se escreve lá').toBeTrue();
     host.editor().whenFree(() => {
       host.revisit();
       host.editor().openNote('Outra vez');
@@ -328,7 +337,7 @@ describe('uma ficha ao lado do editor (para consultar enquanto se escreve)', () 
     asked[0].answer(false);
     await settle();
     expect(editor().open).toBeTrue();
-    expect(sideEditor()?.open).toBeTrue();
+    expect(sideWrites()).toBeTrue();
     editor().dispatchEvent(new Event('cancel', { cancelable: true }));
     await settle();
     asked[1].answer(true);
@@ -347,7 +356,7 @@ describe('uma ficha ao lado do editor (para consultar enquanto se escreve)', () 
     editor().close();
     await settle();
     expect(editor().open).withContext('o editor abre de novo').toBeTrue();
-    expect(sideEditor()?.open).toBeTrue();
+    expect(sideWrites()).toBeTrue();
     expect(shell().classList).toContain('so-o-lado');
     expect(asked.length).toBe(0);
   });
@@ -368,8 +377,8 @@ describe('uma ficha ao lado do editor (para consultar enquanto se escreve)', () 
     expect(removed).toHaveBeenCalledWith('nota-c');
     expect(editor().open).toBeTrue();
     expect(leftSide()).toBeNull();
-    expect(sideEditor()?.open).toBeTrue();
-    expect(sideEditor()!.querySelector<HTMLTextAreaElement>('textarea[id^="editor-titulo-nota"]')!.value).toBe('Cronograma novo');
+    expect(sideWrites()).toBeTrue();
+    expect(sideFita()!.textContent).toBe('Cronograma novo');
   });
 
   it('o que a ficha ao lado pede que troca o editor (escrever outra vez) pergunta antes pelo que não foi salvo', async () => {

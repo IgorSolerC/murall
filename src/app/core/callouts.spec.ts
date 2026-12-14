@@ -341,11 +341,12 @@ describe('o card no modo Visual (core/rich-doc.ts)', () => {
     expect(vazio.texto).toBe('> [!nota]\n> a');
   });
 
-  it('o card dentro do card fica cru (como está escrito), com o resto do card editável', () => {
+  it('o card dentro do card é editável (A7), mantendo a pilha de "> " na ida e na volta', () => {
     const t = '> [!nota] Fora\n> antes\n> > [!dica] Dentro\n> > oi\n> depois';
     const d = textToDoc(t);
-    expect(d.linhas.map((l) => l.kind)).toEqual(['cartao', 'linha', 'cru', 'linha']);
+    expect(d.linhas.map((l) => l.kind)).toEqual(['cartao', 'linha', 'cartao', 'linha', 'linha']);
     expect(d.linhas[2].cartao).toBe(0);
+    expect(d.linhas[3].cartoes).toEqual([0, 0]);
     expect(docToText(d).texto).toBe(t);
   });
 
