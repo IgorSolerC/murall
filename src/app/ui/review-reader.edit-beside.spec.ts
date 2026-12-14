@@ -8,9 +8,11 @@ import { LocalData } from '../core/local-data';
 import { Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SHARED_AUTO } from '../core/shared-store';
+import { KanbanStore } from '../core/kanban-store';
 import { Settings } from '../core/settings';
 import { Confirm, ConfirmOptions } from './confirm';
 import { BESIDE_MEDIA } from './beside';
+import type { SavedEvent } from './review-editor';
 import { ReviewReader } from './review-reader';
 import { Toasts } from './toast';
 
@@ -782,5 +784,19 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     // o nome, o grupo e as tags se escrevem na linha da cabeça (R3): o Mais não tem mais os Detalhes do editor de sempre
     const mais = (reader as unknown as { moreItems(): { id: string; label: string }[] }).moreItems();
     expect(mais.find((m) => m.id === 'detalhes-editor')).toBeUndefined();
+  });
+
+  it('com duas abertas, o aviso do quadro (com o Desfazer) não é coberto: o Salvar diz que já avisou, e que só o lugar mudou', async () => {
+    const kanban = TestBed.inject(KanbanStore);
+    store.update({ ...store.get('nota-a')!, category: 'Receitas' });
+    const fim = kanban.boardFor('Receitas').columns.find((c) => c.finishes)!;
+    const salvas: SavedEvent[] = [];
+    reader.saved.subscribe((e) => salvas.push(e));
+    await both();
+    await edit(outer());
+    (reader as unknown as { nota: { kanban: { column: { set(v: string): void } } } }).nota.kanban.column.set(fim.id);
+    await salvar(outer());
+    expect(TestBed.inject(Toasts).current()?.action?.label).toBe('Desfazer');
+    expect(salvas).toEqual([{ id: 'nota-a', isNew: false, acted: true, onlyPlace: true }]);
   });
 });

@@ -29,7 +29,7 @@ import { ROOM, Room } from './room';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
 import { NOTES, cap, g, profileOf } from '../core/kinds';
-import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneCount, newId, doneDate, isDone, SCORE_LABEL, TEXT_MAX, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf, todayISO } from '../core/review';
+import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneCount, newId, doneDate, isDone, SCORE_LABEL, TEXT_MAX, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, NAME_MAX, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf, todayISO } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SideBySide } from '../core/side-by-side';
 import { DEFAULT_NEW_PAPER, lookOf } from '../core/paper';
@@ -1632,6 +1632,22 @@ export class ReviewReader implements Room {
     return this.escritaLado() ?? null;
   }
 
+  /**
+   * A folha ao lado para o Salvar. O que se escolhe nela já mora no rascunho, e a carta só muda na peça montada: sem a
+   * peça, não há o que esperar. Só a carta de uma anotação que mudou de grupo precisa dela (os baralhos de mesmo nome do
+   * grupo novo), e espera o pedaço baixar; se ele não vier (sem rede, ou a aba de antes de um deploy), salva assim mesmo,
+   * e a carta fica guardada com o progresso, como em qualquer outra troca de grupo.
+   */
+  private async ladoParaSalvar(): Promise<EscritaLado | null> {
+    const aqui = this.escritaLado();
+    if (aqui) return aqui;
+    const mudouGrupo = (this.nota.noteCategory() ?? null) !== (this.nota.editing()?.category ?? null);
+    if (!this.ladoMontado() || !mudouGrupo || !this.cartaGuardada()) return null;
+    const veio = import('./escrita-lado').then(() => true, () => false);
+    const limite = new Promise<boolean>((ok) => setTimeout(() => ok(false), 15000));
+    return (await Promise.race([veio, limite])) ? this.ladoPronto() : null;
+  }
+
   /** O lugar no Kanban ou a carta mudaram desde o Editar. */
   private ladoMudou(): boolean {
     return this.nota.kanban.snapshot() !== this.kanbanDoComeco || !!this.escritaLado()?.flashcardMudou();
@@ -1639,13 +1655,20 @@ export class ReviewReader implements Room {
 
   /**
    * Salvou a anotação `id`: o lugar no quadro e a carta, como ficaram na folha ao lado (como o `finishNote` do editor).
-   * A carta que ficou guardada fora dos baralhos e a privada que entrou num baralho público avisam como no editor.
+   * A carta que ficou guardada fora dos baralhos e a privada que entrou num baralho público avisam como no editor; `acted`:
+   * o quadro ou a carta já deram o aviso deles, com o Desfazer. A nova cai no quadro pelo pedido (`KanbanStore.pending`,
+   * ver App.onSaved): a etapa escolhida aqui vale por cima da coluna de onde ela foi pedida.
    */
-  private aplicaLado(id: string, lado: EscritaLado | null): Partial<SavedEvent> | null {
-    if (this.nota.kanban.snapshot() !== this.kanbanDoComeco) this.nota.kanban.apply(id, false);
-    if (!lado) return null;
-    const { slept, privateInPublic } = lado.applyFlashcard(id);
-    return slept || privateInPublic ? { acted: true, ...(slept ? { slept } : {}), ...(privateInPublic ? { privateInPublic } : {}) } : null;
+  private aplicaLado(id: string, lado: EscritaLado | null): Partial<SavedEvent> {
+    const antes = this.toasts.current();
+    if (this.nova()) this.nota.kanban.apply(id, true);
+    else if (this.nota.kanban.snapshot() !== this.kanbanDoComeco) this.nota.kanban.apply(id, false);
+    const carta = lado?.applyFlashcard(id);
+    return {
+      ...(carta?.slept ? { slept: carta.slept } : {}),
+      ...(carta?.privateInPublic ? { privateInPublic: true } : {}),
+      ...(this.toasts.current() !== antes ? { acted: true } : {}),
+    };
   }
 
   /**
@@ -1653,8 +1676,8 @@ export class ReviewReader implements Room {
    * fora dos baralhos, a privada num baralho público); com duas, quem usa ouve como no editor de sempre (D8), e a
    * de fora, da segunda, mostra a de agora nos dois lados (`sideSaved`).
    */
-  private avisaSalvou(id: string, avisos: Partial<SavedEvent> | null, relinked = 0): void {
-    if (!avisos && !this.split()) return;
+  private avisaSalvou(id: string, avisos: Partial<SavedEvent>, relinked = 0): void {
+    if (!avisos.slept && !avisos.privateInPublic && !this.split()) return;
     this.saved.emit({ id, isNew: false, ...(relinked ? { relinked } : {}), ...avisos });
   }
 
@@ -1941,20 +1964,24 @@ export class ReviewReader implements Room {
     this.salvando = true;
     let lado: EscritaLado | null;
     try {
-      // salvar espera a peça chegar (a rede lenta): sem ela, a carta mudada de grupo não iria junto
-      lado = await this.ladoPronto(30000);
+      lado = await this.ladoParaSalvar();
     } finally {
       this.salvando = false;
     }
     if (!this.noLugar()) return;
-    if (this.ladoMontado() && !lado) {
-      this.toasts.show('A Cartolina, o Kanban e os Flashcards não carregaram. Confira a conexão e salve de novo.');
-      return;
-    }
     if (lado && !lado.flashcardValid()) return this.abreLado('flashcard', true);
     if (this.rascunho().trim().length > TEXT_MAX) {
       this.toasts.show(`O texto passou do limite de ${TEXT_MAX.toLocaleString('pt-BR')} caracteres.`);
       this.editorNoLugar()?.focus();
+      return;
+    }
+    if (this.nomeJunto().length > NAME_MAX) {
+      this.toasts.show(`O nome passou do limite de ${NAME_MAX} caracteres.`);
+      return this.focaNome();
+    }
+    // quem passou a só ler enquanto escrevia: a nuvem recusaria a mudança, então ela fica na tela, para copiar
+    if (!this.writable() && (this.rascunho() !== (this.baseNoLugar ?? now).text || this.cabecaMudou())) {
+      this.toasts.show('Agora você só lê esta anotação, e o que escreveu não pode ser salvo nela. Copie o texto antes de sair.', undefined, 8000);
       return;
     }
     // o nome, as etiquetas ou quem vê mudaram (ou a setinha trocou o Feed): grava tudo pelo rascunho, como o editor de
@@ -1965,13 +1992,14 @@ export class ReviewReader implements Room {
       if (!this.nota.noteTitle().trim()) return this.focaNome();
       if (!this.nota.dateValid()) return this.abreParte('data');
       const textoAntes = this.nota.text();
-      this.nota.text.set(this.rascunho());
+      const escrito = this.rascunho();
+      this.nota.text.set(escrito);
       this.salvando = true;
       let gravada;
       try {
         // a nova de um link com outro nome: o link de onde veio passa para o nome novo (como no editor de sempre)
         const linkTitle = this.nova() ? (this.novaPedida?.linkTitle ?? null) : null;
-        gravada = await this.nota.saveNote({ audience, studyOnly: false, linkTitle, voltar: (parte) => this.abreParte(parte) });
+        gravada = await this.nota.saveNote({ audience, studyOnly: this.nova() && !!lado?.studyOnly(), linkTitle, voltar: (parte) => this.abreParte(parte) });
       } finally {
         this.salvando = false;
       }
@@ -1980,6 +2008,9 @@ export class ReviewReader implements Room {
         return;
       }
       if (!this.noLugar() || (gravada.viaNuvem && this.review()?.id !== gravada.id)) return;
+      // o que se escreveu enquanto a nuvem mudava o grupo vai junto
+      const agora = this.store.get(gravada.id);
+      if (agora && this.rascunho() !== escrito) this.store.update({ ...agora, text: this.rascunho().trim(), updatedAt: new Date().toISOString() }, agora);
       const next = this.store.get(gravada.id);
       if (next) this.review.set(next);
       const avisos = this.aplicaLado(gravada.id, lado);
@@ -2006,7 +2037,8 @@ export class ReviewReader implements Room {
     // como o editor de sempre: a de quando se começou vai junto, e o que chegou de outro aparelho enquanto se escrevia
     // fica guardado como uma versão (não some calado)
     const base = this.baseNoLugar ?? now;
-    if (this.rascunho() !== base.text) {
+    const mudouTexto = this.rascunho() !== base.text;
+    if (mudouTexto) {
       const next: Review = { ...now, text: this.rascunho(), updatedAt: new Date().toISOString() };
       this.store.update(next, base);
       this.review.set(next);
@@ -2015,7 +2047,7 @@ export class ReviewReader implements Room {
     const avisos = this.aplicaLado(now.id, lado);
     this.other()?.refreshFrom(now.id);
     this.saiDoLugar();
-    this.avisaSalvou(now.id, avisos);
+    this.avisaSalvou(now.id, { ...avisos, ...(mudouTexto ? {} : { onlyPlace: true }) });
   }
 
   /** Para a volta do Editar em curso (ver `saiDoLugar`). */

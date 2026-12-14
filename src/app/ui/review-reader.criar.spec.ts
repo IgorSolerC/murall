@@ -9,6 +9,7 @@ import { Review, isCanvas, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
 import { SHARED_AUTO, SharedEntry, SharedStore } from '../core/shared-store';
+import { KanbanStore } from '../core/kanban-store';
 import { NoteFolders } from '../core/note-folders';
 import { Confirm, ConfirmOptions } from './confirm';
 import { ReviewReader } from './review-reader';
@@ -292,5 +293,28 @@ describe('Criar na mesma tela (ReviewReader, PLANO-EDITAR-NA-LEITURA.md, R7)', (
     spyOn(TestBed.inject(SharedStore), 'get').and.callFake((id: string) => (id === 'leit1' ? ({ id, papel: 'leitor' } as unknown as SharedEntry) : undefined));
     expect(reader.escrever(store.get('leit1')!)).toBeFalse();
     expect(dialog().open).toBeFalse();
+  });
+
+  it('a etapa do Kanban trocada antes de pregar é a que vale, não a da coluna de onde a nova foi pedida; e "Deixar de ser tarefa" vale', async () => {
+    const kanban = TestBed.inject(KanbanStore);
+    const quadro = kanban.boardFor('Receitas');
+    const [primeira, segunda] = quadro.columns;
+    const rascunhoDoKanban = () => (reader as unknown as { nota: { kanban: { column: { set(v: string | null): void } } } }).nota.kanban;
+    kanban.pending.set({ board: quadro.id, column: primeira.id });
+    await cria({ category: 'Receitas' });
+    await nome('Pão de casa');
+    rascunhoDoKanban().column.set(segunda.id);
+    await salvar();
+    expect(salvas.length).toBe(1);
+    expect(kanban.pending()?.column).withContext('o pedido que o mural cumpre').toBe(segunda.id);
+    expect(kanban.cardOf(salvas[0].id)).withContext('ela cai no quadro uma vez só, pelo pedido').toBeNull();
+
+    kanban.pending.set({ board: quadro.id, column: primeira.id });
+    await cria({ category: 'Receitas' });
+    await nome('Bolo');
+    rascunhoDoKanban().column.set(null);
+    await salvar();
+    expect(salvas.length).toBe(2);
+    expect(kanban.pending()).withContext('fora do quadro').toBeNull();
   });
 });
