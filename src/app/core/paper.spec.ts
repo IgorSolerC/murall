@@ -1,4 +1,4 @@
-import { DAMAGES, DAMAGE_GROUPS, DAMAGE_LABEL, isAestheticDamage, pairOf, sanitizeDamages, splitDamages, DECORS, DECOR_GROUPS, groupOfDecor, DEFAULT_LOOK, DEFAULT_PATTERN_INK, DEFAULT_SCRIBBLE_INK, PATTERNS, PATTERN_GROUPS, PATTERN_LABEL, groupOfPattern, SCRIBBLES, STAINS, cutsPaper, lookOf, decorCuts, newSeed, sanitizeDamage, sanitizeDecor, sanitizeLookStep, sanitizePaper, sanitizePattern, sanitizePatternInk, sanitizeScribble, sanitizeSeed, darkGlitter, glitterShift, textureOf, inkStepFor, lightInk, sanitizeInkTone } from './paper';
+import { DAMAGES, DAMAGE_GROUPS, DAMAGE_LABEL, isAestheticDamage, pairOf, sanitizeDamages, splitDamages, DECORS, DECOR_GROUPS, groupOfDecor, DEFAULT_LOOK, DEFAULT_PATTERN_INK, DEFAULT_SCRIBBLE_INK, PAPERS, PATTERNS, PATTERN_GROUPS, PATTERN_LABEL, groupOfPattern, SCRIBBLES, STAINS, cutsPaper, lookOf, decorCuts, newSeed, sanitizeDamage, sanitizeDecor, sanitizeLookStep, sanitizePaper, sanitizePattern, sanitizePatternInk, sanitizeScribble, sanitizeSeed, darkGlitter, glitterShift, textureOf, inkStepFor, lightInk, sanitizeInkTone } from './paper';
 import { GRID_PATTERNS } from './pattern-grids';
 import { TILE_CACHE, cutMask, lightPattern, motifIcon, ownPaperVars, paperArt, paperStyle, paperVars, patternTile, tileCacheSize } from './paper-art';
 import { decorArt } from './decor-art';
@@ -216,8 +216,15 @@ describe('papel da ficha', () => {
     expect(sanitizeLookStep(9, 'size')).toBeUndefined();
   });
 
-  it('a Lisa tira a fibra; a estampa vira um ladrilho do tamanho dos ajustes', () => {
-    expect(paperStyle('lisa', undefined)['--grao']).toBe('none');
+  it('a fibra (e o reforço das claras) é só da Cartolina: todo outro papel parte da Lisa', () => {
+    for (const p of [undefined, ...PAPERS]) {
+      const fibra = p === undefined || p === 'cartolina' ? null : 'none';
+      const vars = paperVars(p, undefined);
+      expect([vars['--grao'], vars['--grao-realce']]).withContext(String(p)).toEqual([fibra, fibra]);
+    }
+  });
+
+  it('a estampa vira um ladrilho do tamanho dos ajustes', () => {
     expect(paperStyle(undefined, undefined)['--textura']).toBeNull();
     expect(paperStyle(undefined, undefined)['--estampa-lado']).toBeNull();
     const tile = patternTile('gatinhos');

@@ -86,7 +86,7 @@ Três cartões do dono, nesta ordem de prioridade (pedido: "Priorize a de deixar
 
 - **R1. Pastas clean** (DESIGN.md D1, D2–D6). Testes: `folder-card.look.spec.ts` (sem grão, cantos, pílulas no
   lugar da mini cartolina, ordem centrada e reta). Fotos 1x/2x, computador e celular, nos lugares acima.
-- **R2. Só a Cartolina com grão** (D7). Testes: `paper-art` (o `--grao` por papel), digitais `paper:*`.
+- **R2. Só a Cartolina com grão** (D7). **Feita (BUILD 1370).** Testes: `paper-art` (o `--grao` por papel), digitais `paper:*`.
 - **R3. O ateliê não fecha** (D8). Testes: o ateliê com um `cancel` vindo do campo de arquivo continua aberto; o
   Esc ainda fecha; o script que exige o ajudante.
 - **R4. Fim**: crítica do Impeccable, `/code-review high`, Novidades, BUILD.

@@ -1388,8 +1388,8 @@ dialog.na-sala::backdrop {
 
 /* Superfície de cartolina usada por fichas e diálogos */
 /* O papel: a cor da cartolina, a textura escolhida por cima (`--textura`, ver core/paper.ts), a
-   estampa impressa no meio (`--estampa`, tom sobre tom) e a fibra por baixo de tudo (`--grao`; o
-   papel Liso não tem). Serve à ficha, à camada de papel dela e às amostras do editor. */
+   estampa impressa no meio (`--estampa`, tom sobre tom) e a fibra por baixo de tudo (`--grao`; só o
+   papel Cartolina tem). Serve à ficha, à camada de papel dela e às amostras do editor. */
 .cartolina,
 .papel {
   background-color: var(--stock);
@@ -1403,7 +1403,7 @@ dialog.na-sala::backdrop {
 
 /* As cartolinas claras: no amarelo e no verde o soft-light quase não mexe (um canal já está no
    máximo) e o papel sumia (no branco, então, nem se fala). Ganham a fibra suave de reforço, em
-   hard-light (a Lisa, que não tem fibra, fica sem). */
+   hard-light (só o papel Cartolina: os outros não têm fibra). */
 :is([data-cor='amarelo'], [data-cor='verde'], [data-cor='azul'], [data-cor='branco']) :is(.cartolina, .papel, .head),
 :is([data-cor='amarelo'], [data-cor='verde'], [data-cor='azul'], [data-cor='branco']):is(.cartolina, .papel) {
   --realce-grao: var(--grao-realce, var(--grao-realce-img, none));
