@@ -7,8 +7,8 @@
       <p class="estado sem-grupo">Você só lê {{ group() }}: os flashcards dele são feitos por quem edita o grupo.</p>
     } @else if (hasGroup()) {
       <p class="estado">Esta anotação ainda não é um flashcard.</p>
-      <button type="button" class="btn-ink virar" (click)="start()">
-        <lucide-icon [img]="CardIcon" [size]="18" aria-hidden="true" />
+      <button type="button" class="virar" (click)="start()">
+        <lucide-icon [img]="CardIcon" [size]="16" aria-hidden="true" />
         Transformar em flashcard
       </button>
     } @else if (readOnly()) {
@@ -16,7 +16,7 @@
     } @else {
       <!-- cada baralho é de um grupo: sem grupo, o caminho até ele -->
       <p class="estado sem-grupo">Para virar flashcard, falta o grupo.</p>
-      <button type="button" class="btn-ink virar" (click)="chooseGroup.emit()">Escolher o grupo</button>
+      <button type="button" class="virar" (click)="chooseGroup.emit()">Escolher o grupo</button>
     }
   </div>
 } @else {
@@ -44,7 +44,7 @@
         <!-- o flashcard guardado, com o baralho de mesmo nome no grupo de agora: seguir é um toque, nunca sozinho -->
         <div class="ofertas">
           @for (o of offers(); track o.id) {
-            <button type="button" class="papel pequeno" (click)="adopt(o.id)">Pôr no {{ o.name }} de {{ group() }}</button>
+            <button type="button" class="acao" (click)="adopt(o.id)">Pôr no {{ o.name }} de {{ group() }}</button>
           }
         </div>
       }
@@ -103,8 +103,8 @@
       <h3 class="nome">Verso</h3>
       <span class="verso-txt">A anotação inteira</span>
       @if (!readOnly()) {
-        <button type="button" class="papel pequeno" (click)="editBack.emit()">
-          <lucide-icon [img]="EditIcon" [size]="15" aria-hidden="true" />
+        <button type="button" class="acao" (click)="editBack.emit()">
+          <lucide-icon [img]="EditIcon" [size]="16" aria-hidden="true" />
           Escrever
         </button>
       }
@@ -127,8 +127,8 @@
         </summary>
         <div class="progresso-dentro">
           <app-study-report [note]="noteId()" />
-          <button type="button" class="papel pequeno recomecar" (click)="restart()">
-            <lucide-icon [img]="RestartIcon" [size]="15" aria-hidden="true" />
+          <button type="button" class="acao recomecar" (click)="restart()">
+            <lucide-icon [img]="RestartIcon" [size]="16" aria-hidden="true" />
             Recomeçar o progresso
           </button>
         </div>
@@ -137,8 +137,8 @@
 
     @if (!groupLocked()) {
     <div class="pe">
-      <button type="button" class="papel perigo" (click)="stop()">
-        <lucide-icon [img]="TrashIcon" [size]="15" aria-hidden="true" />
+      <button type="button" class="deixar" (click)="stop()">
+        <lucide-icon [img]="TrashIcon" [size]="16" aria-hidden="true" />
         Deixar de ser flashcard de estudos
       </button>
     </div>

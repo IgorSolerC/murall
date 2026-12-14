@@ -130,6 +130,49 @@ describe('o editor: a aba Flashcard', () => {
     expect(card.wall).toBeTrue();
   });
 
+  it('os Flashcards na mão limpa (PLANO-EDITAR-NA-LEITURA.md, R5c): nada de papel nem tracejado, o baralho escolhido no tom dele, o Deixar em red-deep; e nada passa da borda nem rola de lado, de 280 a 620px', async () => {
+    store.reviews.set([note('nsol', 'Sol (日)')]);
+    const deck = study.addDeck('Kanjis', 'amarelo');
+    study.addDeck('Vocabulário do trabalho comprido', 'lilas');
+    study.addDeck('Verbos', 'verde');
+    study.lastDeck.set(deck);
+    fixture.componentInstance.open(store.get('nsol')!);
+    await fixture.whenStable();
+    tab()!.click();
+    await fixture.whenStable();
+    panel().querySelector<HTMLButtonElement>('.vazia .virar')!.click();
+    await fixture.whenStable();
+    const fc = panel().querySelector<HTMLElement>('app-flashcard-tab')!;
+    expect(fc.querySelector('.papel, .btn-ink')).withContext('nada de papel').toBeNull();
+    for (const e of fc.querySelectorAll<HTMLElement>(':is(.bloco, .pe, .foto, .link-btn, .adesivo, .mais, .campo, .interruptor, .acao)')) {
+      expect(getComputedStyle(e).borderTopStyle).withContext(e.className).not.toBe('dashed');
+      expect(getComputedStyle(e).rotate).withContext(e.className).toMatch(/^(none|0deg)$/);
+    }
+    const dentro = fc.querySelector<HTMLElement>('.adesivo.dentro')!;
+    const fora = fc.querySelector<HTMLElement>('.adesivo:not(.dentro)')!;
+    expect(getComputedStyle(dentro).borderRadius).toBe('999px');
+    expect(getComputedStyle(dentro).backgroundColor).not.toBe(getComputedStyle(fora).backgroundColor);
+    expect(getComputedStyle(fc.querySelector('.deixar')!).color).toBe('rgb(184, 29, 28)');
+    // o Novo baralho aberto também cabe
+    fc.querySelector<HTMLButtonElement>('.mais')!.click();
+    await fixture.whenStable();
+    for (const w of [280, 386, 620]) {
+      fc.style.width = `${w}px`;
+      await fixture.whenStable();
+      await new Promise((r) => requestAnimationFrame(r));
+      const caixa = fc.getBoundingClientRect();
+      const passam = [...fc.querySelectorAll<HTMLElement>('*')]
+        .filter((e) => {
+          const c = e.getBoundingClientRect();
+          return c.width > 0 && (c.right > caixa.right + 1 || c.left < caixa.left - 1);
+        })
+        .map((e) => `${e.tagName.toLowerCase()}.${e.className}`);
+      expect(passam).withContext(`${w}px: passa da borda`).toEqual([]);
+      const rolam = [fc, ...fc.querySelectorAll<HTMLElement>('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(e).overflowX));
+      expect(rolam.length).withContext(`${w}px: rola de lado`).toBe(0);
+    }
+  });
+
   it('a Nova carta de um baralho abre na aba, nasce no grupo dele, só nos Estudos, e não pergunta a tag', async () => {
     settings.askNoCategory.set(true);
     settings.askNoTag.set(true);
@@ -317,7 +360,7 @@ describe('o editor: a aba Flashcard', () => {
     expect(tab()!.getAttribute('aria-selected')).toBe('true');
     expect(input('fc-titulo').value).toBe('日');
     expect(tab()!.querySelector('.modo-marca')).not.toBeNull();
-    panel().querySelector<HTMLButtonElement>('.pe .papel.perigo')!.click();
+    panel().querySelector<HTMLButtonElement>('.pe .deixar')!.click();
     await fixture.whenStable();
     await new Promise((r) => setTimeout(r, 0));
     await fixture.whenStable();
@@ -355,7 +398,7 @@ describe('o editor: a aba Flashcard', () => {
     fixture.componentInstance.saved.subscribe((e) => events.push(e));
     fixture.componentInstance.openAt(store.get('nsol')!, 'flashcard');
     await fixture.whenStable();
-    panel().querySelector<HTMLButtonElement>('.pe .papel.perigo')!.click();
+    panel().querySelector<HTMLButtonElement>('.pe .deixar')!.click();
     await fixture.whenStable();
     await new Promise((r) => setTimeout(r, 0));
     await fixture.whenStable();
@@ -540,7 +583,7 @@ describe('o editor: a aba Flashcard', () => {
     fixture.componentInstance.openAt(store.get('nsol')!, 'flashcard');
     await fixture.whenStable();
     expect(panel().querySelector('.verso-txt')!.textContent).toBe('A anotação inteira');
-    panel().querySelector<HTMLButtonElement>('.linha-so .papel')!.click();
+    panel().querySelector<HTMLButtonElement>('.linha-so .acao')!.click();
     await fixture.whenStable();
     expect(el.querySelector('#editor-modo-escrever')!.getAttribute('aria-selected')).toBe('true');
   });
@@ -617,7 +660,7 @@ describe('o editor: a aba Flashcard', () => {
     expect(tab()!.getAttribute('aria-selected')).toBe('true');
     expect(el.querySelector('#editor-modo-escrever')).toBeNull();
     expect([...stage()!.querySelectorAll('button.rotulo-lado')].map((b) => b.textContent!.trim())).toEqual(['Frente']);
-    expect(panel().querySelector('.linha-so .papel')).toBeNull();
+    expect(panel().querySelector('.linha-so .acao')).toBeNull();
     await type('fc-subtitulo', 'nichi');
     await save();
     expect(study.cardOf().get('nsol')!.front.subtitle).toBe('nichi');

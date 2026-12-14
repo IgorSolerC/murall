@@ -2,7 +2,8 @@ import { SyncProgress } from './ui/sync-progress';
 import { NoteBulk } from './core/note-bulk';
 import { CloudSync } from './core/cloud-sync';
 import { CanvasLink } from './core/canvas-link';
-import { Review, isCanvas } from './core/review';
+import { Review, isCanvas, isNote } from './core/review';
+import type { CardLook } from './core/card-look';
 import { NewerBuild } from './core/newer-build';
 import { NoteFolders } from './core/note-folders';
 import { CloudMurals } from './core/cloud-murals';
@@ -16,7 +17,7 @@ import { Backup } from './core/backup';
 import { Desk, EditorPart, EditorTab } from './core/desk';
 import { keptMessage } from './core/kept-versions';
 import { AppliedItem, ApiRequests, appliedWords, undoable, waitingWords } from './core/api-requests';
-import { NOTES, cap, isNotes, profileOf, revisitCountOf } from './core/kinds';
+import { cap, isNotes, profileOf, revisitCountOf } from './core/kinds';
 import { Mural } from './core/mural';
 import { News } from './core/news';
 import { LoginNudge } from './core/login-nudge';
@@ -287,10 +288,7 @@ export class App {
       },
       // da ficha do mural: a nova herda a categoria, e o editor fecha de volta no mural
       newNote: (title, fromId) => this.newNote(title, fromId ?? null, false),
-      newNoteIn: (category, look, folder, title) => {
-        this.reader().close();
-        this.editor().openInCategory(category, look, folder, title);
-      },
+      newNoteIn: (category, look, folder, title) => this.newNoteIn(category, look, folder, title),
       openDraft: (id) => {
         const d = this.store.getDraft(id);
         if (d) this.editor().open(undefined, d);
@@ -336,12 +334,32 @@ export class App {
     const label = board && this.kanban.labelOf(board);
     if (board?.columns.length && label) {
       this.kanban.pending.set({ board: board.id, column: board.columns[0].id });
-      this.editor().openInCategory(label);
+      this.reader().criar({ category: label });
       return;
     }
+    // a anotação nova se escreve na leitura, como as outras (PLANO-EDITAR-NA-LEITURA.md, R7)
     const category = this.view.newNoteCategory();
-    if (category) this.editor().openInCategory(category, undefined, this.view.newNoteSubject());
-    else this.editor().open(undefined, undefined, undefined, undefined, NOTES);
+    this.reader().criar(category ? { category, folder: this.view.newNoteSubject() } : {});
+  }
+
+  /**
+   * Uma anotação nova num grupo (o Novo de uma pasta, de uma coluna do Kanban, do Quadro livre): na leitura, escrevendo
+   * (R7). A Nova carta de um baralho abre no editor de sempre, já na aba da carta.
+   */
+  private newNoteIn(category: string, look?: CardLook, folder?: string | null, title?: string): void {
+    if (this.study.pending()) {
+      this.reader().close();
+      this.editor().openInCategory(category, look, folder, title);
+      return;
+    }
+    this.reader().criar({ category, look: look ?? null, folder: folder ?? null, title });
+  }
+
+  /** A nova da leitura saiu sem ser pregada: o que se pediu para ela (o lugar no quadro, o lembrete, o Quadro livre) sai. */
+  protected onNovaLargada(): void {
+    this.kanban.pending.set(null);
+    this.calendar.pendingNote.set(null);
+    this.boardNoteAsk.cancel();
   }
 
   protected removeDraft(id: string): void {
@@ -411,9 +429,11 @@ export class App {
    * leitura volta para aquela anotação.
    */
   protected newNote(title: string, from: string | null = null, back = true): void {
-    this.reader().close();
-    this.returnTo = back ? from : null;
-    this.editor().openNote(title, (from && this.store.get(from)) || null);
+    // na leitura, escrevendo (R7): o grupo e a pasta da anotação de onde veio; veio da leitura (`back`), ela é o Voltar
+    const origem = (from && this.store.get(from)) || null;
+    const nota = origem && isNote(origem) ? origem : null;
+    this.returnTo = null;
+    this.reader().criar({ title, category: nota?.category ?? null, folder: nota ? this.folders.of(nota) : null, from: back ? nota : null, link: true });
   }
 
   protected onEditorClosed(): void {
@@ -442,12 +462,18 @@ export class App {
   protected editReview(id: string, tab?: EditorTab, part?: EditorPart): void {
     const r = this.store.get(id);
     if (!r) return;
+    // a anotação se escreve na leitura, no lugar (PLANO-EDITAR-NA-LEITURA.md, R11); o canvas, a que só se lê e o
+    // progresso de uma carta continuam no editor de sempre
+    if (!part && this.reader().escrever(r, tab)) return;
     this.reader().close();
     this.editor().openAt(r, tab, part);
   }
 
   /** "Mudar as dependências" na leitura: a aba Kanban do editor e, ao fechar, de volta à leitura. */
   protected editBoardOf(id: string): void {
+    const r = this.store.get(id);
+    // na leitura, a folha do Kanban abre ali mesmo (R11): não há editor para fechar e voltar
+    if (r && this.reader().escrever(r, 'kanban')) return;
     this.editReview(id, 'kanban');
     this.returnTo = id;
   }
@@ -469,7 +495,12 @@ export class App {
     this.editor().whenFree(() => this.writeRevisit(id));
   }
   protected besideNewNote(title: string, from: string): void {
-    this.editor().whenFree(() => this.newNote(title, from, false));
+    // (com o editor de sempre aberto, a nova toma o lugar do que ele tinha, como sempre: a leitura não abre por cima dele)
+    this.editor().whenFree(() => {
+      this.reader().close();
+      this.returnTo = null;
+      this.editor().openNote(title, this.store.get(from) ?? null);
+    });
   }
 
   /** O Desfazer do bilhete: cada pedido volta, do mais novo para o mais velho. */

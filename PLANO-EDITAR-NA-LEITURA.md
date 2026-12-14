@@ -306,7 +306,7 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       trás da anotação à vista e só então sai; reabrir no meio volta pelo mesmo caminho. O estojo deixou de rolar de lado
       (a coluna do `card-kit`). Fica para a R5: a fileira de assuntos ainda rola por dentro, e o "Voltar para o texto"
       quebra em duas linhas a 320px.
-- [ ] **R5. As peças da folha ao lado na mão limpa (o dono, 13/dez).** O pedido, com prints do estojo, das cores, do
+- [x] **R5. As peças da folha ao lado na mão limpa (o dono, 13/dez).** O pedido, com prints do estojo, das cores, do
       Kanban e dos Flashcards abertos na folha ao lado: "modernizar essas telas. Colocar os botões, ícones, estrutura e
       etc para o novo padrão de estética do sistema"; e, com o print da Estampa rolando de lado: "Não é para essas telas
       serem scrolláveis horizontalmente. Coloque nos planos para refinar muito essas telas". O padrão é a mão limpa do
@@ -359,8 +359,17 @@ e as correções antes da próxima. Marque aqui com o BUILD.
         quietas com o nome comprido quebrando, os assuntos em fichas que quebram linha, os ajustes limpos e a Tinta num
         segmento; no escuro, a prévia fica nas cores da ficha (o dono, 13/dez). O teste de largura passa por cada aba de
         280 a 620px (`card-kit.spec.ts`). Fica para a R5b, junto com o resto da folha, o Voltar para o texto a 320px.
-      - **R5b. O Kanban** (a coluna, a etapa, a importância, a observação, as dependências, o mural).
-      - **R5c. Os Flashcards** (o baralho, a frente, o verso, o mural, o deixar de ser).
+      - [x] **R5b. O Kanban** (a coluna, a etapa, a importância, a observação, as dependências, o mural). Feito no
+        laboratório (38fbe335): a etapa e a importância em segmentos quietos (`limpa.segmento`, a escolhida em 14% de
+        tinta, com o desenho da coluna e a escala na cor dela), sem o `.colado` do site (que entortava e crescia a
+        escolhida); campos limpos, rótulos e fios de 1px, o interruptor em tinta (`limpa.interruptor`), o Deixar em
+        red-deep (`aba.desfaz`). A Edição em massa e o Organizar ficam como eram (`imp-opcao` não muda). O Voltar para o
+        texto a 320px numa linha (40px). Teste de largura em `review-editor.props.spec.ts` (280, 386, 620px).
+      - [x] **R5c. Os Flashcards** (o baralho, a frente, o verso, o mural, o deixar de ser). Feito no laboratório
+        (38fbe335): os baralhos em pílulas com o ponto da cor (o escolhido no tom dele), o Novo baralho limpo, a foto e
+        os campos da frente em 6% de tinta, o Deixar quebrando a linha na folha estreita. Teste de largura em
+        `review-editor.flashcard.spec.ts`. Fotos de R5b e R5c em `.angular/pulos/r5` e `r7` (1440 a 320px, claro e
+        escuro): nada rola de lado nem passa da borda.
 
       As peças são compartilhadas: o `card-kit` (com `kit-look`, a Estética em massa e o editor das análises), o
       `kanban-props` e o `_kanban-kit.scss` (Editar em massa, Organizar) e o `flashcard-tab` (o editor das análises). A
@@ -369,11 +378,19 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       passam; `scripts/matizes` e a etiqueta de ações sem falha nova; fotos antes e depois de cada lugar que usa as peças.
       Muda o que já foi aprovado em outros lugares (a Estética em massa, o Organizar): o ok do dono pelas fotos antes de
       seguir.
-- [ ] **R6. Salvar, Cancelar e o resto (D7).** O Salvar grava tudo pelo rascunho; descartar pergunta por qualquer
+- [x] **R6. Salvar, Cancelar e o resto (D7).** O Salvar grava tudo pelo rascunho; descartar pergunta por qualquer
       mudança; Apagar e Finalizar no Mais; Ctrl+S e Esc. Prova: specs da leitura escrevendo, incluindo uma
-      compartilhada mudada por outra pessoa no meio (o conflito aparece, nada se perde).
-- [ ] **R7. Criar na mesma tela (D8).** "Nova anotação" (o botão do alto, a tecla N, o Novo de uma pasta, o "criar" de
-      um link sem anotação) abre a leitura escrevendo. Prova: specs de criação com o grupo e a pasta de origem.
+      compartilhada mudada por outra pessoa no meio (o conflito aparece, nada se perde). Feito no laboratório
+      (38fbe335): o Mais do pé da escrita com Salvar e finalizar (salva antes; o que falta fica à vista e não finaliza) e
+      Apagar; o Mais fechado (um popover montado) não segura o Esc. Specs em `review-reader.escrita-lado.spec.ts`: o
+      Mais, o nome apagado, o Apagar, o Ctrl+S com o nome e o Esc que pergunta, e a compartilhada mudada no meio (a
+      versão da outra pessoa fica guardada).
+- [x] **R7. Criar na mesma tela (D8).** "Nova anotação" (o botão do alto, a tecla N, o Novo de uma pasta, o "criar" de
+      um link sem anotação) abre a leitura escrevendo. Prova: specs de criação com o grupo e a pasta de origem. Feito no
+      laboratório (38fbe335): `ReviewReader.criar` e `NotaRascunho.startNew`. Também o card padrão de uma coluna do
+      Kanban, o Quadro livre e o lembrete (o pedido deles é tomado ao pregar, `App.landSaved`; Cancelar o larga,
+      `novaLargada`). A Nova carta de um baralho e a nova ao lado do editor de sempre continuam nele. Specs em
+      `review-reader.criar.spec.ts`.
 - [x] **R8. Lado a lado (D9).** Cada lado escreve no lugar; o `editor-lado` some para anotações. Prova: os specs
       `review-reader.edit-beside` e `review-editor.beside` reescritos para a tela única. Feito no laboratório (f43bd679 e
       91560a32): a escrita no lugar conta como editando para tudo o que o editor embutido fazia (a segunda que fica
@@ -381,13 +398,21 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       o Esc com a segunda escrevendo é dela, ou do lado com o foco, e não fecha a leitura; a pergunta de descartar diz de
       qual anotação é; salvar com duas abertas avisa quem usa; a segunda que escreve sozinha tem o Ao lado no trilho. Os
       specs do lado a lado (119) passam; foi para a main na BUILD 1364.
-- [ ] **R9. O celular.** As cinco na barra do alto, a folha de baixo, a régua sobre o teclado, a fita escrevendo.
-      Fotos 2x a 375 px e a 768 px, claro e escuro.
-- [ ] **R10. O compartilhado e a visita.** Duas pessoas na mesma anotação (uma escrevendo, outra salvando), o Kanban e
+- [x] **R9. O celular.** As cinco na barra do alto, a folha de baixo, a régua sobre o teclado, a fita escrevendo.
+      Fotos 2x a 375 px e a 768 px, claro e escuro. Feito: fotos em `.angular/pulos/r7` (a nova, escrevendo, os
+      Flashcards). A linha da cabeça rola de lado no celular, como aprovada em D3 (com a borda que se apaga).
+- [x] **R10. O compartilhado e a visita.** Duas pessoas na mesma anotação (uma escrevendo, outra salvando), o Kanban e
       os flashcards de um grupo compartilhado; `visita-mesmas-pecas.test.mjs` atualizado (a leitura continua sem
-      importar o que escreve: a escrita entra pela página do dono).
-- [ ] **R11. Tirar o caminho velho das anotações.** `app.html` não abre mais o `ReviewEditor` para anotações; o que
-      ficou sem uso sai, fora a prévia guardada (D6). Prova: nenhum spec das análises e do canvas quebra.
+      importar o que escreve: a escrita entra pela página do dono). Feito: `visita-mesmas-pecas` passa sem mudança (a
+      escrita mora na leitura do dono, que a visita não monta); a compartilhada que só se lê não escreve no lugar (a
+      Parte e o `escrever` conferem o papel); a versão de quem salvou no meio fica guardada (specs do lado a lado e da
+      escrita).
+- [x] **R11. Tirar o caminho velho das anotações.** `app.html` não abre mais o `ReviewEditor` para anotações; o que
+      ficou sem uso sai, fora a prévia guardada (D6). Prova: nenhum spec das análises e do canvas quebra. Feito no
+      laboratório (38fbe335): o Editar de fora da leitura (o menu da ficha, o quadro, os Flashcards) abre a anotação já
+      escrevendo, com a parte pedida ao lado (`ReviewReader.escrever`); sai o Detalhes do Mais. Continuam no editor de
+      sempre o canvas, a compartilhada que só se lê, o progresso de uma carta, a Nova carta de um baralho e a nova ao lado
+      do editor (ele segue para as análises, os pendentes e os desejos).
 
 ## Fim
 

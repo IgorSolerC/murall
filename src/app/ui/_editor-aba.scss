@@ -1,7 +1,11 @@
+@use 'botoes-do-pe' as pe;
+@use 'mao-limpa' as limpa;
+
 /* As abas de "ser outra coisa" do editor da anotação, Flashcard e Kanban (ui/flashcard-tab.ts e
-   ui/kanban-props.ts): a mesma folha nas duas. Ainda não sendo, o estado no meio da folha e uma ação
-   só; sendo, blocos sem coluna de rótulos (o nome em letra de etiqueta em cima), do que decide para o
-   que quase não muda, um fio tracejado entre eles, e a saída no pé. */
+   ui/kanban-props.ts), também na folha ao lado da escrita: a mesma folha nas duas, na mão limpa (DESIGN.md, "The two
+   hands": são máquina). Ainda não sendo, o estado no meio da folha e uma ação só; sendo, blocos sem coluna de rótulos
+   (o rótulo de caixa alta em cima), do que decide para o que quase não muda, um fio de 1px entre eles, e a saída no
+   pé. */
 
 /* ===== Ainda não é: o estado e a ação, no meio da folha ===== */
 @mixin vazia {
@@ -22,19 +26,16 @@
 @mixin estado {
   margin: 0;
   max-width: 34ch;
-  font-family: var(--f-hand);
-  font-size: 1.22rem;
-  line-height: 1.35;
+  font: 500 1rem/1.45 var(--f-ui);
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
   text-wrap: balance;
 }
 
-/* a ação do vazio: o botão de tinta, grande */
+/* a ação do vazio: o principal da voz dos controles (o Editar do pé) */
 @mixin virar {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 54px;
-  padding-inline: 24px;
+  @include pe.botao;
+  @include pe.principal;
+  padding-inline: 16px;
 }
 
 /* ===== É: os blocos ===== */
@@ -46,23 +47,16 @@
 
 @mixin bloco {
   min-width: 0;
-  padding: 14px 0 16px;
+  padding: 16px 0;
 
   & + & {
-    border-top: 1.5px dashed color-mix(in srgb, var(--ink) 18%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
   }
 }
 
-/* o nome do bloco, em letra de etiqueta */
+/* o nome do bloco: o rótulo de caixa alta */
 @mixin nome {
-  margin: 0 0 8px;
-  font-family: var(--f-label);
-  font-weight: 800;
-  font-size: 0.82rem;
-  letter-spacing: 0.08em;
-  line-height: 1.1;
-  text-transform: uppercase;
-  color: var(--ink-2);
+  @include limpa.rotulo;
 }
 
 /* o bloco de uma linha só (o nome e uma escolha, que fica na ponta direita; quebra se não couber em telas estreitas) */
@@ -86,6 +80,25 @@
 @mixin pe {
   display: flex;
   justify-content: flex-start;
-  padding-top: 14px;
-  border-top: 1.5px dashed color-mix(in srgb, var(--ink) 18%, transparent);
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+/* a ação que desfaz (Deixar de ser tarefa, Deixar de ser flashcard): sozinha no fim, quieta, em red-deep, como o Apagar
+   do menu de feltro */
+@mixin desfaz {
+  @include pe.botao;
+  color: var(--red-deep);
+  opacity: 0.86;
+  /* o nome longo ("Deixar de ser flashcard de estudos") quebra a linha na folha estreita, sem passar da borda */
+  max-width: 100%;
+  padding-block: 8px;
+  white-space: normal;
+  text-align: start;
+  line-height: 1.2;
+
+  &:is(:hover, :focus-visible):not(:disabled) {
+    opacity: 1;
+    background: color-mix(in srgb, var(--red-deep) 9%, transparent);
+  }
 }

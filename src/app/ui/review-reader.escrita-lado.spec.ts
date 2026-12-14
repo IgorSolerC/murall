@@ -9,7 +9,7 @@ import { LocalData } from '../core/local-data';
 import { Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
-import { SHARED_AUTO } from '../core/shared-store';
+import { SHARED_AUTO, SharedEntry, SharedStore } from '../core/shared-store';
 import { KanbanStore } from '../core/kanban-store';
 import { StudyStore } from '../core/study-store';
 import { Confirm, ConfirmOptions } from './confirm';
@@ -354,5 +354,100 @@ describe('O trilho da escrita e a folha ao lado (ReviewReader, PLANO-EDITAR-NA-L
     expect(dialog().classList).not.toContain('com-lado');
     expect(document.getAnimations().length).withContext('nenhuma animação presa').toBe(0);
   });
-});
 
+  // ===== O Mais da escrita, Ctrl+S e Esc (PLANO-EDITAR-NA-LEITURA.md, R6 e D7) =====
+
+  const rascunho = (t: string) => (reader as unknown as { rascunho: { set(v: string): void } }).rascunho.set(t);
+  const maisEscrevendo = () => (reader as unknown as { maisEscrevendo(): { id: string; label: string; danger?: boolean }[] }).maisEscrevendo();
+  const escolhe = (id: string) => (reader as unknown as { onMaisEscrevendo(id: string): Promise<void> }).onMaisEscrevendo(id);
+  const nomeNaFita = async (nome: string) => {
+    const fita = q<HTMLElement>('.capa-fita')!;
+    fita.textContent = nome;
+    fita.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    return fita;
+  };
+
+  it('escrevendo, o Mais do pé tem Salvar e finalizar e Apagar; finalizar grava o que se escreveu e finaliza', async () => {
+    store.add(note('mais1', 'Pão', { category: 'Receitas' }));
+    await abre('mais1');
+    await editar();
+    expect(q('.foot.escrevendo .actions app-more-menu')).withContext('o Mais no pé da escrita').not.toBeNull();
+    expect(maisEscrevendo().map((m) => m.label)).toEqual(['Salvar e finalizar', 'Apagar anotação']);
+    expect(maisEscrevendo()[1].danger).toBeTrue();
+    rascunho('Farinha, água, sal e fermento.');
+    await escolhe('finalizar');
+    for (let i = 0; i < 6; i++) await settle();
+    expect(store.get('mais1')!.text).toBe('Farinha, água, sal e fermento.');
+    expect(store.get('mais1')!.doneAt).withContext('finalizada').toBeTruthy();
+    expect(q('.texto-no-lugar')).withContext('saiu da escrita').toBeNull();
+  });
+
+  it('Salvar e finalizar com o nome apagado não finaliza: o nome pede, e continua escrevendo', async () => {
+    store.add(note('mais2', 'Pão', { category: 'Receitas' }));
+    await abre('mais2');
+    await editar();
+    const fita = await nomeNaFita('');
+    await escolhe('finalizar');
+    for (let i = 0; i < 4; i++) await settle();
+    expect(store.get('mais2')!.doneAt).toBeFalsy();
+    expect(q('.texto-no-lugar')).withContext('continua escrevendo').not.toBeNull();
+    expect(document.activeElement).withContext('o foco no nome').toBe(fita);
+  });
+
+  it('Apagar, escrevendo, pede como na leitura; apagada, a leitura fecha sem perguntar pelo que se escrevia', async () => {
+    store.add(note('mais3', 'Pão', { category: 'Receitas' }));
+    await abre('mais3');
+    await editar();
+    rascunho('Mudou e não salvou.');
+    const pedidos: string[] = [];
+    reader.remove.subscribe((id) => pedidos.push(id));
+    await escolhe('remover');
+    expect(pedidos).toEqual(['mais3']);
+    // (como o app faz depois da pergunta de apagar)
+    store.remove('mais3');
+    reader.forget('mais3');
+    await settle();
+    expect(asked.length).withContext('nenhuma pergunta de descartar').toBe(0);
+    expect(dialog().open).toBeFalse();
+  });
+
+  it('Ctrl+S salva tudo o que mudou, não só o texto: o nome novo vai junto; e o Esc com só o nome mudado pergunta antes', async () => {
+    store.add(note('mais4', 'Pão', { category: 'Receitas' }));
+    await abre('mais4');
+    await editar();
+    await nomeNaFita('Pão de fermentação natural');
+    q('.foot.escrevendo')!.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }));
+    for (let i = 0; i < 6; i++) await settle();
+    expect(store.get('mais4')!.game.name).toBe('Pão de fermentação natural');
+    expect(q('.texto-no-lugar')).withContext('salvou e saiu da escrita').toBeNull();
+    await editar();
+    await nomeNaFita('Outro nome');
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog().dispatchEvent(cancel);
+    await settle();
+    expect(cancel.defaultPrevented).toBeTrue();
+    expect(asked.map((a) => a.options.confirm)).toEqual(['Descartar']);
+    asked[0].answer(true);
+    await settle();
+    expect(store.get('mais4')!.game.name).toBe('Pão de fermentação natural');
+  });
+
+  it('na compartilhada, o que outra pessoa mudou enquanto se escrevia não se perde: fica guardado como versão, e o seu vale', async () => {
+    const n = note('comp1', 'Roteiro', { category: 'Viagem' });
+    store.add(n);
+    const shared = TestBed.inject(SharedStore);
+    spyOn(shared, 'get').and.callFake((id: string) => (id === 'comp1' ? ({ id, papel: 'editor', dono: { nome: 'Ana', codigo: 'AAAA-1111' }, membros: [], conflito: null, view: store.get(id) ?? n } as unknown as SharedEntry) : undefined));
+    await abre('comp1');
+    await editar();
+    const guardadas: Review[][] = [];
+    spyOn(store as unknown as { keep(rs: Review[], why: string): void }, 'keep').and.callFake((rs: Review[]) => guardadas.push(rs));
+    // a Ana salvou no meio (chega pela nuvem)
+    store.update({ ...store.get('comp1')!, text: 'A Ana escreveu isto.', updatedAt: new Date(Date.now() + 1000).toISOString() });
+    rascunho('Eu escrevi isto.');
+    q<HTMLButtonElement>('.pe-salvar')!.click();
+    for (let i = 0; i < 6; i++) await settle();
+    expect(store.get('comp1')!.text).toBe('Eu escrevi isto.');
+    expect(guardadas.map((rs) => rs[0].text)).withContext('a versão da Ana, guardada').toEqual(['A Ana escreveu isto.']);
+  });
+});

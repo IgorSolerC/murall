@@ -20,7 +20,7 @@ import {
   newId,
   todayISO,
 } from '../core/review';
-import { isNotes } from '../core/kinds';
+import { NOTES, isNotes } from '../core/kinds';
 import { ReviewStore } from '../core/review-store';
 import { linkKey, notesOf, relinkAfterRename } from '../core/note-links';
 import { DEFAULT_LOOK, DEFAULT_NEW_PAPER, DEFAULT_PATTERN_INK, DEFAULT_SCRIBBLE_INK, Damage, DecorMark, InkTone, Paper, Pattern, PatternLook, Scribble, StainMark, isAgedPaper, lookOf } from '../core/paper';
@@ -118,6 +118,33 @@ export class NotaRascunho {
     this.noteFolder.set(isNote(review) ? this.folders.of(review) : null);
     this.noteTags.set([...(review.tags ?? [])]);
     this.text.set(review.text);
+  }
+
+  /**
+   * Começa uma anotação nova (PLANO-EDITAR-NA-LEITURA.md, D8), como o editor de sempre a começa (`ReviewEditor.open`):
+   * o id dado, o nome do link (ou nenhum), o grupo e a pasta de onde se criou, a data de hoje, o papel novo, quem vê como o
+   * mural manda.
+   */
+  startNew(o: { id: string; title: string; category: string | null; folder: string | null; look: CardLook | null }): void {
+    this.kind.set(NOTES);
+    this.editing.set(null);
+    this.id.set(o.id);
+    this.revisitRoot.set(null);
+    this.artId.set(o.id);
+    this.audienceTouched = false;
+    this.bornQuiet.set(false);
+    this.visibility.set('privada');
+    this.noteRank.set(null);
+    this.stock.set(o.look?.stock ?? this.store.nextStock(NOTES));
+    this.setLook(o.look ?? { paper: DEFAULT_NEW_PAPER });
+    this.game.set(o.title ? { name: o.title, coverUrl: null, source: 'manual' } : null);
+    this.today.set(todayISO());
+    this.setDateParts(todayISO());
+    this.noteCategory.set(o.category);
+    this.noteFolder.set(o.folder);
+    this.noteTags.set([]);
+    this.text.set('');
+    this.applyDefaultAudience();
   }
 
   // ── o nome e a capa ──

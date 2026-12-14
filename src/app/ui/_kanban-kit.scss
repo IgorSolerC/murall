@@ -149,48 +149,6 @@
   }
 }
 
-/* Uma etapa para escolher (as colunas do quadro): o contorno fino; a escolhida é o cabeçalho da coluna,
-   colado e reto, como na prancheta. Na aba Kanban do editor. Num `button[role=radio]`. */
-@mixin etapa-opcao {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  max-width: 100%;
-  padding: 6px 12px 5px 10px;
-  border: 0;
-  border-radius: 2px;
-  background: transparent;
-  color: color-mix(in srgb, var(--ink) 78%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 40%, transparent);
-  font-family: var(--f-marker);
-  font-size: 1rem;
-  line-height: 1.1;
-  cursor: pointer;
-  transition: background-color var(--t-ui) var(--ease-ui);
-
-  &:hover {
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-    color: var(--ink);
-  }
-
-  /* a escolhida: o cabeçalho da coluna, colado (o papel claro com o contorno da cor dela) */
-  &[aria-checked='true'] {
-    @include cabecalho;
-    padding-inline: 13px 15px;
-
-    lucide-icon {
-      color: var(--col-cor);
-    }
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 2px;
-  }
-}
-
 /* Uma importância para escolher: o recorte tracejado ainda na cartela; a escolhida (.colado) é a
    etiqueta de verdade. Na aba Kanban do editor. */
 @mixin imp-opcao {

@@ -29,10 +29,11 @@ import { ROOM, Room } from './room';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
 import { NOTES, cap, g, profileOf } from '../core/kinds';
-import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneCount, doneDate, isDone, SCORE_LABEL, TEXT_MAX, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf, todayISO } from '../core/review';
+import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneCount, newId, doneDate, isDone, SCORE_LABEL, TEXT_MAX, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf, todayISO } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SideBySide } from '../core/side-by-side';
-import { lookOf } from '../core/paper';
+import { DEFAULT_NEW_PAPER, lookOf } from '../core/paper';
+import type { CardLook } from '../core/card-look';
 import { paperVars } from '../core/paper-art';
 import { pinningFor } from '../core/wall-physics';
 import { READER_ZOOM, Settings } from '../core/settings';
@@ -71,7 +72,7 @@ import { NotePin } from '../core/note-pin';
 import { napWall } from '../core/wall-settle';
 import { WallState, WallView } from '../core/wall-view';
 import { doneDayShort, doneSaid } from './done-stamp';
-import { categoryColorHex, tagColorHex } from '../core/category-looks';
+import { categoryColorHex, lookKey, tagColorHex } from '../core/category-looks';
 import { CloudAccount } from '../core/cloud-account';
 import { CommentTarget, Comments, QuoteRequest } from '../core/comments';
 // só usada dentro do @defer do molde, e num import só dela: assim a folha (com o editor) chega num pedaço à parte
@@ -701,13 +702,17 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
               <span class="regua-vaga" aria-hidden="true"></span>
             }
             <div class="actions">
+              <!-- o Mais da escrita (D7): Finalizar, que salva antes, e Apagar (a nova, que ainda não está no mural, não tem) -->
+              @if (maisEscrevendo().length) {
+                <app-more-menu class="mais-menu" [items]="maisEscrevendo()" label="Mais ações da anotação" [caption]="review()?.game?.name ?? ''" [dark]="escura()" (picked)="onMaisEscrevendo($event)" />
+              }
               <button type="button" class="btn-quiet pe-cancelar" title="Cancelar (Esc)" (click)="cancelarNoLugar()">
                 <lucide-icon [img]="CloseIcon" [size]="16" aria-hidden="true" />
                 <span class="nome-acao">Cancelar</span>
               </button>
-              <button type="button" class="btn-ink pe-salvar" title="Salvar (Ctrl+S)" (click)="salvarNoLugar()">
-                <lucide-icon [img]="SaveIcon" [size]="16" aria-hidden="true" />
-                <span class="nome-acao">Salvar</span>
+              <button type="button" class="btn-ink pe-salvar" [title]="(nova() ? pregar() : 'Salvar') + ' (Ctrl+S)'" (click)="salvarNoLugar()">
+                <lucide-icon [img]="nova() ? PinIcon : SaveIcon" [size]="16" aria-hidden="true" />
+                <span class="nome-acao">{{ nova() ? pregar() : 'Salvar' }}</span>
               </button>
             </div>
           </footer>
@@ -1177,6 +1182,89 @@ export class ReviewReader implements Room {
     afterNextRender(() => this.editorRef()?.openAt(this.store.get(r.id) ?? r, tab), { injector: this.injector });
   }
 
+  // ===== O Editar de fora da leitura (PLANO-EDITAR-NA-LEITURA.md, R11) =====
+  /**
+   * O Editar de uma anotação vindo de fora da leitura (o menu da ficha, o quadro, os Flashcards): ela abre na leitura e já
+   * escreve no lugar, com a parte pedida aberta ao lado. false: não é uma que se escreve aqui (o canvas, a compartilhada
+   * que só se lê), e quem usa abre o editor de sempre.
+   */
+  escrever(r: Review, parte?: ParteDoLado): boolean {
+    if (!isNote(r) || isCanvas(r)) return false;
+    const e = this.shared.get(r.id);
+    if (e && !canWrite(e.papel)) return false;
+    this.whenFree(() => {
+      this.open(r);
+      this.editarNoLugar();
+      if (parte) this.abreLado(parte, true);
+    });
+    return true;
+  }
+
+  // ===== Criar na mesma tela (PLANO-EDITAR-NA-LEITURA.md, R7 e D8) =====
+  /** A anotação que se escreve é nova: ainda não está no mural (Cancelar a larga; o Salvar a prega). */
+  protected readonly nova = signal(false);
+  /** A nova saiu sem ser pregada: quem usa larga o que tinha pedido para ela (o lugar no quadro, o lembrete). */
+  readonly novaLargada = output<void>();
+  /** O Salvar da nova: "Pregar no mural", ou "Pregar só pra mim" na privada (como o editor de sempre). */
+  protected readonly pregar = computed(() => (this.nota.isPrivate() ? 'Pregar só pra mim' : 'Pregar no mural'));
+
+  /**
+   * Uma anotação nova, escrevendo desde o começo, na leitura (D8): a fita com o nome dado (ou vazia, com o cursor nela),
+   * o grupo e a pasta de onde se criou, a cartolina pedida (a do card padrão de uma coluna). Veio de outra anotação (um
+   * link para uma que não existe): ela é o Voltar, e Cancelar volta para ela.
+   */
+  criar(o: NovaPedida = {}): void {
+    // escrevendo outra com coisa por salvar (aqui ou do outro lado): pergunta antes
+    this.whenFree(() => this.criaJa(o));
+  }
+
+  private criaJa(o: NovaPedida): void {
+    const id = newId();
+    const agora = new Date().toISOString();
+    const title = o.title?.trim() ?? '';
+    const category = o.category?.trim() || null;
+    // (a pasta guardada que virou lápide sobe até a viva, como no editor de sempre)
+    const folder = category && o.folder ? this.ownFolders.tree().resolve(o.folder, lookKey(category)) : null;
+    // (o que a leitura mostra até a escrita começar, no mesmo instante: o rascunho, D2, é quem vale)
+    const r = {
+      id,
+      kind: NOTES,
+      game: { name: title, coverUrl: null, source: 'manual' },
+      scores: { final: 0 },
+      status: 'finalizado',
+      difficulty: 'nenhuma',
+      verdict: null,
+      text: '',
+      completedAt: todayISO(),
+      stock: o.look?.stock ?? this.store.nextStock(NOTES),
+      paper: DEFAULT_NEW_PAPER,
+      private: true,
+      createdAt: agora,
+      updatedAt: agora,
+      ...(category ? { category } : {}),
+      ...(folder ? { folder } : {}),
+    } as Review;
+    // (a nova de antes, trocada por esta, sai calada: quem usa já pediu o lugar desta, e largar apagaria o pedido)
+    this.nova.set(false);
+    this.novaPedida = null;
+    this.open(r, null, [], false, null, o.from ?? null);
+    this.nova.set(true);
+    this.novaPedida = { id, title, category, folder, look: o.look ?? null, linkTitle: o.link && title ? title : null };
+    this.editarNoLugar();
+    // sem nome, o cursor na fita (com o nome do link, ele vai ao texto quando o Visual chega: `voltaAoLugar`)
+    if (!title) afterNextRender(() => this.focaNome(), { injector: this.injector });
+  }
+  /** O que `criar` pediu, para o rascunho começar dele (ver `comecaCabeca`). */
+  private novaPedida: { id: string; title: string; category: string | null; folder: string | null; look: CardLook | null; linkTitle: string | null } | null = null;
+
+  /** A nova sai sem ser pregada: quem usa larga o que pediu para ela. */
+  private largaNova(): void {
+    if (!this.nova()) return;
+    this.nova.set(false);
+    this.novaPedida = null;
+    this.novaLargada.emit();
+  }
+
   // ===== O Editar no lugar (o laboratório, PLANO-TEXTO-UNICO.md, rodada 5) =====
   /** O texto da anotação está sendo escrito ali mesmo, no lugar dele. */
   protected readonly noLugar = signal(false);
@@ -1608,7 +1696,9 @@ export class ReviewReader implements Room {
 
   /** Começa a cabeça do Editar: o rascunho como a anotação está, a fita e o subtítulo, nenhuma parte aberta. */
   private comecaCabeca(now: Review): void {
-    this.nota.startFrom(now);
+    const pedida = this.nova() && this.novaPedida?.id === now.id ? this.novaPedida : null;
+    if (pedida) this.nota.startNew(pedida);
+    else this.nota.startFrom(now);
     const p = nomeEmDois(now.game.name, true);
     this.nomeDoComeco.set({ nome: p.nome, sub: p.sub ?? '' });
     this.nomeEscrito.set(p.nome);
@@ -1775,7 +1865,11 @@ export class ReviewReader implements Room {
         const linha = pm && ancora ? linhaDaAncora(pm, ancora) : null;
         if (linha) corpo.scrollTop += linha.getBoundingClientRect().top - corpo.getBoundingClientRect().top - ancora!.alto;
       }
-      if (pm) this.cursorNaVista(corpo, pm);
+      // a nova (R7): sem nome, o cursor fica na fita; com o nome do link, vai ao começo do texto
+      if (pm && this.nova()) {
+        const naFita = this.fitaNome()?.nativeElement.contains(document.activeElement);
+        if (this.nomeEscrito().trim() && !naFita) pm.focus({ preventScroll: true });
+      } else if (pm) this.cursorNaVista(corpo, pm);
     };
     passo();
   }
@@ -1838,7 +1932,7 @@ export class ReviewReader implements Room {
     }
     // o nome, as etiquetas ou quem vê mudaram: grava tudo pelo rascunho, como o editor de sempre (as perguntas, a base
     // de quando se começou, os links que passam para o nome novo, o grupo compartilhado que muda na nuvem)
-    if (this.cabecaMudou()) {
+    if (this.nova() || this.cabecaMudou()) {
       if (!this.nota.noteTitle().trim()) return this.focaNome();
       if (!this.nota.dateValid()) return this.abreParte('data');
       const textoAntes = this.nota.text();
@@ -1847,7 +1941,9 @@ export class ReviewReader implements Room {
       this.salvando = true;
       let gravada;
       try {
-        gravada = await this.nota.saveNote({ audience, studyOnly: false, linkTitle: null, voltar: (parte) => this.abreParte(parte) });
+        // a nova de um link com outro nome: o link de onde veio passa para o nome novo (como no editor de sempre)
+        const linkTitle = this.nova() ? (this.novaPedida?.linkTitle ?? null) : null;
+        gravada = await this.nota.saveNote({ audience, studyOnly: false, linkTitle, voltar: (parte) => this.abreParte(parte) });
       } finally {
         this.salvando = false;
       }
@@ -1860,8 +1956,15 @@ export class ReviewReader implements Room {
       if (next) this.review.set(next);
       const avisos = this.aplicaLado(gravada.id, lado);
       this.other()?.refreshFrom(gravada.id);
+      const nova = this.nova();
+      this.nova.set(false);
+      this.novaPedida = null;
       this.saiDoLugar();
-      this.avisaSalvou(gravada.id, avisos, gravada.relinked);
+      // a nova: quem usa a prega no mural (o lugar pedido no quadro, o lembrete, o Quadro livre) e dá o aviso
+      if (nova) {
+        this.watchShared(gravada.id);
+        this.saved.emit({ id: gravada.id, isNew: true, ...avisos });
+      } else this.avisaSalvou(gravada.id, avisos, gravada.relinked);
       return;
     }
     // como o editor de sempre: a de quando se começou vai junto, e o que chegou de outro aparelho enquanto se escrevia
@@ -1947,7 +2050,22 @@ export class ReviewReader implements Room {
         this.perguntando = false;
       }
     }
+    if (this.nova()) return this.desisteDaNova();
     this.saiDoLugar();
+  }
+
+  /** Cancelar a nova: não há o que ler, então volta à anotação de onde veio (o link), ou a leitura fecha. */
+  private desisteDaNova(): void {
+    const volta = this.backTo();
+    this.saiDoLugar();
+    this.largaNova();
+    if (volta && this.store.get(volta.id)) return this.back();
+    this.leaving = true;
+    try {
+      this.close();
+    } finally {
+      this.leaving = false;
+    }
   }
 
   /** O foco no editor aberto aqui (no lugar ou embutido). */
@@ -2524,9 +2642,6 @@ export class ReviewReader implements Room {
       const shared = this.sharedHere();
       return [
         { id: 'fixar', label: pinned ? 'Desafixar' : 'Fixar no topo', icon: pinned ? this.UnpinIcon : this.PinIcon },
-        // o laboratório: o Editar daqui escreve no lugar; o nome, o grupo, a pasta e as tags abrem o editor de sempre, como
-        // os Detalhes do canvas (ui/note-menu.ts)
-        ...(this.editaNoLugar() ? [{ id: 'detalhes-editor', label: 'Detalhes', icon: this.InfoIcon, dialog: true, hint: 'O nome, o grupo, a pasta, as tags e quem vê' }] : []),
         // quem só lê não abre o editor: o grupo, o assunto e as tags (que são de cada um) mudam numa folha
         ...(this.writable() ? [] : [{ id: 'organizar', label: 'Grupo e tags', icon: this.GroupIcon, dialog: true }]),
         // dividir com outras pessoas (ou ver quem está, para quem não gere a anotação)
@@ -2548,6 +2663,31 @@ export class ReviewReader implements Room {
     ];
   });
 
+  /**
+   * O Mais da escrita (PLANO-EDITAR-NA-LEITURA.md, D7): Finalizar (ou Abrir de novo), que salva o que se escreveu antes, e
+   * Apagar (ou sair da compartilhada), que pergunta como na leitura. O resto do Mais da leitura volta ao sair da escrita.
+   */
+  protected readonly maisEscrevendo = computed<MoreItem[]>(() => {
+    const r = this.review();
+    if (!r || !this.note() || this.nova()) return [];
+    const removal = removalOf(this.sharedEntry(), this.note());
+    const feita = isDone(r);
+    return [
+      { id: 'finalizar', label: feita ? 'Salvar e abrir de novo' : 'Salvar e finalizar', icon: feita ? this.ReopenIcon : this.CheckedIcon },
+      { id: 'remover', label: removal.label, icon: removal.leaves ? this.LeaveIcon : this.TrashIcon, danger: true },
+    ];
+  });
+
+  protected async onMaisEscrevendo(id: string): Promise<void> {
+    const r = this.review();
+    if (!r) return;
+    if (id === 'remover') return this.remove.emit(r.id);
+    if (id !== 'finalizar') return;
+    // salva antes: o que faltar (o nome, a data, o baralho) fica à vista, escrevendo, e não finaliza
+    await this.salvarNoLugar();
+    if (!this.noLugar()) this.finish();
+  }
+
   protected onMore(id: string): void {
     const r = this.review();
     if (!r) return;
@@ -2556,7 +2696,6 @@ export class ReviewReader implements Room {
     else if (id === 'link') this.linkOpen.set(true);
     else if (id === 'organizar') this.organizeOpen.set(true);
     else if (id === 'outra-vez') this.whenFree(() => this.revisit.emit(r.id));
-    else if (id === 'detalhes-editor') this.whenFree(() => this.edit.emit(r.id));
     else if (id === 'lado-a-lado') this.side.toggle(r.id);
     // (apagar esta não pergunta pelo editor da outra: ela fica, R1)
     else if (id === 'remover') this.remove.emit(r.id);
@@ -3379,6 +3518,7 @@ export class ReviewReader implements Room {
       return;
     }
     this.closing = false;
+    this.largaNova();
     this.fita()?.stop();
     this.editingHere.set(false);
     this.dictionary.set(false);
@@ -4033,6 +4173,8 @@ export class ReviewReader implements Room {
     solta: 'conta' | 'visita' | null = null,
   ): void {
     this.noLugar.set(false);
+    // (a nova que se escrevia, trocada por outra, sai sem ser pregada)
+    this.largaNova();
     this.solta.set(solta);
     // abrir de novo (a mesma, ou outra) é com uma só, e lendo
     this.segunda.set(null);
@@ -4388,10 +4530,24 @@ export class ReviewReader implements Room {
         afterNextRender(() => this.etiquetaDaParte(dialog, p)?.focus({ preventScroll: true }), { injector: this.injector });
         return;
       }
-      if (!this.dialog().nativeElement.querySelector(':is(.texto-no-lugar, .foot.escrevendo) :is([role="menu"], [role="listbox"], .painel:not([hidden])), .foot.escrevendo .menu')) void this.cancelarNoLugar();
+      // (um menu aberto fica com o Esc; o do Mais fica montado, escondido pelo popover, e só conta aberto)
+      if (!this.dialog().nativeElement.querySelector(':is(.texto-no-lugar, .foot.escrevendo) :is([role="menu"]:not([popover]), [role="menu"]:popover-open, [role="listbox"], .painel:not([hidden])), .foot.escrevendo .menu')) void this.cancelarNoLugar();
     }
   }
 
+}
+
+/**
+ * O que se pede para uma anotação nova na leitura (`ReviewReader.criar`): o nome, o grupo e a pasta, a cartolina (a do card
+ * padrão de uma coluna), a anotação de onde veio (o Voltar) e se veio de um link (o link passa para o nome que ela ganhar).
+ */
+export interface NovaPedida {
+  title?: string;
+  category?: string | null;
+  folder?: string | null;
+  look?: CardLook | null;
+  from?: Review | null;
+  link?: boolean;
 }
 
 /** O próximo quadro (ou, sem quadros, como na janela coberta, um instante depois: o que vier antes). */
