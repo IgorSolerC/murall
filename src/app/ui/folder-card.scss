@@ -1,7 +1,7 @@
 /* A pasta das anotações na parede (PLANO-PASTAS.md, 4.2): manilha em pé, o fundo com a aba, as anotações
-   de dentro espiando pela boca em miniatura e a frente com o nome. Os mesmos papéis do cofre (`--pasta`),
-   do grão e das cartolinas do mural; a sombra é a das fichas. Um tamanho só, em todas as vistas: quem
-   decide a largura é a grade das pastas (ver .pastas-lista em pages/wall-board.scss). */
+   de dentro espiando pela boca em miniatura e a frente com o nome. Lisa, sem grão (DESIGN.md, "Silhouettes, not
+   textures"; PLANO-PASTAS-CLEAN.md): o que é de papelaria é o recorte. A sombra é a das fichas. Um tamanho só, em todas as
+   vistas: quem decide a largura é a grade das pastas (ver .pastas-lista em pages/wall-board.scss). */
 @use 'capas-na-boca' as boca;
 @use 'marcada' as marca;
 @use 'pasta-enfeites' as enfeites;
@@ -25,6 +25,9 @@
   --frente-dir: 12px;
   /* a altura da frente (a de um nome em duas linhas e a conta), a mesma da camada dos adesivos */
   --frente-alto: calc(19px + var(--frente-topo) + var(--frente-pe) + 2 * var(--nome-tam) * var(--nome-alt) + 2px + var(--qtd-tam) * var(--qtd-alt));
+  /* os cantos da frente, em cima e embaixo; o que o enfeite desenha rente a ela tira daqui o canto dele */
+  --canto-cima: 5px;
+  --canto-baixo: 10px;
   /* a frente clara do movimento reduzido, na cor da pasta */
   --pasta-clara: #e0cea0;
   position: relative;
@@ -36,7 +39,7 @@
    tracejado de giz e o adesivo com a ordem, os mesmos das fichas marcadas, tortos com a pasta; o tracejado fica
    a 3px do meio do vão entre as pastas, para duas vizinhas marcadas não virarem uma caixa só */
 :host([data-marcada]) {
-  @include marca.marcada($inset: calc(var(--pastas-vao, 22px) * -0.5 + 3px), $raio: 9px, $topo: -12px, $direita: -12px) {
+  @include marca.marcada($inset: calc(var(--pastas-vao, 22px) * -0.5 + 3px), $raio: 15px, $topo: -12px, $direita: -12px) {
     --inclina: var(--tilt, -0.6deg);
   }
 }
@@ -63,7 +66,7 @@
   &:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 6px;
-    border-radius: 8px;
+    border-radius: var(--canto-baixo);
   }
 }
 
@@ -71,10 +74,8 @@
 .fundo {
   position: absolute;
   inset: 14px 0 0 0;
-  border-radius: 4px 6px 6px 6px;
-  background-color: var(--pasta-fundo);
-  background-image: var(--paper-grain);
-  background-blend-mode: multiply;
+  border-radius: 0 var(--canto-baixo) var(--canto-baixo) var(--canto-baixo);
+  background: var(--pasta-fundo);
   box-shadow: var(--shadow-card);
 
   &::before {
@@ -84,51 +85,107 @@
     top: -13px;
     width: 42%;
     height: 15px;
-    border-radius: 6px 6px 0 0;
-    /* o atalho `background` não leva o blend: sem ele o grão cobre a cor e a aba sai de outro tom */
+    border-radius: 9px 0 0 0;
     background: inherit;
-    background-blend-mode: multiply;
   }
 }
 
-/* até três anotações de dentro, em miniatura, enfiadas na boca e saindo por cima da frente, como as capas
-   das pastas dos murais no perfil; aqui de papel, sem o plástico: a cartolina com o título, ou a foto */
-.boca {
-  --capa-w: 50px;
+/* o ombro da aba: o recorte desce em curva até o fundo, numa peça só (um traçado, sem emenda) */
+.ombro {
   position: absolute;
-  top: 6px;
+  top: -13px;
+  left: calc(42% - 1px);
+  width: 24px;
+  height: 15px;
+  fill: var(--pasta-fundo);
+}
+
+/* até três anotações de dentro, em miniatura, enfiadas na boca: um leque em cascata, cada uma
+   por cima da anterior, com o mesmo passo e a mesma abertura (escolhido pelo dono) */
+.boca {
+  --capa-w: min(44%, 66px);
+  --passo: min(27%, 42px);
+  position: absolute;
+  top: 4px;
   left: 10px;
   right: 10px;
   pointer-events: none;
 }
 
+/* as obras da galeria, quadradas e sem fundo: um tico menores, para o desenho caber na boca, e nunca abaixo de 50px
+   (subindo com o mouse, o pé do desenho sairia de trás da frente) */
+.boca-artes {
+  --capa-w: clamp(50px, 40%, 56px);
+  --passo: min(31%, 46px);
+}
+
 .espia {
-  @include boca.capa(8px);
-  /* o título da cartolina em miniatura, menor que nas pastas do perfil: cabe mais de cada palavra */
-  --mini-titulo: 2.3rem;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  border-radius: 1px;
-  background: var(--stock-branco);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  @include boca.leque(3px);
+  /* a caixa é ela mesma a folha, sem camada reduzida nem recorte (overflow): o navegador suaviza a borda */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  /* alta o bastante para, subindo com o mouse, o pé dela não sair de trás da frente */
+  height: 72px;
+  padding: 8px 8px 0;
+  border-radius: 6px;
+  background: var(--cor, var(--stock-branco));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
 
   img {
     display: block;
     width: 100%;
     height: 100%;
+    border-radius: inherit;
     object-fit: cover;
     object-position: 50% 20%;
   }
+
+  /* o texto, sugerido: a pílula do título e três linhas finas, de larguras fictícias */
+  i {
+    flex: none;
+    width: 100%;
+    height: 2.5px;
+    border-radius: 99px;
+    background: rgb(21 21 21 / 0.22);
+  }
+
+  i:first-child {
+    width: 62%;
+    height: 4.5px;
+    margin-bottom: 1px;
+    background: rgb(21 21 21 / 0.42);
+  }
+
+  i:nth-child(3) {
+    width: 84%;
+  }
+
+  i:last-child {
+    width: 52%;
+  }
 }
 
-@include boca.tortas('.espia');
+/* na cartolina escura, as pílulas claras */
+.espia-escura i {
+  background: rgb(243 236 224 / 0.3);
+
+  &:first-child {
+    background: rgb(243 236 224 / 0.55);
+  }
+}
+
+.espia-capa {
+  padding: 0;
+}
 
 /* a pixel art espiando: o desenho de verdade, sem o papel branco, a margem nem o xadrez (o transparente mostra o
    fundo da pasta); a sombra no contorno do desenho, não num retângulo */
 .espia-pixel {
   display: block;
+  height: auto;
   aspect-ratio: 1;
-  overflow: visible;
+  padding: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -148,13 +205,13 @@
   justify-content: flex-end;
   gap: 2px;
   padding: calc(9px + var(--frente-topo)) var(--frente-dir) calc(10px + var(--frente-pe)) var(--frente-esq);
-  border-radius: 3px 3px 6px 6px;
+  border-radius: var(--canto-cima) var(--canto-cima) var(--canto-baixo) var(--canto-baixo);
   background-color: var(--pasta);
-  background-image: var(--paper-grain);
-  background-blend-mode: multiply;
+  /* lisa, só com a luz de cima na beirada da boca */
+  background-image: linear-gradient(rgb(255 255 255 / 0.14), transparent 55%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    0 -2px 4px rgb(0 0 0 / 0.2);
+    inset 0 1px 0 rgb(255 255 255 / 0.42),
+    0 -2px 6px rgb(0 0 0 / 0.22);
   transform-origin: 50% 100%;
   transition:
     transform 220ms var(--ease-ui),
@@ -187,8 +244,10 @@
     transform: perspective(620px) rotateX(-16deg);
   }
 
+  /* o leque sobe e abre mais um pouco */
   .espia {
-    translate: 0 -9px;
+    --giro: 7deg;
+    translate: calc(var(--d) * 2px) -7px;
   }
 }
 
@@ -246,6 +305,7 @@
     }
 
     .espia {
+      --giro: 5deg;
       translate: none;
     }
   }
@@ -311,13 +371,14 @@
   }
 
   .espia {
-    translate: 0 -9px;
+    --giro: 7deg;
+    translate: calc(var(--d) * 2px) -7px;
   }
 
   .pasta {
     outline: 3px dashed var(--hi);
     outline-offset: 5px;
-    border-radius: 8px;
+    border-radius: var(--canto-baixo);
   }
 }
 
@@ -332,6 +393,7 @@
     }
 
     .espia {
+      --giro: 5deg;
       translate: none;
     }
   }

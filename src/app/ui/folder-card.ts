@@ -7,8 +7,8 @@ import { folderDecorSvg, folderStickersSvg } from '../core/folder-art';
 import { FOLDER_STICKERS, MAX_FOLDER_STICKERS } from '../core/folder-looks';
 import { plural } from '../core/text';
 import type { FolderInfo } from '../core/wall-view';
-import type { Review } from '../core/review';
-import { MiniCartolina } from './mini-cartolina';
+import { type Review, type Stock, isDarkStock } from '../core/review';
+import { pinningFor } from '../core/wall-physics';
 import { NearScreen } from './near-screen';
 import { PixelThumb } from './pixel-thumb';
 import { PixelPiece, pixelArtOf } from '../core/pixel-gallery';
@@ -27,16 +27,16 @@ let hints = 0;
 let cards = 0;
 
 /**
- * Uma pasta das anotações na parede (PLANO-PASTAS.md, 4.2): uma pasta manilha em pé, com até três das
- * anotações de dentro espiando pela boca em miniatura (a cartolina com o título, ou a foto da capa, de papel,
- * sem o plástico das pastas dos murais do perfil), o nome a marcador e o número na frente. Com o mouse em cima, a frente abre e as
+ * Uma pasta das anotações na parede (PLANO-PASTAS.md, 4.2): uma pasta manilha em pé, lisa, com até três das
+ * anotações de dentro espiando pela boca, em leque (a cor da cartolina com pílulas no lugar do texto, ou a foto da
+ * capa: PLANO-PASTAS-CLEAN.md), o nome a marcador e o número na frente. Com o mouse em cima, a frente abre e as
  * miniaturas sobem uma depois da outra. Tocar abre a pasta. É a mesma pasta, do mesmo tamanho, em todas as
  * vistas; quem usa decide onde ela fica e o que abrir (a parede do seu Murall e a de quem você visita usam
  * a mesma).
  */
 @Component({
   selector: 'app-folder-card',
-  imports: [MiniCartolina, NearScreen, NgTemplateOutlet, PixelThumb, MuralSrc],
+  imports: [NearScreen, NgTemplateOutlet, PixelThumb, MuralSrc],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[attr.data-pasta]': 'folder().id',
@@ -109,19 +109,30 @@ let cards = 0;
 
     <!-- o fundo da pasta com a aba, e as anotações de dentro espiando pela boca -->
     <ng-template #papel>
-      <span class="fundo" aria-hidden="true"></span>
-      <!-- cada uma de papel, sem o plástico das capas do perfil: a cartolina com o título, ou a foto da capa
-           (a que não carrega volta à cartolina); a cartolina tem o desenho do papel, então só monta perto da tela -->
-      <span class="boca" aria-hidden="true" [style.--vistas]="info().peek.length" appPerto #perto="perto">
+      <span class="fundo" aria-hidden="true"><svg class="ombro" viewBox="0 0 24 15"><path d="M0 0H3C12 0 12 13 22 13H24V15H0Z" /></svg></span>
+      <!-- cada uma de papel liso (DESIGN.md, "Silhouettes, not textures"): a cor da cartolina com as pílulas no lugar
+           do texto, ou a foto da capa (a que não carrega volta à cartolina), ou o desenho da pixel art; só perto da tela -->
+      <span class="boca" [class.boca-artes]="arts()" aria-hidden="true" [style.--vistas]="info().peek.length" appPerto #perto="perto">
         @for (r of perto.near() ? info().peek : []; track r.id; let j = $index) {
-          <span class="espia" [class.espia-pixel]="!!asPixel(r)" [style.--j]="j">
-            @if (asPixel(r); as px) {
-              <!-- a pixel art: a miniatura nítida no xadrez do transparente -->
+          @let px = asPixel(r);
+          @let url = px ? null : coverOf(r);
+          @let stock = px || url ? null : stockOf(r);
+          <span
+            class="espia"
+            [class.espia-pixel]="!!px"
+            [class.espia-capa]="!!url"
+            [class.espia-escura]="!!stock && dark(stock)"
+            [style.--cor]="stock ? 'var(--stock-' + stock + ')' : null"
+            [style.--j]="j"
+          >
+            @if (px) {
+              <!-- a pixel art: a miniatura nítida, sem fundo -->
               <app-pixel-thumb [art]="px" />
-            } @else if (coverOf(r); as url) {
+            } @else if (url) {
               <img [muralSrc]="url" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" (error)="lost(url)" />
-            } @else if (asReview(r); as rv) {
-              <app-mini-cartolina [review]="rv" />
+            } @else {
+              <!-- o texto, sugerido: o título e três linhas fictícias -->
+              <i></i><i></i><i></i><i></i>
             }
           </span>
         }
@@ -178,15 +189,19 @@ export class FolderCard {
     });
   }
 
-  /** A anotação, para a cartolina (o desejo da Wishlist sem capa não espia). */
-  protected asReview(r: FolderCardInfo['peek'][number]): Review | null {
-    return 'scores' in r ? (r as Review) : null;
+  /** A cor da cartolina da anotação, a mesma do mural; o que não é anotação (o desejo, com a capa que falhou) fica no papel branco. */
+  protected stockOf(r: FolderCardInfo['peek'][number]): Stock | null {
+    return 'scores' in r ? pinningFor(r.id, (r as Review).stock).stock : null;
   }
+  protected readonly dark = isDarkStock;
 
   /** A obra da galeria de pixel arts, para a miniatura do desenho. */
   protected asPixel(r: FolderCardInfo['peek'][number]): PixelArt | null {
     return 'art' in r ? pixelArtOf(r) : null;
   }
+
+  /** A pasta é da galeria de pixel arts: as miniaturas são os desenhos. */
+  protected readonly arts = computed(() => this.info().peek.some((r) => 'art' in r));
 
   /** A capa (da anotação ou do desejo) que ainda não falhou ao carregar. */
   protected coverOf(r: FolderCardInfo['peek'][number]): string | null {

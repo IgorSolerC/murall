@@ -170,9 +170,10 @@ describe('as vistas do mural de anotações', () => {
     const pastas = Array.from(el.querySelectorAll('app-folder-card'));
     expect(pastas.map((p) => p.querySelector('.nome')!.textContent!.trim())).toEqual(['Dailys']);
     expect(pastas[0].querySelector('.qtd')!.textContent!.trim()).toBe('2 notas');
-    // as duas espiam pela boca em miniatura: sem capa, a cartolina com o título; de papel, sem o plástico
+    // as duas espiam pela boca em miniatura: sem capa, a cor da cartolina com as pílulas no lugar do texto
     expect(pastas[0].querySelectorAll('.boca .espia').length).toBe(2);
-    expect(pastas[0].querySelectorAll('.boca app-mini-cartolina').length).toBe(2);
+    expect(pastas[0].querySelectorAll('.boca .espia > i').length).toBe(8);
+    expect(pastas[0].querySelector('.boca')!.textContent!.trim()).toBe('');
     expect(pastas[0].querySelector('app-cover-sleeve')).toBeNull();
   });
 
