@@ -5,6 +5,7 @@ import { LABEL_MAX } from '../core/note-labels';
 import type { NoteFolder } from '../core/folders';
 import { folderDecorSvg, folderStickersSvg } from '../core/folder-art';
 import { FOLDER_STICKERS, MAX_FOLDER_STICKERS } from '../core/folder-looks';
+import { type NoteSkeleton, noteSkeleton } from '../core/note-skeleton';
 import { plural } from '../core/text';
 import type { FolderInfo } from '../core/wall-view';
 import { type Review, type Stock, isDarkStock } from '../core/review';
@@ -131,8 +132,12 @@ let cards = 0;
             } @else if (url) {
               <img [muralSrc]="url" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" (error)="lost(url)" />
             } @else {
-              <!-- o texto, sugerido: o título e três linhas fictícias -->
-              <i></i><i></i><i></i><i></i>
+              <!-- o texto, sugerido: o título e as primeiras linhas, na largura das de verdade (sem texto, só o título) -->
+              @let sk = skeletonOf(r);
+              <i [style.width.%]="sk.title"></i>
+              @for (w of sk.lines; track $index) {
+                <i [style.width.%]="w"></i>
+              }
             }
           </span>
         }
@@ -194,6 +199,10 @@ export class FolderCard {
     return 'scores' in r ? pinningFor(r.id, (r as Review).stock).stock : null;
   }
   protected readonly dark = isDarkStock;
+  /** As pílulas do texto dela (ou da descrição do desejo). */
+  protected skeletonOf(r: FolderCardInfo['peek'][number]): NoteSkeleton {
+    return noteSkeleton(r, 'game' in r ? r.game.name : '', 'scores' in r ? (r as Review).text : 'note' in r ? r.note : undefined);
+  }
 
   /** A obra da galeria de pixel arts, para a miniatura do desenho. */
   protected asPixel(r: FolderCardInfo['peek'][number]): PixelArt | null {

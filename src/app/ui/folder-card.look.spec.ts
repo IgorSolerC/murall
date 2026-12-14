@@ -21,7 +21,8 @@ class Host {
 }
 
 /** Uma anotação, só com o que a pasta lê. */
-const nota = (id: string, stock?: string, coverUrl: string | null = null) => ({ id, stock, game: { name: `Nota ${id}`, coverUrl }, scores: {} }) as unknown as Review;
+const nota = (id: string, stock?: string, coverUrl: string | null = null, text = 'Pagar a luz\nLigar para o dentista\nComprar pão') =>
+  ({ id, stock, text, game: { name: `Nota ${id}`, coverUrl }, scores: {} }) as unknown as Review;
 
 describe('a pasta customizada (FolderCard)', () => {
   let fixture: ComponentFixture<Host>;
@@ -159,6 +160,15 @@ describe('a pasta clean (PLANO-PASTAS-CLEAN.md)', () => {
     // sem camada reduzida nem recorte: é o que deixava a borda em escada
     expect(getComputedStyle(clara).overflow).toBe('visible');
     expect(getComputedStyle(clara).transform).toBe('none');
+  });
+
+  it('as linhas têm a largura das do texto; a anotação sem texto mostra só o título', async () => {
+    await peek(nota('a1', 'rosa'), nota('a2', 'verde', null, ''));
+    const [cheia, vazia] = espias();
+    const [, luz, dentista, pao] = [...cheia.querySelectorAll('i')].map((i) => i.offsetWidth);
+    expect(dentista).toBeGreaterThan(luz);
+    expect(dentista).toBeGreaterThan(pao);
+    expect(vazia.querySelectorAll('i').length).toBe(1);
   });
 
   it('em leque: o mesmo passo entre elas, abrindo por igual dos dois lados, o grupo no meio', async () => {

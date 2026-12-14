@@ -51,6 +51,8 @@ Três cartões do dono, nesta ordem de prioridade (pedido: "Priorize a de deixar
   fictícias e variam pela posição, para três miniaturas não parecerem carimbadas. A foto da capa continua foto
   (é o conteúdo, não textura) e a pixel art continua o desenho; só ganham o canto novo.
   `app-mini-cartolina` continua nas pastas dos murais do perfil e no estojo, que são outra peça.
+  **Mudou (14/dez, pedido do dono):** as larguras seguem o texto de verdade de cada anotação (`core/note-skeleton.ts`),
+  e a anotação sem texto mostra só a pílula do título.
 - **D5. Ordem uniforme.** Todas na mesma altura e retas; o vão entre elas é sempre o mesmo e o grupo fica
   centrado na boca (com uma, ao meio). O que tem de artesanal é a inclinação da pasta inteira, que fica.
   `boca.capa` ganha a opção de centrar (`$centro`); o perfil fica como está.

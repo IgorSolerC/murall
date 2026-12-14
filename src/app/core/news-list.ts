@@ -45,7 +45,7 @@ export const NEWS: NewsEntry[] = [
       'O lápis do nome fica logo depois do fim dele, na altura da fita, e escolhe o nome inteiro para trocar; com o nome comprido, a anotação aberta não rola mais para o lado, e a fita rasgada perdeu o fio escuro que às vezes aparecia na ponta.',
       'A anotação nova pregada fecha a leitura e deixa o mural à mão (a que veio de um link volta para a de origem), e a setinha ao lado do salvar voltou: a pública se salva sem publicar no Feed, ou vai para ele.',
       'O menu da setinha ao lado do salvar abre igual ao do Mais, e na leitura escura também fica escuro.',
-      'As pastas ficaram mais limpas nas Anotações, na Wishlist e na galeria de pixel arts: papel liso, cantos mais redondos, a aba em curva, e as de dentro num leque alinhado, com linhas no lugar dos textos apertados e sem serrilhado na borda; com o mouse em cima, o leque abre.',
+      'As pastas ficaram mais limpas nas Anotações, na Wishlist e na galeria de pixel arts: papel liso, cantos mais redondos, a aba em curva, e as de dentro num leque alinhado, com linhas no lugar dos textos apertados (do tamanho das de verdade; a sem texto mostra só a do título) e sem serrilhado na borda; com o mouse em cima, o leque abre.',
     ],
   },
   {

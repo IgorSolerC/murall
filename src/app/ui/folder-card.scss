@@ -141,28 +141,19 @@
     object-position: 50% 20%;
   }
 
-  /* o texto, sugerido: a pílula do título e três linhas finas, de larguras fictícias */
+  /* o texto, sugerido: a pílula do título e até três linhas finas, com as larguras do texto
+     de verdade (core/note-skeleton.ts) */
   i {
     flex: none;
-    width: 100%;
     height: 2.5px;
     border-radius: 99px;
     background: rgb(21 21 21 / 0.22);
   }
 
   i:first-child {
-    width: 62%;
     height: 4.5px;
     margin-bottom: 1px;
     background: rgb(21 21 21 / 0.42);
-  }
-
-  i:nth-child(3) {
-    width: 84%;
-  }
-
-  i:last-child {
-    width: 52%;
   }
 }
 
