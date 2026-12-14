@@ -470,6 +470,10 @@ app-judge-label {
   width: auto;
   margin-left: auto;
 }
+/* o Mais da escrita (D7) vem antes do Cancelar, dentro das ações */
+.foot.escrevendo > .actions > .mais-menu {
+  margin-left: 0;
+}
 /* a ferramenta ligada na leitura escura: o RichEditor a pinta pelo :host-context, que não chega à régua aqui no pé */
 .leitura-escura .foot.escrevendo ::ng-deep .ferramenta[aria-pressed='true'] {
   color: #151515;

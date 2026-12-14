@@ -779,11 +779,8 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     expect(store.get('nota-a')!.text).toBe('Escrito aqui.');
     expect(guardadas.map((rs) => rs[0].text)).toEqual(['Veio da nuvem.']);
 
-    // o nome, o grupo e as tags: os Detalhes do Mais abrem o editor de sempre
+    // o nome, o grupo e as tags se escrevem na linha da cabeça (R3): o Mais não tem mais os Detalhes do editor de sempre
     const mais = (reader as unknown as { moreItems(): { id: string; label: string }[] }).moreItems();
-    expect(mais.find((m) => m.id === 'detalhes-editor')?.label).toBe('Detalhes');
-    (reader as unknown as { onMore(id: string): void }).onMore('detalhes-editor');
-    await settle();
-    expect(asks).toEqual(['nota-a']);
+    expect(mais.find((m) => m.id === 'detalhes-editor')).toBeUndefined();
   });
 });

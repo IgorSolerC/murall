@@ -1,16 +1,17 @@
-@use 'paper-kit' as kit;
+@use 'mao-limpa' as limpa;
+@use 'botoes-do-pe' as pe;
 
+/* Os baralhos de um flashcard, na mão limpa (PLANO-EDITAR-NA-LEITURA.md, R5c): cada baralho uma pílula com a bolinha
+   da cor dele; o escolhido, a pílula no tom dele a 40% com o visto; o Novo baralho, quieto na voz dos controles. */
 :host {
   display: block;
 }
 
-/* a anotação sem grupo não entra em baralho: a frase no lugar dos adesivos, à mão */
+/* a anotação sem grupo não entra em baralho: a frase no lugar das pílulas */
 .sem-grupo {
   margin: 0;
   max-width: 46ch;
-  font-family: var(--f-hand);
-  font-size: 1.05rem;
-  line-height: 1.4;
+  font: 500 0.95rem/1.45 var(--f-ui);
   color: var(--ink);
 }
 
@@ -18,49 +19,54 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* um baralho do grupo: fora, o contorno com a cor na ponta; dentro, o adesivo colado, com o visto */
+/* um baralho do grupo: fora, a pílula de tinta a 6% com a bolinha da cor dele; dentro, a pílula no tom dele, com o visto */
 .adesivo {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 44px;
-  padding: 0 14px 0 18px;
-  border: 1.5px solid rgb(21 21 21 / 0.28);
-  border-radius: 2px;
-  background: transparent;
-  color: var(--ink-2);
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+  font: 600 0.92rem/1.2 var(--f-ui);
   cursor: pointer;
+  transition:
+    background-color var(--t-ui) var(--ease-ui),
+    color var(--t-ui) var(--ease-ui);
 
-  &::before {
+  /* a bolinha da cor do baralho (fora dele, no lugar do visto) */
+  &:not(.dentro)::before {
     content: '';
-    position: absolute;
-    left: -1.5px;
-    top: -1.5px;
-    bottom: -1.5px;
-    width: 6px;
-    border-radius: 2px 0 0 2px;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
     background: var(--cor);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
   }
 
   &:hover:not(:disabled) {
-    background: rgb(21 21 21 / 0.05);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
     color: var(--ink);
   }
 
   &:focus-visible {
-    outline: 3px solid var(--ink);
+    outline: 2.5px solid var(--focus);
     outline-offset: 2px;
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 
@@ -70,79 +76,65 @@
   }
 
   &.dentro {
-    border-color: transparent;
-    background: var(--paper-grain), var(--papel-ficha);
-    box-shadow:
-      0 1px 1px rgb(0 0 0 / 0.28),
-      0 2px 4px rgb(0 0 0 / 0.16);
+    background: color-mix(in srgb, var(--cor) 40%, transparent);
     color: var(--ink);
+    font-weight: 700;
 
     &:hover {
-      background: var(--paper-grain), var(--papel-ficha);
+      background: color-mix(in srgb, var(--cor) 52%, transparent);
     }
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
 .adesivo-nome {
+  min-width: 0;
   max-width: 18ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--f-marker);
-  font-size: 1rem;
-  line-height: 1.2;
 }
 
-/* "Novo baralho": o recorte tracejado (o adesivo que ainda não existe) */
+/* "Novo baralho": a voz dos controles, quieta, o + na frente */
 .mais {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1.5px dashed rgb(21 21 21 / 0.45);
-  border-radius: 3px;
-  background: transparent;
-  font-family: var(--f-label);
-  font-weight: 800;
-  font-size: 0.86rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink);
-  cursor: pointer;
-
-  &:hover {
-    background: rgb(21 21 21 / 0.05);
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 2px;
-  }
-
-  lucide-icon {
-    display: inline-flex;
-  }
+  @include pe.botao;
+  @include pe.quieto;
 }
 
 .novo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
 }
 
 .tinta {
-  @include kit.botao-papel;
-  min-height: 44px;
+  @include pe.botao;
+  @include pe.principal;
 }
 
 .campo-novo {
-  @include kit.campo;
-  min-height: 44px;
+  @include limpa.campo;
+  min-width: 0;
 
   input {
-    height: 42px;
     width: 14rem;
-    max-width: 52vw;
+    max-width: 100%;
+  }
+}
+
+:host-context(.leitura-escura) .campo-novo {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+
+  &:focus-within {
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
   }
 }

@@ -5,22 +5,22 @@
       <p class="estado">Para virar tarefa no Kanban, escolha um grupo em Grupo e tags, na leitura da anotação.</p>
     } @else {
       <p class="estado">Para virar tarefa no Kanban, falta o grupo.</p>
-      <button type="button" class="btn-ink virar" (click)="chooseGroup.emit()">Escolher o grupo</button>
+      <button type="button" class="virar" (click)="chooseGroup.emit()">Escolher o grupo</button>
     }
   </div>
 } @else if (!current()) {
   <!-- ainda não é tarefa: o estado e uma ação só. O que ela faz está à vista no palco, a coluna onde entraria -->
   <div class="vazia">
     <p class="estado">Esta anotação ainda não é uma tarefa no Kanban.</p>
-    <button type="button" class="btn-ink virar" (click)="start()">
-      <lucide-icon [img]="BoardIcon" [size]="18" aria-hidden="true" />
+    <button type="button" class="virar" (click)="start()">
+      <lucide-icon [img]="BoardIcon" [size]="16" aria-hidden="true" />
       Transformar em tarefa
     </button>
   </div>
 } @else {
   <div class="kb">
-    <!-- a etapa vem primeiro: é ela que diz onde a tarefa está. Cada coluna do quadro, na ordem dele;
-         a escolhida é a etiqueta da coluna, colada -->
+    <!-- a etapa vem primeiro: é ela que diz onde a tarefa está. Cada coluna do quadro, na ordem dele, com o desenho
+         na cor dela -->
     <section class="bloco" [attr.aria-labelledby]="id + '-etapa'">
       <h3 class="nome" [id]="id + '-etapa'">Etapa</h3>
       <div class="opcoes" role="radiogroup" [attr.aria-labelledby]="id + '-etapa'" (keydown)="rove($event)">
@@ -35,7 +35,7 @@
             [attr.tabindex]="c.id === column() ? 0 : -1"
             (click)="column.set(c.id)"
           >
-            <lucide-icon [img]="iconOf[c.icon]" [size]="17" aria-hidden="true" />
+            <lucide-icon [img]="iconOf[c.icon]" [size]="16" aria-hidden="true" />
             {{ c.name }}
             @if (c.finishes) {
               <span class="sr-only">: finaliza a anotação</span>
@@ -51,7 +51,7 @@
       </div>
     </section>
 
-    <!-- a importância: as etiquetas recortadas na cartela, da mais baixa à mais alta; a escolhida, colada -->
+    <!-- a importância, da mais baixa à mais alta, com as barrinhas da ficha do quadro; a escolhida, na lavagem -->
     <section class="bloco" [attr.aria-labelledby]="id + '-imp'">
       <h3 class="nome" [id]="id + '-imp'">Importância</h3>
       <div class="opcoes" role="radiogroup" [attr.aria-labelledby]="id + '-imp'" (keydown)="rove($event)">
@@ -59,7 +59,6 @@
           type="button"
           role="radio"
           class="imp nenhuma"
-          [class.colado]="!importance()"
           [attr.aria-checked]="!importance()"
           [attr.tabindex]="importance() ? -1 : 0"
           (click)="importance.set(null)"
@@ -72,7 +71,6 @@
             role="radio"
             class="imp"
             [attr.data-imp]="i"
-            [class.colado]="importance() === i"
             [attr.aria-checked]="importance() === i"
             [attr.tabindex]="importance() === i ? 0 : -1"
             (click)="importance.set(i)"
@@ -136,8 +134,8 @@
           }
         </ul>
       }
-      <button type="button" class="papel pequeno por-dep" [disabled]="depRows().length >= maxDeps" (click)="picking.set(true)">
-        <lucide-icon [img]="PlusIcon" [size]="15" aria-hidden="true" />
+      <button type="button" class="acao por-dep" [disabled]="depRows().length >= maxDeps" (click)="picking.set(true)">
+        <lucide-icon [img]="PlusIcon" [size]="16" aria-hidden="true" />
         {{ depRows().length ? 'Outra dependência' : 'Pôr dependência' }}
       </button>
     </section>
@@ -152,8 +150,8 @@
 
     <!-- a saída, como o "Deixar de ser flashcard de estudos": vale ao salvar -->
     <div class="pe">
-      <button type="button" class="papel perigo" (click)="leave()">
-        <lucide-icon [img]="LeaveIcon" [size]="15" aria-hidden="true" />
+      <button type="button" class="deixar" (click)="leave()">
+        <lucide-icon [img]="LeaveIcon" [size]="16" aria-hidden="true" />
         Deixar de ser tarefa no Kanban
       </button>
     </div>

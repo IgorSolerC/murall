@@ -192,9 +192,9 @@ describe('o editor: a fileira de etiquetas, o Kanban e a cartolina', () => {
     await pickColumn(p, 'fazendo');
     expect(chosenColumn(p)).toBe('fazendo');
     // a escolhida é o cabeçalho da coluna, reto como na prancheta
-    expect(getComputedStyle(p.querySelector('.etapa[aria-checked="true"]')!).rotate).toBe('none');
+    expect(getComputedStyle(p.querySelector('.etapa[aria-checked="true"]')!).rotate).toMatch(/^(none|0deg)$/);
     await pickImportance(p, 'Importante');
-    const colado = p.querySelector<HTMLElement>('.imp.colado')!;
+    const colado = p.querySelector<HTMLElement>('.imp[aria-checked="true"]')!;
     expect(colado.textContent!.trim()).toBe('Importante');
     expect(colado.getAttribute('aria-checked')).toBe('true');
     expect(colado.querySelectorAll('.escala i.acesa').length).toBe(4);
@@ -214,6 +214,53 @@ describe('o editor: a fileira de etiquetas, o Kanban e a cartolina', () => {
     expect(card.column).toBe('fazendo');
     expect(card.importance).toBe('importante');
     expect(card.status).toBe('Em revisão');
+  });
+
+  it('o Kanban na mão limpa (PLANO-EDITAR-NA-LEITURA.md, R5b): segmentos quietos sem tracejado, o interruptor sem amarelo, o Deixar em red-deep; e nada passa da borda nem rola de lado, de 280 a 620px', async () => {
+    const n = note('nlimpo1', { category: 'Trabalho', tags: ['x'] });
+    store.add(n);
+    const b = board([{ note: 'nlimpo1', column: 'afazer', importance: 'importante', status: 'Esperando a resposta do fornecedor de farinha', at: T0 }]);
+    // um nome de coluna comprido, que precisa quebrar em vez de passar da borda
+    b.columns = [...b.columns, { id: 'revisao', name: 'Esperando revisão do orçamento anual', icon: 'lapis', color: 'lilas', finishes: false }];
+    kanban.state.set({ boards: [b], removed: {}, legacy: [] });
+    await edit(store.get('nlimpo1')!);
+    const p = await openBoardTab();
+    const props = p.querySelector<HTMLElement>('app-kanban-props')!;
+    // a mão limpa: nada tracejado, nada girado; a escolhida na lavagem, as outras sem fundo
+    for (const e of p.querySelectorAll<HTMLElement>('app-kanban-props :is(.etapa, .imp, .bloco, .dep, .pe, .acao, .interruptor)')) {
+      const cs = getComputedStyle(e);
+      expect(cs.borderTopStyle).withContext(e.className).not.toBe('dashed');
+      expect(cs.rotate).withContext(e.className).toMatch(/^(none|0deg)$/);
+    }
+    const escolhida = p.querySelector<HTMLElement>('.etapa[aria-checked="true"]')!;
+    const outra = p.querySelector<HTMLElement>('.etapa[aria-checked="false"]')!;
+    expect(getComputedStyle(escolhida).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(outra).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(escolhida).borderRadius).toBe('8px');
+    expect(getComputedStyle(p.querySelector('.imp[aria-checked="true"]')!).rotate).toMatch(/^(none|0deg)$/);
+    // o interruptor ligado em tinta, sem o amarelo
+    const chave = p.querySelector<HTMLElement>('.interruptor')!;
+    if (chave.getAttribute('aria-checked') !== 'true') chave.click();
+    await fixture.whenStable();
+    expect(getComputedStyle(chave.querySelector('.bolinha')!).backgroundColor).not.toBe(getComputedStyle(document.documentElement).getPropertyValue('--hi').trim());
+    expect(getComputedStyle(p.querySelector('.deixar')!).color).toBe('rgb(184, 29, 28)');
+    expect(p.querySelector('.papel, .btn-ink')).withContext('nada de papel').toBeNull();
+    for (const w of [280, 386, 620]) {
+      props.style.width = `${w}px`;
+      await fixture.whenStable();
+      await new Promise((r) => requestAnimationFrame(r));
+      const caixa = props.getBoundingClientRect();
+      const fora = [...props.querySelectorAll<HTMLElement>('*')]
+        .filter((e) => !e.closest('app-card-picker'))
+        .filter((e) => {
+          const c = e.getBoundingClientRect();
+          return c.width > 0 && (c.right > caixa.right + 1 || c.left < caixa.left - 1);
+        })
+        .map((e) => `${e.tagName.toLowerCase()}.${e.className}`);
+      expect(fora).withContext(`${w}px: passa da borda`).toEqual([]);
+      const rolam = [props, ...props.querySelectorAll<HTMLElement>('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(e).overflowX));
+      expect(rolam.length).withContext(`${w}px: rola de lado`).toBe(0);
+    }
   });
 
   it('a parte aberta fica na frente do alto do texto e da régua, que ficam presos em cima da folha', async () => {
@@ -307,7 +354,7 @@ describe('o editor: a fileira de etiquetas, o Kanban e a cartolina', () => {
     const p = await openBoardTab();
     // a última coluna tocada antes de deixar de ser é a de voltar
     await pickColumn(p, 'feito');
-    p.querySelector<HTMLButtonElement>('.pe .papel.perigo')!.click();
+    p.querySelector<HTMLButtonElement>('.pe .deixar')!.click();
     await fixture.whenStable();
     // o estado e uma ação só, como na aba Flashcard; o palco mostra a coluna onde ela entraria, apagada
     expect(p.querySelector('.estado')!.textContent).toContain('ainda não é uma tarefa no Kanban');
@@ -323,8 +370,8 @@ describe('o editor: a fileira de etiquetas, o Kanban e a cartolina', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(chosenColumn(p)).toBe('feito');
     expect(document.activeElement).toBe(p.querySelector('.etapa[aria-checked="true"]'));
-    expect(p.querySelector('.imp.colado')!.textContent!.trim()).toBe('Baixo');
-    p.querySelector<HTMLButtonElement>('.pe .papel.perigo')!.click();
+    expect(p.querySelector('.imp[aria-checked="true"]')!.textContent!.trim()).toBe('Baixo');
+    p.querySelector<HTMLButtonElement>('.pe .deixar')!.click();
     await fixture.whenStable();
     await new Promise((r) => setTimeout(r, 0));
     expect(document.activeElement).toBe(p.querySelector('.virar'));
@@ -497,12 +544,12 @@ describe('o editor: a fileira de etiquetas, o Kanban e a cartolina', () => {
       onBoard();
       await openHere();
       const ask = spyOn(TestBed.inject(Confirm), 'ask').and.resolveTo(false);
-      const leave = panel().querySelector<HTMLButtonElement>('.pe .papel.perigo')!;
+      const leave = panel().querySelector<HTMLButtonElement>('.pe .deixar')!;
       expect(leave.textContent!.trim()).toBe('Deixar de ser tarefa no Kanban');
       leave.click();
       await fixture.whenStable();
       expect(chosenColumn(panel())).toBeNull();
-      expect(panel().querySelector('.pe .papel.perigo')).toBeNull();
+      expect(panel().querySelector('.pe .deixar')).toBeNull();
       expect(cardOf()).toBeDefined();
       el.querySelector<HTMLButtonElement>('.btn-quiet.cancelar')!.click();
       await fixture.whenStable();
