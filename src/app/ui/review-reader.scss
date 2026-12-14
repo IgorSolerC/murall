@@ -697,8 +697,10 @@ app-judge-label {
 }
 
 .volta-ficha {
+  flex: none;
   min-height: 40px;
   color: var(--ink);
+  white-space: nowrap;
 }
 
 /* o título da folha ao lado (os Detalhes), na faixa, a pincel como o nome da ficha */
@@ -2045,6 +2047,42 @@ dialog.reader.lendo.ao-lado {
     padding: 24px 16px calc(28px + env(safe-area-inset-bottom));
   }
 
+}
+
+@media (max-width: 400px) {
+  .lendo .par > article > .faixa-nome.com-capa {
+    gap: 2px;
+    padding-inline: 2px;
+  }
+
+  .lendo .par > article > .faixa-nome.com-capa :is(.head-acoes, .vistas, .zoom) {
+    gap: 0;
+  }
+
+  .lendo .par > article > .faixa-nome.com-capa .icon-btn {
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
+  }
+
+  .lendo .par > .lado.com-capa > .head {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .lendo .par > .lado.com-capa .volta-ficha {
+    padding-inline: 6px;
+    gap: 4px;
+    font-size: 0.78rem;
+  }
+
+  .lendo .par > .lado.com-capa .lado-titulo {
+    font-size: 1.12rem;
+    gap: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* ===== Só a cartolina: a ficha como fica no mural, grande, no meio da tela =====

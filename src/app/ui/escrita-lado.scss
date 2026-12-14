@@ -79,9 +79,21 @@ app-flashcard-preview {
 /* ===== A mesa: a peça de sempre, no papel da folha ===== */
 .mesa {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 4px;
+  min-width: 0;
   padding: 14px 22px 22px;
+}
+
+@media (max-width: 400px) {
+  .palco {
+    padding: 10px 12px 12px;
+  }
+
+  .mesa {
+    padding: 12px 14px 20px;
+  }
 }
 
 /* o estojo inteiro, sem a rolagem dele: quem rola é a folha. No papel, desenhado com a tinta da folha (ui/card-kit.ts).
