@@ -160,16 +160,19 @@ feature por vez, cada uma fechada com `/code-review medium` antes da próxima; n
 Guardada em `.impeccable/critique/2026-12-09T17-49-31Z__src-app-ui-review-reader-ts.md`: lab 24/40, ReviewEditor 25/40.
 O que ela pede e onde entra:
 - [x] Menus da régua que não abriam (P0): A1 e A2.
-- [ ] O estado "escrevendo" e "não salvo" no pé, e o cursor nunca fora da tela (P1): **R5**.
-- [ ] O Pronto do celular discreto e só com o teclado aberto (P1; os dois ✓ já não aparecem juntos): **R5**.
-- [ ] "Detalhes" com dois sentidos, o Cancelar do editor aberto pela leitura que cai no mural, a folha ao lado que fica
+- [x] O estado "escrevendo" e "não salvo" no pé, e o cursor nunca fora da tela (P1): **R5**; o "não salvo" é o pontinho
+      do Salvar, no acabamento do **Fim** (no laboratório).
+- [x] O Pronto do celular discreto e só com o teclado aberto (P1; os dois ✓ já não aparecem juntos): **R5**; a setinha
+      quieta no lugar do ✓, no acabamento do **Fim** (no laboratório).
+- [x] "Detalhes" com dois sentidos, o Cancelar do editor aberto pela leitura que cai no mural, a folha ao lado que fica
       aberta ao entrar na escrita (P1): **R1** (o Cancelar) e **R4** (o trilho).
 - [x] D3 redesenhado: a V1 (a linha com âncoras, tudo na borda do texto) escrevendo sem caixa e com o nome na fita (a
       E3), e os tópicos só ao lado; escolhas do dono em 09/dez nas fotos `d3c-*`, `d3d-*` e `d3e-*`.
-- [ ] D4: "Ao lado" separado por um vão (é ação, não lugar); Kanban e Flashcards sem grupo levam ao Grupo; no celular,
+- [x] D4: "Ao lado" separado por um vão (é ação, não lugar); Kanban e Flashcards sem grupo levam ao Grupo; no celular,
       um botão "Ficha" (ou o pé) em vez de cinco ícones. D5: a barra do alto não encolhe no computador (lugares
       desabilitados). D7: Esc em camadas. **Nas rodadas delas.**
-- [ ] O ReviewEditor, que fica para análises e canvas, na mão limpa (P2): **Fim**.
+- [x] O ReviewEditor, que fica para análises e canvas, na mão limpa (P2): **Fim**. Trocado pelo
+      `PLANO-TELA-UNICA-EM-TUDO.md`, que leva à leitura o que ainda abre nele, até tirá-lo.
 
 ## Parte B: a tela única (o brief, pelo Impeccable `shape`)
 
@@ -416,8 +419,17 @@ e as correções antes da próxima. Marque aqui com o BUILD.
 
 ## Fim
 
-- [ ] Crítica final do Impeccable (`critique`, depois `polish`) da tela única, com as correções.
-- [ ] `/code-review high` e as correções.
-- [ ] Suíte inteira uma vez (sem janela), build de produção, `texto-unico.spec.ts` e `scripts/texto-unico-pixels.mjs`.
-- [ ] Fotos 2x de cada peça, computador e celular, claro e escuro.
-- [ ] O laboratório atualizado e empurrado; o ok do dono; só então para o main (BUILD, Novidades).
+- [x] Crítica final do Impeccable (`critique`, depois `polish`) da tela única, com as correções. Em 14/dez: 32/40
+      (`.impeccable/critique/2026-12-14T16-27-02Z__src-app-ui-review-reader-ts.md`). As letras com perna cortadas foram
+      para o main (BUILD 1374); o resto muda o que se vê e está no laboratório `lab/tela-unica-em-tudo` (0403b298): as
+      partes da linha na mão limpa (`ui/_parte-limpa.scss`), o pontinho do Salvar, o Pronto e a barra do celular.
+- [x] `/code-review high` e as correções: oito, todas no main com teste (BUILD 1374).
+- [x] Suíte inteira uma vez (sem janela), build de produção, `texto-unico.spec.ts` e `scripts/texto-unico-pixels.mjs`.
+      Suíte: 7.173 de 7.177; as quatro que caíram (a junção do IndexedDB, duas das medidas da leitura, a de soltar na
+      galeria) passam rodadas sozinhas (84 de 84): dependem da ordem e da carga, não destas mudanças. Os guardas de
+      `scripts/` e o cofre passam. Pixels: no computador as três telas têm a mesma altura (8388px) e diferem em 0,15%
+      (o Visual) e 0,08% (a cartolina); o Editar no lugar, 0,08% no computador e 0,27% no celular, com a mesma altura. O
+      script passou a deixar fechados os cards que começam fechados, como o Editar no lugar os mostra.
+- [x] Fotos 2x de cada peça, computador e celular, claro e escuro.
+- [ ] O laboratório atualizado e empurrado (feito); **falta o ok do dono** para o acabamento ir ao main, junto com a leva
+      R0–R3 do `PLANO-TELA-UNICA-EM-TUDO.md` (BUILD, Novidades).
