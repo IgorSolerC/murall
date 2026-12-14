@@ -49,6 +49,11 @@
   /* lendo, quieta */
   color: color-mix(in srgb, var(--ink) 66%, transparent);
 
+  /* (o svg solto na linha sentava na linha de base e subia 2px: em flex, ele fica no meio da letra) */
+  lucide-icon {
+    display: inline-flex;
+  }
+
   .desenho {
     flex: none;
     opacity: 0.55;
@@ -57,6 +62,8 @@
 
 .txt {
   min-width: 0;
+  /* (a letra numa linha da altura dela: sem a folga, o corte do texto comprido levava as pernas do p, do g e do ç) */
+  line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
 }

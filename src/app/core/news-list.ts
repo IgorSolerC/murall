@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-seletor-de-imagem',
+    id: '2026-12-14-nada-se-perde-escrevendo',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -50,6 +50,12 @@ export const NEWS: NewsEntry[] = [
     ],
     correcoes: [
       'No ateliê de pixel art, fechar a janela do Windows da Imagem sem escolher nada não fecha mais o ateliê: o desenho continua ali. O mesmo vale ao escolher uma capa na nova anotação, na Wishlist e nas outras folhas.',
+      'Escrevendo, apertar Esc várias vezes seguidas não fecha mais a anotação (nem o ateliê e as outras folhas) sem esperar a sua resposta: o que você escreveu continua ali.',
+      'O Salvar da anotação não depende mais da folha ao lado ter carregado: numa conexão ruim, ou numa aba aberta antes de uma atualização, o que você escreveu é salvo.',
+      'Na anotação nova pedida de uma coluna do Kanban, a etapa trocada antes de pregar é a que vale.',
+      'Com duas anotações abertas, o Desfazer do Kanban não some mais logo depois de salvar.',
+      'Um nome comprido demais e uma anotação compartilhada que passou a ser só de leitura agora avisam ao salvar, e o que você escreveu fica na tela.',
+      'Na linha embaixo do título da anotação, as letras com perna (g, p, ç) não saem mais cortadas.',
     ],
   },
   {

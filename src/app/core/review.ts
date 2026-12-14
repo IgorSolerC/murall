@@ -1150,6 +1150,8 @@ function clampScore(v: unknown): number | null {
 
 /** O texto de uma ficha vai até aqui (o editor conta e não deixa passar; um texto maior é cortado ao ler). */
 export const TEXT_MAX = 20_000;
+/** O nome de uma ficha vai até aqui (um maior é cortado ao ler). */
+export const NAME_MAX = 200;
 
 function str(v: unknown, max = TEXT_MAX): string {
   return typeof v === 'string' ? v.slice(0, max) : '';
@@ -1176,7 +1178,7 @@ function lineOr(v: unknown, max: number): string | undefined {
 
 function sanitizeGame(raw: unknown): PickedGame | null {
   const g = (raw ?? {}) as Record<string, any>;
-  const name = str(g['name'], 200).trim();
+  const name = str(g['name'], NAME_MAX).trim();
   if (!name) return null;
   const cover = str(g['coverUrl'], 2000);
   const source: GameSource = SOURCES.includes(g['source']) ? g['source'] : 'manual';

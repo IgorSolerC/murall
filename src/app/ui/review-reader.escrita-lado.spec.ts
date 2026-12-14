@@ -6,7 +6,7 @@ import { By } from '@angular/platform-browser';
 import { Cloud } from '../core/cloud-config';
 import { CloudAccount } from '../core/cloud-account';
 import { LocalData } from '../core/local-data';
-import { Review, sanitizeReview } from '../core/review';
+import { NAME_MAX, Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
 import { SHARED_AUTO, SharedEntry, SharedStore } from '../core/shared-store';
@@ -14,6 +14,7 @@ import { KanbanStore } from '../core/kanban-store';
 import { StudyStore } from '../core/study-store';
 import { Confirm, ConfirmOptions } from './confirm';
 import { ReviewReader } from './review-reader';
+import { Toasts } from './toast';
 
 /**
  * O trilho da escrita e a folha ao lado (PLANO-EDITAR-NA-LEITURA.md, R4 e D4): escrevendo, o trilho é Anotação,
@@ -449,5 +450,52 @@ describe('O trilho da escrita e a folha ao lado (ReviewReader, PLANO-EDITAR-NA-L
     for (let i = 0; i < 6; i++) await settle();
     expect(store.get('comp1')!.text).toBe('Eu escrevi isto.');
     expect(guardadas.map((rs) => rs[0].text)).withContext('a versão da Ana, guardada').toEqual(['A Ana escreveu isto.']);
+  });
+
+  it('a folha ao lado que não baixou não segura o Salvar: o texto, o nome e até o grupo de uma carta ficam salvos (a aba de antes de um deploy)', async () => {
+    const study = TestBed.inject(StudyStore);
+    store.add(note('semfolha1', 'Pão', { category: 'Receitas' }));
+    study.addCard('semfolha1', [study.addDeck('Cozinha', 'amarelo', null, undefined, 'Receitas')]);
+    await abre('semfolha1');
+    await editar();
+    const dentro = reader as unknown as { escritaLado: () => unknown; ladoMontado: { set(v: boolean): void; (): boolean }; ladoPronto: () => Promise<null>; nota: { noteCategory: { set(v: string): void } } };
+    dentro.ladoMontado.set(true);
+    Object.defineProperty(reader, 'escritaLado', { value: () => undefined });
+    dentro.ladoPronto = async () => null;
+    dentro.nota.noteCategory.set('Viagem');
+    rascunho('Escrito numa aba de ontem.');
+    await salvar();
+    expect(store.get('semfolha1')!.text).toBe('Escrito numa aba de ontem.');
+    expect(store.get('semfolha1')!.category).toBe('Viagem');
+    expect(study.state().cards.some((c) => c.note === 'semfolha1')).withContext('a carta guardada').toBeTrue();
+    expect(q('.foot.escrevendo')).withContext('voltou a ler').toBeNull();
+  });
+
+  it('o nome acima do limite não é salvo pela metade: o Salvar avisa e volta à fita', async () => {
+    store.add(note('nomelongo1', 'Pão', { category: 'Receitas' }));
+    await abre('nomelongo1');
+    await editar();
+    await nomeNaFita('x'.repeat(NAME_MAX + 1));
+    await salvar();
+    expect(TestBed.inject(Toasts).current()?.text).toContain('O nome passou do limite');
+    expect(store.get('nomelongo1')!.game.name).toBe('Pão');
+    expect(q('.foot.escrevendo')).withContext('continua escrevendo').not.toBeNull();
+    expect(document.activeElement).toBe(q('.capa-fita'));
+  });
+
+  it('quem passou a só ler enquanto escrevia não perde o texto calado: o Salvar avisa e a escrita fica, para copiar', async () => {
+    const n = note('papel1', 'Roteiro', { category: 'Viagem' });
+    store.add(n);
+    const papel = signal('editor');
+    spyOn(TestBed.inject(SharedStore), 'get').and.callFake((id: string) => (id === 'papel1' ? ({ id, papel: papel(), dono: { nome: 'Ana', codigo: 'AAAA-1111' }, membros: [], conflito: null, view: store.get(id) ?? n } as unknown as SharedEntry) : undefined));
+    await abre('papel1');
+    await editar();
+    rascunho('Escrevi isto.');
+    papel.set('leitor');
+    await salvar();
+    expect(TestBed.inject(Toasts).current()?.text).toContain('só lê');
+    expect(store.get('papel1')!.text).toBe(n.text);
+    expect(q('.foot.escrevendo')).withContext('continua escrevendo').not.toBeNull();
+    expect(q('.texto-no-lugar')).withContext('o texto à mão').not.toBeNull();
   });
 });
