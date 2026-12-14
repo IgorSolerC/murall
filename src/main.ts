@@ -4,11 +4,15 @@ import { appConfig } from './app/app.config';
 import { App } from './app/app';
 import { resetOnBoot, watchOtherTabs } from './app/core/browser-reset';
 import { markBuild, markFormat, newerFormatSeen } from './app/core/newer-build';
+// SÓ DO LABORATÓRIO (lab/tela-unica-em-tudo): a nota de teste, com ?semente no endereço
+import { semearLaboratorio } from './app/lab-semente';
 
 // Saiu da conta (aqui ou em outra aba), ou o mural daqui é de uma conta que não está mais nele: o
 // navegador é limpo antes de o app ler qualquer coisa (ver core/browser-reset.ts).
 watchOtherTabs();
-const booted = resetOnBoot().catch(() => false);
+const booted = resetOnBoot()
+  .catch(() => false)
+  .then((r) => semearLaboratorio().then(() => r, () => r));
 // Depois da limpeza (ela apagaria as marcas): marca a build e o formato desta página. Uma build mais nova já abriu
 // neste navegador: esta é a velha, e segue gravando sem perder o que não conhece. Um formato mais novo: recarrega
 // antes de ler e gravar (ver core/newer-build.ts).
