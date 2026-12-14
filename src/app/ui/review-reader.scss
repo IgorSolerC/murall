@@ -470,6 +470,22 @@ app-judge-label {
   width: auto;
   margin-left: auto;
 }
+/* o salvar e a setinha do outro jeito (o Feed, ui/feed-menu.ts): uma peça só, com um vão de 2px; o bilhete se prende
+   na beirada direita dela */
+.foot.escrevendo .pregar {
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+}
+.foot.escrevendo .pregar.dividido > .pe-salvar {
+  border-radius: 8px 0 0 8px;
+}
+.foot.escrevendo .seta-vaga {
+  flex: none;
+  width: 34px;
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
 /* o Mais da escrita (D7) vem antes do Cancelar, dentro das ações */
 .foot.escrevendo > .actions > .mais-menu {
   margin-left: 0;
@@ -1768,7 +1784,12 @@ dialog.reader.lendo.ao-lado {
     background-blend-mode: multiply;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
-    -webkit-mask-box-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 6 8 28 1 50 9 74 0 96 100 100 94 72 100 48 91 24 100 2Z'/%3E%3C/svg%3E") 0 10 fill / 0 10px stretch;
+    /* as pontas rasgadas e o meio em três peças que se cobrem 2px (o dono, 14/dez: em nove pedaços, o da máscara de
+       bordas, a emenda da ponta com o meio aparecia como um fio escuro na fita inclinada) */
+    -webkit-mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 100' preserveAspectRatio='none'%3E%3Cpath d='M0 6 8 28 1 50 9 74 0 96 12 96.5 12 5.5Z'/%3E%3C/svg%3E") left top / 12px 100% no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='10 0 80 100' preserveAspectRatio='none'%3E%3Cpath d='M10 5.6 90 2.4 90 99.6 10 96.4Z'/%3E%3C/svg%3E") center top / calc(100% - 20px) 100% no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='88 0 12 100' preserveAspectRatio='none'%3E%3Cpath d='M88 2.5 100 2 91 24 100 48 94 72 100 100 88 99.5Z'/%3E%3C/svg%3E") right top / 12px 100% no-repeat;
     filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
   }
 }
@@ -1807,15 +1828,17 @@ dialog.reader.lendo.ao-lado {
   min-width: 8rem;
 }
 
+/* o lápis mora na linha da última fita, logo depois do fim do nome (o dono, 14/dez: no canto da caixa do nome, que é da
+   largura do texto inteiro, ele ficava longe da fita, fora da altura dela, e passava da borda, rolando a folha de lado) */
 .capa-lapis {
-  position: absolute;
-  top: 50%;
-  left: calc(100% + 10px);
-  translate: 0 -50%;
-  display: grid;
+  display: inline-grid;
   place-items: center;
+  vertical-align: middle;
+  position: relative;
+  top: -0.08em;
   width: 38px;
   height: 38px;
+  margin: -12px 0 -12px 8px;
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -1823,6 +1846,12 @@ dialog.reader.lendo.ao-lado {
   color: color-mix(in srgb, var(--ink) 70%, transparent);
   cursor: pointer;
   transition: background-color 0.15s ease;
+
+  /* o desenho no meio do botão (sem a entrelinha alta do nome, que o empurrava para baixo) */
+  lucide-icon {
+    display: block;
+    line-height: 0;
+  }
 
   &:hover {
     background: color-mix(in srgb, var(--ink) 9%, transparent);
@@ -1832,6 +1861,12 @@ dialog.reader.lendo.ao-lado {
     outline: 2.5px solid var(--focus);
     outline-offset: -2.5px;
   }
+}
+
+/* o nome se escreve ali: com o mouse na fita, o lápis acende junto */
+.capa-nome:has(.capa-fita:hover) .capa-lapis {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
 }
 
 @media (pointer: coarse) {

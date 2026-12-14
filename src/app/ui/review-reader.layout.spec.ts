@@ -206,7 +206,9 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     // o papel e o rasgado são de cada pedaço da linha, não da caixa toda (que ficava enorme e vazia depois da 2ª linha)
     expect(getComputedStyle(caixa).backgroundImage).toBe('none');
     expect(getComputedStyle(fita).boxDecorationBreak).toBe('clone');
-    expect(getComputedStyle(fita).getPropertyValue('-webkit-mask-box-image-source')).toContain('svg');
+    // as pontas e o meio em três peças que se cobrem (em nove pedaços, a emenda aparecia como um fio escuro)
+    expect(getComputedStyle(fita).getPropertyValue('-webkit-mask-image').match(/url\("data:image\/svg/g)?.length).toBe(3);
+    expect(getComputedStyle(fita).getPropertyValue('-webkit-mask-box-image-source')).toBe('none');
     // estreita a caixa até o nome quebrar: as linhas ficam parecidas (equilibradas), não uma cheia e um toco
     caixa.style.maxWidth = '22em';
     const linhas = [...fita.getClientRects()];

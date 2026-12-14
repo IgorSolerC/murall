@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { ICON, IconModule } from './icons';
 import { closeOnOutsidePress } from './outside-press';
 
@@ -19,6 +19,7 @@ let uid = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(focusout)': 'onFocusOut($event)',
+    '[class.pe]': 'pe()',
   },
   template: `
     <button
@@ -75,6 +76,32 @@ let uid = 0;
     .seta:focus-visible {
       outline: 3px solid var(--focus);
       outline-offset: 3px;
+    }
+    /* no pé da leitura (a escrita no lugar, ui/review-reader.ts): a voz dos botões de lá (ui/_botoes-do-pe.scss), o
+       fundo leve da tinta, colada ao salvar por um vão de 2px, sem o picote do pincel */
+    :host(.pe) .seta {
+      width: 34px;
+      min-height: 38px;
+      border: 0;
+      border-radius: 0 8px 8px 0;
+      background: color-mix(in srgb, var(--ink) 9%, transparent);
+      color: var(--ink);
+    }
+    :host(.pe) .seta:hover,
+    :host(.pe) .seta[aria-expanded='true'] {
+      background: color-mix(in srgb, var(--ink) 16%, transparent);
+    }
+    :host(.pe) .seta:focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 1px;
+    }
+    :host(.pe) .chev {
+      scale: 0.8;
+    }
+    @media (pointer: coarse) {
+      :host(.pe) .seta {
+        min-height: 44px;
+      }
     }
     .chev {
       display: inline-flex;
@@ -171,6 +198,8 @@ export class FeedMenu {
   readonly hint = input('');
   /** O outro caminho publica no Feed (a ficha estava fora dele)? Muda só o desenho. */
   readonly announce = input(false);
+  /** No pé da leitura (a escrita no lugar): a setinha na voz dos botões de lá. */
+  readonly pe = input(false, { transform: booleanAttribute });
   /** Escolheu o outro caminho. */
   readonly picked = output<void>();
 

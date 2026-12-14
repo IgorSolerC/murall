@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-escrever-na-anotacao-aberta',
+    id: '2026-12-14-escrever-e-o-lapis-do-nome',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -42,6 +42,8 @@ export const NEWS: NewsEntry[] = [
       'O estojo da cartolina (escrevendo, no editor e na Estética em massa) ficou mais limpo: abas com desenho e nome, cores lisas, papéis de canto redondo, e os assuntos das estampas e decorações quebram linha em vez de rolar para o lado.',
       'Na leitura escura, a prévia da cartolina fica nas cores da ficha, como no mural.',
       'O Kanban e os Flashcards da anotação ficaram no mesmo jeito limpo: a etapa e a importância em botões quietos, os baralhos em pílulas com a cor, o interruptor sem amarelo, e nada rola para o lado nem no celular.',
+      'O lápis do nome fica logo depois do fim dele, na altura da fita, e escolhe o nome inteiro para trocar; com o nome comprido, a anotação aberta não rola mais para o lado, e a fita rasgada perdeu o fio escuro que às vezes aparecia na ponta.',
+      'A anotação nova pregada fecha a leitura e deixa o mural à mão (a que veio de um link volta para a de origem), e a setinha ao lado do salvar voltou: a pública se salva sem publicar no Feed, ou vai para ele.',
     ],
   },
   {

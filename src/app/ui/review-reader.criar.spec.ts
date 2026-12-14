@@ -149,7 +149,7 @@ describe('Criar na mesma tela (ReviewReader, PLANO-EDITAR-NA-LEITURA.md, R7)', (
     expect(store.reviews().length).withContext('nada no mural antes do Pregar').toBe(0);
   });
 
-  it('sem nome, o Pregar volta à fita e não grava; com o nome e o texto, a nova vai ao mural e a leitura fica nela', async () => {
+  it('sem nome, o Pregar volta à fita e não grava; com o nome e o texto, a nova vai ao mural e a leitura fecha (o mural à mão)', async () => {
     await cria({ category: 'Receitas' });
     rascunho('Farinha, água e sal.');
     await salvar();
@@ -164,9 +164,46 @@ describe('Criar na mesma tela (ReviewReader, PLANO-EDITAR-NA-LEITURA.md, R7)', (
     expect(nova.text).toBe('Farinha, água e sal.');
     expect(nova.private).withContext('a anotação nasce privada, como no editor').toBeTrue();
     expect(salvas).toEqual([jasmine.objectContaining({ id: nova.id, isNew: true })]);
-    expect(q('.texto-no-lugar')).withContext('lendo a nova').toBeNull();
-    expect(q('#leitura-titulo')!.textContent).toContain('Pão de casa');
+    // como o editor de sempre (o dono, 14/dez): salvou a nova, a leitura fecha e o mural fica à mão
+    expect(dialog().open).withContext('a leitura fechou').toBeFalse();
     expect(largadas).toBe(0);
+  });
+
+  it('a nova de um link: pregar volta à anotação de onde veio, com a nova no mural', async () => {
+    store.add(note('orig2', 'Pão', { category: 'Receitas' }));
+    reader.open(store.get('orig2')!);
+    await settle();
+    await cria({ title: 'Fermento natural', category: 'Receitas', from: store.get('orig2')! });
+    await salvar();
+    expect(store.notes().some((n) => n.game.name === 'Fermento natural')).toBeTrue();
+    expect(dialog().open).toBeTrue();
+    expect(q('.texto-no-lugar')).toBeNull();
+    expect(q('#leitura-titulo')!.textContent).withContext('de volta à de origem').toContain('Pão');
+  });
+
+  it('pública, com a nuvem: a setinha ao lado do Pregar prega sem publicar no Feed, como no editor de sempre', async () => {
+    (TestBed.inject(Cloud).config as unknown as { set(v: unknown): void }).set({ api: 'https://api.teste', googleClientId: 'x' });
+    await cria({ category: 'Receitas' });
+    await nome('Pão de queijo');
+    (reader as unknown as { nota: { pickVisibility(v: string): void } }).nota.pickVisibility('publica');
+    await settle();
+    for (let i = 0; i < 40 && !q('app-feed-menu .seta'); i++) await settle();
+    const seta = q<HTMLButtonElement>('app-feed-menu .seta')!;
+    expect(seta).withContext('a setinha').not.toBeNull();
+    // colada ao Pregar, na mesma altura
+    const pregar = q('.pe-salvar')!.getBoundingClientRect();
+    const s = seta.getBoundingClientRect();
+    expect(Math.abs(s.top - pregar.top)).toBeLessThan(1.5);
+    expect(s.left - pregar.right).toBeLessThan(4);
+    seta.click();
+    await settle();
+    const item = q<HTMLButtonElement>('app-feed-menu [role="menuitem"]')!;
+    expect(item.textContent).toContain('Pregar sem publicar no Feed');
+    item.click();
+    for (let i = 0; i < 12; i++) await settle();
+    const [nova] = store.notes();
+    expect(nova.private).toBeFalsy();
+    expect(nova.quiet).withContext('fora do Feed').toBeTrue();
   });
 
   it('o link para uma que não existe: o nome já vem na fita, o grupo da de origem, e Cancelar volta a ela sem perguntar', async () => {

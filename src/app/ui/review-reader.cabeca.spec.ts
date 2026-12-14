@@ -254,6 +254,40 @@ describe('A cabeça da escrita na leitura (ReviewReader, PLANO-EDITAR-NA-LEITURA
     expect(document.activeElement).toBe(fita);
   });
 
+  it('o lápis do nome comprido fica logo depois do fim do nome, na altura da última fita, sem rolar a folha de lado; clicar escolhe o nome inteiro', async () => {
+    // o dono, 14/dez: na caixa do nome (da largura do texto todo), o lápis ia para a borda, fora da altura da fita, e
+    // passava dela, rolando a folha de lado; e clicar só punha o cursor no fim, sem nada à mostra
+    const nome = 'Varrer informações armazenadas no browser e encontrar otimizações';
+    store.add(note('longo1', nome));
+    await abre('longo1');
+    await editar();
+    const caixa = q('.capa .capa-nome')!;
+    caixa.style.maxWidth = '16em';
+    await settle();
+    const fitas = [...q('.capa .capa-fita')!.getClientRects()];
+    expect(fitas.length).toBeGreaterThan(1);
+    const ultima = fitas[fitas.length - 1];
+    const lapis = q<HTMLButtonElement>('.capa .capa-lapis')!;
+    const l = lapis.getBoundingClientRect();
+    expect(l.left - ultima.right).toBeGreaterThanOrEqual(0);
+    expect(l.left - ultima.right).toBeLessThan(24);
+    const meio = (l.top + l.bottom) / 2;
+    expect(meio).toBeGreaterThan(ultima.top);
+    expect(meio).toBeLessThan(ultima.bottom);
+    // o desenho no meio do botão
+    const d = lapis.querySelector('svg')!.getBoundingClientRect();
+    expect(Math.abs((d.top + d.bottom) / 2 - meio)).toBeLessThan(2);
+    caixa.style.maxWidth = '';
+    await settle();
+    const corpo = q('.body')!;
+    expect(lapis.getBoundingClientRect().right).toBeLessThanOrEqual(corpo.getBoundingClientRect().right);
+    expect(corpo.scrollWidth).toBeLessThanOrEqual(corpo.clientWidth);
+    lapis.click();
+    await settle();
+    expect(document.activeElement).toBe(q('.capa .capa-fita'));
+    expect(window.getSelection()!.toString()).toBe(nome);
+  });
+
   it('a anotação de um grupo compartilhado de outra pessoa mostra o grupo travado, como no editor', async () => {
     store.add(note('nagrupo1', 'No grupo', { category: 'Trabalho' }));
     const shared = TestBed.inject(SharedStore);

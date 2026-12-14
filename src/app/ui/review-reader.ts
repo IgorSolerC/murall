@@ -49,6 +49,7 @@ import { loadZenMaruGothicIfNeeded } from './font-sheet';
 import { Luz } from './luz';
 import { Pin } from './pin';
 import { MoreItem, MoreMenu } from './more-menu';
+import { FeedMenu } from './feed-menu';
 import type { PdfDoc } from './pdf-sheet';
 import { Toasts } from './toast';
 import { StatusLabel } from './status-label';
@@ -286,7 +287,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
 
 @Component({
   selector: 'app-review-reader',
-  imports: [NgTemplateOutlet, RichEditor, BackdropClose, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
+  imports: [NgTemplateOutlet, RichEditor, BackdropClose, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, FeedMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // cada leitura é a sala das peças ampliadas dela (ui/room.ts): com duas abertas, o zoom fica no lado dela
   providers: [{ provide: ROOM, useExisting: forwardRef(() => ReviewReader) }],
@@ -432,9 +433,9 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
             @if (comCapa()) {
               <div #capaFicha class="capa" [class.escrevendo]="noLugar()" (keydown)="teclaNoLugar($event)">
                 @if (noLugar()) {
-                  <!-- escrevendo (D3 de PLANO-EDITAR-NA-LEITURA.md, a E3): o nome na própria fita, com um lápis solto depois
-                       da ponta, e o subtítulo no lugar dele; nada muda de tamanho. Enter no nome vai ao subtítulo; nele, ao texto -->
-                  <span class="capa-nome"><span #fitaNome class="capa-fita" contenteditable="plaintext-only" role="textbox" aria-label="Nome da anotação" data-vazio="Nome da anotação" [class.vazia]="!nomeEscrito()" [textContent]="nomeDoComeco().nome" (input)="escreveuNome()" (keydown)="teclaNoNome($event, 'nome')"></span><button type="button" class="capa-lapis" aria-label="Escrever o nome" title="Escrever o nome" (click)="focaNome()"><lucide-icon [img]="EditIcon" [size]="15" aria-hidden="true" /></button></span>
+                  <!-- escrevendo (D3 de PLANO-EDITAR-NA-LEITURA.md, a E3): o nome na própria fita, com um lápis solto logo
+                       depois do fim dele (na mesma linha da última fita, nunca na borda), e o subtítulo no lugar dele; nada muda de tamanho. Enter no nome vai ao subtítulo; nele, ao texto -->
+                  <span class="capa-nome"><span #fitaNome class="capa-fita" contenteditable="plaintext-only" role="textbox" aria-label="Nome da anotação" title="Clique para mudar o nome" data-vazio="Nome da anotação" [class.vazia]="!nomeEscrito()" [textContent]="nomeDoComeco().nome" (input)="escreveuNome()" (keydown)="teclaNoNome($event, 'nome')"></span><button type="button" class="capa-lapis" aria-label="Mudar o nome" title="Mudar o nome" (click)="mudaNome()"><lucide-icon [img]="EditIcon" [size]="15" aria-hidden="true" /></button></span>
                   @if (subAberto()) {
                     <span #subNome class="capa-sub" contenteditable="plaintext-only" role="textbox" aria-label="Subtítulo" data-vazio="Subtítulo" [class.vazia]="!subEscrito()" [textContent]="nomeDoComeco().sub" (input)="escreveuNome()" (keydown)="teclaNoNome($event, 'sub')" (blur)="saiuDoSub()"></span>
                   }
@@ -710,10 +711,20 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                 <lucide-icon [img]="CloseIcon" [size]="16" aria-hidden="true" />
                 <span class="nome-acao">Cancelar</span>
               </button>
-              <button type="button" class="btn-ink pe-salvar" [title]="(nova() ? pregar() : 'Salvar') + ' (Ctrl+S)'" (click)="salvarNoLugar()">
-                <lucide-icon [img]="nova() ? PinIcon : SaveIcon" [size]="16" aria-hidden="true" />
-                <span class="nome-acao">{{ nova() ? pregar() : 'Salvar' }}</span>
-              </button>
+              <!-- o salvar e a setinha do outro jeito (sem o Feed, ou com ele), como no editor de sempre (ui/feed-menu.ts) -->
+              <span class="pregar" [class.dividido]="comFeed()">
+                <button type="button" class="btn-ink pe-salvar" [title]="(nova() ? pregar() : 'Salvar') + ' (Ctrl+S)'" (click)="salvarNoLugar()">
+                  <lucide-icon [img]="nova() ? PinIcon : SaveIcon" [size]="16" aria-hidden="true" />
+                  <span class="nome-acao">{{ nova() ? pregar() : 'Salvar' }}</span>
+                </button>
+                @if (comFeed()) {
+                  @defer (on idle) {
+                    <app-feed-menu pe [verb]="nova() ? 'pregar' : 'salvar'" [label]="feedOutro().label" [hint]="feedOutro().hint" [announce]="!nota.announces()" (picked)="salvarNoLugar(true)" />
+                  } @placeholder {
+                    <span class="seta-vaga" aria-hidden="true"></span>
+                  }
+                }
+              </span>
             </div>
           </footer>
           } @else if (lendo()) {
@@ -1207,6 +1218,13 @@ export class ReviewReader implements Room {
   readonly novaLargada = output<void>();
   /** O Salvar da nova: "Pregar no mural", ou "Pregar só pra mim" na privada (como o editor de sempre). */
   protected readonly pregar = computed(() => (this.nota.isPrivate() ? 'Pregar só pra mim' : 'Pregar no mural'));
+  /** O outro jeito, no bilhete da setinha ao lado do salvar (o mesmo do editor de sempre). */
+  protected readonly feedOutro = computed(() => {
+    const verb = this.nova() ? 'Pregar' : 'Salvar';
+    return this.nota.announces()
+      ? { label: `${verb} sem publicar no Feed`, hint: 'Fica no seu mural e no seu perfil, mas não aparece no Feed de quem segue você.' }
+      : { label: `${verb} e publicar no Feed`, hint: 'Continua no seu mural e aparece no Feed de quem segue você, como nova a partir de hoje.' };
+  });
 
   /**
    * Uma anotação nova, escrevendo desde o começo, na leitura (D8): a fita com o nome dado (ou vazia, com o cursor nela),
@@ -1676,9 +1694,17 @@ export class ReviewReader implements Room {
     if (!this.subEscrito().trim() && !this.nomeDoComeco().sub) this.subAberto.set(false);
   }
 
-  /** O lápis (ou o salvar sem nome): o cursor no fim da fita. */
+  /** O salvar sem nome (ou a nova sem nome): o cursor no fim da fita. */
   protected focaNome(): void {
     this.cursorNoFim(this.fitaNome()?.nativeElement);
+  }
+
+  /** O lápis: o nome inteiro escolhido, pronto para ser trocado (o dono, 14/dez: o cursor no fim "não fazia nada"). */
+  protected mudaNome(): void {
+    const el = this.fitaNome()?.nativeElement;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (el.textContent) window.getSelection()?.selectAllChildren(el);
   }
 
   private cursorNoFim(el: HTMLElement | undefined): void {
@@ -1903,7 +1929,8 @@ export class ReviewReader implements Room {
   /** O salvar da cabeça está esperando (uma pergunta, a nuvem): não vai duas vezes. */
   private salvando = false;
 
-  protected async salvarNoLugar(): Promise<void> {
+  /** Salva a escrita. `outro`: pelo outro jeito da setinha, que troca o Feed (ver `NotaRascunho.announces`). */
+  protected async salvarNoLugar(outro = false): Promise<void> {
     const r = this.review();
     const now = r && (this.store.get(r.id) ?? r);
     if (!now) return this.noLugar.set(false);
@@ -1930,14 +1957,15 @@ export class ReviewReader implements Room {
       this.editorNoLugar()?.focus();
       return;
     }
-    // o nome, as etiquetas ou quem vê mudaram: grava tudo pelo rascunho, como o editor de sempre (as perguntas, a base
-    // de quando se começou, os links que passam para o nome novo, o grupo compartilhado que muda na nuvem)
-    if (this.nova() || this.cabecaMudou()) {
+    // o nome, as etiquetas ou quem vê mudaram (ou a setinha trocou o Feed): grava tudo pelo rascunho, como o editor de
+    // sempre (as perguntas, a base de quando se começou, os links que passam para o nome novo, o grupo compartilhado que
+    // muda na nuvem)
+    const audience = this.nota.isPrivate() ? 'privada' : this.nota.announces() !== outro ? 'publicar' : 'visivel';
+    if (this.nova() || this.cabecaMudou() || (outro && audience !== this.nota.wasAudience())) {
       if (!this.nota.noteTitle().trim()) return this.focaNome();
       if (!this.nota.dateValid()) return this.abreParte('data');
       const textoAntes = this.nota.text();
       this.nota.text.set(this.rascunho());
-      const audience = this.nota.isPrivate() ? 'privada' : this.nota.announces() ? 'publicar' : 'visivel';
       this.salvando = true;
       let gravada;
       try {
@@ -1960,10 +1988,18 @@ export class ReviewReader implements Room {
       this.nova.set(false);
       this.novaPedida = null;
       this.saiDoLugar();
-      // a nova: quem usa a prega no mural (o lugar pedido no quadro, o lembrete, o Quadro livre) e dá o aviso
+      // a nova: quem usa a prega no mural (o lugar pedido no quadro, o lembrete, o Quadro livre) e dá o aviso; a leitura
+      // fecha e deixa o mural à mão, como o editor de sempre (o dono, 14/dez), ou volta à anotação do link de onde veio
       if (nova) {
-        this.watchShared(gravada.id);
+        const volta = this.backTo();
         this.saved.emit({ id: gravada.id, isNew: true, ...avisos });
+        if (volta && this.store.get(volta.id)) return this.back();
+        this.leaving = true;
+        try {
+          this.close();
+        } finally {
+          this.leaving = false;
+        }
       } else this.avisaSalvou(gravada.id, avisos, gravada.relinked);
       return;
     }
