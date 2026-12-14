@@ -1,0 +1,37 @@
+@use 'janela-limpa' as jl;
+
+/* Mover para outra pasta (ui/folder-move-sheet.ts): a janela da mão limpa, com a árvore das pastas vestida pela
+   `.parte-limpa` (ui/_parte-limpa.scss), a mesma da linha das etiquetas da leitura que escreve. */
+:host {
+  display: contents;
+}
+
+dialog.mover-pasta {
+  @include jl.folha(520px);
+}
+
+.janela {
+  @include jl.janela;
+}
+
+.topo {
+  @include jl.topo;
+  padding-block: 12px;
+}
+
+.titulo {
+  @include jl.titulo;
+}
+
+.sub {
+  @include jl.sub;
+}
+
+.fecha {
+  @include jl.fecha;
+}
+
+.corpo {
+  --parte-papel: var(--paper);
+  @include jl.corpo;
+}

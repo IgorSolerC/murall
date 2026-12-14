@@ -304,13 +304,13 @@ describe('página do Calendário', () => {
       await settle();
       const sheet = document.querySelector<HTMLDialogElement>('dialog.google-agenda')!;
       expect(sheet.open).toBeTrue();
-      expect(text(sheet.querySelector('.btn-ink'))).toBe('Conectar o Google Agenda');
+      expect(text(sheet.querySelector('.pe .principal'))).toBe('Conectar o Google Agenda');
       expect(text(sheet)).toContain('de 30 dias atrás em diante');
       google.status.set('ligada');
       google.skipped.set({ repeticao: 2, excecao: 0 });
       await settle();
       expect(text(sheet.querySelector('.nota-papel'))).toBe('2 eventos repetem de um jeito que o Murall não sabe mostrar: ficaram só no Google.');
-      expect([...sheet.querySelectorAll('.papel')].map(text)).toEqual(['Sincronizar agora', 'Desconectar']);
+      expect([...sheet.querySelectorAll('.pe button')].map(text)).toEqual(['Desconectar', 'Sincronizar agora']);
       sheet.close();
     });
 

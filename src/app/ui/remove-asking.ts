@@ -134,6 +134,7 @@ export class RemoveAsking {
         confirm: many ? 'Apagar todas' : 'Apagar todos',
         secondary: many ? 'Só esta vez' : 'Só neste dia',
         ...(forward ? { third: 'Daqui em diante' } : {}),
+        tone: 'perigo',
       });
       if (!choice) return false;
       // (o de agora: pode ter mudado, ou saído, com a pergunta aberta)
@@ -180,6 +181,7 @@ export class RemoveAsking {
         text: 'Ele se repete todo mês. Os meses de antes continuam com ele.',
         confirm: `De ${name} em diante`,
         secondary: `Só em ${name}`,
+        tone: 'perigo',
       });
       if (!choice) return false;
       const before = { ...e };

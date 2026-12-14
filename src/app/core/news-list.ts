@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-tudo-na-mesma-tela',
+    id: '2026-12-14-tudo-na-mesma-tela-e-as-perguntas',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -41,7 +41,7 @@ export const NEWS: NewsEntry[] = [
       'Escrevendo, o Mais do pé tem Salvar e finalizar e Apagar.',
       'O estojo da cartolina (escrevendo, no editor e na Estética em massa) ficou mais limpo: abas com desenho e nome, cores lisas, papéis de canto redondo, e os assuntos das estampas e decorações quebram linha em vez de rolar para o lado.',
       'Na leitura escura, a prévia da cartolina fica nas cores da ficha, como no mural.',
-      'O Kanban e os Flashcards da anotação ficaram no mesmo jeito limpo: a etapa e a importância em botões quietos, os baralhos em pílulas com a cor, o interruptor sem amarelo, e nada rola para o lado nem no celular.',
+      'O Kanban e os Flashcards da anotação ficaram no mesmo jeito limpo: a etapa e a importância em botões quietos, os baralhos em pílulas com a cor, o interruptor sem amarelo, a coluna do Kanban mostra só esta anotação (antes as outras a empurravam para fora da vista), e nada rola para o lado nem no celular.',
       'O lápis do nome fica logo depois do fim dele, na altura da fita, e escolhe o nome inteiro para trocar; com o nome comprido, a anotação aberta não rola mais para o lado, e a fita rasgada perdeu o fio escuro que às vezes aparecia na ponta.',
       'A anotação nova pregada fecha a leitura e deixa o mural à mão (a que veio de um link volta para a de origem), e a setinha ao lado do salvar voltou: a pública se salva sem publicar no Feed, ou vai para ele.',
       'Escrevendo, o grupo, a pasta, as tags, a data, a capa e quem vê abrem numa janela lisa, clara ou escura como a leitura, e um pontinho no Salvar diz que há mudanças por salvar.',
@@ -50,6 +50,7 @@ export const NEWS: NewsEntry[] = [
       'Na anotação compartilhada que você só lê, o Editar abre só o que é seu: o lugar no Kanban e o flashcard.',
       'O Detalhes de um canvas abre com o nome, o grupo, as tags e quem vê em cima do próprio quadro, e volta para ele ao salvar.',
       'O menu da setinha ao lado do salvar abre igual ao do Mais, e na leitura escura também fica escuro.',
+      'As perguntas do site (apagar, descartar, sem tag, pôr num grupo) ficaram lisas e mais claras, e escuras por cima da leitura escura; com várias respostas, como ao apagar um lembrete que repete, cada uma fica na sua linha. Mover para pasta, O que ficou de fora e Google Agenda seguem o mesmo jeito.',
       'As pastas ficaram mais limpas nas Anotações, na Wishlist e na galeria de pixel arts: papel liso, cantos mais redondos, a aba em curva, e as de dentro num leque alinhado, com linhas no lugar dos textos apertados (do tamanho das de verdade; a sem texto mostra só a do título) e sem serrilhado na borda; com o mouse em cima, o leque abre.',
       'O granulado de cartolina ficou só no papel Cartolina: o Canson, o Linho, o Feltro, o Glitter e os outros agora partem do liso e mostram só a textura deles.',
     ],

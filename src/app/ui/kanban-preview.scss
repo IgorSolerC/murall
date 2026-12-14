@@ -1,8 +1,8 @@
 @use 'kanban-kit' as kk;
 
-/* A coluna no palco (ver review-editor-palcos.scss): da largura da coluna da página, presa no alto.
-   Com mais anotações embaixo, ela continua até o pé do palco, sumindo aos poucos, como a coluna que rola;
-   sem mais nenhuma, ela acaba logo depois da última */
+/* A coluna no palco (ver review-editor-palcos.scss): da largura da coluna da página, presa no alto, só com esta
+   anotação dentro. Ela acaba logo depois da anotação e nunca passa do palco: numa janela muito baixa, quem
+   se corta é o pé da anotação, dentro da coluna */
 :host {
   display: flex;
   justify-content: center;
@@ -12,10 +12,6 @@
   padding-top: 8px;
 }
 
-:host(.continua) {
-  mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
-}
-
 .coluna {
   @include kk.coluna-papel;
   position: relative;
@@ -23,8 +19,8 @@
   flex-direction: column;
   width: min(296px, 100%);
   min-width: 0;
-  /* a altura mínima da coluna da página; a que continua segue até o pé do palco */
-  min-height: min(220px, calc(100% - 8px));
+  min-height: min(220px, 100%);
+  max-height: 100%;
   transition: filter 0.26s ease-out;
 }
 
@@ -38,43 +34,15 @@
   margin: 0;
   padding: 22px 0 0;
   list-style: none;
+  min-height: 0;
+  overflow-x: visible;
+  overflow-y: clip;
+  overflow-clip-margin: 10px;
 }
 
 :host(.titulos) .fichas {
   gap: 6px;
   padding-top: 16px;
-}
-
-:host(.continua) .coluna {
-  min-height: calc(100% - 8px);
-}
-
-/* as vizinhas da coluna, só para dar o lugar: apagadas */
-.vizinha {
-  opacity: 0.42;
-}
-
-/* as de cima que não cabem: a beirada de baixo de duas fichas, de papel claro, uma atrás da outra */
-.pilha {
-  display: grid;
-  margin: -10px 4px -4px;
-
-  i {
-    display: block;
-    height: 7px;
-    border-radius: 0 0 2px 2px;
-    background: rgb(247 244 236 / 0.5);
-    box-shadow: 0 2px 3px rgb(0 0 0 / 0.22);
-  }
-
-  i + i {
-    margin: 2px 6px 0;
-  }
-}
-
-/* só a de logo antes escondida: a pilha só aparece onde ela sai (o estreito) */
-.pilha.so-estreito {
-  display: none;
 }
 
 /* sem grupo, sem quadro: só a ficha */
@@ -89,21 +57,8 @@
   filter: saturate(0.65) brightness(0.55);
 }
 
-/* no palco de cima (o estreito), só cabe o alto da coluna: a vizinha de antes sai, e ela fica à vista */
+/* no palco de cima (o estreito), um pouco menor, para a anotação caber inteira */
 @media (max-width: 1023px) {
-  /* o palco baixo sempre corta a coluna: ela some aos poucos no pé dele */
-  :host {
-    mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
-  }
-
-  .antes {
-    display: none;
-  }
-
-  .pilha.so-estreito {
-    display: grid;
-  }
-
   .coluna,
   .sozinha {
     zoom: 0.86;

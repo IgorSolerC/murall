@@ -7,7 +7,6 @@ import { GoogleAgenda } from '../core/google-agenda-sync';
 import { BackdropClose } from './backdrop-close';
 import { Busy } from './busy';
 import { Confirm } from './confirm';
-import { Pin } from './pin';
 
 /**
  * A folha do Google Agenda, aberta pela pasta do Calendário: o que ligar faz, o botão de ligar (a janela
@@ -16,23 +15,22 @@ import { Pin } from './pin';
  */
 @Component({
   selector: 'app-google-agenda-sheet',
-  imports: [BackdropClose, Busy, IconModule, Pin, RouterLink],
+  imports: [BackdropClose, Busy, IconModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #dialog class="sheet google-agenda" aria-labelledby="ga-titulo" (close)="closed.emit()" (backdropClose)="close()">
-      <div class="ficha cartolina" data-cor="azul" style="--stock: var(--stock-azul)">
-        <app-pin class="pin" color="#f4f4f0" />
-        <header class="head">
-          <div class="titulos">
-            <h2 id="ga-titulo">Google Agenda</h2>
+      <div class="janela">
+        <header class="topo">
+          <div>
+            <h2 class="titulo" id="ga-titulo">Google Agenda</h2>
             <p class="sub">A sua agenda principal, nos dois sentidos</p>
           </div>
-          <button type="button" class="icon-btn fecha" aria-label="Fechar" (click)="close()">
-            <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
+          <button type="button" class="fecha" aria-label="Fechar" (click)="close()">
+            <lucide-icon [img]="CloseIcon" [size]="18" aria-hidden="true" />
           </button>
         </header>
 
-        <div class="body">
+        <div class="corpo">
           @switch (google.status()) {
             @case ('fora') {
               <p class="texto">Para ligar o Google Agenda, entre na sua conta do Murall em <a routerLink="/ajustes" [queryParams]="{ aba: 'conta' }" (click)="close()">Ajustes › Conta</a>.</p>
@@ -52,16 +50,6 @@ import { Pin } from './pin';
                   <p class="nota-papel">{{ s }}</p>
                 }
               </section>
-              <div class="acoes-linha">
-                <button type="button" class="papel" [appBusy]="google.syncing()" [disabled]="google.disconnecting()" (click)="google.sync()">
-                  <lucide-icon [img]="RefreshIcon" [size]="16" aria-hidden="true" />
-                  Sincronizar agora
-                </button>
-                <button type="button" class="papel perigo" [appBusy]="google.disconnecting()" (click)="disconnect()">
-                  <lucide-icon [img]="UnlinkIcon" [size]="16" aria-hidden="true" />
-                  {{ google.disconnecting() ? 'Desconectando…' : 'Desconectar' }}
-                </button>
-              </div>
             }
             @default {
               <section class="grupo" aria-labelledby="ga-como-t">
@@ -74,12 +62,6 @@ import { Pin } from './pin';
                   <li>Convites de outras pessoas e eventos especiais (como aniversários) aparecem aqui, mas só mudam lá.</li>
                 </ul>
               </section>
-              <div class="acoes-linha">
-                <button type="button" class="btn-ink" [appBusy]="google.status() === 'ligando'" (click)="google.connect()">
-                  <lucide-icon [img]="SyncIcon" [size]="18" aria-hidden="true" />
-                  {{ google.status() === 'ligando' ? 'Esperando o Google…' : 'Conectar o Google Agenda' }}
-                </button>
-              </div>
               <p class="texto ralo">
                 Uma janela do Google pede a permissão. Dá para desligar aqui ou em myaccount.google.com/permissions.
               </p>
@@ -90,10 +72,32 @@ import { Pin } from './pin';
           }
         </div>
 
-        <footer class="foot">
-          <div class="actions">
-            <button type="button" class="btn-quiet" (click)="close()">Fechar</button>
-          </div>
+        <footer class="pe">
+          @switch (google.status()) {
+            @case ('fora') {
+              <button type="button" class="botao discreto" (click)="close()">Fechar</button>
+            }
+            @case ('indisponivel') {
+              <button type="button" class="botao discreto" (click)="close()">Fechar</button>
+            }
+            @case ('ligada') {
+              <button type="button" class="botao perigo longe" [appBusy]="google.disconnecting()" (click)="disconnect()">
+                <lucide-icon [img]="UnlinkIcon" [size]="16" aria-hidden="true" />
+                {{ google.disconnecting() ? 'Desconectando…' : 'Desconectar' }}
+              </button>
+              <button type="button" class="botao principal" [appBusy]="google.syncing()" [disabled]="google.disconnecting()" (click)="google.sync()">
+                <lucide-icon [img]="RefreshIcon" [size]="16" aria-hidden="true" />
+                Sincronizar agora
+              </button>
+            }
+            @default {
+              <button type="button" class="botao discreto" (click)="close()">Fechar</button>
+              <button type="button" class="botao principal" [appBusy]="google.status() === 'ligando'" (click)="google.connect()">
+                <lucide-icon [img]="SyncIcon" [size]="16" aria-hidden="true" />
+                {{ google.status() === 'ligando' ? 'Esperando o Google…' : 'Conectar o Google Agenda' }}
+              </button>
+            }
+          }
         </footer>
       </div>
     </dialog>

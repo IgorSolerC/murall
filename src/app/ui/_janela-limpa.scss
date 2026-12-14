@@ -1,0 +1,326 @@
+@use 'botoes-do-pe' as pe;
+@use 'mao-limpa' as limpa;
+@use 'tons-da-cartolina' as tons;
+
+/* ===== A janela da mão limpa (DESIGN.md, "The two hands") =====
+   A folha pequena que pergunta, avisa ou pede uma escolha só: creme liso, cantos de 14px, reta, o título à caneta com o
+   fio da cor (o dos Detalhes) e os botões na voz do pé da leitura. Sem faixa de cartolina, tachinha, grão, giro,
+   tracejado ou pincel. Pedido do dono em 14/dez/2026 (o "Sem tag", o "Pôr no grupo" e o "Descartar o que você mudou?").
+
+     dialog.confirma { @include jl.folha(440px); }
+     .janela { @include jl.janela; }      .janela.escura { @include jl.escura; }
+     .topo { @include jl.topo; }          .titulo { @include jl.titulo; }
+     .corpo { @include jl.corpo; }        .pe { @include jl.pe; }
+     .botao { @include jl.botao; }  (.discreto, .principal, .perigo)
+
+   Quem usa diz só a cor do fio (`--fio`, uma cor de cartolina). */
+
+/* o <dialog>: a largura e a chegada (reta, só clareando e subindo um pouco) */
+@mixin folha($largura) {
+  max-width: min(#{$largura}, calc(100vw - 24px));
+
+  &[open] {
+    animation: janela-chega 180ms var(--ease-ui);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[open] {
+      animation: none;
+    }
+  }
+
+  /* (o nome do quadro leva o escopo de quem inclui) */
+  @at-root {
+    @keyframes janela-chega {
+      from {
+        opacity: 0;
+        translate: 0 8px;
+        scale: 0.985;
+      }
+    }
+  }
+}
+
+@mixin janela {
+  --fio: var(--stock-azul);
+  --focus: var(--ink);
+  /* a tinta do que apaga ou perde alguma coisa */
+  --perigo: var(--red-deep);
+  @include limpa.janela;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: calc(100dvh - 24px);
+  /* reta em qualquer tela, com os controles nativos claros */
+  color-scheme: light;
+}
+
+/* sobre a leitura escura: o grafite, um passo acima da folha dela */
+@mixin escura {
+  --paper: #2b2825;
+  --ink: #ece6db;
+  --ink-2: rgb(236 230 219 / 0.78);
+  --focus: var(--hi);
+  --perigo: #ff9a8c;
+  color-scheme: dark;
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 2px 6px rgb(0 0 0 / 0.5),
+    0 18px 48px -12px rgb(0 0 0 / 0.7);
+}
+
+/* o alto de uma folha com Fechar: a barra de 54px, separada por um fio */
+@mixin topo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 10px 10px 22px;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+/* o título à caneta, com o fio da cor do lado (da altura do título inteiro, quando ele passa de uma linha) */
+@mixin titulo {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--f-caneta);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.12;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 4px;
+    margin: 0.08em 0;
+    border-radius: 2px;
+    background: tons.fio(var(--fio));
+  }
+}
+
+/* a linha embaixo do título, na letra comum */
+@mixin sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0 16px;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+  font: 500 0.92rem/1.3 var(--f-ui);
+  overflow-wrap: anywhere;
+
+  lucide-icon {
+    display: inline-flex;
+    flex: none;
+  }
+}
+
+/* o Fechar do alto */
+@mixin fecha {
+  @include pe.botao;
+  @include pe.quieto;
+  flex: none;
+  width: 38px;
+  padding: 0;
+
+  @media (pointer: coarse) {
+    width: 44px;
+  }
+}
+
+/* o corpo, que rola sozinho */
+@mixin corpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 22px 20px;
+  font: 400 1rem/1.5 var(--f-ui);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 32%, transparent) transparent;
+
+  @media (max-width: 560px) {
+    padding-inline: 18px;
+  }
+}
+
+/* o pé: os botões à direita, o principal por último */
+@mixin pe {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 54px;
+  padding: 8px 14px;
+
+  @media (max-width: 560px) {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+}
+
+@mixin fio-do-pe {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+/* um botão do pé. O nome comprido ("Levar para a minha conta", "Juntar com …") quebra, em vez de sair da folha */
+@mixin botao {
+  @include pe.botao;
+  max-width: 100%;
+  padding-block: 8px;
+  line-height: 1.15;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+
+  &.discreto {
+    @include pe.quieto;
+  }
+
+  &.principal {
+    @include pe.principal;
+  }
+
+  /* o que apaga ou perde: a mesma peça, na tinta vermelha */
+  &.perigo {
+    background: color-mix(in srgb, var(--perigo) 12%, transparent);
+    color: var(--perigo);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--perigo) 20%, transparent);
+    }
+  }
+}
+
+/* uma resposta da escolha: uma linha inteira, com o nome como se escreve. A principal, num fundo mais cheio; a que
+   apaga, na tinta vermelha */
+@mixin resposta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+  font: 600 1rem/1.25 var(--f-ui);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color var(--t-ui) var(--ease-ui);
+
+  &:hover {
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  &.principal {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+
+    &:hover {
+      background: color-mix(in srgb, var(--ink) 20%, transparent);
+    }
+  }
+
+  &.perigo {
+    background: color-mix(in srgb, var(--perigo) 12%, transparent);
+    color: var(--perigo);
+
+    &:hover {
+      background: color-mix(in srgb, var(--perigo) 20%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* a caixinha de marcar com a frase do lado: o quadradinho de tinta, o tique no papel; o rótulo inteiro pega o toque */
+@mixin caixinha {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 38px;
+  margin: 8px 0 0 -8px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 8px;
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+  font: 500 0.95rem/1.3 var(--f-ui);
+  cursor: pointer;
+  transition: background-color var(--t-ui) var(--ease-ui);
+
+  &:hover {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    color: var(--ink);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  input {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border-radius: 5px;
+    outline: 0;
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent);
+    cursor: pointer;
+
+    /* o tique, desenhado com a cor do papel (no escuro, o grafite) */
+    &::after {
+      content: '';
+      width: 5px;
+      height: 9px;
+      margin-top: -2px;
+      border: solid var(--paper);
+      border-width: 0 2px 2px 0;
+      rotate: 45deg;
+      opacity: 0;
+    }
+
+    &:checked {
+      background: var(--ink);
+      box-shadow: none;
+
+      &::after {
+        opacity: 1;
+      }
+    }
+  }
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

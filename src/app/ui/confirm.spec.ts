@@ -15,7 +15,7 @@ describe('a pergunta antes de apagar', () => {
     await fixture.whenStable();
     expect(document.activeElement?.hasAttribute('data-cancelar')).toBeTrue();
     // a pessoa foi até o botão vermelho, e chegou outra pergunta no lugar
-    el.querySelector<HTMLElement>('.btn-ink')!.focus();
+    el.querySelector<HTMLElement>('[data-confirmar]')!.focus();
     void confirm.ask({ text: 'Apagar a outra?', confirm: 'Apagar' });
     await fixture.whenStable();
     expect(await first).toBeFalse();
@@ -43,34 +43,84 @@ describe('a pergunta antes de apagar', () => {
     expect(document.activeElement?.hasAttribute('data-cancelar')).toBeTrue();
     label.querySelector('span')!.click();
     await fixture.whenStable();
-    el.querySelector<HTMLButtonElement>('.btn-ink')!.click();
+    el.querySelector<HTMLButtonElement>('[data-confirmar]')!.click();
     expect(await answer).toEqual({ ok: true, checked: true });
   });
 
-  it('a escolha com três respostas: a outra e a terceira numa linha em cima, no mesmo papel', async () => {
+  it('a escolha: uma resposta por linha, e o Cancelar sozinho no pé; apagando, a que leva tudo por último', async () => {
     TestBed.configureTestingModule({ imports: [ConfirmDialog], providers: [provideZonelessChangeDetection()] });
     const fixture = TestBed.createComponent(ConfirmDialog);
     document.body.appendChild(fixture.nativeElement);
     const confirm = TestBed.inject(Confirm);
     const el = fixture.nativeElement as HTMLElement;
-    const names = () => [...el.querySelectorAll('.actions button')].map((b) => b.textContent!.trim());
-    // sem a terceira, a escolha de sempre (e as perguntas de apagar nunca a têm)
+    const names = (sel: string) => [...el.querySelectorAll(`${sel} button`)].map((b) => b.textContent!.trim());
+    // sem perigo, a principal (a recomendada) vem primeiro
     void confirm.choose({ text: 'Qual?', confirm: 'Todos', secondary: 'Só este' });
     await fixture.whenStable();
-    expect(names()).toEqual(['Agora não', 'Só este', 'Todos']);
+    expect(names('.respostas')).toEqual(['Todos', 'Só este']);
+    expect(names('.pe')).toEqual(['Agora não']);
+    // a pergunta de sim ou não não tem lista
     void confirm.ask({ text: 'Apagar?', confirm: 'Apagar' });
     await fixture.whenStable();
-    expect(names()).toEqual(['Cancelar', 'Apagar']);
-    const answer = confirm.choose({ text: 'Qual?', confirm: 'Apagar todos', secondary: 'Só neste dia', third: 'Daqui em diante' });
+    expect(el.querySelector('.respostas')).toBeNull();
+    expect(names('.pe')).toEqual(['Cancelar', 'Apagar']);
+    const answer = confirm.choose({ text: 'Qual?', confirm: 'Apagar todos', secondary: 'Só neste dia', third: 'Daqui em diante', tone: 'perigo' });
     await fixture.whenStable();
-    // as duas outras numa linha em cima (na ordem, do menor ao maior), o Cancelar ao lado da principal
-    expect(names()).toEqual(['Só neste dia', 'Daqui em diante', 'Agora não', 'Apagar todos']);
-    expect([...el.querySelectorAll('.outras button')].map((b) => b.textContent!.trim())).toEqual(['Só neste dia', 'Daqui em diante']);
-    const third = el.querySelectorAll<HTMLButtonElement>('.actions button')[1];
-    expect(third.className).toBe(el.querySelectorAll<HTMLButtonElement>('.actions button')[0].className);
+    expect(names('.respostas')).toEqual(['Só neste dia', 'Daqui em diante', 'Apagar todos']);
+    expect(names('.pe')).toEqual(['Agora não']);
+    const rows = [...el.querySelectorAll<HTMLButtonElement>('.respostas button')];
+    // todas da mesma largura, uma embaixo da outra; só a que apaga tudo em vermelho
+    expect(new Set(rows.map((r) => Math.round(r.getBoundingClientRect().width))).size).toBe(1);
+    expect(rows[1].getBoundingClientRect().top).toBeGreaterThanOrEqual(rows[0].getBoundingClientRect().bottom);
+    expect(rows.map((r) => r.classList.contains('perigo'))).toEqual([false, false, true]);
     expect(document.activeElement?.hasAttribute('data-cancelar')).toBeTrue();
-    third.click();
+    rows[1].click();
     expect(await answer).toBe('third');
+  });
+
+  it('a mão limpa: reta, sem tachinha nem faixa; vermelha só a que apaga; grafite por cima da leitura escura', async () => {
+    TestBed.configureTestingModule({ imports: [ConfirmDialog], providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(ConfirmDialog);
+    document.body.appendChild(fixture.nativeElement);
+    const confirm = TestBed.inject(Confirm);
+    const el = fixture.nativeElement as HTMLElement;
+    const janela = () => el.querySelector<HTMLElement>('.janela')!;
+    const tinta = (sel: string) => getComputedStyle(el.querySelector(sel)!).color;
+    // responde e espera o close da folha, que chega numa tarefa depois
+    const fecha = async () => {
+      confirm.answer(false);
+      await fixture.whenStable();
+      await new Promise((r) => setTimeout(r, 20));
+    };
+    void confirm.ask({ title: 'Sem tag', text: 'Salvar sem?', confirm: 'Pregar assim', tone: 'neutro', icon: null });
+    await fixture.whenStable();
+    expect(el.querySelector('app-pin, .cartolina')).toBeNull();
+    expect(getComputedStyle(janela()).rotate).toBe('none');
+    expect(getComputedStyle(janela()).borderTopLeftRadius).toBe('14px');
+    const neutra = tinta('[data-confirmar]');
+    const creme = getComputedStyle(janela()).backgroundColor;
+    void confirm.ask({ text: 'Apagar?', confirm: 'Apagar' });
+    await fixture.whenStable();
+    expect(tinta('[data-confirmar]')).not.toBe(neutra);
+    await fecha();
+    // uma leitura no escuro aberta embaixo
+    const leitura = document.createElement('dialog');
+    leitura.innerHTML = '<div class="leitura-escura"></div>';
+    document.body.appendChild(leitura);
+    leitura.showModal();
+    try {
+      void confirm.ask({ text: 'Descartar?', confirm: 'Descartar' });
+      await fixture.whenStable();
+      expect(janela().classList).toContain('escura');
+      expect(getComputedStyle(janela()).backgroundColor).not.toBe(creme);
+      await fecha();
+    } finally {
+      leitura.remove();
+    }
+    void confirm.ask({ text: 'Apagar?', confirm: 'Apagar' });
+    await fixture.whenStable();
+    expect(janela().classList).not.toContain('escura');
+    await fecha();
   });
 
   it('o close atrasado de uma pergunta que fechou não cancela a pergunta nova aberta logo em seguida', async () => {

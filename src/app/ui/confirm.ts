@@ -4,6 +4,7 @@ import {
   ElementRef,
   Injectable,
   afterRenderEffect,
+  computed,
   inject,
   signal,
   viewChild,
@@ -11,21 +12,21 @@ import {
 import { BackdropClose } from './backdrop-close';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, IconModule } from './icons';
-import { Pin } from './pin';
 import { napWall } from '../core/wall-settle';
+import { overDarkReader } from './over-dark-reader';
 
 export interface ConfirmOptions {
-  /** A pergunta, na faixa da ficha. */
+  /** A pergunta, no título da janela. */
   title?: string;
   /** O que acontece se a pessoa disser que sim. */
   text: string;
-  /** O botão que confirma (em vermelho). */
+  /** O botão que confirma (em vermelho, no perigo). */
   confirm: string;
   /** O botão que volta atrás. */
   cancel?: string;
   /** O ícone do botão que confirma; null tira. */
   icon?: LucideIconData | null;
-  /** Perigo (o de sempre: ficha vermelha, botão vermelho) ou neutro (uma pergunta sem perigo: ficha azul, botão de tinta). */
+  /** Perigo (o de sempre: o fio e o botão em vermelho) ou neutro (uma pergunta sem perigo: o fio azul, o botão na tinta). */
   tone?: 'perigo' | 'neutro';
 }
 
@@ -43,12 +44,9 @@ export interface CheckedAnswer {
 }
 
 export interface ChoiceOptions extends ConfirmOptions {
-  /** A outra resposta possível, ao lado da principal (`choose` devolve 'secondary'). */
+  /** A outra resposta possível (`choose` devolve 'secondary'). */
   secondary: string;
-  /**
-   * Uma terceira (`choose` devolve 'third'), no mesmo papel da outra: as duas numa linha só delas, em cima do
-   * Cancelar e da principal.
-   */
+  /** Uma terceira (`choose` devolve 'third'), do mesmo tipo da outra. */
   third?: string;
 }
 
@@ -64,7 +62,7 @@ interface Question extends Required<ConfirmOptions> {
 }
 
 /**
- * O "Tem certeza?" antes de apagar alguma coisa: `ask` abre a fichinha e devolve se a pessoa
+ * O "Tem certeza?" antes de apagar alguma coisa: `ask` abre a janela e devolve se a pessoa
  * confirmou. Esc, o clique fora e o Cancelar valem como não.
  */
 @Injectable({ providedIn: 'root' })
@@ -132,10 +130,13 @@ export class Confirm {
   }
 }
 
-/** A fichinha da pergunta, pregada por cima de tudo (inclusive do editor e da leitura). */
+/**
+ * A janela da pergunta, por cima de tudo (inclusive do editor e da leitura): a mão limpa (ui/_janela-limpa.scss,
+ * DESIGN.md), creme, ou grafite quando a leitura embaixo está no escuro.
+ */
 @Component({
   selector: 'app-confirm',
-  imports: [BackdropClose, IconModule, Pin],
+  imports: [BackdropClose, IconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
@@ -148,41 +149,35 @@ export class Confirm {
       (backdropClose)="confirm.answer(false)"
     >
       @if (confirm.current(); as q) {
-        <div class="ficha cartolina" [attr.data-cor]="q.tone === 'neutro' ? 'azul' : 'vermelho'">
-          <app-pin class="pin" color="#f4f4f0" />
-          <header class="head">
-            <h2 id="confirma-titulo">{{ q.title }}</h2>
-          </header>
-          <div class="body">
+        <div class="janela" [class.perigo]="q.tone === 'perigo'" [class.escura]="dark()">
+          <h2 id="confirma-titulo" class="titulo">{{ q.title }}</h2>
+          <div class="corpo">
             <p id="confirma-texto">{{ q.text }}</p>
             @if (q.check) {
-              <!-- a caixinha a caneta, como a das tarefas: marcada, ganha o tique vermelho -->
               <label class="nunca">
                 <input type="checkbox" [checked]="confirm.checked()" (change)="confirm.checked.set($any($event.target).checked)" />
                 <span>{{ q.check }}</span>
               </label>
             }
           </div>
-          <footer class="foot">
-            <div class="actions">
-              @if (q.third) {
-                <!-- três respostas: as duas outras numa linha em cima, e o Cancelar ao lado da principal, como sempre -->
-                <div class="outras">
-                  <button type="button" class="btn-quiet outra" (click)="confirm.answer('secondary')">{{ q.secondary }}</button>
-                  <button type="button" class="btn-quiet outra" (click)="confirm.answer('third')">{{ q.third }}</button>
-                </div>
+          @if (answers(); as list) {
+            <!-- mais de uma resposta: uma lista, uma por linha, e o Cancelar sozinho no pé -->
+            <div class="respostas">
+              @for (a of list; track a.choice) {
+                <button type="button" class="resposta" [class.principal]="a.choice === 'confirm'" [class.perigo]="a.choice === 'confirm' && q.tone === 'perigo'" [attr.data-confirmar]="a.choice === 'confirm' ? '' : null" (click)="confirm.answer(a.choice)">{{ a.label }}</button>
               }
-              <button type="button" class="btn-quiet" data-cancelar (click)="confirm.answer(false)">{{ q.cancel }}</button>
-              @if (q.secondary && !q.third) {
-                <button type="button" class="btn-quiet outra" (click)="confirm.answer('secondary')">{{ q.secondary }}</button>
-              }
-              <button type="button" class="btn-ink" [class.danger]="q.tone === 'perigo'" (click)="confirm.answer(true)">
+            </div>
+          }
+          <footer class="pe">
+            <button type="button" class="botao discreto" data-cancelar (click)="confirm.answer(false)">{{ q.cancel }}</button>
+            @if (!answers()) {
+              <button type="button" class="botao principal" [class.perigo]="q.tone === 'perigo'" data-confirmar (click)="confirm.answer(true)">
                 @if (q.icon) {
-                  <lucide-icon [img]="q.icon" [size]="18" aria-hidden="true" />
+                  <lucide-icon [img]="q.icon" [size]="16" aria-hidden="true" />
                 }
                 {{ q.confirm }}
               </button>
-            </div>
+            }
           </footer>
         </div>
       }
@@ -193,6 +188,20 @@ export class Confirm {
 export class ConfirmDialog {
   protected readonly confirm = inject(Confirm);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  /** Aberta por cima da leitura escura (visto a cada pergunta, na hora de abrir). */
+  protected readonly dark = computed(() => !!this.confirm.current() && overDarkReader());
+
+  /**
+   * As respostas da escolha, na ordem da lista: sem perigo, a principal (a recomendada) primeiro; apagando, da que leva
+   * menos à que leva mais, com a principal, em vermelho, por último. null: a pergunta de sim ou não, só com os botões.
+   */
+  protected readonly answers = computed<{ choice: 'confirm' | 'secondary' | 'third'; label: string }[] | null>(() => {
+    const q = this.confirm.current();
+    if (!q?.secondary) return null;
+    const main = { choice: 'confirm' as const, label: q.confirm };
+    const others = [{ choice: 'secondary' as const, label: q.secondary }, ...(q.third ? [{ choice: 'third' as const, label: q.third }] : [])];
+    return q.tone === 'perigo' ? [...others, main] : [main, ...others];
+  });
 
   constructor() {
     // abre depois de desenhar a pergunta, para o foco cair no Cancelar (apagar nunca é o padrão); uma

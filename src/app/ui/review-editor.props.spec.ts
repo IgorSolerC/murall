@@ -313,7 +313,7 @@ describe('o editor: a fileira de etiquetas, o Kanban e a cartolina', () => {
     expect(getComputedStyle(area).resize).toBe('none');
   });
 
-  it('o Kanban: o palco mostra a coluna escolhida com a anotação nela, como vai ficar, entre as vizinhas', async () => {
+  it('o Kanban: o palco mostra a coluna escolhida só com a anotação nela, como vai ficar', async () => {
     store.add(note('nquadro7', { category: 'Trabalho', tags: ['x'] }));
     store.add(note('nquadro8', { category: 'Trabalho' }));
     kanban.state.set({ boards: [board([{ note: 'nquadro8', column: 'fazendo', importance: null, at: T0 }, { note: 'nquadro7', column: 'afazer', importance: null, at: T0 }])], removed: {}, legacy: [] });
@@ -329,16 +329,14 @@ describe('o editor: a fileira de etiquetas, o Kanban e a cartolina', () => {
     status.value = 'Quase';
     status.dispatchEvent(new Event('input'));
     await fixture.whenStable();
-    // a coluna nova, com a conta dela contando esta; a anotação chega no fim, depois da que já estava lá
+    // a coluna nova, com a conta dela contando esta; dentro, só ela (a que já estava lá não aparece)
     expect(stage().querySelector('.etiqueta-nome')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Fazendo , 2 anotações');
-    const fichas = [...stage().querySelectorAll('.fichas > li:not(.pilha)')];
-    expect(fichas.map((li) => li.classList.contains('vizinha'))).toEqual([true, false]);
-    // há uma antes: no estreito (que a esconde) a beirada dela sai da etiqueta; sem nada embaixo, a coluna acaba
-    expect(stage().querySelector('.pilha.so-estreito')).not.toBeNull();
-    expect(stage().classList).not.toContain('continua');
+    const fichas = [...stage().querySelectorAll('.fichas > li')];
+    expect(fichas.length).toBe(1);
+    expect(fichas[0].querySelector('[data-ficha]')!.getAttribute('data-ficha')).toBe('nquadro7');
     // a etiqueta da importância e a observação ainda sendo escrita já estão na ficha
-    expect(fichas[1].querySelector('.imp')!.textContent).toContain('Crítico');
-    expect(fichas[1].querySelector('.status')!.textContent!.trim()).toBe('Quase');
+    expect(fichas[0].querySelector('.imp')!.textContent).toContain('Crítico');
+    expect(fichas[0].querySelector('.status')!.textContent!.trim()).toBe('Quase');
     // sem as etiquetas das ações: o palco só mostra
     expect(stage().querySelector('.acoes')).toBeNull();
     expect(stage().classList).not.toContain('ainda-nao');
