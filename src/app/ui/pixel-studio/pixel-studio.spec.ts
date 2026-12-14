@@ -198,6 +198,62 @@ describe('pixel art: o ateliê', () => {
     expect(values['pixels']).toBe('505');
   });
 
+  // (PLANO-ATELIE-ASEPRITE.md, rodada 1: a mão de quem vem do Aseprite)
+  it('fora da folha, o conta-gotas pega o transparente: o esquerdo na frente, o direito no fundo; a barra de estado diz', async () => {
+    await make({ width: '3', height: '1', pixels: '555' });
+    const said = () => host.querySelector(`[id$="-diz"]`)!.textContent!.trim();
+    const status = () => host.querySelector('.estado .cor')?.textContent?.trim() ?? '';
+    /** O ponteiro na mesa, um pouco à esquerda da folha. */
+    const outside = (type: string, extra: PointerEventInit = {}) => {
+      const r = board().getBoundingClientRect();
+      mesa().dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: r.left - 6, clientY: r.top + 2, ...extra }));
+      fixture.detectChanges();
+    };
+    key('Alt');
+    // dentro, como sempre: a cor do ponto
+    click(1, 0);
+    expect(host.querySelector('.frente-nome')!.textContent).toContain('Cor 5');
+    outside('pointermove', { buttons: 0 });
+    expect(status()).toBe('transparente');
+    outside('pointerdown');
+    outside('pointerup', { buttons: 0 });
+    expect(host.querySelector('.frente-nome')!.textContent).toContain('Transparente');
+    expect(said()).toBe('Frente: transparente');
+    outside('pointerdown', { button: 2, buttons: 2 });
+    outside('pointerup', { button: 2, buttons: 0 });
+    expect(said()).toBe('Fundo: transparente');
+    // a prévia por cima da mesa não é a mesa vazia: nem a barra diz, nem o clique dá cor
+    click(1, 0, { button: 2, buttons: 2 });
+    expect(said()).toBe('Fundo: cor 5');
+    const previa = host.querySelector('.previa-caixa')!;
+    const p = previa.getBoundingClientRect();
+    for (const type of ['pointermove', 'pointerdown', 'pointerup']) {
+      previa.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: 2, buttons: type === 'pointerdown' ? 2 : 0, clientX: p.left + 3, clientY: p.top + 3 }));
+      fixture.detectChanges();
+    }
+    expect(status()).toBe('');
+    expect(said()).toBe('Fundo: cor 5');
+    // sem o conta-gotas na mão, fora da folha a barra não diz cor nenhuma
+    board().dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt', bubbles: true }));
+    fixture.detectChanges();
+    expect(status()).toBe('');
+    // e o desenho não mudou
+    expect(values['pixels'] ?? '555').toBe('555');
+  });
+
+  it('no dedo, o toque fora da folha com o conta-gotas também põe o transparente na frente', async () => {
+    await make({ width: '2', height: '1', pixels: '33' });
+    key('i');
+    click(0, 0, { pointerType: 'touch', pointerId: 4 });
+    expect(host.querySelector('.frente-nome')!.textContent).toContain('Cor 3');
+    const r = board().getBoundingClientRect();
+    for (const type of ['pointerdown', 'pointerup']) {
+      mesa().dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 5, pointerType: 'touch', button: 0, buttons: type === 'pointerdown' ? 1 : 0, clientX: r.left + 4, clientY: r.bottom + 6 }));
+      fixture.detectChanges();
+    }
+    expect(host.querySelector('.frente-nome')!.textContent).toContain('Transparente');
+  });
+
   it('as cores acrescentadas ganham letras e vão escritas na marca', async () => {
     await make({ width: '2', height: '1', palette: 'gameboy' });
     // (no computador: no celular, o "+" abre a folha das cores, e o toque na mesa só a fecharia)

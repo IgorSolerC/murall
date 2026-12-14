@@ -28,7 +28,12 @@ frente das outras; seção 6). Do fechamento: o /code-review achou que o `.asepr
 16 × 16 (corrigido em `pixel-files.ts`, `shownGrid`); ficaram de lado três miúdos: a reta do Shift + clique usa a zona do clique,
 uma grade escolhida que vira 8 × 8 no canto deixa de acompanhar o desenho, e o começo maior que a zona dá a volta sem avisar. A
 crítica (28/40) pediu o desenho acima da folha no celular, os ícones próprios no Exibir e o motivo do Mudar a grade parado; tudo
-feito. **As rodadas 1 a 15 não começaram:** a próxima é a rodada 1.
+feito.
+
+**A rodada 1 está feita** (BUILD 1379, 14/dez/2026): o conta-gotas fora da folha pega o transparente (o esquerdo na frente, o
+direito no fundo, também no dedo), e a barra de estado diz. A prévia e o aviso da animação por cima da mesa não contam como
+"fora" (achado do /code-review). Sem crítica do Impeccable: nada novo na tela além da palavra na barra de estado, que já existia.
+**A próxima é a rodada 2** (o tamanho do pincel), que começa por reproduzir o atalho no teclado ABNT2 e no numérico.
 
 ## 3. Decisões
 

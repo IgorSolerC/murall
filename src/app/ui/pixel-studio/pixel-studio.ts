@@ -924,6 +924,8 @@ export class PixelStudio {
   protected readonly boardTop = computed(() => Math.round(this.view().h / 2 + this.panY() - (this.h() * this.zoom()) / 2));
 
   protected readonly hover = signal<Cell | null>(null);
+  /** O mouse está na mesa, fora da folha (o conta-gotas ali pega o transparente). */
+  private readonly offSheet = signal(false);
   /** O ponto do teclado e se ele aparece (só depois de andar pelas setas). */
   protected readonly cursor = signal<Cell>({ x: 0, y: 0 });
   protected readonly keyboard = signal(false);
@@ -1685,8 +1687,8 @@ export class PixelStudio {
     // pintar assenta o pedaço solto (a seleção continua, no lugar dele)
     this.anchor();
     if (tool === 'conta-gotas') {
-      if (!this.inside(c)) return;
-      const n = Math.max(0, inkIndex(this.flat()[c.y][c.x]));
+      // fora da folha, o transparente (como no Aseprite): o esquerdo na frente, o direito no fundo
+      const n = this.inside(c) ? Math.max(0, inkIndex(this.flat()[c.y][c.x])) : 0;
       const pick = n <= this.count() ? n : 0;
       if (alt) this.bg.set(pick);
       else this.fg.set(pick);
@@ -1875,6 +1877,8 @@ export class PixelStudio {
     // já tinha posto o conta-gotas na mão)
     const selecting = this.tool() === 'selecao' || this.tool() === 'varinha';
     const tool = selecting && e.shiftKey && e.altKey ? this.tool() : this.active();
+    // (o transparente de fora da folha é o da mesa vazia: a prévia e o aviso por cima dela não dão cor)
+    if (tool === 'conta-gotas' && !this.inside(c) && overMesaPiece(e)) return;
     // o que age num toque só espera o dedo subir: um segundo dedo (a pinça) não deixa uma mancha, uma
     // seleção ou uma cor trocada para trás
     if ((tool === 'balde' || tool === 'varinha' || tool === 'conta-gotas') && e.pointerType === 'touch') {
@@ -1890,6 +1894,7 @@ export class PixelStudio {
     const was = this.hover();
     const now = e.pointerType === 'mouse' && this.inside(c) ? c : null;
     if (was?.x !== now?.x || was?.y !== now?.y) this.hover.set(now);
+    this.offSheet.set(e.pointerType === 'mouse' && !now && !overMesaPiece(e));
     const d = this.drag;
     if (!d) return;
     if (d.kind === 'vista') {
@@ -1977,6 +1982,7 @@ export class PixelStudio {
 
   protected leave(): void {
     this.hover.set(null);
+    this.offSheet.set(false);
   }
 
   /** A roda: aproxima e afasta no ponto do mouse; com o Shift, anda de lado. */
@@ -4370,10 +4376,10 @@ export class PixelStudio {
   protected readonly rulerX = computed(() => ticks(this.w(), this.rulerStep()));
   protected readonly rulerY = computed(() => ticks(this.h(), this.rulerStep()));
 
-  /** A cor debaixo do mouse, para a barra de estado. */
+  /** A cor debaixo do mouse, para a barra de estado (fora da folha, com o conta-gotas, o transparente que ele pega). */
   protected readonly under = computed(() => {
     const c = this.hover();
-    if (!c) return null;
+    if (!c) return this.offSheet() && this.active() === 'conta-gotas' ? { n: 0, color: this.inks()[0] } : null;
     const n = Math.max(0, inkIndex(this.flat()[c.y]?.[c.x] ?? '0'));
     return { n, color: this.inks()[n] };
   });
@@ -4396,7 +4402,7 @@ export class PixelStudio {
       case 'balde':
         return this.contiguous() ? 'Pinta a mancha da mesma cor · o direito, com a cor do fundo' : 'Pinta toda a cor, em qualquer lugar · o direito, com a do fundo';
       case 'conta-gotas':
-        return 'Esquerdo: a cor da frente · direito: a do fundo';
+        return 'Esquerdo: a cor da frente · direito: a do fundo · fora da folha: o transparente';
       case 'linha':
         return 'Shift: deitada, em pé ou a 45° · Ctrl: do meio para fora · o direito, com a cor do fundo';
       case 'retangulo':
@@ -4505,6 +4511,11 @@ function sameSnap(a: Snap, b: Snap): boolean {
 /** O mesmo desenho (sem ligar para a camada escolhida nem para o caminho até ele). */
 function sameDrawing(a: Snap, b: Snap): boolean {
   return a.zona === b.zona && sameSnap({ ...a, current: '' }, { ...b, current: '' });
+}
+
+/** O ponteiro está numa peça por cima da mesa (a prévia, o aviso da animação), e não na mesa vazia? */
+function overMesaPiece(e: Event): boolean {
+  return !!(e.target as Element | null)?.closest?.('.previa-caixa, .aviso-animacao');
 }
 
 function gridLines(w: number, h: number, keepX: (x: number) => boolean, keepY: (y: number) => boolean): string {
