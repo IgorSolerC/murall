@@ -1,4 +1,5 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { ContextMenu, MenuSections } from './context-menu';
 import { ICON, IconModule } from './icons';
 import { closeOnOutsidePress } from './outside-press';
 
@@ -12,10 +13,13 @@ let uid = 0;
  *
  * O bilhete abre para cima (a setinha mora no rodapé da ficha) e fica preso na beirada direita do
  * botão inteiro: quem usa põe o botão e a setinha dentro de um mesmo contêiner posicionado.
+ *
+ * No pé da leitura (`pe`), o outro caminho abre no menu do Mais (`ContextMenu`, o feltro, claro ou grafite como a
+ * leitura), e não no bilhete: o pé fala uma língua só (pedido do dono em 14/dez).
  */
 @Component({
   selector: 'app-feed-menu',
-  imports: [IconModule],
+  imports: [IconModule, ContextMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(focusout)': 'onFocusOut($event)',
@@ -27,16 +31,19 @@ let uid = 0;
       type="button"
       class="seta"
       aria-haspopup="menu"
-      [attr.aria-expanded]="open()"
-      [attr.aria-controls]="menuId"
+      [attr.aria-expanded]="pe() ? menuAberto() : open()"
+      [attr.aria-controls]="pe() ? menu()?.menuId : menuId"
       [attr.aria-label]="'Outro jeito de ' + verb()"
       [title]="'Outro jeito de ' + verb()"
-      (click)="toggle()"
+      (click)="toggle($event)"
       (keydown)="onTriggerKey($event)"
     >
       <lucide-icon class="chev" [img]="ChevronIcon" [size]="20" aria-hidden="true" />
     </button>
 
+    @if (pe()) {
+      <app-context-menu #menu [caption]="'Outro jeito de ' + verb()" captionSay="" [sections]="sections()" [dark]="dark()" (closed)="menuAberto.set(false)" />
+    }
     @if (open()) {
       <div class="bilhete" role="menu" [id]="menuId" [attr.aria-label]="'Outro jeito de ' + verb()" (keydown)="onMenuKey($event)">
         <button type="button" role="menuitem" class="item" tabindex="-1" (mousedown)="$event.preventDefault()" (click)="choose()">
@@ -200,8 +207,17 @@ export class FeedMenu {
   readonly announce = input(false);
   /** No pé da leitura (a escrita no lugar): a setinha na voz dos botões de lá. */
   readonly pe = input(false, { transform: booleanAttribute });
+  /** No pé da leitura escura: o menu abre no feltro grafite, como o Mais. */
+  readonly dark = input(false);
   /** Escolheu o outro caminho. */
   readonly picked = output<void>();
+
+  /** O menu do Mais, no pé da leitura. */
+  protected readonly menu = viewChild<ContextMenu>('menu');
+  protected readonly menuAberto = signal(false);
+  protected readonly sections = computed<MenuSections>(() => [
+    [{ id: 'outro', label: this.label(), icon: this.announce() ? this.FeedIcon : this.QuietIcon, hint: this.hint(), run: () => this.picked.emit() }],
+  ]);
 
   protected readonly ChevronIcon = ICON.abrir;
   protected readonly QuietIcon = ICON.silenciar;
@@ -209,13 +225,41 @@ export class FeedMenu {
   protected readonly menuId = `outro-jeito-${++uid}`;
   protected readonly open = signal(false);
 
+  /**
+   * O aperto na setinha com o menu aberto: o menu fecha no apertar (ele ouve o aperto fora dele), e o clique que vem
+   * depois não o reabre (como o `MoreMenu`).
+   */
+  private apertouAberto = false;
+  private readonly onPress = (e: PointerEvent) => {
+    this.apertouAberto = this.menuAberto() && e.target instanceof Node && this.trigger().nativeElement.contains(e.target);
+  };
+
   constructor() {
     closeOnOutsidePress(this.open, this.host, () => this.close(false));
+    addEventListener('pointerdown', this.onPress, true);
+    inject(DestroyRef).onDestroy(() => removeEventListener('pointerdown', this.onPress, true));
   }
 
-  protected toggle(): void {
+  protected toggle(e?: MouseEvent): void {
+    if (this.pe()) {
+      const fechando = this.apertouAberto;
+      this.apertouAberto = false;
+      if (this.menuAberto()) this.menu()?.close(true);
+      else if (!fechando) this.mostraMenu(e?.detail === 0);
+      return;
+    }
     if (this.open()) this.close(true);
     else this.show();
+  }
+
+  /** No pé: o menu do Mais, em cima da setinha, preso à beirada direita dela; pelo teclado, com o foco na opção. */
+  private mostraMenu(teclado: boolean): void {
+    const menu = this.menu();
+    if (!menu) return;
+    const button = this.trigger().nativeElement;
+    const r = button.getBoundingClientRect();
+    this.menuAberto.set(true);
+    menu.show({ key: 'outro-jeito', x: r.right, y: r.top - 4, back: button, by: teclado ? 'teclado' : 'mouse' });
   }
 
   protected choose(): void {
@@ -226,7 +270,8 @@ export class FeedMenu {
   protected onTriggerKey(e: KeyboardEvent): void {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      this.show();
+      if (this.pe()) this.mostraMenu(true);
+      else this.show();
     }
   }
 
