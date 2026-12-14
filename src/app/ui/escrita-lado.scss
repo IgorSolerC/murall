@@ -63,6 +63,7 @@
   max-width: var(--ficha-w, 360px);
   /* a ficha cai um pouco do alto, como no mural: dá lugar para a tachinha e para a orelha do grupo */
   padding-top: 26px;
+  contain: layout style;
 }
 
 /* reta: torta, as pontas saíam do palco, e o que importa aqui é ver */

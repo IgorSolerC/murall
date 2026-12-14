@@ -63,12 +63,17 @@ export class EscritaLado implements AfterViewInit {
   private readonly flashcard = viewChild.required(FlashcardTab);
   private readonly frame = viewChild<ElementRef<HTMLElement>>('previaFrame');
 
-  /** As partes já abertas: o estojo fica montado depois da primeira vez (a aba dele, a rolagem). */
+  /** As partes já abertas: ficam montadas depois da primeira vez (sem lag ao trocar ou reabrir). */
   protected readonly vistas = signal<ReadonlySet<ParteDoLado>>(new Set());
   private readonly marca = effect(() => {
     const p = this.parte();
     this.vistas.update((v) => (v.has(p) ? v : new Set([...v, p])));
   });
+
+  /** A parte `p` já foi montada alguma vez (reabrir não constrói DOM pesado). */
+  jaViu(p: ParteDoLado): boolean {
+    return this.vistas().has(p);
+  }
 
   /** A tachinha da ficha, como no mural (a cor dela segue a cartolina). */
   protected readonly pin = computed(() => pinningFor(this.nota.id(), this.nota.stock()));

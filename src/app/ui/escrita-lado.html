@@ -44,9 +44,9 @@
   </section>
 }
 
-<!-- ===== Kanban: a coluna do quadro com a anotação nela, e o lugar embaixo (só desenhado nesta parte, como no editor) ===== -->
-@if (parte() === 'kanban') {
-  <section class="parte" aria-label="O lugar no Kanban">
+<!-- ===== Kanban: a coluna do quadro com a anotação nela, e o lugar embaixo (fica montado depois da 1ª vez, sem lag ao reabrir) ===== -->
+@if (vistas().has('kanban')) {
+  <section class="parte" [hidden]="parte() !== 'kanban'" aria-label="O lugar no Kanban">
     <div class="palco parede">
       <app-kanban-preview [board]="nota.kanban.board()" [note]="nota.look()" [place]="lugar()" [from]="nota.kanban.from()" [firstColumn]="nota.kanban.firstColumn()" />
     </div>
@@ -69,10 +69,12 @@
   </section>
 }
 
-<!-- ===== Flashcard: frente e verso, e os baralhos e a frente embaixo. Sempre montada: a carta mora na peça dela ===== -->
+<!-- ===== Flashcard: a peça da carta fica montada (o estado mora nela); a prévia pesada (verso) só monta quando abrir ===== -->
 <section class="parte" [hidden]="parte() !== 'flashcard'" aria-label="O flashcard">
   <div class="palco parede">
-    <app-flashcard-preview [note]="nota.look()" [front]="flashcardFront()" [stock]="nota.stock()" [deck]="flashcardDeck()" [on]="flashcardOn()" [canEditBack]="!nota.readOnly()" (editFront)="focusFront()" (editBack)="editBack.emit()" />
+    @if (vistas().has('flashcard')) {
+      <app-flashcard-preview [note]="nota.look()" [front]="flashcardFront()" [stock]="nota.stock()" [deck]="flashcardDeck()" [on]="flashcardOn()" [canEditBack]="!nota.readOnly()" (editFront)="focusFront()" (editBack)="editBack.emit()" />
+    }
   </div>
   <div class="mesa">
     <app-flashcard-tab [idSuffix]="idSuffix()" [noteTitle]="nota.noteTitle()" [group]="nota.noteCategory()" [readOnly]="nota.readOnly()" (chooseGroup)="chooseGroup.emit()" (editBack)="editBack.emit()" />

@@ -111,8 +111,9 @@ export class FolhaAoLadoMotion {
     this.vai(
       el,
       [
-        { opacity: 1, transform: 'translate3d(0, 0, 0) scaleX(1)' },
-        { opacity: 0, transform: 'translate3d(-48px, 0, 0) scaleX(0.3)' },
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scaleX(1)', offset: 0 },
+        { opacity: 0, transform: 'translate3d(-26px, 0, 0) scaleX(0.58)', offset: 0.45 },
+        { opacity: 0, transform: 'translate3d(-48px, 0, 0) scaleX(0.3)', offset: 1 },
       ],
       220,
       'cubic-bezier(0.4, 0, 0.2, 1)',
@@ -227,6 +228,8 @@ export class FolhaAoLadoMotion {
         // um abrir no meio do caminho trocou as animações: este fechar não termina mais
         if (this.correndo !== estes || this.aoFechar !== fim) return;
         this.aoFechar = null;
+        // segura o sumário invisível no quadro em que .com-lado sai, para ele não piscar antes de assenta() desdobrá-lo
+        p.artigo.classList.add('sum-voltando');
         fim();
       },
       () => undefined,
@@ -265,20 +268,24 @@ export class FolhaAoLadoMotion {
       const t = p.trilho.getBoundingClientRect();
       this.vai(p.trilho, [{ transform: anda(chegou.trilho.left - t.left - dx, chegou.trilho.top - t.top - dy) }, { transform: 'none' }], ASSENTA, CURVA_ABRE);
     }
-    // o sumário ("Nesta nota") volta desdobrando suavemente no espaço que reabriu
+    // o sumário ("Nesta nota") volta desdobrando suavemente só depois que o espaço abriu (sem piscar no quadro 0)
     const sumDentro = p.artigo.querySelector<HTMLElement>('.body.com-sumario.sum-lado > .sumario .sum-dentro');
     if (aVista(sumDentro)) {
       sumDentro.style.transformOrigin = 'left center';
       this.vai(
         sumDentro,
         [
-          { opacity: 0, transform: 'translate3d(-24px, 0, 0) scaleX(0.65)' },
-          { opacity: 1, transform: 'none' },
+          { opacity: 0, transform: 'translate3d(-24px, 0, 0) scaleX(0.65)', offset: 0 },
+          { opacity: 0, transform: 'translate3d(-18px, 0, 0) scaleX(0.76)', offset: 0.28 },
+          { opacity: 1, transform: 'none', offset: 1 },
         ],
-        220,
+        280,
         CURVA_ABRE,
+        40,
+        'both',
       );
     }
+    p.artigo.classList.remove('sum-voltando');
     const estes = this.correndo;
     if (estes.length) {
       void Promise.all(estes.map((x) => x.finished)).then(

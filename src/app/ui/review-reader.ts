@@ -1421,12 +1421,13 @@ export class ReviewReader implements Room {
           mov.abre(depois);
         }, { injector: this.injector });
       };
-      if (this.escritaLado()) {
-        // já montada (pré-aquecida no hover/foco ou aberta antes): anda no próximo quadro sem atraso
+      if (this.escritaLado()?.jaViu(para)) {
+        // parte já montada antes: zero construção de DOM, desliza já no próximo quadro
         anda();
         return;
       }
-      // primeira montagem: a folha se desenha escondida até o @defer chegar, depois anda suave
+      // primeira montagem desta parte (Cartolina, Kanban ou Flashcards): desenha escondida até terminar a construção
+      // pesada, e só então dispara o deslize liso em GPU (sem lagspike no meio da animação)
       this.ladoChegando.set(true);
       void this.ladoPronto().then(async () => {
         await umQuadro();
@@ -1584,6 +1585,10 @@ export class ReviewReader implements Room {
     this.ladoChegando.set(false);
     this.leituraLadoSaindo.set(null);
     this.movLado.para();
+    // pré-aquece o pedaço @defer da folha ao lado em tempo ocioso (sem bloquear a entrada no Editar)
+    setTimeout(() => {
+      if (this.noLugar() && !this.ladoMontado()) this.ladoMontado.set(true);
+    }, 450);
   }
 
   /** A anotação como estava ao apertar Editar (a base do Salvar, como o `prev` do editor de sempre). */

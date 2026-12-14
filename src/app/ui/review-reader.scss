@@ -714,6 +714,7 @@ app-judge-label {
   min-height: 0;
   overflow: auto;
   padding: 12px 22px 22px;
+  contain: layout style;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--ink) 32%, transparent) transparent;
 }
@@ -831,6 +832,7 @@ app-judge-label {
     z-index: 0;
     flex: none;
     width: var(--lado-w);
+    contain: layout style;
   }
 
   /* a folha ao lado é uma janela à parte (o dono, 07/dez: a emenda colada parecia sobra de papel, e o tracejado no
@@ -1860,6 +1862,11 @@ dialog.reader.lendo.ao-lado {
   overflow: hidden;
   pointer-events: none;
   user-select: none;
+}
+
+/* no quadro em que .com-lado sai ao fechar, segura o sumário invisível até assenta() iniciar o desdobrar suave */
+.ficha.sum-voltando .body.com-sumario.sum-lado > .sumario .sum-dentro {
+  opacity: 0;
 }
 
 .sum-lado > .sumario .sum-dentro {
