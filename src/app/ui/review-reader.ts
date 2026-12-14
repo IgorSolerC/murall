@@ -1128,8 +1128,9 @@ export class ReviewReader implements Room {
   private readonly editorRef = viewChild<ReviewEditor>('editorLado');
   /** (Ao lado) A leitura de fora, onde esta mora. */
   private readonly outer = inject(ReviewReader, { skipSelf: true, optional: true });
-  /** A anotação aberta no editor daqui, ou null. */
+  /** A anotação aberta no editor daqui (no lugar ou embutido), ou null. */
   editingId(): string | null {
+    if (this.noLugar()) return this.review()?.id ?? null;
     return this.editingHere() ? (this.editorRef()?.openId() ?? this.review()?.id ?? null) : null;
   }
   /** A outra das duas: a de fora (desta, ao lado) ou a de dentro (da de fora). */
@@ -1145,15 +1146,19 @@ export class ReviewReader implements Room {
   protected editHere(tab?: 'kanban'): void {
     const r = this.review();
     if (!r) return;
-    // o laboratório: sozinha, a sua anotação se edita ali mesmo, no lugar do texto
-    if (!tab && this.editaNoLugar()) return this.editarNoLugar();
-    if (!this.split()) return tab ? this.editBoard.emit(r.id) : this.edit.emit(r.id);
-    const other = this.other();
+    const other = this.split() ? this.other() : null;
     if (other?.editingId() === r.id) {
       other.focusEditor();
       this.toasts.show('Esta anotação já está aberta para editar no outro lado.');
       return;
     }
+    // tela única: a sua anotação se edita ali mesmo, no lugar do texto (também lado a lado, D9)
+    if (this.editaNoLugar()) {
+      this.editarNoLugar();
+      if (tab) this.abreLado(tab, true);
+      return;
+    }
+    if (!this.split()) return tab ? this.editBoard.emit(r.id) : this.edit.emit(r.id);
     this.fita()?.stop();
     this.picked.set(null);
     this.commentsOpen.set(false);
@@ -1171,10 +1176,10 @@ export class ReviewReader implements Room {
   /** As anotações que os links podem abrir. */
   protected readonly linkNotes = computed(() => this.store.reviews());
 
-  /** O Editar desta escreve no lugar do texto: a sua anotação, sozinha (sem a outra ao lado). */
+  /** O Editar desta escreve no lugar do texto: a sua anotação (sozinha ou lado a lado, D9). */
   protected readonly editaNoLugar = computed(() => {
     const r = this.review();
-    return !!r && this.lendo() && !this.split() && this.owner() === null && this.writable() && isNote(r) && !isCanvas(r);
+    return !!r && this.lendo() && this.owner() === null && this.writable() && isNote(r) && !isCanvas(r);
   });
 
   // ===== A cabeça da escrita (PLANO-EDITAR-NA-LEITURA.md, R3 e D3) =====
@@ -1827,6 +1832,7 @@ export class ReviewReader implements Room {
       const next = this.store.get(gravada.id);
       if (next) this.review.set(next);
       this.aplicaLado(gravada.id, lado);
+      this.other()?.refreshFrom(gravada.id);
       this.saiDoLugar();
       return;
     }
@@ -1840,6 +1846,7 @@ export class ReviewReader implements Room {
     } else if (now !== r) this.review.set(now);
     // só o lugar no quadro ou a carta mudaram: a anotação fica como está, com a hora dela
     this.aplicaLado(now.id, lado);
+    this.other()?.refreshFrom(now.id);
     this.saiDoLugar();
   }
 
@@ -1914,9 +1921,10 @@ export class ReviewReader implements Room {
     this.saiDoLugar();
   }
 
-  /** O foco no editor aberto aqui. */
+  /** O foco no editor aberto aqui (no lugar ou embutido). */
   focusEditor(): void {
-    this.editorRef()?.focusSheet();
+    if (this.noLugar()) this.editorNoLugar()?.focus();
+    else this.editorRef()?.focusSheet();
   }
 
   /** Salvou aqui: a leitura e a outra mostram a anotação de agora; quem usa ouve como no editor de sempre. */
@@ -1935,7 +1943,7 @@ export class ReviewReader implements Room {
   /** A anotação `id` mudou (salva no editor do lado): se é a aberta aqui, só lendo, ela passa a ser a de agora. */
   refreshFrom(id: string): void {
     const r = this.review();
-    if (!r || r.id !== id || this.owner() !== null || this.editingHere()) return;
+    if (!r || r.id !== id || this.owner() !== null || this.editingHere() || this.noLugar()) return;
     const now = this.store.get(id);
     if (now && now !== r) this.review.set(now);
   }
@@ -1980,7 +1988,7 @@ export class ReviewReader implements Room {
    */
   protected whenFree(then: () => void): void {
     if (this.aoLado() && this.outer) return this.outer.whenFree(then);
-    if (!this.openEditors().length && !this.temRascunho()) return then();
+    if (!this.openEditors().length && !this.temRascunho() && !this.ladoB()?.temRascunho()) return then();
     void this.release().then((ok) => ok && then());
   }
 
@@ -1994,6 +2002,9 @@ export class ReviewReader implements Room {
       if (!(await this.perguntaDescartar())) return false;
       this.parteAberta.set(null);
       this.noLugar.set(false);
+    }
+    if (this.ladoB()?.temRascunho()) {
+      if (!(await this.ladoB()!.release())) return false;
     }
     for (const e of this.openEditors()) if (!(await e.canLeave())) return false;
     return true;
@@ -4114,7 +4125,7 @@ export class ReviewReader implements Room {
     if (this.aoLado()) return this.leave();
     if (!this.segunda()) return this.close();
     // a segunda está editando, ou é o dicionário: ela fica, e esta sai da frente (D8, D5)
-    if (this.ladoB()?.editingHere() || this.segunda() === 'dicionario') return this.stepAside();
+    if (this.ladoB()?.editingHere() || this.ladoB()?.noLugar() || this.segunda() === 'dicionario') return this.stepAside();
     const other = this.ladoB()?.handOver();
     // (a segunda ainda nem se desenhou: ela só sai, e esta fica)
     if (other) this.takeOver(other);
@@ -4231,8 +4242,8 @@ export class ReviewReader implements Room {
     // (o lado que está editando não fecha: D8)
     const check = () => {
       if (mq.matches || !this.review()) return;
-      const sideEdits = !!this.ladoB()?.editingHere();
-      if (sideEdits && !this.editingHere()) this.stepAside();
+      const sideEdits = !!(this.ladoB()?.editingHere() || this.ladoB()?.noLugar());
+      if (sideEdits && !this.editingHere() && !this.noLugar()) this.stepAside();
       else if (!sideEdits) this.closeBeside();
     };
     mq.addEventListener('change', check);
@@ -4244,8 +4255,8 @@ export class ReviewReader implements Room {
     if (this.aoLado()) return this.closeAll.emit();
     const el = this.dialog().nativeElement;
     if (!el.open) return;
-    // um editor ao lado (ou o texto escrito no lugar) com coisa por salvar pergunta antes (D8)
-    if (!this.leaving && (this.openEditors().length || this.temRascunho())) {
+    // um editor ao lado (ou o texto escrito no lugar, em qualquer dos lados) com coisa por salvar pergunta antes (D8)
+    if (!this.leaving && (this.openEditors().length || this.temRascunho() || this.ladoB()?.temRascunho())) {
       this.whenFree(() => {
         this.leaving = true;
         try {
