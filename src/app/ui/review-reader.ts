@@ -1459,14 +1459,14 @@ export class ReviewReader implements Room {
       if (nuncaApareceu) return;
       const agora = pecas();
       if (!agora) return;
-      const saiu = mov.fecha(agora, () => {
-        this.ladoSaindo.set(false);
-        afterNextRender(() => {
-          this.acertaSumario();
-          mov.assenta(pecas());
-        }, { injector: this.injector });
-      });
-      if (saiu) this.ladoSaindo.set(true);
+      mov.medeAberta(agora);
+      this.ladoSaindo.set(true);
+      afterNextRender(() => {
+        const depois = pecas();
+        if (!depois || !this.ladoSaindo()) return;
+        const saiu = mov.fecha(depois, () => this.ladoSaindo.set(false));
+        if (!saiu) this.ladoSaindo.set(false);
+      }, { injector: this.injector });
     }
   }
 
@@ -2860,13 +2860,12 @@ export class ReviewReader implements Room {
   protected readonly detailsOpen = linkedSignal({ source: this.reviewId, computation: () => false });
   /** A folha de leitura (Detalhes ou Comentários) voltando para trás da anotação ao fechar. */
   protected readonly leituraLadoSaindo = linkedSignal({ source: this.reviewId, computation: (): 'detalhes' | 'comentarios' | null => null });
-  /** Alguma folha ao lado está aberta (os Detalhes, os comentários ou a folha da escrita). */
+  /** Alguma folha ao lado está aberta (os Detalhes, os comentários ou a folha da escrita; .saindo já libera a largura final). */
   protected readonly sideOpen = computed(
     () =>
       this.commentsOpen() ||
       this.detailsOpen() ||
-      this.leituraLadoSaindo() !== null ||
-      (this.noLugar() && ((this.ladoEscrita() !== null && !this.ladoChegando()) || this.ladoSaindo())),
+      (this.noLugar() && this.ladoEscrita() !== null && !this.ladoChegando()),
   );
   /** Qual: a etiqueta do trilho dela fica acesa. */
   protected readonly sideShown = computed<'detalhes' | 'comentarios' | null>(() => (this.detailsOpen() ? 'detalhes' : this.commentsOpen() ? 'comentarios' : null));
@@ -2964,11 +2963,14 @@ export class ReviewReader implements Room {
     if (!para && de) {
       const agora = this.pecasLeitura(dialog, de);
       if (!agora) return;
-      const saiu = mov.fecha(agora, () => {
-        this.leituraLadoSaindo.set(null);
-        afterNextRender(() => mov.assenta(this.pecasLeitura(dialog, null)), { injector: this.injector });
-      });
-      if (saiu) this.leituraLadoSaindo.set(de);
+      mov.medeAberta(agora);
+      this.leituraLadoSaindo.set(de);
+      afterNextRender(() => {
+        const depois = this.pecasLeitura(dialog, de);
+        if (!depois || this.leituraLadoSaindo() !== de) return;
+        const saiu = mov.fecha(depois, () => this.leituraLadoSaindo.set(null));
+        if (!saiu) this.leituraLadoSaindo.set(null);
+      }, { injector: this.injector });
     }
   }
 

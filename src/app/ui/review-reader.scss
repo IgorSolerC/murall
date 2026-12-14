@@ -768,13 +768,25 @@ app-judge-label {
   display: none;
 }
 
-/* fechando, a folha ao lado fica à vista e sem clique até chegar atrás da anotação (folha-ao-lado-motion.ts) */
+/* fechando, a folha ao lado fica posicionada atrás da anotação (sem afetar a largura dela, que já está em 966px) */
 .lado.saindo {
   pointer-events: none;
 }
 
+@media (min-width: 1180px) {
+  .reader:not(.dupla, .ao-lado) .lado.saindo {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--lado-w);
+    height: 100%;
+    z-index: 0;
+  }
+}
+
 .lado.escrita-lado.saindo[hidden] {
   display: flex;
+  visibility: visible;
   pointer-events: none;
 }
 

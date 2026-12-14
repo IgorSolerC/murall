@@ -3,15 +3,15 @@ import { reducedMotion } from '../core/motion';
 /** O abrir: a curva física do site, que chega quase lá cedo e assenta devagar. */
 const ABRE = 360;
 const CURVA_ABRE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-/** O fechar, curto e contínuo na mesma curva física: sem arrastar no fim. */
-const FECHA = 260;
+/** O fechar, contínuo na mesma curva física do abrir: um deslize só até a posição final. */
+const FECHA = 280;
 const CURVA_FECHA = 'cubic-bezier(0.22, 1, 0.36, 1)';
 /** O que sobra no fim do fechar (a anotação mudou de altura, a janela mudou de tamanho): um ajuste curto. */
 const ASSENTA = 180;
 
 /** A anotação, a folha da escrita e o trilho de pé (fora da ficha, mas filho dela: anda com ela). */
 export type PecasDoLado = { artigo: HTMLElement; lado: HTMLElement | null; trilho: HTMLElement | null };
-type Lugar = { artigo: DOMRect; trilho: DOMRect | null };
+type Lugar = { artigo: DOMRect; lado: DOMRect | null; trilho: DOMRect | null };
 type SumarioSnap = { el: HTMLElement; rect: DOMRect; parRect: DOMRect };
 
 const aVista = (el: HTMLElement | null): el is HTMLElement => !!el && el.getClientRects().length > 0;
@@ -38,8 +38,8 @@ export class FolhaAoLadoMotion {
   private aoFechar: (() => void) | null = null;
   /** Onde a anotação e o trilho estavam com a folha fechada: o fechar volta para lá. */
   private fechada: Lugar | null = null;
-  /** Onde o fechar deixou cada uma (para o ajuste do fim). */
-  private chegada: Lugar | null = null;
+  /** Onde a anotação, a folha e o trilho estavam abertos: base do fechamento contínuo sem pulo no fim. */
+  private aberta: Lugar | null = null;
 
   /** Sem pedido de menos movimento, e com animações no navegador. */
   static pode(): boolean {
@@ -54,7 +54,7 @@ export class FolhaAoLadoMotion {
   /** Para tudo onde está, sem terminar o fechar: a escrita acabou, ou a leitura saiu. */
   para(): void {
     this.aoFechar = null;
-    this.chegada = null;
+    this.aberta = null;
     this.sumSnap = null;
     this.limpa();
   }
@@ -62,8 +62,17 @@ export class FolhaAoLadoMotion {
   /** Antes de abrir: onde a anotação está, com a folha fechada (e um retrato do sumário para espremê-lo suave). */
   medeFechada(artigo: HTMLElement, trilho: HTMLElement | null): void {
     this.limpa();
-    this.fechada = { artigo: artigo.getBoundingClientRect(), trilho: aVista(trilho) ? trilho.getBoundingClientRect() : null };
+    this.fechada = { artigo: artigo.getBoundingClientRect(), lado: null, trilho: aVista(trilho) ? trilho.getBoundingClientRect() : null };
     this.sumSnap = this.capturaSumario(artigo);
+  }
+
+  /** Antes de fechar (ainda com .com-lado): onde cada peça está aberta, para partir dali sem nenhum pulo. */
+  medeAberta(p: PecasDoLado): void {
+    this.aberta = {
+      artigo: p.artigo.getBoundingClientRect(),
+      lado: aVista(p.lado) ? p.lado.getBoundingClientRect() : null,
+      trilho: aVista(p.trilho) ? p.trilho.getBoundingClientRect() : null,
+    };
   }
 
   private capturaSumario(artigo: HTMLElement): SumarioSnap | null {
@@ -198,48 +207,64 @@ export class FolhaAoLadoMotion {
   }
 
   /**
-   * Fechando: a folha volta para trás da anotação e a anotação desliza para onde estava, ainda na largura de aberta.
-   * Chegando, `fim` fecha de vez (e quem chama, desenhado o fechado, chama `assenta`).
+   * Fechando: já desenhado na largura final (sem .com-lado, mas com .lado.saindo atrás). Cada peça parte do pixel
+   * exato em que estava aberta (medido em `medeAberta`) e desliza numa curva só até a posição final — sem nenhum
+   * teleporte no início nem no fim. Os controles alinhados à direita acompanham o alargamento da folha em GPU.
    */
   fecha(p: PecasDoLado, fim: () => void): boolean {
-    const alvo = this.fechada;
-    if (!aVista(p.lado) || !alvo) return false;
-    // de onde cada peça está agora (no meio do abrir, inclusive) para o lugar de fechada
-    const visto = [p.artigo, p.lado, p.trilho].map((el) => (aVista(el) ? el.getBoundingClientRect() : null));
+    const antes = this.aberta;
+    this.aberta = null;
     this.limpa();
+    if (!aVista(p.lado) || !antes?.lado) return false;
     const a = p.artigo.getBoundingClientRect();
     const s = p.lado.getBoundingClientRect();
-    const de = (el: HTMLElement, i: number): [number, number] => {
-      const v = visto[i];
-      const r = el.getBoundingClientRect();
-      return v ? [v.left - r.left, v.top - r.top] : [0, 0];
-    };
-    const [ax, ay] = de(p.artigo, 0);
-    const [sx, sy] = de(p.lado, 1);
-    if (!aoLado(a, s)) {
-      this.vai(p.lado, [{ opacity: 1, transform: anda(sx, sy) }, { opacity: 0, transform: 'translateY(10px)' }], 200, CURVA_FECHA, 0, 'forwards');
+    if (!aoLado(antes.artigo, antes.lado)) {
+      this.vai(p.lado, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 10px, 0)' }], 200, CURVA_FECHA, 0, 'forwards');
     } else {
-      const dx = alvo.artigo.left - a.left;
-      const dy = alvo.artigo.top - a.top;
-      this.vai(p.artigo, [{ transform: anda(ax, ay) }, { transform: anda(dx, dy) }], FECHA, CURVA_FECHA, 0, 'forwards');
-      this.vai(p.lado, [{ transform: anda(sx, sy) }, { transform: anda(Math.min(0, alvo.artigo.right - s.right), dy) }], FECHA, CURVA_FECHA, 0, 'forwards');
-      if (aVista(p.trilho) && alvo.trilho) {
-        const t = p.trilho.getBoundingClientRect();
-        const [tx, ty] = de(p.trilho, 2);
-        this.vai(p.trilho, [{ transform: anda(tx, ty) }, { transform: anda(alvo.trilho.left - t.left - dx, alvo.trilho.top - t.top - dy) }], FECHA, CURVA_FECHA, 0, 'forwards');
+      const dx = antes.artigo.left - a.left;
+      const dy = antes.artigo.top - a.top;
+      const dw = Math.max(0, a.width - antes.artigo.width);
+      this.vai(p.artigo, [{ transform: anda(dx, dy) }, { transform: 'none' }], FECHA, CURVA_FECHA);
+      // os controles alinhados à direita da folha (topo, Privada, Finalizar/Editar ou Cancelar/Salvar) acompanham
+      // suavemente o alargamento de 765->966px sem pular
+      if (dw > 1) {
+        const direita = p.artigo.querySelectorAll<HTMLElement>(
+          ':scope > .faixa-nome > :not(.title):not(.volta), :scope > .foot > :is(.actions, .pe-feita, .pe-no-lugar), app-linha-da-nota .dir',
+        );
+        for (const el of direita) this.vai(el, [{ transform: anda(-dw, 0) }, { transform: 'none' }], FECHA, CURVA_FECHA);
       }
-      for (const c of p.lado.children) this.vai(c as HTMLElement, [{ opacity: 1 }, { opacity: 0 }], 150, 'linear', 0, 'forwards');
-      this.chegada = alvo;
+      // a folha lateral parte de onde estava aberta e desliza para trás da anotação enquanto seu conteúdo apaga
+      this.vai(p.lado, [{ transform: anda(antes.lado.left - s.left, antes.lado.top - s.top) }, { transform: 'none' }], FECHA, CURVA_FECHA, 0, 'forwards');
+      for (const c of p.lado.children) this.vai(c as HTMLElement, [{ opacity: 1 }, { opacity: 0 }], 110, 'ease-out', 0, 'forwards');
+      if (aVista(p.trilho) && antes.trilho) {
+        const t = p.trilho.getBoundingClientRect();
+        this.vai(p.trilho, [{ transform: anda(antes.trilho.left - t.left - dx, antes.trilho.top - t.top - dy) }, { transform: 'none' }], FECHA, CURVA_FECHA);
+      }
+      // o sumário ("Nesta nota") desdobra suavemente no espaço que abre, depois que a folha lateral já apagou
+      const sumDentro = p.artigo.querySelector<HTMLElement>('.body.com-sumario.sum-lado > .sumario .sum-dentro');
+      if (aVista(sumDentro)) {
+        sumDentro.style.transformOrigin = 'left center';
+        this.vai(
+          sumDentro,
+          [
+            { opacity: 0, transform: 'translate3d(-18px, 0, 0) scaleX(0.8)', offset: 0 },
+            { opacity: 0, transform: 'translate3d(-14px, 0, 0) scaleX(0.86)', offset: 0.35 },
+            { opacity: 1, transform: 'none', offset: 1 },
+          ],
+          FECHA,
+          CURVA_FECHA,
+          0,
+          'both',
+        );
+      }
     }
     this.aoFechar = fim;
     const estes = this.correndo;
     void Promise.all(estes.map((x) => x.finished)).then(
       () => {
-        // um abrir no meio do caminho trocou as animações: este fechar não termina mais
         if (this.correndo !== estes || this.aoFechar !== fim) return;
         this.aoFechar = null;
-        // segura o sumário invisível no quadro em que .com-lado sai, para ele não piscar antes de assenta() desdobrá-lo
-        p.artigo.classList.add('sum-voltando');
+        this.limpa();
         fim();
       },
       () => undefined,
@@ -247,63 +272,16 @@ export class FolhaAoLadoMotion {
     return true;
   }
 
-  /** Abriu de novo no meio do fechar: as peças voltam pelo mesmo caminho. */
+  /** Abriu de novo no meio do fechar: interrompe o fechar e abre suave a partir de onde está. */
   volta(): void {
     this.aoFechar = null;
-    this.chegada = null;
-    const estes = this.correndo;
-    for (const x of estes) x.reverse();
-    void Promise.all(estes.map((x) => x.finished)).then(
-      () => {
-        if (this.correndo === estes) this.limpa();
-      },
-      () => undefined,
-    );
+    this.aberta = null;
+    this.limpa();
   }
 
-  /**
-   * Fechada (já desenhada como era): as peças saem do lugar em que o fechar as segurou. Se a anotação não ficou bem
-   * ali (mudou de altura escrevendo, a janela mudou de tamanho), o resto do caminho é curto.
-   */
-  assenta(p: PecasDoLado | null): void {
-    const chegou = this.chegada;
-    this.chegada = null;
-    this.limpa();
-    if (!p || !chegou) return;
-    const a = p.artigo.getBoundingClientRect();
-    const dx = chegou.artigo.left - a.left;
-    const dy = chegou.artigo.top - a.top;
-    this.vai(p.artigo, [{ transform: anda(dx, dy) }, { transform: 'none' }], ASSENTA, CURVA_ABRE);
-    if (aVista(p.trilho) && chegou.trilho) {
-      const t = p.trilho.getBoundingClientRect();
-      this.vai(p.trilho, [{ transform: anda(chegou.trilho.left - t.left - dx, chegou.trilho.top - t.top - dy) }, { transform: 'none' }], ASSENTA, CURVA_ABRE);
-    }
-    // o sumário ("Nesta nota") volta desdobrando imediatamente no espaço que reabriu (sem pausa morta nem flash)
-    const sumDentro = p.artigo.querySelector<HTMLElement>('.body.com-sumario.sum-lado > .sumario .sum-dentro');
-    if (aVista(sumDentro)) {
-      sumDentro.style.transformOrigin = 'left center';
-      this.vai(
-        sumDentro,
-        [
-          { opacity: 0, transform: 'translate3d(-18px, 0, 0) scaleX(0.78)' },
-          { opacity: 1, transform: 'none' },
-        ],
-        220,
-        CURVA_ABRE,
-        0,
-        'both',
-      );
-    }
-    p.artigo.classList.remove('sum-voltando');
-    const estes = this.correndo;
-    if (estes.length) {
-      void Promise.all(estes.map((x) => x.finished)).then(
-        () => {
-          if (this.correndo === estes) this.limpa();
-        },
-        () => undefined,
-      );
-    }
+  /** Mantido por compatibilidade (o fechamento já termina na posição final sem precisar assentar). */
+  assenta(_p: PecasDoLado | null): void {
+    // no-op: fecha() já desliza diretamente até o estado final sem pulo
   }
 
   private vai(el: HTMLElement, quadros: Keyframe[], duration: number, easing: string, delay = 0, fill: FillMode = 'backwards'): void {
