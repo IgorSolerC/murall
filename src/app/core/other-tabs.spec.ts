@@ -21,17 +21,32 @@ function otherTabWrote(key: string, value: string | null): void {
 }
 
 describe('onOtherTab', () => {
+  const KEY = 'meu-mural:teste-abas';
+  afterEach(() => {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem('meu-mural:outra-chave');
+  });
+
   it('avisa quando outra aba grava ou tira a chave (ou limpa tudo), e para de avisar quando pedido', () => {
     const seen: string[] = [];
-    const off = onOtherTab('meu-mural:teste-abas', () => seen.push('mudou'));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'meu-mural:teste-abas', newValue: '1', storageArea: localStorage }));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'meu-mural:outra-chave', newValue: '1', storageArea: localStorage }));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'meu-mural:teste-abas', newValue: '1', storageArea: sessionStorage }));
+    const off = onOtherTab(KEY, () => seen.push(localStorage.getItem(KEY) ?? 'sem'));
+    otherTabWrote(KEY, '1');
+    expect(seen).toEqual(['1']);
+    // outra chave, outro armazenamento e o aviso repetido do que já se acompanhou não contam
+    otherTabWrote('meu-mural:outra-chave', '1');
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: '2', storageArea: sessionStorage }));
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: '1', storageArea: localStorage }));
+    expect(seen).toEqual(['1']);
+    otherTabWrote(KEY, null);
+    expect(seen).toEqual(['1', 'sem']);
+    otherTabWrote(KEY, '3');
+    // a outra limpou tudo (sair da conta): o aviso vem sem chave
+    localStorage.removeItem(KEY);
     window.dispatchEvent(new StorageEvent('storage', { key: null, storageArea: localStorage }));
-    expect(seen).toEqual(['mudou', 'mudou']);
+    expect(seen).toEqual(['1', 'sem', '3', 'sem']);
     off();
-    window.dispatchEvent(new StorageEvent('storage', { key: 'meu-mural:teste-abas', newValue: '2', storageArea: localStorage }));
-    expect(seen.length).toBe(2);
+    otherTabWrote(KEY, '4');
+    expect(seen.length).toBe(4);
   });
 });
 

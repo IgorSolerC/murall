@@ -56,7 +56,8 @@ describe('a parede de eucatex (shared/_eucatex.scss)', () => {
     try {
       const { imagem, tamanho } = fundo(pedaco);
       expect(imagem).toBe(fundo(document.body).imagem.slice(fundo(document.body).imagem.indexOf('radial-gradient(circle')));
-      expect(tamanho).toBe('26px 26px, 26px 26px');
+      // uma medida para as duas camadas: o Chrome a escreve uma vez só (os de antes, uma por camada)
+      expect([...new Set(tamanho.split(', '))]).toEqual(['26px 26px']);
     } finally {
       pedaco.remove();
     }

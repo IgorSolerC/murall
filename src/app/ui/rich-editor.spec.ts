@@ -1486,7 +1486,7 @@ describe('a folha do widget no editor', () => {
     await wait();
     expect(el.querySelector('.wfolha .link-diz')?.textContent).toContain('Imagem de ex.com');
     const jeitos = el.querySelectorAll<HTMLInputElement>('.wfolha .jeito input');
-    expect([...el.querySelectorAll('.wfolha .jeito .jeito-nome')].map((n) => n.textContent)).toEqual(['Foto', 'Polaroide', 'Recorte', 'Adesivo']);
+    expect([...el.querySelectorAll('.wfolha .jeito .jeito-nome')].map((n) => n.textContent)).toEqual(['Recorte', 'Foto', 'Polaroide', 'Adesivo']);
     // cada moldura com a miniatura dela (o adesivo, a própria foto picotada, sem papel em volta)
     expect(el.querySelectorAll('.wfolha .jeito .jeito-desenho path, .wfolha .jeito .jeito-desenho rect').length).toBeGreaterThan(4);
     const adesivo = el.querySelectorAll('.wfolha .jeito .jeito-desenho')[3];
@@ -1496,7 +1496,7 @@ describe('a folha do widget no editor', () => {
     expect(adesivo.querySelector('[clip-path] rect')!.getAttribute('fill')).toBe('#8fc8f0');
     expect(adesivo.querySelector('[fill="#fdfdfb"], [fill="#fbfaf6"], [fill="#fff"]:not([opacity])')).toBeNull();
     expect(jeitos.length).toBe(4);
-    jeitos[1].click();
+    jeitos[2].click();
     await wait();
     expect(el.querySelector('.wfolha .jeito.on .jeito-nome')?.textContent).toBe('Polaroide');
     expect(el.querySelector('.wfolha .jeito.on app-pin')).not.toBeNull();
