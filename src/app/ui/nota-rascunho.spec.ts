@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ReviewStore } from '../core/review-store';
+import { DEFAULT_NEW_PAPER } from '../core/paper';
 import type { Review } from '../core/review';
 import { Confirm } from './confirm';
 import { NotaRascunho } from './nota-rascunho';
@@ -59,8 +60,8 @@ describe('NotaRascunho (o que se escreve numa anotação, e o salvar)', () => {
     expect(n.tags).toEqual(['viagem']);
     expect(n.completedAt).toBe('2026-12-09');
     expect(n.private).toBeTrue();
-    // o de sempre não vai para o armazenamento
-    expect('paper' in n).withContext('a cartolina de sempre não vai').toBeFalse();
+    // a ficha nova nasce lisa (DEFAULT_NEW_PAPER); o 'cartolina' legado é que fica implícito
+    expect(n.paper).withContext('a ficha nova nasce no papel padrão liso').toBe(DEFAULT_NEW_PAPER);
     expect(Object.values(n).includes(undefined)).withContext('sem campos vazios').toBeFalse();
   });
 
