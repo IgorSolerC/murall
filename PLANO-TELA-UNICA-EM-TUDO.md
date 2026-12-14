@@ -178,19 +178,49 @@ escrita.
 
 ## Rodadas
 
-- [ ] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
+**No main até a R3** (BUILD 1375, 14/dez, com o ok do dono). A próxima é a R3b.
+
+- [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
   murais, computador e celular, claro e escuro). A tabela de cobertura: cada um dos 162 casos do editor de sempre com o
   caso que o prova na leitura (os que já existem e os que cada rodada escreve), em `PLANO-TELA-UNICA-EM-TUDO.cobertura.md`.
-- [ ] **R1. As cartas (D10).** "Ver o progresso" e "Nova carta" de um baralho na leitura. Prova: o progresso aberto na
+  Feito em 14/dez: a semente entra com `?semente` no endereço; 54 fotos em `.angular/pulos/tudo` (nada rola de lado);
+  a crítica (23/40) em `PLANO-TELA-UNICA-EM-TUDO.critica-r0.md`, que confirma D3, D4, D5 e D7 e pede, além do plano: o pé
+  com Cancelar sempre e o que é do caso no Mais (D5), o peso dito de verdade ("Conta 2×") e nada de caveiras vazias na
+  leitura (D4), o desejo sem "Como foi?" (D6), e o h2 → h4 da nova. A cobertura achou 90 casos das anotações sem rodada:
+  entram na R3b.
+- [x] **R1. As cartas (D10).** "Ver o progresso" e "Nova carta" de um baralho na leitura. Prova: o progresso aberto na
   folha; a nova carta pregada no baralho pedido; Cancelar larga o pedido; os casos de `review-editor.flashcard` que
   tratam disso, portados.
-- [ ] **R2. A compartilhada só de leitura (D9).** A escrita só do seu lado. Prova: duas pessoas (uma escreve, a outra só
+  Feito em 14/dez (`review-reader.cartas.spec.ts`, 5 casos): `escrever(r, 'flashcard', true)` abre o progresso pela
+  `EscritaLado`; `criar({ parte: 'flashcard' })` abre a folha depois de desenhada, e o cursor volta à fita (na janela
+  estreita, fica na folha que cobre o texto); a nova só dos Estudos não pergunta grupo nem tag; o App limpa o pedido ao
+  largar a nova e nas outras novas; e, além do plano, a carta pregada dos Flashcards fica neles ("“X” entrou em Y"), sem
+  pular para o mural onde ela não está (o editor de sempre pulava). Os outros 24 casos de `review-editor.flashcard` são
+  da carta em geral e vão para a R3b.
+- [x] **R2. A compartilhada só de leitura (D9).** A escrita só do seu lado. Prova: duas pessoas (uma escreve, a outra só
   lê) mexendo ao mesmo tempo: a do lado só-leitura salva o Kanban e a carta sem gravar a anotação nem derrubar a escrita
   da outra; o cadeado e a frase; os casos de `readOnly` portados.
-- [ ] **R3. O canvas (D8).** O Detalhes da página do canvas na leitura. Prova: o nome, o grupo e quem vê salvos; o canvas
+  Feito em 14/dez (`review-reader.so-leitura.spec.ts`, 5 casos): `escrever` aceita a que só se lê, e `soDoLado` deixa o
+  nome, a linha e o texto como lidos (as tarefas não se marcam), com o cadeado e a frase "Só quem escreve nela muda isso.
+  O Kanban e o flashcard são seus." logo abaixo da linha; o trilho fica Anotação, Kanban e Flashcards; o Mais só tem o
+  Sair/Apagar; sem a setinha do Feed. O Salvar aplica só o lado (`aplicaLado`) e avisa `onlyPlace` quando mudou algo; a
+  anotação que chegou de quem escreve nela enquanto isso fica intocada. O Editar do pé leva o title "Editar o seu Kanban e
+  flashcard" (o "Você só lê esta anotação" fica para a análise compartilhada, que não tem lado).
+- [x] **R3. O canvas (D8).** O Detalhes da página do canvas na leitura. Prova: o nome, o grupo e quem vê salvos; o canvas
   compartilhado com duas pessoas; Salvar volta à página; `review-editor.canvas` portado. Depois de R3, nenhuma anotação
   abre o editor de sempre (a leva que pode ir ao main antes, com o ok do dono).
+  Feito em 14/dez (`review-reader.canvas.spec.ts`, 4 casos): `escrever` aceita o canvas; escrevendo, a capa (a fita e a
+  linha) aparece sobre o quadro, com as margens do papel, e o quadro fica de beirada a beirada; o trilho é só o Canvas (e o
+  Ao lado); o "Editar o quadro" no canto do quadro (e embaixo do aviso, se ele não chegou) leva à página dele, perguntando
+  antes se há o que salvar. Vindo do Detalhes da página (`escrever(…, fechaAoSair)`, que o App passa quando a rota é a do
+  canvas), o Salvar e o Cancelar fecham a leitura e a página fica; de outro lugar, voltam à leitura. O canvas continua
+  abrindo em tela cheia de todo lugar (D4 do PLANO-CANVAS.md): a leitura dele só aparece Ao lado e no Detalhes.
+- [ ] **R3b. Os casos das anotações, na leitura.** Os 114 casos (90 da R0 e os 24 da carta em geral que saíram da R1) do editor de sempre que provam a anotação (o nome, as
+  etiquetas, as perguntas do grupo e da tag, como a nova nasce, o Kanban, a carta, a cartolina, o Apagar, o Ctrl+S, o X que
+  pergunta, o limite do texto, o grupo compartilhado que muda na nuvem) refeitos na escrita da leitura, spec a spec
+  (`.props`, `.labels`, `.defaults`, `.audience`, `.remove`, `.save-key`, o principal), com o que eles acharem consertado.
+  Sem nada novo à vista. Fecha a leva das anotações.
 - [ ] **R4. O rascunho da análise (D2).** `FichaRascunho` e `ui/analise-rascunho.ts`; o `ReviewEditor` passa a usá-lo, sem
   nada à vista. Prova: os 162 casos passam sem tocar neles; um spec novo do rascunho (montar, o "mudou?", a rejogada com a
   troca da original, o pendente e o desejo que saem ao pregar).

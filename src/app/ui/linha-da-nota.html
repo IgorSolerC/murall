@@ -9,7 +9,7 @@
 <div class="fio" aria-hidden="true"></div>
 
 @if (escrevendo() && aberta()) {
-  <div class="parte-solta" [id]="'parte-da-leitura' + sx()" role="group" [attr.aria-label]="nomeDaAberta()" [style.--x.px]="x()">
+  <div class="parte-solta parte-limpa" [id]="'parte-da-leitura' + sx()" role="group" [attr.aria-label]="nomeDaAberta()" [style.--x.px]="x()">
     <ng-content />
     <button type="button" class="parte-pronto" (click)="fecha.emit()">Pronto</button>
   </div>

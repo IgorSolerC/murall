@@ -125,13 +125,15 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
   it('com a nota aberta, a parede atrás fica desfocada e não rola; ao fechar, volta a rolar (o dono, 08/dez)', async () => {
     const html = document.documentElement;
     expect(getComputedStyle(html).overflowY).not.toBe('hidden');
+    // (na suíte inteira, o que o karma escreve na página pode fazê-la rolar)
+    const rolava = html.scrollHeight > html.clientHeight;
     fixture.componentInstance.open(note('n-1', 'Mercado'));
     await settle();
     expect(dialog().matches(':modal')).toBeTrue();
     expect(getComputedStyle(dialog(), '::backdrop').backdropFilter).toBe('blur(20px)');
     expect(getComputedStyle(html).overflowY).toBe('hidden');
-    // a página do teste não rola: o vão da barra não é guardado (a folha não estreita)
-    expect(getComputedStyle(html).scrollbarGutter).toBe('auto');
+    // a página que não rola: o vão da barra não é guardado (a folha não estreita)
+    expect(getComputedStyle(html).scrollbarGutter).toBe(rolava ? 'stable' : 'auto');
     fixture.componentInstance.close();
     await settle();
     expect(getComputedStyle(html).overflowY).not.toBe('hidden');
@@ -428,7 +430,9 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       expect(sheet().right - text().right).toBeCloseTo(dir, 0);
       // a folha enche a tela até o teto da coluna mais as margens (a soma das duas é a mesma com e sem o sumário); de
       // 900px, menos o lugar do trilho dos dois lados
-      const room = innerWidth >= 900 ? innerWidth - 244 : innerWidth - 48;
+      // (a tela sem o vão da barra, guardado quando a página atrás rola)
+      const tela = document.documentElement.getBoundingClientRect().width;
+      const room = innerWidth >= 900 ? tela - 244 : tela - 48;
       expect(dialog().getBoundingClientRect().width).toBeCloseTo(Math.min(room, 52 * rem + largas), 0);
       // o trilho cabe na tela, de pé na beirada direita
       if (innerWidth >= 900) expect(q('.trilho')!.getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth);

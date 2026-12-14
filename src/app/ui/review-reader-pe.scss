@@ -92,6 +92,47 @@
     top: 5px;
     right: 5px;
   }
+
+  /* no toque os botões são mais altos que largos: a acesa é uma pastilha, não um ovo, e o pontinho fica no ombro do desenho */
+  @media (pointer: coarse) {
+    border-radius: 10px;
+
+    .etq-marca {
+      top: 11px;
+      right: calc(50% - 13px);
+    }
+  }
+}
+
+/* no celular, a régua em cima do teclado e o botão que o fecha na voz do pé (a crítica do fim): sem o fio preto e sem o
+   bloco de tinta, que parecia o Salvar */
+.foot.escrevendo ::ng-deep .regua.presa {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 12%, transparent),
+    0 -10px 20px -14px rgb(0 0 0 / 0.4);
+
+  .pronto {
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    color: var(--ink);
+  }
+}
+
+/* há algo por salvar: um pontinho no canto do Salvar, o mesmo das partes ao lado (fora da linha dele: aparecer não
+   empurra o Cancelar nem o Mais) */
+.pe-salvar {
+  position: relative;
+}
+
+.por-salvar {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
 }
 
 @media (max-width: 899.98px) {

@@ -1,4 +1,7 @@
 @use 'tira';
+@use 'mao-limpa' as limpa;
+@use 'botoes-do-pe' as pe;
+@use 'parte-limpa' as parte;
 
 /* O miolo da parte: os campos dela entram direto no papel de quem usa (o grid do editor, o papel solto da leitura). */
 :host {
@@ -272,4 +275,101 @@ fieldset.quem-ve {
   font-size: 1.06rem;
   line-height: 1.45;
   color: var(--ink);
+}
+
+/* na linha das etiquetas da leitura que escreve, a mão limpa (ver _parte-limpa.scss) */
+:host-context(.parte-limpa) {
+  .campo-data {
+    width: 100%;
+
+    > .rotulo {
+      @include limpa.rotulo;
+    }
+  }
+
+  .data-atalho {
+    @include pe.botao;
+    @include pe.quieto;
+    min-height: 34px;
+    padding: 0 10px;
+  }
+
+  .tira-data {
+    @include parte.campo;
+    align-items: stretch;
+    gap: 0;
+    min-height: 54px;
+    padding: 0 6px;
+
+    &.errada {
+      box-shadow: inset 0 0 0 1.5px var(--error-ink);
+    }
+  }
+
+  .parte-data {
+    border-radius: 8px;
+
+    &:focus-within {
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
+    }
+
+    :is(input, select) {
+      height: 30px;
+      font: 600 1.05rem/30px var(--f-ui);
+      caret-color: var(--ink);
+
+      &::placeholder {
+        color: color-mix(in srgb, var(--ink) 45%, transparent);
+      }
+    }
+
+    option {
+      background: var(--parte-papel);
+    }
+  }
+
+  .parte-rotulo {
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: color-mix(in srgb, var(--ink) 66%, transparent);
+  }
+
+  .barra {
+    padding-bottom: 11px;
+    font: 400 1.1rem/1 var(--f-ui);
+    color: color-mix(in srgb, var(--ink) 40%, transparent);
+  }
+
+  .data-leitura {
+    font: 500 0.92rem/1.4 var(--f-ui);
+  }
+
+  /* quem vê: os segmentos quietos do Kanban e dos Flashcards; o escolhido na lavagem, sem tracejado e sem giro */
+  .quem-opts {
+    gap: 4px;
+  }
+
+  .quem-tag {
+    @include limpa.segmento;
+    outline: 0;
+    rotate: none;
+  }
+
+  :is(.quem input:checked + .quem-tag, .quem-tag.escolhida) {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+    color: var(--ink);
+    rotate: none;
+    box-shadow: none;
+  }
+
+  .quem input:focus-visible + .quem-tag,
+  .quem-mudar:focus-visible {
+    box-shadow: none;
+    outline: 2.5px solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  .grupo-preso {
+    font: 500 0.95rem/1.45 var(--f-ui);
+  }
 }

@@ -154,6 +154,11 @@ const TILTS = [1.2, -0.8, 0.5, -1.3, 0.9, -0.4];
     :host(.ghost) .furo {
       display: none;
     }
+    /* nas partes da leitura que escreve (ui/_parte-limpa.scss), o contorno na tinta da folha: aparece também na escura */
+    :host-context(.parte-limpa):host(.ghost) {
+      color: color-mix(in srgb, var(--ink) 80%, transparent);
+      outline-color: color-mix(in srgb, var(--ink) 40%, transparent);
+    }
   `,
 })
 export class NoteTag {

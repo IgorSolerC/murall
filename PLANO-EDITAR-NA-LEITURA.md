@@ -161,9 +161,9 @@ Guardada em `.impeccable/critique/2026-12-09T17-49-31Z__src-app-ui-review-reader
 O que ela pede e onde entra:
 - [x] Menus da régua que não abriam (P0): A1 e A2.
 - [x] O estado "escrevendo" e "não salvo" no pé, e o cursor nunca fora da tela (P1): **R5**; o "não salvo" é o pontinho
-      do Salvar, no acabamento do **Fim** (no laboratório).
+      do Salvar, no acabamento do **Fim** (BUILD 1375).
 - [x] O Pronto do celular discreto e só com o teclado aberto (P1; os dois ✓ já não aparecem juntos): **R5**; a setinha
-      quieta no lugar do ✓, no acabamento do **Fim** (no laboratório).
+      quieta no lugar do ✓, no acabamento do **Fim** (BUILD 1375).
 - [x] "Detalhes" com dois sentidos, o Cancelar do editor aberto pela leitura que cai no mural, a folha ao lado que fica
       aberta ao entrar na escrita (P1): **R1** (o Cancelar) e **R4** (o trilho).
 - [x] D3 redesenhado: a V1 (a linha com âncoras, tudo na borda do texto) escrevendo sem caixa e com o nome na fita (a
@@ -421,7 +421,7 @@ e as correções antes da próxima. Marque aqui com o BUILD.
 
 - [x] Crítica final do Impeccable (`critique`, depois `polish`) da tela única, com as correções. Em 14/dez: 32/40
       (`.impeccable/critique/2026-12-14T16-27-02Z__src-app-ui-review-reader-ts.md`). As letras com perna cortadas foram
-      para o main (BUILD 1374); o resto muda o que se vê e está no laboratório `lab/tela-unica-em-tudo` (0403b298): as
+      para o main (BUILD 1374); o resto muda o que se vê e está no laboratório `lab/tela-unica-em-tudo` (0403b298), no main desde a BUILD 1375: as
       partes da linha na mão limpa (`ui/_parte-limpa.scss`), o pontinho do Salvar, o Pronto e a barra do celular.
 - [x] `/code-review high` e as correções: oito, todas no main com teste (BUILD 1374).
 - [x] Suíte inteira uma vez (sem janela), build de produção, `texto-unico.spec.ts` e `scripts/texto-unico-pixels.mjs`.
@@ -431,5 +431,5 @@ e as correções antes da próxima. Marque aqui com o BUILD.
       (o Visual) e 0,08% (a cartolina); o Editar no lugar, 0,08% no computador e 0,27% no celular, com a mesma altura. O
       script passou a deixar fechados os cards que começam fechados, como o Editar no lugar os mostra.
 - [x] Fotos 2x de cada peça, computador e celular, claro e escuro.
-- [ ] O laboratório atualizado e empurrado (feito); **falta o ok do dono** para o acabamento ir ao main, junto com a leva
-      R0–R3 do `PLANO-TELA-UNICA-EM-TUDO.md` (BUILD, Novidades).
+- [x] O laboratório atualizado e empurrado; o ok do dono em 14/dez; o acabamento no main junto com a leva R0–R3 do
+      `PLANO-TELA-UNICA-EM-TUDO.md` (BUILD 1375, Novidades). **Plano fechado.**

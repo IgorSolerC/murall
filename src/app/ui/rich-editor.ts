@@ -691,7 +691,7 @@ const VISUAL_ACTS = ['bold', 'italic', 'strike', 'mark', 'spoiler', 'subtle', 'c
         </div>
         <!-- presa em cima do teclado: "Pronto" fecha o teclado (e a régua volta para o alto da folha) -->
         <button type="button" class="pronto" aria-label="Pronto: fechar o teclado" title="Pronto" (pointerdown)="$event.preventDefault()" (click)="blurSheet(area, big)">
-          <lucide-icon [img]="DoneIcon" [size]="20" aria-hidden="true" />
+          <lucide-icon [img]="naLeitura() ? HideKeyboardIcon : DoneIcon" [size]="20" aria-hidden="true" />
         </button>
       </div>
     </ng-template>
@@ -2841,6 +2841,8 @@ export class RichEditor {
   /** Em qual folha a régua está presa em cima do teclado (null: no alto da folha, como sempre). */
   protected readonly docked = signal<boolean | null>(null);
   protected readonly DoneIcon = ICON.pronto;
+  /** Na leitura que escreve, o visto é do Salvar: o que fecha o teclado é a setinha para baixo. */
+  protected readonly HideKeyboardIcon = ICON.abrir;
   private readonly dockMedia = typeof matchMedia === 'function' ? matchMedia(DOCK_MEDIA) : null;
 
   constructor() {

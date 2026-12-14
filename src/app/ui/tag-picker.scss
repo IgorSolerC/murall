@@ -1,5 +1,6 @@
 @use 'paper-kit' as kit;
 @use 'indice';
+@use 'parte-limpa' as parte;
 
 :host {
   display: grid;
@@ -149,4 +150,43 @@
   color: var(--ink-2);
   font-size: 0.92rem;
   line-height: 1.35;
+}
+
+/* na linha das etiquetas da leitura que escreve, a mão limpa (ver _parte-limpa.scss); a tag continua a etiqueta dela */
+:host-context(.parte-limpa) {
+  @include parte.seletor;
+
+  .conta {
+    font: 500 0.86rem/1.2 var(--f-ui);
+    letter-spacing: 0;
+  }
+
+  .caixa {
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 50%, transparent);
+    color: var(--parte-papel);
+  }
+
+  .op[aria-pressed='true'] .caixa {
+    box-shadow: none;
+    rotate: none;
+  }
+
+  .estrela {
+    border-radius: 8px;
+    color: color-mix(in srgb, var(--ink) 50%, transparent);
+
+    &:hover {
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
+      color: var(--ink);
+    }
+
+    &[aria-pressed='true'] {
+      color: var(--ink);
+    }
+  }
+
+  .legenda lucide-icon {
+    color: inherit;
+  }
 }

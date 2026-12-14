@@ -334,30 +334,31 @@ export class App {
     const label = board && this.kanban.labelOf(board);
     if (board?.columns.length && label) {
       this.kanban.pending.set({ board: board.id, column: board.columns[0].id });
+      this.study.pending.set(null);
       this.reader().criar({ category: label });
       return;
     }
     // a anotação nova se escreve na leitura, como as outras (PLANO-EDITAR-NA-LEITURA.md, R7)
     const category = this.view.newNoteCategory();
+    // (a Nova carta de um baralho largada sem Cancelar, trocada por esta, não a faz virar carta)
+    this.study.pending.set(null);
     this.reader().criar(category ? { category, folder: this.view.newNoteSubject() } : {});
   }
 
   /**
    * Uma anotação nova num grupo (o Novo de uma pasta, de uma coluna do Kanban, do Quadro livre): na leitura, escrevendo
-   * (R7). A Nova carta de um baralho abre no editor de sempre, já na aba da carta.
+   * (R7). A Nova carta de um baralho também, já com a folha dos Flashcards aberta no baralho pedido (`study.pending`,
+   * PLANO-TELA-UNICA-EM-TUDO.md, D10).
    */
   private newNoteIn(category: string, look?: CardLook, folder?: string | null, title?: string): void {
-    if (this.study.pending()) {
-      this.reader().close();
-      this.editor().openInCategory(category, look, folder, title);
-      return;
-    }
-    this.reader().criar({ category, look: look ?? null, folder: folder ?? null, title });
+    const parte = this.study.pending() ? 'flashcard' : undefined;
+    this.reader().criar({ category, look: look ?? null, folder: folder ?? null, title, parte });
   }
 
   /** A nova da leitura saiu sem ser pregada: o que se pediu para ela (o lugar no quadro, o lembrete, o Quadro livre) sai. */
   protected onNovaLargada(): void {
     this.kanban.pending.set(null);
+    this.study.pending.set(null);
     this.calendar.pendingNote.set(null);
     this.boardNoteAsk.cancel();
   }
@@ -433,7 +434,11 @@ export class App {
     const origem = (from && this.store.get(from)) || null;
     const nota = origem && isNote(origem) ? origem : null;
     this.returnTo = null;
-    this.reader().criar({ title, category: nota?.category ?? null, folder: nota ? this.folders.of(nota) : null, from: back ? nota : null, link: true });
+    // a Nova carta de um baralho sem grupo (StudyPage.newCard) também chega aqui: a folha dos Flashcards já aberta; o
+    // link de uma anotação larga um pedido que tenha ficado
+    const carta = !from && !!this.study.pending();
+    if (!carta) this.study.pending.set(null);
+    this.reader().criar({ title, category: nota?.category ?? null, folder: nota ? this.folders.of(nota) : null, from: back ? nota : null, link: true, parte: carta ? 'flashcard' : undefined });
   }
 
   protected onEditorClosed(): void {
@@ -462,9 +467,11 @@ export class App {
   protected editReview(id: string, tab?: EditorTab, part?: EditorPart): void {
     const r = this.store.get(id);
     if (!r) return;
-    // a anotação se escreve na leitura, no lugar (PLANO-EDITAR-NA-LEITURA.md, R11); o canvas, a que só se lê e o
-    // progresso de uma carta continuam no editor de sempre
-    if (!part && this.reader().escrever(r, tab)) return;
+    // a anotação se escreve na leitura, no lugar (PLANO-EDITAR-NA-LEITURA.md, R11), e o "Ver o progresso" de uma carta
+    // também, com a folha dos Flashcards e o progresso aberto (D10), a que só se lê, só o seu lado (D9), e o canvas, o nome e
+    // a linha (D8): o Detalhes da página dele volta para ela ao salvar ou cancelar
+    const daPagina = isCanvas(r) && this.path().startsWith('/anotacoes/canvas/');
+    if (part === 'progresso' ? this.reader().escrever(r, 'flashcard', true) : !part && this.reader().escrever(r, tab, false, daPagina)) return;
     this.reader().close();
     this.editor().openAt(r, tab, part);
   }
@@ -634,6 +641,16 @@ export class App {
     // pedida pela folha de um lembrete ("Escrever uma nota nova"): ela é anexada lá, e a tela fica no Calendário
     if (e.isNew && saved && isNotes(saved.kind) && this.calendar.claimNote(saved.id)) {
       this.toasts.show(`“${name}” pregada no mural e anexada ao lembrete`);
+      void this.backup.protect();
+      return;
+    }
+    // a Nova carta de um baralho, pregada dos Flashcards: a tela fica neles, e o aviso diz o baralho (ela não está no
+    // mural; PLANO-TELA-UNICA-EM-TUDO.md, R1)
+    const carta = e.isNew && saved && isNotes(saved.kind) && (this.path() === '/anotacoes/estudos' || this.path().startsWith('/anotacoes/estudos/')) ? this.study.cardOf().get(saved.id) : undefined;
+    if (carta?.decks.length) {
+      const nomes = carta.decks.map((d) => this.study.deck(d)?.name).filter((n): n is string => !!n);
+      const lista = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}` : (nomes[0] ?? 'Flashcards');
+      this.toasts.show(`“${name}” entrou em ${lista}`);
       void this.backup.protect();
       return;
     }
