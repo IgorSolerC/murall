@@ -680,10 +680,12 @@ export function countdownLeft(w: When, now: number): string {
  * adesivo (o papel branco de adesivo cortado com a tesoura de picotar, ver ui/glued-media.ts).
  */
 export type Frame = 'foto' | 'polaroid' | 'recorte' | 'adesivo';
+/** A moldura com que toda imagem colada nasce (sem bordas, rente à imagem). */
+export const DEFAULT_IMAGE_FRAME: Frame = 'recorte';
 export const FRAMES: readonly { value: Frame; label: string }[] = [
+  { value: 'recorte', label: 'Recorte' },
   { value: 'foto', label: 'Foto' },
   { value: 'polaroid', label: 'Polaroide' },
-  { value: 'recorte', label: 'Recorte' },
   { value: 'adesivo', label: 'Adesivo' },
 ];
 /**
@@ -727,7 +729,7 @@ export function httpsUrl(raw: string): string | null {
 }
 
 /** Os parâmetros da foto colada em qualquer ordem: o link, a moldura (uma das palavras) e a legenda. */
-export function readMedia(args: readonly string[]): { url: string; frame: Frame; caption: string } {
+export function readMedia(args: readonly string[], fallback: Frame = DEFAULT_IMAGE_FRAME): { url: string; frame: Frame; caption: string } {
   let url = '';
   let frame: Frame | null = null;
   let caption = '';
@@ -737,7 +739,7 @@ export function readMedia(args: readonly string[]): { url: string; frame: Frame;
     else if (!frame && f) frame = f;
     else if (!caption && a) caption = a;
   }
-  return { url, frame: frame ?? 'foto', caption };
+  return { url, frame: frame ?? fallback, caption };
 }
 
 /** De onde o vídeo toca: YouTube e Vimeo pelo player deles, ou um arquivo de vídeo direto. */
@@ -792,21 +794,21 @@ function sourceName(src: VideoSource | AudioSource): string {
 }
 
 /**
- * Os campos da foto colada viram os parâmetros: o link, a legenda e a moldura (a foto, que é a de
- * sempre, não se escreve). Uma legenda que é o nome de uma moldura ("Recorte") vai depois da
- * moldura, escrita mesmo quando é a foto: a primeira palavra de moldura é a moldura.
+ * Os campos da mídia colada viram os parâmetros: o link, a legenda e a moldura (a padrão não se escreve).
+ * Uma legenda que é o nome de uma moldura ("Foto") vai depois da moldura, escrita mesmo quando é a padrão:
+ * a primeira palavra de moldura é a moldura.
  */
-function writeMedia(v: WidgetValues, ok: (url: string) => boolean): string[] | null {
+function writeMedia(v: WidgetValues, ok: (url: string) => boolean, fallback: Frame = DEFAULT_IMAGE_FRAME): string[] | null {
   const url = (v['url'] ?? '').trim();
   if (!ok(url)) return null;
   const caption = (v['caption'] ?? '').trim();
-  if (frameWord(caption)) return [url, v['frame'] || 'foto', caption];
-  const frame = v['frame'] && v['frame'] !== 'foto' ? v['frame'] : '';
+  if (frameWord(caption)) return [url, v['frame'] || fallback, caption];
+  const frame = v['frame'] && v['frame'] !== fallback ? v['frame'] : '';
   return [url, caption, frame].filter(Boolean);
 }
 
-function readMediaValues(args: readonly string[]): WidgetValues {
-  const { url, frame, caption } = readMedia(args);
+function readMediaValues(args: readonly string[], fallback: Frame = DEFAULT_IMAGE_FRAME): WidgetValues {
+  const { url, frame, caption } = readMedia(args, fallback);
   return { url, caption, frame };
 }
 
@@ -855,8 +857,8 @@ const VIDEO: WidgetDef = {
   put: 'Colar o vídeo',
   swap: 'Salvar o vídeo',
   fields: MEDIA_FIELDS({ key: 'url', label: 'Link do vídeo', kind: 'url', placeholder: 'YouTube, Vimeo ou um .mp4', required: true, missing: 'Falta o link' }),
-  read: readMediaValues,
-  write: (v) => writeMedia(v, (url) => !!parseVideo(url)),
+  read: (args) => readMediaValues(args, 'foto'),
+  write: (v) => writeMedia(v, (url) => !!parseVideo(url), 'foto'),
   plain: (args) => readMedia(args).caption,
   copy: copyMedia,
   problem(v) {

@@ -510,10 +510,21 @@ export function noteRoutes(app: Hono, deps: Deps): void {
           params: [dados, conflict, at, s.userId, id, base],
         },
         ...(hiding
-          ? markStatements(everyone(id), now, id, {
-              sql: 'SELECT 1 FROM notas WHERE id = ? AND rev = ? AND atualizado_em = ? AND atualizado_por = ?',
-              params: [id, base + 1, at, s.userId],
-            })
+          ? [
+              ...markStatements(everyone(id), now, id, {
+                sql: 'SELECT 1 FROM notas WHERE id = ? AND rev = ? AND atualizado_em = ? AND atualizado_por = ?',
+                params: [id, base + 1, at, s.userId],
+              }),
+              // canvas que virou privado (ex.: por um gestor): o quadro deixa de ser público na hora, sem esperar o dono abrir o site
+              ...(id.startsWith('cv-')
+                ? [
+                    {
+                      sql: 'UPDATE quadros SET publico = 0 WHERE id = ? AND publico = 1 AND EXISTS (SELECT 1 FROM notas WHERE id = ? AND rev = ? AND atualizado_em = ? AND atualizado_por = ?)',
+                      params: [id.slice(3), id, base + 1, at, s.userId],
+                    },
+                  ]
+                : []),
+            ]
           : []),
         // as imagens coladas nela (e na versão em conflito), se a gravação entrou
         ...noteImageStatements(id, [dados, ...(conflict ? [conflict] : [])], {
@@ -670,10 +681,21 @@ export function noteRoutes(app: Hono, deps: Deps): void {
               params: [owner, n.dono_id, id, id, n.rev + 1, owner],
             }))),
         ...(enteringGroup
-          ? markStatements(everyone(id), deps.now(), id, {
-              sql: 'SELECT 1 FROM notas WHERE id = ? AND rev = ?',
-              params: [id, n.rev + 1],
-            })
+          ? [
+              ...markStatements(everyone(id), deps.now(), id, {
+                sql: 'SELECT 1 FROM notas WHERE id = ? AND rev = ?',
+                params: [id, n.rev + 1],
+              }),
+              // canvas entrando num grupo: o público passa a seguir o grupo (PUBLIC_BOARD), não o `quadros.publico` solto
+              ...(id.startsWith('cv-')
+                ? [
+                    {
+                      sql: 'UPDATE quadros SET publico = 0 WHERE id = ? AND publico = 1 AND EXISTS (SELECT 1 FROM notas WHERE id = ? AND rev = ?)',
+                      params: [id.slice(3), id, n.rev + 1],
+                    },
+                  ]
+                : []),
+            ]
           : []),
         // o canvas: quem estava e quem passa a estar (as pessoas dela e as dos dois grupos)
         ...boardsFollow(id, everyone(id), ...[n.grupo_id, target].flatMap((g) => (g ? [groupWho(g)] : []))),
@@ -705,8 +727,9 @@ export function noteRoutes(app: Hono, deps: Deps): void {
       [
         // antes de as pessoas saírem: a anotação sai do mural público de cada uma (e do da dona)
         ...markStatements(everyone(id), deps.now(), id),
-        // o canvas: o quadro deixa de ser de quem estava nela (o do dono fica com ele)
+        // o canvas: o quadro deixa de ser de quem estava nela (o do dono fica com ele) e deixa de ser público na hora
         ...boardsFollow(id, everyone(id), ...(n.grupo_id ? [groupWho(n.grupo_id)] : [])),
+        ...(id.startsWith('cv-') ? [{ sql: 'UPDATE quadros SET publico = 0 WHERE id = ? AND publico = 1', params: [id.slice(3)] }] : []),
         { sql: 'DELETE FROM nota_membros WHERE nota_id = ?', params: [id] },
         { sql: "DELETE FROM atividades WHERE tipo = 'compartilhou' AND ref = ?", params: [id] },
         { sql: 'DELETE FROM nota_imagens WHERE nota_id = ?', params: [id] },
@@ -777,6 +800,9 @@ export function noteRoutes(app: Hono, deps: Deps): void {
                 // antes de as pessoas saírem: elas saem do mural público de cada uma (e do da dona)
                 ...markStatements(who, now, del),
                 ...boards,
+                ...(cv === '[]'
+                  ? []
+                  : [{ sql: `UPDATE quadros SET publico = 0 WHERE ('cv-' || id) IN (${of}) AND publico = 1`, params: [cv] }]),
                 { sql: `DELETE FROM nota_membros WHERE nota_id IN (${of})`, params: [ids] },
                 { sql: `DELETE FROM atividades WHERE tipo = 'compartilhou' AND ref IN (${of})`, params: [ids] },
                 { sql: `DELETE FROM nota_imagens WHERE nota_id IN (${of})`, params: [ids] },

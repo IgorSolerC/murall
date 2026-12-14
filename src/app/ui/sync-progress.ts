@@ -1,7 +1,7 @@
 import { ImageSync } from '../core/image-sync';
 import { ApiRequests } from '../core/api-requests';
 import { SharedGroupsStore } from '../core/shared-groups-store';
-import { Injectable, effect, inject, untracked } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject, untracked } from '@angular/core';
 import { CloudSync } from '../core/cloud-sync';
 import { SharedStore } from '../core/shared-store';
 import { QuietWork, Toasts } from './toast';
@@ -39,6 +39,9 @@ export class SyncProgress {
   private readonly mural = new QuietWork(this.toasts);
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      for (const work of [this.sharing, this.up, this.down, this.asked, this.notes, this.mural]) work.dispose();
+    });
     effect(() => {
       const i = this.shared.incoming();
       untracked(() => {

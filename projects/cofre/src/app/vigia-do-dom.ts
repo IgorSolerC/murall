@@ -47,8 +47,10 @@ export class VigiaDoDom {
   private estiloDoAngular(no: Element): boolean {
     if (no.tagName !== 'STYLE' || no.parentNode !== this.documento.head) return false;
     const nonce = this.nonce();
+    if (nonce === null) return true;
     // o navegador esconde o atributo nonce depois de aplicá-lo (fica só na propriedade .nonce)
-    return nonce === null || ((no as HTMLElement).nonce || no.getAttribute('nonce')) === nonce;
+    const doNo = (no as HTMLElement).nonce || no.getAttribute('nonce');
+    return !!nonce && doNo === nonce;
   }
 
   /** Um endereço da própria página (os arquivos do build), não de uma extensão ou de outro site. */

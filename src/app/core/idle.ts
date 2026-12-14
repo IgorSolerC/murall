@@ -16,14 +16,16 @@ export function whenIdle(
   timeout: number | undefined,
   fallback: { after: number; deadline: IdleDeadlineLike },
 ): number {
-  const ric = (globalThis as { requestIdleCallback?: RequestIdle }).requestIdleCallback;
-  if (ric) return timeout === undefined ? ric(run) : ric(run, { timeout });
+  const g = globalThis as { requestIdleCallback?: RequestIdle; cancelIdleCallback?: (id: number) => void };
+  if (g.requestIdleCallback && g.cancelIdleCallback) {
+    return timeout === undefined ? g.requestIdleCallback.call(globalThis, run) : g.requestIdleCallback.call(globalThis, run, { timeout });
+  }
   return setTimeout(() => run(fallback.deadline), fallback.after) as unknown as number;
 }
 
 /** Desmarca o que `whenIdle` marcou, pelo mesmo caminho. */
 export function cancelIdle(id: number): void {
-  const cic = (globalThis as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
-  if (cic) cic(id);
+  const g = globalThis as { requestIdleCallback?: RequestIdle; cancelIdleCallback?: (id: number) => void };
+  if (g.requestIdleCallback && g.cancelIdleCallback) g.cancelIdleCallback.call(globalThis, id);
   else clearTimeout(id);
 }

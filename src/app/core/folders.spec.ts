@@ -273,6 +273,13 @@ describe('as pastas das anotações (core/folders.ts)', () => {
       const plain = [f('pprog000001', 'Programação', null, 'estudos', { look: { stickers: ['dado'] } })];
       expect(mergeFolders(o, plain, mine)).toEqual([f('pprog000001', 'Programação', null, 'estudos', { look: { stickers: ['dado', 'gatinho'] } })]);
     });
+
+    it('a junção não ressuscita pasta removida quando as chaves do JSON vêm em outra ordem', () => {
+      const o = [f('pprog000001', 'Programação', null, 'estudos', { look: { color: 'azul', decor: 'costura' } })];
+      // mesmo conteúdo da base, mas com as chaves em outra ordem (como pode vir da nuvem)
+      const reordered = [{ look: { decor: 'costura', color: 'azul' }, parent: null, name: 'Programação', group: 'estudos', id: 'pprog000001' }] as typeof o;
+      expect(mergeFolders(o, reordered, [])).toEqual([]);
+    });
   });
 
   describe('o mural público', () => {

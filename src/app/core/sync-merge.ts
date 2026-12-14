@@ -108,7 +108,7 @@ export function planFichas(input: FichaPlanInput): FichaPlan {
     const m = mergeFicha(o, r, l);
     plan.known.add(versionKey({ ficha: l }));
     if (!m.other) {
-      if (sameContent(m.merged, l)) plan.replace.push(l);
+      if (sameContent(m.merged, l) && isNewer(l, r)) plan.replace.push(l);
       else if (!(sameContent(m.merged, r) && isNewer(r, l))) plan.replace.push({ ...m.merged, updatedAt: stampAfter(now, l.updatedAt, r.updatedAt) });
       continue;
     }
@@ -169,7 +169,7 @@ export function planBoards(
       o = freshBoard(r.category);
     } else if (l.at === v0 || r.at === v0 || !o || o.at !== v0) continue;
     const m = mergeBoards(o, l, r);
-    if (same(strip(m), strip(l))) {
+    if (same(strip(m), strip(l)) && l.at >= r.at) {
       plan.replace.push(l);
       continue;
     }

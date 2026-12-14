@@ -15,6 +15,7 @@ import { type RequestStamps, onlyOwnSince } from './api-requests-spending';
 import { BUILD } from './build';
 import { sameGame } from './game-lookup';
 import { isMusic } from './kinds';
+import { DEFAULT_NEW_PAPER } from './paper';
 import { Draft, Kind, PickedGame, Review, Wish, WishPatch, audienceFields, isNote, relevanceLabel, sanitizeDraft, sanitizeReview, sanitizeWish, withWishPatch } from './review';
 import type { FolderTree } from './folders';
 import type { ReviewStore } from './review-store';
@@ -214,6 +215,7 @@ export async function applyMuralRequest(store: ReviewStore, req: { op: string; a
         hoursPlayed: null,
         text: '',
         completedAt: ctx.today,
+        paper: DEFAULT_NEW_PAPER,
         // nasce privada: só a chave com `publicar` diz outra coisa
         ...audienceFields('privada', null, now),
         createdAt: now,

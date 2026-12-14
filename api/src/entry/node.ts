@@ -22,10 +22,12 @@ import { Deps } from '../ports';
  */
 const file = process.env['BANCO'] ?? 'mural.sqlite';
 const sqlite = new DatabaseSync(file);
+sqlite.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000');
 const applied = migrate(sqlite, fileURLToPath(new URL('../../migrations', import.meta.url)));
 if (applied.length) console.log(`Migrações aplicadas: ${applied.join(', ')}`);
 const imagesFile = process.env['BANCO_IMAGENS'] ?? 'mural-imagens.sqlite';
 const imagesSqlite = new DatabaseSync(imagesFile);
+imagesSqlite.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000');
 const imagesApplied = migrate(imagesSqlite, fileURLToPath(new URL('../../migrations-imagens', import.meta.url)));
 if (imagesApplied.length) console.log(`Migrações das imagens aplicadas: ${imagesApplied.join(', ')}`);
 
@@ -43,7 +45,8 @@ const deps: Deps = {
   cloudflare: { keys: readCloudflareKeys(process.env) },
 };
 const app = createApp(deps);
-const port = Number(process.env['PORT'] ?? 8787);
+const rawPort = Number(process.env['PORT'] ?? 8787);
+const port = Number.isInteger(rawPort) && rawPort > 0 && rawPort <= 65535 ? rawPort : 8787;
 serve({ fetch: app.fetch, port }, () => console.log(`API em http://localhost:${port} (banco: ${file}, modo: ${deps.config.mode})`));
 
 // a limpeza na subida e depois a cada dia: um servidor que reinicia antes de 24 horas também limpa
@@ -52,4 +55,4 @@ const daily = () =>
     .catch((e) => console.error('limpeza falhou', e))
     .finally(() => deps.meter?.flush(deps));
 daily();
-setInterval(daily, DAY_MS);
+setInterval(daily, DAY_MS).unref();

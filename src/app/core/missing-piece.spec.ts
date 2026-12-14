@@ -12,7 +12,12 @@ describe('pedaço do site que não chegou', () => {
     expect(isMissingPiece(new TypeError('Importing a module script failed.'))).toBeTrue();
   });
 
-  it('olha a causa do erro, e não confunde com os outros', () => {
+  it('olha a causa do erro, ChunkLoadError e wrappers, e não confunde com os outros', () => {
+    const chunkErr = new Error('falha');
+    chunkErr.name = 'ChunkLoadError';
+    expect(isMissingPiece(chunkErr)).toBeTrue();
+    expect(isMissingPiece({ rejection: new Error('NG0750') })).toBeTrue();
+    expect(isMissingPiece({ ngOriginalError: new TypeError('Failed to fetch dynamically imported module: x.js') })).toBeTrue();
     expect(isMissingPiece(new Error('a navegação falhou', { cause: new TypeError('Importing a module script failed.') }))).toBeTrue();
     expect(isMissingPiece(new Error('Cannot read properties of undefined'))).toBeFalse();
     expect(isMissingPiece(new TypeError('Failed to fetch'))).toBeFalse();
@@ -74,6 +79,14 @@ describe('pedaço do site que não chegou', () => {
       expect(online).not.toHaveBeenCalled();
       expect(console.error).toHaveBeenCalled();
     });
+
+    it('deduplica checagens concorrentes quando vários chunks falham ao mesmo tempo', async () => {
+      handler.handleError(new Error('NG0750'));
+      handler.handleError(new Error('NG0750'));
+      handler.handleError(new Error('NG0750'));
+      await settle();
+      expect(online).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('há internet de verdade?', () => {
@@ -90,7 +103,16 @@ describe('pedaço do site que não chegou', () => {
     it('a rede sem saída (onLine diz que sim, o pedido falha) é sem internet, e o pedido não passa pelo cache', async () => {
       const fetchSpy = spyOn(window, 'fetch').and.rejectWith(new TypeError('Failed to fetch'));
       expect(await reachable()).toBeFalse();
-      expect(fetchSpy).toHaveBeenCalledWith('./', { method: 'HEAD', cache: 'no-store' });
+      expect(fetchSpy).toHaveBeenCalledWith('./', jasmine.objectContaining({ method: 'HEAD', cache: 'no-store' }));
+    });
+
+    it('uma rede que nunca responde aborta no prazo e conta como sem internet', async () => {
+      spyOn(window, 'fetch').and.callFake((_input, init) => {
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        });
+      });
+      expect(await reachable(20)).toBeFalse();
     });
 
     it('qualquer resposta é internet', async () => {

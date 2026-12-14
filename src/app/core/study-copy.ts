@@ -143,12 +143,18 @@ export class DeckCopy {
     };
     await Promise.all(Array.from({ length: Math.min(IMAGE_WORKERS, waiting.length) }, worker));
 
+    // revalida após o download assíncrono das imagens (o grupo pode ter virado só-leitura ou o limite atingido no meio)
+    if (this.study.readOnlyGroup(group)) throw new DeckCopyProblem(`Você só lê o grupo ${group}: escolha outro grupo ou crie um novo.`);
+    const fullAfter = this.limit(cards.length);
+    if (fullAfter) throw new DeckCopyProblem(fullAfter);
+
     const now = new Date().toISOString();
     const deckName = freeDeckName(name.trim() || req.deck.name, group, this.study.decks());
     const deckId = this.study.addDeck(deckName, req.deck.color, req.deck.icon, undefined, group);
     if (!deckId) throw new DeckCopyProblem(copyLimit(MAX_DECKS, 0, 0)!);
     if (req.deck.look || req.deck.voice) this.study.updateDeck(deckId, { look: req.deck.look, voice: req.deck.voice });
     const made: string[] = [];
+    const toAdd: { note: string; decks: string[]; front: CardFront }[] = [];
     for (const c of cards) {
       const note = copiedNote(byId.get(c.note)!, newId(), group, now, images);
       if (!note) continue;
@@ -156,8 +162,9 @@ export class DeckCopy {
       made.push(note.id);
       const front: CardFront = { ...c.front };
       if (front.image) front.image = swapLocalImages(front.image, images);
-      this.study.addCard(note.id, [deckId], front);
+      toAdd.push({ note: note.id, decks: [deckId], front });
     }
+    this.study.addCards(toAdd);
     const undo = () => {
       this.study.removeDeck(deckId);
       for (const id of made) this.store.remove(id);

@@ -6,6 +6,7 @@ import { Deps } from '../ports';
 
 /** O maior corpo JSON aceito, em caracteres. */
 const MAX_JSON_CHARS = 16_384;
+const UTF8 = new TextDecoder();
 
 const tooBig = () => new HttpError(413, 'grande-demais', 'O pedido é grande demais.');
 
@@ -23,7 +24,7 @@ export async function readBody(c: Context, maxBytes: number, big: () => Error = 
 /** O corpo do pedido como texto (UTF-8), até `maxChars` caracteres (ver `readBody`). */
 export async function readText(c: Context, maxChars: number, big: () => Error = tooBig): Promise<string> {
   // um caractere tem até 3 bytes em UTF-8 (os de 4 bytes contam 2 no JS)
-  const text = new TextDecoder().decode(await readBody(c, 3 * maxChars, big));
+  const text = UTF8.decode(await readBody(c, 3 * maxChars, big));
   if (text.length > maxChars) throw big();
   return text;
 }

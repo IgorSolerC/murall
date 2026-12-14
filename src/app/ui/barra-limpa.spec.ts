@@ -25,6 +25,8 @@ import { pick, pickButton, pickLabels } from '../testing/pick';
             <button type="button" class="tinta so-icone ligado" aria-pressed="true">B</button>
           </div>
           <div class="pasta-grupo"><button type="button" class="tinta marcar">Marcar</button></div>
+          <div class="pasta-grupo"><button type="button" class="tinta hoje" aria-current="date" aria-disabled="true">Hoje</button></div>
+          <div class="pasta-grupo"><button type="button" class="tinta principal">Estudar</button></div>
         </div>
       </div>
       <div class="pasta-linha pasta-baixo">
@@ -54,6 +56,9 @@ class BarraTeste {
             <button type="button" class="tinta filtrar"><lucide-icon aria-hidden="true"></lucide-icon><span>Filtrar</span><span class="tinta-n">2</span></button>
             <button type="button" class="tinta treinar"><span class="novo-dentro"><lucide-icon aria-hidden="true"></lucide-icon><span class="tinta-nome">Treinar</span></span></button>
             <button type="button" class="tinta campo"><span class="campo-pre">Ordenar</span><span class="campo-val">Data</span></button>
+          </div>
+          <div class="pasta-grupo">
+            <button type="button" class="tinta principal"><lucide-icon aria-hidden="true"></lucide-icon>Estudar tudo</button>
           </div>
         </div>
       </div>
@@ -129,9 +134,35 @@ describe('a barra das páginas: a janela da leitura (PLANO-HEADER.md)', () => {
     // o mesmo seletor do hover, aplicado à mão (o Karma não passa o mouse)
     const regra = [...document.styleSheets]
       .flatMap((f) => { try { return [...f.cssRules]; } catch { return []; } })
-      .some((r) => r.cssText.includes("[aria-pressed=\"true\"]:hover:not(:disabled)") && r.cssText.includes('13%'));
+      .some((r) => r.cssText.includes("[aria-pressed=\"true\"]:hover:not(:disabled)") && r.cssText.includes('14%'));
     expect(regra).toBeTrue();
     expect(fundo).not.toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('o principal e o ligado são objetos diferentes (a crítica de 08/dez, 16:38): o fio em volta contra o tique embaixo', () => {
+    const ligado = host.querySelector<HTMLElement>('.ligado')!;
+    const principal = host.querySelector<HTMLElement>('.principal')!;
+    // o ligado: o tique de 3px embaixo, sem o fio
+    const tique = getComputedStyle(ligado, '::after');
+    expect(tique.content).not.toBe('none');
+    expect(tique.height).toBe('3px');
+    expect(getComputedStyle(ligado).boxShadow).toBe('none');
+    // o principal: a tinta inteira, o fio de tinta em volta, sem o tique
+    expect(getComputedStyle(principal).opacity).toBe('1');
+    expect(getComputedStyle(principal).boxShadow).toContain('inset');
+    expect(getComputedStyle(principal, '::after').content).toBe('none');
+    // e o fundo deles não é o mesmo
+    expect(getComputedStyle(principal).backgroundColor).not.toBe(getComputedStyle(ligado).backgroundColor);
+    // o principal fica na ponta da barra
+    const controles = [...host.querySelectorAll('.pasta-controles .tinta')];
+    expect(controles.at(-1)).toBe(principal);
+  });
+
+  it('o que leva aonde já se está (o Hoje no período de hoje) fica quieto e apagado, sem fundo nem tique', () => {
+    const hoje = getComputedStyle(host.querySelector('.hoje')!);
+    expect(hoje.opacity).toBe('0.4');
+    expect(hoje.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(host.querySelector('.hoje')!, '::after').content).toBe('none');
   });
 
   it('os botões falam a voz do pé da leitura', () => {
@@ -212,6 +243,8 @@ describe('a barra mede a si mesma (PLANO-HEADER.md, H6; PLANO-TOPO.md, T5)', () 
     expect(escondido('.treinar .tinta-nome')).toBeTrue();
     expect(escondido('.campo-pre')).toBeTrue();
     expect(escondido('.campo-val')).toBeFalse();
+    // o principal guarda o nome em toda largura
+    expect(host.querySelector<HTMLElement>('.principal')!.getBoundingClientRect().width).toBeGreaterThan(80);
     const nomes = [...host.querySelectorAll<HTMLElement>('.secao-nome')];
     expect(nomes.length).toBe(3);
     expect(nomes.every((n) => n.getBoundingClientRect().width > 1)).toBeTrue();
@@ -224,6 +257,7 @@ describe('a barra mede a si mesma (PLANO-HEADER.md, H6; PLANO-TOPO.md, T5)', () 
     expect(nomes.length).toBe(3);
     expect(nomes.every((n) => n.getBoundingClientRect().width > 1)).toBeTrue();
     expect(host.querySelector('app-section-switch app-pick-menu')).toBeNull();
+    expect(host.querySelector<HTMLElement>('.principal')!.getBoundingClientRect().width).toBeGreaterThan(80);
   });
 
   it('se os três nomes não cabem, vira o escolher: o nome da tela aberta, que abre o menu com o tique', async () => {

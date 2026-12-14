@@ -144,7 +144,7 @@ export class Confirm {
       role="alertdialog"
       aria-labelledby="confirma-titulo"
       aria-describedby="confirma-texto"
-      (close)="confirm.answer(false)"
+      (close)="onClose()"
       (backdropClose)="confirm.answer(false)"
     >
       @if (confirm.current(); as q) {
@@ -209,5 +209,13 @@ export class ConfirmDialog {
       if (q && q.id !== focused) el.querySelector<HTMLElement>('[data-cancelar]')?.focus();
       focused = q?.id ?? null;
     });
+  }
+
+  /**
+   * O `close` nativo de `el.close()` chega numa tarefa depois: se outra pergunta já abriu a folha nesse meio-tempo,
+   * `el.open` já é verdadeiro e o evento atrasado da anterior não pode cancelar a nova.
+   */
+  protected onClose(): void {
+    if (!this.dialog().nativeElement.open) this.confirm.answer(false);
   }
 }

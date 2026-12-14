@@ -261,4 +261,66 @@ describe('conflict-rows: as diferenças da folha do conflito', () => {
     expect(words(true)).toBe('Sim');
     expect(words(null)).toBe('');
   });
+
+  it('o visual customizado de uma pasta aparece em palavras (cor, enfeite, adesivos e vista)', () => {
+    const base = { id: 'pabc1234', group: 'casa', name: 'Compras', parent: null };
+    const a = { ...NOTES_CONFIG_DEFAULT, folders: [{ ...base, look: { color: 'azul' as const, decor: 'costura' as const, stickers: ['coracao' as const], view: 'lista' } }] };
+    const b = { ...NOTES_CONFIG_DEFAULT, folders: [{ ...base, look: { color: 'rosa' as const, stickers: ['coracao' as const, 'estrela' as const] } }] };
+    const rows = blockRows('muralAnotacoes', a, b, NAMES);
+    expect(rows.map((r) => r.label)).toEqual([
+      'Cor da pasta “Compras”',
+      'Enfeite da pasta “Compras”',
+      'Adesivos da pasta “Compras”',
+      'Pasta “Compras” · Abre como',
+    ]);
+    expect(rows[0].a).toEqual({ kind: 'text', text: 'Azul' });
+    expect(rows[0].b).toEqual({ kind: 'text', text: 'Rosa' });
+    expect(rows[1].a).toEqual({ kind: 'text', text: 'Pontilhado' });
+    expect(rows[1].b).toEqual({ kind: 'empty', text: 'Nenhum' });
+    expect(rows[2].b).toEqual({ kind: 'list', ordered: false, items: [{ label: 'Coração', color: null, only: false }, { label: 'Estrela', color: null, only: true }] });
+    expect(rows[3].b).toEqual({ kind: 'empty', text: 'Como o grupo' });
+    expectNoRawData(rows);
+  });
+
+  it('o perfil: a ordem das seções aparece quando só a ordem muda', () => {
+    const s1 = { id: 'sec1', title: 'Favoritos', items: ['n1'] };
+    const s2 = { id: 'sec2', title: 'Recentes', items: ['n2'] };
+    const p = sanitizeProfile({ sections: [s1, s2] })!;
+    const q = sanitizeProfile({ sections: [s2, s1] })!;
+    const rows = blockRows('perfil', p, q, NAMES);
+    expect(rows.map((r) => r.label)).toEqual(['Ordem das seções']);
+    expect(rows[0].a).toEqual(jasmine.objectContaining({ kind: 'list', ordered: true }));
+    expectNoRawData(rows);
+  });
+
+  it('a ficha: bônus numa linha própria, releitura pelo título, sem IDs internos nem fonte crua do catálogo', () => {
+    const game = (extra: Record<string, unknown>) =>
+      sanitizeReview({
+        id: 'jogo-1',
+        kind: 'jogos',
+        game: { name: 'Celeste', coverUrl: null, source: 'rawg', sourceId: '58175', year: '2018' },
+        text: '',
+        completedAt: null,
+        createdAt: '2026-11-01T00:00:00.000Z',
+        updatedAt: '2026-11-01T00:00:00.000Z',
+        scores: { final: 9, diversao: 9 },
+        ...extra,
+      })!;
+    const a = game({ bonuses: [{ id: 'trilha', label: 'Trilha sonora', kind: 'favor' }], revisitOf: 'orig-1', artFrom: 'r-velho-1' });
+    const b = game({ bonuses: [{ id: 'trilha', label: 'Trilha sonora', kind: 'favor' }, { id: 'curto', label: 'Curto', kind: 'contra' }], revisitOf: 'orig-2', artFrom: 'r-velho-2', game: { name: 'Celeste', coverUrl: null, source: 'rawg', sourceId: '99999', year: '2019' } });
+    const rows = fichaRows(a, b, { ...NAMES, note: (id) => ({ 'orig-1': 'Celeste (1ª vez)', 'orig-2': 'Celeste (2ª vez)' })[id] ?? NAMES.note(id) });
+    expect(rows.find((r) => r.id === 'outro:artFrom')).toBeUndefined();
+    expect(rows.find((r) => r.id === 'outro:revisitOf')?.a).toEqual({ kind: 'text', text: 'Celeste (1ª vez)' });
+    expect(rows.find((r) => r.id === 'bonus')?.b).toEqual({
+      kind: 'list',
+      ordered: false,
+      items: [
+        { label: '+ Trilha sonora', color: null, only: false },
+        { label: '− Curto', color: null, only: true },
+      ],
+    });
+    expect(rows.find((r) => r.id === 'catalogo')?.a).toEqual({ kind: 'text', text: '2018' });
+    expect(rows.find((r) => r.id === 'catalogo')?.b).toEqual({ kind: 'text', text: '2019' });
+    expectNoRawData(rows);
+  });
 });

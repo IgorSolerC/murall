@@ -6,5 +6,14 @@ export const MURAL_RE = /^[a-z]{2,20}$/;
 /** O título da resenha no aviso: sem invisíveis, espaços juntos, até 120 caracteres ('' se não sobrar nada). */
 export function cleanTitle(input: unknown): string {
   if (typeof input !== 'string') return '';
-  return Array.from(input.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, 120).join('').trim();
+  return Array.from(
+    input
+      .replace(/\s+/g, ' ')
+      .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')
+      .replace(/ {2,}/g, ' ')
+      .trim(),
+  )
+    .slice(0, 120)
+    .join('')
+    .trim();
 }

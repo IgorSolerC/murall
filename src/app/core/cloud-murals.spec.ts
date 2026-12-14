@@ -192,6 +192,13 @@ describe('murais pela nuvem (código e link)', () => {
     history.replaceState(null, '', before);
   });
 
+  it('chamadas simultâneas para o mesmo código fazem uma só ida à nuvem e respeitam a seleção do open', async () => {
+    const [a, b] = await Promise.all([murals.ensure('K7QF-M2XA'), murals.open('K7QF-M2XA')]);
+    expect(calls).toEqual(['/v1/murais/K7QF-M2XA']);
+    expect(a?.id).toBe(b.id);
+    expect(colleagues.selected()?.id).toBe(b.id);
+  });
+
   it('sem nuvem, o link só avisa', async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({

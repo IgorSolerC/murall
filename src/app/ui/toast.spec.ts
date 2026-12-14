@@ -252,4 +252,57 @@ describe('Toasts.copy', () => {
     toasts.dismiss();
     fixture.destroy();
   });
+
+  it('com folhas modais empilhadas, fechar a de cima desce o bilhete para a folha de baixo antes de voltar ao lugar', async () => {
+    const fixture = TestBed.createComponent(Toast);
+    document.body.appendChild(fixture.nativeElement);
+    const toasts = TestBed.inject(Toasts);
+    document.querySelectorAll('dialog[open]').forEach((d) => (d as HTMLDialogElement).close());
+    const outer = document.createElement('dialog');
+    const inner = document.createElement('dialog');
+    document.body.append(outer, inner);
+    outer.showModal();
+    inner.showModal();
+    try {
+      toasts.show('Ação feita', { label: 'Desfazer', run: () => undefined });
+      await fixture.whenStable();
+      expect(inner.querySelector('.live')).not.toBeNull();
+      const closeInner = new Promise((r) => inner.addEventListener('close', () => setTimeout(r), { once: true }));
+      inner.close();
+      await closeInner;
+      // a folha de baixo ainda está aberta: o bilhete vai para dentro dela, não para trás do véu
+      expect(outer.querySelector('.live')).not.toBeNull();
+      const closeOuter = new Promise((r) => outer.addEventListener('close', () => setTimeout(r), { once: true }));
+      outer.close();
+      await closeOuter;
+      expect((fixture.nativeElement as HTMLElement).querySelector(':scope > .live')).not.toBeNull();
+    } finally {
+      toasts.dismiss();
+      inner.remove();
+      outer.remove();
+      fixture.destroy();
+    }
+  });
+
+  it('sair com o mouse enquanto o foco está no botão do bilhete não dispara o fechamento', async () => {
+    const fixture = TestBed.createComponent(Toast);
+    document.body.appendChild(fixture.nativeElement);
+    const toasts = TestBed.inject(Toasts);
+    const release = spyOn(toasts, 'release').and.callThrough();
+    try {
+      toasts.show('Apagada', { label: 'Desfazer', run: () => undefined });
+      await fixture.whenStable();
+      const bilhete = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.bilhete')!;
+      const btn = bilhete.querySelector<HTMLButtonElement>('button')!;
+      btn.focus();
+      bilhete.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }));
+      expect(release).not.toHaveBeenCalled();
+      btn.blur();
+      bilhete.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+      expect(release).toHaveBeenCalled();
+    } finally {
+      toasts.dismiss();
+      fixture.destroy();
+    }
+  });
 });

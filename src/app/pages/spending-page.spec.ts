@@ -97,6 +97,7 @@ describe('Gastos: a página e a Visão geral', () => {
     await act(() => el().querySelector<HTMLButtonElement>('.hoje')!.click());
     expect(title()).toBe(label(shiftMonth(now, -1)));
     expect(el().querySelector('.hoje')!.getAttribute('aria-current')).toBe('date');
+    expect(el().querySelector('.hoje')!.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('os endereços de antes continuam abrindo, e os meses de antes do primeiro não aparecem', async () => {

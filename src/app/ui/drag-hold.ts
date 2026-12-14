@@ -69,6 +69,11 @@ export class DragHold<T> {
     return this.start !== null;
   }
 
+  /** O gesto atual começou com o dedo? */
+  get touch(): boolean {
+    return this.start?.touch ?? false;
+  }
+
   /** O ponteiro desceu em algo que se arrasta. */
   down(e: PointerEvent, item: T, el: HTMLElement): void {
     if (this.start || e.button !== 0 || !e.isPrimary) return;
@@ -77,16 +82,35 @@ export class DragHold<T> {
     this.pointer = { x: e.clientX, y: e.clientY };
     const move = (ev: PointerEvent) => this.onMove(ev);
     const up = (ev: PointerEvent) => this.onUp(ev);
-    const cancel = () => this.cancel();
+    // no celular, o navegador dispara pointercancel quando um ancestral com rolagem tenta pegar o toque,
+    // mesmo com o dedo ainda encostado; já arrastando, seguimos pelo touchmove/touchend e só cancelamos no touchcancel
+    const cancel = (ev: PointerEvent) => {
+      if (this.start && ev.pointerId !== this.start.id) return;
+      if (this.start?.touch && this.dragging) return;
+      this.cancel();
+    };
     const key = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape' && this.dragging) {
         ev.preventDefault();
         this.cancel();
       }
     };
-    // enquanto arrasta com o dedo, a tela não rola (o toque segue com o arrastar)
+    // enquanto arrasta com o dedo, a tela não rola e o fantasma/beirada acompanham o toque mesmo se pointermove parar
     const touchmove = (ev: TouchEvent) => {
-      if (this.dragging) ev.preventDefault();
+      const s = this.start;
+      if (!s || !s.touch || !this.dragging) return;
+      if (ev.cancelable) ev.preventDefault();
+      const t = ev.touches[0];
+      if (!t) return;
+      this.pointer = { x: t.clientX, y: t.clientY };
+      if (Math.hypot(t.clientX - s.x, t.clientY - s.y) > DRAG_TOUCH_SLOP) s.moved = true;
+      this.config.move(this.pointer.x, this.pointer.y);
+    };
+    const touchend = (ev: TouchEvent) => {
+      if (this.start?.touch && this.dragging && ev.touches.length === 0) this.finishUp();
+    };
+    const touchcancel = () => {
+      if (this.start?.touch) this.cancel();
     };
     // segurar o dedo não abre o menu do navegador no meio do arrastar
     const menu = (ev: Event) => {
@@ -97,6 +121,8 @@ export class DragHold<T> {
     window.addEventListener('pointercancel', cancel);
     window.addEventListener('keydown', key, true);
     window.addEventListener('touchmove', touchmove, { passive: false });
+    window.addEventListener('touchend', touchend);
+    window.addEventListener('touchcancel', touchcancel);
     window.addEventListener('contextmenu', menu);
     this.listeners.push(
       () => window.removeEventListener('pointermove', move),
@@ -104,6 +130,8 @@ export class DragHold<T> {
       () => window.removeEventListener('pointercancel', cancel),
       () => window.removeEventListener('keydown', key, true),
       () => window.removeEventListener('touchmove', touchmove),
+      () => window.removeEventListener('touchend', touchend),
+      () => window.removeEventListener('touchcancel', touchcancel),
       () => window.removeEventListener('contextmenu', menu),
     );
     if (touch) this.holdTimer = setTimeout(() => this.begin(), DRAG_HOLD);
@@ -175,6 +203,12 @@ export class DragHold<T> {
   private onUp(e: PointerEvent): void {
     const s = this.start;
     if (!s || e.pointerId !== s.id) return;
+    this.finishUp();
+  }
+
+  private finishUp(): void {
+    const s = this.start;
+    if (!s) return;
     // o dedo segurou parado o tempo do toque longo e soltou sem arrastar: o menu (nada se move)
     if (this.dragging && s.touch && !s.moved && Date.now() - s.at >= HOLD_MS && this.config.hold) {
       swallowNextClick();

@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
 import { CloudAccount } from '../cloud-account';
 import { localDay, stampAfter } from '../dates';
-import { onOtherTab, writeJson } from '../storage';
+import { keepsUnknown, onOtherTab, writeJson } from '../storage';
 import { fromOtherTab } from '../tab-join';
 import type { MarkLookup } from './dictionary';
 import { CSV_LEARNERS, DictMarksState, MarkedWord, NO_MARKS, WordMark, csvDay, isLearned, learnedDay, markSays, mergeDictMarks, sanitizeDictMarks, withMark } from './marks';
@@ -36,6 +36,8 @@ export class DictionaryMarks {
   constructor() {
     effect(() => writeJson(DICT_MARKS_KEY, this.state()));
     // outra aba marcou: esta acompanha, sem gravar a de antes por cima
+    // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknown(DICT_MARKS_KEY, sanitizeDictMarks);
     inject(DestroyRef).onDestroy(onOtherTab(DICT_MARKS_KEY, (before) => this.state.set(fromOtherTab(DICT_MARKS_KEY, before, this.state(), read, sanitizeDictMarks))));
   }
 

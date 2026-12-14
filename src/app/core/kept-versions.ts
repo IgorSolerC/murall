@@ -61,6 +61,7 @@ export const versionKey = (v: { ficha: Pick<Review, 'id' | 'updatedAt'> }): stri
 
 /** As duas fichas dizem a mesma coisa (sem contar quando foram mexidas)? */
 export function sameContent(a: Review, b: Review): boolean {
+  if (a === b) return true;
   const { updatedAt: _a, ...x } = a;
   const { updatedAt: _b, ...y } = b;
   return canonicalJson(x) === canonicalJson(y);
@@ -94,7 +95,8 @@ export function storedVersions(list: readonly KeptVersion[]): unknown[] {
 export function mergeVersions(a: readonly KeptVersion[], b: readonly KeptVersion[], now = Date.now()): KeptVersion[] {
   const byKey = new Map<string, KeptVersion>();
   for (const v of [...a, ...b]) {
-    if (now - Date.parse(v.em) > KEEP_VERSION_DAYS * DAY_MS) continue;
+    const em = Date.parse(v.em);
+    if (!Number.isFinite(em) || now - em > KEEP_VERSION_DAYS * DAY_MS) continue;
     const k = versionKey(v);
     const had = byKey.get(k);
     if (!had || v.em < had.em || (v.em === had.em && canonicalJson(v) < canonicalJson(had))) byKey.set(k, v);

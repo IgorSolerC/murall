@@ -21,6 +21,7 @@ import { GroupStudy, StudyPart, mergeStudyParts, readStudyPart, samePart, studyP
 import { GroupStudies } from './group-studies';
 import { OpenPlace } from './open-place';
 import { chunks } from './pool';
+import { Extras, unknownOf, withUnknown } from './keep-unknown';
 
 const RANK: Record<SharedRole, number> = { leitor: 1, editor: 2, gestor: 3, dono: 4 };
 /** O papel mais aberto dos dois (o da anotação e o do grupo dela). */
@@ -438,7 +439,9 @@ export class SharedGroupsStore {
     const g = this.entries().get(groupId);
     if (!g || !canWrite(g.papel)) return false;
     if (!this.bases.has(groupId)) this.bases.set(groupId, g.dados);
-    this.put({ ...g, dados: { ...g.dados, kanban: board } });
+    const name = this.names().get(groupId) ?? board.category;
+    const kanban = keepPart(g.dados['kanban'], board, (raw) => sanitizeBoard({ ...(raw as Record<string, unknown>), category: name }));
+    this.put({ ...g, dados: { ...g.dados, kanban } });
     this.schedulePush();
     return true;
   }
@@ -452,7 +455,12 @@ export class SharedGroupsStore {
     const g = this.entries().get(groupId);
     if (!g || !canWrite(g.papel)) return false;
     if (!this.bases.has(groupId)) this.bases.set(groupId, g.dados);
-    this.put({ ...g, dados: { ...g.dados, estudos: studyPartDoc(part) } });
+    const name = this.names().get(groupId) ?? '';
+    const estudos = keepPart(g.dados['estudos'], studyPartDoc(part), (raw) => {
+      const read = readStudyPart(raw, name);
+      return read ? studyPartDoc(read) : null;
+    });
+    this.put({ ...g, dados: { ...g.dados, estudos } });
     this.schedulePush();
     return true;
   }
@@ -467,7 +475,8 @@ export class SharedGroupsStore {
     const g = this.entries().get(groupId);
     const name = this.names().get(groupId);
     if (!g || !name || !canWrite(g.papel)) return false;
-    const pastas = toDocFolders(folders, lookKey(name));
+    const key = lookKey(name);
+    const pastas = keepPart(g.dados['pastas'], toDocFolders(folders, key), (raw) => (Array.isArray(raw) ? toDocFolders(docFolders(raw, key), key) : null));
     if (JSON.stringify(pastas) === JSON.stringify(g.dados['pastas'] ?? null)) return false;
     if (!this.bases.has(groupId)) this.bases.set(groupId, g.dados);
     this.put({ ...g, dados: { ...g.dados, pastas } });
@@ -1087,3 +1096,26 @@ function passing(err: CloudError): boolean {
 function refusalKey(note: { updatedAt: string; category?: string | null }, group: SharedGroup | undefined): string {
   return JSON.stringify([note.updatedAt, note.category ?? '', group?.id ?? '', group?.papel ?? '']);
 }
+
+/**
+ * A parte nova do documento de um grupo (o Kanban, os Flashcards, as pastas), com o que a de antes tinha e esta build
+ * não conhece (`read`: como esta build lê a de antes). Outra pessoa, numa build mais nova, pode ter posto um campo
+ * que esta não sabe: a mudança feita aqui não o apaga para todos (ver core/keep-unknown.ts).
+ */
+function keepPart<T>(old: unknown, mine: T, read: (raw: unknown) => unknown): T {
+  if (!old || typeof old !== 'object') return mine;
+  // a mesma parte de antes não é lida de novo a cada mexida (arrastar cartões num quadro grande)
+  let extras = partExtras.get(old);
+  if (extras === undefined) {
+    const known = read(old);
+    extras = known === null ? null : unknownOf(old, known);
+    partExtras.set(old, extras);
+  }
+  const out = withUnknown(mine, extras);
+  // a parte que sobe é a "de antes" da próxima mexida: a mesma diferença vale para ela
+  if (out && typeof out === 'object') partExtras.set(out, extras);
+  return out;
+}
+
+/** A diferença de cada parte de documento já lida (pelo objeto: a parte nova é outro objeto). */
+const partExtras = new WeakMap<object, Extras | null>();

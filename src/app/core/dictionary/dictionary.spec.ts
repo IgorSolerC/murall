@@ -243,10 +243,10 @@ sem seta nenhuma",Do inglês hero.
     expect(find('ポルトガル語').examples.length).toBe(3);
   });
 
-  it('as palavras que o dono já aprendeu (14/nov a 03/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
+  it('as palavras que o dono já aprendeu (14/nov a 11/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
     const all = dictionaryWords().words;
     const learned = all.filter((w) => w.learnedOn);
-    expect(learned.length).toBe(173);
+    expect(learned.length).toBe(185);
     const on = (text: string, meaning: string) => all.find((w) => w.text === text && w.meaning.startsWith(meaning))!;
     expect(on('です', 'é').learnedOn).toBe('2026-11-14');
     expect(on('好き', 'gostar').learnedOn).toBe('2026-11-23');
@@ -331,16 +331,22 @@ sem seta nenhuma",Do inglês hero.
       expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe('2026-12-03');
     }
     // as de 04 a 06/dez e o 欲しい voltaram para as Palavras Futuras do dono (07/dez): seguem no dicionário,
-    // com as três terminações dos adjetivos-i (〜くない, 〜かった, 〜くなかった, cada uma no fim do bloco dela)
-    // e a ミルク, mas sem o dia de aprendida
-    const voltaram = [
-      '欲しい', '本当', 'よく', 'できる', 'あまり', 'ドラマ', 'サッカー', '〜くない',
-      'じゃあ', 'ちょっと', 'ミルク', '〜かった', '作る', 'とても', 'ジュース', 'どの', '〜くなかった',
-    ];
+    // com as três terminações dos adjetivos-i (〜くない, 〜かった, 〜くなかった, cada uma no fim do bloco dela),
+    // mas sem o dia de aprendida; as que ele reaprendeu em 09 e 11/dez ganham o dia novo (logo abaixo)
+    const voltaram = ['欲しい', '本当', 'よく', 'できる', 'あまり', '〜くない', '〜かった', 'とても', '〜くなかった'];
     for (const text of voltaram) {
       const w = all.find((x) => x.text === text);
       expect(w).withContext(text).toBeDefined();
       expect(w!.learnedOn).withContext(text).toBeFalsy();
+    }
+    // as de 09/dez (o に do lugar onde se está já vem no verbete da partícula) e as de 11/dez (o いる conjugado do
+    // 〜ている já vem no verbete dele, de 27/nov): todas já estavam no dicionário e só ganham o dia
+    const reaprendidas: Record<string, string[]> = {
+      '2026-12-09': ['あげる', 'ミルク', 'ドラマ', 'サッカー', 'ジュース', '白', '白い'],
+      '2026-12-11': ['話す', '作る', 'ちょっと', 'どの', 'じゃあ'],
+    };
+    for (const [dia, texts] of Object.entries(reaprendidas)) {
+      for (const text of texts) expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe(dia);
     }
     const ends = (text: string, id: string) => {
       const w = all.find((x) => x.text === text)!;

@@ -1,4 +1,5 @@
 import { canonicalJson } from './canonical-json';
+import { Extras, unknownOf } from './keep-unknown';
 import { isFolderId } from './folders';
 import { normalizeCode } from './cloud-murals';
 import { isEmoji } from './emoji';
@@ -117,6 +118,11 @@ export interface SharedDetail {
    * com o nome que o dono deu. Null: a compartilhada solta.
    */
   grupo: string | null;
+  /**
+   * O que o conteúdo da nuvem tem e esta build não conhece (outra pessoa, ou outro aparelho, numa build mais nova):
+   * volta a cada envio daqui, para a edição feita aqui não apagar o que só a build nova sabe (ver core/keep-unknown.ts).
+   */
+  extras: Extras | null;
   /** Quem a escreveu (só nas de grupo, que são do dono do grupo). */
   criadoPor: SharedPerson | null;
 }
@@ -305,7 +311,19 @@ export function parseDetail(raw: unknown): SharedDetail | null {
     conflito: c && a && b ? { a, b, autorA: parsePerson(c['autorA']), autorB: parsePerson(c['autorB']), em: iso(c['em']) ?? '' } : null,
     grupo,
     criadoPor: parsePerson(n?.['criadoPor']),
+    extras: contentExtras(n?.['dados'], dados, !!grupo),
   };
+}
+
+/**
+ * A diferença entre o conteúdo que veio (`raw`) e o que esta build enviaria dele. O que é de cada um (o grupo, o
+ * assunto, as tags, a fixada) fica de fora: numa anotação de antes de eles serem de cada um, eles vinham dentro do
+ * conteúdo, e o envio daqui os tira de propósito.
+ */
+function contentExtras(raw: unknown, dados: Review, inGroup: boolean): Extras | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const { category: _c, subject: _s, folder: _f, tags: _t, noteRank: _r, sharedBy: _b, ...rest } = raw as Record<string, unknown>;
+  return unknownOf(rest, sharedContent(dados, inGroup));
 }
 
 /**

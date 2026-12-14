@@ -1,5 +1,5 @@
 import { Node as PMNode } from 'prosemirror-model';
-import { Command, EditorState, Plugin, PluginKey } from 'prosemirror-state';
+import { Command, EditorState, Plugin, PluginKey, Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView, NodeView } from 'prosemirror-view';
 import { CodeRange, codeHighlightLoaded, codeRanges, loadCodeHighlight } from '../../core/code-highlight';
 import { CodeTheme, codeLangName, codeLangOf, codeThemeOf, withCodeLang, withCodeTheme } from '../../core/code-langs';
@@ -183,24 +183,62 @@ const REALCE = new PluginKey<{ deco: DecorationSet; espera: boolean }>('vis-real
  */
 const CORES = new WeakMap<PMNode, CodeRange[]>();
 
+/** As cores de um bloco só (vazio fora de bloco de código ou sem linguagem). */
+function colorirNo(n: PMNode, pos: number): { decos: Decoration[]; espera: boolean } {
+  if (n.type !== BC || !n.attrs['lingua']) return { decos: [], espera: false };
+  let r: CodeRange[] | null | undefined = CORES.get(n);
+  if (!r) {
+    r = codeRanges(n.textContent, n.attrs['lingua'], false);
+    if (r) CORES.set(n, r);
+  }
+  if (!r) return { decos: [], espera: !!codeLangOf(n.attrs['lingua']) && !codeHighlightLoaded() };
+  return { decos: r.map((x) => Decoration.inline(pos + 1 + x.de, pos + 1 + x.ate, { class: x.c })), espera: false };
+}
+
 /** As cores de cada bloco com linguagem (`espera`: algum precisa do colorir, que ainda está chegando). */
 function colorir(doc: PMNode): { deco: DecorationSet; espera: boolean } {
   const decos: Decoration[] = [];
   let espera = false;
   doc.forEach((n, pos) => {
-    if (n.type !== BC || !n.attrs['lingua']) return;
-    let r: CodeRange[] | null | undefined = CORES.get(n);
-    if (!r) {
-      r = codeRanges(n.textContent, n.attrs['lingua'], false);
-      if (r) CORES.set(n, r);
-    }
-    if (!r) {
-      if (codeLangOf(n.attrs['lingua']) && !codeHighlightLoaded()) espera = true;
-      return;
-    }
-    for (const x of r) decos.push(Decoration.inline(pos + 1 + x.de, pos + 1 + x.ate, { class: x.c }));
+    const r = colorirNo(n, pos);
+    if (r.espera) espera = true;
+    if (r.decos.length) decos.push(...r.decos);
   });
   return { deco: decos.length ? DecorationSet.create(doc, decos) : DecorationSet.empty, espera };
+}
+
+/** Atualiza as cores apenas nos blocos que a transação tocou (os outros só andam com o mapa). */
+function colorirMudados(tr: Transaction, velho: { deco: DecorationSet; espera: boolean }): { deco: DecorationSet; espera: boolean } {
+  let de = tr.doc.content.size;
+  let ate = 0;
+  tr.mapping.maps.forEach((m, i) =>
+    m.forEach((_a, _b, novoDe, novoAte) => {
+      const resto = tr.mapping.slice(i + 1);
+      de = Math.min(de, resto.map(novoDe, -1));
+      ate = Math.max(ate, resto.map(novoAte, 1));
+    }),
+  );
+  const set = velho.deco.map(tr.mapping, tr.doc);
+  if (de > ate) return { deco: set, espera: velho.espera };
+  const doc = tr.doc;
+  const $de = doc.resolve(Math.min(de, doc.content.size));
+  const inicio = $de.posAtIndex($de.index(0), 0);
+  const $ate = doc.resolve(Math.min(ate, doc.content.size));
+  const ultima = $ate.index(0);
+  const fim = ultima < doc.childCount ? $ate.posAtIndex(ultima, 0) + doc.child(ultima).nodeSize : doc.content.size;
+  const velhas = set.find(inicio, fim).filter((d) => d.from >= inicio && d.from < fim);
+  const novas: Decoration[] = [];
+  let espera = velho.espera && !codeHighlightLoaded();
+  let pos = inicio;
+  for (let i = $de.index(0); i < doc.childCount && pos < fim; i++) {
+    const n = doc.child(i);
+    const r = colorirNo(n, pos);
+    if (r.espera) espera = true;
+    if (r.decos.length) novas.push(...r.decos);
+    pos += n.nodeSize;
+  }
+  const deco = velhas.length || novas.length ? set.remove(velhas).add(doc, novas) : set;
+  return { deco, espera };
 }
 
 /** Onde está o bloco do cursor (os botões dele aparecem), ou null. */
@@ -210,15 +248,15 @@ function blocoDoCursor(state: EditorState): { pos: number; node: PMNode } | null
 }
 
 /**
- * As cores dos blocos (refeitas a cada mudança do texto: as contas ficam guardadas por texto, ver
- * core/code-highlight.ts) e a marca do bloco do cursor. Quando o colorir chega, a folha se pinta de novo.
+ * As cores dos blocos (refeitas só nos blocos tocados por cada mudança: as contas ficam guardadas por nó)
+ * e a marca do bloco do cursor. Quando o colorir chega, a folha se pinta de novo.
  */
 export function realceDoCodigo(): Plugin {
   return new Plugin<{ deco: DecorationSet; espera: boolean }>({
     key: REALCE,
     state: {
       init: (_c, state) => colorir(state.doc),
-      apply: (tr, velho) => (tr.docChanged || tr.getMeta(REALCE) ? colorir(tr.doc) : velho),
+      apply: (tr, velho) => (tr.getMeta(REALCE) ? colorir(tr.doc) : tr.docChanged ? colorirMudados(tr, velho) : velho),
     },
     view: (v) => {
       let vivo = true;

@@ -18,11 +18,26 @@ export function watchVisualViewport(): void {
   const vv = window.visualViewport;
   const root = document.documentElement;
   let frame = 0;
+  let lastTop = -1;
+  let lastH = -1;
+  let lastOpen: boolean | null = null;
   const update = () => {
     frame = 0;
-    root.style.setProperty('--vv-top', `${Math.round(vv.offsetTop)}px`);
-    root.style.setProperty('--vv-h', `${Math.round(vv.height)}px`);
-    root.classList.toggle('teclado', keyboardOpen(window.innerHeight, vv.height, vv.scale));
+    const top = Math.round(vv.offsetTop);
+    const h = Math.round(vv.height);
+    const open = keyboardOpen(window.innerHeight, vv.height, vv.scale);
+    if (top !== lastTop) {
+      lastTop = top;
+      root.style.setProperty('--vv-top', `${top}px`);
+    }
+    if (h !== lastH) {
+      lastH = h;
+      root.style.setProperty('--vv-h', `${h}px`);
+    }
+    if (open !== lastOpen) {
+      lastOpen = open;
+      root.classList.toggle('teclado', open);
+    }
   };
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(update);

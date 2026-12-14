@@ -215,4 +215,42 @@ describe('o FSRS-6 (core/fsrs.ts)', () => {
     expect(recallNow(card, new Date(2026, 10, 4, 20))).toBeCloseTo(0.9, 1);
     expect(recallNow(card, new Date(2026, 11, 4, 20))).toBeLessThan(0.7);
   });
+
+  it('o dia de estudo respeita o relógio local em todo o ano (studyDay(dayStart(d)) === d)', () => {
+    let day = '2026-01-01';
+    for (let i = 0; i < 366; i++) {
+      expect(studyDay(dayStart(day))).withContext(day).toBe(day);
+      day = addStudyDays(day, 1);
+    }
+    expect(studyDay(new Date(2026, 0, 1, 3, 59))).toBe('2025-12-31');
+    expect(studyDay(new Date(2026, 0, 1, 4, 0))).toBe('2026-01-01');
+  });
+
+  it('defesa numérica: nunca produz NaN, intervalo negativo nem estabilidade infinita', () => {
+    expect(retrievability(5, NaN)).toBe(0);
+    expect(retrievability(NaN, 5)).toBe(0);
+    expect(retrievability(5, -1)).toBe(0);
+    expect(nextInterval(NaN, 0.9)).toBe(1);
+    expect(nextInterval(-5, 0.9)).toBe(1);
+    expect(nextInterval(10, 0)).toBe(10);
+    expect(nextInterval(10, 1)).toBe(10);
+    expect(nextInterval(10, NaN)).toBe(10);
+    expect(fuzzedInterval(10, 36500, 1)).toBeLessThanOrEqual(roundHalfEven(10 + 1 + 0.15 * 4.5 + 0.1 * 3));
+    expect(fuzzedInterval(NaN, 36500, 0.5)).toBe(1);
+    // carta corrompida (s=0 ou NaN em revisão) não gera NaN
+    const broken: Srs = { state: 'revisao', step: 0, s: 0, d: NaN, due: '2026-11-02T07:00:00.000Z', last: '2026-11-01T07:00:00.000Z', reps: 2 };
+    const fixed = review(broken, 3, new Date('2026-11-02T15:00:00.000Z'), { ...DEFAULT_FSRS, fuzz: false }, 'n1');
+    expect(Number.isFinite(fixed.s) && fixed.s > 0).toBeTrue();
+    expect(Number.isFinite(fixed.d) && fixed.d >= 1 && fixed.d <= 10).toBeTrue();
+    expect(Number.isFinite(Date.parse(fixed.due))).toBeTrue();
+    // 60 acertos seguidos não explodem a estabilidade acima do teto
+    let card = freshSrs('2026-11-02T15:00:00.000Z');
+    let day = '2026-11-02';
+    for (let i = 0; i < 60; i++) {
+      card = review(card, 3, dayStart(day), { ...DEFAULT_FSRS, fuzz: false }, 'n2');
+      day = addStudyDays(day, card.state === 'revisao' ? Math.max(1, daysBetween(day, studyDay(new Date(card.due)))) : 1);
+      expect(Number.isFinite(card.s) && card.s <= 1e6).toBeTrue();
+      expect(Number.isFinite(card.d) && card.d >= 1 && card.d <= 10).toBeTrue();
+    }
+  });
 });

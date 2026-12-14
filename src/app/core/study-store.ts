@@ -3,8 +3,8 @@ import { IconChoice } from './icon-choices';
 import { LightStock, audienceFields, isCanvas } from './review';
 import { ReviewStore } from './review-store';
 import { GroupStudies } from './group-studies';
-import { GroupStudy, knownDecks, overlayStudy, personalCopy, samePart, sameDecks, studyPart } from './shared-study';
-import { onOtherTab, writeJson } from './storage';
+import { GroupStudy, bumpAfter, knownDecks, overlayStudy, personalCopy, samePart, sameDecks, studyPart } from './shared-study';
+import { keepsUnknown, onOtherTab, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
 import {
   CardFront,
@@ -44,7 +44,6 @@ import {
   setCardWall,
   setConfig,
   setDecks,
-  studyOnWall,
   thawSrs,
   updateDeck,
   updateFront,
@@ -121,6 +120,8 @@ export class StudyStore {
   /** Os Estudos como valem agora: cada carta só nos baralhos do grupo dela (ver `liveStudy`). */
   readonly view = computed(() => liveStudy(this.state(), this.groupOf), { equal: sameView });
   readonly decks = computed(() => this.state().decks);
+  private readonly deckById = computed(() => new Map(this.decks().map((d) => [d.id, d])));
+  private readonly hasPaused = computed(() => this.decks().some((d) => !!d.paused));
   readonly cards = computed(() => this.view().cards);
   readonly config = computed(() => this.state().config);
   /** Quando os Estudos mudaram aqui (para a sincronização enviar). */
@@ -170,17 +171,26 @@ export class StudyStore {
    */
   readonly votes = computed<ReadonlyMap<string, boolean>>(() => {
     const out = new Map<string, boolean>();
-    const decks = this.decks();
+    const byId = this.deckById();
     for (const c of this.cards()) {
       if (!this.live(c.note)) continue;
-      const vote = studyOnWall(c, decks);
-      if (vote !== null) out.set(c.note, vote);
+      let any = false;
+      let wall = false;
+      for (const id of c.decks) {
+        const d = byId.get(id);
+        if (!d) continue;
+        any = true;
+        if (d.wall) wall = true;
+      }
+      if (any) out.set(c.note, c.wall ?? wall);
     }
     return out;
   });
 
   /** A hora da última mudança: duas no mesmo milissegundo continuam em ordem. */
   private lastAt = 0;
+  /** Último par `(saved, shared)` já tratado por `set()` (evita rodar `toGroups` de novo no `effect` a cada resposta FSRS). */
+  private skipToGroups: { saved: StudyState; shared: readonly GroupStudy[] } | null = null;
 
   constructor() {
     effect(() => writeJson(STUDY_KEY, this.saved()));
@@ -188,14 +198,18 @@ export class StudyStore {
     // desta build, o feito num aparelho que ainda não sabia do grupo. Só com as anotações lidas e os grupos conferidos:
     // antes disso, o nome que o grupo tem aqui pode ainda não ser o certo ("Trabalho" no lugar de "Trabalho · Ana")
     effect(() => {
-      const st = this.state();
+      const saved = this.saved();
       const groups = this.shared();
       if (!this.groups.synced() || !this.hasNotes()) return;
+      if (this.skipToGroups?.saved === saved && this.skipToGroups.shared === groups) return;
+      const st = this.state();
       untracked(() => this.toGroups(st, groups));
     });
     // o grupo que sai deste aparelho: o dono fica com os baralhos como estavam no grupo; quem não é o dono, sem eles
     this.groups.beforeLeave((id, keep) => this.leaveGroup(id, keep));
     // outra aba mexeu: esta acompanha, sem gravar o de antes por cima
+    // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknown(STUDY_KEY, sanitizeStudy);
     inject(DestroyRef).onDestroy(onOtherTab(STUDY_KEY, (before) => this.fromOtherTab(before)));
     // os baralhos de antes dos grupos, assim que existem (ao abrir, da nuvem, de outra aba), e de novo
     // quando chegam as anotações que eles esperavam
@@ -242,13 +256,25 @@ export class StudyStore {
     return new Date(this.lastAt).toISOString();
   }
 
-  private set(next: StudyState): void {
+  /** Garante que o timestamp da remoção vença `at` maiores vindos de outro membro com relógio adiantado. */
+  private stampAfter(times: readonly string[]): string {
+    let at = this.stamp();
+    for (const t of times) at = bumpAfter(t, at);
+    return at;
+  }
+
+  private set(next: StudyState, share = true): void {
     if (next === this.state()) return;
     const thawed = this.thawLeaving(this.state(), next);
+    const ready = this.groups.synced() && this.hasNotes();
     // (o baralho novo de um grupo só vai para ele com o nome do grupo aqui já certo, como no efeito de levar)
-    this.toGroups(thawed, this.shared(), this.groups.synced() && this.hasNotes());
+    if (share) this.toGroups(thawed, this.shared(), ready);
     // (os flashcards do grupo nunca estudados aqui não ficam no guardado: a vista os traz do documento)
-    this.saved.set(personalCopy(thawed, this.shared()));
+    const groups = this.shared();
+    const saved = personalCopy(thawed, groups);
+    // operações puramente individuais (resposta, pausa, config) ou já sincronizadas com `seed=true` não precisam re-rodar `toGroups` no effect
+    this.skipToGroups = !share || ready ? { saved, shared: groups } : null;
+    this.saved.set(saved);
     this.changedAt.set(Date.now());
   }
 
@@ -277,14 +303,17 @@ export class StudyStore {
    */
   private leaveGroup(id: string, keep: boolean): void {
     const g = this.shared().find((x) => x.id === id);
-    if (!g?.part) return;
+    if (!g) return;
     if (keep) {
-      this.saved.set(this.state());
+      if (!g.part) return;
+      // materializa os baralhos/cartas do grupo que está saindo no guardado, mantendo enxutos os demais grupos compartilhados
+      this.saved.set(personalCopy(this.state(), this.shared().filter((x) => x.id !== id)));
     } else {
-      const at = this.stamp();
       let st = this.saved();
       // os do documento e os seus de antes no grupo (que só você via): as anotações deles saíram junto
       const leaving = st.decks.filter((d) => knownDecks(g).has(d.id) || inGroup(d, g.name));
+      if (!leaving.length) return;
+      const at = this.stampAfter(leaving.map((d) => d.at));
       for (const d of leaving) st = removeDeck(st, d.id, at).state;
       if (st === this.saved()) return;
       this.saved.set(st);
@@ -310,13 +339,13 @@ export class StudyStore {
       const srs = thawSrs(c.srs, since, now);
       if (srs === c.srs) return c;
       changed = true;
-      return { ...c, srs };
+      return { ...c, srs, ...(c.at <= was!.at ? { at: this.stamp() } : {}) };
     });
     return changed ? { ...next, cards } : next;
   }
 
   deck(id: string): Deck | undefined {
-    return this.decks().find((d) => d.id === id);
+    return this.deckById().get(id);
   }
 
   /**
@@ -390,7 +419,7 @@ export class StudyStore {
   answerAt(note: string, ok: boolean, when: Date, deck?: string): void {
     const st = this.thawed(note, when);
     const next = answer(st, note, ok, when, deck, this.stamp());
-    this.set(st.today && next.today && next.today.day < st.today.day ? { ...next, today: st.today } : next);
+    this.set(st.today && next.today && next.today.day < st.today.day ? { ...next, today: st.today } : next, false);
   }
 
   /**
@@ -413,7 +442,7 @@ export class StudyStore {
     if (!t || t.day !== day || (!review && !deck)) return;
     const at = this.stamp();
     const today = review ? { ...t, reviews: Math.max(0, t.reviews - 1), at } : { ...t, news: { ...t.news, [deck!]: Math.max(0, (t.news[deck!] ?? 0) - 1) }, at };
-    this.set({ ...st, today });
+    this.set({ ...st, today }, false);
   }
 
   updateDeck(id: string, patch: Partial<DeckPatch>): void {
@@ -422,13 +451,13 @@ export class StudyStore {
 
   /** Pausa o baralho: nada dele chama para estudar até ele ser retomado (ver `pauseDeck`). */
   pauseDeck(id: string): void {
-    this.set(pauseDeck(this.state(), id, this.stamp()));
+    this.set(pauseDeck(this.state(), id, this.stamp()), false);
   }
 
   /** Retoma o baralho pausado: as cartas dele voltam como estavam, com as datas andando o tempo da pausa (ver `resumeDeck`). */
   resumeDeck(id: string): void {
     const at = this.stamp();
-    this.set(resumeDeck(this.state(), this.view(), id, new Date(at), at));
+    this.set(resumeDeck(this.state(), this.view(), id, new Date(at), at), false);
   }
 
   moveDeck(id: string, to: number): void {
@@ -437,7 +466,11 @@ export class StudyStore {
 
   /** Apaga o baralho e devolve o Desfazer (ou null, se ele não existia). */
   removeDeck(id: string): (() => void) | null {
-    const out = removeDeck(this.state(), id, this.stamp());
+    const st = this.state();
+    const docDeck = this.shared().flatMap((g) => g.part?.decks ?? []).find((d) => d.id === id);
+    const docCards = this.shared().flatMap((g) => g.part?.cards ?? []).filter((c) => c.decks.includes(id));
+    const at = this.stampAfter([...(docDeck ? [docDeck.at] : []), ...docCards.map((c) => c.at)]);
+    const out = removeDeck(st, id, at);
     if (!out.deck) return null;
     this.set(out.state);
     const { deck, cards } = out;
@@ -449,6 +482,7 @@ export class StudyStore {
    * retomado agora (`thawSrs`): a que faltavam 3 dias continua faltando 3 dias, a pausa inteira.
    */
   shown(card: StudyCard, now = this.now()): StudyCard {
+    if (!this.hasPaused()) return card;
     const since = frozenSince(card, this.decks());
     return since ? { ...card, srs: thawSrs(card.srs, since, now) } : card;
   }
@@ -477,6 +511,23 @@ export class StudyStore {
     const before = st.cards.find((c) => c.note === note);
     if (before) this.set(setDecks(st, note, this.decksFor(note, [...before.decks, ...ids]), this.stamp()));
     else this.set(addCard(st, note, ids, front, this.stamp(), wall));
+  }
+
+  /** Adiciona várias cartas em lote num único `set()` (evita recálculos repetidos ao copiar baralhos). */
+  addCards(items: readonly { note: string; decks: readonly string[]; front?: CardFront; wall?: boolean }[]): void {
+    let st = this.state();
+    let changed = false;
+    for (const item of items) {
+      if (isCanvas(this.store.get(item.note))) continue;
+      const ids = decksInGroup(st, item.decks, this.groupOf(item.note));
+      if (!ids.length) continue;
+      const before = st.cards.find((c) => c.note === item.note);
+      st = before
+        ? setDecks(st, item.note, decksInGroup(st, [...before.decks, ...ids], this.groupOf(item.note)), this.stamp())
+        : addCard(st, item.note, ids, item.front ?? {}, this.stamp(), item.wall);
+      changed = true;
+    }
+    if (changed) this.set(st);
   }
 
   updateFront(note: string, front: CardFront): void {
@@ -571,9 +622,11 @@ export class StudyStore {
 
   /** Tira a carta dos Estudos e devolve o Desfazer (ou null, se ela não existia). */
   removeCard(note: string): (() => void) | null {
-    const card = this.state().cards.find((c) => c.note === note);
+    const st = this.state();
+    const card = st.cards.find((c) => c.note === note);
     if (!card) return null;
-    this.set(removeCard(this.state(), note, this.stamp()));
+    const docTimes = this.shared().flatMap((g) => g.part?.cards ?? []).filter((c) => c.note === note).map((c) => c.at);
+    this.set(removeCard(st, note, this.stampAfter([card.at, ...docTimes])));
     return () => this.set(restoreCard(this.state(), card, this.stamp()));
   }
 
@@ -581,10 +634,10 @@ export class StudyStore {
   resetCard(note: string): (() => void) | null {
     const before = this.state().cards.find((c) => c.note === note);
     if (!before) return null;
-    this.set(resetCard(this.state(), note, this.stamp()));
+    this.set(resetCard(this.state(), note, this.stamp()), false);
     return () => {
       const at = this.stamp();
-      this.set({ ...this.state(), cards: this.state().cards.map((c) => (c.note === note ? { ...c, srs: before.srs, stats: before.stats, at } : c)) });
+      this.set({ ...this.state(), cards: this.state().cards.map((c) => (c.note === note ? { ...c, srs: before.srs, stats: before.stats, at } : c)) }, false);
     };
   }
 
@@ -596,7 +649,7 @@ export class StudyStore {
   resetDeck(id: string): { count: number; undo: () => boolean } | null {
     const out = resetDeck(this.state(), this.view(), id, this.live, this.stamp());
     if (!out.before.length) return null;
-    this.set(out.state);
+    this.set(out.state, false);
     const before = new Map(out.before.map((c) => [c.note, c]));
     const pauseAt = this.deck(id)?.pauseAt;
     return {
@@ -608,7 +661,7 @@ export class StudyStore {
         const at = this.stamp();
         const now = this.state();
         const back = (c: StudyCard) => before.has(c.note) && !hasProgress(c);
-        this.set({ ...now, cards: now.cards.map((c) => (back(c) ? { ...c, srs: before.get(c.note)!.srs, stats: before.get(c.note)!.stats, at } : c)) });
+        this.set({ ...now, cards: now.cards.map((c) => (back(c) ? { ...c, srs: before.get(c.note)!.srs, stats: before.get(c.note)!.stats, at } : c)) }, false);
         return true;
       },
     };
@@ -636,16 +689,16 @@ export class StudyStore {
     if (!before) return null;
     const today = st.today;
     const when = new Date(this.stamp());
-    this.set(answer(this.thawed(note, when), note, ok, when, deck));
+    this.set(answer(this.thawed(note, when), note, ok, when, deck), false);
     return () => {
       const now = this.state();
       const at = this.stamp();
-      this.set({ ...now, cards: now.cards.map((c) => (c.note === note ? { ...c, srs: before.srs, stats: before.stats, at } : c)), today: today && { ...today, at } });
+      this.set({ ...now, cards: now.cards.map((c) => (c.note === note ? { ...c, srs: before.srs, stats: before.stats, at } : c)), today: today && { ...today, at } }, false);
     };
   }
 
   setConfig(patch: Partial<Omit<StudyConfig, 'at'>>): void {
-    this.set(setConfig(this.state(), patch, this.stamp()));
+    this.set(setConfig(this.state(), patch, this.stamp()), false);
   }
 
   /** Os Estudos de outro aparelho, juntos com os daqui (ver `mergeStudy`). */

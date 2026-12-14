@@ -275,7 +275,7 @@ export class WidgetView implements NodeView {
     this.node = node;
     this.desenha();
     // o jeito ou o tamanho novo desenha outra coisa: a linha de recorte acompanha (depois do desenho)
-    if (this.selecionada && node.attrs !== a) requestAnimationFrame(() => this.selecionada && this.mede());
+    if (this.selecionada && node.attrs !== a) this.medeLogo();
     return true;
   }
 
@@ -286,9 +286,7 @@ export class WidgetView implements NodeView {
     this.desenhaControles();
     this.mede();
     // de novo depois que a legenda virou campo (o tamanho dela pode mudar sem o widget mudar de tamanho)
-    requestAnimationFrame(() => {
-      if (this.selecionada) this.mede();
-    });
+    this.medeLogo();
     if (!this.medida && typeof ResizeObserver !== 'undefined') {
       // o widget e a folha (a folha mais estreita prende a linha mais para dentro, mesmo sem o widget mudar)
       // mede no quadro seguinte, não dentro do aviso: medir mexe nos botões (`--controles-max`), que podem quebrar
@@ -354,8 +352,11 @@ export class WidgetView implements NodeView {
   }
 
   destroy(): void {
+    this.selecionada = false;
     this.medida?.disconnect();
+    this.medida = null;
     cancelAnimationFrame(this.medidaPedida);
+    this.medidaPedida = 0;
     this.ctx.appRef.detachView(this.ref.hostView);
     this.ref.destroy();
   }

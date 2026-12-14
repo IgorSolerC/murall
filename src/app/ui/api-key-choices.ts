@@ -110,7 +110,7 @@ export interface KeyChoiceStart {
           }
           @if (!groups().length && (groupOptions().length || tried())) {
             <p class="falta" role="alert">
-              {{ groupOptions().length ? 'Marque pelo menos um grupo, ou volte para Todos os grupos.' : 'Volte para Todos os grupos, ou tire as permissões das Anotações e do Kanban.' }}
+              {{ groupOptions().length ? 'Marque pelo menos um grupo, ou volte para Todos os grupos.' : 'Volte para Todos os grupos, ou tire as permissões das Anotações, do Kanban e dos Flashcards.' }}
             </p>
           }
         }

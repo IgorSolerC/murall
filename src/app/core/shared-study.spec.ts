@@ -200,6 +200,54 @@ describe('Flashcards do grupo: o documento e a vista (core/shared-study.ts)', ()
     expect(m.decks).toEqual([]);
     expect(m.cards).toEqual([]);
   });
+
+  it('readStudyPart zera srs/stats que eventualmente venham no JSON do grupo (nunca vaza progresso FSRS de outra pessoa)', () => {
+    const { st } = withDeck();
+    const studied = answer(st, 'n-um0001', true, new Date(T1));
+    // simula um JSON corrompido ou de cliente antigo que gravou srs/stats no documento do grupo
+    const raw = { decks: studied.decks, cards: studied.cards, removed: {} };
+    const part = readStudyPart(raw, 'Trabalho')!;
+    expect(part.cards[0].srs.state).toBe('nova');
+    expect(part.cards[0].stats).toEqual({ seen: 0, right: 0, wrong: 0, marks: '' });
+    // outro membro que nunca estudou recebe a carta nova
+    const view = overlayStudy(emptyStudy(), [groupOf(part)]);
+    expect(view.cards[0].srs.state).toBe('nova');
+    expect(view.cards[0].stats.seen).toBe(0);
+  });
+
+  it('edição de baralho no grupo não avança o `at` do baralho guardado (preserva newPerDay pessoal entre aparelhos)', () => {
+    const { st, deck } = withDeck();
+    const doc = studyPart(st, groupOf(null), new Set(), T0);
+    // aparelho A muda newPerDay para 15 em T1; outra pessoa renomeia o baralho no grupo em T2
+    const deviceA = { ...st, decks: st.decks.map((d) => (d.id === deck ? { ...d, newPerDay: 15, at: T1 } : d)) };
+    const renamedDoc: StudyPart = { ...doc, decks: doc.decks.map((d) => ({ ...d, name: 'Hiragana', at: T2 })) };
+    const deviceB = overlayStudy(st, [groupOf(renamedDoc)]);
+    // ao sincronizar A e B da mesma conta, vence o newPerDay mais novo (T1) de A
+    const merged = mergeStudy(deviceA, deviceB);
+    expect(merged.decks[0].newPerDay).toBe(15);
+  });
+
+  it('edição sobre baralho ou carta com relógio adiantado de outro membro avança o `at` além de `was.at`', () => {
+    const { st } = withDeck();
+    const future = '2099-01-01T12:00:00.000Z';
+    const doc = studyPart(st, groupOf(null), new Set(), T0);
+    const ahead: StudyPart = {
+      ...doc,
+      decks: doc.decks.map((d) => ({ ...d, at: future })),
+      cards: doc.cards.map((c) => ({ ...c, at: future })),
+    };
+    const edited = {
+      ...st,
+      decks: st.decks.map((d) => ({ ...d, name: 'Novo nome', at: T1 })),
+      cards: st.cards.map((c) => ({ ...c, front: { title: 'お' }, at: T1 })),
+    };
+    const out = studyPart(edited, groupOf(ahead), new Set(), T1);
+    expect(out.decks[0].at > future).toBeTrue();
+    expect(out.cards[0].at > future).toBeTrue();
+    const merged = mergeStudyParts(ahead, out);
+    expect(merged.decks[0].name).toBe('Novo nome');
+    expect(merged.cards[0].front).toEqual({ title: 'お' });
+  });
 });
 
 const ANA = { codigo: 'AAAA-1111', nome: 'Ana Souza' };
@@ -521,5 +569,40 @@ describe('Flashcards do grupo: o serviço (StudyStore com o SharedGroupsStore)',
     expect(groups.studies()[0].part).toBe(partBefore);
     expect(study.view()).toBe(viewBefore);
     expect(puts).toBe(0);
+  });
+
+  it('remover baralho ou carta funciona mesmo quando outro membro gravou com relógio adiantado', async () => {
+    const future = '2099-05-01T12:00:00.000Z';
+    const { st } = withDeck();
+    const basePart = studyPart(st, groupOf(null), new Set(), T0);
+    const aheadPart: StudyPart = {
+      ...basePart,
+      decks: basePart.decks.map((d) => ({ ...d, at: future })),
+      cards: basePart.cards.map((c) => ({ ...c, at: future })),
+    };
+    const { groups, study } = setup('editor', { nome: 'Trabalho', estudos: studyPartDoc(aheadPart) });
+    await groups.sync();
+    TestBed.tick();
+    study.removeCard('n-um0001');
+    TestBed.tick();
+    await groups.pushAll();
+    expect(docPart()!.cards).toEqual([]);
+    study.removeDeck('dKana0001');
+    TestBed.tick();
+    await groups.pushAll();
+    expect(docPart()!.decks).toEqual([]);
+    expect(study.decks()).toEqual([]);
+  });
+
+  it('sair de grupo sem `estudos` no documento ainda remove baralhos pessoais daquele grupo', async () => {
+    const own = addDeck(emptyStudy(), 'Pessoal no grupo', 'azul', T0, null, 'dPessoal01', 'Trabalho');
+    localStorage.setItem('meu-mural:estudos:v1', JSON.stringify(own.state));
+    const { groups, study } = setup('leitor', { nome: 'Trabalho' });
+    await groups.sync();
+    TestBed.tick();
+    expect(study.decks().map((d) => d.id)).toEqual(['dPessoal01']);
+    await groups.leave('gTrabalho001');
+    TestBed.tick();
+    expect(study.decks()).toEqual([]);
   });
 });

@@ -95,7 +95,6 @@ export function joinItemsWithOtherTab(before: string | null | undefined, mine: s
   const a = byId(mine);
   const b = byId(theirs);
   if (!o || !a || !b) return undefined;
-  const same = (x: Item | undefined, y: Item | undefined) => !!x && !!y && canonicalJson(x) === canonicalJson(y);
   const out: Item[] = [];
   for (const [id, m] of a) {
     if (b.has(id)) continue;
@@ -106,7 +105,16 @@ export function joinItemsWithOtherTab(before: string | null | undefined, mine: s
   for (const [id, t] of b) {
     const m = a.get(id);
     const base = o.get(id);
-    if (m) out.push(same(m, t) || same(m, base) ? t : same(t, base) ? m : newer(m, t));
+    if (m) {
+      const cm = canonicalJson(m);
+      const ct = canonicalJson(t);
+      if (cm === ct) {
+        out.push(t);
+      } else {
+        const cb = base ? canonicalJson(base) : undefined;
+        out.push(cm === cb ? t : ct === cb ? m : newer(m, t));
+      }
+    }
     // tirada aqui: sai, a não ser que a outra a tenha mexido depois
     else if (!base || edited(t, base)) out.push(t);
   }

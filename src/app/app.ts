@@ -32,6 +32,7 @@ import { PaperDefs } from './ui/paper-layer';
 import { ReviewEditor, SavedEvent } from './ui/review-editor';
 import { ReviewReader } from './ui/review-reader';
 import { Confirm, ConfirmDialog } from './ui/confirm';
+import { OutdatedSheet } from './ui/outdated-sheet';
 import { LeftOut } from './core/left-out';
 import { LeftSheet } from './ui/left-sheet';
 import { Toast, Toasts } from './ui/toast';
@@ -68,7 +69,7 @@ import { PomodoroCorner } from './ui/pomodoro-corner';
 
 @Component({
   selector: 'app-root',
-  imports: [AreaBar, PageWall, ConfirmDialog, ConflictSheet, PomodoroCorner, GoogleButton, IconModule, LeftSheet, PaperDefs, ReactionSheetView, ReviewEditor, ReviewReader, RouterLink, RouterOutlet, SiteHeader, Toast, WishAdder],
+  imports: [AreaBar, PageWall, ConfirmDialog, OutdatedSheet, ConflictSheet, PomodoroCorner, GoogleButton, IconModule, LeftSheet, PaperDefs, ReactionSheetView, ReviewEditor, ReviewReader, RouterLink, RouterOutlet, SiteHeader, Toast, WishAdder],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -113,7 +114,7 @@ export class App {
   protected readonly backup = inject(Backup);
   /** A sincronização com a nuvem: só age com a nuvem ligada e a pessoa logada (ver core/cloud-sync.ts). */
   private readonly cloudSync = inject(CloudSync);
-  /** A trava do site velho: recarrega quando uma build mais nova abriu em outra aba (ver core/newer-build.ts). */
+  /** A aba desatualizada: segue numa build mais nova, trava num formato mais novo (ver core/newer-build.ts). */
   private readonly newerBuild = inject(NewerBuild);
   /** O elo dos canvas com os quadros deles: o reconciliador sobe com o app (ver core/canvas-link.ts). */
   private readonly canvasLink = inject(CanvasLink);
@@ -187,7 +188,13 @@ export class App {
     // a página recarregou limpa depois de sair da conta, em qualquer parte do site (ver core/browser-reset.ts)
     const reset = takeReset();
     if (reset === 'saiu') this.toasts.show('Você saiu da conta. Nada dela ficou neste navegador.');
-    else if (reset === 'apagou') this.toasts.show('Conta apagada. Nada dela ficou neste navegador.');
+    else if (reset === 'expirou') {
+      this.toasts.show(
+        'Sua sessão acabou. Nada da conta ficou neste navegador — entre de novo para sincronizar.',
+        { label: 'Entrar', run: () => void this.router.navigate(['/ajustes'], { queryParams: { aba: 'conta' } }) },
+        9000,
+      );
+    } else if (reset === 'apagou') this.toasts.show('Conta apagada. Nada dela ficou neste navegador.');
     // a cor de fundo da parede entra na hora (o desenho chega depois, num pedaço à parte)
     effect(() => {
       const wall = PAGE_BACKGROUNDS.find((w) => w.id === this.siteWall());

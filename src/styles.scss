@@ -353,6 +353,8 @@ html.parede-arrastando *,
 html.kanban-arrastando * {
   cursor: grabbing !important;
   user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
 }
 
 body {
@@ -820,16 +822,62 @@ app-section-switch.na-parede app-pick-menu .tinta {
       opacity: 1;
     }
 
-    /* ligado, ou aberto (a cartela do Filtrar, a lista do Novo baralho de Tudo) */
+    /* ligado, ou aberto (a cartela do Filtrar, a lista do Novo baralho de Tudo): o fundo de tinta a 14% ("Chosen / on"
+       do DESIGN.md) */
     &[aria-pressed='true'],
     &[aria-expanded='true'],
     &:has(> .gatilho[aria-expanded='true']) {
       opacity: 1;
-      background: color-mix(in srgb, var(--ink) 13%, transparent);
+      background: color-mix(in srgb, var(--ink) 14%, transparent);
 
       /* o hover do pé (9%) não apaga o ligado */
       &:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--ink) 13%, transparent);
+        background: color-mix(in srgb, var(--ink) 14%, transparent);
+      }
+    }
+
+    /* o ligado de verdade (a vista, o Marcar, MUST 1º) ganha o tique de 3px embaixo: um estado, como a aba de uma
+       régua. O principal (abaixo) é outro objeto, com o fio de tinta em volta: os dois nunca se confundem (a crítica
+       de 08/dez, 16:38). O aberto fica só com o fundo, porque passa. */
+    &[aria-pressed='true']::after {
+      content: '';
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 4px;
+      height: 3px;
+      border-radius: 3px;
+      background: var(--ink);
+      pointer-events: none;
+    }
+
+    /* o principal da barra (Estudar, Retomar, Copiar baralho): a tinta inteira num fundo leve dela, com um fio de
+       tinta em volta; o nome em toda largura (a barra média só esconde o nome que está num span); sempre na ponta,
+       e um só por barra */
+    &.principal {
+      @include pe.principal;
+      opacity: 1;
+      box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 78%, transparent);
+
+      &:disabled:not(.carregando) {
+        opacity: 0.4;
+      }
+    }
+
+    /* o que leva aonde já se está (o Hoje do Calendário no período de hoje, o Este mês dos Gastos no mês de hoje):
+       quieto e apagado, mas continua no lugar e com o foco (aria-disabled, não disabled: o foco não cai) */
+    &[aria-disabled='true'] {
+      opacity: 0.4;
+      cursor: default;
+
+      &:hover {
+        opacity: 0.4;
+        background: transparent;
+      }
+
+      /* com o foco, inteiro: o aro precisa aparecer */
+      &:focus-visible {
+        opacity: 1;
       }
     }
   }

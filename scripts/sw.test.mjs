@@ -70,7 +70,8 @@ let env;
 function boot({ stores = new Map(), server = site() } = {}) {
   const handlers = {};
   const fetched = [];
-  const state = { offline: false, server, fetched, stores };
+  const fetchCalls = [];
+  const state = { offline: false, server, fetched, fetchCalls, stores };
   const caches = {
     async open(name) {
       if (!stores.has(name)) stores.set(name, new FakeCache());
@@ -86,14 +87,16 @@ function boot({ stores = new Map(), server = site() } = {}) {
       return stores.has(name);
     },
   };
-  const fetch = async (input) => {
+  const fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input.url, SW_URL).href;
     fetched.push(url);
+    fetchCalls.push({ url, init });
     if (state.offline) throw new TypeError('Failed to fetch');
     const hit = state.server.get(url.split('#')[0]);
     if (!hit) return new Response('não achei', { status: 404, headers: { 'content-type': 'text/html', date: new Date().toUTCString() } });
     const [body, type, extra = {}] = hit;
-    return new Response(body, { status: 200, headers: { 'content-type': type, date: extra.date ?? new Date().toUTCString(), ...extra } });
+    const { status = 200, ...headers } = extra;
+    return new Response(body, { status, headers: { 'content-type': type, date: headers.date ?? new Date().toUTCString(), ...headers } });
   };
   const self = {
     location: new URL(SW_URL),
@@ -113,6 +116,7 @@ function boot({ stores = new Map(), server = site() } = {}) {
     console,
     // o prazo da página (4 s) não segura o teste
     setTimeout: (fn, ms) => setTimeout(fn, ms).unref(),
+    clearTimeout,
   });
   vm.runInContext(SOURCE, context);
   env = { ...state, fetch, handlers, caches, state };
@@ -288,4 +292,55 @@ test('as capas guardadas não pegam a resposta com no-store, e a de outro lugar 
   assert.ok(await covers.match('https://upload.wikimedia.org/capa.jpg'));
   assert.equal(await covers.match('https://upload.wikimedia.org/privada.jpg'), undefined);
   assert.equal(await dispatch(sw, request('https://mural-api.test/v1/imagens/x', { destination: 'image' })), null);
+});
+
+test('a navegação revalida no servidor (no-cache) e cai no cache guardado se o servidor responder erro 5xx', async () => {
+  const server = site();
+  const sw = boot({ server });
+  await navigate(sw);
+  assert.equal(sw.fetchCalls[0].init?.cache, 'no-cache');
+  server.set(`${ORIGIN}/`, ['erro interno', 'text/html', { status: 503 }]);
+  const res = await navigate(sw);
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), INDEX);
+});
+
+test('o worker referenciado por new URL sem ./ entra no cache da versão e não é removido pelo pruneOldVersions', async () => {
+  const server = site();
+  server.set(`${ORIGIN}/chunk-DDDDDDDD.js`, [
+    'export const folha=()=>import("./chunk-FFFFFFFF.js");new Worker(new URL("worker-GGGGGGGG.js",import.meta.url));',
+    'text/javascript',
+  ]);
+  server.set(`${ORIGIN}/worker-GGGGGGGG.js`, ['self.onmessage=()=>{};', 'text/javascript', { date: OLD_DATE }]);
+  const sw = boot({ server });
+  await navigate(sw);
+  assert.ok(await has(sw, '/worker-GGGGGGGG.js'));
+});
+
+test('não grava HTML 200 no lugar de JS/CSS ou capa, e ignora pedidos para o próprio /sw.js', async () => {
+  const server = site();
+  server.set(`${ORIGIN}/chunk-ZZZZZZZZ.js`, ['<html>erro</html>', 'text/html']);
+  server.set('https://upload.wikimedia.org/erro.jpg', ['<html>rate limit</html>', 'text/html']);
+  const sw = boot({ server });
+  await dispatch(sw, request('/chunk-ZZZZZZZZ.js'));
+  assert.equal(await has(sw, '/chunk-ZZZZZZZZ.js'), false);
+  await dispatch(sw, request('https://upload.wikimedia.org/erro.jpg', { destination: 'image' }));
+  assert.equal(await sw.stores.get('mural-capas-v1')?.match('https://upload.wikimedia.org/erro.jpg'), undefined);
+  assert.equal(await dispatch(sw, request('/sw.js')), null);
+});
+
+test('se o cache de capas estourar a cota no put, devolve a imagem sem refazer o fetch', async () => {
+  const server = site();
+  server.set('https://upload.wikimedia.org/grande.jpg', ['jpg-bytes', 'image/jpeg']);
+  const stores = new Map();
+  const fullCache = new FakeCache();
+  fullCache.put = async () => {
+    throw new Error('QuotaExceededError');
+  };
+  stores.set('mural-capas-v1', fullCache);
+  const sw = boot({ stores, server });
+  const res = await dispatch(sw, request('https://upload.wikimedia.org/grande.jpg', { destination: 'image' }));
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), 'jpg-bytes');
+  assert.equal(sw.fetched.filter((u) => u === 'https://upload.wikimedia.org/grande.jpg').length, 1);
 });

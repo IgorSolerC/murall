@@ -53,6 +53,26 @@ cartolina); o ar, as listas, os títulos, os cards e os widgets crescem junto co
    Mexeu no texto de uma delas (uma marca nova, um bloco novo, um respiro): rode-o, e ponha o que for novo na nota
    dele. A nota inteira, com os widgets, se prova por pixels com `scripts/texto-unico-pixels.mjs`.
 
+## Aba desatualizada: tudo funciona, nada se perde
+
+Pedido do dono do projeto em 10/dez/2026, depois de finalizar, colar imagens e criar tarefas numa aba de antes de um
+deploy e ver tudo voltar 1 a 2 segundos depois, sem aviso. **Uma aba aberta numa versão passada do Murall faz qualquer
+ação, e ela fica salva.** Quem atualiza é a versão nova: ela lê o que a velha gravou e converte o que precisar
+(`core/migrations.ts`, idempotente). O plano está em `PLANO-ABA-VELHA.md`.
+
+1. **Gravar sem jogar fora o que não conhece.** Numa aba que viu uma build mais nova (`isOldTab`), o que ela grava leva
+   junto o que a nova pôs e ela não conhece (`core/keep-unknown.ts`); nos documentos de mais de uma pessoa (as
+   compartilhadas, os grupos, os quadros livres), sempre. Toda loja nova que é gravada por mais de uma aba registra o
+   saneamento dela: `keepsUnknown(CHAVE, saneamento)` no localStorage (`core/storage.ts`), `keepsUnknownData` no
+   IndexedDB (`core/local-data.ts`). Um bloco novo no mural da nuvem entra em `knownDoc` (`core/cloud-sync.ts`).
+   `scripts/aba-velha.test.mjs` falha se uma loja ouvir as outras abas sem registrar.
+2. **Só um formato novo trava.** Quando nem guardando o que não conhece a aba velha dá conta (um campo que muda de
+   sentido, um formato que ela não lê, uma junção diferente), suba `SYNC_SCHEMA` (`core/sync-schema.ts`). A aba velha
+   para de gravar e recarrega uma vez; se a pessoa está nela, a folha "O Murall foi atualizado" (`ui/outdated-sheet.ts`)
+   pede para recarregar. Campo novo não sobe o formato. Nada de trava por build, nada de bilhete.
+3. **A prova.** Feature nova que guarda dados ganha um teste mostrando que a aba velha grava sem perder o campo novo
+   (como em `src/app/core/keep-unknown.spec.ts`).
+
 ## Sair da conta apaga TUDO o que o site guarda no navegador
 
 Pedido do dono do projeto, depois de um incidente em 26/out/2026: o mural de uma conta foi parar em outra

@@ -123,6 +123,9 @@ import { VigiaDoDom } from './vigia-do-dom';
 })
 export class Cofre {
   private readonly servicos = inject(SERVICOS);
+  private readonly documento = inject(DOCUMENT);
+  private vigia: VigiaDoDom | null = null;
+  private destruido = false;
 
   protected readonly tela = signal<'porta' | 'criar' | 'abrir' | 'aberto'>('porta');
   protected readonly cofre = signal<CofreAberto | null>(null);
@@ -169,12 +172,17 @@ export class Cofre {
     // a página que volta do cache de voltar/avançar (bfcache) traria o cofre aberto de antes: o trancar do
     // `pagehide` avisa o servidor, mas o navegador ignora a recarga pedida durante a saída. Voltando assim,
     // a página recarrega do zero (e a porta pede para entrar de novo)
-    const janela = inject(DOCUMENT).defaultView;
+    const janela = this.documento.defaultView;
     const voltou = (e: PageTransitionEvent) => {
       if (e.persisted) this.servicos.terminar();
     };
     janela?.addEventListener('pageshow', voltou);
-    inject(DestroyRef).onDestroy(() => janela?.removeEventListener('pageshow', voltou));
+    inject(DestroyRef).onDestroy(() => {
+      this.destruido = true;
+      this.vigia?.parar();
+      this.vigia = null;
+      janela?.removeEventListener('pageshow', voltou);
+    });
     void this.comecar();
   }
 
@@ -204,8 +212,11 @@ export class Cofre {
       }
       return;
     }
-    new VigiaDoDom(document, (oQue) => this.estranho.set(oQue)).comecar();
+    if (this.destruido) return;
+    this.vigia = new VigiaDoDom(this.documento, (oQue) => this.estranho.set(oQue));
+    this.vigia.comecar();
     this.semServiceWorker.set(await tirarServiceWorkers(this.pagina.trabalhadores));
+    if (this.destruido) return;
     if (voltou && (await this.voltarDoGoogle(busca))) return;
     await this.lerStatus();
     // a carência do aparelho: com a porta pronta para entrar, ela já vira a tela de abrir só com a senha

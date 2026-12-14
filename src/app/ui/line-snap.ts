@@ -21,17 +21,19 @@ export function snapToLines(selector: string, off?: () => boolean, fill = false)
   // as contas leem na fase de ler e escrevem na de escrever, todas as peças juntas (ui/medir-junto.ts): cada uma
   // lendo e escrevendo por sua vez refazia o layout da página a cada peça
   let encaixe: Medicao<Medida> | null = null;
-  const settling = afterEveryRender({
-    earlyRead: () => (encaixe ? encaixe.mede() : undefined),
-    write: (m: Medida | undefined) => {
-      if (m !== undefined) encaixe?.aplica(m);
-    },
-  });
-  const stopSettling = setTimeout(() => settling.destroy(), 1500);
-  destroy.onDestroy(() => {
-    clearTimeout(stopSettling);
-    settling.destroy();
-  });
+  if (!fill) {
+    const settling = afterEveryRender({
+      earlyRead: () => (encaixe ? encaixe.mede() : undefined),
+      write: (m: Medida | undefined) => {
+        if (m !== undefined) encaixe?.aplica(m);
+      },
+    });
+    const stopSettling = setTimeout(() => settling.destroy(), 1500);
+    destroy.onDestroy(() => {
+      clearTimeout(stopSettling);
+      settling.destroy();
+    });
+  }
   let piece: HTMLElement | null = null;
   // a folga que já está dentro da peça, e a altura dela com a folga (do observador: sem o
   // arredondamento do offsetHeight, que faria a folga ir e voltar)

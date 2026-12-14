@@ -5,6 +5,7 @@ import { freshBoard } from './kanban';
 import { LocalData } from './local-data';
 import { sanitizeReview } from './review';
 import { SyncConflict, SyncConflicts, sanitizeConflicts, storedConflicts } from './sync-conflicts';
+import { Settings } from './settings';
 
 const EM = '2026-10-27T10:00:00.000Z';
 
@@ -95,6 +96,18 @@ describe('os conflitos com outra aba aberta', () => {
     otherTab(text('rnota01', 'rnota03'), before);
     expect(ids(conflicts.list())).toEqual(['ficha:rnota01', 'ficha:rnota02', 'ficha:rnota03']);
     expect(ids(sanitizeConflicts((JSON.parse(map.get(KEY)!) as { lista: unknown }).lista, BUILD))).toEqual(['ficha:rnota01', 'ficha:rnota02', 'ficha:rnota03']);
+  });
+
+  it('resolver um ajuste escolhendo o lado b carimba depois da data atual mesmo com relógio adiantado', () => {
+    const { conflicts } = setup();
+    const settings = TestBed.inject(Settings);
+    const future = '2099-01-01T00:00:00.000Z';
+    settings.applyPinnedTags(['nuvem'], future);
+    const c = sanitizeConflicts([{ alvo: 'ajuste:tagsFixas', em: EM, a: ['nuvem'], b: ['local'], partes: [] }], BUILD)[0];
+    conflicts.add([c]);
+    conflicts.resolve(`${c.alvo}@${c.em}`, 'b');
+    expect(settings.pinnedTags()).toEqual(['local']);
+    expect(settings.pinnedTagsAt() > future).toBeTrue();
   });
 });
 

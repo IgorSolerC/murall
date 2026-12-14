@@ -8,17 +8,19 @@ export interface ReviewPair {
   difference: number;
 }
 
-const titleKey = (r: Review) =>
-  fold(r.game.name)
+export const workTitleKey = (name: string) =>
+  fold(name)
     .replace(/\s*\(\d{4}\)\s*$/, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
+const titleKey = (r: Review) => workTitleKey(r.game.name);
 const yearOf = (r: Review) =>
   r.game.year?.match(/\d{4}/)?.[0] ?? r.game.name.match(/\((\d{4})\)\s*$/)?.[1];
-const catalogKey = (r: Review) =>
-  r.game.source !== 'manual' && r.game.sourceId
-    ? `${r.kind}:${r.game.source}:${r.game.sourceId}`
+export const workCatalogKey = (kind: string, game: { source: string; sourceId?: string }) =>
+  game.source !== 'manual' && game.sourceId
+    ? `${kind}:${game.source}:${game.sourceId}`
     : null;
+const catalogKey = (r: Review) => workCatalogKey(r.kind, r.game);
 
 function compatible(a: Review, b: Review): boolean {
   // IDs distintos no mesmo catálogo são obras distintas, ainda que tenham o mesmo título.
@@ -36,11 +38,10 @@ function compatible(a: Review, b: Review): boolean {
 }
 
 function latestFirst(list: readonly Review[]): Review[] {
-  return [...list].sort(
-    (a, b) =>
-      Date.parse(b.updatedAt) - Date.parse(a.updatedAt) ||
-      a.id.localeCompare(b.id),
-  );
+  if (list.length <= 1) return [...list];
+  const entries = list.map((r) => ({ r, ts: Date.parse(r.updatedAt) || 0 }));
+  entries.sort((a, b) => b.ts - a.ts || a.r.id.localeCompare(b.r.id));
+  return entries.map((e) => e.r);
 }
 
 /**
@@ -77,16 +78,25 @@ export function compareCollections(
   const other = distinctReviews(theirs);
   const byCatalog = new Map<string, Review>();
   const byTitle = new Map<string, Review[]>();
+  const otherTitleOf = new Map<Review, string>();
   for (const r of other) {
     const catalog = catalogKey(r);
     if (catalog) byCatalog.set(catalog, r);
     const title = `${r.kind}:${titleKey(r)}`;
-    byTitle.set(title, [...(byTitle.get(title) ?? []), r]);
+    otherTitleOf.set(r, title);
+    let bucket = byTitle.get(title);
+    if (!bucket) {
+      bucket = [];
+      byTitle.set(title, bucket);
+    }
+    bucket.push(r);
   }
   const matches = new Map<Review, Review>();
   const used = new Set<Review>();
+  const ownTitleOf = new Map<Review, string>();
   // Catálogo primeiro: a correspondência exata tem prioridade sobre uma ficha manual homônima.
   for (const r of own) {
+    ownTitleOf.set(r, `${r.kind}:${titleKey(r)}`);
     const key = catalogKey(r);
     const match = key ? byCatalog.get(key) : undefined;
     if (match && !used.has(match)) {
@@ -97,12 +107,17 @@ export function compareCollections(
   const proposals = new Map<Review, Review[]>();
   for (const r of own) {
     if (matches.has(r)) continue;
-    const candidates = (byTitle.get(`${r.kind}:${titleKey(r)}`) ?? []).filter(
+    const candidates = (byTitle.get(ownTitleOf.get(r)!) ?? []).filter(
       (t) => !used.has(t) && compatible(r, t),
     );
     if (candidates.length !== 1) continue;
     const match = candidates[0];
-    proposals.set(match, [...(proposals.get(match) ?? []), r]);
+    let bucket = proposals.get(match);
+    if (!bucket) {
+      bucket = [];
+      proposals.set(match, bucket);
+    }
+    bucket.push(r);
   }
   for (const [match, candidates] of proposals) {
     // Ano/autoria ausente com vários homônimos não adivinha qual das obras é.
@@ -119,15 +134,15 @@ export function compareCollections(
     difference: Math.round((shownFinal(mine) - shownFinal(theirs)) * 10) / 10,
   }));
   // "Só um tem" é uma dica: na dúvida (um homônimo que não casou), não afirma que o outro não tem.
-  const ownTitles = new Set(own.map((r) => `${r.kind}:${titleKey(r)}`));
+  const ownTitles = new Set(ownTitleOf.values());
   const otherTitles = new Set(byTitle.keys());
   return {
     pairs,
     onlyMine: own.filter(
-      (r) => !matches.has(r) && !otherTitles.has(`${r.kind}:${titleKey(r)}`) && !(catalogKey(r) && byCatalog.has(catalogKey(r)!)),
+      (r) => !matches.has(r) && !otherTitles.has(ownTitleOf.get(r)!) && !(catalogKey(r) && byCatalog.has(catalogKey(r)!)),
     ),
     onlyTheirs: other.filter(
-      (r) => !used.has(r) && !ownTitles.has(`${r.kind}:${titleKey(r)}`),
+      (r) => !used.has(r) && !ownTitles.has(otherTitleOf.get(r)!),
     ),
   };
 }
@@ -145,7 +160,12 @@ export function unseenOf(mine: readonly Review[], theirs: readonly Review[]): Se
     const catalog = catalogKey(r);
     if (catalog) catalogs.add(catalog);
     const title = `${r.kind}:${titleKey(r)}`;
-    titles.set(title, [...(titles.get(title) ?? []), r]);
+    let bucket = titles.get(title);
+    if (!bucket) {
+      bucket = [];
+      titles.set(title, bucket);
+    }
+    bucket.push(r);
   }
   const out = new Set<string>();
   for (const t of theirs) {

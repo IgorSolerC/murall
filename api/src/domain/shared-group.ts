@@ -104,6 +104,38 @@ export function deckAudienceChanged(stored: string, next: string): boolean {
   return false;
 }
 
+/**
+ * O documento de um grupo público como sai na visita (`GET /v1/murais/:codigo/grupos/:id`):
+ * nunca vaza baralhos privados (`public !== true`), nem cartas desses baralhos, nem `removed`.
+ */
+export function publicGroupData(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const doc = raw as Record<string, unknown>;
+  if (!('estudos' in doc)) return doc;
+  const { estudos: rawEstudos, ...rest } = doc;
+  if (!rawEstudos || typeof rawEstudos !== 'object' || Array.isArray(rawEstudos)) return rest;
+  const e = rawEstudos as Record<string, unknown>;
+  const rawDecks = Array.isArray(e['decks']) ? e['decks'] : [];
+  const decks = rawDecks.filter((d) => !!d && typeof d === 'object' && !Array.isArray(d) && (d as Record<string, unknown>)['public'] === true);
+  if (!decks.length) return rest;
+  const publicIds = new Set(
+    decks
+      .map((d) => (d as Record<string, unknown>)['id'])
+      .filter((id): id is string => typeof id === 'string'),
+  );
+  const rawCards = Array.isArray(e['cards']) ? e['cards'] : [];
+  const cards: Record<string, unknown>[] = [];
+  for (const item of rawCards) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const c = item as Record<string, unknown>;
+    const inPublic = Array.isArray(c['decks']) ? c['decks'].filter((id): id is string => typeof id === 'string' && publicIds.has(id)) : [];
+    if (!inPublic.length) continue;
+    const { srs: _s, stats: _t, ...clean } = c;
+    cards.push({ ...clean, decks: inPublic });
+  }
+  return { ...rest, estudos: { decks, cards } };
+}
+
 /** O JSON com as chaves em ordem (a mesma coisa dá sempre o mesmo texto). */
 function stable(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;

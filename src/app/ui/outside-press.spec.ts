@@ -31,6 +31,16 @@ describe('closeOnOutsidePress', () => {
     const remove = spyOn(document, 'removeEventListener').and.callThrough();
     await fixture.whenStable();
     expect(remove.calls.allArgs().some(([t]) => t === 'pointerdown')).toBeTrue();
+
+    // fecha mesmo se o alvo fora parar a propagação do pointerdown (fase de captura)
+    const outside = document.createElement('button');
+    outside.addEventListener('pointerdown', (e) => e.stopPropagation());
+    document.body.appendChild(outside);
+    fixture.componentInstance.open.set(true);
+    await fixture.whenStable();
+    outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    expect(fixture.componentInstance.open()).toBeFalse();
+    outside.remove();
     fixture.destroy();
   });
 });

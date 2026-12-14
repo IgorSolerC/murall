@@ -83,6 +83,8 @@ const OP_ICONS: Record<string, keyof typeof ICON> = {
   'carta.tirar': 'tirar',
   'carta.responder': 'estudar',
   'carta.recomecar': 'recomecar',
+  'quadro-livre.criar': 'canvas',
+  'quadro-livre.acrescentar': 'canvas',
 };
 
 /**
@@ -96,7 +98,7 @@ const OP_ICONS: Record<string, keyof typeof ICON> = {
   imports: [BackdropClose, Busy, IconModule, Pin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="sheet folha-pedidos" aria-labelledby="pedidos-titulo" (close)="closed.emit()" (backdropClose)="close()">
+    <dialog #dialog class="sheet folha-pedidos" aria-labelledby="pedidos-titulo" (close)="closed.emit()" (cancel)="busy() && $event.preventDefault()" (backdropClose)="close()">
       <div class="ficha cartolina" style="--stock: var(--stock-azul)" data-cor="azul">
         <app-pin class="pin" color="#f4f4f0" />
         <header class="head">
@@ -109,7 +111,7 @@ const OP_ICONS: Record<string, keyof typeof ICON> = {
               <p class="sub">{{ waitingSub() }}</p>
             }
           </div>
-          <button type="button" class="icon-btn fecha" aria-label="Fechar" (click)="close()">
+          <button type="button" class="icon-btn fecha" aria-label="Fechar" [disabled]="!!busy()" (click)="close()">
             <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
           </button>
         </header>
@@ -262,7 +264,7 @@ const OP_ICONS: Record<string, keyof typeof ICON> = {
                 {{ busy() === 'hoje' ? 'Desfazendo…' : 'Desfazer tudo de hoje' }}
               </button>
             }
-            <button type="button" class="btn-ink" (click)="close()">Pronto</button>
+            <button type="button" class="btn-ink" [disabled]="!!busy()" (click)="close()">Pronto</button>
           </div>
         </footer>
       </div>
@@ -382,6 +384,7 @@ export class ApiRequestsSheet {
     if (op.startsWith('ficha.')) return 'A ficha';
     if (op.startsWith('baralho.')) return 'O baralho';
     if (op.startsWith('carta.')) return 'O flashcard (ou a anotação)';
+    if (op.startsWith('quadro-livre.')) return 'O canvas';
     return op.startsWith('gasto.') ? 'O lançamento' : op.startsWith('envelope.') ? 'A categoria' : op.startsWith('pessoa.') ? 'A pessoa' : 'A nota';
   }
 
@@ -445,6 +448,7 @@ export class ApiRequestsSheet {
   }
 
   close(): void {
+    if (this.busy()) return;
     const el = this.dialog().nativeElement;
     if (el.open) el.close();
   }

@@ -83,11 +83,8 @@
   }
 }
 
-/* Este mês ligado (o fundo de tinta da barra) enquanto o mês aberto é o de hoje (como o Hoje do Calendário) */
-.pasta .hoje[aria-current] {
-  opacity: 1;
-  background: color-mix(in srgb, var(--ink) 13%, transparent);
-}
+/* Este mês no mês de hoje fica quieto e apagado (aria-disabled, `.pasta .tinta` em styles.scss), como o Hoje do
+   Calendário */
 
 .previsto {
   font-family: var(--f-hand);

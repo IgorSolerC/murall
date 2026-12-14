@@ -64,7 +64,7 @@ export function requestRoutes(app: Hono, deps: Deps): void {
     const body = await readJson(c);
     const device = typeof body['aparelho'] === 'string' && /^[\w-]{4,64}$/.test(body['aparelho']) ? body['aparelho'] : null;
     if (!device) throw new HttpError(400, 'sem-aparelho', 'Faltou dizer qual aparelho pega o pedido.');
-    const ids = (Array.isArray(body['ids']) ? body['ids'] : []).filter((x): x is string => typeof x === 'string' && REQUEST_ID_RE.test(x));
+    const ids = [...new Set((Array.isArray(body['ids']) ? body['ids'] : []).filter((x): x is string => typeof x === 'string' && REQUEST_ID_RE.test(x)))];
     if (!ids.length || ids.length > 100) throw new HttpError(400, 'pedido-invalido', 'Mande de 1 a 100 pedidos em ids.');
     const now = deps.now();
     const at = now.toISOString();
@@ -122,8 +122,8 @@ export function requestRoutes(app: Hono, deps: Deps): void {
     return c.json({ itens: items.map((it, i) => ({ id: it['id'], ok: (results[i]?.changes ?? 0) > 0 })) });
   });
 
-  /** Muda o estado de um pedido de `from` para `to`; responde 409 se ele não estava num dos de `from`. */
-  const move = (path: string, from: readonly string[], to: string, message: string) =>
+  /** Muda o estado de um pedido de `from` para `to`; responde 409 se ele não estava num dos de `from` (ou já expirou). */
+  const move = (path: string, from: readonly string[], to: string, message: string, checkExpiry = false) =>
     app.post(`/v1/eu/pedidos/:id/${path}`, async (c) => {
       const s = await sessionOf(deps, c);
       const id = c.req.param('id');
@@ -132,8 +132,11 @@ export function requestRoutes(app: Hono, deps: Deps): void {
         deps,
         [
           {
-            sql: `UPDATE api_pedidos SET estado = ?, resolvido_em = ${to === 'pendente' ? 'NULL' : '?'} WHERE id = ? AND usuario_id = ? AND estado IN (${from.map(() => '?').join(', ')})`,
-            params: [to, ...(to === 'pendente' ? [] : [at]), id, s.userId, ...from],
+            sql:
+              `UPDATE api_pedidos SET estado = ?, resolvido_em = ${to === 'pendente' ? 'NULL' : '?'} ` +
+              `WHERE id = ? AND usuario_id = ? AND estado IN (${from.map(() => '?').join(', ')})` +
+              (checkExpiry ? ' AND expira_em > ?' : ''),
+            params: [to, ...(to === 'pendente' ? [] : [at]), id, s.userId, ...from, ...(checkExpiry ? [at] : [])],
           },
         ],
         2,
@@ -144,8 +147,8 @@ export function requestRoutes(app: Hono, deps: Deps): void {
       return c.json({ pedido: requestForSite(row, deps.now()) });
     });
 
-  move('aprovar', ['aguardando-aprovacao'], 'pendente', 'Este pedido não está mais esperando aprovação.');
-  move('recusar', ESTADOS_ABERTOS, 'recusado', 'Este pedido já foi resolvido.');
+  move('aprovar', ['aguardando-aprovacao'], 'pendente', 'Este pedido não está mais esperando aprovação.', true);
+  move('recusar', ESTADOS_ABERTOS, 'recusado', 'Este pedido já foi resolvido.', true);
   // o site já pôs a nota de antes de volta (como uma edição nova); aqui só fica anotado
   move('desfazer', ['aplicado'], 'desfeito', 'Só um pedido aplicado se desfaz.');
 }

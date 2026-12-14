@@ -593,8 +593,9 @@ export function marksAt(text: string, at: number): { marks: InlineMark[]; list: 
   const off = line.length - k.rest.length;
   const col = at - start;
   if (col < off) return { marks: [], list };
-  const rest = k.rest.slice(0, col - off) + CURSOR + k.rest.slice(col - off);
-  const span = parseInline(rest).find((s) => s.text.includes(CURSOR));
+  const cursor = k.rest.includes(CURSOR) ? (slotsFor(k.rest, 1)?.[0] ?? CURSOR) : CURSOR;
+  const rest = k.rest.slice(0, col - off) + cursor + k.rest.slice(col - off);
+  const span = parseInline(rest).find((s) => s.text.includes(cursor));
   return { marks: span ? INLINE_MARKS.filter((m) => span[m]) : [], list };
 }
 
@@ -775,8 +776,12 @@ function* emphases(text: string): Generator<RegExpExecArray> {
   }
 }
 
+/** Teto de aninhamento de marcas inline: evita estouro de pilha e tempo O(n²) em entradas malformadas (ex.: milhares de "((...))"). */
+const MAX_MARK_DEPTH = 24;
+
 /** As ênfases (os pedaços inteiros já viraram um caractere só). */
-function parseMarks(text: string, inherit: Marks = {}): Span[] {
+function parseMarks(text: string, inherit: Marks = {}, depth = 0): Span[] {
+  if (depth >= MAX_MARK_DEPTH) return text ? [{ text, ...inherit }] : [];
   const out: Span[] = [];
   const push = (t: string, marks: Marks) => {
     if (!t) return;
@@ -803,7 +808,7 @@ function parseMarks(text: string, inherit: Marks = {}): Span[] {
                   ? [g.sub, { subtle: true }]
                   : [(g.i ?? g.i2)!, { italic: true }];
     // o que tem dentro pode ter outras ênfases: "**muito *bom***", "~~**caro**~~"
-    for (const s of parseMarks(inner, { ...inherit, ...add })) {
+    for (const s of parseMarks(inner, { ...inherit, ...add }, depth + 1)) {
       const { text: t, ...marks } = s;
       push(t, marks);
     }
@@ -855,13 +860,20 @@ export function parseRich(text: string): Block[] {
   return parseLines(linesOf(text), 0);
 }
 
+/** Teto de aninhamento de blocos (listas/cards): evita estouro de pilha em entradas patológicas. */
+const MAX_BLOCK_DEPTH = 32;
+
 /** As linhas em blocos; `base` é o número no texto da primeira (o que vem embaixo de um item é lido à parte). */
-function parseLines(lines: readonly string[], base: number): Block[] {
+function parseLines(lines: readonly string[], base: number, depth = 0): Block[] {
   const blocks: Block[] = [];
   const push = (b: Block, at: number) => {
     STARTS.set(b, base + at);
     blocks.push(b);
   };
+  if (depth >= MAX_BLOCK_DEPTH) {
+    if (lines.length) push({ kind: 'p', lines: lines.map((l) => parseInline(l)) }, 0);
+    return blocks;
+  }
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const last = blocks.at(-1);
@@ -882,7 +894,7 @@ function parseLines(lines: readonly string[], base: number): Block[] {
     const card = calloutBlockAt(lines, i);
     if (card) {
       const head = calloutAt(line)!;
-      push({ kind: 'callout', type: head.type, color: head.color, fold: head.fold, title: parseInline(head.title), body: parseLines(card.inner, base + i + 1), size: card.inner.length }, at);
+      push({ kind: 'callout', type: head.type, color: head.color, fold: head.fold, title: parseInline(head.title), body: parseLines(card.inner, base + i + 1, depth + 1), size: card.inner.length }, at);
       i = card.end;
       continue;
     }
@@ -954,7 +966,7 @@ function parseLines(lines: readonly string[], base: number): Block[] {
         fence = fenceOf(l);
         return l.trim() ? dedent(l, body.indent) : '';
       });
-      item.body = parseLines(inner, base + i + 1);
+      item.body = parseLines(inner, base + i + 1, depth + 1);
       i = body.end;
     }
     // a numerada com outro número de pai na frente ("1." e depois "1.1.") é outra lista
@@ -965,9 +977,14 @@ function parseLines(lines: readonly string[], base: number): Block[] {
   return blocks;
 }
 
+/** Os blocos já lidos têm alguma formatação (ou link)? Útil para não chamar `parseRich` duas vezes. */
+export function blocksHaveFormatting(blocks: readonly Block[], text: string): boolean {
+  return HAS_SYMBOL.test(text) || blocks.some((b) => b.kind !== 'p' || b.lines.some((l) => l.some((s) => s.link || s.href || s.code || FLAGS.some((f) => s[f]))));
+}
+
 /** O texto tem alguma formatação (ou link, ou símbolo)? Sem ela, a leitura fica como sempre foi (texto corrido). */
 export function hasFormatting(text: string): boolean {
-  return HAS_SYMBOL.test(text) || parseRich(text).some((b) => b.kind !== 'p' || b.lines.some((l) => l.some((s) => s.link || s.href || s.code || FLAGS.some((f) => s[f]))));
+  return HAS_SYMBOL.test(text) || blocksHaveFormatting(parseRich(text), text);
 }
 
 /** O texto tem o que tocar: tarefas, links para outras anotações ou para fora. */
@@ -1056,11 +1073,16 @@ export function copyText(text: string, ctx: CopyContext, marks = false): string 
  * null, só o texto). `marks`: mantém as marcas simples (ver `copyText`).
  */
 function textOf(text: string, widget: (name: string, args: readonly string[]) => string, spoiler: 'hide' | 'mark', reminder?: (id: string) => string | null, marks = false): string {
+  const wrapCode = (t: string) => {
+    const ticks = '`'.repeat(Math.max(0, ...[...t.matchAll(/`+/g)].map((m) => m[0].length)) + 1);
+    const pad = t.startsWith('`') || t.endsWith('`') || (t.startsWith(' ') && t.endsWith(' ') && !!t.trim()) ? ' ' : '';
+    return ticks + pad + t + pad + ticks;
+  };
   const shown = (s: Span) => {
     const id = reminder && reminderLinkId(s.href);
     const when = id ? reminder!(id) : null;
     const t = when ? `${s.text} (${when})` : s.text;
-    return marks && s.code ? `\`${t}\`` : t;
+    return marks && s.code ? wrapCode(t) : t;
   };
   const join = (spans: readonly Span[]) => {
     let out = '';
@@ -1099,9 +1121,16 @@ function textOf(text: string, widget: (name: string, args: readonly string[]) =>
         case 'h':
           out.push((marks ? '#'.repeat(b.level) + ' ' : '') + join(b.spans));
           break;
-        case 'code':
-          out.push(marks ? '```' + (b.lang ?? '') + '\n' + b.text + '\n```' : b.text);
+        case 'code': {
+          if (!marks) {
+            out.push(b.text);
+            break;
+          }
+          const maxTicks = Math.max(2, ...b.text.split('\n').map((l) => /^\s*(`+)/.exec(l)?.[1].length ?? 0));
+          const fence = '`'.repeat(maxTicks + 1);
+          out.push(fence + (b.lang ?? '') + '\n' + b.text + '\n' + fence);
           break;
+        }
         case 'table':
           out.push([b.head, ...b.rows].map((r) => r.map(join).filter(Boolean).join(' · ')).join('\n'));
           break;
@@ -1196,19 +1225,23 @@ export function proseLines(text: string): { line: string; at: number }[] {
   return proseOf(linesOf(text).map((line, at) => ({ line, at })));
 }
 
-function proseOf(lines: readonly { line: string; at: number }[]): { line: string; at: number }[] {
+function proseOf(lines: readonly { line: string; at: number }[], depth = 0): { line: string; at: number }[] {
+  if (depth >= MAX_BLOCK_DEPTH) return [...lines];
   const out: { line: string; at: number }[] = [];
   const raw = lines.map((l) => l.line);
   for (let i = 0; i < lines.length; i++) {
     const open = fenceOf(raw[i]);
     if (open) {
+      const start = i;
       while (++i < lines.length && !closes(raw[i], open));
+      // a cerca recuada sem par (dentro de um item) não engole o resto do texto (como `codeLines` e `parseLines`)
+      if (i >= lines.length && indentOf(raw[start]) > 0) i = start;
       continue;
     }
     out.push(lines[i]);
     const card = calloutBlockAt(raw, i);
     if (card) {
-      out.push(...proseOf(card.inner.map((line, k) => ({ line, at: lines[i + 1 + k].at }))));
+      out.push(...proseOf(card.inner.map((line, k) => ({ line, at: lines[i + 1 + k].at })), depth + 1));
       i = card.end;
     }
   }
@@ -1281,10 +1314,20 @@ export interface DoneSnapshot {
  * continua à vista); desmarcar tira a tarefa do retrato, então marcada de novo ela também continua
  * à vista, até o retrato ser refeito.
  */
+const EMPTY_DONE: ReadonlySet<number> = new Set();
+
 export function snapshotDone(text: string, prev?: { value: DoneSnapshot }): DoneSnapshot {
-  const key = uncheckedKey(text);
-  if (prev?.value.key !== key) return { key, lines: doneLines(text) };
-  const done = doneLines(text);
+  if (!text.includes('[')) {
+    const key = text.replace(/\r\n?/g, '\n');
+    if (prev?.value.key === key && prev.value.lines.size === 0) return prev.value;
+    return { key, lines: EMPTY_DONE };
+  }
+  const tasks = tasksOf(text);
+  const key = linesOf(text)
+    .map((l, i) => (tasks.has(i) ? unchecked(l) : l))
+    .join('\n');
+  const done = new Set([...tasks].filter(([, d]) => d).map(([line]) => line));
+  if (prev?.value.key !== key) return { key, lines: done };
   const lines = [...prev.value.lines].filter((i) => done.has(i));
   return lines.length === prev.value.lines.size ? prev.value : { key, lines: new Set(lines) };
 }

@@ -5,6 +5,7 @@
  */
 
 import { dobra } from './escopos';
+import type { AparenciaV1 } from './aparencia';
 
 export type VisibilidadeV1 = 'privada' | 'publica';
 export type ImportanciaV1 = 'critico' | 'importante' | 'medio' | 'baixo' | 'baixissimo';
@@ -32,6 +33,8 @@ export interface NotaV1 {
   fixada: boolean;
   visibilidade: VisibilidadeV1;
   capa: string | null;
+  /** A aparência da cartolina (cor, papel, estampa, rabisco, estragos, manchas, decorações). */
+  aparencia?: AparenciaV1;
   /** As tarefas (`- [ ]` / `- [x]`) do texto. */
   tarefas: { feitas: number; total: number };
   /** O cartão no Kanban do grupo, se a nota está num quadro. */
@@ -215,6 +218,7 @@ export function notaDoEspelho(raw: NotaNoEspelhoV1 | NotaV1, indice: IndiceDasPa
     fixada: rest.fixada,
     visibilidade: rest.visibilidade,
     capa: rest.capa,
+    ...(rest.aparencia ? { aparencia: rest.aparencia } : {}),
     tarefas: rest.tarefas,
     kanban: rest.kanban,
     criada_em: rest.criada_em,
@@ -242,6 +246,7 @@ export function notaParaOEspelho(n: NotaV1, guardada: string | null = n.pasta?.i
     fixada: rest.fixada,
     visibilidade: rest.visibilidade,
     capa: rest.capa,
+    ...(rest.aparencia ? { aparencia: rest.aparencia } : {}),
     tarefas: rest.tarefas,
     kanban: rest.kanban,
     criada_em: rest.criada_em,

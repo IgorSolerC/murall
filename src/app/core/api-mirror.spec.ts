@@ -65,16 +65,17 @@ describe('o espelho da API: a nota e o contexto em v1', () => {
       fixada: true,
       visibilidade: 'publica',
       capa: 'https://exemplo.com/capa.jpg',
+      aparencia: { cor: null, papel: 'Cartolina', estampa: null, rabisco: null, estrago: null, estrago_estetico: null, manchas: [], decoracoes: [] },
       tarefas: { feitas: 1, total: 2 },
       kanban: { coluna: 'Fazendo', importancia: 'importante', status: 'esperando', no_mural: true },
       criada_em: '2026-10-01T10:00:00.000Z',
       versao: '2026-10-02T10:00:00.000Z',
     });
     // a ordem dos campos é a da v1 (a impressão depende dela)
-    expect(Object.keys(v)).toEqual(['id', 'titulo', 'texto', 'grupo', 'pasta', 'assunto', 'tags', 'data', 'finalizada_em', 'finalizada_para_mim', 'fixada', 'visibilidade', 'capa', 'tarefas', 'kanban', 'criada_em', 'versao']);
+    expect(Object.keys(v)).toEqual(['id', 'titulo', 'texto', 'grupo', 'pasta', 'assunto', 'tags', 'data', 'finalizada_em', 'finalizada_para_mim', 'fixada', 'visibilidade', 'capa', 'aparencia', 'tarefas', 'kanban', 'criada_em', 'versao']);
     // no espelho, a pasta vai só pelo id (o caminho mora no contexto), no lugar dela
     const stored = notaParaOEspelho(v);
-    expect(Object.keys(stored)).toEqual(['id', 'titulo', 'texto', 'grupo', 'pasta_id', 'tags', 'data', 'finalizada_em', 'fixada', 'visibilidade', 'capa', 'tarefas', 'kanban', 'criada_em', 'versao']);
+    expect(Object.keys(stored)).toEqual(['id', 'titulo', 'texto', 'grupo', 'pasta_id', 'tags', 'data', 'finalizada_em', 'fixada', 'visibilidade', 'capa', 'aparencia', 'tarefas', 'kanban', 'criada_em', 'versao']);
     expect(stored.pasta_id).toBe('pfuncional01');
     // e a API devolve o mesmo, montando o caminho pelo contexto
     expect(notaDoEspelho(stored, indiceDasPastas(contextoV1([r], tree, [])))).toEqual(v);
@@ -404,5 +405,29 @@ describe('o espelho da API: o serviço (ApiMirror)', () => {
     await m.kick();
     expect(posts().length).toBe(1);
     expect(posts()[0]!.body.rev).toBe(3);
+  });
+
+  it('se a rev avança durante o envio de lotes grandes, a rodada atrasada para cedo e a nova assume', async () => {
+    const m = setup();
+    notes.set(Array.from({ length: 120 }, (_, i) => note(`r${String(i).padStart(4, '0')}`, `N${i}`)));
+    const account = TestBed.inject(CloudAccount) as unknown as { request: (p: string, i?: { method?: string; body?: any }) => Promise<unknown> };
+    const real = account.request;
+    let bumped = false;
+    account.request = async (path, init = {}) => {
+      const res = await real(path, init);
+      // logo após o 1º lote da rev 3, uma sincronização nova avança a rev para 4
+      if (init.method === 'POST' && init.body.rev === 3 && !bumped) {
+        bumped = true;
+        void m.afterSync(4);
+      }
+      return res;
+    };
+    await m.afterSync(3);
+    // aguarda a rodada da rev 4 enfileirada terminar
+    await m.afterSync(4);
+    // a rev 3 mandou só 1 lote e parou cedo; a rev 4 mandou o restante
+    expect(posts().filter((p) => p.body.rev === 3).length).toBe(1);
+    expect(remote.rev).toBe(4);
+    expect(Object.keys(remote.hashes['nota']!).length).toBe(120);
   });
 });

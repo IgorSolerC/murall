@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { studyPath } from '../core/areas';
+import { GroupStudies } from '../core/group-studies';
 import { Deck, studyGroupId } from '../core/study';
 import { DeckCopy, DeckCopyProblem, DeckCopyRequest, DeckCopyResult } from '../core/study-copy';
 import { StudyStore } from '../core/study-store';
@@ -197,5 +198,17 @@ describe('A folha do Copiar baralho (StudyCopySheet)', () => {
     const esc = new Event('cancel', { cancelable: true });
     dialog().dispatchEvent(esc);
     expect(esc.defaultPrevented).toBeFalse();
+  });
+
+  it('ao escolher um grupo compartilhado editável, a frase superior acompanha a dica sem contradizer', async () => {
+    TestBed.inject(GroupStudies).attach({
+      studies: () => [{ id: 'g1', name: 'Turma', part: null, write: true, manage: false }],
+      synced: () => true,
+      update: () => true,
+    });
+    await typeGroup('Turma');
+    expect(el.querySelector('#cb-frase')!.textContent).toContain('no grupo compartilhado Turma');
+    expect(el.querySelector('#cb-frase')!.textContent).not.toContain('privada');
+    expect(el.querySelector('.copia-dica')!.textContent).toContain('Turma é um grupo compartilhado');
   });
 });

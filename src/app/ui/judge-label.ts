@@ -429,32 +429,51 @@ export class JudgeLabel {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** Largura da etiqueta inteira, medida com a palavra à mostra (0 = medir de novo). */
   private full = 0;
+  private raf = 0;
+  private destroyed = false;
 
   constructor() {
     const destroy = inject(DestroyRef);
+    destroy.onDestroy(() => {
+      this.destroyed = true;
+      if (this.raf) {
+        cancelAnimationFrame(this.raf);
+        this.raf = 0;
+      }
+    });
     // outro veredito ou outro tamanho: mostra a palavra e mede de novo, depois de desenhar
     effect(() => {
       this.verdict();
       this.size();
-      this.fit();
+      const fit = this.fit();
       this.masked();
       this.stack();
-      untracked(() => this.remeasure());
+      untracked(() => {
+        if (fit) this.remeasure();
+        else this.iconOnly.set(false);
+      });
     });
     afterNextRender(() => {
-      if (!this.fit()) return;
+      if (!this.fit() || this.destroyed) return;
       const ro = new ResizeObserver(() => this.measure());
       ro.observe(this.host.nativeElement);
       destroy.onDestroy(() => ro.disconnect());
       // a fonte do canhoto chegando muda a largura da palavra
-      document.fonts?.ready.then(() => this.remeasure());
+      document.fonts?.ready.then(() => {
+        if (!this.destroyed && this.fit()) this.remeasure();
+      });
     });
   }
 
   private remeasure(): void {
+    if (this.destroyed || !this.fit()) return;
     this.full = 0;
     this.iconOnly.set(false);
-    requestAnimationFrame(() => this.measure());
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = requestAnimationFrame(() => {
+      this.raf = 0;
+      if (!this.destroyed) this.measure();
+    });
   }
 
   /** Cabe a etiqueta inteira na largura da coluna? Se não, só o ícone. */

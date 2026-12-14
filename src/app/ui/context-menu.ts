@@ -221,6 +221,11 @@ export class ContextMenu {
   private viewport = { w: 0, h: 0 };
   private resizeTimer: ReturnType<typeof setTimeout> | undefined;
 
+  private viewportBox(): { x: number; y: number; w: number; h: number } {
+    const vv = window.visualViewport;
+    return vv ? { x: vv.offsetLeft, y: vv.offsetTop, w: vv.width, h: vv.height } : { x: 0, y: 0, w: innerWidth, h: innerHeight };
+  }
+
   /**
    * Rolou a página ou mudou o tamanho: o menu fecha (o que se clicou saiu do lugar onde ele abriu). A
    * rolagem que não mexe nele (a de outra coluna, a que um passo anterior ainda termina) não conta.
@@ -230,7 +235,8 @@ export class ContextMenu {
       // o tamanho de verdade, um tico depois (a janela que pisca de tamanho e volta não fecha)
       clearTimeout(this.resizeTimer);
       this.resizeTimer = setTimeout(() => {
-        if (innerWidth !== this.viewport.w || innerHeight !== this.viewport.h) this.close(false);
+        const vp = this.viewportBox();
+        if (Math.round(vp.w) !== this.viewport.w || Math.round(vp.h) !== this.viewport.h) this.close(false);
       }, 120);
       return;
     }
@@ -276,9 +282,11 @@ export class ContextMenu {
     if (openMenu && openMenu !== this) openMenu.close(false);
     openMenu = this;
     this.at.set(at);
+    clearTimeout(this.resizeTimer);
     const r = at.back?.getBoundingClientRect();
     this.anchor = r ? { x: r.left, y: r.top } : null;
-    this.viewport = { w: innerWidth, h: innerHeight };
+    const vp = this.viewportBox();
+    this.viewport = { w: Math.round(vp.w), h: Math.round(vp.h) };
     if (!el.matches(':popover-open')) el.showPopover();
     this.listen();
   }
@@ -288,10 +296,9 @@ export class ContextMenu {
     const a = this.at();
     if (!a) return;
     const el = this.panel().nativeElement;
-    const inside = el.contains(document.activeElement);
     this.forget();
     if (typeof el.hidePopover === 'function' && el.matches(':popover-open')) el.hidePopover();
-    if (focus || inside) this.focusBack(a.back);
+    if (focus) this.focusBack(a.back);
   }
 
   private forget(): void {
@@ -309,19 +316,22 @@ export class ContextMenu {
     const el = this.panel().nativeElement;
     if (!el.matches(':popover-open')) return;
     const margin = 8;
-    el.style.maxHeight = `${Math.max(120, innerHeight - margin * 2)}px`;
+    const vp = this.viewportBox();
+    el.style.maxHeight = `${Math.max(120, Math.floor(vp.h - margin * 2))}px`;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     // do lado do ponto que tem lugar (`gap` longe dele); sem lugar nem de um lado nem do outro, encostado
     // na beirada. O dedo: em cima dele primeiro (o polegar cobriria o menu embaixo), centrado nele
-    const side = (at: number, size: number, room: number, gap: number, before = false): number => {
-      const after = at + gap + size <= room - margin ? at + gap : null;
-      const ahead = at - gap - size >= margin ? at - gap - size : null;
-      return (before ? (ahead ?? after) : (after ?? ahead)) ?? Math.max(margin, room - margin - size);
+    const side = (at: number, size: number, origin: number, room: number, gap: number, before = false): number => {
+      const min = origin + margin;
+      const max = origin + room - margin;
+      const after = at + gap >= min && at + gap + size <= max ? at + gap : null;
+      const ahead = at - gap - size >= min && at - gap <= max ? at - gap - size : null;
+      return (before ? (ahead ?? after) : (after ?? ahead)) ?? Math.max(min, Math.min(at, max - size));
     };
     const touch = a.by === 'toque';
-    const left = touch ? Math.max(margin, Math.min(a.x - w / 2, innerWidth - margin - w)) : side(a.x, w, innerWidth, 2);
-    const top = touch ? side(a.y, h, innerHeight, 24, true) : side(a.y, h, innerHeight, 2);
+    const left = touch ? Math.max(vp.x + margin, Math.min(a.x - w / 2, vp.x + vp.w - margin - w)) : side(a.x, w, vp.x, vp.w, 2);
+    const top = touch ? side(a.y, h, vp.y, vp.h, 24, true) : side(a.y, h, vp.y, vp.h, 2);
     el.style.left = `${Math.round(left)}px`;
     el.style.top = `${Math.round(top)}px`;
     // o feltro brota do canto (no dedo, da beirada) que está do lado do ponto
@@ -329,7 +339,8 @@ export class ContextMenu {
     el.style.transformOrigin = `${touch ? 'center' : left < a.x ? 'right' : 'left'} ${up ? 'bottom' : 'top'}`;
     el.classList.toggle('em-cima', up);
     // pelo teclado, o foco começa na de agora (a que tem o tique), se houver; senão na primeira
-    if (a.by === 'teclado') this.focusAt(Math.max(0, this.enabled().findIndex((b) => b.classList.contains('on'))));
+    const list = this.enabled();
+    if (a.by === 'teclado' && list.length) this.focusAt(Math.max(0, list.findIndex((b) => b.classList.contains('on'))));
     else el.focus({ preventScroll: true });
   }
 
@@ -341,6 +352,7 @@ export class ContextMenu {
   private listen(): void {
     document.addEventListener('pointerdown', this.outside, true);
     addEventListener('resize', this.away);
+    window.visualViewport?.addEventListener('resize', this.away);
     addEventListener('scroll', this.away, { capture: true, passive: true });
   }
 
@@ -348,6 +360,7 @@ export class ContextMenu {
     clearTimeout(this.resizeTimer);
     document.removeEventListener('pointerdown', this.outside, true);
     removeEventListener('resize', this.away);
+    window.visualViewport?.removeEventListener('resize', this.away);
     removeEventListener('scroll', this.away, { capture: true });
   }
 
@@ -366,6 +379,7 @@ export class ContextMenu {
 
   /** Escolheu: o menu fecha com o foco de volta no que se clicou, e a ação roda (a folha que abrir leva o foco). */
   protected choose(x: MenuItem): void {
+    if (x.disabled) return;
     this.close(true);
     x.run();
   }
@@ -382,9 +396,7 @@ export class ContextMenu {
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // (a opção apagada não recebe o foco: as setas pulam por ela)
-    const list = this.options()
-      .map((o) => o.nativeElement)
-      .filter((b) => !b.disabled);
+    const list = this.enabled();
     if (!list.length) return;
     const at = list.indexOf(document.activeElement as HTMLButtonElement);
     let next: number | null = null;

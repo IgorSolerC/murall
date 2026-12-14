@@ -41,12 +41,13 @@ function myers<T>(a: readonly T[], b: readonly T[], eq: (x: T, y: T) => boolean)
   const m = b.length;
   if (!n || !m) return [];
   const max = n + m;
-  const offset = max + 1;
-  const v = new Int32Array(2 * max + 3);
+  const limit = Math.min(max, MAX_EDIT_DISTANCE);
+  const offset = limit + 1;
+  const v = new Int32Array(2 * limit + 3);
   // a fronteira de cada passo (só a faixa -d..d dele), para refazer o caminho de trás para a frente
   const trace: Int32Array[] = [];
   let found = -1;
-  for (let d = 0; d <= max && d <= MAX_EDIT_DISTANCE; d++) {
+  for (let d = 0; d <= limit; d++) {
     for (let k = -d; k <= d; k += 2) {
       let x = k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1]) ? v[offset + k + 1] : v[offset + k - 1] + 1;
       let y = x - k;
@@ -55,10 +56,13 @@ function myers<T>(a: readonly T[], b: readonly T[], eq: (x: T, y: T) => boolean)
         y++;
       }
       v[offset + k] = x;
-      if (x >= n && y >= m) found = d;
+      if (x >= n && y >= m) {
+        found = d;
+        break;
+      }
     }
-    trace.push(v.slice(offset - d, offset + d + 1));
     if (found >= 0) break;
+    trace.push(v.slice(offset - d, offset + d + 1));
   }
   if (found < 0) return [];
   const at = (d: number, k: number) => trace[d][k + d];

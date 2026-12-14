@@ -94,4 +94,37 @@ describe('os gatilhos de trancar', () => {
     expect(motivos).toEqual(['fechou']);
     expect(temTique()).toBe(false);
   });
+
+  it('se o aparelho dormiu com a aba visível, o primeiro toque ao acordar tranca em vez de zerar os 5 minutos', () => {
+    const { doc, motivos, passar } = montar();
+    passar(PARADO_MS + 10_000);
+    doc.dispatchEvent(new Event('pointerdown'));
+    expect(motivos).toEqual(['parado']);
+  });
+
+  it('se a aba já começa escondida ao abrir, conta o minuto desde o começo', () => {
+    let agora = 1_000_000;
+    const tiques: (() => void)[] = [];
+    const relogio: Relogio = { agora: () => agora, aCada: (_ms, fazer) => (tiques.push(fazer), () => (tiques.length = 0)) };
+    const janela = new EventTarget();
+    const doc = Object.assign(new EventTarget(), { visibilityState: 'hidden' as DocumentVisibilityState, defaultView: janela }) as unknown as Document & { visibilityState: DocumentVisibilityState };
+    const motivos: MotivoDeTrancar[] = [];
+    const t = new Trancador(agora + 8 * 3_600_000, (m) => motivos.push(m), doc, relogio);
+    t.comecar();
+    agora += ESCONDIDA_MS;
+    tiques[0]?.();
+    expect(motivos).toEqual(['escondida']);
+  });
+
+  it('focus na janela e resume no documento conferem imediatamente após sono', () => {
+    const a = montar();
+    a.passar(PARADO_MS);
+    a.janela.dispatchEvent(new Event('focus'));
+    expect(a.motivos).toEqual(['parado']);
+
+    const b = montar();
+    b.passar(PARADO_MS);
+    b.doc.dispatchEvent(new Event('resume'));
+    expect(b.motivos).toEqual(['parado']);
+  });
 });

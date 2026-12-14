@@ -30,8 +30,24 @@ function dayEnd(day: string): Date {
 }
 
 /** Uma carta em v1. */
-export function cartaV1(card: StudyCard, note: Review, decks: readonly Deck[]): CartaV1 {
+export function cartaV1(card: StudyCard, note: Review, decks: readonly Deck[], decksById?: ReadonlyMap<string, Deck>): CartaV1 {
   const fresh = card.srs.state === 'nova';
+  let baralhos: string[];
+  let ficaNoMural: boolean;
+  if (decksById) {
+    baralhos = [];
+    let anyWall = false;
+    for (const id of card.decks) {
+      const d = decksById.get(id);
+      if (!d) continue;
+      baralhos.push(id);
+      if (d.wall) anyWall = true;
+    }
+    ficaNoMural = baralhos.length ? (card.wall ?? anyWall) : true;
+  } else {
+    baralhos = card.decks.filter((id) => decks.some((d) => d.id === id));
+    ficaNoMural = studyOnWall(card, decks) ?? true;
+  }
   return {
     nota: card.note,
     titulo: frontTitle(card, note.game.name),
@@ -42,10 +58,10 @@ export function cartaV1(card: StudyCard, note: Review, decks: readonly Deck[]): 
     verso: note.text,
     grupo: note.category?.trim() || null,
     // só os que existem (a carta guardada, ou a de um baralho apagado noutro aparelho, vai com a lista vazia)
-    baralhos: card.decks.filter((id) => decks.some((d) => d.id === id)),
+    baralhos,
     no_mural: card.wall ?? null,
     // sem baralho que valha (guardada fora dos baralhos), os Estudos não votam: a anotação fica no mural
-    fica_no_mural: studyOnWall(card, decks) ?? true,
+    fica_no_mural: ficaNoMural,
     nivel: levelOf(card.srs),
     estado: card.srs.state,
     volta_em: fresh ? null : card.srs.due,
@@ -87,14 +103,29 @@ function filas(st: StudyState, now: Date, scope: string | undefined, live: (note
 }
 
 /** Um baralho em v1, com quantas cartas, os níveis e as filas dele. */
-export function baralhoV1(deck: Deck, st: StudyState, live: (note: string) => boolean, now: Date, byNote?: ReadonlyMap<string, StudyCard>): BaralhoV1 {
+export function baralhoV1(
+  deck: Deck,
+  st: StudyState,
+  live: (note: string) => boolean,
+  now: Date,
+  byNote?: ReadonlyMap<string, StudyCard>,
+  posicao?: number,
+  deckCards?: readonly StudyCard[],
+): BaralhoV1 {
   const por_nivel = Object.fromEntries(NIVEIS.map((n) => [n, 0])) as Record<NivelV1, number>;
   let cartas = 0;
-  for (const c of st.cards) {
-    if (!c.decks.includes(deck.id) || !live(c.note)) continue;
-    cartas++;
-    por_nivel[levelOf(c.srs)]++;
+  if (deckCards) {
+    cartas = deckCards.length;
+    for (const c of deckCards) por_nivel[levelOf(c.srs)]++;
+  } else {
+    for (const c of st.cards) {
+      if (!c.decks.includes(deck.id) || !live(c.note)) continue;
+      cartas++;
+      por_nivel[levelOf(c.srs)]++;
+    }
   }
+  const deckState = deckCards ? { ...st, decks: [deck], cards: deckCards as StudyCard[] } : st;
+  const deckLive = deckCards ? () => true : live;
   return {
     id: deck.id,
     nome: deck.name,
@@ -106,10 +137,10 @@ export function baralhoV1(deck: Deck, st: StudyState, live: (note: string) => bo
     no_mural: !!deck.wall,
     estilo: deckLook(deck),
     pausado: deck.paused ?? null,
-    posicao: st.decks.indexOf(deck),
+    posicao: posicao ?? st.decks.indexOf(deck),
     cartas,
     por_nivel,
-    filas: filas(st, now, deck.id, live, byNote),
+    filas: filas(deckState, now, deck.id, deckLive, byNote),
     versao: deck.at,
   };
 }
@@ -142,13 +173,28 @@ export interface StudyMirrorItem {
  */
 export function studyMirror(st: StudyState, notes: ReadonlyMap<string, Review>, now: Date): StudyMirrorItem[] {
   const live = (note: string) => notes.has(note);
+  const decksById = new Map(st.decks.map((d) => [d.id, d]));
+  const byNote = new Map<string, StudyCard>();
+  const cardsByDeck = new Map<string, StudyCard[]>();
   const out: StudyMirrorItem[] = [];
   for (const c of st.cards) {
-    if (shown(st, c, live)) out.push({ tipo: 'carta', id: c.note, dados: cartaV1(c, notes.get(c.note)!, st.decks) });
+    byNote.set(c.note, c);
+    if (!shown(st, c, live)) continue;
+    out.push({ tipo: 'carta', id: c.note, dados: cartaV1(c, notes.get(c.note)!, st.decks, decksById) });
+    for (const id of c.decks) {
+      if (!decksById.has(id)) continue;
+      let list = cardsByDeck.get(id);
+      if (!list) {
+        list = [];
+        cardsByDeck.set(id, list);
+      }
+      list.push(c);
+    }
   }
-  // as cartas pelo id, uma vez só para todas as filas (a de cada baralho e a de todos, hoje e amanhã)
-  const byNote = new Map(st.cards.map((c) => [c.note, c]));
-  for (const d of st.decks) out.push({ tipo: 'baralho', id: d.id, dados: baralhoV1(d, st, live, now, byNote) });
+  for (let i = 0; i < st.decks.length; i++) {
+    const d = st.decks[i]!;
+    out.push({ tipo: 'baralho', id: d.id, dados: baralhoV1(d, st, live, now, byNote, i, cardsByDeck.get(d.id) ?? []) });
+  }
   out.push({ tipo: 'contexto-estudos', id: CONTEXTO_ESTUDOS, dados: contextoEstudosV1(st, live, now, byNote) });
   return out;
 }

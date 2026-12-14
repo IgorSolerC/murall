@@ -254,13 +254,14 @@ export async function lerItens(api: ApiCofre, cofre: CofreAberto): Promise<ItemN
     manifesto,
     resposta.itens.map((i) => ({ id: i.id, versao: i.versao, naLixeira: i.naLixeiraDesde !== null })),
   );
-  const lista: ItemNaLista[] = [];
-  for (const i of resposta.itens) {
-    // só uma lápide pode vir sem dados, e só na lixeira
-    if (i.dados === null && i.naLixeiraDesde === null) throw new ErroCofre('manifesto', 'item sem dados fora da lixeira');
-    const item = i.dados === null ? null : await soMarcasQueBatem(lerItem(await decifrarItem(cofre.chave, cofre.usuario, i.id, i.versao, bytes(i.dados, 'item'))));
-    lista.push({ id: i.id, versao: i.versao, naLixeira: i.naLixeiraDesde !== null, naLixeiraDesde: i.naLixeiraDesde, item });
-  }
+  const lista = await Promise.all(
+    resposta.itens.map(async (i): Promise<ItemNaLista> => {
+      // só uma lápide pode vir sem dados, e só na lixeira
+      if (i.dados === null && i.naLixeiraDesde === null) throw new ErroCofre('manifesto', 'item sem dados fora da lixeira');
+      const item = i.dados === null ? null : await soMarcasQueBatem(lerItem(await decifrarItem(cofre.chave, cofre.usuario, i.id, i.versao, bytes(i.dados, 'item'))));
+      return { id: i.id, versao: i.versao, naLixeira: i.naLixeiraDesde !== null, naLixeiraDesde: i.naLixeiraDesde, item };
+    }),
+  );
   cofre.manifesto = manifesto;
   cofre.contador = resposta.contador;
   return lista;

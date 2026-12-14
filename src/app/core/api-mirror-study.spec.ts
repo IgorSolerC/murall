@@ -149,4 +149,17 @@ describe('os Estudos no espelho da API (core/api-mirror-study.ts)', () => {
     const ctx = items.find((i) => i.tipo === 'contexto-estudos')!.dados as { cartas: number };
     expect(ctx.cartas).toBe(2);
   });
+
+  it('studyMirror otimizado devolve exatamente o mesmo que cartaV1/baralhoV1 diretos com cartas em vários baralhos', () => {
+    const st = sample(12);
+    const notes = new Map(st.cards.map((c) => [c.note, note(c.note, c.note)]));
+    const live = (n: string) => notes.has(n);
+    const items = studyMirror(st, notes, NOW);
+    for (const c of st.cards) {
+      expect(items.find((i) => i.tipo === 'carta' && i.id === c.note)!.dados).toEqual(cartaV1(c, notes.get(c.note)!, st.decks));
+    }
+    for (const d of st.decks) {
+      expect(items.find((i) => i.tipo === 'baralho' && i.id === d.id)!.dados).toEqual(baralhoV1(d, st, live, NOW));
+    }
+  });
 });

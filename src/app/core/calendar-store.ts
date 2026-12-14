@@ -8,7 +8,7 @@ function nowTime(): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 import { newId } from './review';
-import { onOtherTab, writeJson } from './storage';
+import { keepsUnknown, onOtherTab, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
 
 /** Os lembretes deste navegador (vão embora com "Apagar o save", como os quadros do Kanban). */
@@ -66,6 +66,8 @@ export class CalendarStore {
     effect(() => writeJson(CALENDAR_KEY, this.state()));
     // outra aba mexeu nos lembretes: esta acompanha, sem gravar os de antes por cima
     const destroy = inject(DestroyRef);
+    // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknown(CALENDAR_KEY, sanitizeCalendar);
     destroy.onDestroy(onOtherTab(CALENDAR_KEY, (before) => this.state.set(fromOtherTab(CALENDAR_KEY, before, this.state(), read, sanitizeCalendar))));
     // o dia e a hora andam com o site aberto em qualquer página, não só no Calendário
     const timer = setInterval(() => this.tick(), 60_000);

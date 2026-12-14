@@ -57,30 +57,36 @@ export class FitTitle {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroy = inject(DestroyRef);
   private frame = 0;
+  private destroyed = false;
 
   constructor() {
     watchFonts();
+    this.destroy.onDestroy(() => {
+      this.destroyed = true;
+      cancelAnimationFrame(this.frame);
+    });
     effect(() => {
       this.appFitTitle();
       this.appFitTitleMax();
       this.schedule();
     });
     afterNextRender(() => {
-      const observer = new ResizeObserver(() => this.schedule());
-      observer.observe(this.host.nativeElement);
+      if (this.destroyed) return;
+      const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.schedule());
+      observer?.observe(this.host.nativeElement);
       // a letra manuscrita chega depois (e a Klee One, aos pedaços): o tamanho medido com a de reserva seria outro
       const again = () => this.schedule();
       fontWaiters.add(again);
       void document.fonts?.ready.then(again);
       this.destroy.onDestroy(() => {
-        observer.disconnect();
+        observer?.disconnect();
         fontWaiters.delete(again);
-        cancelAnimationFrame(this.frame);
       });
     });
   }
 
   private schedule(): void {
+    if (this.destroyed) return;
     cancelAnimationFrame(this.frame);
     this.frame = requestAnimationFrame(() => this.fit());
   }

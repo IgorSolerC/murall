@@ -362,4 +362,32 @@ describe('anotações compartilhadas: a folha Compartilhar', () => {
     await settle(f);
     expect(el.querySelector('.vazio')?.textContent?.trim()).toBe('Esse código é o seu.');
   });
+
+  it('anotação em grupo compartilhado público não mostra o radio enganoso "Só quem está" e explica que ela é pública pelo grupo', async () => {
+    const pubGroup = parseGroup({
+      id: 'gPublico001',
+      dono: ANA,
+      papel: 'dono',
+      rev: 1,
+      versao: 1,
+      dados: { nome: 'Públicos' },
+      publico: true,
+      membros: [],
+    })!;
+    const prevGet = groupsMock.get;
+    const prevNames = groupsMock.names;
+    groupsMock.get = (id: string) => (id === pubGroup.id ? pubGroup : prevGet(id));
+    groupsMock.names = () => new Map([[pubGroup.id, 'Públicos']]);
+    try {
+      const f = render('dono');
+      current.set({ ...current()!, grupo: pubGroup.id });
+      await settle(f);
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('input[name="compartilhar-visita"]')).toBeNull();
+      expect(el.querySelector('.visita-desc')?.textContent).toContain('grupo público “Públicos”');
+    } finally {
+      groupsMock.get = prevGet;
+      groupsMock.names = prevNames;
+    }
+  });
 });

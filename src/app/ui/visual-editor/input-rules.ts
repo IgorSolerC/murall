@@ -56,7 +56,7 @@ function bloco(re: RegExp, tipo: NodeType, attrs: (m: RegExpMatchArray) => Recor
     const $s = state.doc.resolve(start);
     const linha = $s.parent;
     if ($s.depth !== 1 || linha.type !== N['linha'] || linha.attrs['recuo']) return null;
-    return state.tr.delete(start, end).setNodeMarkup($s.before(), tipo, { recuo: 0, fonte: linha.attrs['fonte'], ...attrs(match) });
+    return state.tr.delete(start, end).setNodeMarkup($s.before(), tipo, { recuo: 0, fonte: null, cartao: linha.attrs['cartao'], ...attrs(match) });
   });
 }
 
@@ -70,7 +70,7 @@ function lista(re: RegExp, tipo: 'ul' | 'ol' | 'check'): InputRule {
     const linha = $s.parent;
     if ($s.depth !== 1 || !(linha.type === N['linha'] || (linha.type === N['item'] && tipo === 'check' && linha.attrs['tipo'] !== 'check'))) return null;
     const numero = tipo === 'ol' ? match[1] : '';
-    return state.tr.delete(start, end).setNodeMarkup($s.before(), N['item'], { recuo: linha.attrs['recuo'], fonte: linha.attrs['fonte'], tipo, feita: false, numero });
+    return state.tr.delete(start, end).setNodeMarkup($s.before(), N['item'], { recuo: linha.attrs['recuo'], fonte: null, cartao: linha.attrs['cartao'], tipo, feita: false, numero });
   });
 }
 

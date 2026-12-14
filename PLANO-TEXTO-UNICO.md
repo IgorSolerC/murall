@@ -153,8 +153,10 @@ Visual continuam idênticos também ali.
 - O Markdown (o `<textarea>`): é o texto cru, sem formatação; só perde a pauta.
 - Os números e pontos das listas penduram na margem só onde há margem (a leitura maximizada do computador); a
   cartolina e o editor sem margem os põem dentro, como hoje (falta de espaço de verdade).
-- Na escrita, o que a leitura esconde aparece: o spoiler (tarja translúcida) e o card fechado. No laboratório, o
-  Editar abre esses dois; o resto não se mexe. As tarefas feitas não estão mais aqui: a anotação aberta as mostra
+- Na escrita, o que a leitura esconde aparece: o spoiler (tarja translúcida) e o card fechado. O card fechado, só
+  quando o cursor entra nele: até lá, ele fica fechado e do tamanho da leitura (a Fala, do tamanho do que diz), para a
+  troca da leitura pelo Editar não empurrar nada (pedido do dono em 09/dez, BUILD 1338). No laboratório, o Editar
+  abre o spoiler; o resto não se mexe. As tarefas feitas não estão mais aqui: a anotação aberta as mostra
   todas, como o Visual (pedido do dono em 08/dez: "Esse lance de '2 tarefas feitas' não quero que ocorra mais nas
   anotações maximizadas, apenas nas cartolinas minimizadas no mural"); a conta das feitas é só da cartolina.
 - Na escrita, o título por escrever do card diz o que vai ali, apagado e sem ocupar lugar: o nome do jeito, ou

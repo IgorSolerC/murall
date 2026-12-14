@@ -23,7 +23,7 @@ import {
 import { isNotes } from '../core/kinds';
 import { ReviewStore } from '../core/review-store';
 import { linkKey, notesOf, relinkAfterRename } from '../core/note-links';
-import { DEFAULT_LOOK, DEFAULT_PATTERN_INK, DEFAULT_SCRIBBLE_INK, Damage, DecorMark, InkTone, Paper, Pattern, PatternLook, Scribble, StainMark, isAgedPaper, lookOf } from '../core/paper';
+import { DEFAULT_LOOK, DEFAULT_NEW_PAPER, DEFAULT_PATTERN_INK, DEFAULT_SCRIBBLE_INK, Damage, DecorMark, InkTone, Paper, Pattern, PatternLook, Scribble, StainMark, isAgedPaper, lookOf } from '../core/paper';
 import type { CardLook } from '../core/card-look';
 import { Settings } from '../core/settings';
 import { Confirm } from './confirm';
@@ -155,14 +155,20 @@ export class NotaRascunho {
     const role = this.sharedRole();
     return !!role && !canManage(role);
   });
-  /** Quem vê a compartilhada, no resumo curto (a etiqueta) e na frase inteira (a dica); ver core/access.ts. */
-  readonly sharedSummary = computed(() => {
+  /** O estado efetivo de acesso da compartilhada (contando o grupo compartilhado dela: vale o mais aberto). */
+  private readonly sharedAccess = computed(() => {
     const e = this.sharedRole() ? this.shared.get(this.id()) : null;
     if (!e) return null;
     const live = this.liveShared() ?? e.view;
-    // (contando o grupo compartilhado dela: vale o mais aberto)
-    return accessSummary(this.sharedGroups.accessOf(e, this.account.account()?.codigo ?? null, live));
+    return this.sharedGroups.accessOf(e, this.account.account()?.codigo ?? null, live);
   });
+  /** Quem vê a compartilhada, no resumo curto (a etiqueta) e na frase inteira (a dica); ver core/access.ts. */
+  readonly sharedSummary = computed(() => {
+    const a = this.sharedAccess();
+    return a ? accessSummary(a) : null;
+  });
+  /** A compartilhada é pública (ela própria ou pelo grupo compartilhado público em que está)? */
+  readonly sharedPublic = computed(() => this.sharedAccess()?.public ?? !this.isPrivate());
   /** O grupo compartilhado em que a anotação aberta já está (o Grupo dela não se troca aqui). */
   readonly lockedGroup = computed(() => {
     const e = this.editing() ? this.shared.get(this.id()) : null;
@@ -323,8 +329,8 @@ export class NotaRascunho {
   // ── a cartolina ──
   /** A ficha em branco já nasce com uma cor sorteada; a pessoa troca pela que quiser. */
   readonly stock = signal<Stock>('amarelo');
-  /** O papel da cartolina, a estampa, o rabisco e o estrago: a ficha nova nasce na cartolina de sempre, sem nada. */
-  readonly paper = signal<Paper>('cartolina');
+  /** O papel da cartolina, a estampa, o rabisco e o estrago: a ficha nova nasce lisa, sem nada. */
+  readonly paper = signal<Paper>(DEFAULT_NEW_PAPER);
   /** O jeito do papel marcado pelo tempo (desbotado, carregando) que a pessoa sorteou. */
   readonly paperSeed = signal<number | null>(null);
   readonly pattern = signal<Pattern | null>(null);
@@ -370,14 +376,14 @@ export class NotaRascunho {
     this.decors.set([...(look.decors ?? [])]);
   }
 
-  /** A ficha tem algo além da cor (papel, estampa, rabisco, estrago, manchas, decorações): o pontinho da Cartolina. */
+  /** A ficha tem algo além da cor (papel diferente do padrão liso, estampa, rabisco, estrago, manchas, decorações): o pontinho da Cartolina. */
   readonly decorated = computed(
-    () => this.paper() !== 'cartolina' || !!this.pattern() || !!this.scribble() || !!this.damage() || this.stains().length > 0 || this.decors().length > 0,
+    () => this.paper() !== DEFAULT_NEW_PAPER || !!this.pattern() || !!this.scribble() || !!this.damage() || this.stains().length > 0 || this.decors().length > 0,
   );
 
-  /** "Só a cartolina": a cor fica, o resto sai. */
+  /** "Só a cartolina": a cor fica, o resto sai (volta para a textura lisa). */
   clearLayers(): void {
-    this.paper.set('cartolina');
+    this.paper.set(DEFAULT_NEW_PAPER);
     this.paperSeed.set(null);
     this.pattern.set(null);
     this.patternSeed.set(null);

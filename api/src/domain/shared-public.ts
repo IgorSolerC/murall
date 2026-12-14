@@ -121,8 +121,72 @@ export function withoutGone(text: string, related: Related): { text: string; dro
     });
     if (kept.length !== list.length) out[key] = kept;
   }
-  if (!dropped.length) return null;
+  const goneIds = new Set([...dropped, ...related.hidden]);
+  let changed = dropped.length > 0;
+  // as seções do perfil levam ids de fichas: nenhuma privada/removida pode ficar lá
+  const perfil = out['perfil'];
+  if (perfil && typeof perfil === 'object' && !Array.isArray(perfil)) {
+    const p = perfil as Record<string, unknown>;
+    if (Array.isArray(p['sections'])) {
+      let sectionsChanged = false;
+      const sections = p['sections'].map((s) => {
+        if (!s || typeof s !== 'object' || Array.isArray(s)) return s;
+        const sec = s as Record<string, unknown>;
+        if (!Array.isArray(sec['items'])) return s;
+        const items = sec['items'].filter((id) => {
+          if (typeof id === 'string' && goneIds.has(id)) {
+            dropped.push(id);
+            return false;
+          }
+          return true;
+        });
+        if (items.length === sec['items'].length) return s;
+        sectionsChanged = true;
+        return { ...sec, items };
+      });
+      if (sectionsChanged) {
+        out['perfil'] = { ...p, sections };
+        changed = true;
+      }
+    }
+  }
+  // as cartas de estudos públicas apontam para notas (e levam a frente customizada): sai junto
+  const estudos = out['estudos'];
+  if (estudos && typeof estudos === 'object' && !Array.isArray(estudos)) {
+    const e = estudos as Record<string, unknown>;
+    if (Array.isArray(e['cards'])) {
+      const cards = e['cards'].filter((c) => {
+        const note = c && typeof c === 'object' && !Array.isArray(c) ? (c as Record<string, unknown>)['note'] : null;
+        if (typeof note === 'string' && goneIds.has(note)) {
+          dropped.push(note);
+          return false;
+        }
+        return true;
+      });
+      if (cards.length !== e['cards'].length) {
+        out['estudos'] = { ...e, cards };
+        changed = true;
+      }
+    }
+  }
+  if (!changed) return null;
   return { text: JSON.stringify(out), dropped: [...new Set(dropped)] };
+}
+
+/**
+ * As notas compartilhadas de `userId` que não podem estar em `fichas_publicas` (soltas privadas, ou de grupos
+ * que não são públicos do próprio dono). Usada quando um aparelho envia o mural dentro da janela de conferência,
+ * para não recolocar em `fichas_publicas` uma nota que acabou de virar privada.
+ */
+export async function hiddenShownIds(db: Db, userId: string): Promise<ReadonlySet<string>> {
+  const rows = await db.all<{ id: string }>(
+    'SELECT n.id FROM notas n LEFT JOIN grupos g ON g.id = n.grupo_id ' +
+      'WHERE (n.dono_id = ? OR EXISTS (SELECT 1 FROM nota_membros m WHERE m.nota_id = n.id AND m.usuario_id = ?)) ' +
+      "AND ((n.grupo_id IS NULL AND json_valid(n.dados) AND json_extract(n.dados, '$.private') = 1) " +
+      'OR (n.grupo_id IS NOT NULL AND (g.id IS NULL OR g.publico = 0 OR g.dono_id <> ?))) LIMIT ?',
+    [userId, userId, userId, MAX_RELATED],
+  );
+  return new Set(rows.map((r) => r.id));
 }
 
 /**

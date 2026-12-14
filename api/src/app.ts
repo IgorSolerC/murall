@@ -111,6 +111,9 @@ export function createApp(deps: Deps): Hono {
   app.use('*', async (c, next) => {
     await next();
     c.header('X-Content-Type-Options', 'nosniff');
+    if (!c.res.headers.has('Content-Security-Policy')) c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    if (!c.res.headers.has('X-Frame-Options')) c.header('X-Frame-Options', 'DENY');
+    if (!c.res.headers.has('Referrer-Policy')) c.header('Referrer-Policy', 'no-referrer');
     // o relógio da nuvem: o site compara com o do aparelho (um relógio errado faz edição velha vencer)
     c.header('Mural-Agora', deps.now().toISOString());
     if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store');

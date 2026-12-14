@@ -3,7 +3,7 @@ import { canonicalJson } from './canonical-json';
 import { mergeJson } from './merge-json';
 import { mergeText } from './merge3';
 import { Review, sanitizeReview } from './review';
-import { CONFLICT_PART_LABEL, ConflictPart } from './shared-notes';
+import { CONFLICT_PART_LABEL, ConflictPart, mergeTagSets } from './shared-notes';
 
 /**
  * A junção de três vias de uma ficha da própria conta mexida em dois aparelhos (ver core/cloud-sync.ts),
@@ -46,7 +46,7 @@ const GROUPED = new Set(GROUPS.flatMap((g) => g.keys));
 /** Os campos da aparência da ficha (o papel, a estampa, o rabisco…), para comparar duas versões. */
 export const LOOK_KEYS: readonly string[] = GROUPS.filter((g) => g.part === 'aparencia').flatMap((g) => g.keys);
 /** Os campos tratados à parte; o resto vai por `mergeJson`, campo a campo. */
-const SPECIAL = new Set(['id', 'kind', 'text', 'doneAt', 'createdAt', 'updatedAt', ...GROUPED]);
+const SPECIAL = new Set(['id', 'kind', 'text', 'tags', 'doneAt', 'createdAt', 'updatedAt', ...GROUPED]);
 
 const SCORE_FIELDS = new Set(['scores', 'weights', 'bonuses', 'finalOverride', 'verdict']);
 
@@ -55,6 +55,7 @@ function partOf(path: readonly string[]): FichaPart {
   const [field, sub] = path;
   if (field === 'game') return sub === 'name' ? 'titulo' : sub === 'coverUrl' ? 'capa' : 'outros';
   if (field === 'category' || field === 'subject' || field === 'folder') return 'categoria';
+  if (field === 'tags') return 'tags';
   if (field === 'completedAt') return 'data';
   if (SCORE_FIELDS.has(field)) return 'nota';
   return 'outros';
@@ -84,6 +85,10 @@ export function mergeFicha(o: Review, a: Review, b: Review): FichaMerge {
   const text = mergeText(String(O['text'] ?? ''), String(A['text'] ?? ''), String(B['text'] ?? ''));
   if (!text.clean) parts.add('texto');
   set('text', text.a, text.b);
+
+  // tags como conjunto (sem ligar para caixa ou acento): o que um pôs fica, o que um tirou sai
+  const tags = mergeTagSets(O['tags'], A['tags'], B['tags']);
+  if (tags.length) set('tags', tags);
 
   // finalizada: é sim ou não; os dois finalizaram, fica a data mais antiga (nunca briga)
   const done = (x: Obj) => typeof x['doneAt'] === 'string';

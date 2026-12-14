@@ -74,4 +74,38 @@ describe('o andamento da sincronização', () => {
       jasmine.clock().uninstall();
     }
   });
+
+  it('mantém o botão Esconder durante QUIET_STAY e limpa os bilhetes ao ser destruído', () => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date('2026-12-01T12:00:00Z'));
+    try {
+      const uploading = signal<unknown>(null);
+      TestBed.configureTestingModule({
+        providers: [
+          provideZonelessChangeDetection(),
+          { provide: SharedStore, useValue: { incoming: signal(null) } },
+          { provide: SharedGroupsStore, useValue: { moving: signal(null), names: () => new Map() } },
+          { provide: ApiRequests, useValue: { applying: signal(null) } },
+          { provide: ImageSync, useValue: { uploading, downloading: signal(null) } },
+          { provide: CloudSync, useValue: { firstDownload: signal(false) } },
+        ],
+      });
+      const toasts = TestBed.inject(Toasts);
+      TestBed.inject(SyncProgress);
+      uploading.set({ done: 5, total: 30 });
+      TestBed.tick();
+      jasmine.clock().tick(QUIET_AFTER);
+      expect(toasts.works().length).toBe(1);
+      // terminou rápido: durante QUIET_STAY continua mostrando 30/30 com o botão Esconder clicável
+      uploading.set(null);
+      TestBed.tick();
+      expect(toasts.works().length).toBe(1);
+      expect(toasts.works()[0].done).toBe(30);
+      expect(toasts.works()[0].stop?.label).toBe('Esconder');
+      toasts.works()[0].stop!.run();
+      expect(toasts.works()).toEqual([]);
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
 });

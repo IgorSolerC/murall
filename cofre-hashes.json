@@ -2,15 +2,15 @@
   "nota": "Gerado por scripts/cofre-hashes.mjs depois de `npx ng build cofre`. Não editar à mão.",
   "arquivos": {
     "chunk-44I4ZWCQ.js": "4986f1920dffd91f9b03dc3e30e8ef980b66df14150224c10d99380d74f89f8c",
-    "chunk-FW7YCYXM.js": "ebd36790d542b97a069689fd969a28f015efd98a1caa47f1a162f837d0cff64f",
-    "chunk-LOBKK4OA.js": "9edbd61806412c185de78733866685d84acd807f5d6b0a553356f6563a50a6b1",
-    "chunk-PEFDTRVV.js": "191ac6fc830a49a897c6fe8e137bf2bee3dc9083f81b676286e8148c40cff7f8",
+    "chunk-ASBNXVBI.js": "acd52e187ad98c7185260e0c2abb9127149e8b23573a6148fbbb737fd3eca6b2",
+    "chunk-JVYBBJ3S.js": "61b3e40fed8af1ec962b67ecb2e2d3aa4492dc0189825e6199ec2b7ee3f31b9c",
+    "chunk-OVPDVU75.js": "dbe13de6b66a0c654e7ec24f41c96ef3d4dcd7d12a1e6f4a73728fabd39b1c56",
+    "chunk-PIBZXZFX.js": "4105d31c7a26b7e2a145de64bd212dcd3eb0de493fc849cb305a33bdcb290792",
+    "chunk-VTMJSLDN.js": "e6b82d1549110065513d15117907c37d55e9f6e5c96b563381803eb6e1c28051",
     "chunk-WQJNX6EP.js": "cf5992a32dd4e4611e12664949ec3edfe6c2fa63ee3451575809da0d933ec143",
-    "chunk-YRKH6BDX.js": "2288c0ca1e92adbf5ddd0a73548cf23fa16d8a0f5fedba2012113941e8f16e9f",
-    "chunk-YVPXFQJL.js": "d62bd08a80e2321739c708e431182b39de168eec0e9b66a61a19fa2ba781bdb1",
-    "favicon.svg": "46bcb0896705c8f43e7dbccc2ea441792355720ca389bfe40d5a7b61a6a36451",
-    "index.html": "3d7afc69537a6ba99db9e6fa504705c8aa0099887b5dad8787fab5a2201c001e",
-    "main-3OWFOZNB.js": "2814602ad5e98704c6e83d81527f7ff32119943fd14eba550fd21d2cb9fecf05",
+    "favicon.svg": "7a64dbabf629cf16db635b4b9fc668d1471906b12617003b62f6397007f3f33e",
+    "index.html": "093cc9cd34d7a993119971a049486a860e05390fa66d14c770e1e61db41f3665",
+    "main-TZLYZCIX.js": "42002ac1ed22730dca4162243a0d4427c93cebb47d859cc88fad06c5cdea89d2",
     "media/abril-fatface-latin-400-normal-BZNHR7YJ.woff2": "edf7a1f3bc22e815ea426b102fa0493d20af482b242066e689a1263ebb2eeb68",
     "media/abril-fatface-latin-400-normal-YQXIAMVT.woff": "1ba2926a3629847973ed87f4e5d8a9600fd816ccc9722e102605edbaf805a477",
     "media/barlow-condensed-latin-600-normal-UCXK75QA.woff": "02e9d2ca2e9af5d8dbdfd30c4a5aa59632205901e9045140b559a44d361d8a46",
@@ -29,8 +29,7 @@
     "media/kalam-latin-700-normal-SK3S3GL7.woff": "c873bc1baaf504ff4ef11a733a0a857e2cf2fb1ad1be125b0f15ce2d57adefa0",
     "media/permanent-marker-latin-400-normal-3EBV27YY.woff2": "4884fec2c73aa52a2461073c1b87d1ceb80f400520391b43f97ca7d3c39eeb24",
     "media/permanent-marker-latin-400-normal-CQDOX4K6.woff": "ab8ac2bb72d48e089e37d8eefbacdfe2d74ccd48ae786d952fce9874837d2b2b",
-    "styles-PUNHXKG3.css": "ffd3139fb2367c8595c1b8f2398ff8c5d8a4c5ed514dbda232f6d5ccdcebc94c",
-    "textures/cartolina-fibra.png": "ece9985339a58eddbc23b8f821bf92b72a03d7026bd7485d268d383331aa81f6",
-    "textures/tachinhas.png": "daf741917e6f071d52dc9455822c2387c7f67aa77ce2616179356e93b0ae5ac2"
+    "styles-TZ2S33XX.css": "a382d2869c23510086bd38b7f0d8aaed734dc5607c509457815674cfd7a2841f",
+    "textures/cartolina-fibra.png": "ece9985339a58eddbc23b8f821bf92b72a03d7026bd7485d268d383331aa81f6"
   }
 }

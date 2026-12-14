@@ -136,4 +136,24 @@ describe('o gesto de arrastar (DragHold)', () => {
     expect(edgeSpeed(35, 70)).toBe(9);
     expect(edgeSpeed(-5, 70)).toBe(18);
   });
+
+  it('no celular, pointercancel depois que já levantou não cancela o arrasto; touchmove acompanha e touchend solta', () => {
+    down(50, 50, 'touch');
+    jasmine.clock().tick(DRAG_HOLD + 1);
+    expect(drag.active).toBeTrue();
+    expect(drag.touch).toBeTrue();
+    // navegador dispara pointercancel ao tentar rolar o quadro de lado: não aborta
+    window.dispatchEvent(ev('pointercancel', 50, 50, 'touch'));
+    expect(drag.active).toBeTrue();
+    const tm = new Event('touchmove', { bubbles: true, cancelable: true }) as TouchEvent;
+    Object.defineProperty(tm, 'touches', { value: [{ clientX: 280, clientY: 60 }] });
+    window.dispatchEvent(tm);
+    expect(tm.defaultPrevented).toBeTrue();
+    expect(drag.pointer).toEqual({ x: 280, y: 60 });
+    const te = new Event('touchend', { bubbles: true, cancelable: true }) as TouchEvent;
+    Object.defineProperty(te, 'touches', { value: [] });
+    window.dispatchEvent(te);
+    expect(drag.active).toBeFalse();
+    expect(calls).toEqual(['begin:a', 'move:50,50', 'move:280,60', 'drop', 'end']);
+  });
 });

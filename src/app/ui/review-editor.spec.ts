@@ -103,4 +103,37 @@ describe('o editor com texto por salvar', () => {
     await closing(() => save());
     expect(closed).toBe(1);
   });
+
+  it('todas as categorias como Não tem: bloqueia sem nota manual, mas salva com nota final na mão', async () => {
+    type EditorInternals = {
+      game: { set(g: unknown): void };
+      status: { set(s: string): void };
+      setWeight(k: string, w: string): void;
+      setOverride(on: boolean): void;
+      overrideText: { set(v: string): void };
+      save(e: Event): void;
+      shift(): string;
+    };
+    const ed = fixture.componentInstance as unknown as EditorInternals;
+    ed.game.set({ name: 'Hades', coverUrl: null, source: 'manual' });
+    ed.status.set('finalizado');
+    for (const k of ['historia', 'diversao', 'jogabilidade', 'visual']) ed.setWeight(k, 'nao-tem');
+    await fixture.whenStable();
+
+    // sem bônus colados, shift fica vazio (sem ruído de "±0 dos bônus")
+    expect(ed.shift()).toBe('');
+
+    // sem nota na mão: bloqueia
+    ed.save(new Event('submit'));
+    await fixture.whenStable();
+    expect(dialog.open).toBeTrue();
+    expect(closed).toBe(0);
+
+    // com nota na mão válida: permite salvar
+    ed.setOverride(true);
+    ed.overrideText.set('9,5');
+    await fixture.whenStable();
+    await closing(() => ed.save(new Event('submit')));
+    expect(closed).toBe(1);
+  });
 });

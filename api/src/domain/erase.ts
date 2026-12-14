@@ -134,14 +134,15 @@ export async function eraseAccount(deps: Deps, id: string, vault = false): Promi
     [id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id],
   );
   // o lugar de comentário apagado (de outra pessoa) que ficava só por causa de uma resposta dela: sai
-  // depois, como quando a resposta sai sozinha (ver routes/comments.ts)
+  // depois, como quando a resposta sai sozinha (ver routes/comments.ts). Só busca pais já apagados para
+  // não gastar subrequests do Worker conferindo comentários normais.
   const parents = await deps.db.all<{ resposta_a: string }>(
-    'SELECT DISTINCT resposta_a FROM comentarios WHERE autor_id = ? AND resposta_a IS NOT NULL LIMIT ?',
+    'SELECT DISTINCT c.resposta_a FROM comentarios c JOIN comentarios p ON p.id = c.resposta_a WHERE c.autor_id = ? AND p.apagado = 1 LIMIT ?',
     [id, MAX_GONE_PARENTS],
   );
   // as imagens: os bytes saem antes, do outro banco (nunca sobra byte sem dono); os dados, no lote de baixo
-  const images = await deps.db.all<{ id: string }>('SELECT id FROM imagens WHERE dono_id = ?', [id]);
-  await dropBytes(deps, images.map((i) => i.id));
+  const images = await deps.db.all<{ id: string; bytes: number }>('SELECT id, bytes FROM imagens WHERE dono_id = ?', [id]);
+  await dropBytes(deps, images);
   // as anotações compartilhadas dela (para limpar fichas_publicas dos membros na hora)
   const sharedNotes = await deps.db.all<{ id: string }>(
     `SELECT DISTINCT nota_id AS id FROM nota_membros WHERE nota_id IN (${NOTES_OF})`,
@@ -177,16 +178,26 @@ export async function eraseAccount(deps: Deps, id: string, vault = false): Promi
       // a permissão do Google Agenda guardada (a do Google mesmo, a pessoa tira lá)
       { sql: 'DELETE FROM agenda_google WHERE usuario_id = ?', params: [id] },
       { sql: 'DELETE FROM agenda_pedidos WHERE usuario_id = ?', params: [id] },
+      // quem precisa atualizar a lista de quadros:
+      // - dono e membros de grupos dos outros que têm quadros criados por ela (mudam de dono para o dono do grupo)
+      // - membros de quadros soltos dela (os quadros vão sumir) e donos de quadros soltos em que ela estava
+      // - membros de grupos dela (os quadros soltam do grupo que vai sumir)
+      {
+        sql:
+          'UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE id <> ? AND (' +
+          'id IN (SELECT g.dono_id FROM grupos g JOIN quadros q ON q.grupo_id = g.id WHERE q.usuario_id = ? AND g.dono_id <> ?) ' +
+          'OR id IN (SELECT gm.usuario_id FROM grupo_membros gm JOIN quadros q ON q.grupo_id = gm.grupo_id JOIN grupos g ON g.id = q.grupo_id WHERE q.usuario_id = ? AND g.dono_id <> ?) ' +
+          'OR id IN (SELECT usuario_id FROM quadro_membros WHERE quadro_id IN (SELECT id FROM quadros WHERE usuario_id = ?)) ' +
+          'OR id IN (SELECT q.usuario_id FROM quadros q JOIN quadro_membros qm ON qm.quadro_id = q.id WHERE qm.usuario_id = ?) ' +
+          'OR id IN (SELECT usuario_id FROM grupo_membros WHERE grupo_id IN (SELECT id FROM grupos WHERE dono_id = ?)))',
+        params: [id, id, id, id, id, id, id, id],
+      },
       // os quadros livres que ela fez nos grupos dos outros ficam no grupo, com o dono dele (P4), antes de os dela saírem
       {
         sql: 'UPDATE quadros SET usuario_id = (SELECT g.dono_id FROM grupos g WHERE g.id = quadros.grupo_id) WHERE usuario_id = ? AND grupo_id IN (SELECT id FROM grupos WHERE dono_id <> ?)',
         params: [id, id],
       },
-      // os quadros livres de outros membros nos grupos dela soltam do grupo que vai sumir, e os membros atualizam a lista
-      {
-        sql: 'UPDATE usuarios SET quadros_versao = quadros_versao + 1 WHERE id IN (SELECT usuario_id FROM grupo_membros WHERE grupo_id IN (SELECT id FROM grupos WHERE dono_id = ?))',
-        params: [id],
-      },
+      // os quadros livres de outros membros nos grupos dela soltam do grupo que vai sumir
       {
         sql: 'UPDATE quadros SET grupo_id = NULL WHERE usuario_id <> ? AND grupo_id IN (SELECT id FROM grupos WHERE dono_id = ?)',
         params: [id, id],
@@ -263,9 +274,13 @@ async function sweepVault(deps: Deps, id: string): Promise<void> {
  * lugar vazio na conversa, sem nada dela.
  */
 async function dropGoneParents(deps: Deps, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
   try {
+    const visited = new Set<string>();
     for (let up of ids) {
       for (let depth = 0; up && depth < MAX_GONE_PARENTS; depth++) {
+        if (visited.has(up)) break;
+        visited.add(up);
         const p = await deps.db.first<{ id: string; apagado: number; resposta_a: string | null }>('SELECT id, apagado, resposta_a FROM comentarios WHERE id = ?', [up]);
         if (!p?.apagado || (await deps.db.first('SELECT 1 AS x FROM comentarios WHERE resposta_a = ? LIMIT 1', [p.id]))) break;
         await write(deps, [{ sql: 'DELETE FROM comentarios WHERE id = ?', params: [p.id] }], 2, { ignoreBudget: true });

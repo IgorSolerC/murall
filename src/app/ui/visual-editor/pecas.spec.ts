@@ -410,9 +410,9 @@ describe('os widgets no modo Visual', () => {
     it('cada widget com o que ele tem: a moldura da foto; a nota em texto inteiro sem tamanho e com o "Começa"; o contador sem data só com o tamanho', async () => {
       await make('{{imagem: https://exemplo.invalid/a.jpg | Uma foto}}\n{{nota: Lisboa | inteira}}\n{{contador: Natal}}');
       seleciona(0);
-      expect(nomes(0)).toEqual(['Diminuir o tamanho: Pequeno', 'Aumentar o tamanho: Grande', 'Moldura: Foto. Trocar para Polaroide']);
+      expect(nomes(0)).toEqual(['Diminuir o tamanho: Pequeno', 'Aumentar o tamanho: Grande', 'Moldura: Recorte. Trocar para Foto']);
       botoes(0)[2].click();
-      expect(valor!.split('\n')[0]).toBe('{{imagem: https://exemplo.invalid/a.jpg | Uma foto | polaroid}}');
+      expect(valor!.split('\n')[0]).toBe('{{imagem: https://exemplo.invalid/a.jpg | Uma foto | foto}}');
       seleciona(1);
       expect(nomes(1)).toEqual(['Jeito: Texto inteiro. Trocar para Ficha', 'Começa: Aberta. Trocar para Fechada']);
       botoes(1)[1].click();

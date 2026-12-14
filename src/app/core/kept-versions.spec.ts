@@ -69,6 +69,12 @@ describe('versões guardadas', () => {
     expect(sameContent(review('r1aaaa', 'A', '2026-01-01T00:00:00.000Z'), review('r1aaaa', 'B', '2026-01-01T00:00:00.000Z'))).toBeFalse();
   });
 
+  it('descarta versões com data inválida (NaN) ao juntar', () => {
+    const bad = kept(review('rbad0001', 'Ruim', '2026-10-01T00:00:00.000Z'), 'nao-e-data');
+    const good = kept(review('rgood001', 'Boa', '2026-10-01T00:00:00.000Z'), iso(DAY));
+    expect(mergeVersions([bad], [good], now).map((v) => v.ficha.id)).toEqual(['rgood001']);
+  });
+
   it('o bilhete diz onde a versão ficou', () => {
     expect(keptMessage(1, 'juntou')).toContain('Ajustes › Backup');
     expect(keptMessage(3, 'juntou')).toMatch(/^3 fichas/);

@@ -76,13 +76,13 @@ export function accountRoutes(app: Hono, deps: Deps): void {
 
   app.post('/v1/auth/sair', async (c) => {
     const s = await session(c);
-    await write(deps, [{ sql: 'DELETE FROM sessoes WHERE hash = ?', params: [s.hash] }], 3);
+    await write(deps, [{ sql: 'DELETE FROM sessoes WHERE hash = ?', params: [s.hash] }], 3, { ignoreBudget: true });
     await endVaultGraces(deps, s.userId);
     return c.json({ ok: true });
   });
 
   // Com `{"chaves": true}`, corta também as chaves de API e os conectores (PLANO-API.md, D5: o site
-  // pergunta, com a caixa marcada).
+  // pergunta, com a caixa marcada). Fora da cota diária: revogar sessões e chaves é segurança.
   app.post('/v1/auth/sair-de-todos', async (c) => {
     const s = await session(c);
     const body = await readJson(c);
@@ -91,9 +91,16 @@ export function accountRoutes(app: Hono, deps: Deps): void {
       deps,
       [
         { sql: 'DELETE FROM sessoes WHERE usuario_id = ?', params: [s.userId] },
-        ...(keys ? [{ sql: 'DELETE FROM api_chaves WHERE usuario_id = ?', params: [s.userId] }, refuseOpen(s.userId, deps.now())] : []),
+        ...(keys
+          ? [
+              { sql: 'DELETE FROM oauth_codigos WHERE chave_id IN (SELECT id FROM api_chaves WHERE usuario_id = ?)', params: [s.userId] },
+              { sql: 'DELETE FROM api_chaves WHERE usuario_id = ?', params: [s.userId] },
+              refuseOpen(s.userId, deps.now()),
+            ]
+          : []),
       ],
       3 * MAX_SESSIONS + (keys ? 4 * MAX_CHAVES : 0),
+      { ignoreBudget: true },
     );
     await endVaultGraces(deps, s.userId);
     return c.json({ ok: true });

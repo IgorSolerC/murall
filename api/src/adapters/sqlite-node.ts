@@ -17,13 +17,18 @@ export function sqliteDb(db: DatabaseSync): Db {
       return run(sql).all(...params) as T[];
     },
     async batch(statements) {
+      if (statements.length === 0) return [];
       db.exec('BEGIN');
       try {
         const results = statements.map((s) => ({ changes: Number(run(s.sql).run(...(s.params ?? [])).changes) }));
         db.exec('COMMIT');
         return results;
       } catch (error) {
-        db.exec('ROLLBACK');
+        try {
+          db.exec('ROLLBACK');
+        } catch {
+          // o SQLite já pode ter desfeito a transação (ex.: erro de conflito/I/O): não mascarar o erro original
+        }
         throw error;
       }
     },
@@ -48,7 +53,11 @@ export function migrate(db: DatabaseSync, dir: string): string[] {
       db.prepare('INSERT INTO d1_migrations (name) VALUES (?)').run(name);
       db.exec('COMMIT');
     } catch (error) {
-      db.exec('ROLLBACK');
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // não mascarar o erro original da migração
+      }
       throw error;
     }
     applied.push(name);

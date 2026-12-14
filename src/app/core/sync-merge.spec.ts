@@ -163,6 +163,23 @@ describe('planFichas (o passo da junção de três vias)', () => {
     expect(plan.replace).toEqual([]);
     expect(plan.conflicts).toEqual([]);
   });
+
+  it('quando a junção coincide com o local mas a nuvem tem data mais nova, carimba depois das duas', () => {
+    // a nuvem só tocou na data (mesmo conteúdo da base), enquanto o local mudou o texto com relógio atrasado
+    const plan = planFichas({
+      local: [ficha('rnota01', 'um\ndois\nTRÊS', T1)],
+      localDeleted: {},
+      remote: [ficha('rnota01', 'um\ndois\ntrês', T2)],
+      remoteDeleted: {},
+      known,
+      base: () => base,
+      now: NOW,
+    });
+    expect(plan.conflicts).toEqual([]);
+    expect(plan.replace.length).toBe(1);
+    expect(plan.replace[0].text).toBe('um\ndois\nTRÊS');
+    expect(plan.replace[0].updatedAt).toBe(NOW);
+  });
 });
 
 describe('planBoards', () => {
@@ -187,6 +204,18 @@ describe('planBoards', () => {
     // a daqui foi a mexida por último: fica ela mesma
     expect(plan.replace[0]).toBe(b);
     expect(plan.replace[0].cards[0].column).toBe(c3.id);
+  });
+
+  it('quando a junção do quadro coincide com o local mas o remoto tem data mais nova, carimba depois das duas', () => {
+    const o = placeCard({ ...freshBoard('Trabalho'), at: T0 }, 'rnota01', freshBoard('Trabalho').columns[0].id, T0);
+    const [, c2, c3] = o.columns;
+    // remoto com data de quadro mais nova (T2), mas a anotação em si foi movida mais tarde no local (T2 > T1)
+    const r = { ...placeCard(o, 'rnota01', c2.id, T1), at: T2 };
+    const l = { ...placeCard(o, 'rnota01', c3.id, T2), at: T1 };
+    const plan = planBoards([l], [r], { quadrosV: { [o.id]: o.at }, quadros: { [o.id]: o } }, NOW);
+    expect(plan.replace.length).toBe(1);
+    expect(plan.replace[0].cards[0].column).toBe(c3.id);
+    expect(plan.replace[0].at).toBe(NOW);
   });
 });
 

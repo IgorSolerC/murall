@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { canonicalJson } from './canonical-json';
+import { Extras, asExtras } from './keep-unknown';
 import {
   FB_MAX_BOARDS,
   FreeBoard,
@@ -41,6 +42,8 @@ export interface BoardRecord {
   sujo: boolean;
   marca: string;
   apagado?: string;
+  /** O que o quadro da nuvem (a `base`) tem e esta build não conhece: volta a cada envio (ver core/keep-unknown.ts). */
+  extras?: Extras | null;
 }
 
 /** Algo que o quadro não pôde fazer, dito para quem usa. */
@@ -345,15 +348,16 @@ export class FreeBoardStore {
    * O quadro `remote` da nuvem, na versão `rev`: sem mudança daqui, ele entra como está; com mudança, junta em
    * três vias (a base é o que a nuvem viu por último) e fica para enviar. Um quadro que não abre não entra.
    */
-  applyRemote(id: string, remote: FreeBoard, rev: number): Promise<BoardRecord | null> {
+  applyRemote(id: string, remote: FreeBoard, rev: number, extras: Extras | null = null): Promise<BoardRecord | null> {
     const clean = sanitizeFreeBoard(remote);
     if (!clean || clean.id !== id) return Promise.resolve(this.records.get(id) ?? null);
     return this.write(id, (stored) => {
       if (stored && stored.rev >= rev && !stored.sujo) return stored;
-      if (!stored?.quadro || !stored.sujo) return { id, quadro: clean, base: clean, rev, sujo: false, marca: newMark() };
+      const kept = extras ? { extras } : {};
+      if (!stored?.quadro || !stored.sujo) return { id, quadro: clean, base: clean, rev, sujo: false, marca: newMark(), ...kept };
       const merged = mergeFreeBoard(stored.base, stored.quadro, clean);
       const same = canonicalJson(merged) === canonicalJson(clean);
-      return { id, quadro: merged, base: clean, rev, sujo: !same, marca: newMark() };
+      return { id, quadro: merged, base: clean, rev, sujo: !same, marca: newMark(), ...kept };
     });
   }
 
@@ -517,6 +521,7 @@ function sanitizeRecord(raw: unknown): BoardRecord | null {
     sujo: r.sujo === true,
     marca: typeof r.marca === 'string' ? r.marca : '',
     ...(typeof r.apagado === 'string' ? { apagado: r.apagado } : {}),
+    ...(asExtras(r.extras) ? { extras: r.extras } : {}),
   };
 }
 

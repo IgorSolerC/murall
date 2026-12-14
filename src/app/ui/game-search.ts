@@ -53,7 +53,7 @@ type Option = { kind: 'hit'; game: PickedGame } | { kind: 'manual'; game: Picked
         [value]="query()"
         (input)="onInput($any($event.target).value)"
         (keydown)="onKey($event)"
-        (focus)="query().trim().length >= 2 && open.set(true)"
+        (focus)="query().trim().length >= 1 && open.set(true)"
         (blur)="onBlur()"
       />
       <span class="spinner" aria-hidden="true"></span>
@@ -127,6 +127,7 @@ type Option = { kind: 'hit'; game: PickedGame } | { kind: 'manual'; game: Picked
 })
 export class GameSearch {
   private readonly lookup = inject(GameLookup);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly initialQuery = input('');
   readonly kind = input.required<Kind>();
   protected readonly profile = computed(() => profileOf(this.kind()));
@@ -254,6 +255,7 @@ export class GameSearch {
     const q = value.trim();
     if (q.length < 2) {
       this.hits.set([]);
+      this.hitsFor.set('');
       this.loading.set(false);
       this.searched.set(false);
       this.error.set(null);
@@ -297,12 +299,15 @@ export class GameSearch {
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
+        if (!count) break;
         this.open.set(true);
-        if (count) this.active.set((this.active() + 1) % count);
+        this.moveActive((this.active() + 1) % count);
         break;
       case 'ArrowUp':
         e.preventDefault();
-        if (count) this.active.set(this.active() <= 0 ? count - 1 : this.active() - 1);
+        if (!count) break;
+        this.open.set(true);
+        this.moveActive(this.active() <= 0 ? count - 1 : this.active() - 1);
         break;
       case 'Enter': {
         e.preventDefault();
@@ -326,6 +331,14 @@ export class GameSearch {
         }
         break;
     }
+  }
+
+  private moveActive(next: number): void {
+    this.active.set(next);
+    queueMicrotask(() => {
+      const el = this.host.nativeElement.querySelector<HTMLElement>(`#${this.optionId(next)}`);
+      el?.scrollIntoView?.({ block: 'nearest' });
+    });
   }
 
   protected onBlur(): void {
@@ -372,6 +385,11 @@ export class GameSearch {
       if (!ctrl.signal.aborted) {
         this.loading.set(false);
         this.searched.set(true);
+        if (this.enterPending) {
+          this.enterPending = false;
+          const first = this.options()[0];
+          if (first && this.open()) this.choose(first);
+        }
       }
     }
   }

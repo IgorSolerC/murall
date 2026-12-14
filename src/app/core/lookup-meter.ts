@@ -70,7 +70,8 @@ export function outcomeOf(where: Where, status: number): Desfecho {
 /** Como uma chamada sem resposta terminou: desistir de digitar não é falha de ninguém. */
 export function failureOf(error: unknown, signal: AbortSignal): Desfecho {
   const name = (error as Error | undefined)?.name;
-  if (name === 'TimeoutError') return 'prazo';
+  const reasonName = (signal.reason as Error | undefined)?.name;
+  if (name === 'TimeoutError' || reasonName === 'TimeoutError') return 'prazo';
   // a chave própria recusada sem CORS (o `LookupError` da busca, que já conferiu que a RAWG está de pé)
   if ((error as { kind?: unknown } | undefined)?.kind === 'rawg-key') return 'recusada';
   return signal.aborted || name === 'AbortError' ? 'cancelada' : 'fora';

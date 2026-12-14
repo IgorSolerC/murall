@@ -55,6 +55,8 @@ export class CloudMurals {
   private readonly colleagues = inject(ColleagueStore);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
+  /** Requisições em andamento por código: chamadas simultâneas reaproveitam a mesma descida da nuvem. */
+  private readonly inFlight = new Map<string, Promise<Colleague>>();
 
   /** Abre (ou atualiza) o mural de alguém pelo código e o deixa escolhido no Comparar. */
   open(input: string): Promise<Colleague> {
@@ -69,6 +71,20 @@ export class CloudMurals {
     const code = normalizeCode(input);
     if (!code) throw new Error('Esse código não existe. Confira: ele tem 8 letras e números.');
     if (this.account.account()?.codigo === code) throw new Error('Esse é o seu código. Para comparar, abra o de outra pessoa.');
+    const running = this.inFlight.get(code);
+    if (running) {
+      const c = await running;
+      if (select) this.colleagues.select(c.id);
+      return c;
+    }
+    const job = this.fetchFresh(code, select).finally(() => {
+      if (this.inFlight.get(code) === job) this.inFlight.delete(code);
+    });
+    this.inFlight.set(code, job);
+    return job;
+  }
+
+  private async fetchFresh(code: string, select: boolean): Promise<Colleague> {
     await this.colleagues.ready;
     const id = cloudColleagueId(code);
     const existing = this.colleagues.colleagues().find((c) => c.id === id);

@@ -14,6 +14,7 @@ export function focusAfterRender(injector: Injector, find: () => HTMLElement | n
  * também ↑ e ↓ com `vertical`; Home e End vão às pontas. -1 quando a tecla não é de aba.
  */
 export function tabStep(key: string, i: number, n: number, vertical = true): number {
+  if (n <= 0) return -1;
   const forward = key === 'ArrowRight' || (vertical && key === 'ArrowDown');
   const back = key === 'ArrowLeft' || (vertical && key === 'ArrowUp');
   if (forward) return (i + 1) % n;
@@ -29,7 +30,7 @@ export function tabStep(key: string, i: number, n: number, vertical = true): num
  */
 export function roveRadios(e: KeyboardEvent): void {
   const group = e.currentTarget as HTMLElement;
-  const radios = Array.from(group.querySelectorAll<HTMLElement>('[role="radio"]'));
+  const radios = Array.from(group.querySelectorAll<HTMLElement>('[role="radio"]:not([disabled]):not([aria-disabled="true"])'));
   const i = radios.indexOf(document.activeElement as HTMLElement);
   if (i < 0) return;
   const next = tabStep(e.key, i, radios.length);
@@ -61,6 +62,7 @@ export function focusAfterRemoval(host: HTMLElement, ids: readonly string[], id:
   const near = [...ids.slice(i + 1), ...ids.slice(0, Math.max(i, 0)).reverse()];
   let tries = 0;
   const go = () => {
+    if (!host.isConnected) return;
     if (host.querySelector(at(id)) && ++tries < 30) {
       requestAnimationFrame(go);
       return;

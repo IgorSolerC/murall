@@ -108,27 +108,46 @@ const LOOKUP_DEADLINE_MS = 9000;
  */
 export const BOOK_DEADLINE_MS = 25_000;
 
+/** Quanto tempo um resultado de busca fica na memória (evita repetir a mesma busca ao apagar/redigitar). */
+export const SEARCH_CACHE_TTL_MS = 5 * 60_000;
+const SEARCH_CACHE_MAX = 50;
+const MEMORY_MAP_MAX = 500;
+
+function boundedSet<K, V>(map: Map<K, V>, key: K, value: V, max = MEMORY_MAP_MAX): void {
+  if (map.has(key)) map.delete(key);
+  map.set(key, value);
+  if (map.size > max) map.delete(map.keys().next().value!);
+}
+
 /**
  * O cancelamento de quem pediu, mais um prazo: um catálogo pendurado (Wi-Fi de hotel, sinal fraco,
- * com `navigator.onLine` dizendo que está tudo bem) não prende a busca para sempre.
+ * com `navigator.onLine` dizendo que está tudo bem) não prende a busca para sempre. Chame `done()` no
+ * `finally` para não deixar o timer nem o ouvinte pendurados depois que o pedido acabou.
  */
-function withDeadline(signal: AbortSignal, ms = LOOKUP_DEADLINE_MS): AbortSignal {
+function withDeadline(signal: AbortSignal, ms = LOOKUP_DEADLINE_MS): { signal: AbortSignal; done: () => void } {
   const ctrl = new AbortController();
   const stop = () => ctrl.abort(signal.reason);
   if (signal.aborted) stop();
   else signal.addEventListener('abort', stop, { once: true });
   const timer = setTimeout(() => ctrl.abort(new DOMException('O catálogo demorou demais.', 'TimeoutError')), ms);
-  ctrl.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
-  return ctrl.signal;
+  const done = () => {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+  };
+  ctrl.signal.addEventListener('abort', done, { once: true });
+  return { signal: ctrl.signal, done };
 }
 
 /** O endereço responde, sem ler a resposta (`no-cors`: o que veio sem o cabeçalho de CORS também conta). */
 async function answers(url: string, signal: AbortSignal): Promise<boolean> {
+  const deadline = withDeadline(signal, 5000);
   try {
-    await fetch(url, { mode: 'no-cors', signal: withDeadline(signal, 5000) });
+    await fetch(url, { mode: 'no-cors', signal: deadline.signal });
     return true;
   } catch {
     return false;
+  } finally {
+    deadline.done();
   }
 }
 
@@ -338,10 +357,12 @@ export class GameLookup {
   private readonly onSteam = new Map<string, boolean>();
   /** O que a busca de músicas já contou: de qual artista (o principal) é cada álbum e cada música. */
   private readonly artistIds = new Map<string, string>();
+  /** Cache curto de buscas completas, só na memória: evita repetir a mesma chamada ao apagar/redigitar. */
+  private readonly searchCache = new Map<string, { at: number; hits: PickedGame[] }>();
   /** O catálogo que caiu: até quando a busca nem tenta (só na memória: recarregar tenta de novo). */
   private readonly restUntil = signal<Partial<Record<SiteCatalog, number>>>({});
-  /** O aviso da chave colada em Ajustes que o catálogo recusou: a busca segue na Wikipedia, e a pessoa fica sabendo. */
-  private readonly refused = signal<Partial<Record<SiteCatalog, string>>>({});
+  /** O aviso da chave colada em Ajustes que o catálogo recusou (guarda qual chave falhou, para sumir se ela mudar). */
+  private readonly refused = signal<Partial<Record<SiteCatalog, { key: string; message: string }>>>({});
 
   /** O nome do catálogo onde o mural procura, para o leitor de tela. */
   sourceName(kind: Kind): string {
@@ -372,10 +393,22 @@ export class GameLookup {
     return via ? { name: 'TMDB', own: 'own' in via } : { name: 'Wikipedia', own: false };
   }
 
-  /** A chave colada em Ajustes foi recusada na última busca deste mural? O aviso para a tela. */
+  /** A chave colada em Ajustes foi recusada na última busca deste mural? O aviso para a tela (some se a chave mudar). */
   keyProblem(kind: Kind): string | null {
     const catalog = kind === 'jogos' ? 'rawg' : kind === 'filmes' || kind === 'series' ? 'tmdb' : null;
-    return catalog ? (this.refused()[catalog] ?? null) : null;
+    if (!catalog) return null;
+    const entry = this.refused()[catalog];
+    if (!entry) return null;
+    return this.ownKey(catalog) === entry.key ? entry.message : null;
+  }
+
+  private ownKey(catalog: SiteCatalog): string {
+    return (catalog === 'rawg' ? this.settings.rawgKey() : this.settings.tmdbKey()).trim();
+  }
+
+  private noteRefused(catalog: SiteCatalog, message: string): void {
+    const key = this.ownKey(catalog);
+    if (key) this.refused.update((all) => ({ ...all, [catalog]: { key, message } }));
   }
 
   private resting(catalog: SiteCatalog): boolean {
@@ -384,7 +417,7 @@ export class GameLookup {
 
   private rawgVia(): Via | null {
     if (this.resting('rawg')) return null;
-    const own = this.settings.rawgKey().trim();
+    const own = this.ownKey('rawg');
     if (own) return { own };
     const site = this.siteKeys.base('rawg');
     return site ? { site } : null;
@@ -392,16 +425,48 @@ export class GameLookup {
 
   private tmdbVia(): Via | null {
     if (this.resting('tmdb')) return null;
-    const own = this.settings.tmdbKey().trim();
+    const own = this.ownKey('tmdb');
     if (own) return { own };
     const site = this.siteKeys.base('tmdb');
     return site ? { site } : null;
   }
 
-  /** Sem a chave da pessoa, espera (pouco) a nuvem dizer se tem a do site; depois da primeira vez, não espera. */
-  private async siteKeysKnown(): Promise<void> {
-    if (this.settings.rawgKey().trim() && this.settings.tmdbKey().trim()) return;
-    await Promise.race([this.siteKeys.ready, new Promise((r) => setTimeout(r, SITE_KEYS_WAIT_MS))]);
+  private readCache(key: string): PickedGame[] | null {
+    const entry = this.searchCache.get(key);
+    if (!entry) return null;
+    if (Date.now() - entry.at >= SEARCH_CACHE_TTL_MS) {
+      this.searchCache.delete(key);
+      return null;
+    }
+    return entry.hits.map((h) => ({ ...h }));
+  }
+
+  private writeCache(key: string, hits: PickedGame[]): void {
+    boundedSet(this.searchCache, key, { at: Date.now(), hits: hits.map((h) => ({ ...h })) }, SEARCH_CACHE_MAX);
+  }
+
+  /** Sem a chave da pessoa para aquele catálogo, espera (pouco) a nuvem dizer se tem a do site; respeita o cancelamento. */
+  private async siteKeysKnown(catalog: SiteCatalog, signal: AbortSignal): Promise<void> {
+    if (this.ownKey(catalog)) return;
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let onAbort: (() => void) | undefined;
+    try {
+      await Promise.race([
+        this.siteKeys.ready,
+        new Promise<void>((r) => {
+          timer = setTimeout(r, SITE_KEYS_WAIT_MS);
+        }),
+        new Promise<void>((_, reject) => {
+          onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+          signal.addEventListener('abort', onAbort, { once: true });
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+      if (onAbort) signal.removeEventListener('abort', onAbort);
+    }
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
   }
 
   /**
@@ -414,35 +479,67 @@ export class GameLookup {
   async search(q: string, signal: AbortSignal, kind: Kind, source: CoverSource = 'rawg'): Promise<PickedGame[]> {
     const query = q.trim();
     if (query.length < 2) return [];
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       throw new LookupError('Sem internet agora.', 'offline');
     }
-    if (kind === 'jogos' || kind === 'filmes' || kind === 'series') await this.siteKeysKnown();
+    if (kind === 'jogos') await this.siteKeysKnown('rawg', signal);
+    else if (kind === 'filmes' || kind === 'series') await this.siteKeysKnown('tmdb', signal);
+    const keyOf = (via: string) => [kind, source, via, fold(query)].join('\u0000');
+    const viaKey = (via: Via | null) => (via ? ('own' in via ? `own:${via.own}` : `site:${via.site}`) : 'wiki');
     switch (kind) {
       // anotação não tem catálogo: o título é o que a pessoa escrever
       case 'anotacoes':
         return [];
-      case 'livros':
-        return this.searchOpenLibrary(query, signal);
-      case 'musicas':
-        return this.searchItunes(query, signal);
-      case 'animes':
+      case 'livros': {
+        const key = keyOf('openlibrary');
+        const cached = this.readCache(key);
+        if (cached) return cached;
+        const { hits, complete } = await this.searchOpenLibrary(query, signal);
+        if (complete) this.writeCache(key, hits);
+        return hits;
+      }
+      case 'musicas': {
+        const key = keyOf('itunes');
+        const cached = this.readCache(key);
+        if (cached) return cached;
+        const { hits, complete } = await this.searchItunes(query, signal);
+        if (complete) this.writeCache(key, hits);
+        return hits;
+      }
+      case 'animes': {
+        const key = keyOf('kitsu');
+        const cached = this.readCache(key);
+        if (cached) return cached;
         try {
-          return await this.searchKitsu(query, signal);
+          const hits = await this.searchKitsu(query, signal);
+          this.writeCache(key, hits);
+          return hits;
         } catch (e) {
-          if ((e as Error).name === 'AbortError') throw e;
+          if (signal.aborted || (e as Error)?.name === 'AbortError') throw e;
           return this.searchAniList(query, signal);
         }
+      }
       case 'filmes':
       case 'series': {
         const via = this.tmdbVia();
-        if (via) return this.orWikipedia('tmdb', (s) => this.searchTmdb(query, via, kind === 'filmes' ? 'movie' : 'tv', s), query, signal, kind);
-        return this.searchWikipedia(query, signal, WIKI_TEMPLATE[kind]);
+        const key = keyOf(viaKey(via));
+        const cached = this.readCache(key);
+        if (cached) return cached;
+        if (via) return this.orWikipedia('tmdb', (s) => this.searchTmdb(query, via, kind === 'filmes' ? 'movie' : 'tv', s), query, signal, kind, key);
+        const hits = await this.searchWikipedia(query, signal, WIKI_TEMPLATE[kind]);
+        this.writeCache(key, hits);
+        return hits;
       }
       default: {
-        const via = this.rawgVia();
-        if (source === 'rawg' && via) return this.orWikipedia('rawg', (s) => this.searchRawg(query, via, s), query, signal, 'jogos');
-        return this.searchWikipedia(query, signal, WIKI_TEMPLATE.jogos);
+        const via = source === 'rawg' ? this.rawgVia() : null;
+        const key = keyOf(viaKey(via));
+        const cached = this.readCache(key);
+        if (cached) return cached;
+        if (via) return this.orWikipedia('rawg', (s) => this.searchRawg(query, via, s), query, signal, 'jogos', key);
+        const hits = await this.searchWikipedia(query, signal, WIKI_TEMPLATE.jogos);
+        this.writeCache(key, hits);
+        return hits;
       }
     }
   }
@@ -459,19 +556,23 @@ export class GameLookup {
     query: string,
     signal: AbortSignal,
     kind: 'jogos' | 'filmes' | 'series',
+    cacheKey: string,
   ): Promise<PickedGame[]> {
     let failure: unknown;
+    const deadline = withDeadline(signal, PRIMARY_DEADLINE_MS);
     try {
-      const hits = await run(withDeadline(signal, PRIMARY_DEADLINE_MS));
+      const hits = await run(deadline.signal);
       this.refused.update((all) => ({ ...all, [catalog]: undefined }));
+      this.writeCache(cacheKey, hits);
       return hits;
     } catch (e) {
       if (signal.aborted) throw e;
       failure = e;
+    } finally {
+      deadline.done();
     }
     if (failure instanceof LookupError && (failure.kind === 'rawg-key' || failure.kind === 'tmdb-key')) {
-      const message = failure.message;
-      this.refused.update((all) => ({ ...all, [catalog]: message }));
+      this.noteRefused(catalog, failure.message);
     }
     const hits = await this.searchWikipedia(query, signal, WIKI_TEMPLATE[kind]);
     if (catalogDown(failure)) this.restUntil.update((all) => ({ ...all, [catalog]: Date.now() + PRIMARY_REST_MS }));
@@ -505,13 +606,13 @@ export class GameLookup {
       const urls: string[] = (data?.results ?? []).map((r: any) => String(r?.url ?? ''));
       const appId = urls.map((u) => u.match(/store\.steampowered\.com\/app\/(\d+)/)?.[1]).find(Boolean);
       if (!appId) {
-        this.onSteam.set(game.sourceId, false);
+        boundedSet(this.onSteam, game.sourceId, false);
         return game;
       }
       const cover = steamCoverUrl(appId);
       return (await imageLoads(cover, signal)) ? { ...game, coverUrl: cover } : game;
     } catch (e) {
-      if ((e as Error).name === 'AbortError') throw e;
+      if (signal.aborted || (e as Error)?.name === 'AbortError') throw e;
       // Sem a capa da Steam, a arte da RAWG serve.
       return game;
     }
@@ -537,7 +638,8 @@ export class GameLookup {
     const same = (h: PickedGame) => sameGame(h, game);
     const alike = (hits: PickedGame[]) =>
       hits.filter(same).map((h) => ({ ...game, coverUrl: h.coverUrl, source: h.source, sourceId: h.sourceId, from: coverFrom(h) }));
-    if (kind === 'jogos' || kind === 'filmes' || kind === 'series') await this.siteKeysKnown();
+    if (kind === 'jogos') await this.siteKeysKnown('rawg', signal);
+    else if (kind === 'filmes' || kind === 'series') await this.siteKeysKnown('tmdb', signal);
     switch (kind) {
       case 'jogos': {
         add('Wikipedia', this.wikiCovers(game, signal, 'en', WIKI_TEMPLATE.jogos));
@@ -617,7 +719,12 @@ export class GameLookup {
     const notes = new Set<string>();
     settled.forEach((r, i) => {
       if (r.status === 'fulfilled' || (r.reason as Error)?.name === 'AbortError') return;
-      notes.add(r.reason instanceof LookupError && r.reason.kind === 'rawg-key' ? r.reason.message : `${tasks[i].from} não respondeu agora.`);
+      if (r.reason instanceof LookupError && (r.reason.kind === 'rawg-key' || r.reason.kind === 'tmdb-key')) {
+        this.noteRefused(r.reason.kind === 'rawg-key' ? 'rawg' : 'tmdb', r.reason.message);
+        notes.add(r.reason.message);
+      } else {
+        notes.add(`${tasks[i].from} não respondeu agora.`);
+      }
     });
     return { choices: merged(), notes: [...notes] };
   }
@@ -650,7 +757,7 @@ export class GameLookup {
     const data = await this.fetchJson(`https://${lang}.wikipedia.org/w/api.php?${params}`, signal);
     const pages: any[] = data?.query?.pages ?? [];
     return pages
-      .filter((p) => typeof p?.thumbnail?.source === 'string')
+      .filter((p) => typeof p?.thumbnail?.source === 'string' && HTTPS.test(p.thumbnail.source))
       .filter((p) => sameTitle(String(p.title ?? '').replace(/\s*\([^)]*\)\s*$/, ''), game.name))
       .filter((p) => {
         const y = wikiYear(p);
@@ -682,7 +789,7 @@ export class GameLookup {
     const out: CoverChoice[] = [];
     for (const [i, m] of matches.entries()) {
       const id = String(m.id);
-      const art = typeof m.background_image === 'string' ? rawgResize(m.background_image) : null;
+      const art = typeof m.background_image === 'string' && HTTPS.test(m.background_image) ? rawgResize(m.background_image) : null;
       const base: PickedGame = { ...game, coverUrl: art, source: 'rawg', sourceId: id };
       const steam = await this.withSteamCover(base, signal);
       if (isSteamCover(steam.coverUrl)) out.push({ ...steam, from: 'Steam' });
@@ -692,12 +799,12 @@ export class GameLookup {
       const extra: string[] = [];
       try {
         const detail = await this.rawgJson(via, `games/${encodeURIComponent(id)}`, new URLSearchParams(), signal);
-        if (typeof detail?.background_image_additional === 'string') extra.push(detail.background_image_additional);
+        if (typeof detail?.background_image_additional === 'string' && HTTPS.test(detail.background_image_additional)) extra.push(detail.background_image_additional);
       } catch (e) {
-        if ((e as Error).name === 'AbortError') throw e;
+        if (signal.aborted || (e as Error)?.name === 'AbortError') throw e;
       }
       const shots: any[] = Array.isArray(m.short_screenshots) ? m.short_screenshots : [];
-      extra.push(...shots.map((sh) => sh?.image).filter((u): u is string => typeof u === 'string').slice(0, 5));
+      extra.push(...shots.map((sh) => sh?.image).filter((u): u is string => typeof u === 'string' && HTTPS.test(u)).slice(0, 5));
       for (const u of extra) out.push({ ...base, coverUrl: rawgResize(u), from: 'RAWG' });
     }
     return out;
@@ -744,7 +851,7 @@ export class GameLookup {
     const [plain, wild] = await Promise.all([
       // a exata é um reforço: se só ela falhar, fica a do curinga
       this.wikiPages(`${words} hastemplate:"${template}"`, signal).catch((e) => {
-        if ((e as Error).name === 'AbortError') throw e;
+        if (signal.aborted || (e as Error)?.name === 'AbortError') throw e;
         return [];
       }),
       this.wikiPages(search, signal),
@@ -762,7 +869,7 @@ export class GameLookup {
         index: i,
         game: {
           name: cleanWikiTitle(String(p.title ?? '')),
-          coverUrl: typeof p.thumbnail?.source === 'string' ? p.thumbnail.source : null,
+          coverUrl: typeof p.thumbnail?.source === 'string' && HTTPS.test(p.thumbnail.source) ? p.thumbnail.source : null,
           source: 'wikipedia' as const,
           sourceId: String(p.pageid ?? ''),
           year: wikiYear(p),
@@ -807,10 +914,10 @@ export class GameLookup {
    * A capa vem do acervo deles pelo número; `default=false` faz a capa que não existe dar erro (e
    * virar "sem capa") em vez de um quadradinho em branco.
    */
-  private async searchOpenLibrary(q: string, signal: AbortSignal): Promise<PickedGame[]> {
+  private async searchOpenLibrary(q: string, signal: AbortSignal): Promise<{ hits: PickedGame[]; complete: boolean }> {
     // O prefixo acha "dom casmu"; a palavra inteira evita perder títulos por acento ou stemming.
     const words = q.replace(/[^\p{L}\p{N}\s'-]/gu, ' ').split(/\s+/).filter(Boolean);
-    if (!words.length) return [];
+    if (!words.length) return { hits: [], complete: true };
     const last = words.length - 1;
     if (words[last].length >= 2) words[last] = `(${words[last]} OR ${words[last]}*)`;
     const query = words.join(' ');
@@ -846,13 +953,14 @@ export class GameLookup {
       }
     }
     const needle = fold(q);
-    return [...found.values()]
+    const hits = [...found.values()]
       .sort((a, b) => {
         const starts = (x: { game: PickedGame }) => fold(x.game.name).startsWith(needle) ? 0 : 1;
         return starts(a) - starts(b) || a.region - b.region || Number(!a.game.coverUrl) - Number(!b.game.coverUrl) || a.index - b.index;
       })
       .slice(0, 8)
       .map((x) => x.game);
+    return { hits, complete: general.status === 'fulfilled' && brazil.status === 'fulfilled' };
   }
 
   /**
@@ -906,24 +1014,28 @@ export class GameLookup {
     }`;
     let res: Response;
     const deadline = withDeadline(signal);
-    try {
-      res = await this.meter.track('https://graphql.anilist.co', signal, () =>
-        fetch('https://graphql.anilist.co', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ query, variables: { s: q } }),
-          signal: deadline,
-        }),
-      );
-    } catch (e) {
-      throw lookupFailure(e, signal);
-    }
-    if (!res.ok) throw new LookupError('O catálogo não respondeu.', 'server');
     let data: any;
     try {
-      data = await res.json();
-    } catch (e) {
-      throw lookupFailure(e, signal);
+      try {
+        res = await this.meter.track('https://graphql.anilist.co', signal, () =>
+          fetch('https://graphql.anilist.co', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ query, variables: { s: q } }),
+            signal: deadline.signal,
+          }),
+        );
+      } catch (e) {
+        throw lookupFailure(e, signal);
+      }
+      if (!res.ok) throw new LookupError('O catálogo não respondeu.', 'server');
+      try {
+        data = await res.json();
+      } catch (e) {
+        throw lookupFailure(e, signal);
+      }
+    } finally {
+      deadline.done();
     }
     const media: any[] = data?.data?.Page?.media ?? [];
     return media
@@ -944,7 +1056,7 @@ export class GameLookup {
    * antes das músicas. O artista de mesmo nome abre a lista: escolher ele mostra os álbuns dele
    * (ver `artistHitId`).
    */
-  private async searchItunes(q: string, signal: AbortSignal): Promise<PickedGame[]> {
+  private async searchItunes(q: string, signal: AbortSignal): Promise<{ hits: PickedGame[]; complete: boolean }> {
     const [albums, rest] = await Promise.allSettled([this.itunesResults(q, 'album', 8, signal), this.itunesResults(q, 'song,musicArtist', 10, signal)]);
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
     if (albums.status === 'rejected' && rest.status === 'rejected') throw albums.reason;
@@ -970,7 +1082,7 @@ export class GameLookup {
       .sort((a, b) => a.rank - b.rank || (a.rank === 2 ? Number(a.game.form === 'faixa') - Number(b.game.form === 'faixa') : 0) || a.index - b.index)
       .slice(0, 10)
       .map((x) => x.game);
-    return [...artists, ...items];
+    return { hits: [...artists, ...items], complete: albums.status === 'fulfilled' && rest.status === 'fulfilled' };
   }
 
   /** Os álbuns de um artista do catálogo (ver `artistHitId`), os mais novos primeiro. */
@@ -1008,8 +1120,8 @@ export class GameLookup {
   private noteArtists(rows: readonly any[]): void {
     for (const r of rows) {
       if (!r?.artistId) continue;
-      if (r.wrapperType === 'collection' && r.collectionId) this.artistIds.set(`album/${r.collectionId}`, String(r.artistId));
-      else if (r.wrapperType === 'track' && r.trackId) this.artistIds.set(`song/${r.trackId}`, String(r.artistId));
+      if (r.wrapperType === 'collection' && r.collectionId) boundedSet(this.artistIds, `album/${r.collectionId}`, String(r.artistId));
+      else if (r.wrapperType === 'track' && r.trackId) boundedSet(this.artistIds, `song/${r.trackId}`, String(r.artistId));
     }
   }
 
@@ -1087,22 +1199,26 @@ export class GameLookup {
     let res: Response;
     const deadline = withDeadline(signal);
     try {
-      const url = `https://api.themoviedb.org/3/${path}?${params}`;
-      res = await this.meter.track(url, signal, () =>
-        fetch(url, {
-          headers: token ? { Authorization: `Bearer ${key}`, Accept: 'application/json' } : { Accept: 'application/json' },
-          signal: deadline,
-        }),
-      );
-    } catch (e) {
-      throw lookupFailure(e, signal);
-    }
-    if (res.status === 401) throw new LookupError('A chave do TMDB foi recusada. Confira em Ajustes.', 'tmdb-key');
-    if (!res.ok) throw new LookupError('O catálogo não respondeu.', res.status < 500 ? 'request' : 'server');
-    try {
-      return await res.json();
-    } catch (e) {
-      throw lookupFailure(e, signal);
+      try {
+        const url = `https://api.themoviedb.org/3/${path}?${params}`;
+        res = await this.meter.track(url, signal, () =>
+          fetch(url, {
+            headers: token ? { Authorization: `Bearer ${key}`, Accept: 'application/json' } : { Accept: 'application/json' },
+            signal: deadline.signal,
+          }),
+        );
+      } catch (e) {
+        throw lookupFailure(e, signal);
+      }
+      if (res.status === 401) throw new LookupError('A chave do TMDB foi recusada. Confira em Ajustes.', 'tmdb-key');
+      if (!res.ok) throw new LookupError('O catálogo não respondeu.', res.status < 500 ? 'request' : 'server');
+      try {
+        return await res.json();
+      } catch (e) {
+        throw lookupFailure(e, signal);
+      }
+    } finally {
+      deadline.done();
     }
   }
 
@@ -1119,7 +1235,7 @@ export class GameLookup {
     const data = await this.rawgJson(via, 'games', params, signal);
     const results: any[] = Array.isArray(data?.results) ? data.results : [];
     for (const g of results) {
-      if (g?.id && Array.isArray(g.stores)) this.onSteam.set(String(g.id), g.stores.some((s: any) => s?.store?.slug === 'steam'));
+      if (g?.id && Array.isArray(g.stores)) boundedSet(this.onSteam, String(g.id), g.stores.some((s: any) => s?.store?.slug === 'steam'));
     }
     return results;
   }
@@ -1131,10 +1247,10 @@ export class GameLookup {
       .map((g) => ({
         name: String(g.name),
         coverUrl:
-          typeof g.background_image === 'string' ? rawgResize(g.background_image) : null,
+          typeof g.background_image === 'string' && HTTPS.test(g.background_image) ? rawgResize(g.background_image) : null,
         source: 'rawg' as const,
         sourceId: String(g.id ?? ''),
-        year: typeof g.released === 'string' ? g.released.slice(0, 4) : undefined,
+        year: typeof g.released === 'string' && /^\d{4}/.test(g.released) ? g.released.slice(0, 4) : undefined,
       }));
   }
 
@@ -1147,39 +1263,43 @@ export class GameLookup {
     let res: Response;
     const deadline = withDeadline(signal, ms);
     try {
-      // dentro da conta: a chave recusada é contada como recusada, e não como a RAWG fora do ar
-      res = await this.meter.track(url, signal, async () => {
-        try {
-          return await fetch(url, { signal: deadline });
-        } catch (e) {
-          // a RAWG recusa a chave (401) sem o cabeçalho de CORS: o navegador só vê uma falha de rede. Se o
-          // mesmo endereço responde quando não se lê a resposta, a RAWG está de pé, e o que falhou foi a chave
-          if (catalog === 'rawg-own' && (e as Error)?.name === 'TypeError' && !signal.aborted && (await answers(url, signal))) {
-            throw new LookupError('A chave da RAWG foi recusada. Confira em Ajustes.', 'rawg-key');
+      try {
+        // dentro da conta: a chave recusada é contada como recusada, e não como a RAWG fora do ar
+        res = await this.meter.track(url, signal, async () => {
+          try {
+            return await fetch(url, { signal: deadline.signal });
+          } catch (e) {
+            // a RAWG recusa a chave (401) sem o cabeçalho de CORS: o navegador só vê uma falha de rede. Se o
+            // mesmo endereço responde quando não se lê a resposta, a RAWG está de pé, e o que falhou foi a chave
+            if (catalog === 'rawg-own' && (e as Error)?.name === 'TypeError' && !signal.aborted && (await answers(url, signal))) {
+              throw new LookupError('A chave da RAWG foi recusada. Confira em Ajustes.', 'rawg-key');
+            }
+            throw e;
           }
-          throw e;
-        }
-      });
-    } catch (e) {
-      if (e instanceof LookupError) throw e;
-      throw lookupFailure(e, signal);
-    }
-    if (catalog === 'rawg-own' && (res.status === 401 || res.status === 403)) {
-      throw new LookupError('A chave da RAWG foi recusada. Confira em Ajustes.', 'rawg-key');
-    }
-    // muitas buscas seguidas deste aparelho (o freio da nuvem): só esta vai para a Wikipedia, sem largar a chave do site
-    if ((catalog === 'rawg' || catalog === 'tmdb') && res.status === 429) {
-      throw new LookupError('A busca do site pediu um tempo.', 'site-key');
-    }
-    if ((catalog === 'rawg' || catalog === 'tmdb') && (res.status === 503 || res.status === 403)) {
-      this.siteKeys.drop(catalog);
-      throw new LookupError('A busca do site não está respondendo agora.', 'site-key');
-    }
-    if (!res.ok) throw new LookupError('O catálogo não respondeu.', res.status < 500 ? 'request' : 'server');
-    try {
-      return await res.json();
-    } catch (e) {
-      throw lookupFailure(e, signal);
+        });
+      } catch (e) {
+        if (e instanceof LookupError) throw e;
+        throw lookupFailure(e, signal);
+      }
+      if (catalog === 'rawg-own' && (res.status === 401 || res.status === 403)) {
+        throw new LookupError('A chave da RAWG foi recusada. Confira em Ajustes.', 'rawg-key');
+      }
+      // muitas buscas seguidas deste aparelho (o freio da nuvem): só esta vai para a Wikipedia, sem largar a chave do site
+      if ((catalog === 'rawg' || catalog === 'tmdb') && res.status === 429) {
+        throw new LookupError('A busca do site pediu um tempo.', 'site-key');
+      }
+      if ((catalog === 'rawg' || catalog === 'tmdb') && (res.status === 503 || res.status === 403)) {
+        this.siteKeys.drop(catalog);
+        throw new LookupError('A busca do site não está respondendo agora.', 'site-key');
+      }
+      if (!res.ok) throw new LookupError('O catálogo não respondeu.', res.status < 500 ? 'request' : 'server');
+      try {
+        return await res.json();
+      } catch (e) {
+        throw lookupFailure(e, signal);
+      }
+    } finally {
+      deadline.done();
     }
   }
 }

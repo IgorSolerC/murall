@@ -123,7 +123,9 @@ export function hostOf(url: string): string {
           <h1>{{ noteTitle() }}</h1>
           <p>{{ noteText() }}</p>
           @if (s.kind === 'entrar') {
-            @if (cloud.config(); as cfg) {
+            @if (signingIn()) {
+              <p class="entrando" role="status"><span class="carregando" aria-hidden="true"></span>Entrando…</p>
+            } @else if (cloud.config(); as cfg) {
               <app-google-button class="google" [clientId]="cfg.googleClientId" (credential)="signIn($event)" />
             }
             @if (error(); as m) {
@@ -166,6 +168,7 @@ export class AuthorizePage {
 
   protected readonly state = signal<State>({ kind: 'abrindo' });
   protected readonly busy = signal<'permitir' | 'recusar' | null>(null);
+  protected readonly signingIn = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly host = hostOf;
   protected readonly here = location.href;
@@ -274,11 +277,15 @@ export class AuthorizePage {
   }
 
   protected async signIn(credential: string): Promise<void> {
+    if (this.signingIn()) return;
+    this.signingIn.set(true);
     this.error.set(null);
     try {
       await this.account.signIn(credential);
     } catch (e) {
       this.error.set(e instanceof CloudError ? e.message : 'Não deu para entrar agora. Tente de novo.');
+    } finally {
+      this.signingIn.set(false);
     }
   }
 

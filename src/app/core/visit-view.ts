@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NO_FOLDERS, foldersOfSnapshot } from './folders';
 import { ColleagueStore } from './colleague-store';
-import { Review, isCanvas } from './review';
+import { Review, isCanvas, isNote } from './review';
 import { VisitBoards } from './visit-boards';
 import type { FreeBoard } from './free-board';
 import { SpoilerShield } from './spoiler-shield';
@@ -132,5 +132,15 @@ export class VisitView extends WallState {
   /** A ficha abre em segredo na leitura? (A revelada uma a uma abre à mostra, com "Esconder a nota".) */
   isSecret(id: string): boolean {
     return !this.revealed() && this.unseen().has(id);
+  }
+
+  /**
+   * Como `isSecret`, mas funciona também para uma ficha de outro mural (ex.: o widget Nota colado
+   * no verso de um flashcard ou numa anotação do Kanban, quando o mural aberto é o de Anotações).
+   */
+  isSecretReview(review: Review): boolean {
+    if (this.revealed() || isNote(review)) return false;
+    if (review.kind === this.mural.kind()) return this.unseen().has(review.id);
+    return this.shield.hiddenIn([review]).has(review.id);
   }
 }

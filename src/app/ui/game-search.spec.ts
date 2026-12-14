@@ -67,4 +67,68 @@ describe('GameSearch: o aviso da chave recusada', () => {
     const el = await open();
     expect(notes(el)).toEqual(['Não consegui falar com o catálogo. Você ainda pode seguir sem capa.']);
   });
+
+  it('setas abrem a lista, navegam pelas opções e rolam o item ativo para a vista; com campo vazio não abre', async () => {
+    const el = await open();
+    const input = el.querySelector<HTMLInputElement>('input')!;
+    // Escape fecha a lista
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(el.querySelector('[role=listbox]')).toBeNull();
+
+    // ArrowUp reabre e marca a última opção
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    fixture.detectChanges();
+    const opts = el.querySelectorAll('[role=option]');
+    expect(opts.length).toBe(2);
+    expect(opts[1].classList).toContain('active');
+    expect(input.getAttribute('aria-activedescendant')).toBe(opts[1].id);
+
+    // ArrowDown volta para a primeira opção
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    fixture.detectChanges();
+    expect(opts[0].classList).toContain('active');
+
+    // com campo vazio, ArrowDown não abre lista vazia
+    fixture.componentInstance.reset();
+    fixture.detectChanges();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    fixture.detectChanges();
+    expect(el.querySelector('[role=listbox]')).toBeNull();
+  });
+
+  it('digitar rápido cancela a busca anterior e impede que resposta velha sobrescreva a nova', async () => {
+    let resolveOld!: (v: PickedGame[]) => void;
+    let oldSignal!: AbortSignal;
+    search.and.callFake((q: string, sig: AbortSignal) => {
+      if (q === 'hades') {
+        oldSignal = sig;
+        return new Promise<PickedGame[]>((r) => {
+          resolveOld = r;
+        });
+      }
+      return Promise.resolve([{ name: 'Hollow Knight', coverUrl: null, source: 'wikipedia', sourceId: '2', year: '2017' }]);
+    });
+
+    fixture = TestBed.createComponent(GameSearch);
+    fixture.componentRef.setInput('kind', 'jogos');
+    fixture.componentRef.setInput('initialQuery', 'hades');
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 15));
+
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input')!;
+    input.value = 'hollow';
+    input.dispatchEvent(new Event('input'));
+    expect(oldSignal.aborted).toBeTrue();
+
+    // resposta velha chega depois de abortada
+    resolveOld([HADES]);
+    await new Promise((r) => setTimeout(r, 270));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const names = [...(fixture.nativeElement as HTMLElement).querySelectorAll('[role=option] .name')].map((n) => n.textContent!.trim());
+    expect(names[0]).toContain('Hollow Knight');
+    expect(names.join(' ')).not.toContain('Hades');
+  });
 });

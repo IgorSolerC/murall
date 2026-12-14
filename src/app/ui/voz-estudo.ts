@@ -117,6 +117,14 @@ export class VozEstudo {
       });
       for (const root of this.roots) this.resize.observe(root);
     }
+    // o zoom do texto (A− / A+) muda `style.zoom` na raiz: nem sempre muda o tamanho sem zoom dela, então observa o estilo
+    if (typeof MutationObserver === 'function') {
+      const attr = new MutationObserver(() => {
+        if (this.roots.some((r) => this.drawnAt.get(r) !== sizeOf(r))) schedule();
+      });
+      for (const root of this.roots) attr.observe(root, { attributes: true, attributeFilter: ['style', 'class'] });
+      this.undo.push(() => attr.disconnect());
+    }
     const fonts = this.roots[0]?.ownerDocument.fonts;
     if (fonts?.addEventListener) {
       fonts.addEventListener('loadingdone', schedule);
@@ -211,11 +219,14 @@ export class VozEstudo {
     const hidden: Range[] = [];
     const looks = new Map<Element, Look>();
     const clips = new Map<Element, DOMRect | null>();
-    const origins = new Map<HTMLElement, { x: number; y: number }>();
+    const origins = new Map<HTMLElement, { x: number; y: number; z: number }>();
     for (const [root, layer] of this.layers) {
       layer.replaceChildren();
-      const box = root.getBoundingClientRect();
-      origins.set(root, { x: box.left + root.clientLeft, y: box.top + root.clientTop });
+      // a camada herda o `zoom` da raiz (o A− / A+ da leitura): as medidas da tela (`getClientRects`) vêm
+      // multiplicadas por ele, então dividimos para escrever em pixels locais da camada
+      const z = zoomOf(layer);
+      const box = layer.getBoundingClientRect();
+      origins.set(root, { x: box.left, y: box.top, z });
       this.drawnAt.set(root, sizeOf(root));
     }
     this.boxes = this.phrases.map(() => []);
@@ -238,14 +249,18 @@ export class VozEstudo {
           const layer = root && this.layers.get(root);
           if (!parent || !root || !layer) continue;
           if (!open) hidden.push(range);
-          const look = lookOf(parent, root, looks);
           const origin = origins.get(root)!;
+          const look = lookOf(parent, root, origin.z, looks);
           for (const rect of range.getClientRects()) {
             const r = clipped(rect, parent, root, clips);
             if (!r) continue;
-            // o alvo do toque cresce para os lados até MIN_TAP; o desenho (o filho) fica do tamanho da palavra
-            const pad = Math.max(0, (MIN_TAP - r.width) / 2);
-            marks.push({ i, glue: true, tall, open, layer, x: r.left - origin.x, y: r.top - origin.y, w: r.width, h: r.height, left: pad, right: pad, look });
+            const x = (r.left - origin.x) / origin.z;
+            const y = (r.top - origin.y) / origin.z;
+            const w = r.width / origin.z;
+            const h = r.height / origin.z;
+            // o alvo do toque cresce para os lados até MIN_TAP (em pixels da tela); o desenho (o filho) fica do tamanho da palavra
+            const pad = Math.max(0, (MIN_TAP / origin.z - w) / 2);
+            marks.push({ i, glue: true, tall, open, layer, x, y, w, h, left: pad, right: pad, look });
           }
         }
         if (marks.length > first) marks[marks.length - 1].glue = glue;
@@ -303,9 +318,22 @@ export class VozEstudo {
 
 }
 
-/** O tamanho da raiz como o observador de tamanho a vê (a caixa do conteúdo). */
+/** O zoom efetivo do elemento na página (o dele vezes o dos pais): `getClientRects` devolve já multiplicado por ele. */
+function zoomOf(el: Element): number {
+  const z = (el as { currentCSSZoom?: number }).currentCSSZoom;
+  if (typeof z === 'number' && Number.isFinite(z) && z > 0) return z;
+  let total = 1;
+  for (let cur: Element | null = el; cur; cur = cur.parentElement) {
+    const raw = getComputedStyle(cur).zoom;
+    const v = parseFloat(raw);
+    if (Number.isFinite(v) && v > 0) total *= raw.endsWith('%') ? v / 100 : v;
+  }
+  return total;
+}
+
+/** O tamanho da raiz como o observador de tamanho a vê (a caixa do conteúdo e o zoom dela). */
 function sizeOf(el: HTMLElement): string {
-  return `${el.clientWidth}x${el.clientHeight}`;
+  return `${el.clientWidth}x${el.clientHeight}@${zoomOf(el)}`;
 }
 
 /** Uma frase do modo estudo: o que a guarda como revelada e as palavras dela na tela. */
@@ -434,7 +462,7 @@ function indexOf(target: EventTarget | null): number {
  * A tinta e o corpo da letra. A letra transparente (o spoiler no meio de se revelar, que sai do transparente
  * devagar) não dá um rabisco invisível: vale a tinta do primeiro em volta que tem cor, até a raiz.
  */
-function lookOf(el: Element, root: Element, memo: Map<Element, Look>): Look {
+function lookOf(el: Element, root: Element, layerZoom: number, memo: Map<Element, Look>): Look {
   let look = memo.get(el);
   if (!look) {
     const css = getComputedStyle(el);
@@ -443,7 +471,9 @@ function lookOf(el: Element, root: Element, memo: Map<Element, Look>): Look {
       up = up.parentElement;
       if (up) color = getComputedStyle(up).color;
     }
-    look = { color, size: css.fontSize };
+    const z = zoomOf(el);
+    const size = z === layerZoom ? css.fontSize : `${parseFloat(css.fontSize) * (z / layerZoom)}px`;
+    look = { color, size };
     memo.set(el, look);
   }
   return look;

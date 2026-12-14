@@ -202,7 +202,7 @@
 分からないときは、先生に[聞いて]ください。 → Quando não souber, pergunte ao professor.",,2026-11-26
 68,JP0250,話す,はなす,hanasu,falar / conversar / contar,9,5,Altíssimo,N5,neutro,verbo,comunicação,kanji+kana,godan,2157,"話 (conversa, história), 話せる (conseguir falar)","Pede を para a língua (日本語を話す); com 話せる (conseguir falar), também が. と marca com quem se conversa, e に, para quem se conta. 言う (iu) é dizer algo; 話す é falar, conversar.","日本語が[話せます]か。 → Você consegue falar japonês?
 友だちと電話で[話した]。 → Conversei com um amigo pelo telefone.
-母にそのことを[話しました]。 → Contei isso para minha mãe.",,
+母にそのことを[話しました]。 → Contei isso para minha mãe.",,2026-12-11
 69,JP0251,読む,よむ,yomu,ler,9,5,Altíssimo,N5,neutro,verbo,ações,kanji+kana,godan,693,"読める (conseguir ler), 読み方 (jeito de ler, leitura)","Pede を: 本を読む. A forma て é 読んで, e o passado, 読んだ. Também é ler em voz alta e dizer como se lê: この字は何と読みますか (como se lê esta letra?). 空気を読む é ""perceber o clima"" de uma situação.","毎晩、本を[読みます]。 → Leio livros toda noite.
 この漢字、[読める]？ → Você consegue ler este kanji?
 昨日、マンガを[読んだ]。 → Ontem li mangá.",,2026-11-26
@@ -217,7 +217,7 @@
 [いつも]の店で会おう。 → Vamos nos encontrar no lugar de sempre.","いつ (quando) + も (também, mesmo).",2026-11-28
 73,JP0545,ちょっと,ちょっと,chotto,"um pouco / ""espera aí"" / ""é que..."" (recusa)",9,5,Altíssimo,N5,casual,advérbio,grau,kana,-,269,"ちょっと待って (espera um pouco), 少し (um pouco)","Mais falada que 少し (sukoshi). Sozinha, chama a atenção ou reclama: ちょっと！ (ei!). Deixada no ar, recusa com educação: 明日はちょっと… (amanhã não dá...). Também suaviza pedidos: ちょっと待って.","[ちょっと]待って。 → Espera um pouco.
 今日は[ちょっと]疲れた。 → Hoje estou um pouco cansado.
-「明日はどう？」「明日は[ちょっと]…」 → ""Que tal amanhã?"" ""Amanhã é que...""",,
+「明日はどう？」「明日は[ちょっと]…」 → ""Que tal amanhã?"" ""Amanhã é que...""",,2026-12-11
 74,JP0555,もう,もう,mou,"já / mais (com número ou quantidade) / não ... mais (com negativo) / ""poxa!""",9,5,Altíssimo,N5,neutro,advérbio,tempo,kana,-,217,"もう一回 (mais uma vez), もう一つ (mais um), まだ (ainda)","Com número, é ""mais"": もう一つ (mais um). Com o negativo, diz que algo acabou: もう行かない (não vou mais). Sozinha, mostra irritação: もう！ (poxa!). Par de まだ (ainda).","[もう]昼ごはんを食べました。 → Já almocei.
 [もう]一つください。 → Mais um, por favor.
 あの店には[もう]行かない。 → Não vou mais àquele restaurante.
@@ -314,7 +314,7 @@
 これは[僕]の本だよ。 → Este livro é meu.",Do kanji 僕 (servo): era um jeito humilde de se referir a si mesmo.,
 105,JP0607,じゃあ,じゃあ,jaa,"então / bom... / ""tchau"" (じゃあね)",8,5,Altíssimo,N5,casual,conjunção,gramática,kana,-,2687,"じゃあね (tchau), では (então, formal)","Tira uma conclusão ou muda de assunto: じゃあ、行こう (então, vamos). Como じゃあね ou じゃあ、また, é uma despedida casual. Também se escreve じゃ; a forma mais formal é では.","[じゃあ]、始めましょう。 → Então, vamos começar.
 [じゃあ]、また明日。 → Então, até amanhã.
-[じゃあ]、これにします。 → Então, vou ficar com este.",Contração de では.,
+[じゃあ]、これにします。 → Então, vou ficar com este.",Contração de では.,2026-12-11
 106,JP1013,じゃないです,じゃないです,janai desu,não é / não sou (negativo educado de です),8,5,Altíssimo,N5,educado,expressão gramatical,gramática,kana,-,,"じゃない (casual), じゃなかったです (não era), ではありません (mais formal)",Nega um substantivo ou um adjetivo-na de um jeito educado: 学生じゃないです. じゃありません e ではありません dizem o mesmo e soam mais formais. O passado é じゃなかったです.,"私は学生[じゃないです]。 → Eu não sou estudante.
 この部屋は静か[じゃないです]。 → Este quarto não é silencioso.
 それは私のかさ[じゃないです]。 → Esse guarda-chuva não é meu.",じゃ (contração de では) + ない (não) + です.,2026-11-22
@@ -332,7 +332,7 @@
 今月はお金をたくさん[使った]。 → Gastei muito dinheiro este mês.",,
 111,JP0256,作る,つくる,tsukuru,fazer (criar algo) / preparar (comida) / fabricar,8,5,Altíssimo,N5,neutro,verbo,ações,kanji+kana,godan,1002,"作ります (forma educada), 作り方 (modo de fazer), 造る (construir, fabricar)","É o ""fazer"" de criar ou montar algo (como make, em inglês); o ""fazer"" de realizar uma ação é する. Serve para comida, objetos e também amigos e planos: 友だちを作る (fazer amigos). Para coisas grandes, como prédios e navios, também se escreve 造る.","母が晩ごはんを[作っています]。 → Minha mãe está fazendo o jantar.
 この机は父が[作った]。 → Esta mesa foi meu pai que fez.
-新しい友だちを[作りたい]。 → Quero fazer novos amigos.",,
+新しい友だちを[作りたい]。 → Quero fazer novos amigos.",,2026-12-11
 112,JP0257,買う,かう,kau,comprar,8,5,Altíssimo,N5,neutro,verbo,ações,kanji+kana,godan,1424,"買い物 (compras), 売る (vender)","Pede を para o que se compra e で para o lugar: 店でパンを買う. A forma -te é 買って, e o passado, 買った. O oposto é 売る (vender).","スーパーで野菜を[買いました]。 → Comprei verduras no supermercado.
 新しいくつを[買いたい]。 → Quero comprar sapatos novos.
 これ、どこで[買った]の？ → Onde você comprou isto?",,2026-12-01
@@ -673,7 +673,7 @@
 雨なので、出かけるのを[やめた]。 → Como está chovendo, desisti de sair.",,
 223,JP0319,あげる,あげる,ageru,dar (para outra pessoa) / fazer (algo) por alguém (〜てあげる),7,5,Altíssimo,N4,neutro,verbo,ações,kana,ichidan,2629,"〜てあげる (fazer por alguém), くれる (dar para quem fala), もらう (receber), 差し上げる (sashiageru, dar, humilde)","Quem recebe não é quem fala: 友達にあげる (dar para um amigo). Quando quem fala recebe, o verbo é くれる (kureru). 〜てあげる é fazer um favor; dito a alguém acima, pode soar arrogante. Escrito 上げる, é ""levantar"".","妹にお菓子を[あげた]。 → Dei doces para a minha irmã.
 これ、[あげる]よ。 → Vou te dar isto.
-駅まで送って[あげます]よ。 → Eu te levo até a estação.",,
+駅まで送って[あげます]よ。 → Eu te levo até a estação.",,2026-12-09
 224,JP0321,もらう,もらう,morau,receber / ganhar (de presente),7,5,Altíssimo,N4,neutro,verbo,ações,kana,godan,1224,"〜てもらう (receber o favor), いただく (receber, humilde), あげる (dar)",Quem dá leva に ou から: 友達にもらった (ganhei de um amigo). 〜てもらう é receber um favor: 教えてもらう (alguém me ensinar). A forma humilde é いただく (itadaku). Também se escreve 貰う.,"友達から手紙を[もらいました]。 → Recebi uma carta de um amigo.
 誕生日に時計を[もらった]。 → Ganhei um relógio no aniversário.
 先生に教えて[もらいました]。 → O professor me ensinou.",,
@@ -727,7 +727,7 @@
 [どれ]もおいしそう。 → Todos parecem gostosos.",,2026-12-03
 241,JP0098,どの,どの,dono,qual (antes de substantivo),7,4,Alto,N5,neutro,interrogativo,gramática,kana,-,354,"どのくらい (quanto, quanto tempo), どれ (qual, sem substantivo)","Vem sempre antes de um substantivo: どの本 (qual livro). Sem substantivo, se usa どれ. Da série この / その / あの / どの. どのくらい é ""quanto"" (tempo, tamanho, distância).","[どの]電車に乗りますか。 → Em qual trem você vai?
 [どの]色が好き？ → De qual cor você gosta?
-駅まで[どの]くらいかかりますか。 → Quanto tempo leva até a estação?",,
+駅まで[どの]くらいかかりますか。 → Quanto tempo leva até a estação?",,2026-12-11
 242,JP0100,あそこ,あそこ,asoko,ali / lá,7,4,Alto,N5,neutro,demonstrativo,gramática,kana,-,5137,"ここ (aqui), そこ (aí), あちら (ali, educado)","O lugar longe de quem fala e de quem ouve; ここ é perto de quem fala, e そこ, perto de quem ouve. Também aponta um lugar que os dois conhecem: あそこの店 (aquela loja). A forma educada é あちら (achira).","トイレは[あそこ]です。 → O banheiro é ali.
 [あそこ]に座りましょう。 → Vamos sentar ali.
 [あそこ]のラーメン、おいしかったね。 → O lámen daquele lugar estava bom, né?",,2026-12-03
@@ -1015,7 +1015,7 @@
 歯が[痛くて]、眠れない。 → Meu dente está doendo e não consigo dormir.",,
 336,JP0489,白い,しろい,shiroi,branco,6,4,Alto,N5,neutro,adjetivo-i,cores,kanji+kana,-,2553,"白 (shiro, branco), 黒い (preto, o oposto), 真っ白 (masshiro, todo branco)","O substantivo, a cor branca, é 白 (shiro). O oposto é 黒い (kuroi, preto). Todo branco, bem branco, é 真っ白 (masshiro).","[白い]猫を飼っています。 → Tenho um gato branco.
 雪で町が[白く]なった。 → A cidade ficou branca com a neve.
-このシャツは[白い]です。 → Esta camisa é branca.",,
+このシャツは[白い]です。 → Esta camisa é branca.",,2026-12-09
 337,JP0490,青い,あおい,aoi,"azul / verde (semáforo, maçã, vegetação) / pálido (rosto)",6,4,Alto,N5,neutro,adjetivo-i,cores,kanji+kana,-,4673,"青 (ao, azul), 青信号 (aoshingou, sinal verde), 真っ青 (massao, todo azul / muito pálido)","Por tradição, cobre também alguns verdes: o sinal verde do semáforo é 青信号 (aoshingou), e a maçã verde é 青いりんご. Do rosto, quer dizer pálido: 顔が青い. O substantivo é 青 (ao).","今日は空が[青い]ですね。 → Hoje o céu está azul, né?
 [青い]りんごを買いました。 → Comprei uma maçã verde.
 顔が[青い]けど、大丈夫？ → Seu rosto está pálido, tudo bem?",,2026-12-01
@@ -2117,7 +2117,7 @@
 宿題が[山]ほどある。 → Tenho lição de casa aos montes.",,
 701,JP0780,白,しろ,shiro,branco (substantivo),4,4,Alto,N5,neutro,substantivo,cores,kanji,-,1976,"白い (shiroi, branco, adjetivo), 白黒 (shirokuro, preto e branco), 真っ白 (masshiro, todo branco)","É o nome da cor: 白が好き. Para descrever, o comum é o adjetivo 白い (shiroi): 白いシャツ; 白のシャツ também se diz.","[白]が好きです。 → Gosto de branco.
 私は[白]のシャツをよく着る。 → Uso muito camisa branca.
-黒と[白]、どっちがいい？ → Preto ou branco, qual é melhor?",,
+黒と[白]、どっちがいい？ → Preto ou branco, qual é melhor?",,2026-12-09
 702,JP0781,青,あお,ao,azul (substantivo) / verde (do semáforo),4,4,Alto,N5,neutro,substantivo,cores,kanji,-,2843,"青い (aoi, azul, adjetivo), 青信号 (aoshingou, sinal verde), 真っ青 (massao, azul intenso / pálido)","É o nome da cor; para descrever, o comum é o adjetivo 青い (aoi). Por tradição, 青 também cobre alguns verdes: o sinal verde é 青 (信号が青になった).","空の[青]がきれいだ。 → O azul do céu está lindo.
 [青]が一番好きな色です。 → Azul é a minha cor favorita.
 信号が[青]になったら渡りましょう。 → Vamos atravessar quando o sinal ficar verde.",,2026-12-01
@@ -2790,7 +2790,7 @@
 [彼氏]と映画を見に行った。 → Fui ver um filme com meu namorado.",彼 (ele) + 氏 (senhor).,
 925,JP0845,ドラマ,ドラマ,dorama,novela / série (dorama),4,3,Médio,N3,neutro; TV,substantivo,mídia,katakana,-,1642,"テレビドラマ (série de TV), 韓国ドラマ (dorama coreano)","Série ou novela de TV com atores, também テレビドラマ. No Brasil, ""dorama"" virou o nome das séries asiáticas, como as japonesas e as coreanas (韓国ドラマ).","毎週この[ドラマ]を見ています。 → Vejo esta série toda semana.
 韓国の[ドラマ]が好きです。 → Gosto de doramas coreanos.
-[ドラマ]の最終回、見た？ → Viu o último episódio da série?",Do inglês drama.,
+[ドラマ]の最終回、見た？ → Viu o último episódio da série?",Do inglês drama.,2026-12-09
 926,JP0965,スーパー,スーパー,suupaa,supermercado,4,3,Médio,-,neutro,substantivo,lugares,katakana,-,1940,"スーパーマーケット (forma completa), コンビニ (loja de conveniência)","A forma curta é a usual na fala. Como prefixo, スーパー é ""super"": スーパーマン.","[スーパー]で野菜を買いました。 → Comprei verduras no supermercado.
 近くに[スーパー]はありますか。 → Tem um supermercado aqui perto?
 帰りに[スーパー]に寄る。 → Passo no supermercado na volta.",Encurtamento de スーパーマーケット (do inglês supermarket).,2026-11-15
@@ -3294,10 +3294,10 @@
 この[プレゼント]、開けてもいい？ → Posso abrir este presente?",Do inglês present.,2026-12-01
 1093,JP0866,サッカー,サッカー,sakkaa,futebol,3,3,Médio,N4,neutro,substantivo,lazer,katakana,-,910,"サッカー選手 (sakkaa senshu, jogador de futebol)",Joga-se com する: サッカーをする. O jogador é サッカー選手 (sakkaa senshu).,"週末に[サッカー]をします。 → Jogo futebol no fim de semana.
 弟は[サッカー]が上手だ。 → Meu irmão mais novo joga futebol bem.
-テレビで[サッカー]を見た。 → Vi futebol na TV.",Do inglês soccer.,
+テレビで[サッカー]を見た。 → Vi futebol na TV.",Do inglês soccer.,2026-12-09
 1094,JP0867,ジュース,ジュース,juusu,suco / refrigerante,3,3,Médio,N4,neutro,substantivo,comida,katakana,-,5548,オレンジジュース (suco de laranja),"Além do suco de fruta, na fala cobre os refrigerantes e as outras bebidas doces sem álcool.","オレンジ[ジュース]をください。 → Um suco de laranja, por favor.
 冷たい[ジュース]が飲みたい。 → Quero tomar um suco gelado.
-[ジュース]を飲みすぎないでね。 → Não tome refrigerante demais, hein.",Do inglês juice.,
+[ジュース]を飲みすぎないでね。 → Não tome refrigerante demais, hein.",Do inglês juice.,2026-12-09
 1095,JP0869,メニュー,メニュー,menyuu,cardápio / menu (de aparelho ou programa),3,3,Médio,N4,neutro,substantivo,comida,katakana,-,2127,,"Também a lista de opções de um aparelho, de um site ou de um programa, e a série de exercícios de um treino: 練習メニュー (programa de treino).","[メニュー]を見せてください。 → Pode me mostrar o cardápio, por favor?
 英語の[メニュー]はありますか。 → Tem cardápio em inglês?
 [メニュー]から「設定」を選んでください。 → Escolha ""Configurações"" no menu, por favor.",Do inglês menu.,
@@ -4285,7 +4285,7 @@
 スーパーで[いちご]を買った。 → Comprei morango no supermercado.",Da forma antiga いちびこ (ichibiko).,2026-11-26
 1423,JP1455,ミルク,ミルク,miruku,leite / leite de bebê (fórmula),2,3,Médio,N3,neutro,substantivo,comida,katakana,-,7205,"ミルクティー (chá com leite), 粉ミルク (konamiruku, leite em pó / fórmula), 牛乳 (gyuunyuu, leite de vaca)","Leite, mais usado com outra coisa e no do bebê: ミルクティー (chá com leite), 粉ミルク (leite em pó, fórmula). O leite de vaca de beber costuma ser 牛乳 (gyuunyuu).","コーヒーに[ミルク]を入れますか。 → Coloca leite no café?
 赤ちゃんに[ミルク]をあげる。 → Dou o leite ao bebê.
-[ミルク]ティーを一つください。 → Um chá com leite, por favor.",Do inglês milk.,
+[ミルク]ティーを一つください。 → Um chá com leite, por favor.",Do inglês milk.,2026-12-09
 1424,JP0872,シャツ,シャツ,shatsu,camisa,1,3,Médio,N5,neutro,substantivo,objetos,katakana,-,5866,"Tシャツ (tiishatsu, camiseta), ワイシャツ (waishatsu, camisa social)","A camisa em geral, e também a camiseta de baixo da roupa. A camisa social é ワイシャツ (waishatsu) e a camiseta, Tシャツ (tiishatsu). Vestir é 着る: シャツを着る.","白い[シャツ]を着ています。 → Estou de camisa branca.
 この[シャツ]、ちょっと大きい。 → Esta camisa está um pouco grande.
 [シャツ]にアイロンをかけた。 → Passei a camisa.",Do inglês shirt.,

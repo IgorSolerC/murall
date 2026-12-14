@@ -3,7 +3,6 @@ import { dobra } from '../../../contrato/api-v1/escopos';
 import {
   CONTEXTO_ESTUDOS,
   NIVEIS,
-  diaDeEstudo,
   filaDeAgora,
   filaDoDia,
   type BaralhoV1,
@@ -33,7 +32,7 @@ import {
   type PorCartaV1,
 } from '../../../contrato/api-v1/operacoes-estudos';
 import { KeyCaller, authenticateKey, requireScope } from '../domain/api-key';
-import { todayIn } from '../domain/mirror';
+import { studyDayIn } from '../domain/mirror';
 import { openRequests, stateOf, type RequestRow } from '../domain/requests';
 import { HttpError } from '../errors';
 import { Deps, SqlValue } from '../ports';
@@ -379,8 +378,8 @@ export function studyReadRoutes(app: Hono, deps: Deps): void {
     requireScope(me, 'estudos:ler');
     return me;
   };
-  /** O dia de estudo de agora no fuso da conta (vira às 4h). */
-  const studyDay = (fuso: string | null) => diaDeEstudo(deps.now(), (d) => todayIn(fuso, d));
+  /** O dia de estudo de agora no fuso da conta (vira às 4h, sem o pulo do horário de verão). */
+  const studyDay = (fuso: string | null) => studyDayIn(fuso, deps.now());
 
   // Os baralhos (com o que tem para hoje em cada um), a configuração e o total de hoje.
   app.get('/ext/v1/estudos', async (c) => {

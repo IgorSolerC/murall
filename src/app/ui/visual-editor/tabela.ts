@@ -847,8 +847,9 @@ export const cursorNaCelula = (): Plugin =>
     view(view) {
       const doc = view.dom.ownerDocument;
       let apertado = false;
+      let timer = 0;
       const arruma = () => {
-        if (apertado || view.composing || !view.hasFocus()) return;
+        if (view.isDestroyed || apertado || view.composing || !view.hasFocus()) return;
         const s = doc.getSelection();
         const sel = view.state.selection;
         if (!s?.focusNode || !(sel instanceof TextSelection) || !(solto(view, s.focusNode) || solto(view, s.anchorNode))) return;
@@ -858,13 +859,15 @@ export const cursorNaCelula = (): Plugin =>
       const aperta = () => (apertado = true);
       const solta = () => {
         apertado = false;
-        setTimeout(arruma);
+        clearTimeout(timer);
+        timer = window.setTimeout(arruma);
       };
       doc.addEventListener('selectionchange', arruma);
       view.dom.addEventListener('pointerdown', aperta);
       doc.addEventListener('pointerup', solta);
       return {
         destroy: () => {
+          clearTimeout(timer);
           doc.removeEventListener('selectionchange', arruma);
           view.dom.removeEventListener('pointerdown', aperta);
           doc.removeEventListener('pointerup', solta);
@@ -1048,9 +1051,10 @@ function alcas(view: EditorView, como: readonly number[], jeito: TableLook): HTM
  * larga rola de lado) nem da folha; a coluna que rolou para fora não tem alças até voltar.
  */
 function posicionaAlcas(view: EditorView): void {
-  const barra = view.dom.querySelector<HTMLElement>(':scope > .vis-alcas');
   const at = celulaDoCursor(view.state);
-  if (!barra || !at) return;
+  if (!at) return;
+  const barra = view.dom.querySelector<HTMLElement>(':scope > .vis-alcas');
+  if (!barra) return;
   const cel = view.nodeDOM(posDaCelula(at.tabela.node, at.tabela.pos, at.f, at.c) - 1) as HTMLElement | null;
   const papel = cel?.closest<HTMLElement>('.tabela-papel');
   const rolo = cel?.closest<HTMLElement>('.tabela-rolo');
@@ -1075,8 +1079,10 @@ function posicionaAlcas(view: EditorView): void {
   const p = papel.getBoundingClientRect();
   const f = fileira.getBoundingClientRect();
   const poe = (el: HTMLElement, x: number, y: number) => {
-    el.style.left = `${Math.round(x - ox)}px`;
-    el.style.top = `${Math.round(y - oy)}px`;
+    const left = `${Math.round(x - ox)}px`;
+    const top = `${Math.round(y - oy)}px`;
+    if (el.style.left !== left) el.style.left = left;
+    if (el.style.top !== top) el.style.top = top;
   };
   // a fileira: em pé, na beirada da esquerda (a que se vê), no meio da fileira, sem subir acima da tabela
   // (no cabeçalho, ela ficaria na fileira das da coluna)

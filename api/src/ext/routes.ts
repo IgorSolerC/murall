@@ -1,5 +1,6 @@
 import { Context, Hono } from 'hono';
 import { dobra } from '../../../contrato/api-v1/escopos';
+import { CATALOGO_APARENCIA } from '../../../contrato/api-v1/aparencia';
 import { CONTEXTO_NOTAS, pastasDoFiltro, pedacosDoCaminho, resumo, type ContextoNotasV1, type NotaResumoV1, type NotaV1 } from '../../../contrato/api-v1/notas';
 import { formatCode } from '../domain/code';
 import { KeyCaller, authenticateKey, keyOut, requireScope } from '../domain/api-key';
@@ -261,6 +262,7 @@ export function extRoutes(app: Hono, deps: Deps): void {
       fuso: state.fuso ?? 'America/Sao_Paulo',
       chave: keyOut(me.key),
       notas,
+      ...(me.key.scopes.some((s) => s.startsWith('notas:')) ? { aparencia: CATALOGO_APARENCIA } : {}),
       gastos: gastos satisfies ContextoGastosV1 | null,
       kanban,
       calendario,

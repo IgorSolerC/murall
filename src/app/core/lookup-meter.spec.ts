@@ -49,6 +49,10 @@ describe('a conta das chamadas do navegador', () => {
       const gone = new AbortController();
       gone.abort();
       expect(failureOf(new TypeError('x'), gone.signal)).toBe('cancelada');
+      // prazo pelo signal.reason mesmo se o navegador lançar AbortError
+      const timed = new AbortController();
+      timed.abort(new DOMException('prazo', 'TimeoutError'));
+      expect(failureOf(new DOMException('x', 'AbortError'), timed.signal)).toBe('prazo');
     });
   });
 

@@ -7,7 +7,7 @@ import { IMAGES_DB } from './image-store';
 import { BOARDS_DB } from './free-board-store';
 import { FORNO_DB } from './forno-store';
 import { DRAFTS_DB } from './pixel-drafts';
-import { PREFIXES, deleteDatabase, eraseSave } from './erase-save';
+import { PREFIXES, deleteDatabase, eraseSave, saveKeys } from './erase-save';
 import { freezeStorage } from './storage';
 
 /**
@@ -45,9 +45,9 @@ const DONE_KEY = 'meu-mural:limpo';
  * conta"); `copia`, a cópia de antes da nuvem (o mural de ninguém que ficou de fora, por 30 dias).
  */
 export type ResetKeep = 'sessao' | 'copia';
-/** Por que limpou: saiu da conta, apagou a conta, ou entrou numa e o que estava aqui ficou de fora. */
-export type ResetReason = 'saiu' | 'apagou' | 'entrou';
-const REASONS: readonly string[] = ['saiu', 'apagou', 'entrou'];
+/** Por que limpou: saiu da conta, a sessão acabou, apagou a conta, ou entrou numa e o que estava aqui ficou de fora. */
+export type ResetReason = 'saiu' | 'expirou' | 'apagou' | 'entrou';
+const REASONS: readonly string[] = ['saiu', 'expirou', 'apagou', 'entrou'];
 
 interface ResetRequest {
   keep: ResetKeep[];
@@ -118,14 +118,18 @@ export async function resetOnBoot(): Promise<boolean> {
   let orphan: boolean;
   let foreign: boolean;
   let erase: boolean;
+  let halfLogin: boolean;
   try {
     erase = localStorage.getItem(ERASE_KEY) !== null;
     request = readRequest(localStorage.getItem(RESET_KEY));
     const owner = localStorage.getItem(OWNER_KEY);
+    const token = readToken();
     const account = readAccount();
     // sem a sessão ou sem a conta inteira (uma das duas não coube ao entrar, ou se estragou), ninguém
     // está neste navegador: o app abre como fora da conta, e o mural dela não pode ficar à mostra
-    orphan = owner !== null && (readToken() === null || account === null);
+    orphan = owner !== null && (token === null || account === null);
+    // mesmo sem dono marcado (entrou e o navegador fechou ou encheu no meio): nunca deixar meio-logado
+    halfLogin = !orphan && (token === null) !== (account === null);
     // a sessão é de outra conta (entrou noutra aba, que fechou antes da primeira sincronização): o mural
     // daqui não é dela e sai, ficando só a sessão, como ao entrar (ver `firstSync` em core/cloud-sync.ts)
     foreign = !orphan && owner !== null && account?.id !== undefined && account.id !== owner;
@@ -133,6 +137,14 @@ export async function resetOnBoot(): Promise<boolean> {
     return false;
   }
   if (!request && !orphan && !foreign) {
+    if (halfLogin) {
+      try {
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(ACCOUNT_KEY);
+      } catch {
+        /* sem localStorage */
+      }
+    }
     if (!erase) return false;
     // o pedido sai por último: se a aba fechar no meio, a próxima subida termina
     await eraseSave(new Set([ERASE_KEY]));
@@ -143,8 +155,8 @@ export async function resetOnBoot(): Promise<boolean> {
     }
     return true;
   }
-  // sem a sessão, não há conta para deixar
-  const keep = orphan ? (request?.keep ?? []).filter((k) => k !== 'sessao') : (request?.keep ?? ['sessao']);
+  // sem a sessão inteira, não há conta para deixar
+  const keep = orphan || halfLogin ? (request?.keep ?? []).filter((k) => k !== 'sessao') : (request?.keep ?? ['sessao']);
   await wipeBrowser(keep);
   try {
     sessionStorage.setItem(DONE_KEY, request?.motivo ?? (foreign ? 'entrou' : 'saiu'));
@@ -186,6 +198,11 @@ function whoIsHere(): string {
 export function watchOtherTabs(reload: () => void = () => location.reload(), freeze: () => void = freezeStorage): () => void {
   if (typeof window === 'undefined') return () => undefined;
   const listener = (e: StorageEvent) => {
+    try {
+      if (e.storageArea && e.storageArea !== localStorage) return;
+    } catch {
+      return;
+    }
     if (e.newValue === null) return;
     // a sessão de outra aba (entrou nela): esta abriu fora da conta e estaria mostrando o mural da conta
     // com o botão Entrar. Sair da conta não passa por aqui: quem recarrega é o pedido de limpeza
@@ -232,9 +249,16 @@ export class BrowserReset {
     try {
       localStorage.setItem(RESET_KEY, JSON.stringify(pending));
     } catch {
-      // Não coube nem o pedido (o armazenamento cheio, com o espelho do mural): sem ele, a subida não
-      // limparia o que não tem dono marcado. A limpeza começa daqui; com espaço, o pedido vai depois,
-      // para as outras abas recarregarem e a subida terminar e avisar.
+      // Não coube nem o pedido (o armazenamento cheio, com o espelho do mural): limpa primeiro as chaves
+      // do localStorage para abrir espaço e gravar o pedido logo, avisando as outras abas antes dos bancos
+      // (senão elas continuam gravando e segurando o IndexedDB); depois conclui a limpeza e recarrega.
+      try {
+        const kept = new Set<string>(keep.includes('sessao') ? [SESSION_KEY, ACCOUNT_KEY] : []);
+        for (const key of resetKeys(localStorage, kept)) localStorage.removeItem(key);
+        localStorage.setItem(RESET_KEY, JSON.stringify(pending));
+      } catch {
+        /* armazenamento indisponível: segue com a limpeza daqui mesmo */
+      }
       void wipeBrowser(keep)
         .then(() => localStorage.setItem(RESET_KEY, JSON.stringify(pending)))
         .catch(() => undefined)
@@ -255,7 +279,13 @@ export class BrowserReset {
     try {
       localStorage.setItem(ERASE_KEY, '1');
     } catch {
-      // não coube nem o pedido: a limpeza começa daqui; com espaço, o pedido vai depois, para as outras abas recarregarem
+      // não coube nem o pedido: abre espaço no localStorage e grava o pedido logo para as outras abas recarregarem
+      try {
+        for (const key of saveKeys(localStorage)) localStorage.removeItem(key);
+        localStorage.setItem(ERASE_KEY, '1');
+      } catch {
+        /* armazenamento indisponível: segue com a limpeza daqui mesmo */
+      }
       void eraseSave()
         .then(() => localStorage.setItem(ERASE_KEY, '1'))
         .catch(() => undefined)

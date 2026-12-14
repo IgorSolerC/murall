@@ -13,10 +13,12 @@ import { EditorView } from 'prosemirror-view';
 export function medirDepois(view: EditorView, mede: () => boolean): { update: (v: EditorView, antes: EditorState) => void; destroy: () => void } {
   let quadro = 0;
   let reserva = 0;
+  let morto = false;
   const roda = (): void => {
     cancelAnimationFrame(quadro);
     clearTimeout(reserva);
     quadro = reserva = 0;
+    if (morto || view.isDestroyed) return;
     // no meio de uma composição (o teclado do japonês), a linha fica como está: mede depois dela
     if (view.composing) {
       reserva = window.setTimeout(roda, 150);
@@ -25,7 +27,7 @@ export function medirDepois(view: EditorView, mede: () => boolean): { update: (v
     if (mede()) agenda();
   };
   const agenda = (): void => {
-    if (quadro || reserva) return;
+    if (morto || quadro || reserva) return;
     quadro = requestAnimationFrame(roda);
     reserva = window.setTimeout(roda, 100);
   };
@@ -37,6 +39,7 @@ export function medirDepois(view: EditorView, mede: () => boolean): { update: (v
       if (v.state.doc !== antes.doc) agenda();
     },
     destroy: () => {
+      morto = true;
       cancelAnimationFrame(quadro);
       clearTimeout(reserva);
       largura.disconnect();

@@ -34,9 +34,9 @@ declare global {
 
 const SCRIPT = 'https://accounts.google.com/gsi/client';
 let loading: Promise<GoogleIdApi> | null = null;
-let initializedFor: string | null = null;
-/** O botão na tela agora (o Google tem um callback só por página). */
-let listener: ((credential: string) => void) | null = null;
+let initializedFor: { api: GoogleIdApi; clientId: string } | null = null;
+/** Os botões na tela agora (o Google tem um callback só por página; o último montado recebe). */
+const listeners: ((credential: string) => void)[] = [];
 
 function loadGoogle(): Promise<GoogleIdApi> {
   const ready = window.google?.accounts?.id;
@@ -124,7 +124,8 @@ export class GoogleButton {
     afterNextRender(() => void this.render());
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
-      if (listener === this.mine) listener = null;
+      const idx = listeners.indexOf(this.mine);
+      if (idx >= 0) listeners.splice(idx, 1);
     });
   }
 
@@ -133,20 +134,23 @@ export class GoogleButton {
     try {
       const api = await loadGoogle();
       if (this.destroyed) return;
-      listener = this.mine;
-      if (initializedFor !== this.clientId()) {
+      const idx = listeners.indexOf(this.mine);
+      if (idx >= 0) listeners.splice(idx, 1);
+      listeners.push(this.mine);
+      if (initializedFor?.api !== api || initializedFor.clientId !== this.clientId()) {
         api.initialize({
           client_id: this.clientId(),
           callback: (response) => {
-            if (response.credential) listener?.(response.credential);
+            if (response.credential) listeners.at(-1)?.(response.credential);
           },
           auto_select: false,
           cancel_on_tap_outside: true,
         });
-        initializedFor = this.clientId();
+        initializedFor = { api, clientId: this.clientId() };
       }
       const el = this.slot().nativeElement;
       el.replaceChildren();
+      const maxWidth = typeof window === 'undefined' ? 320 : Math.min(320, Math.floor(window.innerWidth - 48));
       api.renderButton(el, {
         type: 'standard',
         theme: 'outline',
@@ -155,10 +159,11 @@ export class GoogleButton {
         shape: 'rectangular',
         logo_alignment: 'left',
         locale: 'pt-BR',
-        width: Math.max(200, Math.min(320, Math.floor(el.clientWidth || 320))),
+        width: Math.max(200, Math.min(320, Math.floor(el.clientWidth || maxWidth))),
       });
       this.state.set('pronto');
     } catch {
+      if (this.destroyed) return;
       this.state.set('erro');
     }
   }

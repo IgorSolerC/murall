@@ -99,7 +99,11 @@ test('todo componente feito com a ficha do mural leva as etiquetas dela', () => 
   const users = files(app).filter((file) => /template:\s*CARD_TEMPLATE/.test(readFileSync(file, 'utf8')));
   assert.ok(users.length >= 4, 'os componentes da ficha sumiram da busca');
   for (const file of users) {
-    assert.match(readFileSync(file, 'utf8'), /styleUrl:\s*'\.\/review-card-acoes\.scss'/, `${relative(root, file)} sem o review-card-acoes.scss`);
+    assert.match(
+      readFileSync(file, 'utf8'),
+      /styleUrl:\s*'\.\/review-card-acoes\.scss'|styleUrls:\s*\[[^\]]*'\.\/review-card-acoes\.scss'/,
+      `${relative(root, file)} sem o review-card-acoes.scss`,
+    );
   }
 });
 

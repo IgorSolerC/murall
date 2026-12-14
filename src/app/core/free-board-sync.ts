@@ -4,6 +4,7 @@ import { CloudAccount, CloudError } from './cloud-account';
 import { FreeBoard, boardSources, sanitizeFreeBoard } from './free-board';
 import { BoardRecord, FreeBoardStore } from './free-board-store';
 import { localImageIds } from './images';
+import { Extras, unknownOf, withUnknown } from './keep-unknown';
 import { OpenPlace } from './open-place';
 import { inPool } from './pool';
 import { readJson, readText, writeJson, writeText } from './storage';
@@ -294,9 +295,9 @@ export class FreeBoardSync {
       throw e;
     }
     if (res.status === 204) return;
-    const board = await readBoard(res);
+    const read = await readBoard(res);
     const at = Number(res.headers.get('Quadro-Rev')) || rev;
-    if (board) await this.store.applyRemote(id, board, at);
+    if (read) await this.store.applyRemote(id, read.board, at, read.extras);
   }
 
   // ===== enviar =====
@@ -354,7 +355,8 @@ export class FreeBoardSync {
   private async send(rec: BoardRecord, keepalive: boolean, tries: number): Promise<void> {
     const board = rec.quadro!;
     this.setState(rec.id, { kind: 'salvando' });
-    const quadro = await gzip(JSON.stringify(board));
+    // com o que o quadro da nuvem tem e esta build não conhece (outra build gravou; ver core/keep-unknown.ts)
+    const quadro = await gzip(JSON.stringify(withUnknown(board, rec.extras)));
     // o quadro e a lista das imagens em partes: a lista de um quadro grande não cabe num cabeçalho
     const form = new FormData();
     form.append('quadro', new Blob([quadro], { type: 'application/gzip' }));
@@ -444,10 +446,13 @@ function groupHeader(group: string | null | undefined): Record<string, string> {
   return group === undefined ? {} : { 'Quadro-Grupo': group ?? '' };
 }
 
-/** O quadro que veio da nuvem (gzip), ou null se não abre. */
-async function readBoard(res: Response): Promise<FreeBoard | null> {
+/** O quadro que veio da nuvem (gzip), e o que ele tem e esta build não conhece; null se não abre. */
+async function readBoard(res: Response): Promise<{ board: FreeBoard; extras: Extras | null } | null> {
   try {
-    return sanitizeFreeBoard(JSON.parse(await readBackupFile(await res.blob())));
+    const raw: unknown = JSON.parse(await readBackupFile(await res.blob()));
+    const board = sanitizeFreeBoard(raw);
+    // só os campos e os itens que esta build não conhece: as posições que o saneamento arredonda não valem guardar
+    return board ? { board, extras: unknownOf(raw, board, false) } : null;
   } catch {
     return null;
   }

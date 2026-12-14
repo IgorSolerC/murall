@@ -5,9 +5,11 @@ export function base64url(bytes: Uint8Array): string {
   return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+const UTF8 = new TextEncoder();
+
 /** O SHA-256 de um texto (em UTF-8). */
 export async function sha256(text: string): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', UTF8.encode(text)));
 }
 
 /**
@@ -20,15 +22,25 @@ export async function readCappedBytes(body: ReadableStream<Uint8Array> | null, m
   const reader = body.getReader();
   const parts: Uint8Array[] = [];
   let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > max) {
-      await reader.cancel().catch(() => undefined);
-      return null;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > max) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      parts.push(value);
     }
-    parts.push(value);
+  } finally {
+    reader.releaseLock();
+  }
+  if (parts.length === 1) {
+    const only = parts[0]!;
+    if (only.buffer instanceof ArrayBuffer && only.byteOffset === 0 && only.byteLength === only.buffer.byteLength) {
+      return only as Uint8Array<ArrayBuffer>;
+    }
   }
   const all = new Uint8Array(size);
   let at = 0;

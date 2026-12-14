@@ -355,6 +355,13 @@ $cod-sobe: 1px;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
+  .cod.negrito,
+  .negrito .cod {
+    font-weight: 700;
+  }
+  .cod.italico {
+    font-style: italic;
+  }
   /* o bloco: as letras impressas, cada linha numa linha da pauta, na tinta escura do formulário */
   .codigo {
     margin: 0;
@@ -790,6 +797,14 @@ $elo-marca: rgb(96 150 235 / 0.3);
   }
   .elo.italico {
     font-style: italic;
+  }
+  .elo.riscado {
+    text-decoration-line: underline line-through;
+  }
+  .elo.marca {
+    background:
+      linear-gradient(transparent 4%, var(--elo-fundo, transparent) 4%, var(--elo-fundo, transparent) 96%, transparent 96%) no-repeat,
+      linear-gradient(var(--marca-cor, rgb(240 188 49 / 0.62)), var(--marca-cor, rgb(240 188 49 / 0.62))) no-repeat 0 52% / 100% 0.7em;
   }
   /* a anotação (ou o lembrete) não existe, ainda: o mesmo tracejado, mais apagado, e a letra também */
   .elo.quebrado {

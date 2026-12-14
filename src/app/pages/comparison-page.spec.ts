@@ -9,7 +9,10 @@ import { Follow, People } from '../core/follow';
 import { Mural } from '../core/mural';
 import { PeopleOf, ProfilePeople } from '../core/profile-people';
 import { Review, sanitizeReview } from '../core/review';
+import { ReviewStore } from '../core/review-store';
 import { ViewTransitions } from '../core/view-transitions';
+import { portrait } from '../core/comparison-stats';
+import { profileOf } from '../core/kinds';
 import { ReviewReader } from '../ui/review-reader';
 import { ComparisonPage } from './comparison-page';
 import { Caderno } from './comparison/caderno';
@@ -21,7 +24,7 @@ import { Caderno } from './comparison/caderno';
 
 @Component({ selector: 'app-review-reader', template: '', providers: [{ provide: ReviewReader, useExisting: StubReader }] })
 class StubReader {
-  open(): void {
+  open(..._args: unknown[]): void {
     /* nada a abrir */
   }
 }
@@ -258,5 +261,92 @@ describe('Comparar murais (ComparisonPage)', () => {
     await settle();
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('.nada')!.textContent).toContain('Você ainda não segue ninguém');
+  });
+
+  it('isWished reconhece obra já na wishlist pelo catálogo (mesmo traduzida) ou título normalizado, e openReview passa o código do colega', async () => {
+    const hpEn = sanitizeReview({
+      id: 'rhp1',
+      kind: 'livros',
+      game: { name: 'Harry Potter and the Half-Blood Prince', coverUrl: null, source: 'openlibrary', sourceId: 'OL82565W' },
+      scores: { final: 9 },
+      completedAt: '2026-10-20',
+      createdAt: '2026-10-20T12:00:00.000Z',
+      updatedAt: '2026-10-20T12:00:00.000Z',
+    })!;
+    const poke = sanitizeReview({
+      id: 'rpk1',
+      kind: 'jogos',
+      game: { name: 'Pokémon: Emerald (2004)', coverUrl: null, source: 'manual' },
+      scores: { final: 9 },
+      completedAt: '2026-10-20',
+      createdAt: '2026-10-20T12:00:00.000Z',
+      updatedAt: '2026-10-20T12:00:00.000Z',
+    })!;
+    const marina = person('K7QF-M2XA', 'Marina', [hpEn, poke]);
+    const { fixture } = create({ saved: [marina], selected: marina });
+    const reviews = TestBed.inject(ReviewStore);
+    const now = new Date().toISOString();
+    reviews.saveWish({
+      id: 'w-hp',
+      kind: 'livros',
+      game: { name: 'Harry Potter e o Enigma do Príncipe', coverUrl: null, source: 'openlibrary', sourceId: 'OL82565W' },
+      createdAt: now,
+      updatedAt: now,
+    });
+    reviews.saveWish({
+      id: 'w-pk',
+      kind: 'jogos',
+      game: { name: 'pokemon emerald', coverUrl: null, source: 'manual' },
+      createdAt: now,
+      updatedAt: now,
+    });
+    await settle();
+    const page = fixture.componentInstance as unknown as {
+      isWished(r: Review): boolean;
+      openReview(r: Review, mine: boolean): void;
+    };
+    expect(page.isWished(hpEn)).toBeTrue();
+    expect(page.isWished(poke)).toBeTrue();
+    const reader = fixture.debugElement.children.find((d) => d.componentInstance instanceof StubReader)?.componentInstance as StubReader;
+    const openSpy = spyOn(reader, 'open');
+    page.openReview(poke, false);
+    expect(openSpy).toHaveBeenCalledWith(poke, 'Marina', [], jasmine.any(Boolean), 'K7QF-M2XA', null, false);
+    reviews.removeWish('w-hp');
+    reviews.removeWish('w-pk');
+  });
+});
+
+describe('Caderno de perguntas (murais grandes)', () => {
+  it('limita bolinhas por degrau sem perder a contagem total e aceita nota 11 sem spread na pilha', async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const list: Review[] = Array.from({ length: 1500 }, (_, i) =>
+      sanitizeReview({
+        id: `big${i}`,
+        kind: 'jogos',
+        game: { name: `Jogo ${i}`, coverUrl: null, source: 'manual' },
+        scores: { final: i === 0 ? 11 : 8 },
+        finalOverride: i === 0 ? 11 : undefined,
+        completedAt: '2026-10-20',
+        createdAt: '2026-10-20T12:00:00.000Z',
+        updatedAt: '2026-10-20T12:00:00.000Z',
+      })!,
+    );
+    const p = portrait(list);
+    const fixture = TestBed.createComponent(Caderno);
+    fixture.componentRef.setInput('you', p);
+    fixture.componentRef.setInput('them', p);
+    fixture.componentRef.setInput('affinity', null);
+    fixture.componentRef.setInput('pairs', []);
+    fixture.componentRef.setInput('name', 'Marina');
+    fixture.componentRef.setInput('profile', profileOf('jogos'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const trilhos = el.querySelectorAll('.trilho');
+    expect(trilhos.length).toBe(2);
+    // 22 bolinhas no bin 8 + 1 bolinha no bin 11 = 23 bolinhas por pessoa (em vez de 1500!)
+    expect(trilhos[0].querySelectorAll('.bolinha').length).toBe(23);
+    expect(trilhos[0].getAttribute('aria-label')).toContain('1500 notas');
+    expect(el.querySelector('.escala-numeros')!.textContent).toContain('11');
   });
 });

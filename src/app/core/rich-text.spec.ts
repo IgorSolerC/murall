@@ -1,4 +1,4 @@
-import { Block, blockLine, bodyOf, checkCount, copyText, dedentCode, fencesPair, ownerItem, renumberAfter, hasSpoiler, doneLines, foldDone, foldedCount, hasFormatting, linkAt, marksAt, parseInline, parseRich, plainText, snapshotDone, toggleCheck, uncheckedKey, unwrapAt } from './rich-text';
+import { Block, blockLine, bodyOf, checkCount, copyText, dedentCode, fencesPair, ownerItem, renumberAfter, hasSpoiler, doneLines, foldDone, foldedCount, hasFormatting, linkAt, marksAt, parseInline, parseRich, plainText, snapshotDone, tasksOf, toggleCheck, uncheckedKey, unwrapAt } from './rich-text';
 
 describe('texto com formatação', () => {
   it('negrito, itálico e os dois juntos', () => {
@@ -494,5 +494,40 @@ describe('a linha do texto de cada bloco (a prévia do editor acompanha o cursor
     // fora da marca, ou a seleção em duas linhas: nada
     expect(tira('a **b** c', 0, '**', 'bold')).toBeNull();
     expect(tira('**a\nb**', 2, '**', 'bold', 6)).toBeNull();
+  });
+
+  it('segurança e estabilidade: aninhamento extremo de marcas/blocos não estoura pilha e esquemas perigosos nunca viram href', () => {
+    const t0 = performance.now();
+    const deep = '('.repeat(20_000) + 'x' + ')'.repeat(20_000);
+    const spans = parseInline(deep);
+    expect(performance.now() - t0).toBeLessThan(500);
+    expect(spans.some((s) => s.subtle)).toBeTrue();
+
+    // callouts profundamente aninhados não estouram a pilha
+    const nestedCallout = Array.from({ length: 60 }, (_, i) => '> '.repeat(i) + '> [!nota] n' + i).join('\n');
+    expect(() => parseRich(nestedCallout)).not.toThrow();
+
+    // esquemas perigosos nunca geram href
+    for (const bad of ['[x](javascript:alert(1))', '[x](data:text/html,<script>alert(1)</script>)', '<javascript:alert(1)>', '[x](vbscript:msgbox(1))']) {
+      expect(parseInline(bad).some((s) => s.href)).withContext(bad).toBeFalse();
+    }
+  });
+
+  it('cerca de código recuada sem fechar dentro de um item não engole tarefas que vêm depois', () => {
+    const md = '- item\n  ```js\n  const a = 1\n- [ ] tarefa depois';
+    expect(tasksOf(md).get(3)).toBeFalse();
+    expect(toggleCheck(md, 3)).toBe('- item\n  ```js\n  const a = 1\n- [x] tarefa depois');
+  });
+
+  it('marksAt funciona mesmo quando a linha já contém o caractere U+E000', () => {
+    const line = '\ue000 **negrito**';
+    expect(marksAt(line, line.indexOf('negrito') + 2).marks).toEqual(['bold']);
+  });
+
+  it('copyText com marcas preserva crases dentro de código inline e de bloco de código', () => {
+    const md = 'Use ``a`b`` e:\n````md\n```js\nx\n```\n````';
+    const out = copyText(md, { now: Date.now() }, true);
+    expect(out).toContain('``a`b``');
+    expect(out).toContain('````md\n```js\nx\n```\n````');
   });
 });

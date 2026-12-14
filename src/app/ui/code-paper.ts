@@ -56,8 +56,11 @@ export function watchCodePaper(host: HTMLElement, scroller: HTMLElement): void {
   const mutations = new MutationObserver((records) => {
     const paper = papers.get(host);
     if (!paper) return;
+    // ignora mutações da própria barra desenhada (ex.: classe `arrastando` ao puxar o polegar)
+    const relevant = records.filter((r) => r.target !== paper.bar && r.target !== paper.thumb);
+    if (!relevant.length) return;
     // (uma peça do canto que entra ou sai, como a linguagem na leitura, é um filho do papel)
-    const corner = records.some((r) => r.type === 'attributes' || (r.type === 'childList' && r.target === host));
+    const corner = relevant.some((r) => r.type === 'attributes' || (r.type === 'childList' && r.target === host));
     if (corner || firstLine(scroller) !== paper.line) schedule(host);
     else schedule(host, true);
   });

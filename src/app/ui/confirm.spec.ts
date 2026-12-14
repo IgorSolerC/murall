@@ -72,4 +72,26 @@ describe('a pergunta antes de apagar', () => {
     third.click();
     expect(await answer).toBe('third');
   });
+
+  it('o close atrasado de uma pergunta que fechou não cancela a pergunta nova aberta logo em seguida', async () => {
+    TestBed.configureTestingModule({ imports: [ConfirmDialog], providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(ConfirmDialog);
+    document.body.appendChild(fixture.nativeElement);
+    const confirm = TestBed.inject(Confirm);
+    const el = fixture.nativeElement as HTMLElement;
+    const dialog = el.querySelector('dialog')!;
+    const first = confirm.ask({ text: 'Primeira?', confirm: 'Sim' });
+    await fixture.whenStable();
+    confirm.answer(true);
+    expect(await first).toBeTrue();
+    const second = confirm.ask({ text: 'Segunda?', confirm: 'Sim' });
+    await fixture.whenStable();
+    // simula o evento close atrasado da primeira pergunta chegando com a segunda já aberta
+    dialog.dispatchEvent(new Event('close'));
+    await fixture.whenStable();
+    expect(confirm.current()?.text).toBe('Segunda?');
+    expect(dialog.open).toBeTrue();
+    confirm.answer(true);
+    expect(await second).toBeTrue();
+  });
 });

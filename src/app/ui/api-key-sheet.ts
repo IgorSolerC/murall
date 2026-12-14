@@ -43,7 +43,7 @@ const COPIED_MS = 2200;
               <p class="sub">{{ validity(k) }}</p>
             }
           </div>
-          <button type="button" class="icon-btn fecha" aria-label="Fechar" (click)="requestClose()">
+          <button type="button" class="icon-btn fecha" aria-label="Fechar" [disabled]="busy()" (click)="requestClose()">
             <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
           </button>
         </header>
@@ -58,7 +58,7 @@ const COPIED_MS = 2200;
             <div class="linha-segredo">
               <label class="campo segredo">
                 <span class="sr-only">A chave</span>
-                <input #secretField type="text" readonly spellcheck="false" autocomplete="off" [value]="s" (focus)="selectAll($event)" (click)="selectAll($event)" />
+                <input #secretField type="text" readonly spellcheck="false" autocomplete="off" [value]="s" (focus)="selectAll($event)" (click)="selectAll($event)" (copy)="markCopied()" />
               </label>
               <button type="button" class="btn-ink copiar" (click)="copy(s, 'chave')">
                 <lucide-icon [img]="copied() === 'chave' ? CopiedIcon : CopyIcon" [size]="19" aria-hidden="true" />
@@ -69,7 +69,7 @@ const COPIED_MS = 2200;
             <section class="parte" aria-labelledby="chave-teste">
               <h3 class="parte-titulo" id="chave-teste">Para testar no terminal</h3>
               <div class="codigo">
-                <pre><code>{{ snippet() }}</code></pre>
+                <pre (copy)="markCopied()"><code>{{ snippet() }}</code></pre>
                 <button type="button" class="papel copiar-codigo" (click)="copy(snippet(), 'teste')">
                   <lucide-icon [img]="copied() === 'teste' ? CopiedIcon : CopyIcon" [size]="17" aria-hidden="true" />
                   {{ copied() === 'teste' ? 'Copiado' : 'Copiar' }}
@@ -107,7 +107,7 @@ const COPIED_MS = 2200;
 
           <footer class="foot">
             <div class="actions">
-              <button type="button" class="btn-quiet" (click)="requestClose()">Cancelar</button>
+              <button type="button" class="btn-quiet" [disabled]="busy()" (click)="requestClose()">Cancelar</button>
               <button type="submit" form="chave-form" class="btn-ink" appSaveKey [disabled]="busy()" [appBusy]="busy()">
                 {{ busy() ? (editing() ? 'Salvando…' : 'Criando…') : editing() ? 'Salvar' : 'Criar a chave' }}
               </button>
@@ -197,6 +197,10 @@ export class ApiKeySheet {
     (e.target as HTMLInputElement).select();
   }
 
+  protected markCopied(): void {
+    this.copiedOnce = true;
+  }
+
   protected async copy(text: string, what: 'chave' | 'teste'): Promise<void> {
     this.said.set('');
     try {
@@ -214,8 +218,9 @@ export class ApiKeySheet {
     }
   }
 
-  /** Fechar: com o segredo à mostra e nada copiado, pergunta antes (ele não volta). */
+  /** Fechar: ocupado criando/salvando não fecha (senão o segredo da chave nova se perderia); com o segredo sem copiar, pergunta antes. */
   async requestClose(): Promise<void> {
+    if (this.busy()) return;
     const el = this.dialog().nativeElement;
     if (this.secret() && !this.copiedOnce) {
       const sure = await this.confirm.ask({

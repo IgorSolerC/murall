@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRender
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ICON, IconModule } from '../ui/icons';
-import { kanbanPath, studyPath } from '../core/areas';
+import { kanbanPath, studyPath, visitKanbanPath, visitStudyPath } from '../core/areas';
 import { boardIdFor } from '../core/kanban';
+import { studyGroupId } from '../core/study';
 import { ALL_TAB, NO_CATEGORY_TAB, isGroupTab } from '../core/note-tabs';
 import { Settings } from '../core/settings';
 import { SideBySide } from '../core/side-by-side';
@@ -107,7 +108,7 @@ export class WallBoard {
   protected readonly PlusIcon = ICON.adicionar;
   protected readonly BoardIcon = ICON.colunas;
   protected readonly StudyIcon = ICON.camadas;
-  protected readonly studyLink = studyPath();
+  protected readonly studyLink = computed(() => (this.owner() === null ? studyPath() : visitStudyPath()));
   /** As palavras do que está fora do mural: no Kanban, nos Estudos, ou nos dois (ver `WallView.boardPlace`). */
   protected readonly offWords = computed(() => {
     switch (this.view.boardPlace()) {
@@ -120,9 +121,13 @@ export class WallBoard {
     }
   });
 
-  /** O quadro do grupo da aba aberta (em "Tudo", o último aberto). */
+  /** O quadro do grupo da aba aberta (em "Tudo", o último aberto); na visita, o Kanban da pessoa. */
   protected readonly boardLink = computed(() => {
     const tab = this.view.activeTab();
+    if (this.owner() !== null) {
+      const label = tab.startsWith('c:') ? this.view.activeTabLabel() : null;
+      return visitKanbanPath(label ? studyGroupId(label) : null);
+    }
     return kanbanPath(tab.startsWith('c:') ? boardIdFor(tab.slice(2)) : undefined);
   });
 

@@ -252,4 +252,43 @@ describe('a folha da chave de API (ApiKeySheet)', () => {
     expect(updated).toEqual([{ id: KEY.id, input: { nome: 'Claude, os gastos', escopos: ['notas:ler'], grupos: ['Estudos'], aprovacao: 'nunca' } }]);
     expect(t.el.querySelector('dialog')!.open).toBeFalse();
   });
+
+  it('copiar manualmente pelo evento copy (Ctrl+C) conta como copiado e fecha sem perguntar', async () => {
+    const t = await open();
+    t.typeName('Manual');
+    t.box('Ver os gastos').click();
+    await t.submit();
+    await t.settle();
+    const field = t.el.querySelector<HTMLInputElement>('.campo.segredo input')!;
+    field.dispatchEvent(new Event('copy'));
+    await t.settle();
+    const shut = nextClose(t.el.querySelector('dialog')!);
+    t.button('Pronto')!.click();
+    await shut;
+    await t.settle();
+    expect(TestBed.inject(Confirm).current()).toBeNull();
+    expect(t.el.querySelector('dialog')!.open).toBeFalse();
+  });
+
+  it('enquanto está criando a chave (busy), fechar não fecha a folha nem perde o segredo', async () => {
+    const t = await open();
+    let release!: () => void;
+    const keys = TestBed.inject(ApiKeys) as unknown as { create: (input: ApiKeyInput) => Promise<unknown> };
+    keys.create = (input) =>
+      new Promise((resolve) => {
+        release = () => resolve({ chave: { ...KEY, nome: input.nome, escopos: input.escopos }, segredo: SECRET });
+      });
+    t.typeName('Lenta');
+    t.box('Ver os gastos').click();
+    t.el.querySelector<HTMLFormElement>('form')!.requestSubmit();
+    await t.settle();
+    // tenta fechar via Esc/requestClose enquanto cria: continua aberta
+    await t.fixture.componentInstance.requestClose();
+    await t.settle();
+    expect(t.el.querySelector('dialog')!.open).toBeTrue();
+    release();
+    await t.settle();
+    expect(t.el.querySelector('h2')!.textContent).toBe('Chave criada');
+    expect(t.el.querySelector<HTMLInputElement>('.campo.segredo input')!.value).toBe(SECRET);
+  });
 });

@@ -106,4 +106,45 @@ describe('a área de transferência do cofre', () => {
     expect(avisoDaCopia('User', windows)).toBe('User copiado. Sai do Ctrl+V depois de 30 s, quando o cofre estiver na frente. O histórico do Win+V guarda uma cópia.');
     expect(avisoDaCopia('Senha anterior', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')).toBe('Senha anterior copiada. Sai do Ctrl+V depois de 30 s, quando o cofre estiver na frente.');
   });
+
+  it('se o timer atrasou em background, voltar ao foco já limpa imediatamente depois dos 30 s', async () => {
+    const { area, escritas } = montar();
+    await area.copiar('senha-atrasada');
+    // simula o relógio do sistema avançando sem o setTimeout ter disparado (aba congelada/dormindo)
+    jasmine.clock().mockDate(new Date(Date.now() + LIMPAR_COPIA_MS + 5_000));
+    window.dispatchEvent(new Event('focus'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(escritas).toEqual(['senha-atrasada', '']);
+    expect(sessionStorage.getItem(CHAVE_DA_LIMPEZA)).toBeNull();
+  });
+
+  it('copiar outra senha enquanto uma limpeza antiga ainda está rodando não cancela a limpeza da senha nova', async () => {
+    let soltarLimpeza!: () => void;
+    const escritas: string[] = [];
+    const pagina = {
+      copiar: (t: string) => {
+        escritas.push(t);
+        if (t === '') return new Promise<void>((ok) => (soltarLimpeza = ok));
+        return Promise.resolve();
+      },
+    } as unknown as Pagina;
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), { provide: SERVICOS, useValue: { pagina } as Servicos }] });
+    const area = TestBed.inject(AreaDeTransferencia);
+    await area.copiar('senha-1');
+    jasmine.clock().tick(LIMPAR_COPIA_MS);
+    await Promise.resolve();
+    // a limpeza de senha-1 está em andamento; usuário copia senha-2
+    await area.copiar('senha-2');
+    const horaNova = sessionStorage.getItem(CHAVE_DA_LIMPEZA);
+    expect(horaNova).not.toBeNull();
+    // a limpeza antiga resolve agora e não pode apagar a hora da limpeza nova
+    soltarLimpeza();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(sessionStorage.getItem(CHAVE_DA_LIMPEZA)).toBe(horaNova);
+    jasmine.clock().tick(LIMPAR_COPIA_MS);
+    await Promise.resolve();
+    expect(escritas).toEqual(['senha-1', '', 'senha-2', '']);
+  });
 });

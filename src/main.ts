@@ -3,7 +3,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
 import { resetOnBoot, watchOtherTabs } from './app/core/browser-reset';
-import { markBuild, newerBuildSeen } from './app/core/newer-build';
+import { markBuild, markFormat, newerFormatSeen } from './app/core/newer-build';
 // SÓ DO LABORATÓRIO (lab/editar-na-leitura): a nota de teste, com ?semente no endereço
 import { semearLaboratorio } from './app/lab-semente';
 
@@ -13,22 +13,27 @@ watchOtherTabs();
 const booted = resetOnBoot()
   .catch(() => false)
   .then((r) => semearLaboratorio().then(() => r, () => r));
-// Depois da limpeza (ela apagaria a marca): uma build mais nova já abriu neste navegador, e esta é a velha
-// (uma versão guardada, uma aba de antes do deploy). Recarrega antes de ler e gravar (ver core/newer-build.ts).
-const reloading = booted.then(() => newerBuildSeen(markBuild(), { freeze: true }) === 'recarregando');
+// Depois da limpeza (ela apagaria as marcas): marca a build e o formato desta página. Uma build mais nova já abriu
+// neste navegador: esta é a velha, e segue gravando sem perder o que não conhece. Um formato mais novo: recarrega
+// antes de ler e gravar (ver core/newer-build.ts).
+const reloading = booted.then(() => {
+  markBuild();
+  return newerFormatSeen(markFormat()) === 'recarregando';
+});
 void reloading.then((r) => (r ? undefined : bootstrapApplication(App, appConfig))).catch((err) => console.error(err));
 
 // O mural offline (public/sw.js). No `ng serve` fica de fora, para não servir arquivo velho.
 if (!isDevMode() && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
+  const registerSw = () => {
     navigator.serviceWorker.register('sw.js').catch(() => undefined);
     // Na primeira visita a página carregou antes do service worker existir, e depois de sair da conta
     // a limpeza apagou o que ele tinha guardado: os arquivos dela (código, estilos, fontes, texturas)
     // não ficaram no cache. Ele guarda agora o que faltar (e o resto do código desta versão, o que só
     // chega quando alguém toca: ver keepVersion em public/sw.js), senão o offline abre em branco.
-    // Depois da limpeza, para ela não apagar o que acabou de ser guardado.
-    void Promise.all([navigator.serviceWorker.ready, booted])
-      .then(([reg]) => {
+    // Depois da limpeza e só se não estiver recarregando por ser build velha.
+    void Promise.all([navigator.serviceWorker.ready, reloading])
+      .then(([reg, isReloading]) => {
+        if (isReloading) return;
         const arquivos = performance
           .getEntriesByType('resource')
           .map((e) => e.name)
@@ -37,5 +42,7 @@ if (!isDevMode() && 'serviceWorker' in navigator) {
         reg.active?.postMessage({ tipo: 'guardar-versao', economia, arquivos });
       })
       .catch(() => undefined);
-  });
+  };
+  if (document.readyState === 'complete') registerSw();
+  else window.addEventListener('load', registerSw, { once: true });
 }

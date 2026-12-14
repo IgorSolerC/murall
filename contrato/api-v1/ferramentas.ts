@@ -6,13 +6,14 @@
  */
 
 import { ESTADOS } from './operacoes';
+import { CATALOGO_APARENCIA, MARCAS_MAX } from './aparencia';
 import { ALTERNATIVAS_MAX, ALTERNATIVAS_MIN, ALTERNATIVA_MAX, CORES_DA_QUESTAO, PERGUNTA_MAX, PORQUE_MAX } from './widget-questao';
 import { COBRIR, DE_ONDE, DICAS, ERRADAS, ESCRITAS, FORMAS_DE_TREINAR, JEITOS_DA_PALAVRA, JEITOS_DO_TREINO, LISTAS, MOSTRAR, ORDENS, PALAVRAS_DO_TREINO_MAX, PALAVRAS_MAX, PARTES, QUANTAS_MAX, TITULO_DO_TREINO_MAX } from './widgets-dicionario';
 
 /** O subconjunto de JSON Schema que o contrato usa (seção 13.1). */
 export interface Esquema {
   minItems?: number;
-  type?: 'object' | 'string' | 'integer' | 'number' | 'boolean' | 'array' | 'null' | ('object' | 'string' | 'integer' | 'number' | 'boolean' | 'null')[];
+  type?: 'object' | 'string' | 'integer' | 'number' | 'boolean' | 'array' | 'null' | ('object' | 'string' | 'integer' | 'number' | 'boolean' | 'array' | 'null')[];
   description?: string;
   properties?: Record<string, Esquema>;
   required?: string[];
@@ -86,6 +87,36 @@ const CAMPOS: Record<string, Esquema> = {
   data: { type: ['string', 'null'], pattern: '^\\d{4}(-\\d{2}(-\\d{2})?)?$', description: 'A data da nota: AAAA, AAAA-MM ou AAAA-MM-DD (null: sem data).' },
   capa: { type: ['string', 'null'], maxLength: 2000, pattern: '^https://', description: 'Uma imagem https para a capa (null tira).' },
   visibilidade: { type: 'string', enum: ['privada', 'publica'], description: 'Quem vê. Só com a permissão publicar; sem dizer, a nota nasce privada.' },
+  aparencia: {
+    type: 'object',
+    additionalProperties: false,
+    description:
+      'A aparência da cartolina (os nomes da tela, listados em ver_contexto.aparencia). Ao editar, mande só o que muda; para copiar uma nota igualzinha, passe a aparencia devolvida por ler_nota.',
+    properties: {
+      cor: { type: 'string', enum: CATALOGO_APARENCIA.cores, description: 'Cor da cartolina (ex.: "Amarelo", "Azul escuro", "Bege"). Sem dizer ao criar, o Murall sorteia.' },
+      papel: { type: 'string', enum: CATALOGO_APARENCIA.papeis, description: 'Textura do papel (ex.: "Lisa", "Cartolina", "Canson", "Linho"). Sem dizer ao criar, nasce "Lisa".' },
+      papel_sorteio: { type: ['integer', 'null'], minimum: 1, description: 'Sorteio do papel envelhecido (opcional, para copiar igual).' },
+      estampa: { type: ['string', 'null'], description: 'Estampa de papelaria (nome de ver_contexto.aparencia.estampas), ou null para tirar.' },
+      estampa_espaco: { type: ['string', 'null'], enum: [...CATALOGO_APARENCIA.estampa_espacos, null], description: 'Espaço entre os desenhos da estampa (padrão "Normal").' },
+      estampa_tamanho: { type: ['string', 'null'], enum: [...CATALOGO_APARENCIA.estampa_tamanhos, null], description: 'Tamanho dos desenhos da estampa (padrão "Normais").' },
+      estampa_alinhamento: { type: ['string', 'null'], enum: [...CATALOGO_APARENCIA.estampa_alinhamentos, null], description: 'Alinhamento dos desenhos da estampa (padrão "De leve").' },
+      estampa_tinta: { type: ['string', 'null'], enum: [...CATALOGO_APARENCIA.estampa_tintas, null], description: 'Força da tinta da estampa (padrão "Normal").' },
+      estampa_cor_tinta: { type: ['string', 'null'], enum: [...CATALOGO_APARENCIA.cores_tinta, null], description: 'Cor da tinta da estampa: "Automática", "Preta" ou "Branca".' },
+      estampa_sorteio: { type: ['integer', 'null'], minimum: 1, description: 'Sorteio da estampa (opcional, para copiar igual).' },
+      rabisco: { type: ['string', 'null'], description: 'Rabisco na cartolina (nome de ver_contexto.aparencia.rabiscos), ou null para tirar.' },
+      rabisco_tinta: { type: ['string', 'null'], enum: [...CATALOGO_APARENCIA.rabisco_tintas, null], description: 'Força do lápis do rabisco (padrão "Normal").' },
+      rabisco_cor_tinta: { type: ['string', 'null'], enum: [...CATALOGO_APARENCIA.cores_tinta, null], description: 'Cor do lápis do rabisco: "Automática", "Preta" ou "Branca".' },
+      rabisco_sorteio: { type: ['integer', 'null'], minimum: 1, description: 'Sorteio do rabisco (opcional, para copiar igual).' },
+      estrago: { type: ['string', 'null'], description: 'Estrago destrutivo (nome de ver_contexto.aparencia.estragos), ou null para tirar.' },
+      estrago_sorteio: { type: ['integer', 'null'], minimum: 1, description: 'Sorteio do estrago (opcional, para copiar igual).' },
+      estrago_estetico: { type: ['string', 'null'], description: 'Estrago estético (nome de ver_contexto.aparencia.estragos_esteticos), ou null para tirar.' },
+      estrago_estetico_sorteio: { type: ['integer', 'null'], minimum: 1, description: 'Sorteio do estrago estético (opcional, para copiar igual).' },
+      manchas: { type: 'array', maxItems: MARCAS_MAX, items: { type: 'string' }, description: `Manchas (até ${MARCAS_MAX} nomes de ver_contexto.aparencia.manchas; [] tira todas).` },
+      manchas_sorteios: { type: ['array', 'null'], maxItems: MARCAS_MAX, items: { type: ['integer', 'null'], minimum: 1 }, description: 'Sorteios das manchas, na mesma ordem (opcional, para copiar igual).' },
+      decoracoes: { type: 'array', maxItems: MARCAS_MAX, items: { type: 'string' }, description: `Decorações (até ${MARCAS_MAX} nomes de ver_contexto.aparencia.decoracoes; [] tira todas).` },
+      decoracoes_sorteios: { type: ['array', 'null'], maxItems: MARCAS_MAX, items: { type: ['integer', 'null'], minimum: 1 }, description: 'Sorteios das decorações, na mesma ordem (opcional, para copiar igual).' },
+    },
+  },
 };
 
 const obj = (properties: Record<string, Esquema>, required: string[] = []): Esquema => ({

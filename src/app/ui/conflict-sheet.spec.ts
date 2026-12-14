@@ -246,4 +246,14 @@ describe('a folha do conflito (refeita)', () => {
     expect(differences(n({ tags: ['Kana', 'Estudo'] }), n({ tags: ['estudo', 'Kana'] }))).toEqual([]);
     expect(differences(n({ stains: [{ stain: 'cafe', seed: 4 }] }), n({ stains: [{ seed: 4, stain: 'cafe' }] }))).toEqual([]);
   });
+
+  it('no celular, a faixa de metadados acompanha a orelha ativa (aparelho, data e a mais recente)', async () => {
+    const conflito = { a: note('um', { updatedAt: '2026-11-16T10:00:00.000Z' }), b: note('dois', { updatedAt: '2026-11-16T11:30:00.000Z' }), autorA: ANA, autorB: BIA, em: new Date().toISOString() };
+    const { f, el } = await sheetFor([{ provide: SharedStore, useValue: { get: () => entry(conflito), resolve: () => undefined } }], { noteId: 'nota-1' });
+    expect(el.querySelector('.meta-ativa')?.textContent).toContain('mudada');
+    expect(el.querySelector('.meta-ativa .mais-nova')).toBeNull();
+    el.querySelector<HTMLButtonElement>('#orelha-b')!.click();
+    f.detectChanges();
+    expect(el.querySelector('.meta-ativa .mais-nova')?.textContent).toBe('a mais recente');
+  });
 });

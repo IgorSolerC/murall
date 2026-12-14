@@ -67,7 +67,7 @@ import { Cloud } from '../core/cloud-config';
 import { Mural } from '../core/mural';
 import { OriginalSwap, ReviewStore } from '../core/review-store';
 import { linkableTitle, linkedNote, notesOf, resolveNote } from '../core/note-links';
-import { DEFAULT_SCRIBBLE_INK, isAgedPaper } from '../core/paper';
+import { DEFAULT_NEW_PAPER, DEFAULT_SCRIBBLE_INK, isAgedPaper } from '../core/paper';
 import { paperVars } from '../core/paper-art';
 import type { CardLook } from '../core/card-look';
 import { pinningFor } from '../core/wall-physics';
@@ -455,10 +455,10 @@ export class ReviewEditor {
 
   // ===== A cartolina: tirar de uma vez tudo o que está por cima da cor (no rascunho) =====
 
-  /** A ficha tem algo além da cor (papel, estampa, rabisco, estrago, manchas, decorações). */
+  /** A ficha tem algo além da cor (papel diferente do padrão liso, estampa, rabisco, estrago, manchas, decorações). */
   protected readonly decorated = this.r.decorated;
 
-  /** "Só a cartolina": a cor fica, o resto sai. */
+  /** "Só a cartolina": a cor fica, o resto sai (volta para a textura lisa). */
   protected clearLayers(): void {
     this.r.clearLayers();
   }
@@ -511,6 +511,8 @@ export class ReviewEditor {
   protected readonly structureLocked = this.r.structureLocked;
   /** Quem vê a compartilhada, no resumo curto (a etiqueta) e na frase inteira (a dica); ver core/access.ts. */
   protected readonly sharedSummary = this.r.sharedSummary;
+  /** A compartilhada é pública (ela própria ou pelo grupo compartilhado público em que está)? */
+  protected readonly sharedPublic = this.r.sharedPublic;
   /** A folha Compartilhar, aberta pelo "Quem vê?" da compartilhada. */
   protected readonly shareOpen = signal(false);
   /** Como a ficha editada estava: publicada, só no mural (sem Feed) ou privada; null na ficha nova. */
@@ -643,6 +645,7 @@ export class ReviewEditor {
   protected readonly shown = computed(() => (this.overrideOn() ? this.overrideValue() : this.final()));
   protected readonly formatScore = formatScore;
   protected readonly shift = computed(() => {
+    if (!this.bonuses().length) return '';
     const f = this.final();
     const b = this.base();
     return f === null || b === null ? '' : formatShift(f - b);
@@ -695,7 +698,7 @@ export class ReviewEditor {
 
   /** A ficha em branco já nasce com uma cor sorteada; a pessoa troca pela que quiser. */
   protected readonly stock = this.r.stock;
-  /** O papel da cartolina, a estampa, o rabisco e o estrago: a ficha nova nasce na cartolina de sempre, sem nada. */
+  /** O papel da cartolina, a estampa, o rabisco e o estrago: a ficha nova nasce lisa, sem nada. */
   protected readonly paper = this.r.paper;
   /** O jeito do papel marcado pelo tempo (desbotado, carregando) que a pessoa sorteou. */
   protected readonly paperSeed = this.r.paperSeed;
@@ -727,7 +730,11 @@ export class ReviewEditor {
   /** Quantas fichas deste mural usam cada bônus: a cartela deixa os mais usados à mão. */
   protected readonly bonusUse = computed(() => {
     const use = new Map<string, number>();
-    for (const r of this.store.reviews()) if (r.kind === this.kind()) for (const b of r.bonuses) use.set(b.id, (use.get(b.id) ?? 0) + 1);
+    const kind = this.kind();
+    for (const r of this.store.reviews()) {
+      if (r.kind !== kind || !r.bonuses.length) continue;
+      for (const b of r.bonuses) use.set(b.id, (use.get(b.id) ?? 0) + 1);
+    }
     return use;
   });
   /** A categoria, o assunto e as tags da anotação (ver core/note-labels.ts). */
@@ -1101,8 +1108,8 @@ export class ReviewEditor {
     this.categories().filter((k) => counts(this.weights(), k) && (this.scores()[k] ?? null) === null),
   );
 
-  /** Todas as categorias como "Não tem": sem nota que conte, não há média para pregar. */
-  protected readonly noneCounts = computed(() => this.categories().every((k) => !counts(this.weights(), k)));
+  /** Todas as categorias como "Não tem" sem nota final na mão: sem nota que conte, não há média para pregar. */
+  protected readonly noneCounts = computed(() => !this.overrideOn() && this.categories().every((k) => !counts(this.weights(), k)));
 
   protected readonly missing = computed(() => {
     const m: string[] = [];
@@ -1208,7 +1215,7 @@ export class ReviewEditor {
     // dela, ver artIdOf); a pessoa muda no estojo se quiser
     const look = review ?? (root ? (rootReview ?? revisitOf) : undefined);
     this.stock.set(look?.stock ?? this.store.nextStock(kind));
-    this.r.setLook(look ?? {});
+    this.r.setLook(look ?? { paper: DEFAULT_NEW_PAPER });
     this.overrideOn.set(review?.finalOverride !== undefined);
     // a nota como foi dada: com "Inteiros" em Ajustes, um 8,5 escrito como 9 viraria 9 ao salvar
     this.overrideText.set(review?.finalOverride !== undefined ? formatRawScore(review.finalOverride) : '');
@@ -1511,6 +1518,7 @@ export class ReviewEditor {
     this.shut();
     this.drafted.emit({ id: this.id(), isNew: !prev });
   }
+
 
 
   protected cancelDraft(): void {

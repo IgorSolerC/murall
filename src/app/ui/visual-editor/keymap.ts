@@ -359,11 +359,11 @@ export const apagarNoComeco: Command = (state, dispatch) => {
     return true;
   }
   if (node.type === N['titulo'] || node.type === N['citacao'] || node.type === N['sutil']) {
-    if (dispatch) dispatch(state.tr.setNodeMarkup(pos, N['linha'], { recuo: node.attrs['recuo'], fonte: null }));
+    if (dispatch) dispatch(state.tr.setNodeMarkup(pos, N['linha'], { recuo: node.attrs['recuo'], fonte: null, cartao: node.attrs['cartao'] }));
     return true;
   }
   if (node.type === N['item']) {
-    if (dispatch) dispatch(state.tr.setNodeMarkup(pos, N['linha'], { recuo: node.attrs['recuo'], fonte: null }));
+    if (dispatch) dispatch(state.tr.setNodeMarkup(pos, N['linha'], { recuo: node.attrs['recuo'], fonte: null, cartao: node.attrs['cartao'] }));
     return true;
   }
   if (node.type === N['linha'] && node.attrs['recuo'] > 0) {
@@ -487,7 +487,7 @@ export const estilo =
         // a linha de cima do card fica como está (o card se desfaz pelo menu dele)
         if (n.type === N['cartaoTopo']) continue;
         const recuo = tipo === N['linha'] ? n.attrs['recuo'] : 0;
-        tr.setNodeMarkup(pos, tipo, tipo === N['titulo'] ? { recuo, fonte: n.attrs['fonte'], nivel } : { recuo, fonte: n.attrs['fonte'] });
+        tr.setNodeMarkup(pos, tipo, tipo === N['titulo'] ? { recuo, fonte: null, cartao: n.attrs['cartao'], nivel } : { recuo, fonte: null, cartao: n.attrs['cartao'] });
       }
       if (blocos.length) tr.setSelection(TextSelection.between(tr.doc.resolve(de), tr.doc.resolve(ate)));
       dispatch(tr.scrollIntoView());

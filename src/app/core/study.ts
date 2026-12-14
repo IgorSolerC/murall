@@ -456,7 +456,9 @@ export function mergeStudy(here: StudyState, there: StudyState): StudyState {
   for (const d of [...here.decks, ...there.decks]) {
     decks.set(d.id, newer(decks.get(d.id), d));
     const p = pauses.get(d.id);
-    if (!p || (d.pauseAt ?? '') > (p.pauseAt ?? '')) pauses.set(d.id, d);
+    const dp = d.pauseAt ?? '';
+    const pp = p?.pauseAt ?? '';
+    if (!p || dp > pp || (dp === pp && (d.paused ?? '') > (p.paused ?? ''))) pauses.set(d.id, d);
   }
   const cards = new Map<string, StudyCard>();
   for (const c of [...here.cards, ...there.cards]) cards.set(c.note, newer(cards.get(c.note), c));
@@ -472,7 +474,7 @@ export function mergeStudy(here: StudyState, there: StudyState): StudyState {
       const o = theirs.get(c.note);
       if (cards.get(c.note) !== c || !o || o.srs === c.srs || !c.srs.last) continue;
       const hit = c.decks.map((id) => stale.get(id)).find((s) => !!s && c.srs.last! < s.since && o.at >= s.resumed);
-      if (hit) cards.set(c.note, { ...c, srs: o.srs });
+      if (hit) cards.set(c.note, { ...c, srs: o.srs, ...(o.stats.seen > c.stats.seen ? { stats: o.stats } : {}) });
     }
   }
   return {

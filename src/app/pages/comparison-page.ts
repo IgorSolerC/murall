@@ -5,9 +5,9 @@ import { ColleagueStore } from '../core/colleague-store';
 import { Cloud } from '../core/cloud-config';
 import { CloudMurals, cloudColleagueId, normalizeCode } from '../core/cloud-murals';
 import { CloudAccount } from '../core/cloud-account';
-import { ReviewPair, compareCollections, distinctReviews } from '../core/comparison';
+import { ReviewPair, compareCollections, distinctReviews, workCatalogKey, workTitleKey } from '../core/comparison';
 import { affinity, portrait } from '../core/comparison-stats';
-import { SCORED_KINDS, Kind, cap, countOf, g, profileOf } from '../core/kinds';
+import { SCORED_KINDS, Kind, cap, countOf, g, isNotes, profileOf } from '../core/kinds';
 import { Follow } from '../core/follow';
 import { ProfilePeople } from '../core/profile-people';
 import { ProfileStore } from '../core/profile-store';
@@ -242,19 +242,34 @@ export class ComparisonPage {
     });
   }
 
+  /** Quantas obras em comum há em cada mural com nota (calculado só quando os murais mudam, não ao trocar de orelha). */
+  private readonly commonByKind = computed(() => {
+    const c = this.colleague();
+    const counts = new Map<Kind, number>();
+    const theirKinds = new Set<Kind>();
+    if (!c) return { counts, theirKinds };
+    const own = originalsOf(this.store.reviews()).filter((r) => !isNotes(r.kind));
+    const other = originalsOf(c.reviews).filter((r) => !isNotes(r.kind));
+    for (const r of c.reviews) if (!isNotes(r.kind)) theirKinds.add(r.kind);
+    for (const p of compareCollections(own, other).pairs) {
+      counts.set(p.mine.kind, (counts.get(p.mine.kind) ?? 0) + 1);
+    }
+    return { counts, theirKinds };
+  });
+
   /** As orelhas da ficha: o mural aberto e os outros com algo para comparar, na ordem de sempre. */
   protected readonly walls = computed<DuplaWall[]>(() => {
     const c = this.colleague();
     if (!c) return [];
-    const all = compareCollections(distinctReviews(originalsOf(this.store.reviews())), distinctReviews(originalsOf(c.reviews))).pairs;
+    const { counts, theirKinds } = this.commonByKind();
     const open = this.mural.kind();
     // anotação não tem nota para comparar
-    return SCORED_KINDS.filter((kind) => kind === open || c.reviews.some((r) => r.kind === kind) || all.some((p) => p.mine.kind === kind)).map(
+    return SCORED_KINDS.filter((kind) => kind === open || theirKinds.has(kind) || (counts.get(kind) ?? 0) > 0).map(
       (kind) => ({
         kind,
         label: cap(profileOf(kind).plural),
         icon: KIND_ICON[kind],
-        common: all.filter((p) => p.mine.kind === kind).length,
+        common: counts.get(kind) ?? 0,
         on: kind === open,
       }),
     );
@@ -434,10 +449,21 @@ export class ComparisonPage {
     return formatReviewDate(r.completedAt);
   }
 
-  /** Os títulos que já estão na minha wishlist, para o botão "Quero" virar "Na wishlist". */
-  private readonly wished = computed(() => new Set(this.store.wishes().map((w) => `${w.kind}:${fold(w.game.name)}`)));
+  /** As obras que já estão na minha wishlist (por catálogo ou título normalizado), para o botão "Quero" virar "Na wishlist". */
+  private readonly wished = computed(() => {
+    const catalogs = new Set<string>();
+    const titles = new Set<string>();
+    for (const w of this.store.wishes()) {
+      const cat = workCatalogKey(w.kind, w.game);
+      if (cat) catalogs.add(cat);
+      titles.add(`${w.kind}:${workTitleKey(w.game.name)}`);
+    }
+    return { catalogs, titles };
+  });
   protected isWished(r: Review): boolean {
-    return this.wished().has(`${r.kind}:${fold(r.game.name)}`);
+    const { catalogs, titles } = this.wished();
+    const cat = workCatalogKey(r.kind, r.game);
+    return (cat !== null && catalogs.has(cat)) || titles.has(`${r.kind}:${workTitleKey(r.game.name)}`);
   }
 
   // ===== Ações =====
@@ -482,6 +508,7 @@ export class ComparisonPage {
 
   protected switchWall(kind: Kind): void {
     if (kind === this.mural.kind()) return;
+    this.notesOpen.set(null);
     this.vt.run(() => {
       this.side.picking.set(false);
       this.view.clearFilters();
@@ -497,7 +524,7 @@ export class ComparisonPage {
     // a minha abre na mesa de sempre (dá para editar); a do colega, só para ler, com o nome dele
     if (mine) this.desk.openReview(review.id);
     // a revelada uma a uma abre à mostra, com "Esconder a nota"
-    else this.reader().open(review, this.name(), [], !this.revealed() && this.unseen().has(review.id), null, null, this.singles().has(review.id));
+    else this.reader().open(review, this.name(), [], !this.revealed() && this.unseen().has(review.id), this.colleague()?.codigo ?? null, null, this.singles().has(review.id));
   }
 
   /** A maior briga ou a unanimidade: leva para a lista, com o par encontrado pela busca. */

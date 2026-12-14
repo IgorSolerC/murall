@@ -615,18 +615,23 @@ export function artIdOf(r: Pick<Review, 'id' | 'revisitOf' | 'artFrom'>): string
   return r.artFrom ?? r.revisitOf ?? r.id;
 }
 
+/** Comparação lexicográfica pura: determinística em qualquer locale e rápida para datas ISO e ids. */
+function cmp(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /**
  * Qual vez da obra aconteceu antes, só pela data. "Não lembro" conta como a mais antiga; o ano
  * sozinho vem antes dos meses dele e o mês sem dia antes dos dias ('2024' < '2024-03' < '2024-03-10').
  */
 function dateOrder(a: Pick<Review, 'completedAt'>, b: Pick<Review, 'completedAt'>): number {
   if ((a.completedAt === null) !== (b.completedAt === null)) return a.completedAt === null ? -1 : 1;
-  return (a.completedAt ?? '').localeCompare(b.completedAt ?? '');
+  return cmp(a.completedAt ?? '', b.completedAt ?? '');
 }
 
-/** As rejogadas pela ordem em que aconteceram: pela data (sem data primeiro), depois por quando foram pregadas. */
+/** As rejogadas pela ordem em que aconteceram: pela data (sem data primeiro), depois por quando foram pregadas e pelo id. */
 function revisitOrder(a: Review, b: Review): number {
-  return dateOrder(a, b) || a.createdAt.localeCompare(b.createdAt);
+  return dateOrder(a, b) || cmp(a.createdAt, b.createdAt) || cmp(a.id, b.id);
 }
 
 /**
@@ -690,9 +695,18 @@ export function sameWork(a: Review, b: Review): boolean {
  */
 export function asRevisit(list: readonly Review[], review: Review): Review {
   if (review.revisitOf || isNote(review)) return review;
-  const same = list.find((x) => x.id !== review.id && sameWork(x, review));
-  if (!same) return review;
-  const root = rootOf(same);
+  // agrupa por família para não unir uma ficha sem ano/autor a um de dois remakes/homônimos já no mural
+  const roots = new Set<string>();
+  for (const x of list) {
+    if (x.id === review.id || isNote(x)) continue;
+    if (sameWork(x, review)) roots.add(rootOf(x));
+    if (roots.size > 1) return review;
+  }
+  if (roots.size !== 1) return review;
+  const [root] = roots;
+  // garante que a original da família (se estiver na lista) também concorda com a obra nova
+  const original = list.find((x) => x.id === root && !x.revisitOf);
+  if (original && !sameWork(original, review)) return review;
   const art = artIdOf(review);
   const { artFrom: _art, ...rest } = review;
   return { ...rest, revisitOf: root, ...(art !== root ? { artFrom: art } : {}) };
@@ -703,7 +717,7 @@ export function asRevisit(list: readonly Review[], review: Review): Review {
  * data, a que já é original; depois a pregada antes e, por fim, o id (dois aparelhos chegam à mesma).
  */
 function timeOrder(a: Review, b: Review): number {
-  return dateOrder(a, b) || Number(!!a.revisitOf) - Number(!!b.revisitOf) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
+  return dateOrder(a, b) || Number(!!a.revisitOf) - Number(!!b.revisitOf) || cmp(a.createdAt, b.createdAt) || cmp(a.id, b.id);
 }
 
 /**
@@ -729,8 +743,9 @@ export function linkSameWorks(list: readonly Review[], now: string): Review[] {
     const key = `${h.kind}|${workKey(h.game.name)}`;
     const groups = byName.get(key) ?? [];
     byName.set(key, groups);
-    const same = groups.find((g) => g.every((o) => sameWork(head(o), h)));
-    if (same) same.push(f);
+    const matches = groups.filter((g) => g.every((o) => sameWork(head(o), h)));
+    // ambíguo entre dois remakes/homônimos distintos: não une arbitrariamente ao primeiro
+    if (matches.length === 1) matches[0].push(f);
     else groups.push([f]);
   }
   const changed: Review[] = [];
@@ -1085,6 +1100,7 @@ export function formatReviewDate(date: string | null, dayOnly = false): string {
   if (date === null) return 'Sem data';
   if (isYearOnly(date)) return date;
   if (isYearMonth(date)) return (dayOnly ? reviewMonthOnlyFmt : reviewMonthFmt).format(parseDay(date + '-01')).replace(/\./g, '');
+  if (!isValidDay(date)) return 'Sem data';
   return (dayOnly ? reviewDayFmt : reviewDateFmt).format(parseDay(date)).replace(/\./g, '');
 }
 
@@ -1093,6 +1109,7 @@ export function formatReviewDateLong(date: string | null): string {
   if (date === null) return '';
   if (isYearOnly(date)) return date;
   if (isYearMonth(date)) return longMonthFmt.format(parseDay(date + '-01'));
+  if (!isValidDay(date)) return '';
   return longDayFmt.format(parseDay(date));
 }
 
@@ -1374,9 +1391,9 @@ export function sanitizeReview(raw: unknown, from = 0): Review | null {
  */
 function readDate(raw: unknown, createdAt: string, future = false): string | null {
   if (raw === null) return null;
-  if (!isValidReviewDate(raw)) return localDay(new Date(createdAt));
+  const date = isValidReviewDate(raw) ? raw : localDay(new Date(createdAt));
   const today = todayISO();
-  return !future && raw > today ? today.slice(0, raw.length) : raw;
+  return !future && date > today ? today.slice(0, date.length) : date;
 }
 
 /**

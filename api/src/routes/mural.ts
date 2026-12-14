@@ -5,7 +5,7 @@ import { utcDayStart, write } from '../domain/quota';
 import { formatCode, normalizeCode } from '../domain/code';
 import { cleanCard, parseCard, parsePhoto } from '../domain/photo';
 import { MURAL_RE, REF_RE, cleanTitle } from '../domain/review';
-import { gunzipText, gzipText, relatedNotes, withoutGone } from '../domain/shared-public';
+import { gunzipText, gzipText, hiddenShownIds, relatedNotes, withoutGone } from '../domain/shared-public';
 import { MAX_SHOWN_CHARS, parseShown } from '../domain/shown';
 import { HttpError } from '../errors';
 import { Deps, Statement } from '../ports';
@@ -230,9 +230,22 @@ export function muralRoutes(app: Hono, deps: Deps): void {
 
     const now = deps.now();
     const at = now.toISOString();
-    const user = await deps.db.first<{ ultima_gravacao_em: string | null }>('SELECT ultima_gravacao_em FROM usuarios WHERE id = ?', [s.userId]);
+    const user = await deps.db.first<{ ultima_gravacao_em: string | null; publico_conferir_ate: string | null }>(
+      'SELECT ultima_gravacao_em, publico_conferir_ate FROM usuarios WHERE id = ?',
+      [s.userId],
+    );
     if (user?.ultima_gravacao_em && now.getTime() - Date.parse(user.ultima_gravacao_em) < MIN_INTERVAL_MS) {
       throw new HttpError(429, 'devagar', 'Muitos envios seguidos. O próximo vai daqui a pouco.');
+    }
+    // na janela de conferência, um aparelho desatualizado pode mandar uma compartilhada que acabou de virar privada:
+    // ela não volta para `fichas_publicas` (reações, comentários e avisos continuam escondidos na hora)
+    let cleanShown = shown;
+    if (cleanShown !== null && user?.publico_conferir_ate && user.publico_conferir_ate > at) {
+      const hidden = await hiddenShownIds(deps.db, s.userId);
+      if (hidden.size) {
+        const list = (JSON.parse(cleanShown) as string[]).filter((id) => !hidden.has(id));
+        cleanShown = JSON.stringify(list);
+      }
     }
 
     // resenhas novas: só as que ainda não viraram atividade, até o limite do dia
@@ -294,7 +307,7 @@ export function muralRoutes(app: Hono, deps: Deps): void {
           'fichas_publicas = COALESCE(?, fichas_publicas), ' +
           'publico_conferir = CASE WHEN publico_conferir_ate > ? THEN 1 ELSE publico_conferir END ' +
           `WHERE id = ? AND EXISTS (${ours})`,
-        params: [at, photo, card, shown, at, s.userId, s.userId, mark],
+        params: [at, photo, card, cleanShown, at, s.userId, s.userId, mark],
       },
       ...(published && publishChanges ? publishStatements(s.userId, published, { sql: ours, params: [s.userId, mark] }) : []),
       ...(used && looseCount ? looseStatements(s.userId, used, now, { sql: ours, params: [s.userId, mark] }) : []),

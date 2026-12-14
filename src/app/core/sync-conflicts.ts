@@ -8,7 +8,7 @@ import { FICHA_PART_LABEL, FichaPart, mergeFicha } from './ficha-merge';
 import { IMPORTANCE_LABEL, KanbanBoard, sanitizeBoard } from './kanban';
 import { KanbanStore } from './kanban-store';
 import { sameContent } from './kept-versions';
-import { DataKey, LocalData } from './local-data';
+import { DataKey, LocalData, keepsUnknownData } from './local-data';
 import { mergeJson } from './merge-json';
 import { sanitizeNotesConfig } from './mural-config';
 import { MAX_PINNED_TAGS, sanitizeTags } from './note-labels';
@@ -285,6 +285,13 @@ export class SyncConflicts {
   readonly notice = signal<{ chave: string; alvo: string; titulo: string; at: number } | null>(null);
 
   constructor() {
+    // numa aba velha, o que outra build pôs nos conflitos e esta não conhece fica (ver core/keep-unknown.ts). A build
+    // gravada é a de quem gravou: a desta aba vale (a build nova converte o que ela pôs ao ler).
+    keepsUnknownData(CONFLICTS_KEY, (raw) => {
+      const r = raw as { build?: unknown; lista?: unknown } | null;
+      const from = Number.isInteger(r?.build) ? (r!.build as number) : 0;
+      return { build: r?.build, lista: storedConflicts(sanitizeConflicts(r?.lista, from)) };
+    });
     this.data.onExternalChange((key, before) => {
       if (key === CONFLICTS_KEY) this.fromOtherTab(before);
     });
@@ -389,7 +396,7 @@ export class SyncConflicts {
       return;
     }
     const m = mergeFicha(c.a as Review, current, chosen);
-    const result = { ...(m.other ?? m.merged), updatedAt: stampAfter(now, current.updatedAt) };
+    const result = { ...(m.other ?? m.merged), updatedAt: stampAfter(now, current.updatedAt, chosen.updatedAt) };
     if (!sameContent(current, result)) this.store.keepVersions([current], 'conflito', false);
     this.store.update(result);
   }
@@ -412,7 +419,23 @@ export class SyncConflicts {
     if (side === 'a') return;
     const current = this.blockNow(kind);
     const m = mergeJson(c.a, current ?? c.a, c.b);
-    this.applyBlock(kind, m.b, now);
+    this.applyBlock(kind, m.b, stampAfter(now, this.blockAt(kind) ?? ''));
+  }
+
+  /** Quando um ajuste mudou aqui pela última vez (null: nunca). */
+  private blockAt(kind: BlockKind): string | null {
+    switch (kind) {
+      case 'chaves':
+        return this.settings.keysAt() || null;
+      case 'tagsFixas':
+        return this.settings.pinnedTagsAt() || null;
+      case 'categorias':
+        return this.settings.categoryLooksAt() || null;
+      case 'muralAnotacoes':
+        return this.settings.notesConfigAt() || null;
+      case 'perfil':
+        return this.profiles.changedAt() || null;
+    }
   }
 
   /** Os dados de um ajuste agora, neste aparelho (null: nunca mudou aqui). */

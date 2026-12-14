@@ -422,8 +422,8 @@ export function cartoes(): Plugin {
   });
 }
 
-/** Os cards que começam fechados na leitura, do último texto (o desenho anda a cada tecla; eles, só com o texto). */
-let fechadosDe: { doc: PMNode; cards: Card[] } | null = null;
+/** Os cards que começam fechados na leitura, por documento (WeakMap: solta com o documento, sem reter memória). */
+const FECHADOS = new WeakMap<PMNode, Card[]>();
 
 /**
  * O card que começa fechado na leitura (`dobra` "-") fica fechado na escrita até o cursor entrar nele, do tamanho da
@@ -434,9 +434,10 @@ let fechadosDe: { doc: PMNode; cards: Card[] } | null = null;
  * no Editar). Com o cursor dentro (tocar nele, as setas), ele abre, para escrever o que vem dentro.
  */
 function dobrados(doc: PMNode, abertos: ReadonlySet<number>): Decoration[] {
-  if (fechadosDe?.doc !== doc) fechadosDe = { doc, cards: cardsDe(doc).filter((k) => k.node.attrs['dobra'] === '-' && k.ultimo > k.topo) };
+  let cards = FECHADOS.get(doc);
+  if (!cards) FECHADOS.set(doc, (cards = cardsDe(doc).filter((k) => k.node.attrs['dobra'] === '-' && k.ultimo > k.topo)));
   const decos: Decoration[] = [];
-  for (const k of fechadosDe.cards) {
+  for (const k of cards) {
     if (abertos.has(k.pos)) continue;
     decos.push(Decoration.node(k.pos, k.pos + k.node.nodeSize, { class: 'vis-cartao-fim vis-dobrado' }));
     let pos = k.pos + k.node.nodeSize;

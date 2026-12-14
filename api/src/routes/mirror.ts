@@ -46,8 +46,8 @@ export function mirrorRoutes(app: Hono, deps: Deps): void {
     if (used + cost > MIRROR_ROWS_PER_DAY) {
       throw new HttpError(429, 'espelho-cota', 'O espelho desta conta já gravou o que podia hoje. O resto vai amanhã.');
     }
-    // cada gravação confere a rev de novo, no mesmo lote: um envio do mural entre a conferência de cima
-    // e esta gravação deixa o espelho como estava
+    // cada gravação (incluindo o estado/cota do espelho) confere a rev de novo, no mesmo lote: um envio do
+    // mural entre a conferência de cima e esta gravação deixa o espelho e a cota intactos e devolve 409
     const same = 'EXISTS (SELECT 1 FROM murais WHERE usuario_id = ? AND rev = ?)';
     const statements: Statement[] = [
       ...rows.map(
@@ -61,13 +61,16 @@ export function mirrorRoutes(app: Hono, deps: Deps): void {
       ),
       {
         sql:
-          'INSERT INTO api_espelho_estado (usuario_id, rev, fuso, atualizado_em, dia, linhas_dia) VALUES (?, ?, ?, ?, ?, ?) ' +
+          `INSERT INTO api_espelho_estado (usuario_id, rev, fuso, atualizado_em, dia, linhas_dia) SELECT ?, ?, ?, ?, ?, ? WHERE ${same} ` +
           'ON CONFLICT (usuario_id) DO UPDATE SET rev = excluded.rev, fuso = COALESCE(excluded.fuso, api_espelho_estado.fuso), ' +
           'atualizado_em = excluded.atualizado_em, dia = excluded.dia, linhas_dia = excluded.linhas_dia',
-        params: [s.userId, rev, fuso, now.toISOString(), day, used + cost],
+        params: [s.userId, rev, fuso, now.toISOString(), day, used + cost, s.userId, rev],
       },
     ];
-    await write(deps, statements, cost + 2);
+    const results = await write(deps, statements, cost + 2);
+    if (!results.at(-1)?.changes) {
+      throw new HttpError(409, 'espelho-atrasado', 'O mural mudou na nuvem depois desta cópia. O espelho fica para a próxima sincronização.');
+    }
     return c.json({ ok: true, postos: rows.length, tirados: gone.length });
   });
 }

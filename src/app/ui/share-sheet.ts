@@ -74,6 +74,13 @@ export class ShareSheet {
 
   /** Quem vê os murais vê a anotação? */
   protected readonly isPrivate = computed(() => !!this.note()?.private);
+  /** O nome do grupo compartilhado público em que esta anotação está (null fora de grupo público). */
+  protected readonly publicGroupName = computed<string | null>(() => {
+    const gid = this.entry()?.grupo;
+    if (!gid) return null;
+    const g = this.groups.get(gid);
+    return g?.publico ? (this.groups.names().get(gid) ?? g.dados.nome) : null;
+  });
 
   /** O que a peça Quem vê mostra e muda: esta anotação. */
   protected readonly target: AccessTarget = {
@@ -129,7 +136,7 @@ export class ShareSheet {
   /** Privada (só quem está nela) ou pública (aparece também no mural de quem está, para quem visita). */
   protected setPrivate(priv: boolean): void {
     const note = this.note();
-    if (!note || !this.manages() || priv === this.isPrivate()) return;
+    if (!note || !this.manages() || this.publicGroupName() || priv === this.isPrivate()) return;
     const now = new Date().toISOString();
     const { private: _p, quiet: _q, publishedAt: _w, ...rest } = note;
     this.store.update({ ...rest, ...audienceFields(priv ? 'privada' : 'visivel', note, now), updatedAt: now } as Review);

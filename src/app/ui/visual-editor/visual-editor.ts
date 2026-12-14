@@ -50,7 +50,7 @@ import { ReminderLinkInfo, ReminderLinks } from '../../core/reminder-links';
 import { Settings } from '../../core/settings';
 import { CopyContexts } from '../../core/copy-context';
 import { reminderLinkId } from '../../core/rich-text';
-import { colar, sliceDaPlanilha } from './colar';
+import { colandoComoLetras, colar, sliceDaPlanilha } from './colar';
 import { TIPO_MURALL } from '../../core/transferencia';
 import { copiaDe, copiar } from './copiar';
 
@@ -1200,7 +1200,16 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
       props: {
         handleDOMEvents: {
           compositionend: () => {
-            setTimeout(() => this.cortaExcesso());
+            setTimeout(() => {
+              if (!this.view || this.view.isDestroyed || this.view.composing) return;
+              this.cortaExcesso();
+              this.ajusta();
+              const e = this.escrever(this.view.state.doc);
+              if (e.texto !== this.ultimo) {
+                this.ultimo = e.texto;
+                this.mudou.emit(e.texto);
+              }
+            });
             return false;
           },
         },
@@ -1213,14 +1222,15 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
     const max = this.max();
     const v = this.view;
     if (!max || !v || v.composing) return;
+    let cortou = false;
     for (let vez = 0; vez < 8; vez++) {
       const excesso = this.escrever(v.state.doc).texto.length - max;
       const $c = v.state.selection.$from;
       if (excesso <= 0 || !$c.parent.isTextblock || !$c.parentOffset) break;
+      cortou = true;
       v.dispatch(v.state.tr.delete(Math.max($c.start(), $c.pos - excesso), $c.pos).setMeta(FORA, true));
     }
-    if (this.escrever(v.state.doc).texto.length > max) return;
-    this.avisa(this.limiteTexto());
+    if (cortou) this.avisa(this.limiteTexto());
   }
 
   /**
@@ -1322,6 +1332,7 @@ export class VisualEditor implements OnInit, OnDestroy, VisualApi {
     return new Plugin({
       props: {
         handlePaste: (view, e) => {
+          if (colandoComoLetras(view)) return false;
           const colado = e.clipboardData?.getData('text/plain').trim() ?? '';
           const { from, to, empty, $from } = view.state.selection;
           if (empty || !/^(https?:\/\/|mailto:)\S+$/i.test(colado) || !$from.parent.inlineContent || $from.parent.type.spec.code || !$from.sameParent(view.state.selection.$to)) return false;

@@ -591,18 +591,26 @@ export class BonusPicker {
     return { favor: list.filter((b) => b.kind === 'favor'), contra: list.filter((b) => b.kind === 'contra') };
   });
 
+  /** Todos os de cada lado, já ordenados e tokenizados para filtrar sem reordenar a cada tecla. */
+  private readonly indexedOptions = computed<Record<BonusKind, { bonus: Bonus; keys: string[] }[]>>(() => {
+    const out = {} as Record<BonusKind, { bonus: Bonus; keys: string[] }[]>;
+    for (const k of BONUS_KINDS) {
+      out[k] = [...this.options()[k]]
+        .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
+        .map((bonus) => ({ bonus, keys: fold(bonus.label).split(/[\s-]+/) }));
+    }
+    return out;
+  });
+
   /** As linhas de cada coluna, em ordem alfabética; procurando, só as que batem (cada palavra começa uma do nome). */
   protected readonly rows = computed<Record<BonusKind, Bonus[]>>(() => {
     const words = fold(this.query().trim()).split(/\s+/).filter(Boolean);
+    const indexed = this.indexedOptions();
     const out = {} as Record<BonusKind, Bonus[]>;
     for (const k of BONUS_KINDS) {
-      const list = [...this.options()[k]].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
       out[k] = words.length
-        ? list.filter((b) => {
-            const keys = fold(b.label).split(/[\s-]+/);
-            return words.every((w) => keys.some((key) => key.startsWith(w)));
-          })
-        : list;
+        ? indexed[k].filter(({ keys }) => words.every((w) => keys.some((key) => key.startsWith(w)))).map((x) => x.bonus)
+        : indexed[k].map((x) => x.bonus);
     }
     return out;
   });

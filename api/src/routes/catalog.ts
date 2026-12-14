@@ -89,8 +89,10 @@ export function readCatalogKeys(env: Record<string, unknown>): CatalogKeys {
  */
 export function withoutKey(body: string, key: string): string {
   if (!key) return body;
-  const safe = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return body.replace(new RegExp(`([?&])(?:api_)?key=${safe}(&?)`, 'g'), (_, sep: string, amp: string) => (amp ? sep : ''));
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const encoded = encodeURIComponent(key);
+  const pattern = encoded !== key ? `(?:${escape(key)}|${escape(encoded)})` : escape(key);
+  return body.replace(new RegExp(`([?&])(?:api_)?key=${pattern}(&?)`, 'g'), (_, sep: string, amp: string) => (amp ? sep : ''));
 }
 
 /** Só os parâmetros conhecidos, sem repetição e curtos. */
@@ -183,6 +185,12 @@ export function catalogRoutes(app: Hono, deps: Deps): void {
     if (res.status === 404) throw new HttpError(404, 'nao-encontrado', 'Não está no catálogo.');
     if (!res.ok) throw new HttpError(502, 'catalogo-fora', 'O catálogo não respondeu.');
     const body = withoutKey(await res.text(), keys[which]);
+    // não devolve nem guarda no cache do navegador uma página HTML de erro disfarçada de 200
+    try {
+      JSON.parse(body);
+    } catch {
+      throw new HttpError(502, 'catalogo-fora', 'O catálogo não respondeu.');
+    }
     return c.body(body, 200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': CACHE });
   };
 

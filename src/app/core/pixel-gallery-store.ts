@@ -17,7 +17,7 @@ import {
 } from './pixel-gallery';
 import { stampAfter } from './dates';
 import { newId } from './review';
-import { onOtherTab, writeJson } from './storage';
+import { keepsUnknown, onOtherTab, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
 
 /** As obras deste navegador (saem na limpeza do logout pelo prefixo, e com "Apagar o save"). */
@@ -86,6 +86,8 @@ export class PixelGallery {
       untracked(() => this.persist(state));
     });
     // outra aba mexeu na galeria: esta acompanha, sem gravar a de antes por cima
+    // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknown(PIXEL_GALLERY_KEY, sanitizePixelGallery);
     inject(DestroyRef).onDestroy(onOtherTab(PIXEL_GALLERY_KEY, (before) => this.state.set(fromOtherTab(PIXEL_GALLERY_KEY, before, this.state(), read, sanitizePixelGallery))));
   }
 

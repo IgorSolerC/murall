@@ -18,6 +18,7 @@ import { Confirm } from '../ui/confirm';
 import { SyncConflicts, conflictKey } from './sync-conflicts';
 import { BrowserReset } from './browser-reset';
 import { checkOtherTabs } from './storage';
+import { holdOldTab } from '../testing/old-tab.spec';
 
 /**
  * A sincronização entre aparelhos da mesma pessoa, de ponta a ponta, no que se junta por partes: os
@@ -680,14 +681,19 @@ describe('sincronização entre aparelhos (Kanban, categorias e configurações)
     });
 
     it('um mural de uma versão mais nova do site: este para e não mexe em nada (nem nos quadros)', async () => {
-      const { a, b } = await twoDevices();
-      const doc = await cloud.read();
-      await cloud.write({ ...doc, kanban: { boards: [] }, sync: { schema: 999 } });
-      const before = JSON.stringify(b.kanban.state());
-      await b.sync.syncNow();
-      expect(b.sync.status()).toBe('desatualizado');
-      expect(JSON.stringify(b.kanban.state())).toBe(before);
-      void a;
+      const old = holdOldTab();
+      try {
+        const { a, b } = await twoDevices();
+        const doc = await cloud.read();
+        await cloud.write({ ...doc, kanban: { boards: [] }, sync: { schema: 999 } });
+        const before = JSON.stringify(b.kanban.state());
+        await b.sync.syncNow();
+        expect(b.sync.status()).toBe('desatualizado');
+        expect(JSON.stringify(b.kanban.state())).toBe(before);
+        void a;
+      } finally {
+        old.done();
+      }
     });
   });
 

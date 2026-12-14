@@ -360,6 +360,53 @@ export function gruposSuite(label: string, getDb: () => Db) {
       expect((await one(`?versao=${g.body.grupo.versao}`)).status).toBe(200);
     });
 
+    it('o público de um grupo não vaza baralhos privados, cartas privadas, removed nem progresso FSRS', async () => {
+      const t = await setup();
+      await t.shareGroup();
+      t.advance(MIN_GROUP_EDIT_MS + 500);
+      await t.putGroup(t.ana.token, {
+        base: 1,
+        publico: true,
+        dados: {
+          nome: 'Trabalho',
+          estudos: {
+            decks: [
+              { id: 'dPub00001', name: 'Público', icon: null, color: 'amarelo', newPerDay: 5, order: 0, at: '2026-11-21T10:00:00.000Z', public: true },
+              { id: 'dPriv0001', name: 'Secreto', icon: null, color: 'azul', newPerDay: 5, order: 1, at: '2026-11-21T10:00:00.000Z' },
+            ],
+            cards: [
+              { note: 'n-pub001', decks: ['dPub00001', 'dPriv0001'], front: { title: 'Visível' }, srs: { state: 'revisao' }, stats: { seen: 5 }, added: '2026-11-21T10:00:00.000Z', at: '2026-11-21T10:00:00.000Z' },
+              { note: 'n-priv01', decks: ['dPriv0001'], front: { title: 'Segredo' }, added: '2026-11-21T10:00:00.000Z', at: '2026-11-21T10:00:00.000Z' },
+            ],
+            removed: { 'deck:dAntigo01': '2026-11-21T10:00:00.000Z' },
+          },
+        },
+      });
+      const g = await t.res(t.json('GET', `/v1/murais/${t.ana.codigo}/grupos/${GRUPO}`));
+      expect(g.status).toBe(200);
+      expect(g.body.grupo.dados.estudos.decks.map((d: any) => d.id)).toEqual(['dPub00001']);
+      expect(g.body.grupo.dados.estudos.cards).toEqual([
+        { note: 'n-pub001', decks: ['dPub00001'], front: { title: 'Visível' }, added: '2026-11-21T10:00:00.000Z', at: '2026-11-21T10:00:00.000Z' },
+      ]);
+      expect(g.body.grupo.dados.estudos.removed).toBeUndefined();
+      // se não houver nenhum baralho público, `estudos` nem aparece no público
+      t.advance(MIN_GROUP_EDIT_MS + 500);
+      await t.putGroup(t.ana.token, {
+        base: 2,
+        dados: {
+          nome: 'Trabalho',
+          estudos: {
+            decks: [{ id: 'dPriv0001', name: 'Secreto', icon: null, color: 'azul', newPerDay: 5, order: 0, at: '2026-11-21T10:00:00.000Z' }],
+            cards: [{ note: 'n-priv01', decks: ['dPriv0001'], front: { title: 'Segredo' }, added: '2026-11-21T10:00:00.000Z', at: '2026-11-21T10:00:00.000Z' }],
+            removed: {},
+          },
+        },
+      });
+      const g2 = await t.res(t.json('GET', `/v1/murais/${t.ana.codigo}/grupos/${GRUPO}`));
+      expect(g2.status).toBe(200);
+      expect(g2.body.grupo.dados.estudos).toBeUndefined();
+    });
+
     it('as anotações de grupo não gastam o limite de compartilhadas soltas da pessoa', async () => {
       const t = await setup();
       await t.shareGroup();

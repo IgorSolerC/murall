@@ -1767,4 +1767,55 @@ describe('o modo Visual do texto', () => {
       confere(grande ? 'na tela cheia' : 'no lugar');
     });
   });
+
+  describe('regressões de IME, quebras, realce incremental e contraste', () => {
+    const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    it('compositionend abaixo do limite de caracteres não dispara o aviso de limite', async () => {
+      await make('oi', { max: 500 });
+      const avisos: string[] = [];
+      fixture.componentInstance.aviso.subscribe((a) => avisos.push(a));
+      view.dom.dispatchEvent(new Event('compositionend'));
+      await espera(20);
+      expect(avisos).toEqual([]);
+    });
+
+    it('compositionend acima do limite corta o excesso e dispara o aviso uma vez', async () => {
+      await make('12345', { max: 5 });
+      const avisos: string[] = [];
+      fixture.componentInstance.aviso.subscribe((a) => avisos.push(a));
+      // simula inserção que passou do limite durante composição, com o cursor no fim do trecho inserido
+      const tr = view.state.tr.insertText('678', 6).setMeta('vis-fora', true);
+      view.dispatch(tr.setSelection(TextSelection.create(tr.doc, 9)));
+      expect(view.state.doc.textContent).toBe('12345678');
+      view.dom.dispatchEvent(new Event('compositionend'));
+      await espera(20);
+      expect(view.state.doc.textContent).toBe('12345');
+      expect(avisos.length).toBe(1);
+      expect(avisos[0]).toContain('Chegou no limite');
+    });
+
+    it('quebra CRLF (\\r\\n) inserida numa linha parte em apenas duas linhas (sem linha vazia extra) e vira um espaço na tabela', async () => {
+      await make('oi\n| a | b |\n| --- | --- |\n| x | y |');
+      view.dispatch(view.state.tr.insertText('a\r\nb', 1, 3));
+      expect(view.state.doc.child(0).textContent).toBe('a');
+      expect(view.state.doc.child(1).textContent).toBe('b');
+      expect(view.state.doc.child(2).type.name).toBe('tabela');
+      // célula da tabela: \r\n vira um único espaço
+      const tabPos = view.state.doc.child(0).nodeSize + view.state.doc.child(1).nodeSize;
+      const celPos = tabPos + 1 + view.state.doc.child(2).child(0).nodeSize + 2;
+      view.dispatch(view.state.tr.insertText('1\r\n2', celPos, celPos + 1));
+      expect(view.state.doc.child(2).child(1).child(0).textContent).toBe('1 2');
+    });
+
+    it('cartela dos botões mantém tinta escura (--ink) mesmo quando a folha usa tinta clara de cartolina escura', async () => {
+      await make('{{contador: 25/12/2030 | Natal}}');
+      (fixture.nativeElement as HTMLElement).style.setProperty('--ink', '#f3eee4');
+      (fixture.nativeElement as HTMLElement).style.setProperty('--ink-2', 'rgb(243 238 228 / 0.72)');
+      view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 0)));
+      const controles = view.dom.querySelector<HTMLElement>('.vis-peca-controles')!;
+      const nome = controles.querySelector<HTMLElement>('.vis-passos-nome')!;
+      expect(getComputedStyle(nome).color).toBe('rgb(21, 21, 21)');
+    });
+  });
 });

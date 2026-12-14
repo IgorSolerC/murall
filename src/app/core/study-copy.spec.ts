@@ -1,4 +1,4 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { GroupStudies } from './group-studies';
 import { swapLocalImages } from './images';
@@ -183,6 +183,25 @@ describe('Copiar baralho (core/study-copy.ts)', () => {
       });
       const notes = [theirs('nsol1', 'Sol', { text: 'sem imagem' })];
       await expectAsync(copier.copy({ deck, cards: [card('nsol1', '日')], notes }, 'Kanji', 'Somente Leitura')).toBeRejectedWithError(/Você só lê o grupo Somente Leitura/);
+      expect(study.decks().length).toBe(0);
+      expect(store.notes().length).toBe(0);
+    });
+
+    it('revalida permissão após o download de imagens: se o grupo virou só-leitura no meio, não cria nada', async () => {
+      const write = signal(true);
+      TestBed.inject(GroupStudies).attach({
+        studies: () => [{ id: 'g1', name: 'Grupo Dinâmico', part: null, write: write(), manage: false }],
+        synced: () => true,
+        update: () => write(),
+      });
+      adopt = async () => {
+        write.set(false);
+        return { id: MINE };
+      };
+      const notes = [theirs('nsol1', 'Sol')];
+      await expectAsync(copier.copy({ deck, cards: [card('nsol1', '日', `murall://imagem/${IMG}`)], notes }, 'Kanji', 'Grupo Dinâmico')).toBeRejectedWithError(
+        /Você só lê o grupo Grupo Dinâmico/,
+      );
       expect(study.decks().length).toBe(0);
       expect(store.notes().length).toBe(0);
     });

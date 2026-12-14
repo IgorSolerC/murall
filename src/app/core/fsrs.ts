@@ -30,6 +30,7 @@ const W = FSRS_W;
 const DECAY = -W[20];
 const FACTOR = 0.9 ** (1 / DECAY) - 1;
 const S_MIN = 0.001;
+const S_MAX = 1e6;
 const D_MIN = 1;
 const D_MAX = 10;
 
@@ -70,9 +71,10 @@ export const DEFAULT_FSRS: FsrsConfig = { retention: 0.9, learning: [1, 10], rel
 /** A hora em que o dia de estudo vira (como o "o próximo dia começa às" do Anki). */
 export const DAY_TURNS_AT = 4;
 
-/** O dia de estudo de uma hora: até as 4h da manhã ainda é o dia de antes ('AAAA-MM-DD', fuso local). */
+/** O dia de estudo de uma hora: até as 4h da manhã ainda é o dia de antes ('AAAA-MM-DD', fuso local, sem o pulo do horário de verão). */
 export function studyDay(at: Date): string {
-  return localDay(new Date(at.getTime() - DAY_TURNS_AT * 3_600_000));
+  if (at.getHours() >= DAY_TURNS_AT) return localDay(at);
+  return localDay(new Date(at.getFullYear(), at.getMonth(), at.getDate() - 1, 12));
 }
 
 /** Quantos dias de estudo de um dia ao outro (sem o pulo do horário de verão). */
@@ -97,8 +99,8 @@ export function addStudyDays(day: string, n: number): string {
   return localDay(new Date(y, m - 1, d + n, 12));
 }
 
-const clampD = (d: number) => Math.min(D_MAX, Math.max(D_MIN, d));
-const clampS = (s: number) => Math.max(S_MIN, s);
+const clampD = (d: number) => (Number.isFinite(d) ? Math.min(D_MAX, Math.max(D_MIN, d)) : D_MIN);
+const clampS = (s: number) => (Number.isFinite(s) ? Math.min(S_MAX, Math.max(S_MIN, s)) : S_MIN);
 
 /** O arredondamento do Python (o meio vai para o par): `round(2.5)` é 2, como no py-fsrs. */
 export function roundHalfEven(x: number): number {
@@ -108,14 +110,17 @@ export function roundHalfEven(x: number): number {
 
 /** A chance de lembrar depois de `t` dias com estabilidade `s`. */
 export function retrievability(t: number, s: number): number {
-  if (s <= 0) return 0;
+  if (!Number.isFinite(s) || s <= 0 || !Number.isFinite(t)) return 0;
   return (1 + (FACTOR * Math.max(0, t)) / s) ** DECAY;
 }
 
 /** Em quantos dias a chance de lembrar cai até a retenção desejada (de 1 até o máximo). */
 export function nextInterval(s: number, retention: number, max = DEFAULT_FSRS.maxInterval): number {
-  const days = roundHalfEven((s / FACTOR) * (retention ** (1 / DECAY) - 1));
-  return Math.min(max, Math.max(1, days));
+  const cap = Number.isFinite(max) && max >= 1 ? Math.floor(max) : DEFAULT_FSRS.maxInterval;
+  if (!Number.isFinite(s) || s <= 0) return 1;
+  const r = Number.isFinite(retention) && retention > 0 && retention < 1 ? retention : DEFAULT_FSRS.retention;
+  const days = roundHalfEven((s / FACTOR) * (r ** (1 / DECAY) - 1));
+  return Number.isFinite(days) ? Math.min(cap, Math.max(1, days)) : cap;
 }
 
 export function initStability(g: Grade): number {
@@ -182,7 +187,7 @@ const FUZZ_RANGES = [
 
 /** O intervalo sorteado em volta do calculado, como o py-fsrs: só a partir de 2,5 dias, nunca menos de 2. */
 export function fuzzedInterval(days: number, max: number, random: number): number {
-  if (days < 2.5) return days;
+  if (!Number.isFinite(days) || days < 2.5) return Number.isFinite(days) ? Math.max(1, days) : 1;
   let delta = 1;
   for (const r of FUZZ_RANGES) delta += r.factor * Math.max(Math.min(days, r.end) - r.start, 0);
   let lo = roundHalfEven(days - delta);
@@ -190,7 +195,8 @@ export function fuzzedInterval(days: number, max: number, random: number): numbe
   lo = Math.max(2, lo);
   hi = Math.min(hi, max);
   lo = Math.min(lo, hi);
-  return Math.min(roundHalfEven(Math.floor(random * (hi - lo + 1)) + lo), max);
+  const rand = Number.isFinite(random) ? Math.min(1 - Number.EPSILON, Math.max(0, random)) : 0;
+  return Math.min(roundHalfEven(Math.floor(rand * (hi - lo + 1)) + lo), max);
 }
 
 /** Quanto falta (em minutos) no passo de aprendizado, pelas regras do py-fsrs para Hard. */
@@ -213,6 +219,8 @@ export function review(card: Srs, g: Grade, now: Date, cfg: FsrsConfig = DEFAULT
     s = initStability(g);
     d = initDifficulty(g);
   } else {
+    s = clampS(s);
+    d = clampD(d);
     if (sameDay) s = shortTermStability(s, g);
     else {
       const r = retrievability(elapsed, s);

@@ -143,6 +143,10 @@ dialog.conflito {
   text-overflow: ellipsis;
 }
 
+.meta-ativa {
+  display: none;
+}
+
 /* ===== A comparação, linha a linha ===== */
 .comparar {
   display: grid;
@@ -532,11 +536,6 @@ mark,
 .manter {
   justify-content: center;
   white-space: nowrap;
-
-
-  .curto {
-    display: none;
-  }
 }
 
 
@@ -568,6 +567,24 @@ mark,
     display: none;
   }
 
+  .meta-ativa {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding-top: 8px;
+    font-family: var(--f-label);
+    font-weight: 800;
+    font-size: 0.76rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+
+    .mais-nova {
+      margin-top: 0;
+    }
+  }
+
   .dif:not(.longa) .lado-quem {
     display: flex;
     align-items: center;
@@ -594,6 +611,11 @@ mark,
   .escolhas {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 8px;
+  }
+
+  .manter {
+    white-space: normal;
+    text-align: center;
   }
 
   .foot .actions {

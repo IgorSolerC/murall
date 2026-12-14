@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angul
 import { semId } from '../../../contrato/api-v1/widget-id';
 import { corDaQuestao } from '../../../contrato/api-v1/widget-questao';
 import { stampAfter } from './dates';
-import { onOtherTab, readJson, removeKey, storageFrozen, writeJson } from './storage';
+import { keepsUnknown, onOtherTab, readJson, removeKey, storageFrozen, writeJson } from './storage';
 import { fromOtherTab } from './tab-join';
 import { AnswerKind, NO_ANSWERS, WidgetAnswer, WidgetAnswersState, answerIdKey, answerKey, answersCount, mergeAnswers, sanitizeAnswers } from './widget-answers';
 
@@ -75,6 +75,8 @@ export class WidgetAnswers {
     this.takeOldDrills();
     effect(() => writeJson(WIDGET_ANSWERS_KEY, this.state()));
     // outra aba respondeu: esta acompanha, sem gravar a de antes por cima
+    // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
+    keepsUnknown(WIDGET_ANSWERS_KEY, sanitizeAnswers);
     inject(DestroyRef).onDestroy(onOtherTab(WIDGET_ANSWERS_KEY, (before) => this.state.set(fromOtherTab(WIDGET_ANSWERS_KEY, before, this.state(), read, sanitizeAnswers))));
   }
 

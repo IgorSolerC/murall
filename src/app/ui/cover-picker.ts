@@ -28,7 +28,6 @@ import { PixelDraft, PixelDrafts } from '../core/pixel-drafts';
 import { Toasts } from './toast';
 import { StoredLayer } from '../core/pixel-layers';
 import { Kind, PickedGame, initialOf } from '../core/review';
-import { Settings } from '../core/settings';
 import { plural } from '../core/text';
 import { MuralSrc } from './stored-image';
 
@@ -146,7 +145,7 @@ function joinSources(list: string[]): string {
               placeholder="https://…"
               [id]="group() + '-link'"
               [value]="pasteUrl()"
-              (input)="pasteUrl.set($any($event.target).value)"
+              (input)="onPasteInput($any($event.target).value)"
               (keydown)="onPasteKey($event)"
               (paste)="onPaste($event)"
               [attr.aria-invalid]="pasteError() ? true : null"
@@ -210,7 +209,7 @@ function joinSources(list: string[]): string {
       <p class="aviso" role="status">{{ err }} Dá para colar um link ou seguir sem capa.</p>
     } @else if (notes().length) {
       <p class="aviso" role="status">{{ notes().join(' ') }} As outras capas estão aí.</p>
-    } @else if (kind() === 'jogos' && !settings.hasRawg() && !loading() && game().source !== 'manual') {
+    } @else if (kind() === 'jogos' && lookup.gamesSource().name !== 'RAWG' && !loading() && game().source !== 'manual') {
       <p class="dica-capa">Com uma chave da RAWG em Ajustes, aparecem também as capas da Steam.</p>
     }
   `,
@@ -485,9 +484,8 @@ function joinSources(list: string[]): string {
   `,
 })
 export class CoverPicker {
-  private readonly lookup = inject(GameLookup);
+  protected readonly lookup = inject(GameLookup);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  protected readonly settings = inject(Settings);
 
   /** O item, com a capa que ele tem agora. */
   readonly game = input.required<PickedGame>();
@@ -623,6 +621,7 @@ export class CoverPicker {
   private async load(gm: PickedGame, kind: Kind): Promise<void> {
     this.abort?.abort();
     this.loading.set(false);
+    this.waiting.set([]);
     // sem nome de catálogo não há outras capas para achar: fica o link ou nenhuma
     if (gm.source === 'manual') return;
     const ctrl = new AbortController();
@@ -661,7 +660,15 @@ export class CoverPicker {
   }
 
   protected onLoaded(url: string | null): void {
-    if (url && !this.loadedUrls().has(url)) this.loadedUrls.update((set) => new Set(set).add(url));
+    if (!url) return;
+    if (!this.loadedUrls().has(url)) this.loadedUrls.update((set) => new Set(set).add(url));
+    if (this.broken().has(url)) {
+      this.broken.update((set) => {
+        const next = new Set(set);
+        next.delete(url);
+        return next;
+      });
+    }
   }
 
   protected isBroken(url: string | null): boolean {
@@ -677,7 +684,20 @@ export class CoverPicker {
   }
 
   protected onBroken(url: string | null): void {
-    if (url) this.broken.update((set) => new Set(set).add(url));
+    if (!url) return;
+    if (!this.broken().has(url)) this.broken.update((set) => new Set(set).add(url));
+    if (this.loadedUrls().has(url)) {
+      this.loadedUrls.update((set) => {
+        const next = new Set(set);
+        next.delete(url);
+        return next;
+      });
+    }
+  }
+
+  protected onPasteInput(value: string): void {
+    this.pasteUrl.set(value);
+    if (this.pasteError()) this.pasteError.set(null);
   }
 
   protected openPaste(): void {
@@ -708,7 +728,7 @@ export class CoverPicker {
   protected async usePaste(): Promise<void> {
     const url = this.pasteUrl().trim();
     if (this.pasteBusy()) return;
-    if (!/^https:\/\/\S+$/.test(url) || url.length > 2000) {
+    if (!isHttpsUrl(url)) {
       this.pasteError.set('Cole um link que comece com https://');
       return;
     }
@@ -759,9 +779,10 @@ export class CoverPicker {
    * "Pixel art" no crédito, e não "Do aparelho".
    */
   private async creditStored(url: string | null): Promise<void> {
+    const key = this.key;
     const id = url ? localImageId(url) : null;
     const image = id ? await this.images.get(id) : null;
-    if (!url || image?.tipo !== 'image/png') return;
+    if (key !== this.key || !url || image?.tipo !== 'image/png') return;
     if (image.pixel) this.remember(url, image.pixel);
     this.choices.update((list) => list.map((c) => (c.coverUrl === url ? { ...c, from: PIXEL_COVER } : c)));
   }
@@ -937,6 +958,17 @@ export class CoverPicker {
       e.stopPropagation();
       this.cancelPaste();
     }
+  }
+}
+
+/** Um link https válido e com host (sem espaços, até 2000 caracteres). */
+function isHttpsUrl(url: string): boolean {
+  if (!url || url.length > 2000 || /\s/.test(url)) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && parsed.hostname.length > 0;
+  } catch {
+    return false;
   }
 }
 

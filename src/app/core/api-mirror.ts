@@ -14,6 +14,23 @@ import { dobra } from '../../../contrato/api-v1/escopos';
 import type { ContextoGastosV1, LancamentoV1, MesV1 } from '../../../contrato/api-v1/gastos';
 import type { QuadroV1 } from '../../../contrato/api-v1/kanban';
 import { CONTEXTO_NOTAS, ESPELHO_POR_ENVIO, notaParaOEspelho, type ContextoNotasV1, type GrupoV1, type IndiceDasPastas, type NotaNoEspelhoV1, type PastaNoIndiceV1, type NotaV1, type PastaDesfeitaV1, type PastaV1, type TipoDoEspelho } from '../../../contrato/api-v1/notas';
+import {
+  COR_NOME_DE_ID,
+  DECOR_NOME_DE_ID,
+  ESTAMPA_ALINHAMENTOS,
+  ESTAMPA_ESPACOS,
+  ESTAMPA_NOME_DE_ID,
+  ESTAMPA_TAMANHOS,
+  ESTAMPA_TINTAS,
+  ESTRAGO_NOME_DE_ID,
+  ESTETICO_NOME_DE_ID,
+  MANCHA_NOME_DE_ID,
+  PAPEL_NOME_DE_ID,
+  RABISCO_NOME_DE_ID,
+  RABISCO_TINTAS,
+  type AparenciaV1,
+} from '../../../contrato/api-v1/aparencia';
+import { DEFAULT_LOOK, DEFAULT_PATTERN_INK, DEFAULT_SCRIBBLE_INK, splitDamages } from './paper';
 import { MARCAS_DO_DICIONARIO, type MarcasDoDicionarioV1 } from '../../../contrato/api-v1/dicionario-marcas';
 import { DictionaryMarks } from './dictionary/marks-store';
 import { calendarMirror } from './api-mirror-calendar';
@@ -26,7 +43,8 @@ import type { StudyState } from './study';
 import { lookKey } from './category-looks';
 import { CalendarStore } from './calendar-store';
 import { CloudAccount, CloudError } from './cloud-account';
-import { KanbanCard, boardCategories } from './kanban';
+import { breathe } from './import-queue';
+import { KanbanCard, boardCategories, categoryKey } from './kanban';
 import { KanbanStore } from './kanban-store';
 import { Review, shownToOthers } from './review';
 import { ReviewStore } from './review-store';
@@ -79,6 +97,38 @@ export interface CardView {
   onWall: boolean;
 }
 
+/** A aparência da cartolina de uma anotação no formato público v1 (nomes da tela). */
+export function aparenciaV1(r: Review): AparenciaV1 {
+  const d = splitDamages(r);
+  const manchas = (r.stains ?? []).map((m) => MANCHA_NOME_DE_ID.get(m.stain)).filter((v): v is string => !!v);
+  const decoracoes = (r.decors ?? []).map((m) => DECOR_NOME_DE_ID.get(m.decor)).filter((v): v is string => !!v);
+  const out: AparenciaV1 = {
+    cor: r.stock ? (COR_NOME_DE_ID.get(r.stock) ?? null) : null,
+    papel: PAPEL_NOME_DE_ID.get(r.paper ?? 'cartolina') ?? 'Cartolina',
+    ...(r.paperSeed !== undefined ? { papel_sorteio: r.paperSeed } : {}),
+    estampa: r.pattern ? (ESTAMPA_NOME_DE_ID.get(r.pattern) ?? null) : null,
+    ...(r.pattern && r.patternSpacing !== undefined && r.patternSpacing !== DEFAULT_LOOK.spacing ? { estampa_espaco: ESTAMPA_ESPACOS[r.patternSpacing] } : {}),
+    ...(r.pattern && r.patternSize !== undefined && r.patternSize !== DEFAULT_LOOK.size ? { estampa_tamanho: ESTAMPA_TAMANHOS[r.patternSize] } : {}),
+    ...(r.pattern && r.patternJitter !== undefined && r.patternJitter !== DEFAULT_LOOK.jitter ? { estampa_alinhamento: ESTAMPA_ALINHAMENTOS[r.patternJitter] } : {}),
+    ...(r.pattern && r.patternInk !== undefined && r.patternInk !== DEFAULT_PATTERN_INK ? { estampa_tinta: ESTAMPA_TINTAS[r.patternInk] } : {}),
+    ...(r.pattern && r.patternTone ? { estampa_cor_tinta: r.patternTone === 'preto' ? 'Preta' : 'Branca' } : {}),
+    ...(r.pattern && r.patternSeed !== undefined ? { estampa_sorteio: r.patternSeed } : {}),
+    rabisco: r.scribble ? (RABISCO_NOME_DE_ID.get(r.scribble) ?? null) : null,
+    ...(r.scribble && r.scribbleInk !== undefined && r.scribbleInk !== DEFAULT_SCRIBBLE_INK ? { rabisco_tinta: RABISCO_TINTAS[r.scribbleInk] } : {}),
+    ...(r.scribble && r.scribbleTone ? { rabisco_cor_tinta: r.scribbleTone === 'preto' ? 'Preta' : 'Branca' } : {}),
+    ...(r.scribble && r.scribbleSeed !== undefined ? { rabisco_sorteio: r.scribbleSeed } : {}),
+    estrago: d.destructive ? (ESTRAGO_NOME_DE_ID.get(d.destructive) ?? null) : null,
+    ...(d.destructive && d.destructiveSeed != null ? { estrago_sorteio: d.destructiveSeed } : {}),
+    estrago_estetico: d.aesthetic ? (ESTETICO_NOME_DE_ID.get(d.aesthetic) ?? null) : null,
+    ...(d.aesthetic && d.aestheticSeed != null ? { estrago_estetico_sorteio: d.aestheticSeed } : {}),
+    manchas,
+    ...(r.stains?.some((m) => m.seed !== undefined) ? { manchas_sorteios: r.stains.map((m) => m.seed ?? null) } : {}),
+    decoracoes,
+    ...(r.decors?.some((m) => m.seed !== undefined) ? { decoracoes_sorteios: r.decors.map((m) => m.seed ?? null) } : {}),
+  };
+  return out;
+}
+
 /** A anotação no formato público v1 (o "quem vê" é o de verdade: só no Kanban também é privada). */
 export function notaV1(r: Review, card: CardView | null, boardOnly: ReadonlySet<string>, tree: FolderTree = NO_FOLDERS): NotaV1 {
   const tasks = checkCount(r.text);
@@ -99,6 +149,7 @@ export function notaV1(r: Review, card: CardView | null, boardOnly: ReadonlySet<
     fixada: r.noteRank === 'fixada',
     visibilidade: shownToOthers(r, boardOnly) ? 'publica' : 'privada',
     capa: r.game.coverUrl ?? null,
+    aparencia: aparenciaV1(r),
     tarefas: { feitas: tasks.done, total: tasks.total },
     kanban: card ? { coluna: card.coluna, importancia: card.card.importance ?? null, status: card.card.status ?? null, no_mural: card.onWall } : null,
     criada_em: r.createdAt,
@@ -148,7 +199,12 @@ export function contextoV1(notes: readonly Review[], tree: FolderTree, pinned: r
     const g = n.category?.trim();
     if (!g) continue;
     const k = lookKey(g);
-    byGroup.set(k, [...(byGroup.get(k) ?? []), n]);
+    let list = byGroup.get(k);
+    if (!list) {
+      list = [];
+      byGroup.set(k, list);
+    }
+    list.push(n);
   }
   const grupos: GrupoV1[] = boardCategories(notes, null, made).map((c) => {
     const mine = byGroup.get(lookKey(c.label)) ?? [];
@@ -202,10 +258,30 @@ function desfeitasDasNotas(tree: FolderTree, notes: readonly Review[]): PastaDes
   return [...out].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([id, viva]) => ({ id, viva }));
 }
 
+const UTF8 = new TextEncoder();
+/** O tamanho em caracteres do JSON de cada `dados` já serializado em `hashOf` (evita serializar de novo em `lots`). */
+const jsonSizes = new WeakMap<object, number>();
+/** Quantos hashes correm em paralelo por vez (evita milhares de microtasks em série e deixa a tela respirar). */
+const HASH_CHUNK = 64;
+
 /** A impressão de um item: os primeiros 32 dígitos do SHA-256 do JSON (a ordem dos campos é a da v1). */
 export async function hashOf(dados: unknown): Promise<string> {
-  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(dados))));
+  const json = JSON.stringify(dados);
+  if (dados && typeof dados === 'object') jsonSizes.set(dados, json.length);
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', UTF8.encode(json)));
   return Array.from(bytes.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Calcula as impressões de vários itens em blocos paralelos, respirando em contas grandes para não travar a tela. */
+async function hashAll(raw: readonly { tipo: TipoDoEspelho; id: string; dados: MirrorItem['dados'] }[]): Promise<MirrorItem[]> {
+  const out: MirrorItem[] = [];
+  for (let i = 0; i < raw.length; i += HASH_CHUNK) {
+    const slice = raw.slice(i, i + HASH_CHUNK);
+    const hashed = await Promise.all(slice.map(async (it): Promise<MirrorItem> => ({ ...it, hash: await hashOf(it.dados) })));
+    out.push(...hashed);
+    if (i + HASH_CHUNK < raw.length && (i + HASH_CHUNK) % (HASH_CHUNK * 4) === 0) await breathe();
+  }
+  return out;
 }
 
 /** Os lotes de um envio: até 50 itens e até `LOT_MAX_CHARS` caracteres cada. */
@@ -308,7 +384,7 @@ export class ApiMirror {
    * Os Estudos do último espelho, com as impressões: as filas pedem uma volta em todas as cartas por
    * baralho, e a maior parte das sincronizações não mexe nos Estudos (nem nas anotações, nem no dia).
    */
-  private studyMemo: { state: StudyState; notes: readonly Review[]; hidden: ReadonlySet<string>; day: string; items: MirrorItem[] } | null = null;
+  private studyMemo: { state: StudyState; notes: readonly Review[]; hidden: ReadonlySet<string>; closed: ReadonlySet<string>; day: string; items: MirrorItem[] } | null = null;
   /** A última rev que o espelho alcançou nesta aba (a mesma rev não pede a nuvem de novo). */
   private doneRev: number | null = null;
   /** A última rev em sincronia que esta aba viu (para o `kick` depois de criar uma chave). */
@@ -355,7 +431,7 @@ export class ApiMirror {
     const out: MirrorItem[] = [];
     if (areas.includes('notas')) out.push(...(await this.noteItems()));
     if (areas.includes('gastos')) {
-      for (const i of spendingMirror(this.spending.state(), todayISO())) out.push({ ...i, hash: await hashOf(i.dados) });
+      out.push(...(await hashAll(spendingMirror(this.spending.state(), todayISO()))));
     }
     if (areas.includes('kanban')) {
       const hidden = this.reach.hidden();
@@ -363,14 +439,14 @@ export class ApiMirror {
       // (o quadro de um grupo compartilhado em que a conta só edita ou lê não vai: core/api-reach.ts)
       const closed = this.reach.closed();
       const src = { categories: this.kanban.categories().filter((c) => !closed.has(c.key)), boardFor: (l: string) => this.kanban.boardFor(l), kanbanOnly: (l: string) => this.kanban.groupKanbanOnly(l) };
-      for (const q of kanbanMirror(src, notes)) out.push({ tipo: 'quadro', id: q.id, hash: await hashOf(q), dados: q });
+      out.push(...(await hashAll(kanbanMirror(src, notes).map((q) => ({ tipo: 'quadro' as const, id: q.id, dados: q })))));
     }
     if (areas.includes('calendario')) {
-      for (const i of calendarMirror(this.calendar.state(), todayISO())) out.push({ ...i, hash: await hashOf(i.dados) });
+      out.push(...(await hashAll(calendarMirror(this.calendar.state(), todayISO()))));
     }
     if (areas.some((a) => a === 'desejos' || a === 'pra-depois' || a === 'fichas')) {
       const murals = { wishes: this.store.wishes(), drafts: this.store.drafts(), reviews: this.store.reviews(), boardOnly: this.kanban.boardOnly(), tree: this.folders.tree() };
-      for (const i of muralsMirror(murals, areas)) out.push({ ...i, hash: await hashOf(i.dados) });
+      out.push(...(await hashAll(muralsMirror(murals, areas))));
     }
     if (areas.includes('estudos')) {
       out.push(...(await this.studyItems()));
@@ -385,17 +461,17 @@ export class ApiMirror {
     const state = this.study.view();
     const all = this.store.notes();
     const hidden = this.reach.hidden();
+    const closed = this.reach.closed();
     const now = new Date();
     const day = studyDay(now);
     const m = this.studyMemo;
-    if (m && m.state === state && m.notes === all && m.hidden === hidden && m.day === day) return m.items;
+    if (m && m.state === state && m.notes === all && m.hidden === hidden && m.closed === closed && m.day === day) return m.items;
     const notes = new Map(all.filter((n) => !hidden.has(n.id)).map((n) => [n.id, n]));
     // (os baralhos de um grupo compartilhado em que a conta só edita ou lê não vão, como o Kanban dele: core/api-reach.ts)
     const decks = state.decks.filter((d) => !this.reach.closes(d.group));
     const open = decks.length === state.decks.length ? state : { ...state, decks };
-    const items: MirrorItem[] = [];
-    for (const i of studyMirror(open, notes, now)) items.push({ ...i, hash: await hashOf(i.dados) });
-    this.studyMemo = { state, notes: all, hidden, day, items };
+    const items = await hashAll(studyMirror(open, notes, now));
+    this.studyMemo = { state, notes: all, hidden, closed, day, items };
     return items;
   }
 
@@ -420,16 +496,35 @@ export class ApiMirror {
     const hidden = this.reach.hidden();
     const notes = this.store.notes().filter((n) => !hidden.has(n.id));
     const boardOnly = this.kanban.boardOnly();
-    const out: MirrorItem[] = [];
     // no espelho, a pasta vai só pelo id guardado na nota (o caminho e as desfeitas moram no contexto):
     // renomear, mover, desfazer ou juntar uma pasta não regrava as notas
     const tree = this.folders.tree();
-    for (const n of notes) {
-      const dados = notaParaOEspelho(this.notaOf(n, boardOnly), storedFolderOf(tree, n));
-      out.push({ tipo: 'nota', id: n.id, hash: await hashOf(dados), dados });
+    // índice O(B + C) dos cartões por grupo + nota: evita chamar `kanban.cardOf` (find O(C)) para cada nota
+    const hasBoards = typeof this.kanban.boards === 'function';
+    const cardsByKey = new Map<string, CardView>();
+    if (hasBoards) {
+      for (const b of this.kanban.boards()) {
+        const colNames = new Map(b.columns.map((c) => [c.id, c.name]));
+        const ko = this.kanban.groupKanbanOnly(b.category);
+        for (const card of b.cards) {
+          cardsByKey.set(`${b.category}\0${card.note}`, {
+            coluna: colNames.get(card.column) ?? '',
+            card,
+            onWall: card.wall ?? !ko,
+          });
+        }
+      }
     }
+    const raw: { tipo: TipoDoEspelho; id: string; dados: MirrorItem['dados'] }[] = notes.map((n) => {
+      const nota = hasBoards
+        ? notaV1(n, n.category?.trim() ? (cardsByKey.get(`${categoryKey(n.category.trim())}\0${n.id}`) ?? null) : null, boardOnly, tree)
+        : this.notaOf(n, boardOnly);
+      const dados = notaParaOEspelho(nota, storedFolderOf(tree, n));
+      return { tipo: 'nota', id: n.id, dados };
+    });
     const ctx = contextoV1(notes, tree, this.settings.pinnedTags(), this.settings.madeGroups());
-    out.push({ tipo: 'contexto', id: CONTEXTO_NOTAS, hash: await hashOf(ctx), dados: ctx });
+    raw.push({ tipo: 'contexto', id: CONTEXTO_NOTAS, dados: ctx });
+    const out = await hashAll(raw);
     out.push(...(await this.boardItems()));
     return out;
   }
@@ -493,9 +588,17 @@ export class ApiMirror {
       );
       const fuso = Intl.DateTimeFormat().resolvedOptions().timeZone;
       // tirar não pesa: vai junto com o primeiro lote (ou sozinho, quando não há o que pôr)
-      const batches = lots<MirrorItem | { tipo: TipoDoEspelho; id: string }>([...drop, ...put], (i) => ('dados' in i ? JSON.stringify(i.dados).length : 40));
+      const batches = lots<MirrorItem | { tipo: TipoDoEspelho; id: string }>(
+        [...drop, ...put],
+        (i) => ('dados' in i ? (jsonSizes.get(i.dados) ?? JSON.stringify(i.dados).length) : 40),
+      );
       if (!batches.length && remote.rev !== rev && !boardsOnly) batches.push([]);
-      for (const batch of batches) await this.send(batch, rev, fuso);
+      for (const batch of batches) {
+        // se outra sincronização já avançou a rev enquanto enviávamos um lote grande, esta rodada para cedo:
+        // a próxima rodada da fila já vai espelhar a rev mais nova sem desperdiçar 409
+        if (!boardsOnly && this.seenRev !== null && this.seenRev !== rev) return;
+        await this.send(batch, rev, fuso);
+      }
       if (!boardsOnly) this.doneRev = rev;
     } catch (err) {
       // a rev mudou no meio (a próxima sincronização refaz), a cota do dia acabou, sem rede: fica para depois

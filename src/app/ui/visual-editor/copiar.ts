@@ -1,6 +1,7 @@
 import { Node as PMNode } from 'prosemirror-model';
 import { EditorState, Plugin, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
+import { calloutFallbackTitle } from '../../core/callouts';
 import { Fonte, LinhaDoc, docToText } from '../../core/rich-doc';
 import { Span, copyText, reminderLinkId } from '../../core/rich-text';
 import { ATRIBUTO_MURALL, TIPO_MURALL } from '../../core/transferencia';
@@ -175,25 +176,37 @@ export function htmlDe(linhas: readonly LinhaDoc[], markdown: string, ctx: CopyC
   // as listas abertas, da de fora para a de dentro
   let pilha: { recuo: number; tipo: 'ul' | 'ol' | 'check'; lista: HTMLElement; ultimo: HTMLElement | null }[] = [];
   let citacao: HTMLElement | null = null;
+  let cartao: HTMLElement | null = null;
   for (const l of linhas) {
+    if (l.kind !== 'cartao' && l.cartao === undefined) cartao = null;
+    const alvo = cartao ?? raiz;
     if (l.kind !== 'item') pilha = [];
     if (l.kind !== 'citacao') citacao = null;
     switch (l.kind) {
       case 'linha':
-        raiz.append(paragrafo(l.spans));
+        alvo.append(paragrafo(l.spans));
         break;
       case 'titulo':
-        raiz.append(el(`h${l.nivel}` as 'h1', ...letras(l.spans)));
+        alvo.append(el(`h${l.nivel}` as 'h1', ...letras(l.spans)));
         break;
+      case 'cartao': {
+        pilha = [];
+        citacao = null;
+        cartao = el('blockquote');
+        raiz.append(cartao);
+        const titulo = l.spans.length ? letras(l.spans) : calloutFallbackTitle(l.tipo) ? [doc.createTextNode(calloutFallbackTitle(l.tipo))] : [];
+        if (titulo.length) cartao.append(el('p', el('strong', ...titulo)));
+        break;
+      }
       case 'sutil':
-        raiz.append(el('p', el('small', ...letras(l.spans))));
+        alvo.append(el('p', el('small', ...letras(l.spans))));
         break;
       case 'citacao':
-        if (!citacao) raiz.append((citacao = el('blockquote')));
+        if (!citacao) alvo.append((citacao = el('blockquote')));
         citacao.append(paragrafo(l.spans));
         break;
       case 'divisoria':
-        raiz.append(el('hr'));
+        alvo.append(el('hr'));
         break;
       case 'codigo':
         {
@@ -204,7 +217,7 @@ export function htmlDe(linhas: readonly LinhaDoc[], markdown: string, ctx: CopyC
             code.className = 'language-' + l.lingua;
             pre.setAttribute('data-lingua', l.lingua);
           }
-          raiz.append(pre);
+          alvo.append(pre);
         }
         break;
       case 'item': {
@@ -218,7 +231,7 @@ export function htmlDe(linhas: readonly LinhaDoc[], markdown: string, ctx: CopyC
         if (!topo || topo.recuo < l.recuo) {
           const lista = doc.createElement(tipoDaLista(l.tipo));
           if (l.tipo === 'ol' && /^\d+$/.test(l.numero) && l.numero !== '1') lista.setAttribute('start', l.numero);
-          (topo?.ultimo ?? raiz).append(lista);
+          (topo?.ultimo ?? alvo).append(lista);
           topo = { recuo: l.recuo, tipo: l.tipo, lista, ultimo: null };
           pilha.push(topo);
         }
@@ -243,7 +256,7 @@ export function htmlDe(linhas: readonly LinhaDoc[], markdown: string, ctx: CopyC
         };
         tabela.append(el('thead', el('tr', ...l.cabeca.map((s, c) => celula('th', s, c)))));
         tabela.append(el('tbody', ...l.fileiras.map((f) => el('tr', ...f.map((s, c) => celula('td', s, c))))));
-        raiz.append(tabela);
+        alvo.append(tabela);
         break;
       }
       case 'widget': {
@@ -252,12 +265,12 @@ export function htmlDe(linhas: readonly LinhaDoc[], markdown: string, ctx: CopyC
           const img = doc.createElement('img');
           img.src = url;
           img.alt = caption;
-          raiz.append(el('p', img));
-        } else raiz.append(el('p', widgetCopy(l.nome, l.args, ctx)));
+          alvo.append(el('p', img));
+        } else alvo.append(el('p', widgetCopy(l.nome, l.args, ctx)));
         break;
       }
       case 'cru':
-        for (const t of copyText(l.linhas.join('\n'), ctx).split('\n')) raiz.append(paragrafo(t ? [{ text: t }] : []));
+        for (const t of copyText(l.linhas.join('\n'), ctx).split('\n')) alvo.append(paragrafo(t ? [{ text: t }] : []));
         break;
     }
   }
