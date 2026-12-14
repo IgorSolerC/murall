@@ -778,6 +778,34 @@ app-judge-label {
   pointer-events: none;
 }
 
+/* pré-aquecimento em paralelo (tempo ocioso ao entrar no Editar) e folha quente fechada em desktop:
+   visibility:hidden (não display:none) mantém layout e medidas prontos na memória para abrir a 120fps sem lagspike */
+.lado.escrita-lado.aquecendo[hidden] {
+  display: flex;
+  visibility: hidden;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--lado-w, 403px);
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@media (min-width: 1180px) {
+  .reader:not(.dupla, .ao-lado) .lado.escrita-lado[hidden]:not(.saindo) {
+    display: flex;
+    visibility: hidden;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--lado-w);
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+
 /* abrindo, ela se desenha escondida, fora da conta da largura, até ficar pronta para andar */
 .reader .lado.escrita-lado.chegando {
   visibility: hidden;
@@ -1854,11 +1882,10 @@ dialog.reader.lendo.ao-lado {
   }
 }
 
-/* clone visual temporário do sumário enquanto é espremido suavemente ao abrir a folha ao lado (folha-ao-lado-motion.ts) */
-.par > .sumario.sum-fantasma {
+/* clone visual temporário do sumário enquanto some rápido em 75ms ao abrir a folha ao lado (folha-ao-lado-motion.ts) */
+.par > .sum-fantasma-palco {
   position: absolute;
   z-index: 2;
-  height: auto;
   overflow: hidden;
   pointer-events: none;
   user-select: none;

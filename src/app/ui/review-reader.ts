@@ -802,7 +802,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
              prévia dele. Montada na primeira vez que abre, e fica (escondida na Anotação) até a escrita acabar: a carta
              mora na peça dela, e nada se perde ao trocar de parte -->
         @if (noLugar() && ladoMontado()) {
-          <aside [id]="'leitura-escrita' + sufixo()" class="ficha cartolina lado escrita-lado" [hidden]="!ladoEscrita()" [class.saindo]="ladoSaindo()" [class.chegando]="ladoChegando()" [attr.inert]="ladoSaindo() ? '' : null" [class.com-capa]="comCapa()" [class.leitura-escura]="escura()" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" [attr.aria-labelledby]="'escrita-titulo' + sufixo()" (keydown)="teclaNoLugar($event)">
+          <aside [id]="'leitura-escrita' + sufixo()" class="ficha cartolina lado escrita-lado" [hidden]="!ladoEscrita()" [class.saindo]="ladoSaindo()" [class.chegando]="ladoChegando()" [class.aquecendo]="aquecendoLado() && !ladoEscrita()" [attr.inert]="!ladoEscrita() || ladoSaindo() ? '' : null" [class.com-capa]="comCapa()" [class.leitura-escura]="escura()" tabindex="-1" [style.--stock]="'var(--stock-' + pin().stock + ')'" [attr.data-cor]="pin().stock" [attr.aria-labelledby]="'escrita-titulo' + sufixo()" (keydown)="teclaNoLugar($event)">
             <header class="head" [style]="comCapa() ? null : headPaper()">
               <button type="button" class="btn-quiet volta-ficha" (click)="abreLado(null)">
                 <lucide-icon [img]="BackIcon" [size]="18" aria-hidden="true" />
@@ -1301,10 +1301,17 @@ export class ReviewReader implements Room {
   protected readonly ladoSaindo = signal(false);
   /** A folha abrindo pela primeira vez: escondida até a peça dela chegar e se desenhar, para andar já pronta. */
   protected readonly ladoChegando = signal(false);
+  /** Pré-aquecendo Cartolina/Kanban/Flashcards em tempo ocioso (visibility:hidden) para 0 lag no 1º clique. */
+  protected readonly aquecendoLado = signal(false);
+  /** Cancela o pré-aquecimento se o usuário sair do Editar ou abrir uma aba antes. */
+  private paraAquecimento: (() => void) | null = null;
   /** As partes já pintadas visíveis ao menos uma vez (com layout/ResizeObserver feitos: reabrir desliza sem lag). */
   private readonly partesPintadas = new Set<ParteDoLado>();
   private readonly movLado = new FolhaAoLadoMotion();
-  private readonly paraOLado = inject(DestroyRef).onDestroy(() => this.movLado.para());
+  private readonly paraOLado = inject(DestroyRef).onDestroy(() => {
+    this.cancelaAquecimento();
+    this.movLado.para();
+  });
   // pela marca do template, não pela classe: citar a classe traria o estojo e as peças dos Estudos ao bundle da leitura
   private readonly escritaLado = viewChild<EscritaLado>('escritaLado');
   /** O lugar no Kanban como estava no Editar (o "mudou?" dele). */
@@ -1364,6 +1371,7 @@ export class ReviewReader implements Room {
 
   /** Abre a folha ao lado numa parte (ou fecha, com null). Abrindo pelo trilho, o foco vai para a folha. */
   protected abreLado(p: ParteDoLado | null, foco = false): void {
+    this.cancelaAquecimento();
     // a observação do Kanban que está sendo escrita passa a valer antes de a parte sair
     this.escritaLado()?.flush();
     this.editorNoLugar()?.fecharPaineis();
@@ -1591,10 +1599,55 @@ export class ReviewReader implements Room {
     this.partesPintadas.clear();
     this.leituraLadoSaindo.set(null);
     this.movLado.para();
-    // pré-aquece o pedaço @defer da folha ao lado em tempo ocioso (sem bloquear a entrada no Editar)
-    setTimeout(() => {
-      if (this.noLugar() && !this.ladoMontado()) this.ladoMontado.set(true);
-    }, 450);
+    this.agendaAquecimentoLado();
+  }
+
+  private cancelaAquecimento(): void {
+    this.paraAquecimento?.();
+    this.paraAquecimento = null;
+    this.aquecendoLado.set(false);
+  }
+
+  /**
+   * Pré-carrega e pré-renderiza Cartolina, Kanban e Flashcards em fatias ociosas (requestIdleCallback / setTimeout)
+   * logo após entrar no Editar, usando visibility:hidden (não display:none), para que o 1º clique em qualquer aba
+   * abra sem lagspike.
+   */
+  private agendaAquecimentoLado(): void {
+    this.cancelaAquecimento();
+    let cancelado = false;
+    const timers: number[] = [];
+    this.paraAquecimento = () => {
+      cancelado = true;
+      for (const id of timers) clearTimeout(id);
+    };
+    const agendar = (ms: number, fn: () => void): void => {
+      const id = window.setTimeout(() => {
+        if (cancelado || !this.noLugar() || this.ladoEscrita()) return;
+        const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+        if (ric) ric(() => { if (!cancelado && this.noLugar() && !this.ladoEscrita()) fn(); }, { timeout: 250 });
+        else fn();
+      }, ms);
+      timers.push(id);
+    };
+    agendar(260, () => {
+      this.aquecendoLado.set(true);
+      this.ultimaParte.set('cartolina');
+      this.ladoMontado.set(true);
+      agendar(220, () => {
+        if (this.escritaLado()?.jaViu('cartolina')) this.partesPintadas.add('cartolina');
+        this.ultimaParte.set('kanban');
+        agendar(200, () => {
+          if (this.escritaLado()?.jaViu('kanban')) this.partesPintadas.add('kanban');
+          this.ultimaParte.set('flashcard');
+          agendar(200, () => {
+            if (this.escritaLado()?.jaViu('flashcard')) this.partesPintadas.add('flashcard');
+            this.ultimaParte.set('cartolina');
+            this.aquecendoLado.set(false);
+          });
+        });
+      });
+    });
   }
 
   /** A anotação como estava ao apertar Editar (a base do Salvar, como o `prev` do editor de sempre). */
@@ -1807,6 +1860,7 @@ export class ReviewReader implements Room {
     this.parteAberta.set(null);
     this.ladoEscrita.set(null);
     this.ladoMontado.set(false);
+    this.cancelaAquecimento();
     this.ladoSaindo.set(false);
     this.ladoChegando.set(false);
     this.partesPintadas.clear();

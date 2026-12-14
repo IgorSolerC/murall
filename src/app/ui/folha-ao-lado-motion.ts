@@ -74,14 +74,17 @@ export class FolhaAoLadoMotion {
     const rect = dentro.getBoundingClientRect();
     const parRect = par.getBoundingClientRect();
     const clone = sum.cloneNode(true) as HTMLElement;
-    clone.classList.add('sum-fantasma');
-    clone.setAttribute('aria-hidden', 'true');
-    if (artigo.classList.contains('leitura-escura')) clone.classList.add('leitura-escura');
+    const palco = artigo.ownerDocument.createElement('div');
+    palco.className = 'sum-fantasma-palco';
+    palco.setAttribute('aria-hidden', 'true');
+    if (artigo.classList.contains('leitura-escura')) palco.classList.add('leitura-escura');
     const cs = getComputedStyle(artigo);
     for (const v of ['--ink', '--ink-2', '--ink-suave', '--sum-cor', '--stock']) {
       const val = cs.getPropertyValue(v).trim();
-      if (val) clone.style.setProperty(v, val);
+      if (val) palco.style.setProperty(v, val);
     }
+    clone.style.position = 'static';
+    clone.style.height = 'auto';
     const cd = clone.querySelector<HTMLElement>('.sum-dentro');
     if (cd) {
       cd.style.position = 'static';
@@ -91,7 +94,8 @@ export class FolhaAoLadoMotion {
       cd.style.maxHeight = `${rect.height}px`;
       cd.scrollTop = dentro.scrollTop;
     }
-    return { el: clone, rect, parRect };
+    palco.appendChild(clone);
+    return { el: palco, rect, parRect };
   }
 
   private espremeSumario(artigo: HTMLElement): void {
@@ -108,15 +112,15 @@ export class FolhaAoLadoMotion {
     el.style.transformOrigin = 'left center';
     par.appendChild(el);
     this.fantasma = el;
+    // zera a opacidade em 75ms (antes do conteúdo da folha lateral começar a aparecer em 85ms): zero overlap
     this.vai(
       el,
       [
-        { opacity: 1, transform: 'translate3d(0, 0, 0) scaleX(1)', offset: 0 },
-        { opacity: 0, transform: 'translate3d(-26px, 0, 0) scaleX(0.58)', offset: 0.45 },
-        { opacity: 0, transform: 'translate3d(-48px, 0, 0) scaleX(0.3)', offset: 1 },
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scaleX(1)' },
+        { opacity: 0, transform: 'translate3d(-28px, 0, 0) scaleX(0.55)' },
       ],
-      220,
-      'cubic-bezier(0.4, 0, 0.2, 1)',
+      75,
+      'ease-out',
       0,
       'both',
     );
@@ -143,8 +147,8 @@ export class FolhaAoLadoMotion {
       // o trilho parte do pixel exato em que estava (antes.trilho.left) e acompanha a abertura sem pular
       this.vai(p.trilho, [{ transform: anda(antes.trilho.left - t.left - dx, antes.trilho.top - t.top - dy) }, { transform: 'none' }], ABRE, CURVA_ABRE);
     }
-    // o que está escrito na folha chega suave junto com o deslize
-    for (const c of p.lado.children) this.vai(c as HTMLElement, [{ opacity: 0 }, { opacity: 1 }], 200, 'ease-out', 40);
+    // o que está escrito na folha chega suave a partir de 85ms (depois que o sumário já zerou em 75ms: zero overlap)
+    for (const c of p.lado.children) this.vai(c as HTMLElement, [{ opacity: 0 }, { opacity: 1 }], 200, 'ease-out', 85);
     // o sumário ("Nesta nota") é espremido suavemente antes de desaparecer
     this.espremeSumario(p.artigo);
     this.depoisDoPeso(1);
