@@ -106,7 +106,8 @@
   --capa-w: min(44%, 66px);
   --passo: min(27%, 42px);
   position: absolute;
-  top: 4px;
+  /* na altura da beirada do fundo: as de dentro ficam dentro da pasta, e a aba aparece inteira (o dono escolheu) */
+  top: 11px;
   left: 10px;
   right: 10px;
   pointer-events: none;
@@ -238,7 +239,7 @@
   /* o leque sobe e abre mais um pouco */
   .espia {
     --giro: 7deg;
-    translate: calc(var(--d) * 2px) -7px;
+    translate: calc(var(--d) * 2px) -10px;
   }
 }
 
@@ -363,7 +364,7 @@
 
   .espia {
     --giro: 7deg;
-    translate: calc(var(--d) * 2px) -7px;
+    translate: calc(var(--d) * 2px) -10px;
   }
 
   .pasta {
