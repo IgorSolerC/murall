@@ -85,6 +85,30 @@
   @include kk.imp-opcao;
 }
 
+/* no escuro, as barrinhas não escolhidas ganham tinta clara legível sobre o grafite; o adesivo colado segue no papel claro */
+:host-context(.leitura-escura) .imp:not(.colado) {
+  &[data-imp='critico'] {
+    --imp: #ff736e;
+  }
+  &[data-imp='importante'] {
+    --imp: #ffa14a;
+  }
+  &[data-imp='medio'] {
+    --imp: #e8be42;
+  }
+  &[data-imp='baixo'] {
+    --imp: #7aa7ff;
+  }
+  &[data-imp='baixissimo'] {
+    --imp: #c2bbb0;
+  }
+}
+
+:host-context(.leitura-escura) .imp.colado {
+  --paper: #f7f4ec;
+  --ink: #151515;
+}
+
 /* ===== Observação: só o campo ===== */
 .campo {
   @include kit.campo;

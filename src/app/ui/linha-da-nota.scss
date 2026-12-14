@@ -127,7 +127,8 @@
 .parte-solta {
   @include props-editor.papel-solto;
   position: absolute;
-  z-index: 5;
+  z-index: 10;
+  isolation: isolate;
   top: calc(100% + 2px);
   left: clamp(0px, var(--x, 0px), calc(100% - min(26rem, 100%)));
   width: min(26rem, 100%);
@@ -138,7 +139,8 @@
   --ink-2: rgb(21 21 21 / 0.78);
   --paper: #f7f4ec;
   --papel-ficha: #f7f4ec;
-  --campo-papel: #fff;
+  --campo-papel: #fffdf8;
+  background-color: #fffdf8;
   color-scheme: light;
   color: var(--ink);
 }
