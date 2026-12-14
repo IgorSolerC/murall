@@ -1,5 +1,6 @@
 @use 'paper-kit' as kit;
 @use 'indice';
+@use 'parte-limpa' as parte;
 
 /* O grupo da anotação (ver group-picker.ts): a busca no campo de papel e os grupos em linhas, em colunas,
    impressos como as pastas da parte do lado */
@@ -51,4 +52,9 @@
 .raiz,
 .criar {
   @include indice.recorte;
+}
+
+/* na linha das etiquetas da leitura que escreve, a mão limpa (ver _parte-limpa.scss) */
+:host-context(.parte-limpa) {
+  @include parte.seletor;
 }

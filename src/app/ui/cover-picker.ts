@@ -481,6 +481,57 @@ function joinSources(list: string[]): string {
         gap: 14px 12px;
       }
     }
+
+    /* na linha das etiquetas da leitura que escreve, a mão limpa (ver _parte-limpa.scss): as fotos continuam fotos, e o
+       que se aperta fala como o pé */
+    :host-context(.parte-limpa) {
+      .acoes {
+        gap: 4px;
+      }
+
+      .acao-caneta {
+        min-height: 38px;
+        margin: 0;
+        padding: 0 10px;
+        border-radius: 8px;
+        font: 600 0.9rem/1 var(--f-ui);
+        text-decoration: none;
+
+        &:hover {
+          background: color-mix(in srgb, var(--ink) 8%, transparent);
+        }
+      }
+
+      .tira-link {
+        --campo-fundo: color-mix(in srgb, var(--ink) 7%, transparent);
+        --campo-fundo-foco: color-mix(in srgb, var(--ink) 7%, transparent);
+        --campo-sombra: none;
+        --campo-sombra-foco: inset 0 0 0 1.5px var(--ink);
+        border-radius: 10px;
+      }
+
+      .foto {
+        border-radius: 4px;
+      }
+
+      .sem .foto {
+        background: color-mix(in srgb, var(--ink) 7%, transparent);
+        color: color-mix(in srgb, var(--ink) 74%, transparent);
+      }
+
+      .capa.on {
+        rotate: none;
+      }
+
+      .capa.on .foto {
+        outline-width: 2px;
+      }
+
+      .aviso {
+        font: 500 0.92rem/1.4 var(--f-ui);
+        color: var(--ink);
+      }
+    }
   `,
 })
 export class CoverPicker {

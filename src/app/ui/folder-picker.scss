@@ -1,5 +1,6 @@
 @use 'paper-kit' as kit;
 @use 'indice';
+@use 'parte-limpa' as parte;
 
 /* A árvore das pastas (ver folder-picker.ts): a busca no campo de papel e, embaixo, as pastas impressas em
    tinta como no filtro da pasta, recuadas por nível como um índice; a escolhida ganha o traço de
@@ -106,5 +107,23 @@
   .abre,
   .abre-vazio {
     width: 36px;
+  }
+}
+
+/* na linha das etiquetas da leitura que escreve, a mão limpa (ver _parte-limpa.scss) */
+:host-context(.parte-limpa) {
+  @include parte.seletor;
+
+  /* sem pasta com outras dentro, não há seta: as linhas começam na beira da busca */
+  .arvore:not(:has(.abre)) .abre-vazio {
+    display: none;
+  }
+
+  .abre {
+    border-radius: 8px;
+
+    &:hover {
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
+    }
   }
 }

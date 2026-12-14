@@ -210,6 +210,42 @@ describe('A cabeça da escrita na leitura (ReviewReader, PLANO-EDITAR-NA-LEITURA
     expect(document.activeElement).toBe(q('app-linha-da-nota .etq[data-parte="data"]'));
   });
 
+  it('a parte aberta fala na mão limpa, e na leitura escura fica escura com a tinta da folha', async () => {
+    store.add(note('paoforma1', 'Pão', { category: 'Receitas' }));
+    await abre('paoforma1');
+    await editar();
+    q<HTMLButtonElement>('app-linha-da-nota .etq[data-parte="grupo"]')!.click();
+    await settle();
+    const op = q('.parte-solta .op')!;
+    expect(getComputedStyle(op).fontFamily).toMatch(/^"?Barlow"?,/);
+    expect(getComputedStyle(op).textTransform).toBe('none');
+    const papel = () => getComputedStyle(q('.parte-solta')!).backgroundColor;
+    expect(papel()).toBe('rgb(255, 253, 248)');
+    expect(getComputedStyle(q('.parte-solta')!).backgroundImage).withContext('sem a fibra do papel').toBe('none');
+    const folha = q('article.ficha')!;
+    folha.classList.add('leitura-escura');
+    expect(papel()).toBe('rgb(43, 40, 37)');
+    folha.classList.remove('leitura-escura');
+  });
+
+  it('o Salvar diz que há mudanças por salvar, sem empurrar os vizinhos; desfeitas, deixa de dizer', async () => {
+    store.add(note('paoforma1', 'Pão'));
+    await abre('paoforma1');
+    await editar();
+    const salvar = q('.foot.escrevendo .pe-salvar')!;
+    const largura = salvar.getBoundingClientRect().width;
+    expect(salvar.querySelector('.por-salvar')).toBeNull();
+    const fita = q('.capa .capa-fita')!;
+    escreve(fita, 'Pão doce');
+    await settle();
+    expect(salvar.querySelector('.por-salvar')).not.toBeNull();
+    expect(salvar.textContent).toContain('com mudanças por salvar');
+    expect(Math.abs(salvar.getBoundingClientRect().width - largura)).toBeLessThan(0.5);
+    escreve(fita, 'Pão');
+    await settle();
+    expect(salvar.querySelector('.por-salvar')).toBeNull();
+  });
+
   it('Quem vê escolhido na parte vale ao salvar', async () => {
     store.add(note('paoforma1', 'Pão', { category: 'Receitas', tags: ['forno'] }));
     await abre('paoforma1');

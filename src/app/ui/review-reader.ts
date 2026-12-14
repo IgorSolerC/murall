@@ -734,6 +734,9 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                 <button type="button" class="btn-ink pe-salvar" [title]="(nova() ? pregar() : 'Salvar') + ' (Ctrl+S)'" (click)="salvarNoLugar()">
                   <lucide-icon [img]="nova() ? PinIcon : SaveIcon" [size]="16" aria-hidden="true" />
                   <span class="nome-acao">{{ nova() ? pregar() : 'Salvar' }}</span>
+                  @if (porSalvar()) {
+                    <span class="por-salvar"><span class="sr-only">, com mudanças por salvar</span></span>
+                  }
                 </button>
                 @if (comFeed()) {
                   @defer (on idle) {
@@ -1892,6 +1895,9 @@ export class ReviewReader implements Room {
     const r = this.review();
     return this.noLugar() && !!r && (this.rascunho() !== (this.baseNoLugar ?? this.store.get(r.id) ?? r).text || this.cabecaMudou() || this.ladoMudou());
   }
+
+  /** O Salvar diz que há o que salvar (o pontinho dele). */
+  protected readonly porSalvar = computed(() => this.temRascunho());
 
   /** O que se escreveu e não se salvou se perde: pergunta antes (true: pode descartar). */
   private perguntaDescartar(): Promise<boolean> {
