@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-conta-gotas-fora-da-folha',
+    id: '2026-12-14-copiar-tamanho-real',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -56,6 +56,7 @@ export const NEWS: NewsEntry[] = [
       'No ateliê de pixel art, a grade tem o tamanho que você quiser (Exibir › Tamanho da grade…): a largura e a altura de cada zona e de onde as linhas começam, ou a caixa da seleção; ela fica guardada em cada pixel art, acompanha o desenho ao mudar, virar ou girar a tela, e o .aseprite baixado abre no Aseprite com a mesma.',
       'No ateliê, o Só na zona (Shift+Z, na barra de opções da ferramenta) deixa o lápis, a borracha, o balde, as formas, a varinha e a seleção dentro da zona da grade em que começaram, com a moldura mostrando a zona debaixo do mouse; ele também fica guardado em cada pixel art.',
       'No ateliê, o conta-gotas (o Alt segurado ou o I) fora da folha pega o transparente, como no Aseprite: o clique esquerdo põe na frente, o direito no fundo, e a barra de estado diz transparente.',
+      'No ateliê, o que se copia vai para a área de transferência do tamanho que tem, um pixel por ponto: colado no Aseprite ou em outro editor, o pedaço não chega mais ampliado.',
     ],
     correcoes: [
       'No ateliê de pixel art, fechar a janela do Windows da Imagem sem escolher nada não fecha mais o ateliê: o desenho continua ali. O mesmo vale ao escolher uma capa na nova anotação, na Wishlist e nas outras folhas.',

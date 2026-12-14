@@ -545,27 +545,31 @@ describe('pixel art: o ateliê', () => {
       await wait();
       key('d', { ctrlKey: true });
     };
-    const other = async () => {
+    const other = async (side = 512) => {
       const c = document.createElement('canvas');
-      c.width = c.height = 512;
-      c.getContext('2d')!.fillRect(0, 0, 512, 512);
+      c.width = c.height = side;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#ff00ff';
+      ctx.fillRect(0, 0, side, side);
       return new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/png'));
     };
 
-    it('copiar põe a seleção na área de transferência como PNG grande, com o transparente transparente', async () => {
+    it('copiar põe a seleção na área de transferência como PNG do tamanho de verdade (um pixel por ponto), com o transparente transparente', async () => {
       clipboard();
       await make({ width: '4', height: '2', pixels: '1' });
       await copyAll();
       expect(written.length).toBe(1);
       const bmp = await createImageBitmap(written[0]);
-      expect([bmp.width, bmp.height]).toEqual([512, 256]);
+      // no Aseprite, um pedaço de 4 × 2 cola com 4 × 2, e não ampliado
+      expect([bmp.width, bmp.height]).toEqual([4, 2]);
       const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 256;
+      c.width = 4;
+      c.height = 2;
       const ctx = c.getContext('2d')!;
       ctx.drawImage(bmp, 0, 0);
-      expect(ctx.getImageData(64, 64, 1, 1).data[3]).toBe(255);
-      expect(ctx.getImageData(300, 64, 1, 1).data[3]).toBe(0);
+      expect(ctx.getImageData(0, 0, 1, 1).data[3]).toBe(255);
+      expect(ctx.getImageData(1, 0, 1, 1).data[3]).toBe(0);
+      expect(ctx.getImageData(3, 1, 1, 1).data[3]).toBe(0);
     });
 
     it('a imagem que está lá é a do pedaço (nada foi copiado depois): cola o pedaço, e não a folha de trazer', async () => {
@@ -596,7 +600,7 @@ describe('pixel art: o ateliê', () => {
       clipboard();
       await make({ width: '4', height: '4', pixels: '1' });
       await copyAll();
-      await pasteFile(await other());
+      await pasteFile(await other(4));
       expect(asking()).toBeTrue();
       expect(floating()).toBeFalse();
     });

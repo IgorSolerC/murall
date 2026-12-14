@@ -1,9 +1,10 @@
 import { PixelArt } from './pixel-art';
-import { drawPixelArt, pngScale } from './pixel-png';
+import { drawPixelArt } from './pixel-png';
 
 /**
  * A área de transferência do ateliê da pixel art: o pedaço copiado também vai para o Ctrl+V do computador, como imagem
- * (PNG, cada ponto um quadrado, o transparente transparente), para colar em qualquer programa. De volta no ateliê, quem
+ * (PNG no tamanho de verdade, um pixel por ponto, o transparente transparente), para colar em qualquer programa: no
+ * Aseprite, o pedaço chega do tamanho que tem, e não ampliado. De volta no ateliê, quem
  * cola pergunta se a imagem que está lá ainda é a desse pedaço: é (nada foi copiado depois), e o pedaço volta como
  * pedaço; não é, e vale a imagem. O último a ser copiado vence.
  *
@@ -14,7 +15,6 @@ import { drawPixelArt, pngScale } from './pixel-png';
 export interface ClipShot {
   w: number;
   h: number;
-  scale: number;
   dots: Uint8ClampedArray;
 }
 
@@ -24,7 +24,7 @@ const pixelsOf = (canvas: HTMLCanvasElement): Uint8ClampedArray => canvas.getCon
 
 /** Como o pedaço vai para a área de transferência. */
 export function clipShot(art: Drawn): ClipShot {
-  return { w: art.w, h: art.h, scale: pngScale(art.w, art.h), dots: pixelsOf(drawPixelArt(art, 1)) };
+  return { w: art.w, h: art.h, dots: pixelsOf(drawPixelArt(art, 1)) };
 }
 
 /** Quanto a cor de um ponto pode andar no caminho (o navegador e o sistema regravam a imagem). */
@@ -34,7 +34,7 @@ const SLACK = 4;
 export async function isClipShot(file: Blob, shot: ClipShot): Promise<boolean> {
   try {
     const bitmap = await createImageBitmap(file);
-    const same = bitmap.width === shot.w * shot.scale && bitmap.height === shot.h * shot.scale;
+    const same = bitmap.width === shot.w && bitmap.height === shot.h;
     if (!same) {
       bitmap.close();
       return false;
@@ -43,7 +43,6 @@ export async function isClipShot(file: Blob, shot: ClipShot): Promise<boolean> {
     canvas.width = shot.w;
     canvas.height = shot.h;
     const ctx = canvas.getContext('2d')!;
-    // sem borrar: um pixel do meio de cada quadrado
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(bitmap, 0, 0, shot.w, shot.h);
     bitmap.close();
@@ -65,7 +64,7 @@ export async function copyPixels(art: Drawn): Promise<boolean> {
   if (typeof ClipboardItem === 'undefined' || typeof navigator.clipboard?.write !== 'function') return false;
   try {
     // a promessa dentro do item: o pedido sai já no toque da tecla (o Safari recusa o que espera o PNG antes)
-    const png = new Promise<Blob>((resolve, reject) => drawPixelArt(art, pngScale(art.w, art.h)).toBlob((b) => (b ? resolve(b) : reject(new Error('png'))), 'image/png'));
+    const png = new Promise<Blob>((resolve, reject) => drawPixelArt(art, 1).toBlob((b) => (b ? resolve(b) : reject(new Error('png'))), 'image/png'));
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
     return true;
   } catch {
