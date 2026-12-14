@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-escrever-e-o-lapis-do-nome',
+    id: '2026-12-14-escrever-e-a-setinha-no-feltro',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -44,6 +44,7 @@ export const NEWS: NewsEntry[] = [
       'O Kanban e os Flashcards da anotação ficaram no mesmo jeito limpo: a etapa e a importância em botões quietos, os baralhos em pílulas com a cor, o interruptor sem amarelo, e nada rola para o lado nem no celular.',
       'O lápis do nome fica logo depois do fim dele, na altura da fita, e escolhe o nome inteiro para trocar; com o nome comprido, a anotação aberta não rola mais para o lado, e a fita rasgada perdeu o fio escuro que às vezes aparecia na ponta.',
       'A anotação nova pregada fecha a leitura e deixa o mural à mão (a que veio de um link volta para a de origem), e a setinha ao lado do salvar voltou: a pública se salva sem publicar no Feed, ou vai para ele.',
+      'O menu da setinha ao lado do salvar abre igual ao do Mais, e na leitura escura também fica escuro.',
     ],
   },
   {

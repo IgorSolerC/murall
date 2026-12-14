@@ -197,13 +197,40 @@ describe('Criar na mesma tela (ReviewReader, PLANO-EDITAR-NA-LEITURA.md, R7)', (
     expect(s.left - pregar.right).toBeLessThan(4);
     seta.click();
     await settle();
-    const item = q<HTMLButtonElement>('app-feed-menu [role="menuitem"]')!;
+    // o menu do Mais (o feltro), não o bilhete de papel do editor de sempre (pedido do dono em 14/dez)
+    expect(q('app-feed-menu .bilhete')).withContext('sem o bilhete').toBeNull();
+    const menu = q('app-feed-menu .menu-contexto')!;
+    expect(menu.matches(':popover-open')).withContext('o menu aberto').toBeTrue();
+    expect(seta.getAttribute('aria-expanded')).toBe('true');
+    expect(seta.getAttribute('aria-controls')).toBe(menu.id);
+    const item = menu.querySelector<HTMLButtonElement>('[role="menuitem"]')!;
     expect(item.textContent).toContain('Pregar sem publicar no Feed');
     item.click();
     for (let i = 0; i < 12; i++) await settle();
     const [nova] = store.notes();
     expect(nova.private).toBeFalsy();
     expect(nova.quiet).withContext('fora do Feed').toBeTrue();
+  });
+
+  it('na leitura escura, o menu da setinha abre no feltro grafite, como o Mais', async () => {
+    (TestBed.inject(Cloud).config as unknown as { set(v: unknown): void }).set({ api: 'https://api.teste', googleClientId: 'x' });
+    TestBed.inject(Settings).readerDark.set(true);
+    await cria({ category: 'Receitas' });
+    await nome('Pão de queijo');
+    (reader as unknown as { nota: { pickVisibility(v: string): void } }).nota.pickVisibility('publica');
+    await settle();
+    for (let i = 0; i < 40 && !q('app-feed-menu .seta'); i++) await settle();
+    const escura = !!q('.leitura-escura');
+    q<HTMLButtonElement>('app-feed-menu .seta')!.click();
+    await settle();
+    const menu = q('app-feed-menu .menu-contexto')!;
+    expect(escura).withContext('a leitura escura').toBeTrue();
+    expect(menu.classList.contains('escuro')).withContext('o feltro grafite').toBeTrue();
+    // o Esc fecha só o menu, não a escrita
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await settle();
+    expect(menu.matches(':popover-open')).toBeFalse();
+    expect(q('.foot.escrevendo')).not.toBeNull();
   });
 
   it('o link para uma que não existe: o nome já vem na fita, o grupo da de origem, e Cancelar volta a ela sem perguntar', async () => {

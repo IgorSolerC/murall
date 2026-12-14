@@ -719,7 +719,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                 </button>
                 @if (comFeed()) {
                   @defer (on idle) {
-                    <app-feed-menu pe [verb]="nova() ? 'pregar' : 'salvar'" [label]="feedOutro().label" [hint]="feedOutro().hint" [announce]="!nota.announces()" (picked)="salvarNoLugar(true)" />
+                    <app-feed-menu pe [dark]="escura()" [verb]="nova() ? 'pregar' : 'salvar'" [label]="feedOutro().label" [hint]="feedOutro().hint" [announce]="!nota.announces()" (picked)="salvarNoLugar(true)" />
                   } @placeholder {
                     <span class="seta-vaga" aria-hidden="true"></span>
                   }
