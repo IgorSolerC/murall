@@ -9,7 +9,7 @@ import { ReviewStore } from '../core/review-store';
 import { DECK_NAME_MAX, groupKey, studyGroupId } from '../core/study';
 import { DeckCopy, DeckCopyProblem, DeckCopyRequest, DeckCopyResult } from '../core/study-copy';
 import { StudyStore } from '../core/study-store';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { Busy } from './busy';
 import { GroupPicker } from './group-picker';
 import { ICON, IconModule } from './icons';
@@ -34,10 +34,10 @@ export interface CopySample {
  */
 @Component({
   selector: 'app-study-copy-sheet',
-  imports: [BackdropClose, Busy, GroupPicker, IconModule, Pin, StudyCard],
+  imports: [BackdropClose, OwnCancel, Busy, GroupPicker, IconModule, Pin, StudyCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="sheet coluna-ajustes copiar-baralho" aria-labelledby="cb-titulo" aria-describedby="cb-frase" (cancel)="onEscape($event)" (close)="closed.emit()" (backdropClose)="close()">
+    <dialog #dialog class="sheet coluna-ajustes copiar-baralho" aria-labelledby="cb-titulo" aria-describedby="cb-frase" (ownCancel)="onEscape($event)" (close)="closed.emit()" (backdropClose)="close()">
       <form class="ficha cartolina" [style.--stock]="'var(--stock-' + request().deck.color + ')'" [attr.data-cor]="request().deck.color" (submit)="$event.preventDefault(); copy()">
         <app-pin class="pin" color="#f4f4f0" />
         <header class="head">

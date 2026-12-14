@@ -21,7 +21,7 @@ import {
 import { NoteFolder, cleanFolderName, lookedFolder } from '../core/folders';
 import { LABEL_MAX } from '../core/note-labels';
 import { plural } from '../core/text';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { Confirm } from './confirm';
 import { FolderCard, FolderCardInfo } from './folder-card';
 import { ICON, IconModule } from './icons';
@@ -94,7 +94,7 @@ export interface FolderSheetMany extends FolderSheetBase {
  */
 @Component({
   selector: 'app-folder-sheet',
-  imports: [BackdropClose, FolderCard, IconModule, SaveKey, WindowGrid],
+  imports: [BackdropClose, OwnCancel, FolderCard, IconModule, SaveKey, WindowGrid],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './folder-sheet.html',
   // o leiaute da folha da Wishlist, o mesmo arquivo (não uma cópia), e o que muda nesta por cima
@@ -389,7 +389,6 @@ export class FolderSheet {
 
   /** Fechar (X, Cancelar, Esc, o fundo): com algo mudado, a pergunta de descartar antes. */
   protected requestClose(e?: Event): void {
-    if (e?.type === 'cancel' && e.target !== this.dialog().nativeElement) return;
     if (this.changed()) {
       e?.preventDefault();
       void this.askDiscard();

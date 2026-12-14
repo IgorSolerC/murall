@@ -17,7 +17,7 @@ import { canWrite } from '../core/shared-notes';
 import { inGroup } from '../core/study';
 import { StudyStore } from '../core/study-store';
 import { listWords, plural } from '../core/text';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { Busy } from './busy';
 import { FolderPicker } from './folder-picker';
 import { GroupPicker } from './group-picker';
@@ -51,10 +51,10 @@ function contentsWords(notes: number, folders: number): { words: string; many: b
  */
 @Component({
   selector: 'app-group-delete-sheet',
-  imports: [BackdropClose, Busy, FolderPicker, GroupPicker, IconModule, Pin],
+  imports: [BackdropClose, OwnCancel, Busy, FolderPicker, GroupPicker, IconModule, Pin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="sheet coluna-ajustes apagar-grupo" aria-labelledby="ag-titulo" aria-describedby="ag-sub" (cancel)="onEscape($event)" (close)="closed.emit()" (backdropClose)="close()">
+    <dialog #dialog class="sheet coluna-ajustes apagar-grupo" aria-labelledby="ag-titulo" aria-describedby="ag-sub" (ownCancel)="onEscape($event)" (close)="closed.emit()" (backdropClose)="close()">
       <form class="ficha cartolina" data-cor="vermelho" [style.--stock]="'var(--stock-vermelho)'" (submit)="$event.preventDefault(); run()">
         <app-pin class="pin" color="#f4f4f0" />
         <header class="head">

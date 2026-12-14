@@ -17,7 +17,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
 import {
@@ -168,7 +168,7 @@ let editorSeq = 0;
   selector: 'app-review-editor',
   imports: [
     SaveKey,
-    BackdropClose,
+    BackdropClose, OwnCancel,
     CardPicker,
     FlashcardPreview,
     FlashcardTab,

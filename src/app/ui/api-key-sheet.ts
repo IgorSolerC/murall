@@ -3,7 +3,7 @@ import { ApiKeyInfo, ApiKeys, validityLabel } from '../core/api-keys';
 import { Cloud } from '../core/cloud-config';
 import { CloudError } from '../core/cloud-account';
 import { ApiKeyChoices } from './api-key-choices';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { Busy } from './busy';
 import { Confirm } from './confirm';
 import { ICON, IconModule } from './icons';
@@ -21,7 +21,7 @@ const COPIED_MS = 2200;
  */
 @Component({
   selector: 'app-api-key-sheet',
-  imports: [SaveKey, ApiKeyChoices, BackdropClose, Busy, IconModule, Pin],
+  imports: [SaveKey, ApiKeyChoices, BackdropClose, OwnCancel, Busy, IconModule, Pin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
@@ -29,7 +29,7 @@ const COPIED_MS = 2200;
       class="sheet folha-chave"
       aria-labelledby="chave-titulo"
       (close)="closed.emit()"
-      (cancel)="$event.preventDefault(); requestClose()"
+      (ownCancel)="$event.preventDefault(); requestClose()"
       (backdropClose)="requestClose()"
     >
       <div class="ficha cartolina" style="--stock: var(--stock-azul)" data-cor="azul">

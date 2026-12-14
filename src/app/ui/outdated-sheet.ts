@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, inject, viewChild } from '@angular/core';
 import { NewerBuild } from '../core/newer-build';
 import { napWall } from '../core/wall-settle';
+import { OwnCancel } from './backdrop-close';
 import { ICON, IconModule } from './icons';
 import { Pin } from './pin';
 
@@ -12,7 +13,7 @@ import { Pin } from './pin';
  */
 @Component({
   selector: 'app-outdated',
-  imports: [IconModule, Pin],
+  imports: [IconModule, OwnCancel, Pin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
@@ -21,7 +22,7 @@ import { Pin } from './pin';
       role="alertdialog"
       aria-labelledby="desatualizada-titulo"
       aria-describedby="desatualizada-texto"
-      (cancel)="$event.preventDefault()"
+      (ownCancel)="$event.preventDefault()"
       (close)="reopen()"
     >
       @if (newer.blocked() !== null) {

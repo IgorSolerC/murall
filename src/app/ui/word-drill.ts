@@ -6,6 +6,7 @@ import { romajiToKana } from '../core/dictionary/kana';
 import { DictionaryMarks } from '../core/dictionary/marks-store';
 import { BOUNCE_MS, reducedMotion } from '../core/motion';
 import { Voz } from '../core/voz';
+import { OwnCancel } from './backdrop-close';
 import { loadKleeOne } from './font-sheet';
 import { ICON, IconModule } from './icons';
 import { WordVoice } from './word-voice';
@@ -41,7 +42,7 @@ const JA_MATCH_SAID: Record<Exclude<JaMatch, null>, string> = {
  */
 @Component({
   selector: 'app-word-drill',
-  imports: [BrushPad, BrushView, DecimalPipe, IconModule, StrokeReplay, Tianzige, WordBoard, WordVoice],
+  imports: [BrushPad, BrushView, DecimalPipe, IconModule, OwnCancel, StrokeReplay, Tianzige, WordBoard, WordVoice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './word-drill.html',
   styleUrl: './word-drill.scss',

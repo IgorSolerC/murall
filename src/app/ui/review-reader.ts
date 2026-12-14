@@ -23,7 +23,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { nomeEmDois, ondeSeEsta, sumarioDe, Topico } from './leitura-topicos';
 import { ROOM, Room } from './room';
 import { LucideIconData } from 'lucide-angular';
@@ -287,7 +287,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
 
 @Component({
   selector: 'app-review-reader',
-  imports: [NgTemplateOutlet, RichEditor, BackdropClose, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, FeedMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
+  imports: [NgTemplateOutlet, RichEditor, BackdropClose, OwnCancel, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, FeedMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // cada leitura é a sala das peças ampliadas dela (ui/room.ts): com duas abertas, o zoom fica no lado dela
   providers: [{ provide: ROOM, useExisting: forwardRef(() => ReviewReader) }],
@@ -312,7 +312,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
       [attr.aria-labelledby]="review() || dictionary() ? 'leitura-titulo' + sufixo() : null"
       [attr.aria-label]="review() || dictionary() ? null : 'Lado a lado'"
       (backdropClose)="solta() || aoLado() || close()"
-      (cancel)="onCancel($event)"
+      (ownCancel)="onCancel($event)"
       (keydown)="onKey($event)"
       (pointerdown)="foraDaParte($event)"
       (close)="onClosed()"

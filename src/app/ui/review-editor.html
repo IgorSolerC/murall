@@ -6,7 +6,7 @@
   [class.na-flashcard]="mode() === 'flashcard'"
   [class.na-kanban]="mode() === 'kanban'"
   [attr.aria-labelledby]="'editor-titulo' + sx()"
-  (cancel)="requestClose($event)"
+  (ownCancel)="requestClose($event)"
   (close)="onClose()"
   [class.no-lado]="embedded()"
   (backdropClose)="embedded() || requestClose()"

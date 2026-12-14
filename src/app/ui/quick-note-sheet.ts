@@ -12,7 +12,7 @@ import { lookKey, tagColorHex } from '../core/category-looks';
 import { newNoteAudience } from '../core/mural-config';
 import { todayISO } from '../core/dates';
 import { SPOT_MAX, linkTitleOf, linkedNote, resolveNote } from '../core/note-links';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { FolderPicker } from './folder-picker';
 import { TagPicker } from './tag-picker';
 import { NoteTag } from './note-tag';
@@ -44,10 +44,10 @@ export interface QuickNoteLinked {
  */
 @Component({
   selector: 'app-quick-note-sheet',
-  imports: [SaveKey, BackdropClose, FolderPicker, TagPicker, NoteTag, IconModule, RichEditor],
+  imports: [SaveKey, BackdropClose, OwnCancel, FolderPicker, TagPicker, NoteTag, IconModule, RichEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="sheet folha-nota" aria-labelledby="nota-rapida-titulo" aria-describedby="nota-rapida-sub" (close)="closed.emit()" (cancel)="onCancel($event)" (backdropClose)="closeIfUntouched()">
+    <dialog #dialog class="sheet folha-nota" aria-labelledby="nota-rapida-titulo" aria-describedby="nota-rapida-sub" (close)="closed.emit()" (ownCancel)="onCancel($event)" (backdropClose)="closeIfUntouched()">
       <div class="ficha cartolina" [style.--stock]="'var(--stock-' + stock + ')'" [attr.data-cor]="stock" (keydown)="onKey($event)">
         <header class="head">
           <div class="titulos">

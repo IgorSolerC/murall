@@ -3,7 +3,7 @@ import { CardLook, LOOK_PARTS, adjustsOf, LookChange, LookPart, lookFrom, lookPa
 import { Review, isNote } from '../core/review';
 import { plural } from '../core/text';
 import { pinningFor } from '../core/wall-physics';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import type { KitTab } from './card-kit';
 import { Confirm } from './confirm';
 import { ICON, IconModule } from './icons';
@@ -26,10 +26,10 @@ const LAYERS = LOOK_PARTS.filter((p) => p !== 'stock');
  */
 @Component({
   selector: 'app-card-look-sheet',
-  imports: [BackdropClose, IconModule, LookKit, MiniCartolina, ReviewCard, SaveKey, WindowGrid],
+  imports: [BackdropClose, OwnCancel, IconModule, LookKit, MiniCartolina, ReviewCard, SaveKey, WindowGrid],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="sheet modelo" [attr.aria-labelledby]="uid + '-t'" (close)="closed.emit()" (cancel)="leave($event)" (backdropClose)="leave()">
+    <dialog #dialog class="sheet modelo" [attr.aria-labelledby]="uid + '-t'" (close)="closed.emit()" (ownCancel)="leave($event)" (backdropClose)="leave()">
       <div class="ficha cartolina" [style.--stock]="'var(--stock-' + headStock() + ')'" [attr.data-cor]="headStock()">
         <header class="head">
           <div class="titulos">

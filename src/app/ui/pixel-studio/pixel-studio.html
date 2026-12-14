@@ -7,7 +7,7 @@
   class="atelie"
   [attr.aria-labelledby]="ids + '-titulo'"
   (close)="onDialogClosed()"
-  (cancel)="onCancel($event)"
+  (ownCancel)="onCancel($event)"
   (keydown)="onKey($event); $event.stopPropagation()"
   (keyup)="onKeyUp($event)"
   (paste)="onPaste($event)"

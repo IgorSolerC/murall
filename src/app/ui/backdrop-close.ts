@@ -23,3 +23,21 @@ export class BackdropClose {
     if (ok && e.target === e.currentTarget) this.backdropClose.emit();
   }
 }
+
+/**
+ * O Esc de um `<dialog>` (o `cancel` dele), para a folha perguntar antes de fechar: `(ownCancel)="onCancel($event)"`.
+ * Nunca `(cancel)` direto: o seletor de arquivo fechado sem escolher nada também manda um `cancel`, e o dele sobe até a
+ * folha, que saía como se fosse o Esc (o ateliê fechava e levava o desenho junto, 14/dez/2026). Só vale o da própria
+ * folha; `scripts/cancelar-arquivo.test.mjs` confere que toda folha usa este.
+ */
+@Directive({
+  selector: '[ownCancel]',
+  host: { '(cancel)': 'cancelled($event)' },
+})
+export class OwnCancel {
+  readonly ownCancel = output<Event>();
+
+  protected cancelled(e: Event): void {
+    if (e.target === e.currentTarget) this.ownCancel.emit(e);
+  }
+}
