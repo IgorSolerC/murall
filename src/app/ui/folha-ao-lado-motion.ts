@@ -12,6 +12,7 @@ const ASSENTA = 180;
 /** A anotação, a folha da escrita e o trilho de pé (fora da ficha, mas filho dela: anda com ela). */
 export type PecasDoLado = { artigo: HTMLElement; lado: HTMLElement | null; trilho: HTMLElement | null };
 type Lugar = { artigo: DOMRect; trilho: DOMRect | null };
+type SumarioSnap = { el: HTMLElement; rect: DOMRect; parRect: DOMRect };
 
 const aVista = (el: HTMLElement | null): el is HTMLElement => !!el && el.getClientRects().length > 0;
 const anda = (dx: number, dy: number): string => (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 ? 'none' : `translate3d(${dx}px, ${dy}px, 0)`);
@@ -31,6 +32,8 @@ const aoLado = (artigo: DOMRect, lado: DOMRect): boolean => lado.left >= artigo.
 export class FolhaAoLadoMotion {
   private correndo: Animation[] = [];
   private promovidos: HTMLElement[] = [];
+  private fantasma: HTMLElement | null = null;
+  private sumSnap: SumarioSnap | null = null;
   /** O fim do fechar, esperando as peças chegarem atrás da anotação. */
   private aoFechar: (() => void) | null = null;
   /** Onde a anotação e o trilho estavam com a folha fechada: o fechar volta para lá. */
@@ -52,13 +55,70 @@ export class FolhaAoLadoMotion {
   para(): void {
     this.aoFechar = null;
     this.chegada = null;
+    this.sumSnap = null;
     this.limpa();
   }
 
-  /** Antes de abrir: onde a anotação está, com a folha fechada. */
+  /** Antes de abrir: onde a anotação está, com a folha fechada (e um retrato do sumário para espremê-lo suave). */
   medeFechada(artigo: HTMLElement, trilho: HTMLElement | null): void {
     this.limpa();
     this.fechada = { artigo: artigo.getBoundingClientRect(), trilho: aVista(trilho) ? trilho.getBoundingClientRect() : null };
+    this.sumSnap = this.capturaSumario(artigo);
+  }
+
+  private capturaSumario(artigo: HTMLElement): SumarioSnap | null {
+    const sum = artigo.querySelector<HTMLElement>('.body.com-sumario.sum-lado > .sumario');
+    const dentro = sum?.querySelector<HTMLElement>('.sum-dentro') ?? null;
+    const par = artigo.parentElement;
+    if (!sum || !aVista(dentro) || !par) return null;
+    const rect = dentro.getBoundingClientRect();
+    const parRect = par.getBoundingClientRect();
+    const clone = sum.cloneNode(true) as HTMLElement;
+    clone.classList.add('sum-fantasma');
+    clone.setAttribute('aria-hidden', 'true');
+    if (artigo.classList.contains('leitura-escura')) clone.classList.add('leitura-escura');
+    const cs = getComputedStyle(artigo);
+    for (const v of ['--ink', '--ink-2', '--ink-suave', '--sum-cor', '--stock']) {
+      const val = cs.getPropertyValue(v).trim();
+      if (val) clone.style.setProperty(v, val);
+    }
+    const cd = clone.querySelector<HTMLElement>('.sum-dentro');
+    if (cd) {
+      cd.style.position = 'static';
+      cd.style.left = 'auto';
+      cd.style.top = 'auto';
+      cd.style.width = '100%';
+      cd.style.maxHeight = `${rect.height}px`;
+      cd.scrollTop = dentro.scrollTop;
+    }
+    return { el: clone, rect, parRect };
+  }
+
+  private espremeSumario(artigo: HTMLElement): void {
+    const snap = this.sumSnap;
+    this.sumSnap = null;
+    const par = artigo.parentElement;
+    if (!snap || !par) return;
+    const parAgora = par.getBoundingClientRect();
+    const el = snap.el;
+    el.style.left = `${snap.rect.left - parAgora.left}px`;
+    el.style.top = `${snap.rect.top - parAgora.top}px`;
+    el.style.width = `${snap.rect.width}px`;
+    el.style.height = `${snap.rect.height}px`;
+    el.style.transformOrigin = 'left center';
+    par.appendChild(el);
+    this.fantasma = el;
+    this.vai(
+      el,
+      [
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scaleX(1)' },
+        { opacity: 0, transform: 'translate3d(-48px, 0, 0) scaleX(0.3)' },
+      ],
+      220,
+      'cubic-bezier(0.4, 0, 0.2, 1)',
+      0,
+      'both',
+    );
   }
 
   /** Aberta (já desenhada no lugar novo): cada peça parte de onde estava. */
@@ -84,6 +144,8 @@ export class FolhaAoLadoMotion {
     }
     // o que está escrito na folha chega suave junto com o deslize
     for (const c of p.lado.children) this.vai(c as HTMLElement, [{ opacity: 0 }, { opacity: 1 }], 200, 'ease-out', 40);
+    // o sumário ("Nesta nota") é espremido suavemente antes de desaparecer
+    this.espremeSumario(p.artigo);
     this.depoisDoPeso(1);
   }
 
@@ -203,6 +265,29 @@ export class FolhaAoLadoMotion {
       const t = p.trilho.getBoundingClientRect();
       this.vai(p.trilho, [{ transform: anda(chegou.trilho.left - t.left - dx, chegou.trilho.top - t.top - dy) }, { transform: 'none' }], ASSENTA, CURVA_ABRE);
     }
+    // o sumário ("Nesta nota") volta desdobrando suavemente no espaço que reabriu
+    const sumDentro = p.artigo.querySelector<HTMLElement>('.body.com-sumario.sum-lado > .sumario .sum-dentro');
+    if (aVista(sumDentro)) {
+      sumDentro.style.transformOrigin = 'left center';
+      this.vai(
+        sumDentro,
+        [
+          { opacity: 0, transform: 'translate3d(-24px, 0, 0) scaleX(0.65)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        220,
+        CURVA_ABRE,
+      );
+    }
+    const estes = this.correndo;
+    if (estes.length) {
+      void Promise.all(estes.map((x) => x.finished)).then(
+        () => {
+          if (this.correndo === estes) this.limpa();
+        },
+        () => undefined,
+      );
+    }
   }
 
   private vai(el: HTMLElement, quadros: Keyframe[], duration: number, easing: string, delay = 0, fill: FillMode = 'backwards'): void {
@@ -220,5 +305,7 @@ export class FolhaAoLadoMotion {
     this.correndo = [];
     for (const el of this.promovidos) el.style.willChange = '';
     this.promovidos = [];
+    this.fantasma?.remove();
+    this.fantasma = null;
   }
 }

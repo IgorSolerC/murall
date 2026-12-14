@@ -1852,6 +1852,16 @@ dialog.reader.lendo.ao-lado {
   }
 }
 
+/* clone visual temporário do sumário enquanto é espremido suavemente ao abrir a folha ao lado (folha-ao-lado-motion.ts) */
+.par > .sumario.sum-fantasma {
+  position: absolute;
+  z-index: 2;
+  height: auto;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
 .sum-lado > .sumario .sum-dentro {
   position: absolute;
   top: 0;
