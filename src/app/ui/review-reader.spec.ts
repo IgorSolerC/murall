@@ -80,6 +80,16 @@ describe('A leitura e os comentários (ReviewReader)', () => {
       for (const block of await fixture.getDeferBlocks()) await block.render(DeferBlockState.Complete).catch(() => undefined);
       await fixture.whenStable();
     }
+    // a folha ao lado sai com um movimento (folha-ao-lado-motion.ts): ela só deixa o DOM quando ele acaba
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => null)),
+    );
+    await wait();
+    fixture.detectChanges();
+    await fixture.whenStable();
   }
 
   beforeEach(() => {

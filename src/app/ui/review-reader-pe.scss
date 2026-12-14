@@ -105,7 +105,8 @@
 }
 
 .reader.dupla,
-.reader.ao-lado {
+/* (a segunda sozinha, com a primeira fora da frente dela, tem o trilho de pé, com o Ao lado: R2) */
+.reader.ao-lado:not(.escrita-sozinha) {
   .partes-escrita {
     display: flex;
   }

@@ -99,6 +99,13 @@ describe('Duas anotações lado a lado (ReviewReader, PLANO-DUAS-NOTAS.md)', () 
   async function settle(): Promise<void> {
     fixture.detectChanges();
     await fixture.whenStable();
+    // (a folha ao lado sai com um movimento, folha-ao-lado-motion.ts: ela só deixa o DOM quando ele acaba)
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => null)),
+    );
     await wait(20);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -296,7 +303,7 @@ describe('Duas anotações lado a lado (ReviewReader, PLANO-DUAS-NOTAS.md)', () 
     expect(outer().querySelector('#leitura-detalhes')).not.toBeNull();
   });
 
-  it('Editar na segunda abre o editor no lado dela, sem pedir o de sempre (PLANO-LADO-A-LADO.md, D7)', async () => {
+  it('Editar na segunda escreve no lado dela, sem pedir o de sempre (PLANO-LADO-A-LADO.md, D7)', async () => {
     await both();
     const asked: string[] = [];
     reader.edit.subscribe((id) => asked.push(id));
@@ -306,7 +313,9 @@ describe('Duas anotações lado a lado (ReviewReader, PLANO-DUAS-NOTAS.md)', () 
     await wait(30);
     await settle();
     expect(asked).toEqual([]);
-    expect(beside()!.querySelector('app-review-editor dialog.editor')?.hasAttribute('open')).toBeTrue();
+    // (a tela única, PLANO-EDITAR-NA-LEITURA.md, D9: ela escreve ali mesmo, sem editor nenhum)
+    expect(beside()!.classList).toContain('com-escrita');
+    expect(beside()!.querySelector('app-review-editor dialog.editor')).toBeNull();
   });
 
   it('os Detalhes na segunda cobrem a ficha dela, e a primeira fica (PLANO-LADO-A-LADO.md, D1)', async () => {

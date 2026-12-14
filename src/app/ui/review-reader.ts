@@ -295,6 +295,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
       class="sheet reader"
       [class.com-lado]="sideOpen()"
       [class.com-escrita]="noLugar()"
+      [class.escrita-sozinha]="noLugar() && sozinhaAoLado()"
       [class.solta]="!!solta()"
       [class.lendo]="lendo()"
       [class.so-a-cartolina]="vista() === 'cartolina'"
@@ -1133,6 +1134,14 @@ export class ReviewReader implements Room {
     if (this.noLugar()) return this.review()?.id ?? null;
     return this.editingHere() ? (this.editorRef()?.openId() ?? this.review()?.id ?? null) : null;
   }
+  /** Está escrevendo aqui: no lugar (a tela única) ou no editor embutido. */
+  escreve(): boolean {
+    return this.editingHere() || this.noLugar();
+  }
+  /** Sai da escrita no lugar sem perguntar (a anotação saiu daqui: não há mais onde salvar). */
+  private largaEscrita(): void {
+    if (this.noLugar()) this.saiDoLugar();
+  }
   /** A outra das duas: a de fora (desta, ao lado) ou a de dentro (da de fora). */
   private other(): ReviewReader | null {
     return this.aoLado() ? this.outer : (this.ladoB() ?? null);
@@ -1344,9 +1353,11 @@ export class ReviewReader implements Room {
       { id: 'kanban', name: 'Kanban', label: n.kanban.label(), icon: this.BoardIcon, marca: !!n.kanban.columnNow() },
       { id: 'flashcard', name: 'Flashcards', label: carta ? 'Flashcards: esta anotação é um flashcard' : 'Flashcards: ainda não é um flashcard', icon: this.CardsIcon, marca: carta },
     ];
-    if (this.canBeside()) out.push({ id: 'ao-lado', name: 'Ao lado', label: 'Abrir outra coisa ao lado, para consultar', icon: this.AddIcon, marca: false });
+    if (this.canBeside() || this.sozinhaAoLado()) out.push({ id: 'ao-lado', name: 'Ao lado', label: 'Abrir outra coisa ao lado, para consultar', icon: this.AddIcon, marca: false });
     return out;
   });
+  /** A segunda escrevendo, com a primeira fora da frente dela (PLANO-LADO-A-LADO-REVISAO.md, R2): ela pode abrir outra ao lado. */
+  protected readonly sozinhaAoLado = computed(() => this.aoLado() && (this.outer ? !this.outer.review() : this.lugar() === 'sozinha'));
 
   /** O nome da folha aberta, no alto dela. */
   protected readonly nomeDoLado = computed(() => ({ cartolina: 'Cartolina', kanban: 'Kanban', flashcard: 'Flashcards' })[this.ultimaParte()]);
@@ -1354,7 +1365,9 @@ export class ReviewReader implements Room {
   protected trilhoEscritaPicked(id: 'anotacao' | ParteDoLado | 'ao-lado'): void {
     if (id === 'ao-lado') {
       this.abreLado(null);
-      this.pickBeside.set(true);
+      // (a segunda sozinha: o seletor é o da de fora, e a escolhida entra à direita dela)
+      if (this.aoLado()) this.editorAsksBeside();
+      else this.pickBeside.set(true);
       return;
     }
     if (id === 'anotacao') return this.voltaAoTexto();
@@ -1522,11 +1535,21 @@ export class ReviewReader implements Room {
    * Salvou a anotação `id`: o lugar no quadro e a carta, como ficaram na folha ao lado (como o `finishNote` do editor).
    * A carta que ficou guardada fora dos baralhos e a privada que entrou num baralho público avisam como no editor.
    */
-  private aplicaLado(id: string, lado: EscritaLado | null): void {
+  private aplicaLado(id: string, lado: EscritaLado | null): Partial<SavedEvent> | null {
     if (this.nota.kanban.snapshot() !== this.kanbanDoComeco) this.nota.kanban.apply(id, false);
-    if (!lado) return;
+    if (!lado) return null;
     const { slept, privateInPublic } = lado.applyFlashcard(id);
-    if (slept || privateInPublic) this.saved.emit({ id, isNew: false, acted: true, ...(slept ? { slept } : {}), ...(privateInPublic ? { privateInPublic } : {}) });
+    return slept || privateInPublic ? { acted: true, ...(slept ? { slept } : {}), ...(privateInPublic ? { privateInPublic } : {}) } : null;
+  }
+
+  /**
+   * Salvou no lugar: sozinha, calado (a leitura já mostra a de agora), a não ser pelo que pede aviso (a carta guardada
+   * fora dos baralhos, a privada num baralho público); com duas, quem usa ouve como no editor de sempre (D8), e a
+   * de fora, da segunda, mostra a de agora nos dois lados (`sideSaved`).
+   */
+  private avisaSalvou(id: string, avisos: Partial<SavedEvent> | null, relinked = 0): void {
+    if (!avisos && !this.split()) return;
+    this.saved.emit({ id, isNew: false, ...(relinked ? { relinked } : {}), ...avisos });
   }
 
   /** O nome inteiro, juntando a fita e o subtítulo ("Nome: subtítulo"); sem mexer, o de antes, como estava escrito. */
@@ -1665,9 +1688,13 @@ export class ReviewReader implements Room {
 
   /** O que se escreveu e não se salvou se perde: pergunta antes (true: pode descartar). */
   private perguntaDescartar(): Promise<boolean> {
+    // com duas abertas, diz de qual (como o editor de sempre, PLANO-LADO-A-LADO.md, D8)
+    const nome = this.split() ? this.review()?.game.name : null;
     return this.confirmar.ask({
       title: 'Descartar o que você mudou?',
-      text: 'A anotação ainda não foi salva. Saindo agora, o que você mudou nela se perde.',
+      text: nome
+        ? `A anotação “${nome}” ainda não foi salva. Saindo agora, o que você mudou nela se perde.`
+        : 'A anotação ainda não foi salva. Saindo agora, o que você mudou nela se perde.',
       confirm: 'Descartar',
       cancel: 'Continuar',
     });
@@ -1831,9 +1858,10 @@ export class ReviewReader implements Room {
       if (!this.noLugar() || (gravada.viaNuvem && this.review()?.id !== gravada.id)) return;
       const next = this.store.get(gravada.id);
       if (next) this.review.set(next);
-      this.aplicaLado(gravada.id, lado);
+      const avisos = this.aplicaLado(gravada.id, lado);
       this.other()?.refreshFrom(gravada.id);
       this.saiDoLugar();
+      this.avisaSalvou(gravada.id, avisos, gravada.relinked);
       return;
     }
     // como o editor de sempre: a de quando se começou vai junto, e o que chegou de outro aparelho enquanto se escrevia
@@ -1845,9 +1873,10 @@ export class ReviewReader implements Room {
       this.review.set(next);
     } else if (now !== r) this.review.set(now);
     // só o lugar no quadro ou a carta mudaram: a anotação fica como está, com a hora dela
-    this.aplicaLado(now.id, lado);
+    const avisos = this.aplicaLado(now.id, lado);
     this.other()?.refreshFrom(now.id);
     this.saiDoLugar();
+    this.avisaSalvou(now.id, avisos);
   }
 
   /** Para a volta do Editar em curso (ver `saiDoLugar`). */
@@ -1971,7 +2000,10 @@ export class ReviewReader implements Room {
     const here = !!this.store.get(r.id);
     untracked(() => {
       if (here) this.seenHere = r.id;
-      else if (this.seenHere === r.id && !this.editingHere()) this.leave();
+      else if (this.seenHere === r.id && !this.editingHere()) {
+        this.largaEscrita();
+        this.leave();
+      }
     });
   });
   /** A ficha ao lado que já esteve no mural (uma que nunca esteve, como a de um link de outra pessoa, não sai). */
@@ -2053,7 +2085,7 @@ export class ReviewReader implements Room {
     // (o dicionário fica sozinho como está: ele não vira uma ficha)
     if (this.review() || !this.segunda() || this.segunda() === 'dicionario') return;
     const b = this.ladoB();
-    if (!b || b.editingHere()) return;
+    if (!b || b.escreve()) return;
     untracked(() => {
       const other = b.handOver();
       if (other) this.takeOver(other);
@@ -3379,7 +3411,7 @@ export class ReviewReader implements Room {
     const id = this.review()?.id;
     if (!id) return false;
     const other = this.aoLado() ? this.outer : this.ladoB();
-    return !!other && other.editingHere() && other.editingId() === id;
+    return !!other && other.editingId() === id;
   });
 
   /** Fixar ou finalizar com a anotação no editor do outro lado: o aviso, e nada muda. */
@@ -4122,6 +4154,18 @@ export class ReviewReader implements Room {
    * (`left`); a primeira dá o lugar à segunda, que fica sozinha como estava (o jeito, o trecho, a folha aberta).
    */
   protected closeOwn(): void {
+    // com duas, o X fecha só esta: o que se escreve nela (no lugar) pergunta antes, e sai junto
+    if (this.split() && this.noLugar()) {
+      if (this.temRascunho()) {
+        void this.perguntaDescartar().then((ok) => {
+          if (!ok || !this.noLugar()) return;
+          this.largaEscrita();
+          this.closeOwn();
+        });
+        return;
+      }
+      this.largaEscrita();
+    }
     if (this.aoLado()) return this.leave();
     if (!this.segunda()) return this.close();
     // a segunda está editando, ou é o dicionário: ela fica, e esta sai da frente (D8, D5)
@@ -4160,6 +4204,7 @@ export class ReviewReader implements Room {
     else if (this.segunda() && this.review()) {
       // (o editor desta anotação, se aberto, vai junto: ela não está mais aqui para salvar)
       this.editingHere.set(false);
+      this.largaEscrita();
       this.closeOwn();
     } else this.close();
   }
@@ -4296,21 +4341,17 @@ export class ReviewReader implements Room {
 
   /** O Esc não fecha a ficha aberta pelo link (só as folhas e os menus de cima dela). */
   protected onCancel(e: Event): void {
-    // escrevendo no lugar, o Esc cancela a escrita (perguntando, se mudou algo), não fecha a leitura; com um menu do
-    // editor aberto (também os que não são role="menu", como a grade do tamanho da tabela), ele fecha só o menu
+    // a segunda escrevendo no lugar (o Esc chega no diálogo da primeira): o Esc é dela, se ela tem o foco ou se esta
+    // não escreve; sem isso, o diálogo fechava sem perguntar e o que se escrevia ao lado se perdia (D9)
+    const b = this.ladoB();
+    if (b?.noLugar() && (!this.noLugar() || b.temOFoco())) {
+      e.preventDefault();
+      b.escNoLugar();
+      return;
+    }
     if (this.noLugar()) {
       e.preventDefault();
-      if (this.parteAberta()) return this.fechaParte();
-      // a folha ao lado aberta: o Esc fecha só ela, e o foco volta à etiqueta dela
-      const aberta = this.ladoEscrita();
-      if (aberta) {
-        const p = aberta;
-        this.abreLado(null);
-        const dialog = this.dialog().nativeElement;
-        afterNextRender(() => this.etiquetaDaParte(dialog, p)?.focus({ preventScroll: true }), { injector: this.injector });
-        return;
-      }
-      if (!this.dialog().nativeElement.querySelector(':is(.texto-no-lugar, .foot.escrevendo) :is([role="menu"], [role="listbox"], .painel:not([hidden])), .foot.escrevendo .menu')) void this.cancelarNoLugar();
+      this.escNoLugar();
       return;
     }
     // com um editor ao lado, o Esc fecha a leitura só depois de perguntar (D8)
@@ -4323,6 +4364,32 @@ export class ReviewReader implements Room {
     e.preventDefault();
     // a que não fecha: o Esc sai de só a cartolina, de volta à leitura
     this.setView('leitura');
+  }
+
+  /** O foco está nesta leitura (com duas abertas, no lado dela). */
+  temOFoco(): boolean {
+    const a = document.activeElement;
+    return a instanceof Node && this.dialog().nativeElement.contains(a);
+  }
+
+  /**
+   * O Esc escrevendo no lugar cancela a escrita (perguntando, se mudou algo), não fecha a leitura; com um menu do editor
+   * aberto (também os que não são role="menu", como a grade do tamanho da tabela), ele fecha só o menu.
+   */
+  escNoLugar(): void {
+    if (this.noLugar()) {
+      if (this.parteAberta()) return this.fechaParte();
+      // a folha ao lado aberta: o Esc fecha só ela, e o foco volta à etiqueta dela
+      const aberta = this.ladoEscrita();
+      if (aberta) {
+        const p = aberta;
+        this.abreLado(null);
+        const dialog = this.dialog().nativeElement;
+        afterNextRender(() => this.etiquetaDaParte(dialog, p)?.focus({ preventScroll: true }), { injector: this.injector });
+        return;
+      }
+      if (!this.dialog().nativeElement.querySelector(':is(.texto-no-lugar, .foot.escrevendo) :is([role="menu"], [role="listbox"], .painel:not([hidden])), .foot.escrevendo .menu')) void this.cancelarNoLugar();
+    }
   }
 
 }
