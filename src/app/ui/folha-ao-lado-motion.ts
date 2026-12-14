@@ -77,6 +77,12 @@ export class FolhaAoLadoMotion {
     const palco = artigo.ownerDocument.createElement('div');
     palco.className = 'sum-fantasma-palco';
     palco.setAttribute('aria-hidden', 'true');
+    // estilos inline obrigatórios: elemento criado via JS não leva o _ngcontent da encapsulação do componente
+    palco.style.position = 'absolute';
+    palco.style.zIndex = '2';
+    palco.style.overflow = 'hidden';
+    palco.style.pointerEvents = 'none';
+    palco.style.userSelect = 'none';
     if (artigo.classList.contains('leitura-escura')) palco.classList.add('leitura-escura');
     const cs = getComputedStyle(artigo);
     for (const v of ['--ink', '--ink-2', '--ink-suave', '--sum-cor', '--stock']) {
