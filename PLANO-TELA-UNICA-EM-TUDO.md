@@ -178,6 +178,8 @@ escrita.
 
 ## Rodadas
 
+**No main até a R3** (BUILD 1375, 14/dez, com o ok do dono). A próxima é a R3b.
+
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
   murais, computador e celular, claro e escuro). A tabela de cobertura: cada um dos 162 casos do editor de sempre com o

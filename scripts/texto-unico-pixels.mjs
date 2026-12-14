@@ -187,12 +187,7 @@ const fotos = {};
   await page.evaluate(() => {
     // só as da nota (D4): a de dentro de um widget (a Nota colada) fica recolhida, como no Visual
     document.querySelectorAll('dialog[open] .text .resumo-btn').forEach((b) => b.closest('app-note-widget') || b.click());
-    // e os cards que começam fechados (a escrita os mostra abertos)
-    document.querySelectorAll('dialog[open] .text details.cartao:not([open])').forEach((d) => {
-      d.open = true;
-      // a setinha fica como a do fechado (é o que a escrita mostra: o card que começa fechado na leitura)
-      d.querySelector('.cartao-seta')?.style.setProperty('rotate', '-90deg', 'important');
-    });
+    // (os cards que começam fechados ficam fechados nas três: o Editar no lugar os mostra como a leitura)
   });
   await wait(800);
   fotos.leitura = await fotografa(page, 'dialog[open].lendo .text, dialog[open] .lendo .text', nome('leitura.png'));
@@ -207,12 +202,8 @@ if (process.env.LAB) {
   await abreNota(page);
   await page.waitForSelector('dialog[open] .lendo .text, dialog[open].lendo .text', { timeout: 30000 }).catch(() => {});
   await wait(3000);
-  // o que a escrita mostra e a leitura não (D4): os cards que começam fechados, abertos; e sem o cursor
+  // sem o cursor na foto
   await page.evaluate(() => {
-    document.querySelectorAll('dialog[open] .text details.cartao:not([open])').forEach((d) => {
-      d.open = true;
-      d.querySelector('.cartao-seta')?.style.setProperty('rotate', '-90deg', 'important');
-    });
     const st = document.createElement('style');
     st.textContent = '*{caret-color:transparent!important;transition:none!important;animation:none!important}';
     document.head.append(st);
@@ -284,7 +275,9 @@ if (so.includes('visual')) {
   await abreNota(page);
   await wait(2000);
   await page.evaluate(() => [...document.querySelectorAll('dialog[open] button')].find((b) => b.textContent.trim() === 'Editar')?.click());
-  await page.waitForSelector('.vis-folha > .ProseMirror', { timeout: 30000 }).catch(() => console.log('sem o Visual'));
+  // o Editar é no lugar (PLANO-EDITAR-NA-LEITURA.md): a folha certa é a de dentro da leitura
+  const VISUAL = 'dialog[open] .texto-no-lugar .vis-folha > .ProseMirror';
+  await page.waitForSelector(VISUAL, { timeout: 30000 }).catch(() => console.log('sem o Visual'));
   await wait(3000);
   // TELA_CHEIA=<seletor>: o Visual em tela cheia (a folha maior, os widgets na razão dela), uma foto da tela com o que o
   // seletor acha no alto (para olhar, não para comparar)
@@ -297,7 +290,7 @@ if (so.includes('visual')) {
     console.log('tela cheia', nome('tela-cheia.png'));
     process.exit(0);
   }
-  fotos.visual = await fotografa(page, '.vis-folha > .ProseMirror', nome('visual.png'));
+  fotos.visual = await fotografa(page, VISUAL, nome('visual.png'));
   console.log('visual', fotos.visual ? `${fotos.visual.w}×${fotos.visual.h}` : 'não achou');
   // SONDA=<arquivo .js>: uma expressão avaliada no Visual depois da foto, impressa (para achar a causa de uma diferença)
   if (process.env.SONDA) console.log(JSON.stringify(await page.evaluate(readFileSync(process.env.SONDA, 'utf8')), null, 1));
@@ -312,10 +305,6 @@ if (so.includes('cartolina')) {
   // as feitas abertas como na leitura (D4), só as da nota
   await page.evaluate(() => {
     document.querySelectorAll('dialog[open] app-review-card .resumo-btn').forEach((b) => b.closest('app-note-widget') || b.click());
-    document.querySelectorAll('dialog[open] app-review-card details.cartao:not([open])').forEach((d) => {
-      d.open = true;
-      d.querySelector('.cartao-seta')?.style.setProperty('rotate', '-90deg', 'important');
-    });
   });
   await wait(800);
   fotos.cartolina = await fotografa(page, 'dialog[open] app-review-card .texto-inteiro, dialog[open] app-review-card .nota-texto', nome('cartolina.png'));

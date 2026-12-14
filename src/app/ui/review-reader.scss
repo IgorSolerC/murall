@@ -385,7 +385,6 @@ app-judge-label {
   }
 }
 
-/* quem só lê: no lugar do Editar, dito a caneta */
 /* escrevendo só o seu lado da compartilhada que só se lê (D9): o cadeado e a frase, na voz da linha das etiquetas */
 .so-do-lado {
   display: flex;
@@ -403,6 +402,7 @@ app-judge-label {
   }
 }
 
+/* quem só lê: no lugar do Editar, dito a caneta */
 .so-leitura {
   align-self: center;
   font-family: var(--f-hand);
@@ -2379,12 +2379,12 @@ dialog.reader.so-a-cartolina:not(.dupla, .ao-lado) {
   }
 }
 
-/* o canvas escrevendo (D8): o quadro parado, e a porta para a página dele no canto, por cima */
 /* (o quadro que ainda não chegou: a porta embaixo do aviso, do tamanho dela) */
 .body > .editar-quadro {
   justify-self: start;
 }
 
+/* o canvas escrevendo (D8): o quadro parado, e a porta para a página dele no canto, por cima */
 .canvas-leitura .editar-quadro {
   position: absolute;
   top: 10px;
