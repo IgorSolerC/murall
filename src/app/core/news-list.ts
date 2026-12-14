@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-copiar-tamanho-real',
+    id: '2026-12-14-kanban-card-limpo',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -57,6 +57,9 @@ export const NEWS: NewsEntry[] = [
       'No ateliê, o Só na zona (Shift+Z, na barra de opções da ferramenta) deixa o lápis, a borracha, o balde, as formas, a varinha e a seleção dentro da zona da grade em que começaram, com a moldura mostrando a zona debaixo do mouse; ele também fica guardado em cada pixel art.',
       'No ateliê, o conta-gotas (o Alt segurado ou o I) fora da folha pega o transparente, como no Aseprite: o clique esquerdo põe na frente, o direito no fundo, e a barra de estado diz transparente.',
       'No ateliê, o que se copia vai para a área de transferência do tamanho que tem, um pixel por ponto: colado no Aseprite ou em outro editor, o pedaço não chega mais ampliado.',
+      'As anotações no quadro do Kanban ficaram mais limpas: a observação entre aspas, as tags todas (sem o "+1") e, do outro lado, as dependências e os tracinhos da importância, tudo dentro da ficha, reto e na tinta dela; o quadro inteiro cabe mais na tela.',
+      'No Só os títulos do Kanban, o nome vem primeiro e inteiro (sem quebrar no meio das sílabas), com a observação na linha de baixo.',
+      'A lista das dependências de uma anotação do Kanban abre numa janela lisa, como as outras do site.',
     ],
     correcoes: [
       'No ateliê de pixel art, fechar a janela do Windows da Imagem sem escolher nada não fecha mais o ateliê: o desenho continua ali. O mesmo vale ao escolher uma capa na nova anotação, na Wishlist e nas outras folhas.',
@@ -66,6 +69,7 @@ export const NEWS: NewsEntry[] = [
       'Com duas anotações abertas, o Desfazer do Kanban não some mais logo depois de salvar.',
       'Um nome comprido demais e uma anotação compartilhada que passou a ser só de leitura agora avisam ao salvar, e o que você escreveu fica na tela.',
       'Na linha embaixo do título da anotação, as letras com perna (g, p, ç) não saem mais cortadas.',
+      'Nos Detalhes da anotação, as dependências do Kanban aparecem de novo, ao lado da importância.',
     ],
   },
   {

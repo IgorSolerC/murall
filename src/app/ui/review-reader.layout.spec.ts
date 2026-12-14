@@ -659,6 +659,25 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(go).toHaveBeenCalledWith(['/anotacoes/kanban', id]);
   });
 
+  it('com dependências, o selo delas na linha do Kanban, depois da importância', async () => {
+    const store = TestBed.inject(ReviewStore);
+    store.add(note('n-mercado', 'Mercado', { category: 'Casa' }));
+    store.add(note('n-lista01', 'Lista', { category: 'Casa' }));
+    const kanban = TestBed.inject(KanbanStore);
+    const board = freshBoard('Casa');
+    kanban.state.update((st) => ({
+      ...st,
+      boards: [{ ...board, cards: [{ note: 'n-mercado', column: board.columns[1].id, importance: 'importante', deps: ['n-lista01'] }] }],
+    }));
+    fixture.componentInstance.open(store.get('n-mercado')!);
+    await settle();
+    await openDetails();
+    const selo = det('kanban')!.querySelector<HTMLButtonElement>('.fileira app-kanban-deps .selo');
+    expect(selo).not.toBeNull();
+    expect(words(selo)).toBe('0/1');
+    expect(selo!.getAttribute('aria-label')).toBe('Dependências: 0 de 1 finalizada. Ver');
+  });
+
   it('a carta dos Estudos: o baralho (e quantos mais), o nível e quando volta; o baralho abre nos Estudos', async () => {
     const study = TestBed.inject(StudyStore);
     const kanji = study.addDeck('Kanjis', 'amarelo', null, undefined, 'Estudos');

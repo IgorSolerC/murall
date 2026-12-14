@@ -884,10 +884,9 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
               (dayOpened)="openDay($event)"
               (moreReminders)="allRemindersShown.set(true)"
             >
-              @if (board(); as b) {
-                @if (b.deps; as deps) {
-                  <app-kanban-deps detalhes-deps class="dependencias" [noteId]="r.id" [owner]="r.game.name" [deps]="deps" (opened)="openDep($event)" (edit)="editHere('kanban')" />
-                }
+              <!-- um @if só, com o selo como raiz: dentro de dois blocos o select do ng-content não o casava e ele sumia -->
+              @if (board()?.deps; as deps) {
+                <app-kanban-deps detalhes-deps class="dependencias" [noteId]="r.id" [owner]="r.game.name" [deps]="deps" (opened)="openDep($event)" (edit)="editHere('kanban')" />
               }
             </app-reader-details>
           </aside>

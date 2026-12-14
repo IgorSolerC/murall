@@ -1,85 +1,96 @@
-@use 'kanban-kit' as kk;
+@use 'mao-limpa' as limpa;
 
 :host {
   display: inline-flex;
   flex: none;
 }
 
-/* O selo: a etiqueta de bloco da importância (as duas listras finas, a letra de etiqueta), com o
-   desenho das dependências e a conta. Na tinta preta enquanto falta alguma; todas finalizadas, verde. */
+/* O selo: o desenho das dependências e a conta, na voz da linha da data da ficha (a conta das tarefas) e na
+   tinta de onde ele está (a ficha, a tira, os Detalhes); todas finalizadas, o verde do feito, como a conta das
+   tarefas todas feitas. Quieto: com o mouse ou aberto, o banho da tinta (o pe.quieto da mão limpa), sem mudar
+   de lugar; a margem negativa devolve o respiro do banho (PLANO-KANBAN-CARD-LIMPO.md). */
 .selo {
-  @include kk.importancia;
-  --imp: #151515;
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
+  height: 22px;
+  margin: -2px -5px;
+  padding: 0 5px;
   border: 0;
-  font-size: 0.74rem;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.8rem;
   letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  rotate: 1.5deg;
-  transition:
-    translate var(--t-ui) var(--ease-ui),
-    rotate var(--t-physical) var(--ease-physical);
+  transition: background-color var(--t-ui) var(--ease-ui);
 
   lucide-icon {
     display: inline-flex;
   }
 
   &.prontas {
-    --imp: #247932;
+    /* nos Detalhes da leitura escura, o verde claro vem de reader-details.scss (--deps-prontas): só ali o fundo é o grafite */
+    color: var(--deps-prontas, var(--verde-feito));
   }
 
-  &:hover {
-    translate: 0 -1px;
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
   }
 
   &:focus-visible {
-    outline: 3px solid var(--hi);
-    outline-offset: 2px;
+    outline: 2.5px solid var(--focus, var(--hi));
+    outline-offset: 1px;
   }
 }
 
 :host(.aberta) .selo {
-  translate: 0 -1px;
-  rotate: 0deg;
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
-/* adesivo de papel claro: mantém o fundo claro mesmo sobre os Detalhes no tema escuro */
-:host-context(.leitura-escura) .selo {
-  --paper: #f7f4ec;
+/* na ficha e na tira de cartolina escura, o verde claro (o mesmo da conta das tarefas nelas); a leitura escura não
+   entra aqui: dentro dela também há fichas claras (a prévia da aba Kanban), e os Detalhes dão o deles por --deps-prontas */
+:host-context(app-review-card[data-cor$='escuro']) .selo.prontas,
+:host-context(app-review-card[data-cor='preto']) .selo.prontas,
+:host-context(.tira[data-cor$='escuro']) .selo.prontas,
+:host-context(.tira[data-cor='preto']) .selo.prontas {
+  color: var(--verde-feito-claro);
 }
 
-/* na tira da vista "Só os títulos": menor, como a escala da importância ao lado */
+/* na tira da vista "Só os títulos": um passo menor */
 :host(.mini) .selo {
-  min-height: 20px;
-  padding: 3px 5px 2px 4px;
-  font-size: 0.68rem;
-  rotate: -2deg;
+  height: 20px;
+  font-size: 0.74rem;
 }
 
-/* ===== A tira das dependências: papel branco preso com um pedaço de fita crepe (a do volume) ===== */
+/* ===== A tira das dependências: a janela da mão limpa (DESIGN.md, "The two hands") =====
+   Creme liso, cantos de 14px, reta e a sombra das janelas; sempre clara, também por cima da ficha escura e da leitura
+   escura (antes, um papel com fibra preso por fita crepe e torto: PLANO-KANBAN-CARD-LIMPO.md, rodada 3). */
 .tira-deps {
+  --paper: #f7f4ec;
+  --ink: #151515;
+  --focus: var(--ink);
+  @include limpa.janela;
   position: fixed;
   inset: auto;
   margin: 0;
   box-sizing: border-box;
   width: min(272px, calc(100vw - 16px));
-  padding: 14px 12px 8px 14px;
+  padding: 12px 12px 6px 14px;
   overflow: visible;
   border: 0;
-  border-radius: 2px;
-  background:
-    repeating-linear-gradient(94deg, rgb(0 0 0 / 0.018) 0 1px, transparent 1px 4px),
-    #fbfaf6;
-  color: #151515;
   font-size: 16px;
   line-height: 1.2;
   text-align: left;
   white-space: normal;
-  rotate: -0.6deg;
-  box-shadow:
-    0 1px 1px rgb(0 0 0 / 0.3),
-    0 8px 18px -6px rgb(0 0 0 / 0.42);
+  color-scheme: light;
   pointer-events: auto;
 }
 
@@ -104,33 +115,17 @@
   }
 }
 
-.fita {
-  position: absolute;
-  top: -9px;
-  left: 50%;
-  width: 58px;
-  height: 18px;
-  translate: -50% 0;
-  rotate: -3deg;
-  background: rgb(222 205 160 / 0.86);
-  clip-path: polygon(2% 8%, 98% 0, 100% 92%, 0 100%);
-  box-shadow: 0 1px 1px rgb(0 0 0 / 0.08);
-}
-
 .cabeca {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
   padding-right: 2px;
+  color: rgb(21 21 21 / 0.7);
 }
 
-.titulo {
-  font-family: var(--f-hand);
-  font-size: 1.15rem;
-  line-height: 1;
-}
-
+/* o alto na voz dos controles (a letra de etiqueta da mão limpa): "Depende de" e a conta, do mesmo tamanho */
+.titulo,
 .numero {
   font-family: var(--f-label);
   font-weight: 800;
@@ -162,7 +157,7 @@
   padding: 5px 2px 5px 0;
 
   & + & {
-    border-top: 1px dashed rgb(21 21 21 / 0.16);
+    border-top: 1px solid rgb(21 21 21 / 0.1);
   }
 }
 
@@ -204,8 +199,8 @@
   }
 
   &:focus-visible {
-    outline: 3px solid var(--hi);
-    outline-offset: 2px;
+    outline: 2.5px solid var(--focus);
+    outline-offset: 1px;
   }
 }
 
@@ -239,8 +234,8 @@
   }
 
   &:focus-visible {
-    outline: 3px solid var(--hi);
-    outline-offset: 2px;
+    outline: 2.5px solid var(--focus);
+    outline-offset: 1px;
     border-radius: 2px;
   }
 }
@@ -286,7 +281,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  border-top: 1px solid rgb(21 21 21 / 0.14);
+  border-top: 1px solid rgb(21 21 21 / 0.1);
   border-radius: 0;
   width: 100%;
 
@@ -300,8 +295,8 @@
   }
 
   &:focus-visible {
-    outline: 3px solid var(--hi);
-    outline-offset: 2px;
+    outline: 2.5px solid var(--focus);
+    outline-offset: 1px;
   }
 }
 

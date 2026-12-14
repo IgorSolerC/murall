@@ -1992,6 +1992,8 @@ export class ReviewCard {
     const ear = this.subjectEar() && this.note() && !this.onBoard
       ? (this.folderName() ? { label: this.folderName()!, subject: true } : null)
       : category ? { label: category.label, subject: false } : null;
+    // no quadro, as tags (todas) vão na fileira do pé, com a importância e as dependências (ver ui/kanban-note.ts)
+    if (this.onBoard) return { category, ear, tags: [], hidden: 0 };
     return { category, ear, tags: tags.slice(0, max), hidden: Math.max(0, tags.length - max) };
   });
   /** O assunto na linha da data: só quando ele não está na orelha. */

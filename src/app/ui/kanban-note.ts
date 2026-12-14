@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { NoteFolders } from '../core/note-folders';
 import { folderNameOf } from '../core/folders';
+import { tagColorHex } from '../core/category-looks';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { ICON, IconModule } from './icons';
 import { IMPORTANCE_LABEL, KanbanCard } from '../core/kanban';
@@ -9,6 +10,7 @@ import { Review } from '../core/review';
 import { Settings } from '../core/settings';
 import { pinningFor } from '../core/wall-physics';
 import { KanbanDepsBadge } from './kanban-deps';
+import { WishTags } from './wish-tags';
 import { IMPORTANCE_LEVEL, IMPORTANCE_STEPS } from './kanban-icons';
 import { CARD_IMPORTS, CARD_STYLES, CARD_TEMPLATE, ReviewCard } from './review-card';
 
@@ -18,13 +20,14 @@ import { CARD_IMPORTS, CARD_STYLES, CARD_TEMPLATE, ReviewCard } from './review-c
  * à parte, para os estilos da página não pegarem nela. Na prancheta de feltro da coluna, quase reta
  * (40% da inclinação dela no mural) e sem a queda da parede. Mais enxuta que a do mural: sem a
  * tachinha, o nome menor e sem a orelha da categoria (`onBoard`).
- * O que vem dentro dela (a etiqueta da importância) vai junto quando ela sobe com o mouse.
+ * O que vem dentro dela (o pé com a observação, as tags, o selo e a importância) vai junto quando ela
+ * sobe com o mouse; as tags da ficha do mural ficam de fora (`noteLabels`), porque o pé as desenha.
  */
 @Component({
   selector: 'app-review-card',
   imports: CARD_IMPORTS,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // a etiqueta da importância vem de fora, colada na ficha (ver KanbanNote)
+  // o pé (a observação, as tags, o selo e a importância) vem de fora, dentro da ficha (ver KanbanNote)
   template: CARD_TEMPLATE + '<ng-content />',
   styleUrls: ['./review-card-acoes.scss', './review-card-texto.scss'],
   styles: [
@@ -58,11 +61,12 @@ export class KanbanReviewCard extends ReviewCard {
 
 /**
  * Uma anotação no quadro (ver pages/kanban-page.ts), numa de duas vistas:
- * - **fichas**: a ficha simples dela (com as tags dela, cada uma na sua cor) e, coladas na beirada
- *   de baixo, a etiqueta de importância, a observação (a mesma etiqueta, com as palavras da pessoa) e o
- *   selo das dependências; tocar na ficha abre a leitura. O assunto abre a linha da data.
- * - **títulos** (`dense`): só uma tira da cartolina dela com o assunto e o nome, a observação, o selo das dependências
- *   e a escala da importância, para caber o quadro inteiro na tela.
+ * - **fichas**: a ficha simples dela e, dentro dela, o pé na voz dos Detalhes da leitura
+ *   (PLANO-KANBAN-CARD-LIMPO.md): a observação entre aspas e, numa fileira, as tags na legenda (cada uma
+ *   com o quadradinho na sua cor) e, do outro lado, o selo das dependências e os tracinhos da importância;
+ *   tocar na ficha abre a leitura. O assunto abre a linha da data.
+ * - **títulos** (`dense`): só uma tira da cartolina dela com o assunto e o nome, a observação na linha de baixo do
+ *   nome e, na ponta, o selo das dependências e os tracinhos da importância, para caber o quadro inteiro na tela.
  * Nas duas, as etiquetas de tinta das ações (as do Fixar e do Finalizar do mural) aparecem com o mouse
  * em cima ou o foco do teclado: os ajustes, que abrem o editor dela na aba Kanban, e, fora da última
  * coluna, a seta que a leva para a coluna seguinte (a ponta só, como a do iPhone); no toque, ficam
@@ -70,23 +74,31 @@ export class KanbanReviewCard extends ReviewCard {
  */
 @Component({
   selector: 'app-kanban-note',
-  imports: [KanbanReviewCard, KanbanDepsBadge, IconModule, NgTemplateOutlet],
+  imports: [KanbanReviewCard, KanbanDepsBadge, WishTags, IconModule, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-ficha]': 'review().id', '[class.titulo]': 'dense()' },
   template: `
     @if (dense()) {
       <div class="tira cartolina" [attr.data-cor]="pin().stock" [style.--stock]="'var(--stock-' + pin().stock + ')'" [style.--tilt]="pin().tilt">
-        <button type="button" class="hit tira-nome" [attr.aria-label]="spoken()" (click)="opened.emit(review().id)">@if (folderName(); as s) {<span class="tira-assunto">{{ s }}</span>}{{ review().game.name }}</button>
+        <!-- o nome primeiro (até duas linhas) e, embaixo dele, a observação: a frase da pessoa, como na ficha -->
+        <span class="tira-texto">
+          <button type="button" class="hit tira-nome" [attr.aria-label]="spoken()" [attr.title]="card().status ? '“' + card().status + '”' : null" (click)="opened.emit(review().id)">@if (folderName(); as s) {<span class="tira-assunto">{{ s }}</span>}{{ review().game.name }}</button>
+          @if (card().status; as st) {
+            <span class="status-mini" aria-hidden="true">“{{ st }}”</span>
+          }
+        </span>
         @if (noText()) {
           <!-- só o título, ainda sem descrição: o lápis na tinta da tira, antes da importância -->
           <span class="sem-texto" title="Sem descrição" aria-hidden="true">
             <lucide-icon [img]="NoTextIcon" [size]="15" aria-hidden="true" />
           </span>
         }
-        @if (card().importance || card().status || hasDeps()) {
-          <!-- as etiquetas da ponta: numa linha, o status, o selo e a importância; quando não cabem, o
-               status sobe para cima dos outros dois (em ordem invertida, ver .selos) -->
+        @if (card().importance || hasDeps()) {
+          <!-- na ponta, como no pé da ficha: o selo das dependências e os tracinhos da importância -->
           <span class="selos">
+            @if (hasDeps()) {
+              <app-kanban-deps class="dependencias" [noteId]="review().id" [owner]="review().game.name" [deps]="card().deps!" [mini]="true" (opened)="opened.emit($event)" (edit)="details.emit()" />
+            }
             @if (card().importance; as imp) {
               <span class="imp-mini" [attr.data-imp]="imp" [title]="'Importância: ' + label[imp]" aria-hidden="true">
                 <span class="escala">
@@ -96,12 +108,6 @@ export class KanbanReviewCard extends ReviewCard {
                 </span>
               </span>
             }
-            @if (hasDeps()) {
-              <app-kanban-deps class="dependencias" [noteId]="review().id" [owner]="review().game.name" [deps]="card().deps!" [mini]="true" (opened)="opened.emit($event)" (edit)="details.emit()" />
-            }
-            @if (card().status; as st) {
-              <span class="status-mini" [title]="'Observação: ' + st" aria-hidden="true">{{ st }}</span>
-            }
           </span>
         }
         @if (!still()) {
@@ -110,24 +116,35 @@ export class KanbanReviewCard extends ReviewCard {
       </div>
     } @else {
       <app-review-card [review]="review()" [compact]="true" [preview]="true" [checkable]="true" [looks]="looks()" (opened)="opened.emit(review().id)">
-        <!-- dentro da ficha: sobe e gira com ela quando o mouse chega -->
-        @if (card().importance || card().status || hasDeps()) {
+        <!-- o pé, dentro da ficha e na voz dos Detalhes da leitura: a observação entre aspas e, numa fileira, as
+             tags na legenda (todas) e, do outro lado, o selo das dependências e os tracinhos da importância -->
+        @if (card().status || tags().length || card().importance || hasDeps()) {
           <div class="pe">
-            @if (card().importance; as imp) {
-              <button type="button" class="imp" [attr.data-imp]="imp" [attr.aria-label]="'Importância: ' + label[imp] + '. Mudar'" (click)="details.emit()">
-                <span class="escala" aria-hidden="true">
-                  @for (n of steps; track n) {
-                    <i [class.acesa]="n <= level[imp]"></i>
-                  }
-                </span>
-                {{ label[imp] }}
-              </button>
-            }
             @if (card().status; as st) {
-              <button type="button" class="status" [title]="st" [attr.aria-label]="'Observação: ' + st + '. Mudar'" (click)="details.emit()">{{ st }}</button>
+              <button type="button" class="status" [title]="st" [attr.aria-label]="'Observação: ' + st + '. Mudar'" (click)="details.emit()">“{{ st }}”</button>
             }
-            @if (hasDeps()) {
-              <app-kanban-deps class="dependencias" [noteId]="review().id" [owner]="review().game.name" [deps]="card().deps!" (opened)="opened.emit($event)" (edit)="details.emit()" />
+            @if (tags().length || card().importance || hasDeps()) {
+              <div class="fileira">
+                @if (tags().length) {
+                  <app-wish-tags class="tags" [tags]="tags()" kind="anotacoes" [colors]="tagHex" />
+                }
+                @if (hasDeps() || card().importance) {
+                  <span class="sinais">
+                    @if (hasDeps()) {
+                      <app-kanban-deps class="dependencias" [noteId]="review().id" [owner]="review().game.name" [deps]="card().deps!" (opened)="opened.emit($event)" (edit)="details.emit()" />
+                    }
+                    @if (card().importance; as imp) {
+                      <button type="button" class="imp" [attr.data-imp]="imp" [title]="'Importância: ' + label[imp]" [attr.aria-label]="'Importância: ' + label[imp] + '. Mudar'" (click)="details.emit()">
+                        <span class="escala" aria-hidden="true">
+                          @for (n of steps; track n) {
+                            <i [class.acesa]="n <= level[imp]"></i>
+                          }
+                        </span>
+                      </button>
+                    }
+                  </span>
+                }
+              </div>
             }
           </div>
         }
@@ -178,6 +195,10 @@ export class KanbanNote {
   protected readonly level = IMPORTANCE_LEVEL;
   protected readonly steps = IMPORTANCE_STEPS;
   protected readonly looks = inject(Settings).categoryLooks;
+  /** As tags da anotação, todas (a legenda quebra a linha em vez de cortar num "+N"). */
+  protected readonly tags = computed(() => this.review().tags ?? []);
+  /** A cor que o dono deu a cada tag, a mesma da ficha do mural (`tagColorHex`), para a legenda. */
+  protected readonly tagHex = { hex: (tag: string) => tagColorHex(this.looks(), tag, this.review().category ?? '') };
   private readonly folders = inject(NoteFolders);
   /** O nome da pasta da anotação (a tira mostra antes do título), ou null solta na raiz. */
   protected readonly folderName = computed(() => folderNameOf(this.folders.tree(), this.review()));

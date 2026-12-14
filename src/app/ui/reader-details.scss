@@ -360,6 +360,9 @@ span.caminho .parte {
 
 /* ===== Leitura escura: tintas semânticas legíveis sobre o papel grafite ===== */
 :host-context(.leitura-escura) {
+  /* o selo das dependências (ui/kanban-deps.scss), todas finalizadas: o verde claro, como o .todas */
+  --deps-prontas: var(--verde-feito-claro);
+
   .elo:hover,
   .mais:hover {
     background: rgb(240 188 49 / 0.18);
