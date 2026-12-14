@@ -17,7 +17,7 @@ import { NoteBulk } from '../core/note-bulk';
 import { StudyStore } from '../core/study-store';
 import { studyOnWall } from '../core/study';
 import { plural } from '../core/text';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { CardLookSheet } from './card-look-sheet';
 import { Confirm } from './confirm';
 import { CategoryLabel } from './category-label';
@@ -65,7 +65,7 @@ let uid = 0;
  */
 @Component({
   selector: 'app-bulk-edit-sheet',
-  imports: [SaveKey, BackdropClose, CardLookSheet, CategoryLabel, FolderPicker, GroupPicker, IconModule, NoteTag, Pin, TagPicker],
+  imports: [SaveKey, BackdropClose, OwnCancel, CardLookSheet, CategoryLabel, FolderPicker, GroupPicker, IconModule, NoteTag, Pin, TagPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bulk-edit-sheet.html',
   styleUrls: ['./organize-sheet.scss', './bulk-edit-sheet.scss'],

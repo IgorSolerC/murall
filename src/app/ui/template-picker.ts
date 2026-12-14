@@ -6,7 +6,7 @@ import { plainText } from '../core/rich-text';
 import { Settings } from '../core/settings';
 import { TemplateFolders } from '../core/template-folders';
 import { fold, plural } from '../core/text';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { ContextMenu, MenuSections } from './context-menu';
 import { ICON, IconModule } from './icons';
 import { Pin } from './pin';
@@ -57,7 +57,7 @@ export class TemplateShelfState {
  */
 @Component({
   selector: 'app-template-picker',
-  imports: [BackdropClose, ContextMenu, IconModule, NgTemplateOutlet, Pin, RichText, TemplateSheet],
+  imports: [BackdropClose, OwnCancel, ContextMenu, IconModule, NgTemplateOutlet, Pin, RichText, TemplateSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- as teclas ficam aqui: o editor por baixo não ouve o Esc nem o que se digita -->
@@ -66,7 +66,7 @@ export class TemplateShelfState {
       class="sheet escolher modelos"
       aria-labelledby="modelos-titulo"
       (close)="open.set(false)"
-      (cancel)="onCancel($event)"
+      (ownCancel)="onCancel($event)"
       (backdropClose)="open.set(false)"
       (keydown)="$event.stopPropagation()"
     >

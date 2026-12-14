@@ -27,11 +27,11 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-escrever-e-o-lapis-do-nome',
+    id: '2026-12-14-seletor-de-imagem',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
-    title: 'Escrever e criar anotações ali mesmo, e o estojo, o Kanban e os Flashcards mais limpos',
+    title: 'Escrever e criar anotações ali mesmo, e as pastas, o estojo, o Kanban e os Flashcards mais limpos',
     melhorias: [
       'Na anotação aberta, o Editar escreve ali mesmo, sem trocar de tela: o texto fica onde estava, o nome e o subtítulo se escrevem no próprio lugar, e o grupo, a pasta, as tags, a data, a capa e quem vê se trocam na linha embaixo do título.',
       'Escrevendo, o lado da anotação tem Anotação, Cartolina, Kanban, Flashcards e Ao lado: a Cartolina, o Kanban e os Flashcards abrem numa folha ao lado, com a ficha, a coluna ou a carta à vista, e o texto não sai do lugar.',
@@ -44,6 +44,12 @@ export const NEWS: NewsEntry[] = [
       'O Kanban e os Flashcards da anotação ficaram no mesmo jeito limpo: a etapa e a importância em botões quietos, os baralhos em pílulas com a cor, o interruptor sem amarelo, e nada rola para o lado nem no celular.',
       'O lápis do nome fica logo depois do fim dele, na altura da fita, e escolhe o nome inteiro para trocar; com o nome comprido, a anotação aberta não rola mais para o lado, e a fita rasgada perdeu o fio escuro que às vezes aparecia na ponta.',
       'A anotação nova pregada fecha a leitura e deixa o mural à mão (a que veio de um link volta para a de origem), e a setinha ao lado do salvar voltou: a pública se salva sem publicar no Feed, ou vai para ele.',
+      'O menu da setinha ao lado do salvar abre igual ao do Mais, e na leitura escura também fica escuro.',
+      'As pastas ficaram mais limpas nas Anotações, na Wishlist e na galeria de pixel arts: papel liso, cantos mais redondos, a aba em curva, e as de dentro num leque alinhado, com linhas no lugar dos textos apertados (do tamanho das de verdade; a sem texto mostra só a do título) e sem serrilhado na borda; com o mouse em cima, o leque abre.',
+      'O granulado de cartolina ficou só no papel Cartolina: o Canson, o Linho, o Feltro, o Glitter e os outros agora partem do liso e mostram só a textura deles.',
+    ],
+    correcoes: [
+      'No ateliê de pixel art, fechar a janela do Windows da Imagem sem escolher nada não fecha mais o ateliê: o desenho continua ali. O mesmo vale ao escolher uma capa na nova anotação, na Wishlist e nas outras folhas.',
     ],
   },
   {

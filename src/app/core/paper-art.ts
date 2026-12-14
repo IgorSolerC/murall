@@ -6345,8 +6345,14 @@ function scribbleTally(W: number, H: number, k: number, r: () => number): string
 }
 
 /**
+ * A fibra da cartolina é só do papel Cartolina (o de quem não guarda papel nenhum): todo outro parte da Lisa, com
+ * só a textura dele (pedido do dono, 14/dez/2026; PLANO-PASTAS-CLEAN.md, D7).
+ */
+const semFibra = (paper: Paper | undefined) => !!paper && paper !== 'cartolina';
+
+/**
  * As variáveis de CSS do papel e da estampa (`.cartolina`, `.papel`, a faixa das fichas abertas):
- * a textura por cima, a estampa impressa no meio e a fibra por baixo (que a Lisa não tem).
+ * a textura por cima, a estampa impressa no meio e a fibra por baixo (que só a Cartolina tem).
  */
 export function paperStyle(paper: Paper | undefined, pattern: Pattern | undefined, look?: PatternLook, seed?: number | null): Record<string, string | null> {
   const t = textureOf(paper);
@@ -6358,13 +6364,13 @@ export function paperStyle(paper: Paper | undefined, pattern: Pattern | undefine
     '--estampa': tile ? tile.url : null,
     // o lado do ladrilho muda com o espaço e o tamanho; as amostras do editor o encolhem (--estampa-zoom)
     '--estampa-lado': tile ? `${tile.side}px` : null,
-    '--grao': paper === 'lisa' ? 'none' : null,
+    '--grao': semFibra(paper) ? 'none' : null,
   };
 }
 
 /**
  * O papel nas cartolinas fora do comum. Nas claras (amarelo, verde, azul, branco) só a fibra suave
- * entra de reforço (`--grao-realce`; a Lisa, que não tem fibra, fica sem). Nas escuras o soft-light da
+ * entra de reforço (`--grao-realce`), e só na Cartolina, a única com fibra. Nas escuras o soft-light da
  * textura pesa demais: ela sai (`--textura-escura`) e volta fraca, em hard-light, por cima de um cinza
  * do meio (`--realce-escuro`). O perolado (que é cor, não relevo), o glitter e o reciclado ficam como
  * estão (o glitter escuro troca de ladrilho em `paperVars`). Fora de `paperStyle` de propósito: as
@@ -6372,8 +6378,8 @@ export function paperStyle(paper: Paper | undefined, pattern: Pattern | undefine
  */
 export function accentStyle(paper: Paper | undefined): Record<string, string | null> {
   const t = textureOf(paper);
-  // a Lisa não tem fibra: nem a do reforço
-  const grain = paper === 'lisa' ? 'none' : null;
+  // sem fibra, nem a do reforço
+  const grain = semFibra(paper) ? 'none' : null;
   if (!t || t.blend !== 'soft-light' || paper === 'perolado') return { '--realce-escuro': null, '--textura-escura': null, '--grao-realce': grain };
   const [w, h] = t.size.split(' ').map((v) => parseFloat(v));
   // a textura vai num atributo entre aspas simples: as dela mesma são escapadas, senão a imagem quebra

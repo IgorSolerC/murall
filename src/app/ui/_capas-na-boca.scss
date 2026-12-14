@@ -1,5 +1,5 @@
 // As capas (ou as cartolinas em miniatura) enfiadas na boca de uma pasta, espiando por cima da frente:
-// as dos murais no perfil (ui/profile-walls) e as pastas das anotações (ui/folder-card). Quem usa dá a
+// as dos murais no perfil (ui/profile-walls: `capa` e `tortas`) e as pastas das anotações (ui/folder-card: `leque`). Quem usa dá a
 // caixa da boca, a largura (`--capa-w`), quantas aparecem (`--vistas`) e a posição de cada uma (`--j`).
 // Com o mouse em cima da pasta, quem usa as sobe (`translate`), e o atraso de `capa` faz subirem uma
 // depois da outra.
@@ -18,6 +18,24 @@ $tortas: (4px -4deg) (-1px 2deg) (3px -2deg) (-2px 4deg) (2px -3deg) (0 3deg) (4
   left: calc(var(--j) * var(--passo));
   width: var(--capa-w);
   transition: translate var(--t-physical) var(--ease-physical);
+  transition-delay: calc(var(--j) * 25ms);
+}
+
+// em leque (as pastas das anotações, PLANO-PASTAS-CLEAN.md): o grupo no meio da boca, em cascata (cada uma por cima
+// da anterior), a do meio reta e as dos lados abrindo e descendo por igual. `--d` é a distância ao meio (-1, 0 e 1
+// com três; -0.5 e 0.5 com duas; 0 com uma só). Quem usa dá o passo (`--passo`) e, com o mouse, muda o `--giro`.
+@mixin leque($desce) {
+  --d: calc(var(--j) - (var(--vistas) - 1) / 2);
+
+  position: absolute;
+  top: calc(max(var(--d), -1 * var(--d)) * #{$desce});
+  left: calc(50% - var(--capa-w) / 2 + var(--d) * var(--passo));
+  width: var(--capa-w);
+  rotate: calc(var(--d) * var(--giro, 5deg));
+  transform-origin: 50% 100%;
+  transition:
+    translate var(--t-physical) var(--ease-physical),
+    rotate var(--t-physical) var(--ease-physical);
   transition-delay: calc(var(--j) * 25ms);
 }
 

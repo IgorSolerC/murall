@@ -51,6 +51,7 @@ import { ImageProblem, imageFileOf, localImageUrl } from '../../core/images';
 import { ImageStore } from '../../core/image-store';
 import { MuralSrc } from '../stored-image';
 import { REF_REACH, DotsLayer, PIXEL_REFS_MAX, PixelRef, RefLayer, fitRef, mapRefs, refsCount, RowsCache, Layer, PIXEL_LAYERS_MAX, StoredLayer, acrossDots, cleanLayerName, dotsBelow, dotsCount, duplicateLayer, flattenLayers, insertAbove, mapDots, mergeDown, moveLayerTo, newLayerId, nextLayerName, readLayers, sameStack, setRows, singleLayer, writeLayers } from '../../core/pixel-layers';
+import { OwnCancel } from '../backdrop-close';
 import { Confirm } from '../confirm';
 import { ContextMenu, MenuBy, MenuItem, MenuSections } from '../context-menu';
 import { downloadBlob, fileName, pngName, rasterToPng } from '../../core/pixel-png';
@@ -189,7 +190,7 @@ let uid = 0;
  */
 @Component({
   selector: 'app-pixel-studio',
-  imports: [ColorMap, ContextMenu, Divisoria, IconModule, LayersCanvas, MuralSrc, NgTemplateOutlet, PaletteSheet, PixelThumb],
+  imports: [ColorMap, ContextMenu, Divisoria, IconModule, LayersCanvas, MuralSrc, NgTemplateOutlet, OwnCancel, PaletteSheet, PixelThumb],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pixel-studio.html',
   styleUrls: ['./pixel-studio.scss', './camadas.scss', './grupos.scss', './docas.scss', './barras.scss', './escuro.scss'],
@@ -3193,7 +3194,7 @@ export class PixelStudio {
     this.colorsOpen.set(!same);
   }
 
-  /** O Esc do ateliê (o `cancel` do `<dialog>`): nunca fecha sozinho; sai pelo caminho de sempre, que pergunta se mudou. */
+  /** O Esc do ateliê (o `cancel` do `<dialog>`, nunca o de um seletor de arquivo: ver OwnCancel): nunca fecha sozinho; sai pelo caminho de sempre, que pergunta se mudou. */
   protected onCancel(e: Event): void {
     e.preventDefault();
     if (this.moving()) {

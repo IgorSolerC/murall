@@ -55,8 +55,6 @@ $papeis: (
   height: 9px;
   rotate: 40deg;
   background-color: var(--fio);
-  background-image: var(--paper-grain);
-  background-blend-mode: multiply;
   box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.3);
 }
 
@@ -70,10 +68,7 @@ $papeis: (
   height: 19px;
   clip-path: polygon(0 0, 100% 100%, 0 100%);
   border-bottom-left-radius: 2px;
-  background-image:
-    linear-gradient(45deg, color-mix(in oklab, var(--pasta) 88%, white), color-mix(in oklab, var(--pasta) 62%, white) 70%, color-mix(in oklab, var(--pasta) 90%, black) 100%),
-    var(--paper-grain);
-  background-blend-mode: normal, multiply;
+  background: linear-gradient(45deg, color-mix(in oklab, var(--pasta) 88%, white), color-mix(in oklab, var(--pasta) 62%, white) 70%, color-mix(in oklab, var(--pasta) 90%, black) 100%);
 }
 
 // o recorte da frente que a ponta dobrada deixa (o canto de cima à direita)
@@ -178,15 +173,15 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
       position: absolute;
       inset: 5px;
       border: 1.6px dashed color-mix(in oklab, var(--tom) 92%, transparent);
-      border-radius: 3px 3px 5px 5px;
+      border-radius: 3px 3px 6px 6px;
     }
 
     .fundo::after {
       content: '';
       position: absolute;
-      left: 5px;
+      left: 7px;
       top: -8px;
-      width: calc(42% - 10px);
+      width: calc(42% - 14px);
       height: 0;
       border-top: 1.6px dashed color-mix(in oklab, var(--tom) 80%, transparent);
     }
@@ -204,8 +199,6 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
       right: 0;
       /* sutis (pedido do dono): o tom da faixa puxado para o do papel */
       background-color: color-mix(in oklab, var(--faixa) 40%, var(--pasta));
-      background-image: var(--paper-grain);
-      background-blend-mode: multiply;
     }
 
     .enfeite::before {
@@ -241,7 +234,7 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
 
     .por-cima {
       overflow: hidden;
-      border-radius: 3px 3px 6px 6px;
+      border-radius: var(--canto-cima) var(--canto-cima) var(--canto-baixo) var(--canto-baixo);
     }
 
     .por-cima::before {
@@ -271,14 +264,14 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
       --rx: 6.5px;
       left: 0;
       clip-path: polygon(0 0, 100% 100%, 0 100%);
-      border-bottom-left-radius: 6px;
+      border-bottom-left-radius: var(--canto-baixo);
     }
 
     .enfeite::after {
       --rx: 14.5px;
       right: 0;
       clip-path: polygon(100% 0, 100% 100%, 0 100%);
-      border-bottom-right-radius: 6px;
+      border-bottom-right-radius: var(--canto-baixo);
     }
   }
 
@@ -322,10 +315,8 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
       content: '';
       position: absolute;
       inset: 6px 5px;
-      border-radius: 4px;
+      border-radius: 4px 4px 7px 7px;
       background-color: #fbf8ef;
-      background-image: var(--paper-grain);
-      background-blend-mode: multiply;
       box-shadow:
         0 0.5px 1px rgb(0 0 0 / 0.25),
         0 1px 3px rgb(0 0 0 / 0.12);
@@ -336,7 +327,7 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
       position: absolute;
       inset: 8.5px 7.5px;
       border: 1.3px solid color-mix(in oklab, var(--acento) 85%, transparent);
-      border-radius: 2.5px;
+      border-radius: 2.5px 2.5px 5px 5px;
     }
   }
 
@@ -388,14 +379,12 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
       top: 0;
       bottom: 0;
       width: 16px;
-      border-radius: 3px 1px 1px 6px;
+      border-radius: var(--canto-cima) 1px 1px var(--canto-baixo);
       box-shadow: 1px 0 1.5px rgb(0 0 0 / 0.3);
       background:
         repeating-linear-gradient(0deg, var(--fio-pano) 0 3px, transparent 3px 5.5px) calc(100% - 4px) 0 / 1.1px 100% no-repeat,
         linear-gradient(90deg, rgb(0 0 0 / 0.3) 0 2px, transparent 2px),
-        repeating-linear-gradient(0deg, rgb(255 255 255 / 0.08) 0 1px, transparent 1px 2px),
-        repeating-linear-gradient(90deg, rgb(0 0 0 / 0.09) 0 1px, transparent 1px 2px),
-        linear-gradient(90deg, color-mix(in oklab, var(--pano) 88%, black), var(--pano) 40%, color-mix(in oklab, var(--pano) 85%, white));
+        var(--pano);
     }
   }
 
@@ -418,20 +407,20 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
 
     .enfeite::before {
       inset: 4px;
-      border-radius: 3px 3px 5px 5px;
+      border-radius: 3px 3px 7px 7px;
     }
 
     .enfeite::after {
       inset: 7.5px;
-      border-radius: 2px 2px 3px 3px;
+      border-radius: 2px 2px 4px 4px;
     }
 
     .fundo::after {
       content: '';
       position: absolute;
-      left: 5px;
+      left: 7px;
       top: -9px;
-      width: calc(42% - 10px);
+      width: calc(42% - 14px);
       height: 3.5px;
       border-top: 1.5px dashed var(--fio);
       border-bottom: 1.5px dashed var(--fio);
@@ -453,7 +442,7 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
       position: absolute;
       inset: 5px;
       border: 1.3px solid var(--sutil);
-      border-radius: 2px 2px 4px 4px;
+      border-radius: 3px 3px 6px 6px;
     }
 
     .enfeite::after {

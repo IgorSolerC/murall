@@ -53,11 +53,10 @@ import { PaperArtLayer } from './paper-layer';
       left: 9%;
       right: 4%;
       margin: 0;
-      /* a letra do papel "título da anotação no mural" (styles.scss, PLANO-FONTES.md). Quem usa pode pedir
-         menor (\`--mini-titulo\`: nas pastas das anotações); nas do perfil, 3.1rem */
+      /* a letra do papel "título da anotação no mural" (styles.scss, PLANO-FONTES.md). */
       font-family: var(--f-titulo-ficha);
       font-weight: var(--w-titulo-ficha);
-      font-size: calc(var(--mini-titulo, 3.1rem) * var(--e-titulo-ficha));
+      font-size: calc(3.1rem * var(--e-titulo-ficha));
       line-height: 1;
       overflow-wrap: anywhere;
       rotate: -2deg;

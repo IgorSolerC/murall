@@ -5,7 +5,7 @@ import { commentWhen } from '../core/comments';
 import { localDay } from '../core/dates';
 import { agoLabel } from '../core/follow';
 import { plural } from '../core/text';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { Busy } from './busy';
 import { Confirm } from './confirm';
 import { ICON, IconModule } from './icons';
@@ -95,10 +95,10 @@ const OP_ICONS: Record<string, keyof typeof ICON> = {
  */
 @Component({
   selector: 'app-api-requests-sheet',
-  imports: [BackdropClose, Busy, IconModule, Pin],
+  imports: [BackdropClose, OwnCancel, Busy, IconModule, Pin],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="sheet folha-pedidos" aria-labelledby="pedidos-titulo" (close)="closed.emit()" (cancel)="busy() && $event.preventDefault()" (backdropClose)="close()">
+    <dialog #dialog class="sheet folha-pedidos" aria-labelledby="pedidos-titulo" (close)="closed.emit()" (ownCancel)="busy() && $event.preventDefault()" (backdropClose)="close()">
       <div class="ficha cartolina" style="--stock: var(--stock-azul)" data-cor="azul">
         <app-pin class="pin" color="#f4f4f0" />
         <header class="head">

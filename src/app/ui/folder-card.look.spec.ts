@@ -3,7 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FOLDER_DECORS } from '../core/folder-looks';
 import { folderDecorSvg, folderStickersSvg } from '../core/folder-art';
 import type { NoteFolder } from '../core/folders';
-import { FolderCard } from './folder-card';
+import type { Review } from '../core/review';
+import { FolderCard, FolderCardInfo } from './folder-card';
 
 /**
  * A pasta customizada na parede (PLANO-PASTAS-CUSTOMIZADAS.md, 3): a cor e o enfeite no host, o desenho do
@@ -12,11 +13,16 @@ import { FolderCard } from './folder-card';
 
 @Component({
   imports: [FolderCard],
-  template: `<div style="width: 150px"><app-folder-card [folder]="folder()" [info]="{ notes: 2, folders: 0, peek: [] }" /></div>`,
+  template: `<div style="width: 150px"><app-folder-card [folder]="folder()" [info]="info()" /></div>`,
 })
 class Host {
   readonly folder = signal<NoteFolder>({ id: 'pcust0000001', group: 'estudos', name: 'Receitas', parent: null });
+  readonly info = signal<FolderCardInfo>({ notes: 2, folders: 0, peek: [] });
 }
+
+/** Uma anotação, só com o que a pasta lê. */
+const nota = (id: string, stock?: string, coverUrl: string | null = null, text = 'Pagar a luz\nLigar para o dentista\nComprar pão') =>
+  ({ id, stock, text, game: { name: `Nota ${id}`, coverUrl }, scores: {} }) as unknown as Review;
 
 describe('a pasta customizada (FolderCard)', () => {
   let fixture: ComponentFixture<Host>;
@@ -100,6 +106,89 @@ describe('a pasta customizada (FolderCard)', () => {
     expect(card().querySelectorAll('.enfeite svg.estrelas polygon, .enfeite svg.estrelas path').length).toBeGreaterThan(3);
     await set({ color: 'grafite', decor: 'etiqueta' });
     expect(getComputedStyle(card().querySelector('.nome')!).color).toBe('rgb(21, 21, 21)');
+  });
+});
+
+describe('a pasta clean (PLANO-PASTAS-CLEAN.md)', () => {
+  let fixture: ComponentFixture<Host>;
+  let host: Host;
+  const card = () => fixture.nativeElement.querySelector('app-folder-card') as HTMLElement;
+  const espias = () => Array.from(card().querySelectorAll<HTMLElement>('.espia'));
+  async function peek(...notes: Review[]): Promise<void> {
+    host.info.set({ notes: notes.length, folders: 0, peek: notes });
+    // as miniaturas só montam perto da tela (ui/near-screen.ts): na suíte inteira a página pode estar rolada
+    card().scrollIntoView({ block: 'center' });
+    for (let i = 0; i < 40 && espias().length !== notes.length; i++) {
+      window.dispatchEvent(new Event('scroll'));
+      await new Promise((r) => setTimeout(r, 50));
+      await fixture.whenStable();
+    }
+    expect(espias().length).toBe(notes.length);
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ imports: [Host], providers: [provideZonelessChangeDetection()] });
+    fixture = TestBed.createComponent(Host);
+    host = fixture.componentInstance;
+    document.body.appendChild(fixture.nativeElement);
+    await fixture.whenStable();
+  });
+  afterEach(() => fixture.nativeElement.remove());
+
+  it('lisa: nenhum grão na pasta, na aba nem nos enfeites', async () => {
+    for (const decor of [undefined, ...FOLDER_DECORS.map((d) => d.id)]) {
+      host.folder.set({ id: 'pcust0000001', group: 'estudos', name: 'Receitas', parent: null, look: { ...(decor ? { decor } : {}), stickers: ['dado'] } });
+      await fixture.whenStable();
+      for (const el of card().querySelectorAll('.fundo, .frente, .enfeite, .por-cima')) {
+        for (const pseudo of [null, '::before', '::after']) {
+          // (o grão é uma imagem; a luz da frente e os desenhos dos enfeites são gradientes)
+          expect(getComputedStyle(el, pseudo).backgroundImage).withContext(`${decor} ${el.className}${pseudo ?? ''}`).not.toContain('url(');
+        }
+      }
+    }
+  });
+
+  it('cada miniatura é a cor da cartolina com as pílulas no lugar do texto; nas escuras, pílulas claras', async () => {
+    await peek(nota('a1', 'rosa'), nota('a2', 'azul-escuro'));
+    const [clara, escura] = espias();
+    expect(clara.textContent!.trim()).toBe('');
+    expect(clara.querySelectorAll('i').length).toBe(4);
+    expect(getComputedStyle(clara).backgroundColor).toBe('rgb(254, 132, 204)');
+    expect(getComputedStyle(escura).backgroundColor).toBe('rgb(4, 52, 73)');
+    expect(clara.classList).not.toContain('espia-escura');
+    expect(escura.classList).toContain('espia-escura');
+    // sem camada reduzida nem recorte: é o que deixava a borda em escada
+    expect(getComputedStyle(clara).overflow).toBe('visible');
+    expect(getComputedStyle(clara).transform).toBe('none');
+  });
+
+  it('as linhas têm a largura das do texto; a anotação sem texto mostra só o título', async () => {
+    await peek(nota('a1', 'rosa'), nota('a2', 'verde', null, ''));
+    const [cheia, vazia] = espias();
+    const [, luz, dentista, pao] = [...cheia.querySelectorAll('i')].map((i) => i.offsetWidth);
+    expect(dentista).toBeGreaterThan(luz);
+    expect(dentista).toBeGreaterThan(pao);
+    expect(vazia.querySelectorAll('i').length).toBe(1);
+  });
+
+  it('em leque: o mesmo passo entre elas, abrindo por igual dos dois lados, o grupo no meio', async () => {
+    await peek(nota('a1', 'rosa'), nota('a2', 'verde'), nota('a3', 'azul'));
+    const tres = espias();
+    expect(tres.map((e) => getComputedStyle(e).rotate)).toEqual(['-5deg', '0deg', '5deg']);
+    expect(tres[1].offsetLeft - tres[0].offsetLeft).toBeCloseTo(tres[2].offsetLeft - tres[1].offsetLeft, -1);
+    const boca = card().querySelector<HTMLElement>('.boca')!;
+    expect(Math.abs(tres[1].offsetLeft + tres[1].offsetWidth / 2 - boca.offsetWidth / 2)).toBeLessThanOrEqual(1);
+    await peek(nota('a1', 'rosa'));
+    expect(Math.abs(espias()[0].offsetLeft + espias()[0].offsetWidth / 2 - boca.offsetWidth / 2)).toBeLessThanOrEqual(1);
+  });
+
+  it('a capa que não carrega vira a cartolina da anotação', async () => {
+    await peek(nota('a1', 'rosa', 'https://x.test/nao-existe.jpg'));
+    card().querySelector('.espia img')?.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    expect(espias()[0].querySelector('img')).toBeNull();
+    expect(espias()[0].querySelectorAll('i').length).toBe(4);
+    expect(getComputedStyle(espias()[0]).backgroundColor).toBe('rgb(254, 132, 204)');
   });
 });
 

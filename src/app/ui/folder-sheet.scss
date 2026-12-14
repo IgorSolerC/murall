@@ -10,13 +10,11 @@ dialog.pasta-custom {
   max-width: min(860px, calc(100vw - 24px));
 }
 
-/* a faixa: o papel da pasta, com o grão, e a escrita da caneta da pasta */
+/* a faixa: o papel da pasta, liso, e a escrita da caneta da pasta */
 @include enfeites.papeis('.pasta-custom .masthead');
 
 .pasta-custom .masthead {
-  background-color: var(--pasta);
-  background-image: var(--paper-grain);
-  background-blend-mode: multiply;
+  background: var(--pasta);
   color: var(--tinta-papel);
   box-shadow: inset 0 -3px 0 var(--pasta-fundo);
   transition: background-color var(--t-ui) var(--ease-ui);
@@ -159,8 +157,6 @@ dialog.pasta-custom {
   height: 16px;
   border-radius: 50%;
   background-color: var(--pasta);
-  background-image: var(--paper-grain);
-  background-blend-mode: multiply;
   box-shadow: inset 0 0 0 1.5px var(--pasta-fundo);
 }
 
@@ -279,15 +275,13 @@ dialog.pasta-custom {
     position: absolute;
     left: 0;
     right: 0;
-    background-image: var(--paper-grain);
-    background-blend-mode: multiply;
   }
 
   /* o fundo com a aba à esquerda */
   &::before {
     top: 0;
     bottom: 0;
-    border-radius: 3px 3px 3px 3px;
+    border-radius: 4px;
     background-color: var(--pasta-fundo);
     clip-path: polygon(0 0, 40% 0, 48% 6px, 100% 6px, 100% 100%, 0 100%);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
@@ -297,7 +291,7 @@ dialog.pasta-custom {
   &::after {
     bottom: 0;
     height: 74%;
-    border-radius: 2px 2px 3px 3px;
+    border-radius: 2px 2px 4px 4px;
     background-color: var(--pasta);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.35),

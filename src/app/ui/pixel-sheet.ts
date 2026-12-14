@@ -10,7 +10,7 @@ import { cleanWishNote, fold } from '../core/review';
 import { ViewTransitions } from '../core/view-transitions';
 import { WidgetValues } from '../core/widgets';
 import { wishTagCounts } from '../core/wishlist-view';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { Confirm } from './confirm';
 import { FolderPicker } from './folder-picker';
 import { ICON, IconModule } from './icons';
@@ -48,7 +48,7 @@ export interface PixelSheetHooks {
  */
 @Component({
   selector: 'app-pixel-sheet',
-  imports: [SaveKey, BackdropClose, FolderPicker, IconModule, PixelArt, PixelField, PixelPieceCard, RichEditor, TagPicker, WishTags],
+  imports: [SaveKey, BackdropClose, OwnCancel, FolderPicker, IconModule, PixelArt, PixelField, PixelPieceCard, RichEditor, TagPicker, WishTags],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pixel-sheet.html',
   // o leiaute da folha da Wishlist, o mesmo arquivo (não uma cópia), e o que muda nesta por cima
@@ -273,8 +273,6 @@ export class PixelSheet {
 
   /** Fechar (X, Cancelar, Esc, o fundo): com algo mudado, a pergunta de descartar antes. */
   protected requestClose(e?: Event): void {
-    // com o ateliê aberto por cima, o Esc é dele
-    if (e?.type === 'cancel' && e.target !== this.dialog().nativeElement) return;
     if (this.serialize() !== this.snapshot) {
       e?.preventDefault();
       void this.askDiscard();

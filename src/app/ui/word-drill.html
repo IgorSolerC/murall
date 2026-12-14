@@ -1,4 +1,4 @@
-<dialog #dialog class="sessao treino" aria-labelledby="treino-dic-titulo" (close)="closed.emit()" (cancel)="onCancel($event)">
+<dialog #dialog class="sessao treino" aria-labelledby="treino-dic-titulo" (close)="closed.emit()" (ownCancel)="onCancel($event)">
   <!-- a linha de cima da mesa dos Flashcards: Parar, onde está, o placar e o Desfazer -->
   <header class="topo">
     <button type="button" class="parar" [attr.aria-label]="answers().length && !finished() ? 'Parar o treino' : 'Fechar'" title="Parar (Esc)" (click)="stop()">

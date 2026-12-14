@@ -420,6 +420,8 @@ export class ReactionPicker {
   private escapedAt = -Infinity;
   private sheet: HTMLDialogElement | null = null;
   private readonly onSheetCancel = (e: Event) => {
+    // o `cancel` de um seletor de arquivo de dentro não é o Esc da folha (ver OwnCancel, em backdrop-close.ts)
+    if (e.target !== this.sheet) return;
     const escaped = performance.now() - this.escapedAt < 250;
     if (!this.open() && !escaped) return;
     e.preventDefault();

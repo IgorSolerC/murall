@@ -1,6 +1,6 @@
 import { ApplicationRef, ChangeDetectionStrategy, Component, ElementRef, EnvironmentInjector, createComponent, input, viewChild } from '@angular/core';
 import { ICON, IconModule } from './icons';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { reducedMotion } from '../core/motion';
 import type { Frame } from '../core/widgets';
 import { cutSticker, letterScale } from './sticker-edge';
@@ -50,11 +50,11 @@ const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
  */
 @Component({
   selector: 'app-image-viewer',
-  imports: [IconModule, BackdropClose],
+  imports: [IconModule, BackdropClose, OwnCancel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let v = view();
-    <dialog #dialog class="ampliada" [attr.aria-label]="v.caption ? 'Imagem: ' + v.caption : 'Imagem ampliada'" (backdropClose)="close()" (cancel)="$event.preventDefault(); close()">
+    <dialog #dialog class="ampliada" [attr.aria-label]="v.caption ? 'Imagem: ' + v.caption : 'Imagem ampliada'" (backdropClose)="close()" (ownCancel)="$event.preventDefault(); close()">
       <figure class="colagem" [class]="'colagem moldura-' + v.frame" [style.--prop]="v.ratio" [style.--nat]="v.natural ? v.natural + 'px' : null">
         <span #photo class="foto" (click)="close()">
           <!-- a foto e o brilho (no adesivo, picotados e com a sombra que segue os dentes; nas outras,

@@ -5,7 +5,7 @@ import { plainText } from '../core/rich-text';
 import { Settings } from '../core/settings';
 import { TemplateFolders } from '../core/template-folders';
 import { nameKey } from '../core/text';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { FolderPicker } from './folder-picker';
 import { HeightVar } from './height-var';
 import { RichEditor } from './rich-editor';
@@ -29,10 +29,10 @@ const COUNT = new Intl.NumberFormat('pt-BR');
 @Component({
   selector: 'app-template-sheet',
   // o editor das anotações chega pela volta: ele mesmo abre o seletor dos templates, que abre esta folha
-  imports: [SaveKey, BackdropClose, FolderPicker, HeightVar, IconModule, forwardRef(() => RichEditor)],
+  imports: [SaveKey, BackdropClose, OwnCancel, FolderPicker, HeightVar, IconModule, forwardRef(() => RichEditor)],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="sheet folha-modelo" aria-labelledby="modelo-titulo" aria-describedby="modelo-sub" (close)="closed.emit()" (cancel)="onCancel($event)" (backdropClose)="closeIfUntouched()">
+    <dialog #dialog class="sheet folha-modelo" aria-labelledby="modelo-titulo" aria-describedby="modelo-sub" (close)="closed.emit()" (ownCancel)="onCancel($event)" (backdropClose)="closeIfUntouched()">
       <div class="ficha cartolina" style="--stock: var(--stock-amarelo)" data-cor="amarelo" (keydown)="onKey($event)">
         <header class="head">
           <div class="titulos">

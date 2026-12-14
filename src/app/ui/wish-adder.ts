@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
-import { BackdropClose } from './backdrop-close';
+import { BackdropClose, OwnCancel } from './backdrop-close';
 import { ICON, IconModule } from './icons';
 import { sameGame } from '../core/game-lookup';
 import { g, profileOf } from '../core/kinds';
@@ -52,7 +52,7 @@ export type AdderMode = 'wish' | 'draft';
  */
 @Component({
   selector: 'app-wish-adder',
-  imports: [SaveKey, BackdropClose, CoverPicker, CoverSleeve, DraftCard, FolderPicker, GameSearch, IconModule, RelevanceSticker, RichEditor, TagPicker, WishClip, WishTags, MuralSrc],
+  imports: [SaveKey, BackdropClose, OwnCancel, CoverPicker, CoverSleeve, DraftCard, FolderPicker, GameSearch, IconModule, RelevanceSticker, RichEditor, TagPicker, WishClip, WishTags, MuralSrc],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wish-adder.html',
   styleUrl: './wish-adder.scss',

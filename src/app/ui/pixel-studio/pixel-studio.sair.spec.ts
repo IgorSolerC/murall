@@ -120,6 +120,22 @@ describe('pixel art: sair do ateliê', () => {
     expect(closed).toBe(1);
   });
 
+  it('fechar o seletor da Imagem sem escolher nada não é sair: o ateliê fica, com mudança ou sem; o Esc ainda sai', async () => {
+    await make({ width: '2', height: '1', pixels: '1' });
+    const input = host.querySelector<HTMLInputElement>('input.arquivo')!;
+    for (const changed of [false, true]) {
+      if (changed) paint(1, 0);
+      input.dispatchEvent(new Event('cancel', { bubbles: true }));
+      await tick();
+      expect(confirm.current()).withContext(`mudou: ${changed}`).toBeNull();
+      expect(closed).withContext(`mudou: ${changed}`).toBe(0);
+      expect(atelie().open).withContext(`mudou: ${changed}`).toBeTrue();
+    }
+    atelie().dispatchEvent(new Event('cancel', { cancelable: true }));
+    await tick();
+    expect(confirm.current()!.title).toBe('Salvar as mudanças?');
+  });
+
   it('Descartar fecha sem mandar nada', async () => {
     await make({ width: '2', height: '1', pixels: '1' });
     paint(1, 0);
