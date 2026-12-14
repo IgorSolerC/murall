@@ -135,6 +135,11 @@ export class EscritaLado implements AfterViewInit {
     return this.flashcard().valid();
   }
 
+  /** "Ver o progresso": o progresso da carta aberto, à vista e com o foco nele. */
+  showProgress(): void {
+    this.flashcard().showProgress();
+  }
+
   /** A carta nova que fica só nos Estudos. */
   studyOnly(): boolean {
     return this.flashcard().studyOnly();

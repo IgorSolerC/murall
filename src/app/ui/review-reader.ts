@@ -1197,18 +1197,29 @@ export class ReviewReader implements Room {
   /**
    * O Editar de uma anotação vindo de fora da leitura (o menu da ficha, o quadro, os Flashcards): ela abre na leitura e já
    * escreve no lugar, com a parte pedida aberta ao lado. false: não é uma que se escreve aqui (o canvas, a compartilhada
-   * que só se lê), e quem usa abre o editor de sempre.
+   * que só se lê), e quem usa abre o editor de sempre. `progresso`: o "Ver o progresso" de uma carta, a folha dos
+   * Flashcards com o progresso aberto e o foco nele (PLANO-TELA-UNICA-EM-TUDO.md, D10).
    */
-  escrever(r: Review, parte?: ParteDoLado): boolean {
+  escrever(r: Review, parte?: ParteDoLado, progresso = false): boolean {
     if (!isNote(r) || isCanvas(r)) return false;
     const e = this.shared.get(r.id);
     if (e && !canWrite(e.papel)) return false;
     this.whenFree(() => {
       this.open(r);
       this.editarNoLugar();
-      if (parte) this.abreLado(parte, true);
+      if (progresso) {
+        this.abreLado('flashcard');
+        void this.mostraProgresso();
+      } else if (parte) this.abreLado(parte, true);
     });
     return true;
+  }
+
+  /** O progresso da carta aberto na folha dos Flashcards, quando ela chegar à vista (o foco vai para ele, não para a folha). */
+  private async mostraProgresso(): Promise<void> {
+    const lado = await this.ladoPronto();
+    if (!lado || this.ladoEscrita() !== 'flashcard' || !(await this.ladoAVista())) return;
+    lado.showProgress();
   }
 
   // ===== Criar na mesma tela (PLANO-EDITAR-NA-LEITURA.md, R7 e D8) =====
@@ -1269,6 +1280,26 @@ export class ReviewReader implements Room {
     this.nova.set(true);
     this.novaPedida = { id, title, category, folder, look: o.look ?? null, linkTitle: o.link && title ? title : null };
     this.editarNoLugar();
+    // a Nova carta de um baralho: a folha dos Flashcards já aberta, com o baralho pedido (D10); o cursor fica no nome
+    // (depois de desenhada: a folha de antes, desmontada pelo começo da escrita, monta de novo e lê o pedido desta)
+    const parte = o.parte;
+    const aqui = () => this.nova() && this.review()?.id === id;
+    if (parte)
+      afterNextRender(
+        () => {
+          if (!aqui()) return;
+          this.abreLado(parte);
+          // (a folha chegando tira o foco do lugar: sem nome, ele volta à fita quando ela aparece; na janela estreita,
+          // onde a folha cobre o texto, fica nela)
+          if (!title)
+            void this.ladoAVista().then((lado) => {
+              if (!aqui()) return;
+              this.focaNome();
+              if (lado && document.activeElement !== this.fitaNome()?.nativeElement) lado.focus({ preventScroll: true });
+            });
+        },
+        { injector: this.injector },
+      );
     // sem nome, o cursor na fita (com o nome do link, ele vai ao texto quando o Visual chega: `voltaAoLugar`)
     if (!title) afterNextRender(() => this.focaNome(), { injector: this.injector });
   }
@@ -1512,13 +1543,18 @@ export class ReviewReader implements Room {
 
   /** O foco na folha aberta, desenhada: a que se desenha escondida (`ladoChegando`) ganha o foco quando aparecer. */
   private async focaNoLado(): Promise<void> {
+    (await this.ladoAVista())?.focus({ preventScroll: true });
+  }
+
+  /** A folha aberta, quando ela aparecer (a que se desenha escondida, `ladoChegando`, espera); null se fechou antes. */
+  private async ladoAVista(): Promise<HTMLElement | null> {
     const ate = performance.now() + 3000;
     let lado: HTMLElement | null = null;
     do {
       await umQuadro();
       lado = this.dialog().nativeElement.querySelector<HTMLElement>(`#leitura-escrita${this.sufixo()}`);
     } while ((!lado || lado.classList.contains('chegando')) && this.ladoEscrita() && performance.now() < ate);
-    if (lado && this.ladoEscrita() && !lado.classList.contains('chegando')) lado.focus({ preventScroll: true });
+    return lado && this.ladoEscrita() && !lado.classList.contains('chegando') ? lado : null;
   }
 
   /**
@@ -1971,7 +2007,8 @@ export class ReviewReader implements Room {
       try {
         // a nova de um link com outro nome: o link de onde veio passa para o nome novo (como no editor de sempre)
         const linkTitle = this.nova() ? (this.novaPedida?.linkTitle ?? null) : null;
-        gravada = await this.nota.saveNote({ audience, studyOnly: false, linkTitle, voltar: (parte) => this.abreParte(parte) });
+        // (a Nova carta de um baralho fica só nos Estudos e não pergunta o grupo nem a tag, como no editor de sempre)
+        gravada = await this.nota.saveNote({ audience, studyOnly: this.nova() && !!lado?.studyOnly(), linkTitle, voltar: (parte) => this.abreParte(parte) });
       } finally {
         this.salvando = false;
       }
@@ -4584,6 +4621,8 @@ export interface NovaPedida {
   look?: CardLook | null;
   from?: Review | null;
   link?: boolean;
+  /** A folha ao lado já aberta (a Nova carta de um baralho abre na dos Flashcards). */
+  parte?: ParteDoLado;
 }
 
 /** O próximo quadro (ou, sem quadros, como na janela coberta, um instante depois: o que vier antes). */

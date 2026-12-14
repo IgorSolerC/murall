@@ -187,17 +187,23 @@ escrita.
   com Cancelar sempre e o que é do caso no Mais (D5), o peso dito de verdade ("Conta 2×") e nada de caveiras vazias na
   leitura (D4), o desejo sem "Como foi?" (D6), e o h2 → h4 da nova. A cobertura achou 90 casos das anotações sem rodada:
   entram na R3b.
-- [ ] **R1. As cartas (D10).** "Ver o progresso" e "Nova carta" de um baralho na leitura. Prova: o progresso aberto na
+- [x] **R1. As cartas (D10).** "Ver o progresso" e "Nova carta" de um baralho na leitura. Prova: o progresso aberto na
   folha; a nova carta pregada no baralho pedido; Cancelar larga o pedido; os casos de `review-editor.flashcard` que
   tratam disso, portados.
+  Feito em 14/dez (`review-reader.cartas.spec.ts`, 5 casos): `escrever(r, 'flashcard', true)` abre o progresso pela
+  `EscritaLado`; `criar({ parte: 'flashcard' })` abre a folha depois de desenhada, e o cursor volta à fita (na janela
+  estreita, fica na folha que cobre o texto); a nova só dos Estudos não pergunta grupo nem tag; o App limpa o pedido ao
+  largar a nova e nas outras novas; e, além do plano, a carta pregada dos Flashcards fica neles ("“X” entrou em Y"), sem
+  pular para o mural onde ela não está (o editor de sempre pulava). Os outros 24 casos de `review-editor.flashcard` são
+  da carta em geral e vão para a R3b.
 - [ ] **R2. A compartilhada só de leitura (D9).** A escrita só do seu lado. Prova: duas pessoas (uma escreve, a outra só
   lê) mexendo ao mesmo tempo: a do lado só-leitura salva o Kanban e a carta sem gravar a anotação nem derrubar a escrita
   da outra; o cadeado e a frase; os casos de `readOnly` portados.
 - [ ] **R3. O canvas (D8).** O Detalhes da página do canvas na leitura. Prova: o nome, o grupo e quem vê salvos; o canvas
   compartilhado com duas pessoas; Salvar volta à página; `review-editor.canvas` portado. Depois de R3, nenhuma anotação
   abre o editor de sempre (a leva que pode ir ao main antes, com o ok do dono).
-- [ ] **R3b. Os casos das anotações, na leitura.** Os 90 casos do editor de sempre que provam a anotação (o nome, as
-  etiquetas, as perguntas do grupo e da tag, como a nova nasce, o Kanban, a cartolina, o Apagar, o Ctrl+S, o X que
+- [ ] **R3b. Os casos das anotações, na leitura.** Os 114 casos (90 da R0 e os 24 da carta em geral que saíram da R1) do editor de sempre que provam a anotação (o nome, as
+  etiquetas, as perguntas do grupo e da tag, como a nova nasce, o Kanban, a carta, a cartolina, o Apagar, o Ctrl+S, o X que
   pergunta, o limite do texto, o grupo compartilhado que muda na nuvem) refeitos na escrita da leitura, spec a spec
   (`.props`, `.labels`, `.defaults`, `.audience`, `.remove`, `.save-key`, o principal), com o que eles acharem consertado.
   Sem nada novo à vista. Fecha a leva das anotações.
