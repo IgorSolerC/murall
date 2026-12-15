@@ -178,7 +178,7 @@ escrita.
 
 ## Rodadas
 
-**No main até a R11** (BUILD 1394, 15/dez): editar e criar uma análise, música inclusive, já é na leitura no site, também lado a lado e no celular. A próxima é a R12.
+**No main até a R12** (BUILD 1395, 15/dez): editar e criar uma análise, música inclusive, já é na leitura no site, também lado a lado e no celular, com as outras abas provadas. A próxima é a R13.
 
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
@@ -302,9 +302,15 @@ escrita.
   alvos medidos a 320 com toque (`.angular/pulos/r11-alvos.mjs`): a nota do boletim, as caveiras e o Colar bônus
   passam a 44px no dedo (a nota, de alto: os onze números se encostam na largura da linha). Só a régua do pé rola de
   lado (`ferramentas.rola`, de propósito).
-- [ ] **R12. O compartilhado, a visita e a aba velha.** A visita e a ficha de amigo iguais às de hoje
+- [x] **R12. O compartilhado, a visita e a aba velha.** A visita e a ficha de amigo iguais às de hoje
   (`visita-mesmas-pecas.test.mjs`, `visit-study.spec.ts`); a aba de antes do deploy salvando uma análise sem perder
   campo; duas abas escrevendo a mesma análise (a versão guardada, não some calado).
+  Feito em 15/dez (BUILD 1395): nada a mudar no código, só a prova. A análise salva pelo mesmo `saveReview` com a base de
+  quando se começou: a loja guarda nas versões a que chegou no meio (`keep(…, 'editor')`), e o LocalData de uma aba velha
+  leva junto o campo que ela não conhece (`keepsUnknownData` das prateleiras). `review-reader.aba-velha.spec.ts` prova as
+  duas com o LocalData de verdade. A visita e a ficha de amigo não têm o Editar (a escrita só abre por ele): os specs da
+  visita (`visit-study`, `visit-canvas`, `visit-kanban`, `review-reader.visit-beside`) e `visita-mesmas-pecas.test.mjs`
+  passam como estavam.
 - [ ] **R13. Tirar o editor de sempre (D1).** `review-editor.{ts,html,scss}`, o `editor-lado`, o `<app-review-editor>` do
   `app.html`, os caminhos de `app.ts` (`editor()`, `besideNewNote`, `besideRevisit`, `returnTo` do editor, `handOff`), o
   `EditorPart` reduzido ao que a leitura usa; os 13 specs do editor saem, com a tabela de cobertura toda marcada. Prova:
