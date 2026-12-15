@@ -7,6 +7,8 @@
 :host {
   position: relative;
   display: grid;
+  /* a coluna é a do julgamento: o canhoto que não cabe aperta (fit), em vez de alargar a fileira */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   align-content: start;
 }
@@ -40,6 +42,10 @@
   &[aria-expanded='true'] {
     background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
+}
+
+.nota-btn {
+  max-width: 100%;
 }
 
 .nota-btn.errada {
@@ -95,6 +101,15 @@
   top: auto;
   margin-top: 4px;
   position: absolute;
+}
+
+/* no celular, o julgamento mora ao lado da capa e as partes se medem pela cabeça (ver .top no review-reader.scss): cada
+   uma abre logo embaixo de quem a chamou */
+@media (max-width: 600px) {
+  .parte-solta {
+    top: auto;
+    margin-top: 4px;
+  }
 }
 
 @keyframes parte-chega {

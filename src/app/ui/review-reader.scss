@@ -200,9 +200,61 @@ dialog.reader {
 }
 
 .cover {
+  position: relative;
   grid-area: cover;
   min-width: 0;
   rotate: -1.2deg;
+}
+
+/* escrevendo (PLANO-ANALISE-TELA.md, D4): a capa inteira abre a parte da Capa. Com o mouse em cima (ou o foco, ou
+   aberta), um bilhete da mão limpa diz o que ela faz (no dedo, quem diz é a etiqueta Capa, logo ali) */
+.capa-btn {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  padding: 0 0 14px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 3px;
+  }
+}
+
+.capa-btn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--paper);
+  font: 600 0.86rem/1 var(--f-ui);
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 2px 6px rgb(0 0 0 / 0.28);
+  opacity: 0;
+  translate: 0 4px;
+  transition:
+    opacity var(--t-ui) var(--ease-ui),
+    translate var(--t-ui) var(--ease-ui);
+}
+
+.capa-btn:is(:hover, :focus-visible, [aria-expanded='true']) .capa-btn-chip {
+  opacity: 1;
+  translate: 0 0;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .capa-btn-chip {
+    transition: none;
+  }
 }
 
 /* a fita de status, colada no pé da foto de uma borda à outra, como na ficha */
@@ -284,6 +336,10 @@ dialog.reader {
   margin-top: 0;
 }
 
+.meta-inteiro {
+  white-space: nowrap;
+}
+
 .meta.year {
   margin-top: 2px;
   color: var(--ink-2);
@@ -330,13 +386,60 @@ dialog.reader {
   margin-top: 20px;
 }
 
-/* escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D4): o julgamento ocupa a etiqueta e a fileira dos bônus juntos, e o boletim vira
-   as notas no lugar dele */
+/* escrevendo (PLANO-ANALISE-TELA.md, D2): ao lado da capa, o que a leitura põe ali (quem fez, o ano e o julgamento, com os
+   bônus); a linha das etiquetas, que toma o lugar do dia e das horas, vai embaixo da capa, na largura toda, e quebra em
+   fileiras. Assim a coluna ao lado da capa tem a altura dela em qualquer largura (com a linha ao lado, ela crescia além da
+   capa e deixava o vão embaixo dela). As palavras somem como caixa (display: contents) e cada uma vai à sua vaga; a que
+   falta (a obra sem autor, sem ano) não ocupa nada */
+.top:has(> .words.escrevendo) {
+  position: relative;
+  grid-template-areas:
+    'cover by'
+    'cover year'
+    'cover judgement'
+    'linha linha';
+  grid-template-rows: auto auto 1fr auto;
+}
+
+.words.escrevendo {
+  display: contents;
+
+  > .by {
+    grid-area: by;
+    padding-top: 4px;
+  }
+
+  > .year {
+    grid-area: year;
+  }
+
+  > app-linha-da-nota {
+    grid-area: linha;
+    margin-top: 22px;
+  }
+}
+
 .judgement.no-lugar {
-  grid-area: judgement / judgement / bonus / judgement;
+  grid-area: judgement;
   display: grid;
   align-items: start;
   gap: 12px;
+}
+
+/* a obra sem autor nem ano (a nova, a manual): o julgamento no alto da coluna, junto da capa; com o mouse, a coluna tem
+   lugar, e a linha das etiquetas sobe para debaixo dele (embaixo da capa, sobrava o vão ao lado dela) */
+.top:has(> .words.escrevendo):not(:has(> .words > .by, > .words > .year)) > .judgement.no-lugar {
+  margin-top: 0;
+}
+
+@media (min-width: 601px) {
+  .top:has(> .words.escrevendo):not(:has(> .words > .by, > .words > .year)) {
+    grid-template-areas:
+      'cover judgement'
+      'cover linha'
+      'cover .';
+    grid-template-rows: auto auto 1fr;
+  }
 }
 
 .boletim-no-lugar {
@@ -594,6 +697,23 @@ app-judge-label {
       'bonus bonus';
     grid-template-rows: auto auto auto;
     gap: 0 16px;
+  }
+
+  /* escrevendo: as partes do julgamento (a nota final, os bônus) se medem pela cabeça inteira, não pela coluna estreita
+     ao lado da capa: abrem embaixo de quem as chamou, da largura da folha (julgamento-no-lugar.scss) */
+  .top:has(> .words.escrevendo) > .judgement.no-lugar {
+    position: static;
+  }
+
+  /* a música escrevendo: o vinil em cima, e o resto embaixo, como lendo */
+  .top:has(.cover.disco):has(> .words.escrevendo) {
+    grid-template-areas:
+      'cover'
+      'by'
+      'year'
+      'judgement'
+      'linha';
+    grid-template-rows: auto;
   }
 
   .top.nota {
@@ -1918,7 +2038,8 @@ dialog.reader.lendo.ao-lado {
    busca fica só para o leitor de tela */
 .busca-da-obra {
   width: min(30rem, calc(100% - 1.6rem));
-  margin: 14px 0 6px calc(1.6rem - 8px);
+  /* colada à fita que a abriu (PLANO-ANALISE-TELA.md, D1): a capa vem logo depois, no vão da folha */
+  margin: 8px 0 0 calc(1.6rem - 8px);
   animation: busca-chega var(--t-ui) var(--ease-ui);
 }
 

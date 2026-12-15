@@ -11,10 +11,10 @@
     title="A nota final e o veredito"
     (click)="alterna('nota')"
   >
-    <app-judge-label [value]="an.shown()" [verdict]="an.verdict()" size="big" />
+    <app-judge-label [value]="an.shown()" [verdict]="an.verdict()" size="big" [fit]="estreito()" />
   </button>
   @if (an.profile().difficulty) {
-    <button type="button" class="caveiras-btn" [attr.aria-label]="an.profile().difficulty + ': mudar'" [title]="an.profile().difficulty!" (click)="dificuldade.emit()">
+    <button type="button" class="caveiras-btn" data-abre-parte="dificuldade" [attr.aria-expanded]="dificuldadeAberta()" [attr.aria-label]="an.profile().difficulty + ': mudar'" [title]="an.profile().difficulty!" (click)="dificuldade.emit()">
       <app-skulls [value]="an.difficulty()" [size]="18" />
     </button>
   }

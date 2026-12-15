@@ -329,6 +329,24 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     }
   });
 
+  it('a análise não tem o sumário (o dono, 15/dez: "Remova a coluna de seleção de tópicos e use esse espaço"): a folha simétrica, a cabeça na largura toda, e a meta quebra entre os pedaços', async () => {
+    alargaJanela();
+    const corpo = ['Começo', '# Primeiro', 'Texto', '## Segundo', 'Mais'].join('\n\n');
+    fixture.componentInstance.open(review('r-sem-sumario', 'Hades', { text: corpo, hoursPlayed: 71 }));
+    await settle();
+    await Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null)));
+    const body = q('.body')!;
+    expect(body.clientWidth).toBeGreaterThanOrEqual(900);
+    expect(q('.sumario')).toBeNull();
+    expect(body.classList).not.toContain('com-sumario');
+    const b = body.getBoundingClientRect();
+    const top = q('.top')!.getBoundingClientRect();
+    const esq = top.left - b.left;
+    const dir = b.left + body.clientWidth - top.right;
+    expect(Math.abs(esq - dir)).withContext('as duas margens iguais').toBeLessThanOrEqual(2);
+    for (const p of qa('.words .meta .meta-inteiro')) expect(getComputedStyle(p).whiteSpace).toBe('nowrap');
+  });
+
   it('a análise privada mostra só o cadeado antes da data, sem a frase comprida', async () => {
     fixture.componentInstance.open(review('r-hades', 'Hades', { private: true }));
     await settle();

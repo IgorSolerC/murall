@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { LinhaDaNota, dataCurta, etiquetasDaNota, type FonteDaLinha } from './linha-da-nota';
+import { LinhaDaNota, dataCurta, etiquetasDaAnalise, etiquetasDaNota, type FonteDaLinha } from './linha-da-nota';
 import { ICON } from './icons';
 
 /** As etiquetas da linha da cabeça (PLANO-EDITAR-NA-LEITURA.md, D3): o que cada uma diz, lendo e escrevendo. */
@@ -59,6 +59,36 @@ describe('etiquetasDaNota (a linha da cabeça)', () => {
     expect(dataCurta('2025-03-14', true, '2026-12-09')).toContain('2025');
     expect(dataCurta('2024', true, '2026-12-09')).toContain('2024');
     expect(dataCurta(null, true, '2026-12-09')).toBe('Sem data');
+  });
+});
+
+describe('etiquetasDaAnalise (PLANO-ANALISE-TELA.md, D3)', () => {
+  it('a Dificuldade está na lista (o nome da parte aberta), mas fora da linha: as caveiras do julgamento são a etiqueta dela', async () => {
+    const e = etiquetasDaAnalise({
+      status: 'Finalizado',
+      nomeDaData: 'Concluído em',
+      data: '2026-03-14',
+      dataValida: true,
+      hoje: '2026-12-09',
+      quantidade: { nome: 'Horas jogadas', valor: '30 h', cheia: true, valida: true },
+      dificuldade: { nome: 'Dificuldade', valor: 'Difícil', cheia: true },
+      capa: false,
+      quem: null,
+      tentou: false,
+    });
+    expect(e.find((x) => x.id === 'dificuldade')?.fora).toBeTrue();
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(LinhaDaNota);
+    fixture.componentRef.setInput('etiquetas', e);
+    fixture.componentRef.setInput('escrevendo', true);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect([...el.querySelectorAll<HTMLElement>('.etq')].map((b) => b.dataset['parte'])).toEqual(['status', 'data', 'horas', 'capa']);
+    fixture.componentRef.setInput('aberta', 'dificuldade');
+    await fixture.whenStable();
+    expect(el.querySelector('.parte-solta')!.getAttribute('aria-label')).toBe('Dificuldade');
+    expect(fixture.componentInstance.focaEtiqueta('dificuldade')).toBeFalse();
+    expect(fixture.componentInstance.mostra('dificuldade')).toBeFalse();
   });
 });
 

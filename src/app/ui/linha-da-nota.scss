@@ -28,17 +28,31 @@
   }
 }
 
-/* a análise (`quebra`, só escrevendo: lendo, ela não tem a linha, e nada pula) tem mais etiquetas que a anotação; com o
-   mouse, a linha que não cabe quebra em outra fileira, em vez de esconder Capa e Quem vê. A da anotação rola como sempre */
-@media (pointer: fine) {
-  :host(.quebra) .linha {
+/* a análise (`quebra`, só escrevendo: lendo, ela não tem a linha, e nada pula) tem mais etiquetas que a anotação, ao
+   lado da capa (PLANO-ANALISE-TELA.md, D2): a linha que não cabe quebra em outra fileira (no mouse e no dedo), em vez de
+   esconder Horas, Capa e Quem vê; começa no alto da coluna, sem o fio (o julgamento vem logo embaixo), e Quem vê segue
+   as outras, sem ir para a ponta. A da anotação rola como sempre */
+:host(.quebra) {
+  margin-top: 0;
+
+  .linha {
     flex-wrap: wrap;
     row-gap: 2px;
+    min-height: 0;
+    padding-bottom: 0;
     overflow-x: visible;
 
     &.rola {
       mask-image: none;
     }
+  }
+
+  .dir {
+    margin-left: 0;
+  }
+
+  .fio {
+    display: none;
   }
 }
 
@@ -150,7 +164,8 @@
   @include parte.papel-solto;
   position: absolute;
   z-index: 10;
-  top: calc(100% + 2px);
+  /* embaixo da linha; ou, aberta por quem mora fora dela (as caveiras), embaixo dele (--y) */
+  top: var(--y, calc(100% + 2px));
   left: clamp(0px, var(--x, 0px), calc(100% - min(26rem, 100%)));
   width: min(26rem, 100%);
 }

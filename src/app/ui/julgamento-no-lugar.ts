@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { altoAVista } from './alto-a-vista';
+import { mediaSignal } from './media';
 import { RatedKey, SCORE_LABEL, formatScore, weightOf } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { ICON, IconModule } from './icons';
@@ -15,8 +16,8 @@ export type ParteDoJulgamento = 'nota' | 'bonus';
 
 /**
  * O julgamento da análise escrevendo na leitura (PLANO-TELA-UNICA-EM-TUDO.md, D4): no lugar da etiqueta do julgamento, a
- * mesma etiqueta com a média ao vivo, que abre a parte da nota final (a nota na mão e o veredito); as caveiras abrem a
- * Dificuldade (na linha); os adesivos dos bônus ficam onde estão, com um "Bônus" na ponta que abre o seletor deles. As
+ * mesma etiqueta com a média ao vivo, que abre a parte da nota final (a nota na mão e o veredito); as caveiras são a
+ * etiqueta da Dificuldade (a parte dela abre embaixo delas, PLANO-ANALISE-TELA.md, D3); os adesivos dos bônus ficam onde estão, com um "Bônus" na ponta que abre o seletor deles. As
  * peças são as do editor de sempre (`app-judge-label`, `app-verdict-picker`, `app-bonus-picker`), no papel solto da linha.
  */
 @Component({
@@ -37,12 +38,17 @@ export class JulgamentoNoLugar {
   readonly sx = input('');
   /** Já tentou salvar: o que falta acende. */
   readonly tentou = input(false);
-  /** As caveiras: a Dificuldade mora na linha das etiquetas. */
+  /** A parte da Dificuldade está aberta (as caveiras são a etiqueta dela, PLANO-ANALISE-TELA.md, D3). */
+  readonly dificuldadeAberta = input(false);
+  /** As caveiras: abrem (ou fecham) a parte da Dificuldade, embaixo delas. */
   readonly dificuldade = output<void>();
 
   protected readonly PlusIcon = ICON.adicionar;
   protected readonly formatScore = formatScore;
   protected readonly aberta = signal<ParteDoJulgamento | null>(null);
+  /** No celular o julgamento mora ao lado da capa (PLANO-ANALISE-TELA.md, D2): a palavra do veredito que não cabe vira só o
+   *  ícone, como na ficha do mural (`fit` da etiqueta). */
+  protected readonly estreito = mediaSignal('(max-width: 600px)');
 
   /** Os bônus próprios do mural e quantas fichas usam cada um (o seletor põe os mais usados primeiro). */
   protected readonly library = computed(() => this.store.customBonuses()[this.a().kind()]);

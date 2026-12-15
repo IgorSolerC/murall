@@ -382,7 +382,7 @@ function analiseAqui(r: Review): boolean {
             @if (comCapa()) {
               <h2 #nomeFicha [id]="'leitura-titulo' + sufixo()" class="title mini" [title]="r.game.name" tabindex="-1">
                 <span class="sr-only">{{ r.game.name }}</span>
-                <span class="mini-nome" aria-hidden="true" [attr.data-texto]="partesDoNome().nome"></span>
+                @if (nomeDaFitaPequena(); as mini) {<span class="mini-nome" aria-hidden="true" [attr.data-texto]="mini"></span>}
                 @if (secao()) {<span class="mini-secao" aria-hidden="true" [attr.data-texto]="secao()"></span>}
               </h2>
             } @else {
@@ -470,7 +470,7 @@ function analiseAqui(r: Review): boolean {
             }
           </header>
 
-          <div #corpo class="body" appLuz [class.com-sumario]="comCapa() && topicos().length > 0" [class.sum-lado]="sumLado()">
+          <div #corpo class="body" appLuz [class.com-sumario]="comCapa() && temSumario()" [class.sum-lado]="sumLado()">
             <!-- a capa (rodada 6): o nome na fita grande e o subtítulo (o que vem depois do ":") embaixo (a finalizada
                  diz isso no pé); rola junto com o texto, e nada muda de tamanho (a fita pequena só aparece por cima) -->
             @if (comCapa()) {
@@ -511,7 +511,7 @@ function analiseAqui(r: Review): boolean {
                    na tela. Ao lado do texto numa folha larga (parado no alto enquanto rola). Onde não cabe ao lado (estreita, o
                    celular, o lado a lado), não aparece (o dono, 09/dez: "Pode deixar de mostrar o tópico nesses casos que não
                    cabe mostrar do lado"), lendo e escrevendo, para o texto não pular ao entrar no Editar -->
-              @if (topicos().length && sumLado()) {
+              @if (temSumario() && sumLado()) {
                 <nav class="sumario" aria-label="Nesta nota">
                   <div class="sum-dentro">
                     <p class="sum-rotulo" aria-hidden="true">Nesta nota</p>
@@ -574,6 +574,13 @@ function analiseAqui(r: Review): boolean {
                     <app-status-label class="faixa" [status]="r.status" [kind]="r.kind" [band]="true" />
                   }
                 </app-cover-sleeve>
+                @if (escreveAnalise()) {
+                  <!-- escrevendo (PLANO-ANALISE-TELA.md, D4): a capa abre a parte da Capa, a mesma da etiqueta -->
+                  @let temCapa = !!nota.game()?.coverUrl;
+                  <button type="button" class="capa-btn" data-abre-parte="capa" [attr.aria-expanded]="parteAberta() === 'capa'" [attr.aria-label]="temCapa ? 'Trocar a capa' : 'Pôr capa'" (click)="alternaDeFora('capa')">
+                    <span class="capa-btn-chip" aria-hidden="true"><lucide-icon [img]="ImagemIcon" [size]="15" />{{ temCapa ? 'Trocar capa' : 'Pôr capa' }}</span>
+                  </button>
+                }
                 }
               </div>
               }
@@ -598,13 +605,15 @@ function analiseAqui(r: Review): boolean {
                   @if (audience(); as a) {
                     <span class="quem-ve" [title]="a.title"><lucide-icon class="quem-ve-icone" [img]="a.icon" [size]="15" aria-hidden="true" /><span class="sr-only">{{ a.title }}. </span></span>
                   }
+                  <!-- cada pedaço inteiro numa linha (PLANO-ANALISE-TELA.md, D7): a quebra cai entre eles, nunca no meio do dia
+                       ou de "71 h jogadas" -->
                   @if (r.completedAt === null) {
                     {{ noDay }}
                   } @else {
-                    {{ dayLabel(r.kind, r.status) }} {{ date() }}
+                    {{ dayLabel(r.kind, r.status) }} <span class="meta-inteiro">{{ date() }}</span>
                   }
                   @if (!masked() && hours(); as h) {
-                    <span aria-hidden="true"> · </span>{{ h }}
+                    <span aria-hidden="true"> · </span><span class="meta-inteiro">{{ h }}</span>
                   }
                   @if (sharedHere(); as s) {
                     <!-- compartilhada: com quem (ou de quem) e o seu papel; o nome abre a folha das pessoas -->
@@ -627,7 +636,7 @@ function analiseAqui(r: Review): boolean {
               @if (escreveAnalise()) {
                 <!-- o julgamento escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D4): a média ao vivo, a nota final e o veredito, as
                      caveiras e os bônus, no lugar deles -->
-                <app-julgamento-no-lugar class="judgement no-lugar" [a]="analise" [nome]="nota.game()?.name ?? ''" [sx]="sxDaEscrita()" [tentou]="tentouSalvar()" (dificuldade)="abreParte('dificuldade')" />
+                <app-julgamento-no-lugar class="judgement no-lugar" [a]="analise" [nome]="nota.game()?.name ?? ''" [sx]="sxDaEscrita()" [tentou]="tentouSalvar()" [dificuldadeAberta]="parteAberta() === 'dificuldade'" (dificuldade)="alternaDeFora('dificuldade')" />
               } @else {
               <div class="judgement">
                 <app-judge-label [value]="r.scores.final" [verdict]="r.verdict" size="big" [masked]="masked()" />
@@ -1759,6 +1768,7 @@ export class ReviewReader implements Room {
   protected alternaParte(id: ParteId): void {
     const abrir = this.parteAberta() !== id;
     if (abrir) this.editorNoLugar()?.fecharPaineis();
+    this.abertaDeFora = null;
     this.parteAberta.set(abrir ? id : null);
     if (abrir) afterNextRender(() => this.parteDaNota()?.focar(), { injector: this.injector });
   }
@@ -1766,23 +1776,53 @@ export class ReviewReader implements Room {
   /** Abre a parte que falta (o "Voltar" de uma pergunta do salvar). */
   protected abreParte(id: ParteId): void {
     this.editorNoLugar()?.fecharPaineis();
-    this.linhaDaNota()?.mostra(id);
+    this.abertaDeFora = null;
+    const linha = this.linhaDaNota();
+    // a etiqueta que mora fora da linha (as caveiras da análise): a parte abre embaixo dela
+    const fora = linha && !linha.mostra(id) ? this.dialog().nativeElement.querySelector<HTMLElement>(`[data-abre-parte="${id}"]`) : null;
+    if (fora) linha!.mostraSob(fora);
     this.parteAberta.set(id);
     afterNextRender(() => this.parteDaNota()?.focar(), { injector: this.injector });
   }
 
-  /** O Pronto (ou o Esc) da parte aberta: ela fecha, e o foco volta à etiqueta. */
+  /**
+   * Quem abre uma parte de fora da linha (PLANO-ANALISE-TELA.md, D3 e D4): as caveiras do julgamento, a etiqueta da
+   * Dificuldade da análise (a parte abre embaixo delas), e a capa da escrita (a parte da Capa, embaixo da etiqueta dela).
+   * Abre, ou fecha, se já aberta.
+   */
+  protected alternaDeFora(id: ParteId): void {
+    if (this.parteAberta() === id) this.fechaParte();
+    else {
+      this.abreParte(id);
+      this.abertaDeFora = id;
+    }
+  }
+  /** A parte aberta veio de quem mora fora da linha (a capa, as caveiras): o foco volta a ele ao fechar. */
+  private abertaDeFora: ParteId | null = null;
+
+  /** O Pronto (ou o Esc) da parte aberta: ela fecha, e o foco volta à etiqueta (ou a quem a abriu fora da linha). */
   protected fechaParte(): void {
     const id = this.parteAberta();
+    const deFora = !!id && this.abertaDeFora === id;
+    this.abertaDeFora = null;
     this.parteAberta.set(null);
-    if (id) afterNextRender(() => this.linhaDaNota()?.focaEtiqueta(id), { injector: this.injector });
+    if (!id) return;
+    afterNextRender(
+      () => {
+        const quem = this.dialog().nativeElement.querySelector<HTMLElement>(`[data-abre-parte="${id}"]`);
+        if (deFora && quem) quem.focus();
+        else if (!this.linhaDaNota()?.focaEtiqueta(id)) quem?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
-  /** Clicou fora da linha das etiquetas (no texto, na barra, no pé): a parte solta fecha. */
+  /** Clicou fora da linha das etiquetas (no texto, na barra, no pé): a parte solta fecha. Quem a abre de fora (as
+   *  caveiras, a capa) cuida dela no clique. */
   protected foraDaParte(e: PointerEvent): void {
     if (!this.noLugar() || !this.parteAberta()) return;
     const alvo = e.target as Element | null;
-    if (!alvo || alvo.closest('app-linha-da-nota')) return;
+    if (!alvo || alvo.closest('app-linha-da-nota, [data-abre-parte]')) return;
     this.parteAberta.set(null);
   }
 
@@ -3037,6 +3077,7 @@ export class ReviewReader implements Room {
   protected readonly CheckedIcon = ICON.marcado;
   protected readonly UncheckedIcon = ICON.desmarcado;
   protected readonly EditIcon = ICON.editar;
+  protected readonly ImagemIcon = ICON.imagem;
   protected readonly SaveIcon = ICON.pronto;
   protected readonly TrashIcon = ICON.apagar;
   protected readonly LaterIcon = ICON.marcador;
@@ -4452,10 +4493,18 @@ export class ReviewReader implements Room {
   protected readonly comCapa = computed(() => this.lendo() && !!this.review() && (!this.canvasBoard() || this.noLugar()));
   /** O nome em dois andares: a fita e o subtítulo (o que vem depois do ":"). */
   protected readonly partesDoNome = computed(() => nomeEmDois(this.review()?.game.name ?? ''));
+  /** A fita pequena da barra: o nome da obra que se escreve, na análise (a nova ainda sem obra não tem fita). */
+  protected readonly nomeDaFitaPequena = computed(() => (this.escreveAnalise() ? nomeEmDois(this.nota.game()?.name ?? '').nome : this.partesDoNome().nome));
   /** A capa já passou por cima da folha: a fita pequena aparece na barra. */
   protected readonly rolou = signal(false);
   /** O sumário "Nesta nota": os H1, H2 e H3 do texto (fora dos cards), com o "Início" quando há texto antes. */
   protected readonly topicos = signal<Topico[]>([]);
+  /**
+   * O sumário "Nesta nota" ao lado do texto: só na anotação. Na análise, não (o dono, 15/dez: "Remova a coluna de seleção
+   * de tópicos e use esse espaço", PLANO-ANALISE-TELA.md, D7): a folha fica simétrica, e a cabeça e o boletim ganham a
+   * largura. A fita pequena da barra continua dizendo o tópico em que se está.
+   */
+  protected readonly temSumario = computed(() => this.note() && this.topicos().length > 0);
   /** O tópico em que se está (o índice em `topicos`) e os que estão na tela, do primeiro ao último. */
   protected readonly aqui = signal(-1);
   private readonly naTela = signal<[number, number] | null>(null);

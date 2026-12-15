@@ -141,7 +141,7 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     expect(edits).toEqual([]);
     expect(q('.capa .fita-obra')!.textContent!.trim()).toBe('Hollow Knight');
     expect(q('.capa [contenteditable]')).withContext('o nome da obra não se digita').toBeNull();
-    expect(etiquetas()).toEqual(['status', 'data', 'horas', 'dificuldade', 'capa']);
+    expect(etiquetas()).withContext('a Dificuldade são as caveiras do julgamento').toEqual(['status', 'data', 'horas', 'capa']);
     expect(etiqueta('status')!.textContent).toContain('Finalizado');
     expect(etiqueta('horas')!.textContent).toContain('30');
     expect(q('.words app-linha-da-nota')).withContext('no lugar das palavras').not.toBeNull();
@@ -164,7 +164,12 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     h.dispatchEvent(new Event('input'));
     await settle();
     expect(etiqueta('horas')!.textContent).toContain('42,5');
-    p = await abreParte('dificuldade');
+    // a Dificuldade abre pelas caveiras, embaixo delas (PLANO-ANALISE-TELA.md, D3)
+    const caveiras = q<HTMLButtonElement>('app-julgamento-no-lugar .caveiras-btn')!;
+    caveiras.click();
+    await settle();
+    p = parte()!;
+    expect(caveiras.getAttribute('aria-expanded')).toBe('true');
     [...p.querySelectorAll<HTMLInputElement>('input[type=radio]')].find((i) => i.value === 'facil')!.click();
     await settle();
     p = await abreParte('data');
@@ -216,6 +221,8 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     expect(getComputedStyle(busca).position).not.toBe('absolute');
     const linha = q('app-linha-da-nota')!;
     expect(busca.getBoundingClientRect().bottom).withContext('a linha das etiquetas desce').toBeLessThanOrEqual(linha.getBoundingClientRect().top + 0.5);
+    const fita = q('.capa .fita-obra')!;
+    expect(busca.getBoundingClientRect().top - fita.getBoundingClientRect().bottom).withContext('colada à fita (PLANO-ANALISE-TELA.md, D1)').toBeLessThan(16);
     const pergunta = q('.busca-da-obra .pergunta')!;
     expect(pergunta.getBoundingClientRect().width).withContext('só para o leitor de tela').toBeLessThanOrEqual(1);
   });
@@ -389,7 +396,7 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     expect(store.get('hkni')!.finalOverride).toBeUndefined();
   });
 
-  it('os bônus ficam onde estão, e o "Bônus" abre o seletor deles; as caveiras abrem a Dificuldade da linha', async () => {
+  it('os bônus ficam onde estão, e o "Bônus" abre o seletor deles; as caveiras abrem a Dificuldade', async () => {
     store.add(jogo('hkni'));
     await abre('hkni');
     await editar();
@@ -402,6 +409,60 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     julgamento()!.querySelector<HTMLButtonElement>('.caveiras-btn')!.click();
     await settle();
     expect(parte()!.querySelector('app-difficulty-picker')).not.toBeNull();
+  });
+
+  it('as caveiras são a etiqueta da Dificuldade (PLANO-ANALISE-TELA.md, D3): a parte abre embaixo delas, fecha no segundo toque, e o Pronto devolve o foco a elas', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    expect(etiqueta('dificuldade')).withContext('não está na linha').toBeNull();
+    const caveiras = julgamento()!.querySelector<HTMLButtonElement>('.caveiras-btn')!;
+    expect(caveiras.getAttribute('aria-expanded')).toBe('false');
+    caveiras.click();
+    await settle();
+    const solta = q<HTMLElement>('app-linha-da-nota .parte-solta')!;
+    expect(solta.getAttribute('aria-label')).withContext('o nome da parte').toBeTruthy();
+    expect(solta.getBoundingClientRect().top).withContext('embaixo das caveiras').toBeGreaterThanOrEqual(caveiras.getBoundingClientRect().bottom - 0.5);
+    // o segundo toque: o pointerdown fora da linha não a fecha antes do clique (senão o clique a abriria de novo)
+    caveiras.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    caveiras.click();
+    await settle();
+    expect(parte()).withContext('fechou').toBeNull();
+    caveiras.click();
+    await settle();
+    q<HTMLButtonElement>('app-linha-da-nota .parte-pronto')!.click();
+    await settle();
+    expect(parte()).toBeNull();
+    expect(document.activeElement).withContext('o foco de volta nas caveiras').toBe(caveiras);
+  });
+
+  it('a capa da escrita abre a parte da Capa, embaixo da etiqueta dela (PLANO-ANALISE-TELA.md, D4)', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    const capa = q<HTMLButtonElement>('.cover .capa-btn')!;
+    expect(capa.getAttribute('aria-label')).toBe('Pôr capa');
+    capa.click();
+    await settle();
+    expect(capa.getAttribute('aria-expanded')).toBe('true');
+    expect(etiqueta('capa')!.getAttribute('aria-expanded')).toBe('true');
+    expect(parte()).not.toBeNull();
+    capa.click();
+    await settle();
+    expect(parte()).toBeNull();
+    // aberta pela capa, o Pronto devolve o foco a ela (não à etiqueta, mais embaixo)
+    capa.click();
+    await settle();
+    q<HTMLButtonElement>('.parte-pronto')!.click();
+    await settle();
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(document.activeElement).toBe(capa);
+  });
+
+  it('lendo, a capa não é botão', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    expect(q('.cover .capa-btn')).toBeNull();
   });
 
   it('só a nota mudada também pergunta antes de descartar', async () => {
