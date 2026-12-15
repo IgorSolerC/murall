@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-15-analise-nova-na-leitura',
+    id: '2026-12-15-musica-na-leitura',
     version: '1.66.6',
     kind: 'ajustes',
     date: '2026-12-15',
@@ -37,6 +37,7 @@ export const NEWS: NewsEntry[] = [
       'A fita com o nome da obra abre a busca para trocar a obra; embaixo do nome, a linha com Como foi?, a data, as horas, a dificuldade, a capa e quem vê, cada uma abrindo o que muda.',
       'A etiqueta da nota mostra a média ao vivo e abre a nota final na mão e o veredito; o boletim vira as notas, uma por linha, com o peso; e o Bônus abre os adesivos. A nota que falta acende e leva o cursor até ela.',
       'O lado da análise escrevendo tem Ficha, Cartolina e Ao lado, como o da anotação.',
+      'Na música, o Artista e o Vinil ficam na linha embaixo do nome; o vinil da capa já toca a faixa escolhida, antes de salvar.',
       'A análise nova também se escreve ali mesmo: a busca da obra já vem aberta, o pendente e o desejo já trazem a obra, e a rejogada traz a da original, com a cartolina dela (no Mais, dá para usar as notas da original). O Salvar pra depois fica no pé, e o Tirar da fila ou da wishlist, no Mais.',
     ],
   },
