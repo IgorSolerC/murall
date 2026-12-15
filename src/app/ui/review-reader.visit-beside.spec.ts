@@ -74,7 +74,7 @@ describe('O lado a lado na visita (ReviewReader, PLANO-LADO-A-LADO.md)', () => {
         { provide: LocalData, useClass: MemoryData },
         { provide: SHARED_AUTO, useValue: false },
         { provide: Cloud, useValue: { ready: Promise.resolve(), config: signal({ api: 'https://api.teste', googleClientId: 'x' }) } },
-        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}) } },
+        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}), refresh: async () => undefined } },
         // a vista da visita: as pastas dela e os quadros públicos dela
         { provide: WallState, useValue: { folders: signal(NO_FOLDERS), canvasBoard: signal((id: string) => (id === BOARD ? board : null)), openFolderFrom: () => undefined } },
       ],

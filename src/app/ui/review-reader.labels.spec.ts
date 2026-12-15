@@ -77,7 +77,7 @@ describe('A anotação sem grupo ou tag na escrita da leitura (ReviewReader, PLA
         { provide: LocalData, useClass: MemoryData },
         { provide: SHARED_AUTO, useValue: false },
         { provide: Cloud, useValue: { ready: Promise.resolve(), config: signal(null) } },
-        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}) } },
+        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}), refresh: async () => undefined } },
       ],
     });
     asked = [];

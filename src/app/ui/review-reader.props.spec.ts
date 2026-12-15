@@ -99,7 +99,7 @@ describe('A linha das etiquetas, o Kanban e a cartolina na escrita da leitura (R
         { provide: LocalData, useClass: MemoryData },
         { provide: SHARED_AUTO, useValue: false },
         { provide: Cloud, useValue: { ready: Promise.resolve(), config: signal({ api: 'https://api.teste', googleClientId: 'x' }) } },
-        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}) } },
+        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}), refresh: async () => undefined } },
       ],
     });
     ask = spyOn(TestBed.inject(Confirm), 'ask').and.resolveTo(false);

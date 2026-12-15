@@ -56,19 +56,19 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | sem categoria, nasce como o mural: privada | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | numa aba de "Roadmap site", nasce Disponível: pública, fora do Feed, e a setinha publica | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | "Viagens!" nasce publicada: vai para o Feed | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | escolher a categoria no editor muda como ela nasce, até a pessoa escolher à mão | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | o mural inteiro pode nascer publicado; editar uma anotação não muda nada | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a anotação criada por um link dentro de outra é comum, no mesmo grupo dela, e nasce como o grupo manda | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a categoria pode dispensar a pergunta da tag, ou pedir mesmo com o mural sem ela | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a anotação é salva com o dia que ainda vem, e volta para o editor com ele | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | sem categoria, nasce como o mural: privada | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | numa aba de "Roadmap site", nasce Disponível: pública, fora do Feed, e a setinha publica | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | "Viagens!" nasce publicada: vai para o Feed | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | escolher a categoria no editor muda como ela nasce, até a pessoa escolher à mão | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | o mural inteiro pode nascer publicado; editar uma anotação não muda nada | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | a anotação criada por um link dentro de outra é comum, no mesmo grupo dela, e nasce como o grupo manda | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | a categoria pode dispensar a pergunta da tag, ou pedir mesmo com o mural sem ela | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | a anotação é salva com o dia que ainda vem, e volta para o editor com ele | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 | [ ] | a resenha continua só até hoje | R8 | a análise nova: o dia só até hoje |
-| [ ] | nasce vazia, no grupo e no assunto desta, como o grupo manda (sem o Feed), e o editor continua aberto | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | o Desfazer do aviso não tira a anotação que já foi mexida | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | nasce vazia, no grupo e no assunto desta, como o grupo manda (sem o Feed), e o editor continua aberto | R3b | `review-reader.escrita` (consertado: a escrita da leitura não criava a anotação do link) |
+| [x] | o Desfazer do aviso não tira a anotação que já foi mexida | R3b | `review-reader.escrita` (consertado com o de cima) |
 | [ ] | de uma resenha: nas Anotações sem grupo, como o mural manda | R10 | a anotação nova pelo link de dentro de uma análise |
-| [ ] | dentro de uma compartilhada, a nova é só sua: privada, mesmo com o grupo que publica | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | dentro de uma compartilhada, a nova é só sua: privada, mesmo com o grupo que publica | R3b | `review-reader.escrita` (consertado com o de cima) |
 
 ## `review-editor.flashcard.spec.ts` (29)
 
@@ -198,38 +198,38 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | a anotação no mural: "Apagar anotação", o primeiro do pé, à esquerda do pregar, sem fundo e em vermelho | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | a anotação no mural: "Apagar anotação", o primeiro do pé, à esquerda do pregar, sem fundo e em vermelho | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 | [ ] | a análise também: "Remover do mural", como no "Mais" da leitura | R7 | o Mais da escrita da análise |
-| [ ] | a ficha nova (ainda fora do mural) não tem o que apagar | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a compartilhada de outra pessoa: "Sair da anotação"; a do dono com gente nela: "Apagar para todos" | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | tocar pede para apagar pelo Desk, que pergunta; o editor só fecha quando a ficha sai (sem perguntar pelo que não foi salvo) | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | a ficha nova (ainda fora do mural) não tem o que apagar | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | a compartilhada de outra pessoa: "Sair da anotação"; a do dono com gente nela: "Apagar para todos" | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | tocar pede para apagar pelo Desk, que pergunta; o editor só fecha quando a ficha sai (sem perguntar pelo que não foi salvo) | R3b | `review-reader.escrita-lado`: Apagar, escrevendo, pede como na leitura |
 
 ## `review-editor.save-key.spec.ts` (5)
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | com o cursor na folha, salva a anotação mexida e fecha, como o Salvar alterações | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | sem o título, não salva e leva ao que falta, como o botão | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | com o cursor na folha, salva a anotação mexida e fecha, como o Salvar alterações | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | sem o título, não salva e leva ao que falta, como o botão | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 | [ ] | na tela cheia, sem o título: a tela cheia fecha e o foco vai ao título que falta | — | sai com o editor: a tela cheia é dele (a leitura já é a folha inteira) |
-| [ ] | o botão diz o atalho na dica e para o leitor de tela | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | com o cursor na folha do Visual, salva o que acabou de ser escrito | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | o botão diz o atalho na dica e para o leitor de tela | R3b | `review-reader.escrita` (consertado: sem o aria-keyshortcuts e o ⌘S no Mac) |
+| [x] | com o cursor na folha do Visual, salva o que acabou de ser escrito | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 
 ## `review-editor.scroll.spec.ts` (3)
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
 | [ ] | (cada tipo): a folha que cresce, e rolando de uma vez, o alto prende com o texto escondido | — | sai com o editor: o rolar e o liso do corpo dele (a leitura tem os seus em review-reader.layout) |
-| [ ] | (cada tipo): o painel do link abre sem cobrir o cursor | R3b | o painel do link sem cobrir o cursor, na escrita |
+| [x] | (cada tipo): o painel do link abre sem cobrir o cursor | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 | [ ] | cartolina (cada cor): o corpo do editor é liso, e a faixa do alto continua com a cartolina | — | sai com o editor: o rolar e o liso do corpo dele (a leitura tem os seus em review-reader.layout) |
 
 ## `review-editor.spec.ts` (5)
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | o X pergunta no cartão; um segundo X com a pergunta aberta não faz outra; Descartar fecha | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | "Continuar escrevendo" deixa a folha aberta, e o próximo X pergunta de novo | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a folha fechada por fora (o Chrome num segundo Esc) abre de novo, com a pergunta | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | o texto acima do limite (vindo de um atalho) não salva e diz quanto tirar | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | o X pergunta no cartão; um segundo X com a pergunta aberta não faz outra; Descartar fecha | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | "Continuar escrevendo" deixa a folha aberta, e o próximo X pergunta de novo | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | a folha fechada por fora (o Chrome num segundo Esc) abre de novo, com a pergunta | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
+| [x] | o texto acima do limite (vindo de um atalho) não salva e diz quanto tirar | R3b | `review-reader.escrita` (consertado: o aviso não dizia quanto tirar) |
 | [ ] | todas as categorias como Não tem: bloqueia sem nota manual, mas salva com nota final na mão | R6 | o julgamento no lugar: tudo "Não tem" só com a nota na mão |
 
 ## Por rodada

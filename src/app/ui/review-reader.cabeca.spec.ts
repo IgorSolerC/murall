@@ -71,7 +71,7 @@ describe('A cabeça da escrita na leitura (ReviewReader, PLANO-EDITAR-NA-LEITURA
         { provide: LocalData, useClass: MemoryData },
         { provide: SHARED_AUTO, useValue: false },
         { provide: Cloud, useValue: { ready: Promise.resolve(), config: signal({ api: 'https://api.teste', googleClientId: 'x' }) } },
-        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}) } },
+        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}), refresh: async () => undefined } },
       ],
     });
     asked = [];
