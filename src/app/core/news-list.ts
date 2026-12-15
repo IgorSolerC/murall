@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-15-linha-da-analise',
+    id: '2026-12-15-lados-e-vinil',
     version: '1.66.6',
     kind: 'ajustes',
     date: '2026-12-15',
@@ -42,6 +42,8 @@ export const NEWS: NewsEntry[] = [
       'No celular, a busca da obra cabe na tela mesmo nos menores, e as notas do boletim, as caveiras e o Colar bônus ficaram maiores para o dedo.',
       'O editor antigo saiu de vez: tudo se escreve e se cria na própria leitura, e o site abre mais leve.',
       'Escrevendo uma análise no computador, as etiquetas que não cabem descem para outra fileira (a Capa e o Quem vê ficam à vista); no celular, o papel que abre de uma etiqueta aparece inteiro, sem o começo por baixo da barra.',
+      'Com duas abertas, a nota nova ou a rejogada pedida de um lado não pergunta mais pelo que se escreve no outro, nem o joga fora; e o link do vinil que não toca segura o Salvar mesmo com o Vinil fechado (ele abre de novo para escolher outra vez).',
+      'A imagem guardada neste aparelho não falta mais, de vez em quando, no desenho pronto de uma cartolina.',
       'A análise nova também se escreve ali mesmo: a busca da obra já vem aberta, o pendente e o desejo já trazem a obra, e a rejogada traz a da original, com a cartolina dela (no Mais, dá para usar as notas da original). O Salvar pra depois fica no pé, e o Tirar da fila ou da wishlist, no Mais.',
     ],
   },

@@ -201,6 +201,26 @@ describe('A música escrevendo na leitura (ReviewReader, PLANO-TELA-UNICA-EM-TUD
     expect(saved()!.game).toEqual(jasmine.objectContaining({ name: 'Fita demo', form: 'album', sample: 'https://youtu.be/dQw4w9WgXcQ' }));
   });
 
+  it('o link que não toca, com a parte do Vinil fechada, ainda não deixa pregar: o Salvar a abre de novo', async () => {
+    await nova();
+    leitor().escolheObra({ name: 'Fita demo', coverUrl: null, source: 'manual' });
+    const f = await campos();
+    [...f.querySelectorAll<HTMLLabelElement>('label.opcao')].find((l) => l.textContent!.trim() === 'Um link meu')!.querySelector('input')!.click();
+    await settle();
+    const link = f.querySelector<HTMLInputElement>('input.link')!;
+    link.value = 'https://exemplo.com/pagina';
+    link.dispatchEvent(new Event('input'));
+    await settle();
+    (reader as unknown as { fechaParte(): void }).fechaParte();
+    await settle();
+    expect(q('app-music-fields')).withContext('a parte fechou').toBeNull();
+    await preenche();
+    await salvar();
+    expect(saved()).withContext('não pregou calado sem o link').toBeUndefined();
+    expect(escrevendo()).toBeTrue();
+    expect(await campos()).withContext('o Vinil abriu de novo, com o que o vinil tem, para escolher outra vez').not.toBeNull();
+  });
+
   it('o Editar de uma que já existia escreve na leitura, com o artista dela, e não troca o som sozinho', async () => {
     const { sample: _s, ...quieto } = album();
     store.add({

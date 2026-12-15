@@ -46,6 +46,8 @@ export class ParteDaNota {
   readonly obraNova = input(false);
   /** Os campos da música, quando a parte deles está aberta, dizem se o link escrito não toca (o que impede salvar). */
   readonly problemaDaMusica = signal(false);
+  /** O mesmo, para quem usa: a parte sai quando fecha, e o link que não toca não pode sumir calado com ela. */
+  readonly problemaMusica = output<boolean>();
   readonly parte = input.required<ParteId>();
   /** O sufixo dos ids (o editor ao lado tem o seu): os campos se acham por eles, de fora também. */
   readonly sx = input('');

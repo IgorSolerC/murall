@@ -898,4 +898,34 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     expect(nameOf(outer())).withContext('Cancelar volta ao que a primeira mostrava').toBe('Receita de pão');
     expect(nameOf(beside())).toBe('Cronograma');
   }, 30000);
+
+  it('a rejogada pedida de um lado não pergunta pelo que se escreve no outro, nem o larga', async () => {
+    store.add(jogo('jogo-um1', 'Celeste'));
+    await both('nota-a', 'jogo-um1');
+    await edit(outer());
+    retitle(outer(), 'Receita mudada');
+    await settle();
+    lados().sideRevisit('jogo-um1');
+    await settle();
+    for (let i = 0; i < 40 && !par(beside()!).querySelector('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await settle();
+    expect(asked.length).withContext('nenhuma pergunta').toBe(0);
+    expect(escrevendo(beside())).toBeTrue();
+    expect(escrevendo(outer())).withContext('a primeira segue escrevendo').toBeTrue();
+    expect(fita(outer()).textContent!.trim()).toBe('Receita mudada');
+  }, 30000);
+
+  it('as duas análises escrevendo não dividem ids: cada lado tem a sua nota na mão', async () => {
+    store.add(jogo('jogo-um1', 'Celeste'));
+    store.add(jogo('jogo-dois', 'Hades'));
+    await both('jogo-um1', 'jogo-dois');
+    await edit(outer());
+    await edit(beside()!);
+    for (const lado of [outer(), beside()!]) {
+      par(lado).querySelector<HTMLButtonElement>('app-julgamento-no-lugar .nota-btn')!.click();
+      await settle();
+    }
+    const ids = [...el.querySelectorAll<HTMLInputElement>('app-julgamento-no-lugar input[id]')].map((i) => i.id);
+    expect(new Set(ids).size).withContext(ids.join(', ')).toBe(ids.length);
+  }, 30000);
 });

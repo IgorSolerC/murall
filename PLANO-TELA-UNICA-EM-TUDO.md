@@ -332,8 +332,15 @@ escrita.
   quebra em outra fileira com o mouse (Capa e Quem vê ficavam fora da vista; a da anotação rola como sempre, para o texto
   não pular); o papel solto que abre com o alto por baixo da barra de cima rola até ele (`ui/alto-a-vista.ts`). Mantidos,
   por serem o aprovado: o pé (o Salvar), o peso de cada nota e a etiqueta aberta.
-- [ ] `/code-review high` e as correções.
+- [x] `/code-review high` e as correções.
+  Feito em 15/dez (BUILD 1398): 5 achados, 4 corrigidos com testes. A nova ou a rejogada pedida de um lado (com duas
+  abertas) pergunta e descarta só o que se escreve nesse lado (`quandoLivreAqui`); o link do vinil que não toca fica na
+  leitura (`musicaComProblema`) e segura o Salvar com a parte fechada, que abre de novo; cada lado tem os seus ids
+  (`sxDaEscrita`: `-leitura` e `-leitura-b`); a capa da Steam ou o artista que ainda chegava para ao sair da escrita.
+  Fica de fora, por ser de antes: trocar uma nova vazia por outra não larga o pedido da primeira (`largaNova`).
 - [ ] Suíte inteira uma vez (sem janela), build de produção, fumaça da produção com dados salvos (uma análise criada,
   editada e com a nota mudada; um pendente terminado; um desejo pregado).
-- [ ] Fotos 2x de cada peça, computador e celular, claro e escuro; a medida "nada rola de lado" em cada estado.
+- [x] Fotos 2x de cada peça, computador e celular, claro e escuro; a medida "nada rola de lado" em cada estado.
+  Feito em 15/dez: `fim-*` em `.angular/pulos/tudo` (jogos e músicas no claro, livros no escuro, 1440 e 390, cada
+  parte aberta); nada rola de lado em nenhum estado (`fim-fotos.mjs`, `ESCURO=1` para o escuro).
 - [ ] O laboratório atualizado e empurrado; o ok do dono; só então para o main (BUILD, Novidades).
