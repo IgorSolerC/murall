@@ -178,7 +178,7 @@ escrita.
 
 ## Rodadas
 
-**No main até a R9** (BUILD 1392, 15/dez): editar e criar uma análise, música inclusive, já é na leitura no site. A próxima é a R10.
+**No main até a R10** (BUILD 1393, 15/dez): editar e criar uma análise, música inclusive, já é na leitura no site, também lado a lado. A próxima é a R11.
 
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
@@ -284,9 +284,16 @@ escrita.
   escolhida na busca abre o Vinil já, com o artista e a faixa do catálogo. A capa e o vinil seguem a obra do rascunho
   (`obraAVista`): o vinil toca a amostra escolhida antes de salvar. `review-reader.musica.spec.ts` com 5 casos (os de
   `review-editor.music`). Fotos `.angular/pulos/tudo/r9-*`.
-- [ ] **R10. O lado a lado sem o editor embutido (D11).** Cada lado escreve no lugar para todo tipo; a nota do link no
+- [x] **R10. O lado a lado sem o editor embutido (D11).** Cada lado escreve no lugar para todo tipo; a nota do link no
   lado dele; a rejogada no lado dela. Prova: `review-editor.beside` portado; duas análises escrevendo, uma em cada lado;
   a mesma ficha não se escreve nos dois lados (o aviso de hoje).
+  Feito em 15/dez (BUILD 1393): o `editHere` não abre mais o editor embutido (com a trava ligada, todo tipo escreve no
+  lugar; o resto vai ao editor de sempre); o `editingHere`, o `<app-review-editor class="editor-lado">` e o que só ele usa
+  saem com o editor, na R13. A nova (`criar`, `criarAnalise`) abre pelo `abreNovaAqui`: com duas abertas, só no seu lado,
+  com o que ele mostrava de Voltar; pregada, fica lida ali, e o Cancelar, o Pra depois e o Tirar da fila voltam a ele. O
+  lado de dentro cria a nova do link (`criarDoLink`, no grupo e na pasta da anotação do link) e a rejogada nele mesmo
+  (`sideCreate`, `sideRevisit`), sem passar pelo App. Mais 4 casos em `review-reader.edit-beside.spec.ts` (o `settle` dele
+  não espera as animações sem fim, que a análise tem); os de `review-editor.beside` são do editor e saem na R13.
 - [ ] **R11. O celular.** O trilho na barra do alto, a folha de baixo, a régua sobre o teclado, os pickers com alvos de
   44px, a busca da obra com o teclado aberto. Prova: fotos 2x a 390 e 320px de cada estado, nada rola de lado.
 - [ ] **R12. O compartilhado, a visita e a aba velha.** A visita e a ficha de amigo iguais às de hoje

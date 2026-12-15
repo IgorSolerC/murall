@@ -112,7 +112,7 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     await fixture.whenStable();
     // (a entrada da ficha gira e cresce o diálogo por um instante: o que se mede no meio dela não se compara com o de
     // depois, e os testes de "nada se mexe" mediam a leitura girando)
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null)));
+    await Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null)));
     await wait(30);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -799,4 +799,103 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     expect(TestBed.inject(Toasts).current()?.action?.label).toBe('Desfazer');
     expect(salvas).toEqual([{ id: 'nota-a', isNew: false, acted: true, onlyPlace: true }]);
   });
+
+  // ===== PLANO-TELA-UNICA-EM-TUDO.md, R10 (D11): o lado a lado sem o editor embutido, para todo tipo =====
+  function jogo(id: string, name: string): Review {
+    return sanitizeReview({
+      id,
+      kind: 'jogos',
+      game: { name, coverUrl: null, source: 'manual' },
+      scores: { final: 8, historia: 8, diversao: 8, jogabilidade: 8, visual: 8 },
+      status: 'finalizado',
+      difficulty: 'nenhuma',
+      verdict: null,
+      text: 'Bom.',
+      completedAt: '2026-05-01',
+      createdAt: '2026-05-01T00:00:00.000Z',
+      updatedAt: '2026-05-01T00:00:00.000Z',
+    })!;
+  }
+  type Lados = {
+    sideCreate(e: { title: string; from: string }): void;
+    sideRevisit(id: string): void;
+    ladoB(): { analise: { setScore(k: string, v: number): void } } | undefined;
+  };
+  const lados = () => reader as unknown as Lados;
+
+  it('duas análises escrevendo, uma em cada lado, sem editor nenhum; cada Salvar grava a sua', async () => {
+    store.add(jogo('jogo-um1', 'Celeste'));
+    store.add(jogo('jogo-dois', 'Hades'));
+    await both('jogo-um1', 'jogo-dois');
+    await edit(outer());
+    await edit(beside()!);
+    expect(escrevendo(outer())).toBeTrue();
+    expect(escrevendo(beside())).toBeTrue();
+    expect(semEditor()).toBeNull();
+    expect(par(beside()!).querySelector('app-boletim-no-lugar')).withContext('o boletim no lugar, do lado').not.toBeNull();
+    lados().ladoB()!.analise.setScore('visual', 3);
+    await settle();
+    await salvar(beside()!);
+    expect(store.get('jogo-dois')!.scores['visual']).toBe(3);
+    expect(escrevendo(outer())).withContext('a primeira segue escrevendo').toBeTrue();
+    await salvar(outer());
+    expect(escrevendo(outer())).toBeFalse();
+    expect(store.get('jogo-um1')!.scores['visual']).toBe(8);
+  }, 30000);
+
+  it('a nota nova de um link do lado de dentro nasce nele, escrevendo; pregada, fica lida nele, e a primeira continua', async () => {
+    store.update({ ...store.get('nota-c')!, category: 'Casa' });
+    // (sem tag, a pergunta de sempre: aqui ela não vem)
+    TestBed.inject(Settings).askNoTag.set(false);
+    await both('nota-a', 'nota-c');
+    lados().sideCreate({ title: 'Nova do link', from: 'nota-c' });
+    await settle();
+    for (let i = 0; i < 40 && !par(beside()!).querySelector('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await settle();
+    expect(escrevendo(beside())).toBeTrue();
+    expect(fita(beside()!).textContent!.trim()).toBe('Nova do link');
+    expect(nameOf(outer())).toBe('Receita de pão');
+    botaoDoPe(beside()!, 'Pregar').click();
+    for (let i = 0; i < 40 && !store.reviews().some((r) => r.game.name === 'Nova do link'); i++) await settle();
+    await settle();
+    const nova = store.reviews().find((r) => r.game.name === 'Nova do link');
+    expect(nova).toBeDefined();
+    expect(nova!.category).withContext('no grupo da anotação do link').toBe('Casa');
+    expect(beside()).withContext('o lado fica').not.toBeNull();
+    expect(nameOf(beside())).toBe('Nova do link');
+    expect(nameOf(outer())).toBe('Receita de pão');
+  }, 30000);
+
+  it('a rejogada pedida do lado de dentro nasce nele; Cancelar volta esse lado à original, e a primeira continua', async () => {
+    store.add(jogo('jogo-um1', 'Celeste'));
+    await both('nota-a', 'jogo-um1');
+    lados().sideRevisit('jogo-um1');
+    await settle();
+    for (let i = 0; i < 40 && !par(beside()!).querySelector('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await settle();
+    expect(escrevendo(beside())).toBeTrue();
+    expect(par(beside()!).querySelector('.capa .fita-obra')!.getAttribute('aria-disabled')).toBe('true');
+    botaoDoPe(beside()!, 'Cancelar').click();
+    for (let i = 0; i < 3; i++) await settle();
+    expect(escrevendo(beside())).toBeFalse();
+    expect(par(beside()!).querySelector('.capa')!.textContent).toContain('Celeste');
+    expect(nameOf(outer())).toBe('Receita de pão');
+    expect(store.reviews().filter((r) => r.revisitOf === 'jogo-um1').length).toBe(0);
+  }, 30000);
+
+  it('uma nova pedida com duas abertas nasce na primeira, e a segunda fica', async () => {
+    await both('nota-a', 'nota-b');
+    reader.criar({ title: 'Ideia' });
+    await settle();
+    for (let i = 0; i < 40 && !par(outer()).querySelector('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await settle();
+    expect(escrevendo(outer())).toBeTrue();
+    expect(fita(outer()).textContent!.trim()).toBe('Ideia');
+    expect(beside()).not.toBeNull();
+    expect(nameOf(beside())).toBe('Cronograma');
+    botaoDoPe(outer(), 'Cancelar').click();
+    for (let i = 0; i < 3; i++) await settle();
+    expect(nameOf(outer())).withContext('Cancelar volta ao que a primeira mostrava').toBe('Receita de pão');
+    expect(nameOf(beside())).toBe('Cronograma');
+  }, 30000);
 });
