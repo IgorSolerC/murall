@@ -7,13 +7,21 @@
 :host {
   position: relative;
   display: grid;
-  /* a coluna é a do julgamento: o canhoto que não cabe aperta (fit), em vez de alargar a fileira */
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   align-content: start;
 }
 
+/* na cabeça da análise (PLANO-ANALISE-TELA.md, o desenho do dono): o julgamento some como caixa (o display: contents
+   está no .judgement.no-lugar do review-reader.scss), e o canhoto com as caveiras vai à vaga `judgement` da cabeça (ao
+   lado de quem fez e do ano), os bônus à vaga `bonus` (na largura toda); cada parte abre embaixo da vaga de quem a chamou
+   (o absoluto com grid-area se mede pela vaga) */
+
 .cabeca-julgamento {
+  grid-area: judgement;
+  align-self: start;
+  min-width: 0;
+  margin-top: 18px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -55,6 +63,8 @@
 /* os adesivos e o "Bônus" num fluxo só (D5): a lista some como caixa (o role="list" guarda o que ela é para o leitor de
    tela), e o botão vem logo depois do último adesivo, na mesma fileira quando cabe; os vãos são os da leitura */
 .bonus-linha {
+  grid-area: bonus;
+  margin-top: 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -89,6 +99,14 @@
   min-width: min(20rem, 92vw);
 }
 
+.parte-nota {
+  grid-area: judgement;
+}
+
+.parte-bonus {
+  grid-area: bonus;
+}
+
 /* no escuro, a caneta vermelha do círculo e do erro clareia (a de papel some no grafite) */
 :host-context(.leitura-escura) {
   --red: #ff6b5c;
@@ -100,18 +118,11 @@
   --parte-papel: #2b2825;
 }
 
-.parte-nota {
-  top: auto;
-  margin-top: 4px;
-  position: absolute;
-}
-
-/* no celular, o julgamento mora ao lado da capa e as partes se medem pela cabeça (ver .top no review-reader.scss): cada
-   uma abre logo embaixo de quem a chamou */
+/* no celular, a vaga do julgamento é a coluna estreita ao lado da capa: a parte da nota abre na largura da cabeça */
 @media (max-width: 600px) {
-  .parte-solta {
-    top: auto;
-    margin-top: 4px;
+  .parte-nota {
+    grid-column: 1 / -1;
+    width: 100%;
   }
 }
 
@@ -186,8 +197,7 @@
 /* o boletim no lugar: as notas uma embaixo da outra, numa medida que o olho percorre */
 .subs {
   display: grid;
-  gap: 14px;
-  max-width: 560px;
+  gap: 8px;
 }
 
 app-score-picker.falta {

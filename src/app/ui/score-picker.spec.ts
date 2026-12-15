@@ -30,6 +30,25 @@ describe('ScorePicker', () => {
     expect(el.querySelector('.nums')!.hasAttribute('hidden')).toBeTrue();
   });
 
+  it('na mão limpa (DESIGN.md, "The two hands"; o dono, 15/dez): números em Barlow, a escolhida na lavagem de tinta, sem o círculo de caneta; o peso mudado reto, sem sombra', async () => {
+    document.body.appendChild(el);
+    try {
+      el.querySelectorAll<HTMLInputElement>('input[type="radio"]')[7].click();
+      fixture.componentRef.setInput('weight', 'relevante');
+      await fixture.whenStable();
+      const on = el.querySelector<HTMLElement>('.num.on')!;
+      expect(on.textContent!.trim()).toBe('7');
+      expect(on.querySelector('svg')).toBeNull();
+      expect(getComputedStyle(on).fontFamily).not.toContain('Permanent Marker');
+      expect(getComputedStyle(on).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+      const peso = el.querySelector<HTMLElement>('.peso')!;
+      expect(getComputedStyle(peso).rotate).toBe('none');
+      expect(getComputedStyle(el.querySelector('select.weight')!).boxShadow).toBe('none');
+    } finally {
+      el.remove();
+    }
+  });
+
   it('sincroniza o <select> de peso quando o input muda programaticamente depois de interação do usuário', async () => {
     const emitted: Weight[] = [];
     fixture.componentInstance.weightChange.subscribe((w) => emitted.push(w));

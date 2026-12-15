@@ -55,11 +55,21 @@ ela herdou a grade da leitura (a capa de 208px ao lado de uma coluna) sem o cont
 
 ## As rodadas
 
+- **D9. O desenho do dono (15/dez, no Paint, sobre a foto da R2: "Odiei como está… Implemente-a e refine-a").** Escrevendo:
+  a linha das etiquetas logo embaixo da fita, na largura toda; a capa com o boletim ao lado (no lugar das fileiras da D6);
+  embaixo da capa, quem fez e o ano, com o canhoto e as caveiras à direita, embaixo do boletim; e os bônus, com o Bônus,
+  na largura toda. O julgamento some como caixa e cada pedaço vai à sua vaga. No celular, o boletim não cabe ao lado da
+  capa: ali ficam quem fez, o ano e o julgamento, e o boletim vai embaixo dos bônus.
+- **D10. O seletor das notas na mão limpa** (o dono, 15/dez: "Use a nova linguagem de design do sistema. Leia o
+  design.md"). É maquinaria: números em Barlow, quietos, a escolhida na lavagem de 14% da tinta (o `segmento`), o peso
+  mudado na mesma lavagem, reto e sem sombra, e o foco no anel `--focus`. Sai o pincel e o círculo de caneta vermelha (que
+  ficam no boletim lido, que é conteúdo).
+
 - **R1. A cabeça da escrita e a análise sem o sumário** (D1, D2, D3, D4, D7, D8). No celular, o julgamento ao lado da capa
   (o canhoto aperta para o ícone do veredito quando a palavra não cabe, o `fit` da ficha) e a linha embaixo. Testes: a linha da análise sem Dificuldade; as caveiras abrem a parte
   e o foco volta; a capa abre a Capa; a busca colada.
 - **R2. O julgamento numa faixa** (D5).
-- **R3. O boletim em fileiras** (D6). Teste: o jeito em fileira acima de 38rem, os números alinhados.
+- **R3. O desenho do dono e a mão limpa** (D9, D10; a D6 saiu pelo desenho).
 - ~~R4~~: a D7 entrou na R1 (o pedido do dono veio no meio dela).
 - **Fim.** Fotos (PC, 965px, celular; claro e escuro; leitura, escrita, nova, música), a crítica do Impeccable,
   `/code-review high`, a suíte, a build, a fumaça.

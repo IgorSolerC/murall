@@ -386,19 +386,19 @@ dialog.reader {
   margin-top: 20px;
 }
 
-/* escrevendo (PLANO-ANALISE-TELA.md, D2): ao lado da capa, o que a leitura põe ali (quem fez, o ano e o julgamento, com os
-   bônus); a linha das etiquetas, que toma o lugar do dia e das horas, vai embaixo da capa, na largura toda, e quebra em
-   fileiras. Assim a coluna ao lado da capa tem a altura dela em qualquer largura (com a linha ao lado, ela crescia além da
-   capa e deixava o vão embaixo dela). As palavras somem como caixa (display: contents) e cada uma vai à sua vaga; a que
-   falta (a obra sem autor, sem ano) não ocupa nada */
+/* escrevendo (PLANO-ANALISE-TELA.md, o desenho do dono de 15/dez): a linha das etiquetas logo embaixo da fita, na largura
+   toda; a capa com o boletim ao lado; embaixo da capa, quem fez e o ano, com o canhoto e as caveiras à direita, embaixo do
+   boletim; e os bônus na largura toda. As palavras e o julgamento somem como caixa (display: contents) e cada pedaço vai à
+   sua vaga; o que falta (a obra sem autor, sem ano) não ocupa nada */
 .top:has(> .words.escrevendo) {
   position: relative;
   grid-template-areas:
-    'cover by'
-    'cover year'
-    'cover judgement'
-    'linha linha';
-  grid-template-rows: auto auto 1fr auto;
+    'linha linha'
+    'cover boletim'
+    'by judgement'
+    'year judgement'
+    'bonus bonus';
+  grid-template-rows: auto auto auto 1fr auto;
 }
 
 .words.escrevendo {
@@ -406,7 +406,7 @@ dialog.reader {
 
   > .by {
     grid-area: by;
-    padding-top: 4px;
+    margin-top: 18px;
   }
 
   > .year {
@@ -415,37 +415,22 @@ dialog.reader {
 
   > app-linha-da-nota {
     grid-area: linha;
-    margin-top: 22px;
+    margin: 0 0 22px;
   }
 }
 
+/* o julgamento some como caixa: o canhoto e as caveiras vão à vaga dele, os bônus à deles (julgamento-no-lugar.scss);
+   aqui, porque o .judgement da leitura (flex) venceria o :host de lá */
 .judgement.no-lugar {
-  grid-area: judgement;
-  display: grid;
-  align-items: start;
-  gap: 12px;
-}
-
-/* a obra sem autor nem ano (a nova, a manual): o julgamento no alto da coluna, junto da capa; com o mouse, a coluna tem
-   lugar, e a linha das etiquetas sobe para debaixo dele (embaixo da capa, sobrava o vão ao lado dela) */
-.top:has(> .words.escrevendo):not(:has(> .words > .by, > .words > .year)) > .judgement.no-lugar {
-  margin-top: 0;
-}
-
-@media (min-width: 601px) {
-  .top:has(> .words.escrevendo):not(:has(> .words > .by, > .words > .year)) {
-    grid-template-areas:
-      'cover judgement'
-      'cover linha'
-      'cover .';
-    grid-template-rows: auto auto 1fr;
-  }
+  display: contents;
 }
 
 .boletim-no-lugar {
+  grid-area: boletim;
   display: block;
-  margin-top: 10px;
+  min-width: 0;
 }
+
 app-judge-label {
   flex: none;
 }
@@ -699,20 +684,33 @@ app-judge-label {
     gap: 0 16px;
   }
 
-  /* escrevendo: as partes do julgamento (a nota final, os bônus) se medem pela cabeça inteira, não pela coluna estreita
-     ao lado da capa: abrem embaixo de quem as chamou, da largura da folha (julgamento-no-lugar.scss) */
-  .top:has(> .words.escrevendo) > .judgement.no-lugar {
-    position: static;
+  /* escrevendo, no celular: o boletim não cabe ao lado da capa; ali ficam quem fez, o ano e o julgamento, e o boletim
+     vai embaixo dos bônus, na largura toda */
+  .top:has(> .words.escrevendo) {
+    grid-template-areas:
+      'linha linha'
+      'cover by'
+      'cover year'
+      'cover judgement'
+      'bonus bonus'
+      'boletim boletim';
+    grid-template-rows: auto auto auto 1fr auto auto;
+  }
+
+  .top:has(> .words.escrevendo) > .boletim-no-lugar {
+    margin-top: 22px;
   }
 
   /* a música escrevendo: o vinil em cima, e o resto embaixo, como lendo */
   .top:has(.cover.disco):has(> .words.escrevendo) {
     grid-template-areas:
+      'linha'
       'cover'
       'by'
       'year'
       'judgement'
-      'linha';
+      'bonus'
+      'boletim';
     grid-template-rows: auto;
   }
 

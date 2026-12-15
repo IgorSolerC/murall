@@ -637,6 +637,9 @@ function analiseAqui(r: Review): boolean {
                 <!-- o julgamento escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D4): a média ao vivo, a nota final e o veredito, as
                      caveiras e os bônus, no lugar deles -->
                 <app-julgamento-no-lugar class="judgement no-lugar" [a]="analise" [nome]="nota.game()?.name ?? ''" [sx]="sxDaEscrita()" [tentou]="tentouSalvar()" [dificuldadeAberta]="parteAberta() === 'dificuldade'" (dificuldade)="alternaDeFora('dificuldade')" />
+                <!-- o boletim escrevendo (D4): cada linha vira a nota dela, com o peso e o "Não tem"; mora na cabeça, ao lado
+                     da capa (PLANO-ANALISE-TELA.md, D6) -->
+                <app-boletim-no-lugar class="boletim-no-lugar" [a]="analise" [tentou]="tentouSalvar()" />
               } @else {
               <div class="judgement">
                 <app-judge-label [value]="r.scores.final" [verdict]="r.verdict" size="big" [masked]="masked()" />
@@ -673,13 +676,8 @@ function analiseAqui(r: Review): boolean {
             </div>
             }
 
-            @if (!note()) {
-              @if (escreveAnalise()) {
-                <!-- o boletim escrevendo (D4): cada linha vira a nota dela, com o peso e o "Não tem" -->
-                <app-boletim-no-lugar class="boletim-no-lugar" [a]="analise" [tentou]="tentouSalvar()" />
-              } @else {
-                <app-boletim [review]="r" size="big" [masked]="masked()" />
-              }
+            @if (!note() && !escreveAnalise()) {
+              <app-boletim [review]="r" size="big" [masked]="masked()" />
             }
             }
 

@@ -473,6 +473,37 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     expect(botao.left - ultimo.right).toBeLessThan(16);
   });
 
+  it('a cabeça no desenho do dono (PLANO-ANALISE-TELA.md, D9): a linha em cima, a capa com o boletim ao lado, quem fez embaixo da capa com o canhoto à direita, e os bônus na largura toda', async () => {
+    store.add(jogo('hkni', { bonuses: [{ id: 'trilha-sonora', label: 'Trilha sonora incrível', kind: 'favor' }] }));
+    await abre('hkni');
+    await editar();
+    const r = (s: string) => q(s)!.getBoundingClientRect();
+    const linha = r('app-linha-da-nota');
+    const capa = r('.top > .cover');
+    const boletim = r('app-boletim-no-lugar');
+    const by = r('.words > .by');
+    const canhoto = r('app-julgamento-no-lugar .cabeca-julgamento');
+    const bonus = r('app-julgamento-no-lugar .bonus-linha');
+    // a linha das etiquetas logo embaixo da fita, antes da capa, na largura da cabeça
+    expect(linha.bottom).toBeLessThanOrEqual(capa.top + 1);
+    expect(Math.abs(linha.left - r('.top').left)).toBeLessThanOrEqual(1);
+    // quem fez embaixo da capa, com o canhoto à direita dele
+    expect(by.top).toBeGreaterThanOrEqual(capa.bottom - 1);
+    expect(canhoto.left).toBeGreaterThan(by.left);
+    // os bônus embaixo de tudo, começando na beirada da capa
+    expect(bonus.top).toBeGreaterThanOrEqual(canhoto.bottom - 1);
+    expect(Math.abs(bonus.left - r('.top').left)).toBeLessThanOrEqual(1);
+    if (innerWidth > 600) {
+      // o boletim ao lado da capa, no alto dela
+      expect(boletim.left).toBeGreaterThanOrEqual(capa.right);
+      expect(Math.abs(boletim.top - capa.top)).toBeLessThan(8);
+      expect(canhoto.top).toBeGreaterThanOrEqual(boletim.bottom - 1);
+    } else {
+      // no celular, o boletim embaixo dos bônus, na largura toda
+      expect(boletim.top).toBeGreaterThanOrEqual(bonus.bottom - 1);
+    }
+  });
+
   it('lendo, a capa não é botão', async () => {
     store.add(jogo('hkni'));
     await abre('hkni');

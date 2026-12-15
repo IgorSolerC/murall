@@ -3,7 +3,11 @@ import { WEIGHTS, WEIGHT_LABEL, Weight } from '../core/review';
 
 let uid = 0;
 
-/** Os números de 0 a 10 escritos na ficha; a nota escolhida ganha um círculo de caneta. */
+/**
+ * Os números de 0 a 10 de uma nota, com o peso dela. É maquinaria, da mão limpa (DESIGN.md, "The two hands"; o dono,
+ * 15/dez: "use a nova linguagem de design"): números em Barlow, quietos, e a escolhida na lavagem de tinta, como um
+ * segmento (`mao-limpa.segmento`); o peso fora do normal também, reto e sem sombra. O pincel fica no boletim lido.
+ */
 @Component({
   selector: 'app-score-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,11 +44,6 @@ let uid = 0;
               (change)="value.set(n)"
             />
             <span aria-hidden="true">{{ n }}</span>
-            @if (value() === n) {
-              <svg viewBox="0 0 60 50" aria-hidden="true">
-                <path d="M33 5c-14-2-27 5-28 18-1 12 11 22 26 21 15-1 25-10 24-21C54 12 43 4 29 7" />
-              </svg>
-            }
           </label>
         }
       </div>
@@ -74,17 +73,15 @@ let uid = 0;
     .label {
       margin: 0;
     }
-    /* Peso da categoria: no normal, só um lembrete impresso à direita do nome, que não disputa com
-       as notas. Mexeu no peso, ele vira etiqueta colada, como toda escolha da ficha em branco. */
+    /* Peso da categoria: no normal, só um lembrete quieto à direita do nome, que não disputa com as notas. Mexeu no
+       peso, ele fica na lavagem de tinta da escolha (a mão limpa: reto, sem papel colado nem sombra). */
     /* a setinha é um risco na cor da tinta (no escuro, creme), num ::after do invólucro: o select não tem ::after */
     .peso {
       position: relative;
       display: inline-flex;
       margin-left: auto;
-      color: var(--ink-2);
-      transition:
-        color var(--t-ui) var(--ease-ui),
-        rotate var(--t-physical) var(--ease-physical);
+      color: color-mix(in srgb, var(--ink) 70%, transparent);
+      transition: color var(--t-ui) var(--ease-ui);
     }
     .peso::after {
       content: '';
@@ -108,43 +105,35 @@ let uid = 0;
       height: 30px;
       padding: 0 24px 0 9px;
       border: 0;
-      border-radius: 2px;
+      border-radius: 8px;
       appearance: none;
       background: transparent;
       color: inherit;
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 0.78rem;
-      letter-spacing: 0.06em;
+      font: 700 0.82rem/1 var(--f-label);
+      letter-spacing: 0.07em;
       text-transform: uppercase;
       cursor: pointer;
       transition:
         background-color var(--t-ui) var(--ease-ui),
-        color var(--t-ui) var(--ease-ui),
-        rotate var(--t-physical) var(--ease-physical);
+        color var(--t-ui) var(--ease-ui);
     }
     .weight:hover {
-      background-color: color-mix(in srgb, var(--ink) 7%, transparent);
+      background-color: color-mix(in srgb, var(--ink) 9%, transparent);
     }
     .weight option {
       background: var(--paper);
       color: var(--ink);
     }
     .weight:focus-visible {
-      outline: 3px solid var(--ink);
+      outline: 2.5px solid var(--focus);
       outline-offset: 1px;
     }
     .weight.relevante,
     .weight.pouco,
     .weight.nao-tem {
-      background-color: var(--paper);
-      color: var(--ink);
-      box-shadow:
-        inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 82%, transparent),
-        0 2px 3px rgb(0 0 0 / 0.3);
+      background-color: color-mix(in srgb, var(--ink) 14%, transparent);
     }
     .peso:has(.relevante, .pouco, .nao-tem) {
-      rotate: -1.5deg;
       color: var(--ink);
     }
     /* categoria que o jogo não tem: some a fileira de números */
@@ -165,59 +154,38 @@ let uid = 0;
       display: grid;
       place-items: center;
       height: 40px;
-      border-radius: 4px;
+      border-radius: 8px;
       cursor: pointer;
-      font-family: var(--f-marker);
-      font-size: 1.2rem;
-      line-height: 1;
+      font: 500 1rem/1 var(--f-ui);
       font-variant-numeric: tabular-nums;
-      /* 44 números a pincel pesavam como ruído: os não escolhidos ficam em tinta mais rala */
-      color: color-mix(in srgb, var(--ink) 60%, transparent);
+      /* 44 números pesavam como ruído: os não escolhidos ficam em tinta mais rala */
+      color: color-mix(in srgb, var(--ink) 62%, transparent);
       transition:
         background-color var(--t-ui) var(--ease-ui),
         color var(--t-ui) var(--ease-ui);
     }
     .num:hover {
       color: var(--ink);
-      background: color-mix(in srgb, var(--ink) 7%, transparent);
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
     }
     .num:has(input:focus-visible) {
-      outline: 3px solid var(--ink);
+      outline: 2.5px solid var(--focus);
       outline-offset: 1px;
     }
     input {
       @include a11y.radio-escondido;
     }
-    .on span {
-      color: var(--red-deep);
-      scale: 1.12;
-    }
-    svg {
-      position: absolute;
-      inset: -3px -2px;
-      width: calc(100% + 4px);
-      height: calc(100% + 6px);
-      overflow: visible;
-      pointer-events: none;
-    }
-    path {
-      fill: none;
-      stroke: var(--red);
-      stroke-width: 3.2;
-      stroke-linecap: round;
-      stroke-dasharray: 150;
-      stroke-dashoffset: 150;
-      animation: draw 280ms var(--ease-ui) forwards;
-    }
-    @keyframes draw {
-      to {
-        stroke-dashoffset: 0;
-      }
+    /* a escolhida: a lavagem de tinta de toda escolha da mão limpa, com o número cheio */
+    .on,
+    .on:hover {
+      background: color-mix(in srgb, var(--ink) 14%, transparent);
+      color: var(--ink);
+      font-weight: 700;
     }
     @media (max-width: 420px) {
       .num {
         height: 40px;
-        font-size: 1.05rem;
+        font-size: 0.95rem;
       }
     }
     @media (pointer: coarse) {
@@ -230,9 +198,9 @@ let uid = 0;
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      path {
-        stroke-dashoffset: 0;
-        animation: none;
+      .num,
+      .weight {
+        transition: none;
       }
     }
   `,
