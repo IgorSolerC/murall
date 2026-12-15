@@ -1,50 +1,60 @@
-@use 'sheet';
-@use 'paper-kit' as kit;
+@use 'janela-limpa' as jl;
 @use 'kanban-kit' as kk;
 
+/* A folha Card padrão (ui/kanban-template-sheet.ts) na janela da mão limpa (DESIGN.md, "The two hands"; pedido do dono
+   em 15/dez/2026): o título à caneta com o fio na cor do card, a prévia no feltro da coluna ao lado do estojo, e o pé na
+   voz dos botões. Do tamanho do que mostra: a aba da Cor é baixa e a da Estampa é alta, então a folha fica presa pelo
+   alto (o título não pula ao trocar de aba) e só cresce para baixo, rolando por dentro quando passa da tela. */
 :host {
   display: contents;
+  /* onde a folha começa: um pouco abaixo do alto da tela */
+  --kt-alto: max(12px, 6dvh);
 }
 
-/* A ficha de fichário dos diálogos, com a faixa na cor do card (muda na hora, como no editor). */
 dialog.modelo {
-  width: 100%;
-  max-width: min(880px, calc(100vw - 24px));
+  margin-block: var(--kt-alto) auto;
+  @include jl.folha(880px);
 }
 
-.ficha {
-  position: relative;
+.janela {
+  @include jl.janela;
+  max-height: calc(100dvh - var(--kt-alto) - 12px);
 }
 
-.head {
-  align-items: center;
-  margin-bottom: 0;
-  transition: background-color var(--t-ui) var(--ease-ui);
+.topo {
+  @include jl.topo;
+  padding-block: 12px;
 }
 
 .titulos {
-  @include sheet.titulos;
+  min-width: 0;
+}
+
+.titulo {
+  @include jl.titulo;
 }
 
 .sub {
-  @include sheet.sub;
+  @include jl.sub;
+}
+
+.fecha {
+  @include jl.fecha;
 }
 
 /* a prévia ao lado do estojo, como no editor; no celular, a prévia em cima */
 .corpo {
+  @include jl.corpo;
   display: grid;
   grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
-  gap: 22px;
-  /* o estojo com a altura que ele tem no editor, sem passar da tela */
-  min-height: min(540px, calc(100dvh - 240px));
-  padding: 20px 24px 18px;
-  overflow: auto;
-  overscroll-behavior: contain;
+  align-items: start;
+  gap: 24px;
+  padding-block: 20px 22px;
 }
 
-/* um pedaço do feltro da coluna (costurado na cor dela), com a ficha do quadro presa nele */
+/* um pedaço do feltro da coluna (costurado na cor dela), com a ficha do quadro presa nele: a única peça de papelaria
+   da folha, porque é o que se está montando */
 .previa {
-  align-self: start;
   position: sticky;
   top: 0;
 }
@@ -55,42 +65,56 @@ dialog.modelo {
   padding: 22px 18px 26px;
 }
 
+/* o estojo no papel da folha: a tinta escura dela, não o giz da parede (ui/card-kit.ts; como ao lado da escrita) */
 .estojo {
+  --kit-tinta: var(--ink);
+  --kit-fundo: var(--paper);
   max-width: none;
+  min-width: 0;
 }
 
 .carregando-estojo {
-  color: var(--ink-2);
-  font-family: var(--f-hand);
-  font-size: 1.05rem;
+  margin: 0;
+  color: color-mix(in srgb, var(--ink) 66%, transparent);
+  font: 400 0.92rem/1.4 var(--f-ui);
 }
 
+.pe {
+  @include jl.pe;
+  @include jl.fio-do-pe;
+  gap: 6px 8px;
+}
+
+/* a frase do traço, à esquerda dos botões */
 .pe-dica {
   flex: 1 1 260px;
-  max-width: 46ch;
-  color: var(--ink-2);
-  font-size: 0.88rem;
-  line-height: 1.4;
+  max-width: 52ch;
+  margin: 0 auto 0 8px;
+  color: color-mix(in srgb, var(--ink) 66%, transparent);
+  font: 400 0.86rem/1.35 var(--f-ui);
 }
 
-.papel {
-  @include kit.botao-papel;
+.botao {
+  @include jl.botao;
 }
 
 @media (max-width: 720px) {
   .corpo {
     grid-template-columns: minmax(0, 1fr);
-    padding: 16px;
+    gap: 16px;
+    padding-block: 16px 18px;
   }
 
+  /* a prévia no alto, sem ficar presa (tomaria o espaço do estojo) */
   .previa {
     position: relative;
-    max-width: 320px;
+    width: min(100%, 320px);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .head {
-    transition: none;
+/* no celular, o espaço é do estojo e dos botões */
+@media (max-width: 560px) {
+  .pe-dica {
+    display: none;
   }
 }

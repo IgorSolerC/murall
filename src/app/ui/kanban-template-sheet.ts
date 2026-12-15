@@ -16,6 +16,7 @@ import { SaveKey } from './save-key';
  * o mesmo estojo do editor (a cor, o papel, a estampa, o rabisco, o estrago, as manchas e as
  * decorações) e, ao lado, a ficha do quadro vestida com ele, num pedaço do feltro da coluna.
  * Nada muda nas anotações até "Usar este card"; aí todas as da coluna vestem o card novo, com Desfazer.
+ * A janela é a da mão limpa (ui/_janela-limpa.scss); o estojo, desenhado na tinta do papel dela.
  */
 @Component({
   selector: 'app-kanban-template-sheet',
@@ -24,14 +25,15 @@ import { SaveKey } from './save-key';
   template: `
     <dialog #dialog class="sheet modelo" aria-labelledby="kt-titulo" (close)="closed.emit()" (backdropClose)="close()">
       @if (column(); as col) {
-        <div class="ficha cartolina" [style.--stock]="'var(--stock-' + stock() + ')'" [attr.data-cor]="stock()">
-          <header class="head">
+        <!-- o fio do título na cor do card, que muda na hora, como a ficha ao lado -->
+        <div class="janela" [style.--fio]="'var(--stock-' + stock() + ')'">
+          <header class="topo">
             <div class="titulos">
-              <h2 id="kt-titulo">Card padrão</h2>
+              <h2 class="titulo" id="kt-titulo">Card padrão</h2>
               <p class="sub">Coluna {{ col.name }} · {{ count() === 1 ? '1 anotação veste' : count() + ' anotações vestem' }}</p>
             </div>
-            <button type="button" class="icon-btn fecha" aria-label="Fechar sem mudar" (click)="close()">
-              <lucide-icon [img]="CloseIcon" [size]="22" aria-hidden="true" />
+            <button type="button" class="fecha" aria-label="Fechar sem mudar" (click)="close()">
+              <lucide-icon [img]="CloseIcon" [size]="18" aria-hidden="true" />
             </button>
           </header>
 
@@ -49,12 +51,10 @@ import { SaveKey } from './save-key';
             }
           </div>
 
-          <footer class="foot">
+          <footer class="pe">
             <p class="pe-dica">Cada anotação ganha o próprio traço: o mesmo rabisco ou mancha cai num lugar diferente em cada uma.</p>
-            <div class="actions">
-              <button type="button" class="papel" (click)="close()">Cancelar</button>
-              <button type="button" class="btn-ink" appSaveKey (click)="save()">Usar este card</button>
-            </div>
+            <button type="button" class="botao discreto" (click)="close()">Cancelar</button>
+            <button type="button" class="botao principal" appSaveKey (click)="save()">Usar este card</button>
           </footer>
         </div>
       }

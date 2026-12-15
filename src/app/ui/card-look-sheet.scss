@@ -1,5 +1,73 @@
-/* A cartolina das marcadas (PLANO-ESTETICA-EM-MASSA.md, 3): a folha Card padrão (kanban-template-sheet.scss, o mesmo
-   arquivo) com a parede no lugar do feltro: uma ficha grande e todas em miniatura. */
+@use 'sheet';
+@use 'paper-kit' as kit;
+
+/* A cartolina das marcadas (PLANO-ESTETICA-EM-MASSA.md, 3): o leiaute que a folha Card padrão do Kanban tinha antes de ir
+   para a janela limpa (15/dez/2026), com a parede no lugar do feltro: uma ficha grande e todas em miniatura. Ainda a ficha
+   de fichário dos diálogos (DESIGN.md, "What still contradicts it", 8), com a faixa na cor da escolhida. */
+:host {
+  display: contents;
+}
+
+dialog.modelo {
+  width: 100%;
+  max-width: min(880px, calc(100vw - 24px));
+}
+
+.ficha {
+  position: relative;
+}
+
+.head {
+  align-items: center;
+  margin-bottom: 0;
+  transition: background-color var(--t-ui) var(--ease-ui);
+}
+
+.titulos {
+  @include sheet.titulos;
+}
+
+.sub {
+  @include sheet.sub;
+}
+
+.corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  /* o estojo com a altura que ele tem no editor, sem passar da tela */
+  min-height: min(540px, calc(100dvh - 240px));
+  overscroll-behavior: contain;
+}
+
+.pe-dica {
+  flex: 1 1 260px;
+  max-width: 46ch;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.papel {
+  @include kit.botao-papel;
+}
+
+@media (max-width: 720px) {
+  .corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .previa {
+    position: relative;
+    max-width: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .head {
+    transition: none;
+  }
+}
+
 
 /* a parede e o estojo lado a lado, encostados na faixa e no pé: o papel é só a moldura */
 .corpo {

@@ -25,6 +25,53 @@ import { newGroupIn } from '../testing/new-group';
 
 /** A página do Kanban: um quadro por categoria, as colunas com as anotações, mover pelo teclado, o filtro das tags e as folhas. */
 
+/** O brilho de uma cor computada (0 a 1), com o alfa por cima do creme da folha: "rgb(…)", "rgba(…)" ou "color(srgb …)". */
+function brilhoNoCreme(cor: string): number {
+  const n = cor.match(/[\d.]+/g)!.map(Number);
+  const srgb = cor.startsWith('color(');
+  const [r, g, b] = n.slice(0, 3).map((v) => (srgb ? v * 255 : v));
+  const a = n.length > 3 ? n[3] : 1;
+  const creme = [247, 244, 236];
+  const lin = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const [R, G, B] = [r, g, b].map((v, i) => lin(v * a + creme[i] * (1 - a)));
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+}
+/** O contraste de uma tinta sobre o creme da folha (o creme tem 0,906 de brilho). */
+const contrasteNoCreme = (cor: string) => (0.906 + 0.05) / (brilhoNoCreme(cor) + 0.05);
+
+/**
+ * A folha Card padrão na janela da mão limpa (DESIGN.md, "The two hands", 8): o creme liso de 14px, o título à caneta
+ * com o fio da cor, o pé na voz dos botões com a principal na lavagem da tinta (nunca o preto com letra amarela), o
+ * estojo na tinta do papel (as abas e o rótulo sumiam no giz da parede) e sem o vão embaixo da paleta.
+ */
+function expectCardPadraoLimpo(tpl: HTMLElement): void {
+  const janela = tpl.querySelector<HTMLElement>('dialog[open] .janela')!;
+  expect(janela).withContext('a janela limpa').not.toBeNull();
+  const css = getComputedStyle(janela);
+  expect(css.backgroundColor).withContext('o papel').toBe('rgb(247, 244, 236)');
+  expect(css.backgroundImage).withContext('sem grão').toBe('none');
+  expect(css.borderRadius).toBe('14px');
+  const titulo = janela.querySelector<HTMLElement>('.topo .titulo')!;
+  expect(getComputedStyle(titulo).fontFamily).toContain('Caveat');
+  expect(getComputedStyle(titulo, '::before').width).withContext('o fio da cor').toBe('4px');
+  const pe = janela.querySelector<HTMLElement>('.pe')!;
+  expect(getComputedStyle(pe).borderTopStyle).withContext('sem o tracejado').not.toBe('dashed');
+  const usar = [...pe.querySelectorAll<HTMLButtonElement>('.botao')].find((b) => b.textContent!.includes('Usar este card'))!;
+  expect(usar.classList).toContain('principal');
+  expect(getComputedStyle(usar).fontFamily).toContain('Barlow Condensed');
+  expect(brilhoNoCreme(getComputedStyle(usar).color)).withContext('a letra é a tinta, não o amarelo').toBeLessThan(0.05);
+  expect(brilhoNoCreme(getComputedStyle(usar).backgroundColor)).withContext('o fundo é a lavagem, não o preto').toBeGreaterThan(0.6);
+  // o estojo na tinta da folha: as abas e o rótulo leem no creme
+  const aba = janela.querySelector<HTMLElement>('.estojo .aba:not(.is-active)')!;
+  expect(contrasteNoCreme(getComputedStyle(aba).color)).withContext('a aba do estojo').toBeGreaterThan(7);
+  const rotulo = janela.querySelector<HTMLElement>('.estojo .rotulo')!;
+  expect(contrasteNoCreme(getComputedStyle(rotulo).color)).withContext('o rótulo da cor escolhida').toBeGreaterThan(4.5);
+  // sem o vão: o corpo acaba no estojo (só o respiro do pé do corpo embaixo dele)
+  const corpo = janela.querySelector<HTMLElement>('.corpo')!.getBoundingClientRect();
+  const estojo = janela.querySelector<HTMLElement>('.estojo')!.getBoundingClientRect();
+  expect(corpo.bottom - estojo.bottom).withContext('o vão embaixo da paleta').toBeLessThan(30);
+}
+
 @Component({ selector: 'app-raiz', imports: [RouterOutlet], template: '<router-outlet />' })
 class Raiz {}
 
@@ -1199,8 +1246,11 @@ describe('página do Kanban', () => {
     expect(tpl.querySelector('dialog[open] h2')!.textContent).toContain('Card padrão');
     expect(tpl.querySelector('.previa app-review-card')).not.toBeNull();
     feltro(tpl.querySelector<HTMLElement>('.previa .feltro')!);
+    // a janela da mão limpa (o dono, 15/dez: "completamente quebrado"), e o estojo na tinta do papel dela
+    for (let i = 0; i < 40 && !tpl.querySelector('.estojo .aba'); i++) await new Promise((r) => setTimeout(r, 25));
+    expectCardPadraoLimpo(tpl as HTMLElement);
     const shut = nextClose(tpl.querySelector('dialog')!);
-    [...tpl.querySelectorAll<HTMLButtonElement>('.foot button')].find((b) => b.textContent!.includes('Usar este card'))!.click();
+    [...tpl.querySelectorAll<HTMLButtonElement>('.pe button')].find((b) => b.textContent!.includes('Usar este card'))!.click();
     await shut;
     await settle();
     expect(host.querySelector('app-kanban-template-sheet')).toBeNull();
