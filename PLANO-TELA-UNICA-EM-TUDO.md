@@ -178,7 +178,7 @@ escrita.
 
 ## Rodadas
 
-**No main até a R8** (BUILD 1391, 15/dez): editar e criar uma análise (fora a música) já é na leitura no site. A próxima é a R9.
+**No main até a R9** (BUILD 1392, 15/dez): editar e criar uma análise, música inclusive, já é na leitura no site. A próxima é a R10.
 
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
@@ -276,8 +276,14 @@ escrita.
   notas da original" na rejogada e o "Tirar da fila" ou "da wishlist". Pregar fecha a leitura e o App leva ao mural
   (`onSaved`), como o editor de sempre. Mais 7 casos em `review-reader.analise.spec.ts`; os de `review-editor.defaults` e
   `.spec` que são da anotação já valiam pela R3b. Fotos `.angular/pulos/tudo/r8-*`; no celular, o Pra depois só com o ícone.
-- [ ] **R9. A música (D12).** Artista, Vinil e a forma. Prova: `review-editor.music` portado; o vinil toca a amostra
+- [x] **R9. A música (D12).** Artista, Vinil e a forma. Prova: `review-editor.music` portado; o vinil toca a amostra
   escolhida.
+  Feito em 15/dez (BUILD 1392): a música passa pela trava da análise (`analiseAqui`) e pelo App. Na linha, Artista e Vinil
+  (`etiquetasDaAnalise`, `musica`) abrem os mesmos `app-music-fields` do editor de sempre, num pedaço à parte, dentro da
+  `ParteDaNota` (que conta o link que não toca por `problemChange`, e ele impede o Salvar, com o Vinil aceso). A obra
+  escolhida na busca abre o Vinil já, com o artista e a faixa do catálogo. A capa e o vinil seguem a obra do rascunho
+  (`obraAVista`): o vinil toca a amostra escolhida antes de salvar. `review-reader.musica.spec.ts` com 5 casos (os de
+  `review-editor.music`). Fotos `.angular/pulos/tudo/r9-*`.
 - [ ] **R10. O lado a lado sem o editor embutido (D11).** Cada lado escreve no lugar para todo tipo; a nota do link no
   lado dele; a rejogada no lado dela. Prova: `review-editor.beside` portado; duas análises escrevendo, uma em cada lado;
   a mesma ficha não se escreve nos dois lados (o aviso de hoje).

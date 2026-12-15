@@ -370,6 +370,12 @@ export class MusicFields {
   });
   /** O que impede salvar a ficha (para o editor avisar); null, nada. */
   readonly problem = computed(() => this.linkProblem());
+  /** O mesmo, para quem não segura a peça (a parte da leitura, que a monta num pedaço à parte): true, o link não toca. */
+  readonly problemChange = output<boolean>();
+  private readonly avisaProblema = effect(() => {
+    const p = !!this.problem();
+    untracked(() => this.problemChange.emit(p));
+  });
 
   protected readonly artistHint = computed(() => {
     const a = cleanArtist(this.artist() ?? '');

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import type { Bonus, Kind, PickedGame } from '../core/review';
 import type { AccessSummary } from '../core/access';
 import type { TagEntry } from '../core/note-labels';
@@ -6,6 +6,8 @@ import { lookKey } from '../core/category-looks';
 import { MONTHS_LONG } from '../core/dates';
 import { NOTES } from '../core/kinds';
 import { ICON, IconModule } from './icons';
+import { NgTemplateOutlet } from '@angular/common';
+import { MusicFields } from './music-fields';
 import { GroupPicker } from './group-picker';
 import { FolderPicker } from './folder-picker';
 import { TagPicker } from './tag-picker';
@@ -16,7 +18,7 @@ import type { NotaRascunho } from './nota-rascunho';
 import type { AnaliseRascunho } from './analise-rascunho';
 
 /** As partes que se abrem de uma etiqueta da ficha e escrevem no rascunho dela. */
-export type ParteId = 'grupo' | 'assunto' | 'tags' | 'data' | 'capa' | 'quem' | 'status' | 'horas' | 'dificuldade';
+export type ParteId = 'grupo' | 'assunto' | 'tags' | 'data' | 'capa' | 'quem' | 'status' | 'horas' | 'dificuldade' | 'artista' | 'vinil';
 
 /**
  * O miolo de uma parte da ficha (o Grupo, a Pasta, as Tags, a Data, a Capa ou Quem vê), lendo e escrevendo no
@@ -25,7 +27,7 @@ export type ParteId = 'grupo' | 'assunto' | 'tags' | 'data' | 'capa' | 'quem' | 
  */
 @Component({
   selector: 'app-parte-da-nota',
-  imports: [IconModule, GroupPicker, FolderPicker, TagPicker, CoverPicker, StatusPicker, DifficultyPicker],
+  imports: [IconModule, NgTemplateOutlet, GroupPicker, FolderPicker, TagPicker, CoverPicker, StatusPicker, DifficultyPicker, MusicFields],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './parte-da-nota.html',
   styleUrl: './parte-da-nota.scss',
@@ -36,6 +38,13 @@ export class ParteDaNota {
   readonly r = input.required<NotaRascunho>();
   /** A parte da análise do rascunho (o Status, as Horas, a Dificuldade: PLANO-TELA-UNICA-EM-TUDO.md, D3), ou null na anotação. */
   readonly analise = input<AnaliseRascunho | null>(null);
+  /** A música (R9): os artistas do mural, as sugestões; e quantas vezes a escrita começou (os campos recomeçam). */
+  readonly artistas = input<readonly string[]>([]);
+  readonly sessao = input(0);
+  /** A obra acabou de ser escolhida na busca (o catálogo traz o artista e o trecho). */
+  readonly obraNova = input(false);
+  /** Os campos da música, quando a parte deles está aberta, dizem se o link escrito não toca (o que impede salvar). */
+  readonly problemaDaMusica = signal(false);
   readonly parte = input.required<ParteId>();
   /** O sufixo dos ids (o editor ao lado tem o seu): os campos se acham por eles, de fora também. */
   readonly sx = input('');

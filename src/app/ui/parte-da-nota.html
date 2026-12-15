@@ -136,6 +136,14 @@
     }
   }
   <!-- as partes da análise (PLANO-TELA-UNICA-EM-TUDO.md, D3): o Status, a quantidade do mural e a Dificuldade -->
+  <!-- a música (R9, D12): o Artista e o Vinil abrem os mesmos campos (álbum ou música, quem toca, o que toca), que
+       chegam num pedaço à parte: só o mural de músicas precisa deles -->
+  @case ('artista') {
+    <ng-container [ngTemplateOutlet]="musica" />
+  }
+  @case ('vinil') {
+    <ng-container [ngTemplateOutlet]="musica" />
+  }
   @case ('status') {
     @if (analise(); as a) {
       <div class="campo campo-status" role="group" [attr.aria-label]="'Como foi?'">
@@ -180,3 +188,13 @@
     }
   }
 }
+
+<ng-template #musica>
+  @if (r().game(); as jogo) {
+    @defer (on immediate) {
+      <app-music-fields class="campo campo-musica" [game]="jogo" (gameChange)="r().game.set($event)" [(artist)]="r().noteCategory" [artists]="artistas()" [fresh]="obraNova()" [session]="sessao()" (problemChange)="problemaDaMusica.set($event)" />
+    }
+  } @else {
+    <p class="dica-musica">Escolha primeiro {{ kind() === 'musicas' ? 'o álbum ou a música' : 'a obra' }}, na fita lá em cima.</p>
+  }
+</ng-template>

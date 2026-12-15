@@ -90,6 +90,8 @@ export interface FonteDaAnalise {
   quem: FonteDaLinha['quem'];
   /** Já tentou salvar: o que falta acende. */
   tentou: boolean;
+  /** A música (D12): o artista (a aba dela no mural) e o que toca no vinil; null: não é música. */
+  musica?: { artista: string | null; vinil: string; tocaAlgo: boolean; vinilErrado: boolean } | null;
 }
 
 /**
@@ -99,6 +101,11 @@ export interface FonteDaAnalise {
 export function etiquetasDaAnalise(f: FonteDaAnalise): EtiquetaDaNota[] {
   const out: EtiquetaDaNota[] = [];
   out.push({ id: 'status', nome: 'Como foi?', icone: ICON.bandeira, valor: f.status ?? 'Como foi?', falado: f.status ?? 'sem status', cheia: !!f.status, errada: f.tentou && !f.status });
+  if (f.musica) {
+    const m = f.musica;
+    out.push({ id: 'artista', nome: 'Artista ou banda', icone: ICON.vocal, valor: m.artista ?? 'Artista', falado: m.artista ?? 'sem artista', cheia: !!m.artista });
+    out.push({ id: 'vinil', nome: 'O que toca no vinil', icone: ICON.som, valor: m.vinil, falado: m.vinil, cheia: m.tocaAlgo, errada: m.vinilErrado });
+  }
   const dia = dataCurta(f.data, f.dataValida, f.hoje);
   out.push({ id: 'data', nome: f.nomeDaData, icone: ICON.calendario, valor: dia, falado: dia, cheia: f.data !== null, errada: !f.dataValida });
   if (f.quantidade) {

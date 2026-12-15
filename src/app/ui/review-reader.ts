@@ -113,6 +113,7 @@ import { GameSearch } from './game-search';
 import { BoletimNoLugar, JulgamentoNoLugar } from './julgamento-no-lugar';
 import { ParteDaNota, type ParteId } from './parte-da-nota';
 import { NotaRascunho } from './nota-rascunho';
+import { isCatalogSample } from '../core/game-lookup';
 import { ANALISE_NA_LEITURA, AnaliseRascunho } from './analise-rascunho';
 import { EscritaLado, type ParteDoLado } from './escrita-lado';
 import { FolhaAoLadoMotion, type PecasDoLado } from './folha-ao-lado-motion';
@@ -293,7 +294,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
 
 /** Uma análise que a leitura já escreve no lugar (PLANO-TELA-UNICA-EM-TUDO.md, R5–R8; a música vem na R9). */
 function analiseAqui(r: Review): boolean {
-  return ANALISE_NA_LEITURA.on && !isNotes(r.kind) && !isMusic(r.kind);
+  return ANALISE_NA_LEITURA.on && !isNotes(r.kind);
 }
 
 @Component({
@@ -340,6 +341,9 @@ function analiseAqui(r: Review): boolean {
                         [parte]="p"
                         sx="-leitura"
                         [rotuloData]="escreveAnalise() ? analise.dateLabel() : 'Data'"
+                        [artistas]="escreveAnalise() && analise.music() ? artistasDoMural() : []"
+                        [sessao]="sessaoDaEscrita()"
+                        [obraNova]="obraNova()"
                         [tentou]="tentouSalvar()"
                         [grupoPreso]="nota.lockedGroup()"
                         [grupos]="gruposAMao()"
@@ -560,12 +564,12 @@ function analiseAqui(r: Review): boolean {
               <div class="cover" [class.disco]="music()">
                 @if (music()) {
                   <!-- a música: o vinil que toca a amostra, com a barra de arrastar quando começa -->
-                  <app-record-cover [game]="r.game" [bar]="true" />
+                  <app-record-cover [game]="obraAVista()" [bar]="true" />
                   @if (r.status !== 'finalizado') {
                     <app-status-label class="faixa faixa-disco" [status]="r.status" [kind]="r.kind" [band]="true" />
                   }
                 } @else {
-                <app-cover-sleeve [game]="r.game" [size]="note() ? 'card' : 'big'">
+                <app-cover-sleeve [game]="obraAVista()" [size]="note() ? 'card' : 'big'">
                   @if (r.status !== 'finalizado' && !note()) {
                     <app-status-label class="faixa" [status]="r.status" [kind]="r.kind" [band]="true" />
                   }
@@ -1574,8 +1578,41 @@ export class ReviewReader implements Room {
       capa: !!n.game()?.coverUrl,
       quem: !comQuem ? null : this.quemDe(n.isPrivate()),
       tentou: this.tentouSalvar(),
+      musica: a.music() ? this.musicaDaLinha() : null,
     });
   }
+
+  /** A música escrevendo (R9, D12): quem toca e o que toca no vinil, como a linha diz. */
+  private musicaDaLinha(): { artista: string | null; vinil: string; tocaAlgo: boolean; vinilErrado: boolean } {
+    const g = this.nota.game();
+    const sample = g?.sample ?? null;
+    const vinil = !sample ? 'Vinil sem som' : isCatalogSample(sample) ? (g?.sampleTitle ? `No vinil: ${g.sampleTitle}` : 'Trecho do catálogo') : 'Um link meu';
+    const errado = this.tentouSalvar() && !!this.parteDaNota()?.problemaDaMusica();
+    return { artista: this.nota.noteCategory()?.trim() || null, vinil, tocaAlgo: !!sample, vinilErrado: errado };
+  }
+
+  /** A obra como está agora: escrevendo uma análise, a do rascunho (o vinil toca a amostra escolhida, a capa é a nova). */
+  protected readonly obraAVista = computed<PickedGame>(() => {
+    const r = this.review();
+    const g = this.escreveAnalise() ? this.nota.game() : null;
+    return g ?? r?.game ?? ({ name: '', coverUrl: null, source: 'manual' } as PickedGame);
+  });
+  /** Quantas vezes a escrita começou: os campos da música recomeçam a cada vez. */
+  protected readonly sessaoDaEscrita = signal(0);
+  /** A obra acabou de ser escolhida na busca (a música traz do catálogo o artista e o trecho). */
+  protected readonly obraNova = signal(false);
+  /** Os artistas que o mural de músicas já tem, os com mais fichas primeiro: as sugestões do Artista. */
+  protected readonly artistasDoMural = computed(() => {
+    const seen = new Map<string, { name: string; n: number }>();
+    for (const r of this.store.reviews()) {
+      if (!isMusicReview(r) || !r.category) continue;
+      const k = r.category.toLocaleLowerCase('pt-BR');
+      const hit = seen.get(k);
+      if (hit) hit.n++;
+      else seen.set(k, { name: r.category, n: 1 });
+    }
+    return [...seen.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'pt-BR')).map((x) => x.name);
+  });
 
   /** O Editar desta escreve no lugar do texto: a sua anotação (sozinha ou lado a lado, D9). */
   protected readonly editaNoLugar = computed(() => {
@@ -2091,6 +2128,11 @@ export class ReviewReader implements Room {
   protected escolheObra(game: PickedGame): void {
     this.analise.pick(game);
     this.buscaDaObra.set(false);
+    // a música: o Vinil abre já, com o artista e o trecho que o catálogo trouxe (como os campos do editor de sempre)
+    if (this.analise.music()) {
+      this.obraNova.set(true);
+      return this.abreParte('vinil');
+    }
     afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLElement>('.capa .fita-obra')?.focus(), { injector: this.injector });
   }
 
@@ -2114,6 +2156,8 @@ export class ReviewReader implements Room {
     this.subAberto.set(!!p.sub);
     this.parteAberta.set(null);
     this.tentouSalvar.set(false);
+    this.sessaoDaEscrita.update((n) => n + 1);
+    this.obraNova.set(false);
     if (pedida?.analise) this.analise.start(null, pedida.analise.draft, pedida.analise.wish);
     else if (!isNote(now)) this.analise.start(now);
     this.buscaDaObra.set(false);
@@ -2493,7 +2537,7 @@ export class ReviewReader implements Room {
     const audience = this.nota.isPrivate() ? 'privada' : this.nota.announces() !== outro ? 'publicar' : 'visivel';
     const textoAntes = this.nota.text();
     this.nota.text.set(this.rascunho());
-    const gravada = this.analise.saveReview(audience);
+    const gravada = this.analise.saveReview(audience, !!this.parteDaNota()?.problemaDaMusica());
     if (!gravada) {
       this.nota.text.set(textoAntes);
       return this.mostraOQueFalta();
@@ -2529,6 +2573,7 @@ export class ReviewReader implements Room {
     if (!a.status()) return this.abreParte('status');
     if (!n.dateValid()) return this.abreParte('data');
     if (!a.hoursValid()) return this.abreParte('horas');
+    if (this.parteDaNota()?.problemaDaMusica()) return;
     // as notas que faltam acendem no boletim, com o cursor na primeira; a nota na mão errada abre a parte dela
     if (a.missingScores().length || a.noneCounts()) return this.boletimNoLugar()?.focaOQueFalta();
     if (a.overrideOn() && a.overrideValue() === null) return this.julgamento()?.abre('nota');
@@ -3539,9 +3584,9 @@ export class ReviewReader implements Room {
   /** Uma ficha de música: o vinil no lugar da foto, e o artista embaixo do nome. */
   protected readonly music = computed(() => !!this.review() && isMusicReview(this.review()!));
   /** "Álbum" ou "Música". */
-  protected readonly formLabel = computed(() => (this.review() ? MUSIC_FORM_LABEL[musicFormOf(this.review()!.game)] : ''));
+  protected readonly formLabel = computed(() => (this.review() ? MUSIC_FORM_LABEL[musicFormOf(this.obraAVista())] : ''));
   /** De quem é a música: o crédito inteiro do catálogo ("Milton Nascimento & Lô Borges"); sem ele, o artista da aba. */
-  protected readonly artist = computed(() => this.review()?.game.by ?? this.review()?.category ?? '');
+  protected readonly artist = computed(() => (this.escreveAnalise() ? (this.nota.noteCategory()?.trim() ?? '') : (this.review()?.game.by ?? this.review()?.category ?? '')));
   /** A anotação aberta. Num `computed`: marcar uma tarefa troca a `review` (salva), mas não a anotação. */
   private readonly reviewId = computed(() => this.review()?.id);
 

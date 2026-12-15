@@ -285,10 +285,9 @@ describe('Criar na mesma tela (ReviewReader, PLANO-EDITAR-NA-LEITURA.md, R7)', (
     expect(fita().textContent!.trim()).toBe('Pão');
   });
 
-  it('a música não se escreve aqui ainda (R9 de PLANO-TELA-UNICA-EM-TUDO.md): quem usa abre o editor de sempre (a análise escreve: review-reader.analise)', async () => {
+  it('a análise e a música também se escrevem aqui (PLANO-TELA-UNICA-EM-TUDO.md, R7 e R9: review-reader.analise e .musica)', async () => {
     const musica = { ...note('disco1', 'Blue'), kind: 'musicas' } as Review;
-    expect(reader.escrever(musica)).toBeFalse();
-    expect(dialog().open).toBeFalse();
+    expect(reader.escrever(musica)).toBeTrue();
   });
 
   it('a etapa do Kanban trocada antes de pregar é a que vale, não a da coluna de onde a nova foi pedida; e "Deixar de ser tarefa" vale', async () => {
