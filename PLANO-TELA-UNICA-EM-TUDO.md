@@ -338,8 +338,12 @@ escrita.
   leitura (`musicaComProblema`) e segura o Salvar com a parte fechada, que abre de novo; cada lado tem os seus ids
   (`sxDaEscrita`: `-leitura` e `-leitura-b`); a capa da Steam ou o artista que ainda chegava para ao sair da escrita.
   Fica de fora, por ser de antes: trocar uma nova vazia por outra não larga o pedido da primeira (`largaNova`).
-- [ ] Suíte inteira uma vez (sem janela), build de produção, fumaça da produção com dados salvos (uma análise criada,
+- [x] Suíte inteira uma vez (sem janela), build de produção, fumaça da produção com dados salvos (uma análise criada,
   editada e com a nota mudada; um pendente terminado; um desejo pregado).
+  Feito em 15/dez: 7202 de 7204 (os dois que caíram, wall-drag e save-key, são de ordem e carga: rodou junto com a build
+  e o puppeteer; sozinhos, 22 de 22). Build de produção ok; fumaças sem erros: `smoke-prod.mjs`, `smoke-analise.mjs`
+  (criada, recarregada, a nota de 8 para 7,2, recarregada) e `smoke-fila.mjs` (o desejo e o pendente pregados saem das
+  listas e ficam no mural). **O plano está feito.**
 - [x] Fotos 2x de cada peça, computador e celular, claro e escuro; a medida "nada rola de lado" em cada estado.
   Feito em 15/dez: `fim-*` em `.angular/pulos/tudo` (jogos e músicas no claro, livros no escuro, 1440 e 390, cada
   parte aberta); nada rola de lado em nenhum estado (`fim-fotos.mjs`, `ESCURO=1` para o escuro).
