@@ -117,11 +117,12 @@
     color: var(--ink);
   }
 
-  /* o alvo do dedo passa dos 44px */
+  /* o alvo do dedo passa dos 44px: cresce mais para dentro da linha, e para fora só o que cabe no respiro da lista (4px);
+     passando dele, a lista ganhava 2px de largura e uma barra de rolar de lado sem nada para rolar */
   &::before {
     content: '';
     position: absolute;
-    inset: -2px -6px;
+    inset: -2px -4px -2px -8px;
   }
 
   &[aria-pressed='true'] {

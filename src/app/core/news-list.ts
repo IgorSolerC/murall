@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-15-card-padrao-limpo',
+    id: '2026-12-15-tags-no-escuro',
     version: '1.66.6',
     kind: 'ajustes',
     date: '2026-12-15',
@@ -54,6 +54,7 @@ export const NEWS: NewsEntry[] = [
     ],
     correcoes: [
       'Na folha Card padrão de uma coluna do Kanban, as abas do estojo e o nome da cor escolhida não somem mais no papel, e não sobra mais o vão embaixo das cores.',
+      'Escrevendo uma anotação na leitura escura, as tags ainda não marcadas na parte Tags não somem mais no grafite, e a lista delas não mostra mais uma barra de rolar de lado sem nada para rolar.',
     ],
   },
   {

@@ -154,10 +154,13 @@ const TILTS = [1.2, -0.8, 0.5, -1.3, 0.9, -0.4];
     :host(.ghost) .furo {
       display: none;
     }
-    /* nas partes da leitura que escreve (ui/_parte-limpa.scss), o contorno na tinta da folha: aparece também na escura */
-    :host-context(.parte-limpa):host(.ghost) {
-      color: color-mix(in srgb, var(--ink) 80%, transparent);
-      outline-color: color-mix(in srgb, var(--ink) 40%, transparent);
+    /* nas partes da leitura que escreve (ui/_parte-limpa.scss), o contorno na tinta da folha: aparece também na escura.
+       Escrito assim, e não ":host-context(.parte-limpa):host(.ghost)", que o Angular compila para ".parte-limpa.ghost"
+       (a própria etiqueta com as duas classes) e nunca pegava: a etiqueta não marcada ficava preta no grafite */
+    :host-context(.parte-limpa).ghost {
+      /* as mesmas proporções da tinta de fora: no claro, nada muda */
+      color: color-mix(in srgb, var(--ink) 74%, transparent);
+      outline-color: color-mix(in srgb, var(--ink) 42%, transparent);
     }
   `,
 })
