@@ -12,7 +12,7 @@ import { KanbanStore } from '../core/kanban-store';
 import { Settings } from '../core/settings';
 import { Confirm, ConfirmOptions } from './confirm';
 import { BESIDE_MEDIA } from './beside';
-import type { SavedEvent } from './review-editor';
+import type { SavedEvent } from './saved-event';
 import { ReviewReader } from './review-reader';
 import { Toasts } from './toast';
 

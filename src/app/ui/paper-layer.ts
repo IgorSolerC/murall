@@ -576,7 +576,7 @@ export class PaperArtLayer {
       // como a do mural: aparece na hora, como a do editor. No véu, a cada vez que o texto se desenhava de novo, no
       // Editar e ao voltar, ela sumia e entrava num fade sobre a vaga tracejada: pedido do dono em 09/dez, "uma
       // animação estranha de spawn… quero que ela pare")
-      this.veils = card.matches('app-review-card') && !card.closest('app-review-editor, [data-sem-veu]');
+      this.veils = card.matches('app-review-card') && !card.closest('[data-sem-veu]');
       if (!this.veils) this.desenhada.set(true);
       // a ficha acabou de entrar na página: só aparece com o papel pronto. Ainda antes da pintura,
       // então ela nunca aparece lisa para ganhar o papel um instante depois.

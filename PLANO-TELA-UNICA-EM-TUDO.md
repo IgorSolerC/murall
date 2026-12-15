@@ -178,7 +178,7 @@ escrita.
 
 ## Rodadas
 
-**No main até a R12** (BUILD 1395, 15/dez): editar e criar uma análise, música inclusive, já é na leitura no site, também lado a lado e no celular, com as outras abas provadas. A próxima é a R13.
+**No main até a R13** (BUILD 1396, 15/dez): o editor de sempre saiu; tudo se escreve e se cria na leitura. Falta o Fim.
 
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
@@ -311,10 +311,18 @@ escrita.
   duas com o LocalData de verdade. A visita e a ficha de amigo não têm o Editar (a escrita só abre por ele): os specs da
   visita (`visit-study`, `visit-canvas`, `visit-kanban`, `review-reader.visit-beside`) e `visita-mesmas-pecas.test.mjs`
   passam como estavam.
-- [ ] **R13. Tirar o editor de sempre (D1).** `review-editor.{ts,html,scss}`, o `editor-lado`, o `<app-review-editor>` do
+- [x] **R13. Tirar o editor de sempre (D1).** `review-editor.{ts,html,scss}`, o `editor-lado`, o `<app-review-editor>` do
   `app.html`, os caminhos de `app.ts` (`editor()`, `besideNewNote`, `besideRevisit`, `returnTo` do editor, `handOff`), o
   `EditorPart` reduzido ao que a leitura usa; os 13 specs do editor saem, com a tabela de cobertura toda marcada. Prova:
   o build sem o editor, o bundle inicial e o da leitura medidos antes e depois, a suíte inteira.
+  Feito em 15/dez (BUILD 1396): saem `review-editor.{ts,html,scss}`, `review-editor-palcos.scss`, os 13 specs dele e os
+  dois casos de `kanban-wall.ui.spec` que o montavam; o `<app-review-editor>` do `app.html` (com as duas leituras de
+  dentro dele); de `app.ts`, o `editor()`, o `returnTo`, o `onEditorClosed`, o `handOff`, o `besideRevisit` e o
+  `besideNewNote` (o `editReview` só chama o `escrever`); da leitura, o `editingHere`, o `editor-lado`, o `openEditors`,
+  o `editorSaved`, o `editorClosed`, o `editorAlone` e o `dropEditor`; e a trava `ANALISE_NA_LEITURA`. O `SavedEvent`
+  mora em `ui/saved-event.ts`; o `EditorPart` já era só `'progresso'`. A cobertura toda marcada (os 39 que faltavam: os
+  do editor saem com ele, dizendo onde a leitura prova o dela; 3 casos novos em `review-reader.analise.spec.ts`). O
+  bundle inicial: 3,79 MB → 3,47 MB (1,04 MB → 974 kB na rede); a leitura vem nele. A suíte inteira roda no Fim.
 
 ## Fim
 

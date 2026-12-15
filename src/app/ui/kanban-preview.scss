@@ -1,6 +1,6 @@
 @use 'kanban-kit' as kk;
 
-/* A coluna no palco (ver review-editor-palcos.scss): da largura da coluna da página, presa no alto, só com esta
+/* A coluna no palco (a folha ao lado da escrita, ver escrita-lado.scss): da largura da coluna da página, presa no alto, só com esta
    anotação dentro. Ela acaba logo depois da anotação e nunca passa do palco: numa janela muito baixa, quem
    se corta é o pé da anotação, dentro da coluna */
 :host {

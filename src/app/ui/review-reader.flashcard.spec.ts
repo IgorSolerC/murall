@@ -12,7 +12,7 @@ import { SHARED_AUTO } from '../core/shared-store';
 import { MAX_DECKS_PER_CARD } from '../core/study';
 import { StudyStore } from '../core/study-store';
 import { Confirm, ConfirmOptions } from './confirm';
-import { SavedEvent } from './review-editor';
+import type { SavedEvent } from './saved-event';
 import { ReviewReader } from './review-reader';
 import { Toasts } from './toast';
 

@@ -8,7 +8,6 @@ import { LocalData } from '../core/local-data';
 import { Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SHARED_AUTO } from '../core/shared-store';
-import { ANALISE_NA_LEITURA } from './analise-rascunho';
 import { Confirm, ConfirmOptions } from './confirm';
 import { ReviewReader } from './review-reader';
 
@@ -16,7 +15,7 @@ import { ReviewReader } from './review-reader';
  * A cabeça da análise escrevendo na leitura (PLANO-TELA-UNICA-EM-TUDO.md, R5 e D3): a fita é o nome da obra, que abre a
  * busca (presa na rejogada); no lugar das palavras da análise, a linha das etiquetas com o Status, a Data (com a palavra
  * do status), as Horas, a Dificuldade, a Capa e Quem vê, cada uma abrindo a sua parte; o trilho é Ficha, Cartolina e Ao
- * lado; o Salvar grava pelo rascunho da análise e abre o que falta. Desligado no site até a R7 (`ANALISE_NA_LEITURA`).
+ * lado; o Salvar grava pelo rascunho da análise e abre o que falta.
  */
 
 class MemoryData {
@@ -67,7 +66,6 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
 
   beforeEach(() => {
     localStorage.clear();
-    ANALISE_NA_LEITURA.on = true;
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
@@ -92,7 +90,6 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
   });
 
   afterEach(() => {
-    ANALISE_NA_LEITURA.on = true;
     el.querySelectorAll('dialog').forEach((d) => d.open && d.close());
     el.remove();
     localStorage.clear();
@@ -133,15 +130,6 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     q<HTMLButtonElement>('.pe-salvar')!.click();
     for (let i = 0; i < 6; i++) await settle();
   }
-
-  it('desligada (o site até a R7), o Editar de uma análise abre o editor de sempre', async () => {
-    ANALISE_NA_LEITURA.on = false;
-    store.add(jogo('hkni'));
-    await abre('hkni');
-    await editar();
-    expect(escrevendo()).toBeFalse();
-    expect(edits).toEqual(['hkni']);
-  });
 
   it('o Editar escreve ali mesmo: a fita é a obra, a linha toma o lugar do dia e das horas, e o trilho é Ficha, Cartolina e Ao lado', async () => {
     store.add(jogo('hkni'));
@@ -616,5 +604,61 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     const nova = store.get(ultimo.id)!;
     expect(nova.stock).toBe('verde');
     expect(store.reviews().some((r) => r.revisitOf === nova.id || r.revisitOf === 'hkni' || nova.revisitOf === 'hkni')).toBeTrue();
+  });
+
+  // ===== R13: os casos do editor de sempre que a leitura ainda não provava (PLANO-TELA-UNICA-EM-TUDO.cobertura.md) =====
+  type Escrita = {
+    nota: { setDateParts(d: string): void; dateYear: { set(v: string): void }; dateProblem(): string; stepYear(d: number): void; noteCategory(): string | null };
+    analise: { setOverride(on: boolean): void; overrideText: { set(v: string): void } };
+  };
+  const escrita = () => reader as unknown as Escrita;
+
+  it('todas as categorias como "Não tem": sem a nota na mão não salva; com ela, salva', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    for (const k of ['historia', 'diversao', 'jogabilidade', 'visual']) {
+      const w = nota(k).querySelector<HTMLSelectElement>('select')!;
+      w.value = 'nao-tem';
+      w.dispatchEvent(new Event('change'));
+    }
+    await settle();
+    await salvar();
+    expect(escrevendo()).withContext('sem a nota na mão').toBeTrue();
+    escrita().analise.setOverride(true);
+    escrita().analise.overrideText.set('7,5');
+    await settle();
+    await salvar();
+    expect(escrevendo()).toBeFalse();
+    expect(store.get('hkni')!.scores.final).toBe(7.5);
+    expect(store.get('hkni')!.finalOverride).toBe(7.5);
+  });
+
+  it('a data da análise vai só até hoje (a anotação pode ir ao futuro)', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    const ano = Number(new Date().toISOString().slice(0, 4));
+    escrita().nota.setDateParts(`${ano}`);
+    escrita().nota.stepYear(1);
+    await settle();
+    expect(escrita().nota.dateProblem()).withContext('a seta do ano para em hoje').toBe('');
+    escrita().nota.dateYear.set(String(ano + 1));
+    await settle();
+    expect(escrita().nota.dateProblem()).toContain('O ano vai de');
+    await salvar();
+    expect(escrevendo()).toBeTrue();
+    expect(store.get('hkni')!.completedAt).toBe('2026-03-14');
+  });
+
+  it('a anotação nova pelo link de dentro de uma análise nasce sem grupo, como o mural manda', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    reader.criarDoLink('Nota do jogo', 'hkni');
+    await settle();
+    for (let i = 0; i < 40 && !q('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await settle();
+    expect(escrevendo()).toBeTrue();
+    expect(escrita().nota.noteCategory()).toBeNull();
   });
 });

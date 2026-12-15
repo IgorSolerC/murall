@@ -30,19 +30,19 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | o Ao lado está no pé do editor de sempre, e abre a ficha escolhida à direita sem perder o que se escreve | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | o X da ficha ao lado fecha só ela: o editor fica, e o foco volta ao Ao lado | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | o Dicionário Japonês também abre ao lado | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | fechar o editor leva a ficha ao lado junto; abrir de novo começa sozinho | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | editando a ficha ao lado, salvar o editor de sempre não pergunta por ela: a folha sai da frente, e a salva abre à esquerda | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | cancelar a folha com a ficha ao lado em edição: ela fica sozinha, com o Ao lado, e a escolhida abre à esquerda dela | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | com a folha fora da frente, o que troca o editor pergunta pelo de lá e não passa para a leitura no meio | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | com a folha fora da frente, o Esc pergunta pelo que se edita ao lado e fecha tudo, sem passar para a leitura | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | o Esc que fecha o editor mesmo cancelado (o segundo, seguido) não leva o que se edita ao lado: a folha sai da frente dele | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | o Apagar do pé, com a ficha ao lado em edição, não pergunta por ela: a folha sai da frente | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | o que a ficha ao lado pede que troca o editor (escrever outra vez) pergunta antes pelo que não foi salvo | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | a ficha ao lado que sai do mural (apagada aqui ou em outro aparelho) fecha só ela | R10 | o Ao lado da escrita (o equivalente em review-reader.edit-beside; o caminho do editor sai) |
-| [ ] | onde não cabem duas, não há Ao lado | R10 | o Ao lado da escrita some onde não cabem duas |
+| [x] | o Ao lado está no pé do editor de sempre, e abre a ficha escolhida à direita sem perder o que se escreve | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | o X da ficha ao lado fecha só ela: o editor fica, e o foco volta ao Ao lado | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | o Dicionário Japonês também abre ao lado | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | fechar o editor leva a ficha ao lado junto; abrir de novo começa sozinho | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | editando a ficha ao lado, salvar o editor de sempre não pergunta por ela: a folha sai da frente, e a salva abre à esquerda | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | cancelar a folha com a ficha ao lado em edição: ela fica sozinha, com o Ao lado, e a escolhida abre à esquerda dela | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | com a folha fora da frente, o que troca o editor pergunta pelo de lá e não passa para a leitura no meio | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | com a folha fora da frente, o Esc pergunta pelo que se edita ao lado e fecha tudo, sem passar para a leitura | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | o Esc que fecha o editor mesmo cancelado (o segundo, seguido) não leva o que se edita ao lado: a folha sai da frente dele | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | o Apagar do pé, com a ficha ao lado em edição, não pergunta por ela: a folha sai da frente | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | o que a ficha ao lado pede que troca o editor (escrever outra vez) pergunta antes pelo que não foi salvo | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | a ficha ao lado que sai do mural (apagada aqui ou em outro aparelho) fecha só ela | R10 | — sai com o editor (R13): o Ao lado da escrita na leitura é provado em `review-reader.edit-beside` (a escrita sozinha abre o dicionário e a ficha ao lado; o X, o Esc e o Apagar de um lado) |
+| [x] | onde não cabem duas, não há Ao lado | R10 | `review-reader.edit-beside`: com duas abertas, nenhuma escrita tem o Ao lado; o Ao lado some onde não cabem duas (`fitsBeside`) |
 
 ## `review-editor.canvas.spec.ts` (3)
 
@@ -64,10 +64,10 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 | [x] | a anotação criada por um link dentro de outra é comum, no mesmo grupo dela, e nasce como o grupo manda | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 | [x] | a categoria pode dispensar a pergunta da tag, ou pedir mesmo com o mural sem ela | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 | [x] | a anotação é salva com o dia que ainda vem, e volta para o editor com ele | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
-| [ ] | a resenha continua só até hoje | R8 | a análise nova: o dia só até hoje |
+| [x] | a resenha continua só até hoje | R8 | `review-reader.analise`: a data da análise vai só até hoje |
 | [x] | nasce vazia, no grupo e no assunto desta, como o grupo manda (sem o Feed), e o editor continua aberto | R3b | `review-reader.escrita` (consertado: a escrita da leitura não criava a anotação do link) |
 | [x] | o Desfazer do aviso não tira a anotação que já foi mexida | R3b | `review-reader.escrita` (consertado com o de cima) |
-| [ ] | de uma resenha: nas Anotações sem grupo, como o mural manda | R10 | a anotação nova pelo link de dentro de uma análise |
+| [x] | de uma resenha: nas Anotações sem grupo, como o mural manda | R10 | `review-reader.analise`: a anotação nova pelo link de dentro de uma análise nasce sem grupo |
 | [x] | dentro de uma compartilhada, a nova é só sua: privada, mesmo com o grupo que publica | R3b | `review-reader.escrita` (consertado com o de cima) |
 
 ## `review-editor.flashcard.spec.ts` (29)
@@ -130,46 +130,46 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | pergunta pelo álbum ou pela música, e a prévia já é a ficha com o vinil | R9 | a música |
-| [ ] | escolher um álbum traz o artista para o campo e a primeira faixa para o vinil; salvar prega no mural de músicas | R9 | a música |
-| [ ] | o artista apagado no campo deixa a ficha sem artista | R9 | a música |
-| [ ] | o crédito de vários nomes vai para a aba do artista principal, se a pessoa não mexeu no campo | R9 | a música |
-| [ ] | um link que não toca não deixa pregar, e o editor diz o que falta | R9 | a música |
-| [ ] | editar uma ficha que já existia abre com o artista dela, e não troca o som sozinho | R9 | a música |
+| [x] | pergunta pelo álbum ou pela música, e a prévia já é a ficha com o vinil | R9 | `review-reader.musica`: escolher um álbum abre o Vinil com o artista e a primeira faixa (a capa já é o vinil) |
+| [x] | escolher um álbum traz o artista para o campo e a primeira faixa para o vinil; salvar prega no mural de músicas | R9 | `review-reader.musica`: escolher um álbum abre o Vinil… pregar vai ao mural de músicas |
+| [x] | o artista apagado no campo deixa a ficha sem artista | R9 | `review-reader.musica`: o artista apagado deixa a ficha sem artista |
+| [x] | o crédito de vários nomes vai para a aba do artista principal, se a pessoa não mexeu no campo | R9 | `review-reader.musica`: o crédito de vários nomes vai para a aba do artista principal |
+| [x] | um link que não toca não deixa pregar, e o editor diz o que falta | R9 | `review-reader.musica`: um link que não toca não deixa pregar |
+| [x] | editar uma ficha que já existia abre com o artista dela, e não troca o som sozinho | R9 | `review-reader.musica`: o Editar de uma que já existia escreve na leitura, com o artista dela |
 
 ## `review-editor.preview.spec.ts` (9)
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | a ficha da prévia não gira, nem com a inclinação que ela tem no mural | D1 | sai com o palco da prévia ao vivo (ponto 1 do ok do dono) |
-| [ ] | o botão mostra a ficha inteira, com cada linha marcada, e o aparelho lembra | D1 | sai com o palco da prévia ao vivo (ponto 1 do ok do dono) |
-| [ ] | o foco no texto (e na régua dele) abre a ficha inteira; fora dele, ela volta | D1 | sai com o palco da prévia ao vivo (ponto 1 do ok do dono) |
-| [ ] | aberta pelo botão, não fecha ao sair do texto | D1 | sai com o palco da prévia ao vivo (ponto 1 do ok do dono) |
-| [ ] | inteira pelo texto, o botão a fecha (e o foco nele não fecha antes do clique) | D1 | sai com o palco da prévia ao vivo (ponto 1 do ok do dono) |
-| [ ] | o editor abre de novo sem ela inteira | D1 | sai com o palco da prévia ao vivo (ponto 1 do ok do dono) |
-| [ ] | no estreito a ficha fica do tamanho do mural (o botão é só do largo) | D1 | sai com o palco da prévia ao vivo (ponto 1 do ok do dono) |
-| [ ] | a coluna da prévia rola até a linha do cursor | D1 | sai com o palco da prévia ao vivo (ponto 1 do ok do dono) |
-| [ ] | escrevendo no Visual, a coluna da prévia também vai até o cursor da folha (o `caret` do editor) | D1 | sai com o palco da prévia ao vivo (ponto 1 do ok do dono) |
+| [x] | a ficha da prévia não gira, nem com a inclinação que ela tem no mural | D1 | — sai com o editor (R13): a leitura não tem o palco da prévia ao vivo; a ficha se vê na Cartolina do trilho |
+| [x] | o botão mostra a ficha inteira, com cada linha marcada, e o aparelho lembra | D1 | — sai com o editor (R13): a leitura não tem o palco da prévia ao vivo; a ficha se vê na Cartolina do trilho |
+| [x] | o foco no texto (e na régua dele) abre a ficha inteira; fora dele, ela volta | D1 | — sai com o editor (R13): a leitura não tem o palco da prévia ao vivo; a ficha se vê na Cartolina do trilho |
+| [x] | aberta pelo botão, não fecha ao sair do texto | D1 | — sai com o editor (R13): a leitura não tem o palco da prévia ao vivo; a ficha se vê na Cartolina do trilho |
+| [x] | inteira pelo texto, o botão a fecha (e o foco nele não fecha antes do clique) | D1 | — sai com o editor (R13): a leitura não tem o palco da prévia ao vivo; a ficha se vê na Cartolina do trilho |
+| [x] | o editor abre de novo sem ela inteira | D1 | — sai com o editor (R13): a leitura não tem o palco da prévia ao vivo; a ficha se vê na Cartolina do trilho |
+| [x] | no estreito a ficha fica do tamanho do mural (o botão é só do largo) | D1 | — sai com o editor (R13): a leitura não tem o palco da prévia ao vivo; a ficha se vê na Cartolina do trilho |
+| [x] | a coluna da prévia rola até a linha do cursor | D1 | — sai com o editor (R13): a leitura não tem o palco da prévia ao vivo; a ficha se vê na Cartolina do trilho |
+| [x] | escrevendo no Visual, a coluna da prévia também vai até o cursor da folha (o `caret` do editor) | D1 | — sai com o editor (R13): a leitura não tem o palco da prévia ao vivo; a ficha se vê na Cartolina do trilho |
 
 ## `review-editor.props.spec.ts` (38)
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
 | [x] | a anotação: o nome na faixa e as etiquetas de grupo, tags, data, capa e quem vê; o Kanban é uma aba | R3b | `review-reader.props` (o mesmo caso na escrita) |
-| [ ] | a resenha: data, horas, dificuldade e quem vê; a capa só depois de escolher o jogo | R5 | a linha das etiquetas da análise |
+| [x] | a resenha: data, horas, dificuldade e quem vê; a capa só depois de escolher o jogo | R5 | `review-reader.analise`: o Editar escreve ali mesmo (a linha das etiquetas; a capa só com a obra) |
 | [x] | uma parte de cada vez: abrir outra troca, a mesma etiqueta fecha, e o Esc fecha só a parte | R3b | `review-reader.props` |
 | [x] | as tags: tocar amarra e solta; um nome novo com Enter cria; a estrela deixa sempre à mão | R3b | `review-reader.props` |
 | [x] | o Kanban: a anotação do quadro anda de coluna, ganha importância e status ao salvar | R3b | `review-reader.props` |
 | [x] | o Kanban na mão limpa (PLANO-EDITAR-NA-LEITURA.md, R5b): segmentos quietos sem tracejado, o interruptor sem amarelo, o Deixar em red-deep; e nada passa da borda nem rola de lado, de 280 a 620px | R3b | `review-reader.props` |
-| [ ] | a parte aberta fica na frente do alto do texto e da régua, que ficam presos em cima da folha | — | sai com o editor: o arranjo da folha dele (a leitura prova o dela em review-reader.cabeca e .layout) |
-| [ ] | na anotação, a folha do texto vai até o pé da página, sem rolar | — | sai com o editor: o arranjo da folha dele (a leitura prova o dela em review-reader.cabeca e .layout) |
+| [x] | a parte aberta fica na frente do alto do texto e da régua, que ficam presos em cima da folha | — | sai com o editor: o arranjo da folha dele (a leitura prova o dela em review-reader.cabeca e .layout) (saiu na R13) |
+| [x] | na anotação, a folha do texto vai até o pé da página, sem rolar | — | sai com o editor: o arranjo da folha dele (a leitura prova o dela em review-reader.cabeca e .layout) (saiu na R13) |
 | [x] | o Kanban: o palco mostra a coluna escolhida com a anotação nela, como vai ficar, entre as vizinhas | R3b | `review-reader.props`: a folha mostra a coluna escolhida |
 | [x] | o Kanban: "Deixar de ser tarefa no Kanban" tira a anotação do quadro (ela fica no mural); transformar de novo devolve tudo | R3b | `review-reader.props` |
 | [x] | o Kanban: a nova escolhe a coluna (e a importância) e cai nela pelo pedido | R3b | `review-reader.props` |
 | [x] | de dentro do Kanban, o quadro é a mesma aba do mural (sem seção à parte), com as dependências | R3b | `review-reader.props` |
 | [x] | a nova pedida de uma coluna: trocar o grupo leva para a primeira coluna do quadro novo | R3b | `review-reader.props` |
 | [x] | a aba Kanban sem grupo: diz por quê e leva até o grupo; escolhido, o quadro dele aparece na aba | R3b | `review-reader.props`: o Kanban sem grupo |
-| [ ] | as setas passam pela aba Kanban, entre a Cartolina e o Flashcard; a resenha não tem essa aba | R7 | o trilho da análise sem Kanban |
+| [x] | as setas passam pela aba Kanban, entre a Cartolina e o Flashcard; a resenha não tem essa aba | R7 | `review-reader.analise`: o trilho da análise é Ficha, Cartolina e Ao lado (sem Kanban) |
 | [x] | abre na aba, com o foco nela, e a próxima abertura volta ao que se escreve | R3b | `review-reader.props`: abre com a folha do Kanban |
 | [x] | só o quadro mudou: a anotação fica como está, sem hora nova | R3b | `review-reader.props` |
 | [x] | mudou o nome também: a anotação é salva junto | R3b | `review-reader.props` |
@@ -199,7 +199,7 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
 | [x] | a anotação no mural: "Apagar anotação", o primeiro do pé, à esquerda do pregar, sem fundo e em vermelho | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
-| [ ] | a análise também: "Remover do mural", como no "Mais" da leitura | R7 | o Mais da escrita da análise |
+| [x] | a análise também: "Remover do mural", como no "Mais" da leitura | R7 | `review-reader.analise`: o Mais da análise escrevendo tem o Remover do mural |
 | [x] | a ficha nova (ainda fora do mural) não tem o que apagar | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 | [x] | a compartilhada de outra pessoa: "Sair da anotação"; a do dono com gente nela: "Apagar para todos" | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 | [x] | tocar pede para apagar pelo Desk, que pergunta; o editor só fecha quando a ficha sai (sem perguntar pelo que não foi salvo) | R3b | `review-reader.escrita-lado`: Apagar, escrevendo, pede como na leitura |
@@ -210,7 +210,7 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 |---|---|---|---|
 | [x] | com o cursor na folha, salva a anotação mexida e fecha, como o Salvar alterações | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 | [x] | sem o título, não salva e leva ao que falta, como o botão | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
-| [ ] | na tela cheia, sem o título: a tela cheia fecha e o foco vai ao título que falta | — | sai com o editor: a tela cheia é dele (a leitura já é a folha inteira) |
+| [x] | na tela cheia, sem o título: a tela cheia fecha e o foco vai ao título que falta | — | sai com o editor: a tela cheia é dele (a leitura já é a folha inteira) (saiu na R13) |
 | [x] | o botão diz o atalho na dica e para o leitor de tela | R3b | `review-reader.escrita` (consertado: sem o aria-keyshortcuts e o ⌘S no Mac) |
 | [x] | com o cursor na folha do Visual, salva o que acabou de ser escrito | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 
@@ -218,9 +218,9 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | (cada tipo): a folha que cresce, e rolando de uma vez, o alto prende com o texto escondido | — | sai com o editor: o rolar e o liso do corpo dele (a leitura tem os seus em review-reader.layout) |
+| [x] | (cada tipo): a folha que cresce, e rolando de uma vez, o alto prende com o texto escondido | — | sai com o editor: o rolar e o liso do corpo dele (a leitura tem os seus em review-reader.layout) (saiu na R13) |
 | [x] | (cada tipo): o painel do link abre sem cobrir o cursor | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
-| [ ] | cartolina (cada cor): o corpo do editor é liso, e a faixa do alto continua com a cartolina | — | sai com o editor: o rolar e o liso do corpo dele (a leitura tem os seus em review-reader.layout) |
+| [x] | cartolina (cada cor): o corpo do editor é liso, e a faixa do alto continua com a cartolina | — | sai com o editor: o rolar e o liso do corpo dele (a leitura tem os seus em review-reader.layout) (saiu na R13) |
 
 ## `review-editor.spec.ts` (5)
 
@@ -230,7 +230,7 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 | [x] | "Continuar escrevendo" deixa a folha aberta, e o próximo X pergunta de novo | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 | [x] | a folha fechada por fora (o Chrome num segundo Esc) abre de novo, com a pergunta | R3b | `review-reader.escrita` (o mesmo caso na escrita) |
 | [x] | o texto acima do limite (vindo de um atalho) não salva e diz quanto tirar | R3b | `review-reader.escrita` (consertado: o aviso não dizia quanto tirar) |
-| [ ] | todas as categorias como Não tem: bloqueia sem nota manual, mas salva com nota final na mão | R6 | o julgamento no lugar: tudo "Não tem" só com a nota na mão |
+| [x] | todas as categorias como Não tem: bloqueia sem nota manual, mas salva com nota final na mão | R6 | `review-reader.analise`: todas as categorias como "Não tem": sem a nota na mão não salva; com ela, salva |
 
 ## Por rodada
 

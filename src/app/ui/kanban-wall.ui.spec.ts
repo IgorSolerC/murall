@@ -12,7 +12,6 @@ import { WallView } from '../core/wall-view';
 import { WallAccess, WallBoard } from '../pages/wall-board';
 import { KanbanProps } from './kanban-props';
 import { MuralConfig } from './mural-config';
-import { ReviewEditor } from './review-editor';
 import { WallToolbar } from './wall-toolbar';
 
 /**
@@ -170,46 +169,5 @@ describe('só no Kanban, nas telas', () => {
     await f.whenStable();
     expect(settings.notesConfig().categories['trabalho']).toBeUndefined();
     expect(kanban.boardOnly().size).toBe(2);
-  });
-
-  it('no editor, a aba Kanban põe a anotação no mural também ao salvar', async () => {
-    TestBed.inject(Cloud).config.set(null);
-    const f = await mount(ReviewEditor);
-    const el: HTMLElement = f.nativeElement;
-    f.componentInstance.open(store.get('ntarefa1')!);
-    await f.whenStable();
-    el.querySelector<HTMLButtonElement>('#editor-modo-kanban')!.click();
-    await f.whenStable();
-    el.querySelector<HTMLButtonElement>('.kanban-modo .linha-so [role="switch"]')!.click();
-    await f.whenStable();
-    // nada vale antes de salvar
-    expect(kanban.boardOnly().has('ntarefa1')).toBeTrue();
-    const dialog = el.querySelector('dialog')!;
-    const closed = new Promise((r) => dialog.addEventListener('close', r, { once: true }));
-    el.querySelector<HTMLButtonElement>('.pregar .btn-ink')!.click();
-    await closed;
-    await f.whenStable();
-    expect(kanban.boardOnly().has('ntarefa1')).toBeFalse();
-  });
-
-  it('no editor, a nova pedida de uma coluna leva a escolha pelo pedido (só quando difere do grupo)', async () => {
-    const f = await mount(ReviewEditor);
-    const el: HTMLElement = f.nativeElement;
-    kanban.pending.set({ board: TRAB, column: 'afazer' });
-    f.componentInstance.openInCategory('Trabalho');
-    await f.whenStable();
-    el.querySelector<HTMLButtonElement>('#editor-modo-kanban')!.click();
-    await f.whenStable();
-    el.querySelector<HTMLButtonElement>('.kanban-modo .linha-so [role="switch"]')!.click();
-    await f.whenStable();
-    const name = el.querySelector<HTMLTextAreaElement>('#editor-titulo-nota')!;
-    name.value = 'Tarefa nova';
-    name.dispatchEvent(new Event('input'));
-    await f.whenStable();
-    const dialog = el.querySelector('dialog')!;
-    const closed = new Promise((r) => dialog.addEventListener('close', r, { once: true }));
-    el.querySelector<HTMLButtonElement>('.pregar .btn-ink')!.click();
-    await closed;
-    expect(kanban.pending()).toEqual(jasmine.objectContaining({ board: TRAB, column: 'afazer', wall: true }));
   });
 });

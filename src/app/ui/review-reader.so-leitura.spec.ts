@@ -9,7 +9,7 @@ import { Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
 import { SHARED_AUTO, SharedStore } from '../core/shared-store';
-import { SavedEvent } from './review-editor';
+import type { SavedEvent } from './saved-event';
 import { StudyStore } from '../core/study-store';
 import { KanbanBoard, boardIdFor } from '../core/kanban';
 import { KanbanStore } from '../core/kanban-store';
