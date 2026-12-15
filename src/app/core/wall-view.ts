@@ -749,13 +749,16 @@ export abstract class WallState {
   });
   /**
    * Quantas anotações à mostra (e quantas pastas) cada pasta da parede tem, e as três que espiam pela boca: as
-   * primeiras que se vê ao abrir a pasta (as que estão direto nela, na ordem da parede; depois as de dentro).
+   * primeiras que se vê ao abrir a pasta (as que estão direto nela, na ordem da parede; depois as de dentro). E
+   * quantas estão pendentes e quantas finalizadas, também as escondidas por "Mostrar finalizadas" (a pasta que conta
+   * as pendentes, PLANO-PASTAS-PENDENTES.md, D2): para quem olha (a finalizada só para você conta como finalizada),
+   * sem as que só estão no Kanban, que a pasta não mostra.
    */
   readonly folderInfo = computed<ReadonlyMap<string, FolderInfo>>(() => {
     const kids = this.folderKids();
     if (!kids.length) return new Map();
     const tree = this.folders();
-    const out = new Map<string, FolderInfo>(kids.map((f) => [f.id, { notes: 0, folders: tree.kids(f.group, f.id).length, peek: [] }]));
+    const out = new Map<string, FolderInfo>(kids.map((f) => [f.id, { notes: 0, folders: tree.kids(f.group, f.id).length, peek: [], open: 0, finished: 0 }]));
     const kidOf = new Map<string, string>();
     for (const f of kids) for (const id of tree.below(f.id)) kidOf.set(id, f.id);
     const direct = new Map<string, Review[]>();
@@ -763,8 +766,12 @@ export abstract class WallState {
     for (const r of this.tabNotes()) {
       const at = tree.of(r) ?? '';
       const k = kidOf.get(at);
-      if (!k || !this.shows(r)) continue;
-      out.get(k)!.notes++;
+      if (!k || !this.showsBoard(r)) continue;
+      const info = out.get(k)!;
+      if (isDone(r)) info.finished!++;
+      else info.open!++;
+      if (!this.showsDone(r)) continue;
+      info.notes++;
       const into = at === k ? direct : deep;
       const list = into.get(k);
       if (list) list.push(r);
@@ -1444,6 +1451,12 @@ export function directionLabelOf(sort: SortKey, direction: Direction, profile: K
 export interface FolderInfo {
   notes: number;
   folders: number;
+  /**
+   * As anotações pendentes e as finalizadas de dentro (com as escondidas por "Mostrar finalizadas"), para a pasta que
+   * conta as pendentes. Só nas pastas das anotações.
+   */
+  open?: number;
+  finished?: number;
   /** As anotações (ou os desejos da Wishlist: só a capa, sem a cartolina). */
   peek: readonly (Review | Pick<Wish, 'id' | 'game'>)[];
 }

@@ -121,6 +121,24 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
     }
   }
 
+  // a pílula das pendentes (folder-card.scss) na grafite: o giz da letra dela com a tinta funda da pasta (o --forte da
+  // grafite, cinza médio, sumia sob a letra), e o verde claro de feito; na Etiqueta, que escreve em preto num papel
+  // branco, fica a de sempre (o --forte da grafite no preto)
+  :host([data-cor='grafite']:not([data-enfeite='etiqueta'])) .pendentes {
+    --pilula: #ece6da;
+    --pilula-tinta: #2b2623;
+
+    &.feito {
+      --pilula: var(--verde-feito-claro);
+      --pilula-tinta: #173a1c;
+    }
+  }
+
+  :host([data-cor='grafite'][data-enfeite='etiqueta']) .pendentes:not(.feito) {
+    --pilula: color-mix(in oklch, var(--pasta) 70%, black);
+    --pilula-tinta: #f3efe6;
+  }
+
   // o metal das cantoneiras, o que combina com o papel
   :host([data-cor='kraft']),
   :host([data-cor='verde']) { --metal: linear-gradient(135deg, #f7c9a6 0%, #c7764a 46%, #7f3f1f 62%, #e3a07a 100%); --rebite: #4d230f; }

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { CALENDAR_KEY, CalendarStore } from './calendar-store';
 import { ReviewStore } from './review-store';
 import { sanitizeReview, storedNote } from './review';
+import { sanitizeNotesConfig } from './mural-config';
 import { forgetNewerBuild, sawNewerBuild, unknownOf, UnknownKeeper, withUnknown } from './keep-unknown';
 import { keepsUnknown, onOtherTab, writeJson } from './storage';
 
@@ -50,6 +51,20 @@ describe('keep-unknown: a aba velha não joga fora o que não conhece', () => {
     expect(out.items[0]).toEqual({ id: 'a', title: 'A', paper: 'kraft', doneBy: ['x'] });
     expect(out.items[1]).toEqual({ id: 'b', title: 'B2', paper: 'pautado' });
     expect(out.items[3]).toEqual(stored.items[2]);
+  });
+
+  it('a pasta que conta as pendentes: a aba velha recolore a pasta e o pedido fica (PLANO-PASTAS-PENDENTES.md, D5)', () => {
+    const stored = { folders: [{ id: 'pprov0000001', group: 'estudos', name: 'Provas', parent: null, look: { color: 'azul', pending: true } }] };
+    // a build de antes não conhecia o `pending`: o saneamento dela é o de hoje sem ele
+    const old = (raw: unknown) => {
+      const c = sanitizeNotesConfig(raw);
+      return { ...c, folders: c.folders.map(({ look, ...f }) => ({ ...f, look: { color: look!.color! } })) };
+    };
+    const extras = unknownOf(stored, old(stored));
+    const mine = old(stored);
+    mine.folders[0] = { ...mine.folders[0], name: 'Provas de 2026', look: { color: 'verde' } };
+    const out = sanitizeNotesConfig(withUnknown(mine, extras));
+    expect(out.folders[0]).toEqual({ id: 'pprov0000001', group: 'estudos', name: 'Provas de 2026', parent: null, look: { color: 'verde', pending: true } });
   });
 
   it('o que a pessoa mudou aqui vence o valor que esta build não entendia', () => {

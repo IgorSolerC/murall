@@ -1,5 +1,5 @@
 import { lookKey } from './category-looks';
-import { FOLDER_DECORS, NOTE_FOLDER_VIEWS, PIXEL_FOLDER_VIEWS, WISH_FOLDER_VIEWS, sameFolderLook, sanitizeFolderLook, viewsOfGroup } from './folder-looks';
+import { FOLDER_DECORS, NOTE_FOLDER_VIEWS, PIXEL_FOLDER_VIEWS, WISH_FOLDER_VIEWS, folderLookKey, patchFolderLook, revertedFolderLook, sameFolderLook, sanitizeFolderLook, viewsOfGroup } from './folder-looks';
 import { GROUP_VIEWS, wishFolderGroup } from './mural-config';
 import { PIXEL_FOLDER_GROUP } from './pixel-gallery';
 import { TEMPLATE_FOLDER_GROUP } from './note-templates';
@@ -54,5 +54,29 @@ describe('o visual das pastas (core/folder-looks.ts)', () => {
     expect(sameFolderLook({ stickers: ['raio', 'dado'] }, { stickers: ['dado', 'raio'] })).toBeFalse();
     expect(sameFolderLook({ decor: 'costura', stickers: ['raio'] }, { decor: 'costura' })).toBeFalse();
     expect(sameFolderLook({ color: 'azul' }, { color: 'azul', view: 'lista' })).toBeFalse();
+  });
+
+  it('contar as pendentes: só nas pastas das anotações, e só o sim fica guardado (PLANO-PASTAS-PENDENTES.md, D1)', () => {
+    expect(sanitizeFolderLook({ pending: true }, 'estudos')).toEqual({ pending: true });
+    expect(sanitizeFolderLook({ pending: true }, '')).toEqual({ pending: true });
+    expect(sanitizeFolderLook({ pending: false }, 'estudos')).toBeUndefined();
+    expect(sanitizeFolderLook({ pending: 'sim' }, 'estudos')).toBeUndefined();
+    // na Wishlist e na galeria nada se finaliza
+    expect(sanitizeFolderLook({ color: 'azul', pending: true }, lookKey(wishFolderGroup('jogos')))).toEqual({ color: 'azul' });
+    expect(sanitizeFolderLook({ pending: true }, lookKey(PIXEL_FOLDER_GROUP))).toBeUndefined();
+    expect(sameFolderLook({ color: 'azul' }, { color: 'azul', pending: true })).toBeFalse();
+    expect(folderLookKey({ pending: true }, 'pending')).not.toBe(folderLookKey(undefined, 'pending'));
+  });
+
+  it('contar as pendentes muda só por cima do resto, e o Desfazer volta só ela', () => {
+    const look = { color: 'verde' as const, decor: 'costura' as const };
+    const on = patchFolderLook(look, { pending: true });
+    expect(on).toEqual({ color: 'verde', decor: 'costura', pending: true });
+    expect(patchFolderLook(on, { pending: false })).toEqual(look);
+    expect(patchFolderLook(on, { color: 'azul' })).toEqual({ color: 'azul', decor: 'costura', pending: true });
+    // ligou; noutro aparelho trocaram a cor: o Desfazer desliga e deixa a cor nova
+    expect(revertedFolderLook({ ...on, color: 'azul' }, on, look)).toEqual({ color: 'azul', decor: 'costura' });
+    // ligou e alguém já desligou: nada a desfazer
+    expect(revertedFolderLook(look, on, look)).toEqual(look);
   });
 });

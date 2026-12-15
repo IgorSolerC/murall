@@ -5,6 +5,7 @@ import { folderDecorSvg, folderStickersSvg } from '../core/folder-art';
 import type { NoteFolder } from '../core/folders';
 import type { Review } from '../core/review';
 import { FolderCard, FolderCardInfo } from './folder-card';
+import { contraste } from '../testing/matiz';
 
 /**
  * A pasta customizada na parede (PLANO-PASTAS-CUSTOMIZADAS.md, 3): a cor e o enfeite no host, o desenho do
@@ -106,6 +107,68 @@ describe('a pasta customizada (FolderCard)', () => {
     expect(card().querySelectorAll('.enfeite svg.estrelas polygon, .enfeite svg.estrelas path').length).toBeGreaterThan(3);
     await set({ color: 'grafite', decor: 'etiqueta' });
     expect(getComputedStyle(card().querySelector('.nome')!).color).toBe('rgb(21, 21, 21)');
+  });
+
+  describe('contando as pendentes (PLANO-PASTAS-PENDENTES.md, D3)', () => {
+    const pill = () => card().querySelector<HTMLElement>('.pendentes');
+    const said = () => card().querySelector('button')!.getAttribute('aria-label');
+    const count = async (open: number, finished: number, folders = 0) => {
+      host.info.set({ notes: open, folders, peek: [], open, finished });
+      await fixture.whenStable();
+    };
+
+    it('sem pedir, a conta de sempre', async () => {
+      await count(3, 5);
+      expect(pill()).toBeNull();
+      expect(card().querySelector('.qtd')!.textContent!.trim()).toBe('3 notas');
+    });
+
+    it('com pendentes, a pílula no lugar da conta; o leitor de tela ouve tudo', async () => {
+      await set({ pending: true });
+      await count(3, 5, 2);
+      expect(pill()!.textContent!.trim()).toBe('3 pendentes');
+      expect(pill()!.classList).not.toContain('feito');
+      expect(said()).toBe('Pasta Receitas, 8 notas, 3 pendentes e 2 pastas');
+      await count(1, 0);
+      expect(pill()!.textContent!.trim()).toBe('1 pendente');
+      expect(said()).toBe('Pasta Receitas, 1 nota, 1 pendente');
+    });
+
+    it('todas finalizadas: Tudo feito, no verde de feito (mesmo com elas escondidas)', async () => {
+      await set({ pending: true });
+      await count(0, 4);
+      expect(pill()!.textContent!.trim()).toBe('Tudo feito');
+      expect(pill()!.classList).toContain('feito');
+      expect(getComputedStyle(pill()!).backgroundColor).toBe('rgb(50, 121, 59)');
+      expect(said()).toBe('Pasta Receitas, 4 notas, todas finalizadas');
+      await count(0, 1);
+      expect(said()).toBe('Pasta Receitas, 1 nota, finalizada');
+    });
+
+    it('sem nenhuma anotação dentro, a conta de sempre', async () => {
+      await set({ pending: true });
+      await count(0, 0, 1);
+      expect(pill()).toBeNull();
+      expect(card().querySelector('.qtd')!.textContent!.trim()).toBe('1 pasta');
+    });
+
+    it('a pílula tem a altura da linha (a frente não cresce) e lê bem em toda cor, na Etiqueta também', async () => {
+      await count(3, 1);
+      for (const look of [{}, { color: 'grafite' }, { color: 'amarelo' }, { color: 'grafite', decor: 'etiqueta' }, { color: 'vermelho', decor: 'etiqueta' }] as NoteFolder['look'][]) {
+        await set(look);
+        const plain = card().querySelector<HTMLElement>('.frente')!.getBoundingClientRect().height;
+        await set({ ...look, pending: true });
+        for (const [open, finished] of [
+          [3, 1],
+          [0, 2],
+        ]) {
+          await count(open, finished);
+          const css = getComputedStyle(pill()!);
+          expect(contraste(css.color, css.backgroundColor)).withContext(`${JSON.stringify(look)} ${open}`).toBeGreaterThanOrEqual(4.5);
+          expect(card().querySelector<HTMLElement>('.frente')!.getBoundingClientRect().height).withContext(JSON.stringify(look)).toBe(plain);
+        }
+      }
+    });
   });
 });
 
@@ -238,4 +301,6 @@ describe('o desenho dos enfeites (core/folder-art.ts)', () => {
   it('os ids dos gradientes são os da pasta desenhada (a mesma pasta duas vezes na página não se mistura)', () => {
     expect(folderDecorSvg({ decor: 'estrelas' }, 'pa-p1')).toContain("id='pasta-pa-p1-folha'");
   });
+
 });
+

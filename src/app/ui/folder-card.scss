@@ -269,6 +269,34 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* a pasta que conta as pendentes (PLANO-PASTAS-PENDENTES.md, D3): uma pílula no lugar da conta, da altura da linha
+   (a frente não cresce), no tom fundo da pasta com a letra clara (todo detalhe sai da cor da pasta; na grafite, o
+   contrário: ui/_pasta-enfeites.scss); todas finalizadas, no verde de feito das finalizadas */
+.pendentes {
+  --pilula: var(--forte);
+  --pilula-tinta: color-mix(in oklch, var(--pasta) 16%, white);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 0 7px 0 5px;
+  border-radius: 99px;
+  background: var(--pilula);
+  color: var(--pilula-tinta);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+
+  lucide-icon {
+    display: block;
+    flex: none;
+  }
+}
+
+.pendentes.feito {
+  --pilula: var(--verde-feito);
+  --pilula-tinta: #f1f7ee;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pasta,
   .espia {

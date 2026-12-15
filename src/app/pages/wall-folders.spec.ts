@@ -165,6 +165,26 @@ describe('as pastas na parede de quem você visita', () => {
     expect(visit.density()).not.toBe('lista');
   });
 
+  it('a pasta que conta as pendentes: quem visita vê quantas faltam e o Tudo feito, pelas anotações que vê (PLANO-PASTAS-PENDENTES.md)', async () => {
+    const store = TestBed.inject(ColleagueStore) as unknown as { selected: ReturnType<typeof signal<Colleague | null>> };
+    const done = (r: Review): Review => ({ ...r, doneAt: '2026-12-01T10:00:00.000Z' });
+    const folders = [{ ...f('pprog000001', 'Programação'), look: { pending: true as const } }, f('pfunc000001', 'Funcional', 'pprog000001'), f('pscri000001', 'Scripts', 'pprog000001'), f('pvazi000001', 'Vazia')];
+    store.selected.set({ ...MARINA, folders, reviews: MARINA.reviews.map((r) => (r.game.name === 'Bash' ? done(r) : r)) } as Colleague);
+    await settle();
+    visit.setNoteTab('c:estudos');
+    await settle();
+    const pill = () => folderButton('Programação').querySelector('.pendentes')?.textContent?.trim();
+    expect(pill()).toBe('1 pendente');
+    expect(folderButton('Programação').getAttribute('aria-label')).toBe('Pasta Programação, 2 notas, 1 pendente e 2 pastas');
+    store.selected.set({ ...MARINA, folders, reviews: MARINA.reviews.map((r) => (r.category === 'Estudos' && r.folder ? done(r) : r)) } as Colleague);
+    await settle();
+    visit.setNoteTab('c:estudos');
+    await settle();
+    expect(pill()).toBe('Tudo feito');
+    // a outra pasta não conta
+    expect(folderButton('Vazia').querySelector('.pendentes')).toBeNull();
+  });
+
   it('a pasta vazia diz que está vazia; na visita, sem o botão de escrever', async () => {
     folderButton('Vazia').click();
     await settle();

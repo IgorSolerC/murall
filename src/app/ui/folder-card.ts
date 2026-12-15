@@ -15,6 +15,7 @@ import { PixelThumb } from './pixel-thumb';
 import { PixelPiece, pixelArtOf } from '../core/pixel-gallery';
 import type { PixelArt } from '../core/pixel-art';
 import { MuralSrc } from './stored-image';
+import { ICON, IconModule } from './icons';
 
 /**
  * O que a pasta mostra: o `FolderInfo` das Anotações e da Wishlist, e também as obras da galeria de pixel arts
@@ -37,7 +38,7 @@ let cards = 0;
  */
 @Component({
   selector: 'app-folder-card',
-  imports: [NearScreen, NgTemplateOutlet, PixelThumb, MuralSrc],
+  imports: [NearScreen, NgTemplateOutlet, PixelThumb, MuralSrc, IconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[attr.data-pasta]': 'folder().id',
@@ -72,7 +73,7 @@ let cards = 0;
           @if (clash(); as other) {
             <span class="qtd aviso" [id]="hintId">Já existe {{ other }} aqui · Enter junta as duas</span>
           } @else {
-            <span class="qtd">{{ countLine() }}</span>
+            <ng-container [ngTemplateOutlet]="conta" />
           }
           <!-- dando nome, os adesivos vão dentro da frente: ela cresce para cima com o aviso, e eles junto -->
           <ng-container [ngTemplateOutlet]="adesivos" />
@@ -84,11 +85,25 @@ let cards = 0;
         <span class="frente">
           <ng-container [ngTemplateOutlet]="enfeite" />
           <span class="nome">{{ folder().name }}</span>
-          <span class="qtd">{{ countLine() }}</span>
+          <ng-container [ngTemplateOutlet]="conta" />
         </span>
         <ng-container [ngTemplateOutlet]="adesivos" />
       </button>
     }
+
+    <!-- a conta; na pasta que conta as pendentes (PLANO-PASTAS-PENDENTES.md, D3), a pílula no lugar dela -->
+    <ng-template #conta>
+      @if (tally(); as t) {
+        <span class="qtd">
+          <span class="pendentes" [class.feito]="!t.open">
+            <lucide-icon [img]="t.open ? OpenIcon : DoneIcon" [size]="12" aria-hidden="true" />
+            {{ t.open ? plural(t.open, 'pendente', 'pendentes') : 'Tudo feito' }}
+          </span>
+        </span>
+      } @else {
+        <span class="qtd">{{ countLine() }}</span>
+      }
+    </ng-template>
 
     <!-- o enfeite da pasta customizada, na frente (abre com ela); o que é desenho vem de core/folder-art.ts -->
     <ng-template #enfeite>
@@ -163,6 +178,9 @@ export class FolderCard {
   readonly named = output<string | null>();
 
   protected readonly max = LABEL_MAX;
+  protected readonly OpenIcon = ICON.emAndamento;
+  protected readonly DoneIcon = ICON.concluido;
+  protected readonly plural = plural;
   protected readonly hintId = `pasta-aviso-${++hints}`;
   private readonly sanitizer = inject(DomSanitizer);
   private readonly uid = `p${++cards}`;
@@ -236,10 +254,22 @@ export class FolderCard {
     const parts = [notes ? plural(notes, ...this.units()) : '', folders ? plural(folders, 'pasta', 'pastas') : ''].filter(Boolean);
     return parts.length ? parts.join(' · ') : 'Vazia';
   });
-  /** O que o leitor de tela ouve: "Pasta Programação, 4 notas e 2 pastas". */
+  /**
+   * A pasta que conta as pendentes (PLANO-PASTAS-PENDENTES.md): quantas de dentro estão pendentes e quantas são ao
+   * todo (com as finalizadas escondidas). Null: não conta, ou não tem nenhuma anotação (fica a conta de sempre).
+   */
+  protected readonly tally = computed(() => {
+    if (!this.folder().look?.pending) return null;
+    const { open = 0, finished = 0 } = this.info();
+    return open + finished ? { open, all: open + finished } : null;
+  });
+  /** O que o leitor de tela ouve: "Pasta Programação, 4 notas e 2 pastas"; contando, "Pasta Provas, 8 notas, 3 pendentes". */
   protected readonly spoken = computed(() => {
     const { notes, folders } = this.info();
-    const parts = [notes ? plural(notes, ...this.units()) : '', folders ? plural(folders, 'pasta', 'pastas') : ''].filter(Boolean);
+    const t = this.tally();
+    const [one, many] = this.units();
+    const counted = !t ? '' : t.open ? `${plural(t.all, one, many)}, ${plural(t.open, 'pendente', 'pendentes')}` : t.all === 1 ? `1 ${one}, finalizada` : `${plural(t.all, one, many)}, todas finalizadas`;
+    const parts = [t ? counted : notes ? plural(notes, one, many) : '', folders ? plural(folders, 'pasta', 'pastas') : ''].filter(Boolean);
     return `Pasta ${this.folder().name}, ${parts.length ? parts.join(' e ') : 'vazia'}`;
   });
 }

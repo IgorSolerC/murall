@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-15-recortes-no-escuro',
+    id: '2026-12-15-pastas-pendentes',
     version: '1.66.6',
     kind: 'ajustes',
     date: '2026-12-15',
@@ -51,6 +51,7 @@ export const NEWS: NewsEntry[] = [
       'Escrevendo uma análise, a capa e as caveiras são botões: clicar na capa troca a capa, e nas caveiras muda a dificuldade, logo embaixo delas. A linha das etiquetas fica embaixo da capa, sem o vão ao lado dela; no celular, a nota e o veredito ficam ao lado da capa. O Bônus vem logo depois do último adesivo.',
       'Escrevendo uma análise, a cabeça ficou no desenho novo: as etiquetas logo embaixo do nome, as notas ao lado da capa, quem fez e o ano embaixo dela com a nota final ao lado, e os bônus na largura toda. As notas de 0 a 10 ficaram lisas e quietas, como o resto dos controles do site.',
       'A folha Card padrão de uma coluna do Kanban ficou lisa como as outras janelas: o título com o fio na cor do card e os botões quietos no pé.',
+      'Uma pasta de anotações pode contar as pendentes (o Contar as pendentes no botão direito dela, ou a etiqueta Pendentes no Customizar…): no lugar da conta, ela diz quantas de dentro ainda não foram finalizadas, e Tudo feito, em verde, quando todas foram.',
     ],
     correcoes: [
       'Na folha Card padrão de uma coluna do Kanban, as abas do estojo e o nome da cor escolhida não somem mais no papel, e não sobra mais o vão embaixo das cores.',

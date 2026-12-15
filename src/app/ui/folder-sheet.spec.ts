@@ -45,7 +45,7 @@ describe('a folha Customizar (FolderSheet)', () => {
     });
     await stable();
   }
-  async function pickProp(id: 'cor' | 'enfeite' | 'adesivos' | 'vista'): Promise<void> {
+  async function pickProp(id: 'cor' | 'enfeite' | 'adesivos' | 'vista' | 'pendentes'): Promise<void> {
     q<HTMLButtonElement>(`.prop[data-prop="${id}"]`).click();
     await stable();
   }
@@ -206,6 +206,24 @@ describe('a folha Customizar (FolderSheet)', () => {
     expect(el().querySelector('.prop[data-prop="vista"]')).toBeNull();
   });
 
+  it('Pendentes (PLANO-PASTAS-PENDENTES.md, D4): só onde o que mora na pasta se finaliza; a pasta da mesa conta na hora', async () => {
+    await open();
+    expect(el().querySelector('.prop[data-prop="pendentes"]')).toBeNull();
+    el().close();
+    await open({ pending: true, info: { notes: 2, folders: 0, peek: [], open: 2, finished: 3 } });
+    expect(q('.prop[data-prop="pendentes"]').textContent!.trim()).toBe('Pendentes');
+    expect(preview().querySelector('.pendentes')).toBeNull();
+    await pickProp('pendentes');
+    expect(q<HTMLInputElement>('input[name="pasta-pendentes"]:checked').closest('label')!.textContent).toContain('Não contar');
+    el().querySelectorAll<HTMLInputElement>('input[name="pasta-pendentes"]')[1].click();
+    await stable();
+    expect(preview().querySelector('.pendentes')!.textContent!.trim()).toBe('2 pendentes');
+    expect(q('.prop[data-prop="pendentes"]').textContent!.trim()).toBe('Pendentes: contando');
+    await save();
+    // só o pedido de contar vai por cima do resto do visual
+    expect(applied).toEqual([{ look: { color: 'verde', view: 'lista', pending: true } }]);
+  });
+
   it('fechar sem mudar nada fecha; com algo mudado, pergunta antes de descartar', async () => {
     const ask = spyOn(TestBed.inject(Confirm), 'ask').and.resolveTo(false);
     await open();
@@ -296,6 +314,27 @@ describe('a folha Customizar (FolderSheet)', () => {
       expect(cards()).toEqual(['verde/null/null', 'azul/costura/null']);
       await save();
       expect(patches).toEqual([{ stickers: [] }]);
+    });
+
+    it('Pendentes em várias: diz várias onde diferem, e ligar vale para todas', async () => {
+      patches = [];
+      fixture.componentInstance.sheet().openMany({
+        folders: [A, { ...B, look: { ...B.look, pending: true } }],
+        info: () => info,
+        pending: true,
+        apply: (patch) => {
+          patches.push(patch);
+          return { changed: 2, undo: () => undone++ };
+        },
+      });
+      await stable();
+      expect(label('pendentes')).toBe('Pendentes: várias');
+      await pickProp('pendentes');
+      expect(el().querySelectorAll('input[name="pasta-pendentes"]:checked').length).toBe(0);
+      el().querySelectorAll<HTMLInputElement>('input[name="pasta-pendentes"]')[1].click();
+      await stable();
+      await save();
+      expect(patches).toEqual([{ pending: true }]);
     });
 
     it('Deixar como está volta ao que cada uma tem, e sem nada mexido salvar só fecha', async () => {

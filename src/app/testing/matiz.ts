@@ -51,3 +51,19 @@ export function matizPintado(cor: string, croma = 0.02): number {
   if (Math.hypot(1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s) < croma) return NaN;
   return matiz(`rgb(${r}, ${g}, ${b})`);
 }
+
+/**
+ * O contraste (WCAG) entre duas cores como o navegador as devolve em `getComputedStyle`, pintadas num pixel de canvas
+ * (assim vale também para as cores feitas com `color-mix` e `oklch`).
+ */
+export function contraste(a: string, b: string): number {
+  const lum = (cor: string) => {
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    ctx.fillStyle = cor;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, bl] = Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)).map((c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}

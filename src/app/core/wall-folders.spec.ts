@@ -96,7 +96,29 @@ describe('as pastas na parede (WallState)', () => {
     expect(names(info.get('pprog000001')!.peek)).toEqual(['Bash', 'Recursão']);
     expect(info.get('phist000001')).toEqual(jasmine.objectContaining({ notes: 1, folders: 0 }));
     expect(names(info.get('phist000001')!.peek)).toEqual(['Revolução Francesa']);
-    expect(info.get('pvazi000001')).toEqual({ notes: 0, folders: 0, peek: [] });
+    expect(info.get('pvazi000001')).toEqual({ notes: 0, folders: 0, peek: [], open: 0, finished: 0 });
+  });
+
+  it('conta as pendentes e as finalizadas de dentro, com as finalizadas escondidas (PLANO-PASTAS-PENDENTES.md, D2)', () => {
+    const done = (r: Review): Review => ({ ...r, doneAt: '2026-12-01T10:00:00.000Z' });
+    selected.set(
+      person({
+        reviews: [
+          ...NOTES.map((r) => (r.game.name === 'Bash' ? done(r) : r)),
+          done(note('n6', 'Big O', 'Estudos', 'pprog000001')),
+          done(note('n7', 'Bastilha', 'Estudos', 'phist000001')),
+        ],
+      }),
+    );
+    visit.setNoteTab('c:estudos');
+    const info = visit.folderInfo();
+    // Programação: Recursão aberta (em Funcional); Bash (em Scripts) e Big O finalizadas, fora da conta de sempre
+    expect(info.get('pprog000001')).toEqual(jasmine.objectContaining({ notes: 1, open: 1, finished: 2 }));
+    expect(info.get('phist000001')).toEqual(jasmine.objectContaining({ notes: 1, open: 1, finished: 1 }));
+    // todas finalizadas e escondidas: a conta de sempre diz vazia, a das pendentes sabe que acabou
+    selected.set(person({ reviews: [done(note('n8', 'Só', 'Estudos', 'pvazi000001')), ...NOTES] }));
+    visit.setNoteTab('c:estudos');
+    expect(visit.folderInfo().get('pvazi000001')).toEqual(jasmine.objectContaining({ notes: 0, open: 0, finished: 1 }));
   });
 
   it('as que espiam pela boca são as primeiras que se vê ao abrir a pasta: as direto nela, depois as de dentro', () => {

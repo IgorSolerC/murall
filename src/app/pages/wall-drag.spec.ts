@@ -229,7 +229,35 @@ describe('arrastar para organizar as pastas', () => {
     button.dispatchEvent(new MouseEvent('contextmenu', { clientX: at.x, clientY: at.y, bubbles: true, cancelable: true }));
     await settle();
     const items = Array.from(el.querySelectorAll('.menu-contexto:popover-open .escolha .nome')).map((n) => n.textContent!.trim());
-    expect(items).toEqual(['Abrir', 'Marcar', 'Nova anotação aqui', 'Novo canvas aqui', 'Trazer textos do computador…', 'Nova pasta dentro', 'Renomear', 'Customizar…', 'Mover para…', 'Desfazer a pasta']);
+    expect(items).toEqual(['Abrir', 'Marcar', 'Nova anotação aqui', 'Novo canvas aqui', 'Trazer textos do computador…', 'Nova pasta dentro', 'Renomear', 'Customizar…', 'Contar as pendentes', 'Mover para…', 'Desfazer a pasta']);
+  });
+
+  it('Contar as pendentes no menu da pasta liga e desliga a conta, e a pasta mostra quantas faltam (PLANO-PASTAS-PENDENTES.md, D4)', async () => {
+    await mount();
+    const item = async () => {
+      const button = folderCard('phist000001').querySelector('button')!;
+      const at = middle(button);
+      button.dispatchEvent(new MouseEvent('contextmenu', { clientX: at.x, clientY: at.y, bubbles: true, cancelable: true }));
+      await settle();
+      return Array.from(el.querySelectorAll<HTMLButtonElement>('.menu-contexto:popover-open .escolha')).find((b) => b.textContent!.includes('Contar as pendentes'))!;
+    };
+    const ligar = await item();
+    expect(ligar.getAttribute('role')).toBe('menuitemcheckbox');
+    expect(ligar.getAttribute('aria-checked')).toBe('false');
+    ligar.click();
+    await settle();
+    expect(folders.tree().live('phist000001')!.look).toEqual({ pending: true });
+    expect(folderCard('phist000001').querySelector('.pendentes')!.textContent!.trim()).toBe('1 pendente');
+    // finalizada a única de dentro (escondida, sem "Mostrar finalizadas"): a pasta diz que acabou
+    store.update({ ...store.get('nd000003')!, doneAt: '2026-12-15T10:00:00.000Z' });
+    await settle();
+    expect(folderCard('phist000001').querySelector('.pendentes')!.textContent!.trim()).toBe('Tudo feito');
+    const desligar = await item();
+    expect(desligar.getAttribute('aria-checked')).toBe('true');
+    desligar.click();
+    await settle();
+    expect(folders.tree().live('phist000001')!.look).toBeUndefined();
+    expect(folderCard('phist000001').querySelector('.pendentes')).toBeNull();
   });
 
   it('Customizar… no menu da pasta abre a folha e a cor escolhida fica na pasta', async () => {

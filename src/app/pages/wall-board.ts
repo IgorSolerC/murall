@@ -12,7 +12,8 @@ import { WallMotion } from '../core/wall-motion';
 import { pinningFor } from '../core/wall-physics';
 import { FolderInfo, WallGroup, WallState } from '../core/wall-view';
 import { NO_FOLDERS, NoteFolder, siblingNamed } from '../core/folders';
-import { type Review, doneDate, isNote } from '../core/review';
+import { patchFolderLook } from '../core/folder-looks';
+import { type Review, doneDate, isDone, isNote } from '../core/review';
 import { plural } from '../core/text';
 import { FolderCard } from '../ui/folder-card';
 import { DoneStamp } from '../ui/done-stamp';
@@ -425,9 +426,22 @@ export class WallBoard {
     });
   }
 
+  /** Liga ou desliga a conta das pendentes da pasta (pelo visual de agora: o resto dele fica como está). */
+  private togglePending(f: NoteFolder): void {
+    const fa = this.folderActions();
+    const live = this.view.folders().live(f.id);
+    if (!fa || !live) return;
+    this.motion.run(() => fa.customize(f.id, { look: patchFolderLook(live.look, { pending: !live.look?.pending }) }));
+  }
+
   /** O que a folha Customizar mostra, com uma pasta ou com várias. */
   private sheetBase() {
-    return { views: NOTE_VIEWS, inherited: NOTE_VIEWS.find((v) => v.value === this.view.groupLevelDensity())?.label, note: 'A pasta fica assim para todos que a veem.' };
+    return {
+      views: NOTE_VIEWS,
+      inherited: NOTE_VIEWS.find((v) => v.value === this.view.groupLevelDensity())?.label,
+      pending: true,
+      note: 'A pasta fica assim para todos que a veem.',
+    };
   }
 
   /** O que espia na pasta e a conta: o da parede, ou (a marcada noutro lugar) pelo que está dentro dela. */
@@ -435,7 +449,8 @@ export class WallBoard {
     const known = this.info(f.id);
     if (known) return known;
     const inside = this.view.folderNotes(f.id, true);
-    return { notes: inside.length, folders: this.view.folders().kids(f.group, f.id).length, peek: inside.slice(0, 3) };
+    const open = inside.filter((r) => !isDone(r)).length;
+    return { notes: inside.length, folders: this.view.folders().kids(f.group, f.id).length, peek: inside.slice(0, 3), open, finished: inside.length - open };
   }
 
   /** As pastas marcadas que se customizam, na ordem em que foram marcadas (PLANO-ESTETICA-EM-MASSA.md, 2). */
@@ -494,7 +509,20 @@ export class WallBoard {
         { id: 'nova-pasta', label: 'Nova pasta dentro', icon: ICON.novaPasta, run: () => this.newFolder(f.id) },
         { id: 'renomear', label: 'Renomear', icon: ICON.editar, run: () => this.naming.set(f.id) },
         // a pasta de um grupo em que você só lê não se customiza
-        ...(this.folderActions()?.movable().has(f.id) ? [{ id: 'customizar', label: 'Customizar…', icon: ICON.paleta, dialog: true, run: () => this.customize(f) }] : []),
+        ...(this.folderActions()?.movable().has(f.id)
+          ? [
+              { id: 'customizar', label: 'Customizar…', icon: ICON.paleta, dialog: true, run: () => this.customize(f) },
+              // o jeito direto de ligar a conta das pendentes (PLANO-PASTAS-PENDENTES.md, D4): o mesmo campo da folha
+              {
+                id: 'pendentes',
+                label: 'Contar as pendentes',
+                icon: ICON.emAndamento,
+                checked: !!f.look?.pending,
+                hint: 'Quantas anotações de dentro ainda não foram finalizadas',
+                run: () => this.togglePending(f),
+              },
+            ]
+          : []),
         {
           id: 'mover',
           label: 'Mover para…',

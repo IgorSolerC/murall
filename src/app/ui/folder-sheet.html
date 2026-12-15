@@ -106,6 +106,22 @@
                       }
                     </div>
                   }
+                  @case ('pendentes') {
+                    <!-- a pasta conta as anotações de dentro que não foram finalizadas (PLANO-PASTAS-PENDENTES.md, D4) -->
+                    <div class="vistas" role="radiogroup" aria-label="Contar as pendentes">
+                      <label class="vista-op" [class.on]="!mixed().has('pendentes') && !pending()">
+                        <input type="radio" name="pasta-pendentes" class="sr-only" [checked]="!mixed().has('pendentes') && !pending()" (change)="pickPending(false)" />
+                        <span class="vista-nome">Não contar</span>
+                        <span class="vista-dica">a conta de sempre</span>
+                      </label>
+                      <label class="vista-op" [class.on]="!mixed().has('pendentes') && pending()">
+                        <input type="radio" name="pasta-pendentes" class="sr-only" [checked]="!mixed().has('pendentes') && pending()" (change)="pickPending(true)" />
+                        <lucide-icon [img]="PendingIcon" [size]="18" aria-hidden="true" />
+                        <span class="vista-nome">Contar as pendentes</span>
+                        <span class="vista-dica">quantas faltam finalizar</span>
+                      </label>
+                    </div>
+                  }
                   @case ('cor') {
                     <!-- as onze cores de papel de pasta, cada uma como uma pastinha -->
                     <div class="cores" role="radiogroup" aria-label="Cor da pasta">

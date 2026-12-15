@@ -80,6 +80,11 @@ export interface FolderLook {
   stickers?: FolderSticker[];
   /** A vista padrão do que está dentro, uma das do grupo da pasta (`viewsOfGroup`). Sem: a do grupo. */
   view?: string;
+  /**
+   * A pasta conta as anotações pendentes de dentro (as não finalizadas) e diz quando todas estão finalizadas
+   * (PLANO-PASTAS-PENDENTES.md). Só nas pastas das anotações (`countsPending`); sem: a conta de sempre.
+   */
+  pending?: true;
 }
 
 const colorIds = new Set<string>(FOLDER_COLORS.map((c) => c.id));
@@ -94,6 +99,11 @@ export function viewsOfGroup(group: string): readonly string[] {
   // as mini-pastas dos templates do texto não são cards de pasta
   if (group.startsWith('templates:')) return [];
   return NOTE_FOLDER_VIEWS;
+}
+
+/** As pastas deste grupo podem contar as pendentes? Só as das anotações: na Wishlist e na galeria nada se finaliza. */
+export function countsPending(group: string): boolean {
+  return viewsOfGroup(group) === NOTE_FOLDER_VIEWS;
 }
 
 /**
@@ -112,6 +122,7 @@ export function sanitizeFolderLook(raw: unknown, group: string): FolderLook | un
   // nenhum adesivo: o campo não é guardado
   if (stickers.length) out.stickers = stickers;
   if (typeof r['view'] === 'string' && viewsOfGroup(group).includes(r['view'])) out.view = r['view'];
+  if (r['pending'] === true && countsPending(group)) out.pending = true;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -124,7 +135,7 @@ export function lookOf(look: FolderLook | undefined): Required<Pick<FolderLook, 
 export function sameFolderLook(a: FolderLook | undefined, b: FolderLook | undefined): boolean {
   const x = lookOf(a);
   const y = lookOf(b);
-  return x.color === y.color && x.decor === y.decor && x.view === y.view && (x.stickers ?? []).join() === (y.stickers ?? []).join();
+  return x.color === y.color && x.decor === y.decor && x.view === y.view && !!x.pending === !!y.pending && (x.stickers ?? []).join() === (y.stickers ?? []).join();
 }
 
 /** Os campos do visual de uma pasta. */
@@ -132,13 +143,15 @@ export type FolderLookField = keyof FolderLook;
 
 /**
  * Só o que se escolheu mudar no visual (PLANO-ESTETICA-EM-MASSA.md, 2); o campo que não vem fica como está em cada
- * pasta. Null no enfeite: nenhum; na vista: a do grupo. A lista vazia de adesivos tira todos.
+ * pasta. Null no enfeite: nenhum; na vista: a do grupo. A lista vazia de adesivos tira todos. `pending` false: a
+ * pasta para de contar as pendentes.
  */
 export interface FolderLookPatch {
   color?: FolderColor;
   decor?: FolderDecor | null;
   stickers?: readonly FolderSticker[];
   view?: string | null;
+  pending?: boolean;
 }
 
 /** O visual com a mudança por cima: só os campos dela mudam (quem grava saneia). */
@@ -157,12 +170,17 @@ export function patchFolderLook(look: FolderLook | undefined, patch: FolderLookP
     delete out.view;
     if (patch.view) out.view = patch.view;
   }
+  if (patch.pending !== undefined) {
+    delete out.pending;
+    if (patch.pending) out.pending = true;
+  }
   return out;
 }
 
 /** O valor de um campo do visual, para comparar (o que não foi escolhido conta como o de sempre). */
 export function folderLookKey(look: FolderLook | undefined, field: FolderLookField): string {
   const l = lookOf(look);
+  if (field === 'pending') return l.pending ? 'sim' : '';
   return field === 'stickers' ? (l.stickers ?? []).join() : (l[field] ?? '');
 }
 
@@ -177,5 +195,6 @@ export function revertedFolderLook(now: FolderLook | undefined, set: FolderLook 
   if (free('decor')) back.decor = was?.decor ?? null;
   if (free('stickers')) back.stickers = was?.stickers ?? [];
   if (free('view')) back.view = was?.view ?? null;
+  if (free('pending')) back.pending = !!was?.pending;
   return patchFolderLook(now, back);
 }

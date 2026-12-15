@@ -31,7 +31,7 @@ import { Toasts } from './toast';
 import { WindowGrid } from './window-grid';
 
 /** As etiquetas da folha. */
-export type FolderSheetProp = 'cor' | 'enfeite' | 'adesivos' | 'vista';
+export type FolderSheetProp = 'cor' | 'enfeite' | 'adesivos' | 'vista' | 'pendentes';
 
 /** Uma vista do que está dentro da pasta (a do mural dela). */
 export interface FolderSheetView {
@@ -41,7 +41,7 @@ export interface FolderSheetView {
 }
 
 /** O campo do visual que cada etiqueta escolhe. */
-const FIELD: Record<FolderSheetProp, FolderLookField> = { cor: 'color', enfeite: 'decor', adesivos: 'stickers', vista: 'view' };
+const FIELD: Record<FolderSheetProp, FolderLookField> = { cor: 'color', enfeite: 'decor', adesivos: 'stickers', vista: 'view', pendentes: 'pending' };
 const PROPS = Object.keys(FIELD) as FolderSheetProp[];
 
 /** O que vale para uma pasta e para várias. */
@@ -52,6 +52,8 @@ interface FolderSheetBase {
   views?: readonly FolderSheetView[];
   /** O nome da vista que vale sem escolher (a do grupo, ou a do mural). */
   inherited?: string;
+  /** O que mora na pasta se finaliza (as anotações): a etiqueta Pendentes (PLANO-PASTAS-PENDENTES.md, D4). */
+  pending?: boolean;
   /** A linha do pé (quem vê a pasta assim). */
   note?: string;
 }
@@ -81,7 +83,7 @@ export interface FolderSheetMany extends FolderSheetBase {
  * Customizar uma pasta (PLANO-PASTAS-CUSTOMIZADAS.md, 4): o Customizar… do menu da pasta nos três murais que têm
  * pastas. O leiaute da folha do recorte da Wishlist e da pixel art (o mesmo arquivo, `wish-adder.scss`), com a faixa
  * de cima no papel da pasta e, na mesa, a pasta ao vivo como ela fica na parede. Nos campos: o Nome e a fileira de
- * etiquetas do editor das anotações (Cor, Enfeite, Adesivos e Vista), cada uma abrindo a parte dela embaixo; o
+ * etiquetas do editor das anotações (Cor, Enfeite, Adesivos, Vista e, nas anotações, Pendentes), cada uma abrindo a parte dela embaixo; o
  * enfeite se escolhe pelas próprias pastas desenhadas (como os jeitos da pixel art), e os Adesivos (com qualquer
  * enfeite, PLANO-PASTAS-CUSTOMIZADAS.md, 9) na cartela com os doze.
  *
@@ -156,6 +158,8 @@ export class FolderSheet {
   protected readonly view = signal<string | null>(null);
   /** Os adesivos colados, na ordem em que foram escolhidos. */
   protected readonly stickers = signal<FolderSticker[]>([]);
+  /** A pasta conta as pendentes de dentro. */
+  protected readonly pending = signal(false);
   /** A etiqueta aberta (a parte dela logo embaixo da fileira), ou nenhuma. */
   protected readonly prop = signal<FolderSheetProp | null>(null);
   /** Tentou salvar com o nome de uma irmã. */
@@ -165,7 +169,7 @@ export class FolderSheet {
   /** Só o que mudou: onde as pastas diferem, o que se escolheu; onde são iguais, o que ficou diferente do que elas têm. */
   protected readonly patch = computed<FolderLookPatch>(() => {
     const base = this.items()[0]?.look;
-    const all: Required<FolderLookPatch> = { color: this.color(), decor: this.decor(), stickers: this.stickers(), view: this.view() };
+    const all: Required<FolderLookPatch> = { color: this.color(), decor: this.decor(), stickers: this.stickers(), view: this.view(), pending: this.pending() };
     const chosen = patchFolderLook(undefined, all);
     const changed = (p: FolderSheetProp) => (this.differ().has(p) ? this.touched().has(p) : folderLookKey(chosen, FIELD[p]) !== folderLookKey(base, FIELD[p]));
     return Object.fromEntries(PROPS.filter(changed).map((p) => [FIELD[p], all[FIELD[p]]])) as FolderLookPatch;
@@ -250,9 +254,22 @@ export class FolderSheet {
         filled: mixed.has('vista') || !!v,
       });
     }
+    if (this.ctx()?.pending) {
+      const many = mixed.has('pendentes');
+      const on = this.pending();
+      out.push({
+        id: 'pendentes',
+        name: 'Pendentes',
+        icon: ICON.emAndamento,
+        value: many ? 'Pendentes: várias' : on ? 'Pendentes: contando' : 'Pendentes',
+        spoken: many ? 'várias' : on ? 'conta as pendentes' : 'não conta',
+        filled: many || on,
+      });
+    }
     return out;
   });
-  protected readonly propNames: Record<FolderSheetProp, string> = { cor: 'Cor', enfeite: 'Enfeite', adesivos: 'Adesivos', vista: 'Vista' };
+  protected readonly propNames: Record<FolderSheetProp, string> = { cor: 'Cor', enfeite: 'Enfeite', adesivos: 'Adesivos', vista: 'Vista', pendentes: 'Pendentes' };
+  protected readonly PendingIcon = ICON.emAndamento;
 
   private trust(svg: string): SafeHtml {
     return this.sanitizer.bypassSecurityTrustHtml(svg);
@@ -286,6 +303,7 @@ export class FolderSheet {
     if (p === 'cor') this.color.set(look?.color ?? DEFAULT_FOLDER_COLOR);
     else if (p === 'enfeite') this.decor.set(look?.decor ?? null);
     else if (p === 'adesivos') this.stickers.set([...(look?.stickers ?? [])]);
+    else if (p === 'pendentes') this.pending.set(!!look?.pending);
     else this.view.set(look?.view ?? null);
   }
 
@@ -339,6 +357,11 @@ export class FolderSheet {
   protected pickView(v: string | null): void {
     this.view.set(v);
     this.touch('vista');
+  }
+
+  protected pickPending(on: boolean): void {
+    this.pending.set(on);
+    this.touch('pendentes');
   }
 
   /** Cola ou descola um adesivo (até três, na ordem em que foram colados). */
