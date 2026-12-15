@@ -332,7 +332,7 @@ function analiseAqui(r: Review): boolean {
         <!-- a linha das etiquetas com a parte aberta: na anotação, na capa; na análise escrevendo, no lugar das palavras dela
              (PLANO-TELA-UNICA-EM-TUDO.md, D3: o que a escrita acrescenta ocupa o lugar do que a leitura tira) -->
         <ng-template #linhaDaFicha>
-                  <app-linha-da-nota [etiquetas]="etiquetas()" [escrevendo]="noLugar() && !soDoLado()" [aberta]="parteAberta()" sx="-leitura" (alterna)="alternaParte($event)" (fecha)="fechaParte()">
+                  <app-linha-da-nota [class.quebra]="escreveAnalise()" [etiquetas]="etiquetas()" [escrevendo]="noLugar() && !soDoLado()" [aberta]="parteAberta()" sx="-leitura" (alterna)="alternaParte($event)" (fecha)="fechaParte()">
                     @if (noLugar() && !soDoLado() && parteAberta(); as p) {
                       <app-parte-da-nota
                         [r]="nota"

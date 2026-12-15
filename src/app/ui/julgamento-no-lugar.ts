@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { altoAVista } from './alto-a-vista';
 import { RatedKey, SCORE_LABEL, formatScore, weightOf } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { ICON, IconModule } from './icons';
@@ -60,7 +61,14 @@ export class JulgamentoNoLugar {
   /** Abre (ou fecha, se já aberta) uma parte; o foco vai para o primeiro campo dela. */
   abre(p: ParteDoJulgamento | null): void {
     this.aberta.set(p);
-    if (p) afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('.parte-solta :is(input, button)')?.focus(), { injector: this.injector });
+    if (!p) return;
+    afterNextRender(
+      () => {
+        this.host.nativeElement.querySelector<HTMLElement>('.parte-solta :is(input, button)')?.focus();
+        altoAVista(this.host.nativeElement.querySelector<HTMLElement>('.parte-solta'));
+      },
+      { injector: this.injector },
+    );
   }
 
   protected alterna(p: ParteDoJulgamento): void {
