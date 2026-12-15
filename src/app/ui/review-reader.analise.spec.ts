@@ -265,4 +265,143 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     expect(escrevendo()).toBeFalse();
     expect(store.get('hkni')!.status).toBe('finalizado');
   });
+
+  // ===== R6: o julgamento no lugar (D4) =====
+  const julgamento = () => q<HTMLElement>('app-julgamento-no-lugar');
+  const nota = (k: string) => q<HTMLElement>(`app-boletim-no-lugar [data-nota="${k}"]`)!;
+  const daNota = async (k: string, n: number) => {
+    nota(k).querySelector<HTMLInputElement>(`input[type=radio][value="${n}"]`)!.click();
+    await settle();
+  };
+  const etiquetaDaNota = () => julgamento()!.querySelector('app-judge-label')!.textContent!.replace(/\s+/g, ' ');
+
+  it('escrevendo, o boletim vira as notas na ordem dele, e a etiqueta do julgamento mostra a média ao vivo; o Salvar as grava', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    expect(q('app-boletim:not(.card)')).withContext('o boletim de ler sai').toBeNull();
+    const ordem = [...dialog().querySelectorAll<HTMLElement>('app-boletim-no-lugar app-score-picker')].map((e) => e.dataset['nota']);
+    expect(ordem).toEqual(['historia', 'diversao', 'jogabilidade', 'visual']);
+    expect(etiquetaDaNota()).toContain('9');
+    await daNota('diversao', 5);
+    expect(etiquetaDaNota()).not.toContain('9,0');
+    const media = etiquetaDaNota();
+    await salvar();
+    expect(escrevendo()).toBeFalse();
+    const r = store.get('hkni')!;
+    expect(r.scores['diversao']).toBe(5);
+    expect(r.scores.final).toBeLessThan(9);
+    expect(q('.judgement app-judge-label')!.textContent!.replace(/\s+/g, ' ')).toBe(media.replace(/\s+/g, ' '));
+  });
+
+  it('o "Não tem" tira a categoria da média e vai para a ficha; com todas fora, o Salvar diz o que falta', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    const peso = nota('historia').querySelector<HTMLSelectElement>('select')!;
+    peso.value = 'nao-tem';
+    peso.dispatchEvent(new Event('change'));
+    await settle();
+    expect(nota('historia').classList).toContain('off');
+    for (const k of ['diversao', 'jogabilidade', 'visual']) {
+      const w = nota(k).querySelector<HTMLSelectElement>('select')!;
+      w.value = 'nao-tem';
+      w.dispatchEvent(new Event('change'));
+    }
+    await settle();
+    await salvar();
+    expect(escrevendo()).toBeTrue();
+    expect(q('app-boletim-no-lugar .field-error')!.textContent).toContain('Não tem');
+    expect(store.get('hkni')!.weights).toEqual({});
+  });
+
+  it('a nota que falta acende a linha dela, o cursor vai para ela, e nada se grava', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    (reader as unknown as { analise: { setScore(k: string, v: number | null): void } }).analise.setScore('visual', null);
+    await settle();
+    await salvar();
+    expect(escrevendo()).toBeTrue();
+    expect(nota('visual').classList).toContain('falta');
+    expect(nota('historia').classList).not.toContain('falta');
+    expect(nota('visual').contains(document.activeElement)).withContext('o cursor na nota que falta').toBeTrue();
+    expect(q('app-boletim-no-lugar .field-error')!.textContent).toContain('cada categoria');
+    expect(store.get('hkni')!.scores['visual']).toBe(9);
+  });
+
+  it('a etiqueta do julgamento abre a nota final e o veredito: a nota na mão começa na média, vale no lugar dela, e o Esc fecha só a parte', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    julgamento()!.querySelector<HTMLButtonElement>('.nota-btn')!.click();
+    await settle();
+    const p = julgamento()!.querySelector<HTMLElement>('.parte-nota')!;
+    expect(p.textContent).toContain('A média das notas: 9');
+    [...p.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes('Dar a nota final na mão'))!.click();
+    await settle();
+    const campo = julgamento()!.querySelector<HTMLInputElement>('#leitura-nota-final-leitura')!;
+    expect(campo.value).toBe('9');
+    campo.value = '10,5';
+    campo.dispatchEvent(new Event('input'));
+    await settle();
+    expect(etiquetaDaNota()).toContain('10,5');
+    [...julgamento()!.querySelectorAll<HTMLInputElement>('app-verdict-picker input[type=radio]')].find((i) => i.value === 'masterpiece')!.click();
+    await settle();
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    campo.dispatchEvent(esc);
+    await settle();
+    expect(esc.defaultPrevented).toBeTrue();
+    expect(julgamento()!.querySelector('.parte-nota')).toBeNull();
+    expect(escrevendo()).toBeTrue();
+    expect(document.activeElement).toBe(julgamento()!.querySelector('.nota-btn'));
+    await salvar();
+    const r = store.get('hkni')!;
+    expect(r.finalOverride).toBe(10.5);
+    expect(r.scores.final).toBe(10.5);
+    expect(r.verdict).toBe('masterpiece');
+  });
+
+  it('a nota na mão errada não salva: a parte dela abre, com o erro', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    const a = (reader as unknown as { analise: { setOverride(on: boolean): void; overrideText: { set(v: string): void } } }).analise;
+    a.setOverride(true);
+    a.overrideText.set('15');
+    await settle();
+    await salvar();
+    expect(escrevendo()).toBeTrue();
+    expect(julgamento()!.querySelector('.parte-nota .field-error')!.textContent).toContain('0 a 11');
+    expect(julgamento()!.querySelector('.nota-btn')!.classList).toContain('errada');
+    expect(store.get('hkni')!.finalOverride).toBeUndefined();
+  });
+
+  it('os bônus ficam onde estão, e o "Bônus" abre o seletor deles; as caveiras abrem a Dificuldade da linha', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    julgamento()!.querySelector<HTMLButtonElement>('.bonus-btn')!.click();
+    await settle();
+    expect(julgamento()!.querySelector('.parte-bonus app-bonus-picker')).not.toBeNull();
+    julgamento()!.querySelector<HTMLButtonElement>('.parte-bonus .parte-pronto')!.click();
+    await settle();
+    expect(julgamento()!.querySelector('.parte-bonus')).toBeNull();
+    julgamento()!.querySelector<HTMLButtonElement>('.caveiras-btn')!.click();
+    await settle();
+    expect(parte()!.querySelector('app-difficulty-picker')).not.toBeNull();
+  });
+
+  it('só a nota mudada também pergunta antes de descartar', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    await daNota('historia', 3);
+    dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+    await settle();
+    expect(asked.length).toBe(1);
+    asked[0].answer(true);
+    for (let i = 0; i < 4; i++) await settle();
+    expect(store.get('hkni')!.scores['historia']).toBe(9);
+  });
 });

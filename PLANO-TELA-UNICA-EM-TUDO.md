@@ -178,7 +178,7 @@ escrita.
 
 ## Rodadas
 
-**No main até a R5** (BUILD 1388, 15/dez), com a análise na leitura ainda desligada no site (`ANALISE_NA_LEITURA`, liga na R7). A próxima é a R6.
+**No main até a R6** (BUILD 1389, 15/dez), com a análise na leitura ainda desligada no site (`ANALISE_NA_LEITURA`, liga na R7). A próxima é a R7.
 
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
@@ -248,9 +248,16 @@ escrita.
   usa as mesmas). O trilho é Ficha, Cartolina e Ao lado; o Salvar grava pelo `saveReview` e abre o que falta.
   `review-reader.analise.spec.ts` com 7 casos. Ficam para as próximas: o `medir.mjs` com a análise (R7, quando ligar), as
   fotos, e as notas, que o boletim escreve na R6.
-- [ ] **R6. O julgamento no lugar (D4).** O boletim que vira as notas, a média ao vivo, a nota na mão, os bônus, o
+- [x] **R6. O julgamento no lugar (D4).** O boletim que vira as notas, a média ao vivo, a nota na mão, os bônus, o
   veredito, as caveiras, os erros no lugar. Prova: as notas e os pesos gravados; a nota na mão e a volta à média; os
   erros com o cursor no primeiro; nada rola de lado de 1440 a 320px; os casos de notas, bônus e veredito portados.
+  Feito em 15/dez (BUILD 1389), atrás de `ANALISE_NA_LEITURA`: `ui/julgamento-no-lugar.ts` com duas peças.
+  `JulgamentoNoLugar` ocupa a etiqueta e a fileira dos bônus: a etiqueta com a média ao vivo abre a parte da nota final (a
+  nota na mão, que começa na média, e o veredito); as caveiras abrem a Dificuldade da linha; os adesivos ficam, com um
+  "Bônus" que abre o `app-bonus-picker`. `BoletimNoLugar` troca o boletim pelos `app-score-picker` na ordem dele, com o
+  peso e o "Não tem". A nota que falta acende a linha dela, e o cursor vai para ela; a nota na mão errada abre a parte, com
+  o erro; o Esc fecha só a parte. Mais 7 casos em `review-reader.analise.spec.ts`. A medida de 1440 a 320px fica para a
+  R11 (o celular), quando a análise já estiver ligada.
 - [ ] **R7. O texto, o trilho e o pé da análise (D6, D7).** O Visual no lugar do texto da análise, o trilho com Ficha,
   Cartolina e Ao lado, o pé com o Mais, a setinha do Feed, Ctrl+S, Esc e a pergunta de descartar. Prova:
   `review-editor.audience`, `.save-key`, `.remove` e `.scroll` portados; a cartolina da análise salva pela folha ao lado.

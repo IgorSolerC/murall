@@ -330,6 +330,20 @@ dialog.reader {
   grid-area: bonus;
   margin-top: 20px;
 }
+
+/* escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D4): o julgamento ocupa a etiqueta e a fileira dos bônus juntos, e o boletim vira
+   as notas no lugar dele */
+.judgement.no-lugar {
+  grid-area: judgement / judgement / bonus / judgement;
+  display: grid;
+  align-items: start;
+  gap: 12px;
+}
+
+.boletim-no-lugar {
+  display: block;
+  margin-top: 26px;
+}
 app-judge-label {
   flex: none;
 }

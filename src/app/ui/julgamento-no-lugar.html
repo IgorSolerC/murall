@@ -1,0 +1,76 @@
+@let an = a();
+<!-- a etiqueta do julgamento com a média ao vivo: abre a parte da nota final e do veredito -->
+<div class="cabeca-julgamento">
+  <button
+    type="button"
+    class="nota-btn"
+    data-julgamento="nota"
+    [class.errada]="notaErrada()"
+    [attr.aria-expanded]="aberta() === 'nota'"
+    [attr.aria-label]="(an.overrideOn() ? 'Nota final na mão: ' : 'Média: ') + (an.shown() === null ? 'sem nota' : formatScore(an.shown())) + '. Dar a nota final e o veredito'"
+    title="A nota final e o veredito"
+    (click)="alterna('nota')"
+  >
+    <app-judge-label [value]="an.shown()" [verdict]="an.verdict()" size="big" />
+  </button>
+  @if (an.profile().difficulty) {
+    <button type="button" class="caveiras-btn" [attr.aria-label]="an.profile().difficulty + ': mudar'" [title]="an.profile().difficulty!" (click)="dificuldade.emit()">
+      <app-skulls [value]="an.difficulty()" [size]="18" />
+    </button>
+  }
+</div>
+@if (aberta() === 'nota') {
+  <div class="parte-solta parte-limpa parte-nota" role="group" aria-label="A nota final e o veredito" (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); fecha()">
+    <div class="campo nota-mao">
+      @if (an.overrideOn()) {
+        <label [attr.for]="'leitura-nota-final' + sx()" class="rotulo">Nota final na mão</label>
+        <div class="tira-nota" [class.errada]="notaErrada()">
+          <input
+            [id]="'leitura-nota-final' + sx()"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            maxlength="4"
+            placeholder="0"
+            [value]="an.overrideText()"
+            (input)="an.overrideText.set($any($event.target).value)"
+            [attr.aria-invalid]="notaErrada()"
+          />
+          <span class="unit" aria-hidden="true">até 11</span>
+        </div>
+        @if (notaErrada()) {
+          <p class="field-error">Escreva uma nota de 0 a 11, como 7,5 ou 11.</p>
+        } @else if (an.final() !== null) {
+          <p class="media">A média das notas daria {{ formatScore(an.final()) }}.</p>
+        }
+        <button type="button" class="acao" (click)="setOverride(false)">Usar a média</button>
+      } @else {
+        <p class="media">{{ an.final() === null ? 'Sem notas, ainda não há média.' : 'A média das notas: ' + formatScore(an.final()) + '.' }}</p>
+        <button type="button" class="acao" (click)="setOverride(true)">Dar a nota final na mão</button>
+      }
+    </div>
+    <app-verdict-picker [(value)]="an.verdict" />
+    <button type="button" class="parte-pronto" (click)="fecha()">Pronto</button>
+  </div>
+}
+
+<!-- os bônus: os adesivos onde estão, e o "Bônus" na ponta da fileira abre o seletor -->
+<div class="bonus-linha">
+  @if (an.bonuses().length) {
+    <ul class="bonus" aria-label="Bônus">
+      @for (b of an.bonuses(); track b.id; let i = $index) {
+        <li><app-bonus-sticker [bonus]="b" [index]="i" /></li>
+      }
+    </ul>
+  }
+  <button type="button" class="bonus-btn" data-julgamento="bonus" [attr.aria-expanded]="aberta() === 'bonus'" (click)="alterna('bonus')">
+    <lucide-icon [img]="PlusIcon" [size]="15" aria-hidden="true" />
+    Bônus
+  </button>
+</div>
+@if (aberta() === 'bonus') {
+  <div class="parte-solta parte-limpa parte-bonus" role="group" aria-label="Bônus" (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); fecha()">
+    <app-bonus-picker [(value)]="an.bonuses" [catalog]="an.profile().bonuses" [library]="library()" [use]="use()" [heading]="nome()" [final]="an.final()" [shift]="an.shift()" />
+    <button type="button" class="parte-pronto" (click)="fecha()">Pronto</button>
+  </div>
+}

@@ -110,6 +110,7 @@ import { OrganizeSheet } from './organize-sheet';
 import { ReviewEditor, SavedEvent } from './review-editor';
 import { EtiquetaDaNota, LinhaDaNota, etiquetasDaAnalise, etiquetasDaNota } from './linha-da-nota';
 import { GameSearch } from './game-search';
+import { BoletimNoLugar, JulgamentoNoLugar } from './julgamento-no-lugar';
 import { ParteDaNota, type ParteId } from './parte-da-nota';
 import { NotaRascunho } from './nota-rascunho';
 import { ANALISE_NA_LEITURA, AnaliseRascunho } from './analise-rascunho';
@@ -297,7 +298,7 @@ function analiseAqui(r: Review): boolean {
 
 @Component({
   selector: 'app-review-reader',
-  imports: [NgTemplateOutlet, GameSearch, RichEditor, BackdropClose, OwnCancel, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, FeedMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
+  imports: [NgTemplateOutlet, GameSearch, JulgamentoNoLugar, BoletimNoLugar, RichEditor, BackdropClose, OwnCancel, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, FeedMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // cada leitura é a sala das peças ampliadas dela (ui/room.ts): com duas abertas, o zoom fica no lado dela
   providers: [{ provide: ROOM, useExisting: forwardRef(() => ReviewReader) }],
@@ -618,6 +619,11 @@ function analiseAqui(r: Review): boolean {
                 }
               </div>
 
+              @if (escreveAnalise()) {
+                <!-- o julgamento escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D4): a média ao vivo, a nota final e o veredito, as
+                     caveiras e os bônus, no lugar deles -->
+                <app-julgamento-no-lugar class="judgement no-lugar" [a]="analise" [nome]="nota.game()?.name ?? ''" sx="-leitura" [tentou]="tentouSalvar()" (dificuldade)="abreParte('dificuldade')" />
+              } @else {
               <div class="judgement">
                 <app-judge-label [value]="r.scores.final" [verdict]="r.verdict" size="big" [masked]="masked()" />
                 @if (profile().difficulty && !masked()) {
@@ -649,11 +655,17 @@ function analiseAqui(r: Review): boolean {
                 </div>
               }
               }
+              }
             </div>
             }
 
             @if (!note()) {
-              <app-boletim [review]="r" size="big" [masked]="masked()" />
+              @if (escreveAnalise()) {
+                <!-- o boletim escrevendo (D4): cada linha vira a nota dela, com o peso e o "Não tem" -->
+                <app-boletim-no-lugar class="boletim-no-lugar" [a]="analise" [tentou]="tentouSalvar()" />
+              } @else {
+                <app-boletim [review]="r" size="big" [masked]="masked()" />
+              }
             }
             }
 
@@ -1548,7 +1560,7 @@ export class ReviewReader implements Room {
   }
 
   /** Abre a parte que falta (o "Voltar" de uma pergunta do salvar). */
-  private abreParte(id: ParteId): void {
+  protected abreParte(id: ParteId): void {
     this.editorNoLugar()?.fecharPaineis();
     this.linhaDaNota()?.mostra(id);
     this.parteAberta.set(id);
@@ -1929,6 +1941,8 @@ export class ReviewReader implements Room {
   // ===== A obra da análise escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D3) =====
   /** A busca da obra aberta, num papel solto embaixo da fita (trocar a obra). */
   protected readonly buscaDaObra = signal(false);
+  private readonly julgamento = viewChild(JulgamentoNoLugar);
+  private readonly boletimNoLugar = viewChild(BoletimNoLugar);
   /** A obra presa: a rejogada é mais uma vez da mesma (sem trocar). */
   protected readonly obraPresa = computed(() => !!this.nota.revisitRoot());
 
@@ -2356,7 +2370,7 @@ export class ReviewReader implements Room {
     this.fechaSeVeioDeFora();
   }
 
-  /** O que falta na análise, na ordem da ficha: a obra, o status, a data, a quantidade (as notas vêm com o boletim, R6). */
+  /** O que falta na análise, na ordem da ficha: a obra, o status, a data, a quantidade, as notas e a nota na mão. */
   private mostraOQueFalta(): void {
     const n = this.nota;
     const a = this.analise;
@@ -2364,8 +2378,10 @@ export class ReviewReader implements Room {
     if (!a.status()) return this.abreParte('status');
     if (!n.dateValid()) return this.abreParte('data');
     if (!a.hoursValid()) return this.abreParte('horas');
+    // as notas que faltam acendem no boletim, com o cursor na primeira; a nota na mão errada abre a parte dela
+    if (a.missingScores().length || a.noneCounts()) return this.boletimNoLugar()?.focaOQueFalta();
+    if (a.overrideOn() && a.overrideValue() === null) return this.julgamento()?.abre('nota');
     if (this.rascunho().trim().length > TEXT_MAX) return this.editorNoLugar()?.focus();
-    this.toasts.show(a.missingScores().length || a.noneCounts() ? 'Faltam notas no boletim para pregar.' : 'A nota final na mão vai de 0 a 11.');
   }
 
   /**
@@ -4940,6 +4956,7 @@ export class ReviewReader implements Room {
     if (this.noLugar()) {
       if (this.parteAberta()) return this.fechaParte();
       if (this.buscaDaObra()) return this.fechaBuscaDaObra();
+      if (this.julgamento()?.fecha()) return;
       // a folha ao lado aberta: o Esc fecha só ela, e o foco volta à etiqueta dela
       const aberta = this.ladoEscrita();
       if (aberta) {
