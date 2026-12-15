@@ -101,8 +101,9 @@ const LAYERS = LOOK_PARTS.filter((p) => p !== 'stock');
       </div>
     </dialog>
   `,
-  // o leiaute da folha Card padrão, o mesmo arquivo (não uma cópia), e o que muda nesta por cima
-  styleUrls: ['./kanban-template-sheet.scss', './card-look-sheet.scss'],
+  // só o arquivo dela: a folha Card padrão do Kanban foi para a janela limpa (15/dez/2026), e as regras de antes, que
+  // esta ainda usa, moram em card-look-sheet.scss (carregar as duas encolhia o estojo a nada)
+  styleUrl: './card-look-sheet.scss',
 })
 export class CardLookSheet {
   private static n = 0;

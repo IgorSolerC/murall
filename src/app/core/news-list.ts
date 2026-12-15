@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-15-pastas-pendentes',
+    id: '2026-12-15-cartolina-em-massa',
     version: '1.66.6',
     kind: 'ajustes',
     date: '2026-12-15',
@@ -57,6 +57,7 @@ export const NEWS: NewsEntry[] = [
       'Na folha Card padrão de uma coluna do Kanban, as abas do estojo e o nome da cor escolhida não somem mais no papel, e não sobra mais o vão embaixo das cores.',
       'Escrevendo uma anotação na leitura escura, as tags ainda não marcadas na parte Tags não somem mais no grafite, e a lista delas não mostra mais uma barra de rolar de lado sem nada para rolar.',
       'No escuro, as escolhas ainda não marcadas não somem mais no grafite: Um link meu e Nada em O que toca no vinil, e Pulei, Ouvi e No repeat no Status do filtro Como foi? (e em toda cartela de recortes do site).',
+      'A cartolina de várias anotações de uma vez (Estética, com várias marcadas) voltou a mostrar o estojo inteiro: as abas legíveis e as cores, o papel e o resto à vista, sem o vazio creme no lugar delas.',
     ],
   },
   {

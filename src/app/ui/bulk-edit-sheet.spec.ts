@@ -106,6 +106,19 @@ describe('editar as marcadas (BulkEditSheet)', () => {
       expect(chips()).toEqual([]);
     });
 
+    it('o estojo aparece inteiro: as abas e as cores à vista, não encolhidas a nada (o dono, 15/dez: "completamente bugada")', async () => {
+      await mount([A, B]);
+      await open();
+      const kit = inSheet('.estojo-todas').getBoundingClientRect();
+      expect(kit.height).withContext('a altura do estojo').toBeGreaterThan(200);
+      const swatch = sheet()!.querySelector<HTMLElement>('.amostras label, .amostras input + *')!.getBoundingClientRect();
+      expect(swatch.height).withContext('uma cor da cartela').toBeGreaterThan(20);
+      expect(swatch.bottom).withContext('a cartela dentro do estojo').toBeLessThanOrEqual(kit.bottom);
+      // a causa: a folha carregava também o SCSS novo do Card padrão do Kanban (a janela limpa), que prende a .corpo pelo
+      // alto; no computador, com o estojo ao lado, ele encolhia a nada (a janela do teste é estreita e empilha as duas)
+      expect(getComputedStyle(inSheet('.corpo')).alignItems).withContext('a parede e o estojo esticam juntos').not.toBe('start');
+    });
+
     it('só o escolhido vai no Aplicar: a estampa, as manchas e a cor da outra ficam', async () => {
       await mount([A, B]);
       await open();
