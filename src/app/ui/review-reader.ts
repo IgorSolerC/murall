@@ -61,7 +61,10 @@ import { ReactionBubble, ReactionPicker } from './reactions';
 import { ReactionTarget, Reactions } from '../core/reactions';
 import { checkCount, plainText, tickTask } from '../core/rich-text';
 import { SpoilerShield } from '../core/spoiler-shield';
-import { NoteLinks, TextSpot, linkSpot, notesOf, placesOf, resolveNote, spotTitle, tableRowLine } from '../core/note-links';
+import { NoteLinks, TextSpot, linkSpot, linkedNote, notesOf, placesOf, resolveNote, spotTitle, tableRowLine } from '../core/note-links';
+import { newNoteAudience } from '../core/mural-config';
+import { Backup } from '../core/backup';
+import { SAVE_KEY } from './save-key';
 import { ReminderLinks } from '../core/reminder-links';
 import { KanbanDeps } from '../core/kanban-deps';
 import { KanbanStore } from '../core/kanban-store';
@@ -661,7 +664,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                   <!-- o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): o Editar troca o texto pelo Visual, no mesmo lugar -->
                   <!-- a folha vai até o pé do que rola (pisoNoLugar): o lugar vazio embaixo do texto também é onde se escreve -->
                   <div #textoNoLugar class="texto-no-lugar" [style.min-height.px]="pisoNoLugar() || null" (keydown)="teclaNoLugar($event)">
-                    <app-rich-editor #editorNoLugar class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [fill]="true" [notes]="linkNotes()" [selfId]="r.id" [ownTitles]="[r.game.name]" [templates]="true" [dock]="true" [reguaFora]="true" [zoomDoTexto]="textZoom()" [(value)]="rascunho" />
+                    <app-rich-editor #editorNoLugar class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [fill]="true" [notes]="linkNotes()" [createNote]="soDoLado() ? null : criaLigada" [selfId]="r.id" [ownTitles]="[nota.noteTitle(), r.game.name]" [templates]="true" [dock]="true" [reguaFora]="true" [zoomDoTexto]="textZoom()" [(value)]="rascunho" />
                   </div>
                 } @else {
                 <div #textoFicha class="text" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
@@ -732,7 +735,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
               </button>
               <!-- o salvar e a setinha do outro jeito (sem o Feed, ou com ele), como no editor de sempre (ui/feed-menu.ts) -->
               <span class="pregar" [class.dividido]="comFeed()">
-                <button type="button" class="btn-ink pe-salvar" [title]="(nova() ? pregar() : 'Salvar') + ' (Ctrl+S)'" (click)="salvarNoLugar()">
+                <button type="button" class="btn-ink pe-salvar" [title]="(nova() ? pregar() : 'Salvar') + ' (' + saveKey + ')'" aria-keyshortcuts="Control+S Meta+S" (click)="salvarNoLugar()">
                   <lucide-icon [img]="nova() ? PinIcon : SaveIcon" [size]="16" aria-hidden="true" />
                   <span class="nome-acao">{{ nova() ? pregar() : 'Salvar' }}</span>
                   @if (porSalvar()) {
@@ -1344,6 +1347,34 @@ export class ReviewReader implements Room {
   protected readonly rascunho = signal('');
   /** As anotações que os links podem abrir. */
   protected readonly linkNotes = computed(() => this.store.reviews());
+  /** O atalho do Salvar como está no teclado de quem usa (Ctrl+S, ou ⌘S no Mac). */
+  protected readonly saveKey = SAVE_KEY;
+  /**
+   * O link para uma anotação que ainda não existe, criado sem sair da escrita (como no editor de sempre): ela nasce vazia,
+   * no grupo e na pasta desta, como o grupo manda (sem o Feed; dentro de uma compartilhada, só sua), com o aviso e o
+   * Desfazer que a tira enquanto ninguém mexeu nela.
+   */
+  protected readonly criaLigada = (title: string): Review | null => {
+    const there = resolveNote(this.linkNotes(), title);
+    if (there) return there;
+    const n = this.nota;
+    const category = n.noteCategory();
+    const now = new Date().toISOString();
+    const note = linkedNote(title, { category, folder: n.noteFolder(), audience: newNoteAudience(this.settings.notesConfig(), category), shared: !!n.sharedRole() }, newId(), now, todayISO());
+    if (!note) return null;
+    this.store.add(note);
+    // como toda ficha nova pregada: o navegador não apaga o mural quando faltar espaço
+    void this.backup.protect();
+    this.toasts.show(`Anotação criada: “${note.game.name}”`, {
+      label: 'Desfazer',
+      run: () => {
+        // só a que ninguém mexeu desde então (a escrita, a renomeada ou a apagada fica como está)
+        const agora = this.store.get(note.id);
+        if (agora && agora.updatedAt === note.updatedAt) this.store.remove(note.id);
+      },
+    });
+    return this.store.get(note.id) ?? note;
+  };
 
   /** O Editar desta escreve no lugar do texto: a sua anotação (sozinha ou lado a lado, D9). */
   protected readonly editaNoLugar = computed(() => {
@@ -2116,7 +2147,8 @@ export class ReviewReader implements Room {
       return;
     }
     if (this.rascunho().trim().length > TEXT_MAX) {
-      this.toasts.show(`O texto passou do limite de ${TEXT_MAX.toLocaleString('pt-BR')} caracteres.`);
+      const tirar = (this.rascunho().trim().length - TEXT_MAX).toLocaleString('pt-BR');
+      this.toasts.show(`O texto passou de ${TEXT_MAX.toLocaleString('pt-BR')} caracteres. Tire ${tirar} para salvar.`);
       this.editorNoLugar()?.focus();
       return;
     }
@@ -2954,6 +2986,7 @@ export class ReviewReader implements Room {
   private readonly env = inject(EnvironmentInjector);
   private readonly app = inject(ApplicationRef);
   private readonly toasts = inject(Toasts);
+  private readonly backup = inject(Backup);
   /** A folha do PDF está sendo montada (um segundo pedido espera; o botão da ficha pelo link diz). */
   protected readonly pdfBusy = signal(false);
 

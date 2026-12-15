@@ -76,7 +76,7 @@ describe('Quem vê e o Feed na escrita da leitura (ReviewReader, PLANO-TELA-UNIC
         { provide: LocalData, useClass: MemoryData },
         { provide: SHARED_AUTO, useValue: false },
         { provide: Cloud, useValue: { ready: Promise.resolve(), config: nuvem } },
-        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}) } },
+        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}), refresh: async () => undefined } },
       ],
     });
     asked = [];
