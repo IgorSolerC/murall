@@ -468,6 +468,15 @@ app-judge-label {
    ao apertar Editar. O pé da leitura vira o da escrita (ver .foot.escrevendo): o mesmo pé, fora do que rola. */
 .texto-no-lugar {
   position: relative;
+  /* o Visual enche o lugar (o fill do RichEditor) até o piso dele, que vai até o pé do que rola (pisoNoLugar) */
+  display: flex;
+  flex-direction: column;
+  /* no alto da linha da grade do corpo, sem esticar: esticado, com o piso, ficava do tamanho do piso, e o texto mais
+     longo que a tela passava da caixa (o que vem depois subiria por cima dele) */
+  align-self: start;
+}
+.texto-no-lugar > app-rich-editor {
+  flex: 1 0 auto;
 }
 .lendo .texto-no-lugar {
   --lista-pendura: 1;

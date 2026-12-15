@@ -1,4 +1,6 @@
 import { localPixelId } from './images';
+import { clipBox, inBox } from './pixel-grid';
+import type { Box } from './resize-box';
 import { labelKey as key } from './text';
 
 /**
@@ -662,19 +664,20 @@ export function lineCells(a: Cell, b: Cell): Cell[] {
 }
 
 /** O balde: a mancha da mesma cor em volta de `at` (pelos lados, não pelas quinas), dentro da grade, vira `ink`. */
-export function floodFill(rows: readonly string[], at: Cell, ink: number, w: number, h: number): string[] {
+export function floodFill(rows: readonly string[], at: Cell, ink: number, w: number, h: number, zone?: Box | null): string[] {
   const from = rows[at.y]?.[at.x];
   const to = inkChar(ink);
   if (from === undefined || from === to) return [...rows];
-  const grid = rows.map((r) => [...r]);
+  const box = clipBox(zone, w, h);
+  const grid = rows.map((r, y) => (y >= box.y && y < box.y + box.h ? [...r] : r));
   const stack: Cell[] = [at];
   while (stack.length) {
     const { x, y } = stack.pop()!;
-    if (x < 0 || y < 0 || x >= w || y >= h || grid[y][x] !== from) continue;
-    grid[y][x] = to;
+    if (!inBox(box, { x, y }) || grid[y][x] !== from) continue;
+    (grid[y] as string[])[x] = to;
     stack.push({ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 });
   }
-  return grid.map((r) => r.join(''));
+  return grid.map((r) => (typeof r === 'string' ? r : r.join('')));
 }
 
 /** O desenho virado de lado (o espelho do lado de lá), dentro da grade. */

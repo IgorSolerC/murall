@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-tudo-na-mesma-tela-e-as-perguntas',
+    id: '2026-12-14-kanban-ficha-a',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -53,6 +53,14 @@ export const NEWS: NewsEntry[] = [
       'As perguntas do site (apagar, descartar, sem tag, pôr num grupo) ficaram lisas e mais claras, e escuras por cima da leitura escura; com várias respostas, como ao apagar um lembrete que repete, cada uma fica na sua linha. Mover para pasta, O que ficou de fora e Google Agenda seguem o mesmo jeito.',
       'As pastas ficaram mais limpas nas Anotações, na Wishlist e na galeria de pixel arts: papel liso, cantos mais redondos, a aba em curva, e as de dentro num leque alinhado, com linhas no lugar dos textos apertados (do tamanho das de verdade; a sem texto mostra só a do título) e sem serrilhado na borda; com o mouse em cima, o leque abre.',
       'O granulado de cartolina ficou só no papel Cartolina: o Canson, o Linho, o Feltro, o Glitter e os outros agora partem do liso e mostram só a textura deles.',
+      'No ateliê de pixel art, a grade tem o tamanho que você quiser (Exibir › Tamanho da grade…): a largura e a altura de cada zona e de onde as linhas começam, ou a caixa da seleção; ela fica guardada em cada pixel art, acompanha o desenho ao mudar, virar ou girar a tela, e o .aseprite baixado abre no Aseprite com a mesma.',
+      'No ateliê, o Só na zona (Shift+Z, na barra de opções da ferramenta) deixa o lápis, a borracha, o balde, as formas, a varinha e a seleção dentro da zona da grade em que começaram, com a moldura mostrando a zona debaixo do mouse; ele também fica guardado em cada pixel art.',
+      'No ateliê, o conta-gotas (o Alt segurado ou o I) fora da folha pega o transparente, como no Aseprite: o clique esquerdo põe na frente, o direito no fundo, e a barra de estado diz transparente.',
+      'No ateliê, o que se copia vai para a área de transferência do tamanho que tem, um pixel por ponto: colado no Aseprite ou em outro editor, o pedaço não chega mais ampliado.',
+      'As anotações no quadro do Kanban ficaram mais limpas: a observação entre aspas e, embaixo, uma fileira que começa sempre pela importância (os tracinhos e o nome, que não mudam mais de lugar quando a linha quebra), depois as dependências e as tags todas (sem o "+1") em pílulas claras com o ponto da cor, que aparece até na tag da mesma cor da ficha; tudo dentro da ficha, reto, e o quadro inteiro cabe mais na tela.',
+      'No Só os títulos do Kanban, o nome vem primeiro e inteiro (sem quebrar no meio das sílabas), com a observação na linha de baixo.',
+      'A lista das dependências de uma anotação do Kanban abre numa janela lisa, como as outras do site.',
+      'Escrevendo uma anotação, a folha do texto vai até o pé da tela, mesmo com poucas linhas: clicar no espaço vazio embaixo já escreve.',
     ],
     correcoes: [
       'No ateliê de pixel art, fechar a janela do Windows da Imagem sem escolher nada não fecha mais o ateliê: o desenho continua ali. O mesmo vale ao escolher uma capa na nova anotação, na Wishlist e nas outras folhas.',
@@ -62,6 +70,7 @@ export const NEWS: NewsEntry[] = [
       'Com duas anotações abertas, o Desfazer do Kanban não some mais logo depois de salvar.',
       'Um nome comprido demais e uma anotação compartilhada que passou a ser só de leitura agora avisam ao salvar, e o que você escreveu fica na tela.',
       'Na linha embaixo do título da anotação, as letras com perna (g, p, ç) não saem mais cortadas.',
+      'Nos Detalhes da anotação, as dependências do Kanban aparecem de novo, ao lado da importância.',
     ],
   },
   {

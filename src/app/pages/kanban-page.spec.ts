@@ -329,22 +329,44 @@ describe('página do Kanban', () => {
     expect(namesIn('fazendo')).toEqual([]);
     expect(column('feito').querySelector('.carimbo')?.textContent).toContain('Finaliza');
     const login = column('afazer').querySelector('[data-nota="nlogin01"]')!;
-    expect(login.querySelector('.imp')?.textContent).toContain('Crítico');
-    // a etiqueta da importância mora dentro da ficha: sobe e gira com ela no hover
-    expect(login.querySelector('app-review-card .pe .imp')).not.toBeNull();
-    // metade na ficha, metade fora, e dentro do lugar da anotação (não encosta na de baixo)
-    const ficha = login.querySelector('app-review-card')!.getBoundingClientRect();
-    const imp = login.querySelector('.imp')!.getBoundingClientRect();
-    const lugar = login.querySelector('app-kanban-note')!.getBoundingClientRect();
-    expect(imp.top).toBeLessThan(ficha.bottom);
-    expect(imp.bottom).toBeGreaterThan(ficha.bottom);
-    expect(imp.bottom).toBeLessThanOrEqual(lugar.bottom + 1);
-    const tag = login.querySelector<HTMLElement>('app-note-tag')!;
+    // a importância: os tracinhos (os cinco acesos no Crítico) e o nome, na tinta da ficha, sem fundo
+    const imp = login.querySelector<HTMLButtonElement>('.imp')!;
+    expect(imp.getAttribute('aria-label')).toBe('Importância: Crítico. Mudar');
+    expect(imp.title).toBe('Importância: Crítico');
+    expect(imp.querySelectorAll('.escala i.acesa').length).toBe(5);
+    expect(imp.querySelector('.imp-nome')!.textContent!.trim()).toBe('Crítico');
+    expect(getComputedStyle(imp).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    // o pé mora dentro da ficha (sobe e gira com ela) e cabe nela: nada pendurado na beirada
+    const card = login.querySelector('app-review-card')!;
+    expect(card.querySelector('.pe .imp')).toBe(imp);
+    const ficha = card.getBoundingClientRect();
+    const pe = card.querySelector('.pe')!.getBoundingClientRect();
+    expect(pe.bottom).toBeLessThanOrEqual(ficha.bottom);
+    expect(getComputedStyle(imp).rotate).toBe('none');
+    // a importância abre a fileira, antes das tags: nunca muda de lugar quando as tags quebram a linha
+    const fileira = [...card.querySelectorAll<HTMLElement>('.pe > .imp, .pe .etq')];
+    expect(fileira[0]).toBe(imp);
+    // as tags em pílulas creme (as da ficha do mural ficam de fora), com o ponto na cor que o dono deu
+    expect(card.querySelector('app-note-tag')).toBeNull();
+    const tag = card.querySelector<HTMLElement>('.pe .etq')!;
     expect(tag.textContent!.trim()).toBe('Correção');
-    expect(tag.classList).toContain('cor');
-    expect(tag.style.getPropertyValue('--tag-cor')).toBe('#d63934');
+    expect(tag.style.getPropertyValue('--t')).toBe('#d63934');
+    expect(getComputedStyle(tag).backgroundColor).toBe('rgb(247, 244, 236)');
+    expect(getComputedStyle(tag, '::before').backgroundColor).toBe('rgb(214, 57, 52)');
+    expect(card.querySelector('.pe .sr-only')!.textContent).toContain('Tags: Correção');
     expect(login.querySelector('.dymo')).toBeNull();
     expect(column('afazer').querySelector('.etiqueta-n')?.textContent?.trim()).toBe(', 2 anotações');
+  });
+
+  it('as tags todas no pé, sem o "+N" da ficha do mural; a sem cor leva o ponto cinza', async () => {
+    store.reviews.update((rs) => rs.map((r) => (r.id === 'nlogin01' ? { ...r, tags: ['Um', 'Dois', 'Três', 'Quatro', 'Cinco'] } : r)));
+    kanban.state.set(state(board()));
+    await go(TRAB_URL);
+    const etqs = [...column('afazer').querySelectorAll<HTMLElement>('[data-nota="nlogin01"] .pe .etq')];
+    expect(etqs.map((t) => t.textContent!.trim())).toEqual(['Um', 'Dois', 'Três', 'Quatro', 'Cinco']);
+    expect(etqs[0].classList).toContain('sem-cor');
+    expect(getComputedStyle(etqs[0], '::before').backgroundColor).toBe('rgb(185, 178, 165)');
+    expect(column('afazer').querySelector('[data-nota="nlogin01"] .categorias .mais')).toBeNull();
   });
 
   it('a ficha do quadro é enxuta: sem tachinha e sem a categoria; a contagem diz "anotações"', async () => {
@@ -473,11 +495,14 @@ describe('página do Kanban', () => {
     // só no grupo do quadro
     expect(TestBed.inject(Settings).tagColor('correcao', 'Trabalho')).toBe('verde');
     expect(TestBed.inject(Settings).tagColor('correcao', 'Estudos')).toBeUndefined();
-    expect(column('afazer').querySelector('[data-nota="nlogin01"] app-note-tag')!.classList).toContain('cor');
+    // a pílula do pé acompanha na hora: o ponto ganha a cor
+    const tag = () => column('afazer').querySelector<HTMLElement>('[data-nota="nlogin01"] .pe .etq')!;
+    expect(tag().classList).not.toContain('sem-cor');
+    expect(tag().style.getPropertyValue('--t')).not.toBe('');
     grupo.querySelector<HTMLButtonElement>('app-tag-colors [aria-label="Sem cor"]')!.click();
     await settle();
     expect(TestBed.inject(Settings).tagColor('correcao', 'Trabalho')).toBeUndefined();
-    expect(column('afazer').querySelector('[data-nota="nlogin01"] app-note-tag')!.classList).not.toContain('cor');
+    expect(tag().classList).toContain('sem-cor');
   });
 
   it('o Quadro das configurações recomeça o quadro depois da pergunta', async () => {
@@ -739,6 +764,9 @@ describe('página do Kanban', () => {
       await settle();
       expect(selo('nlogin01')!.textContent!.trim()).toBe('2/2');
       expect(selo('nlogin01')!.classList).toContain('prontas');
+      // na voz da linha da data: sem papel nem listras, o verde do feito (o da conta das tarefas todas feitas)
+      expect(getComputedStyle(selo('nlogin01')!).color).toBe('rgb(50, 121, 59)');
+      expect(getComputedStyle(selo('nlogin01')!).backgroundImage).toBe('none');
       // na vista Só os títulos também, na tira
       host.querySelector<HTMLButtonElement>('.pasta button[aria-label="Só os títulos"]')!.click();
       await settle();
@@ -752,6 +780,12 @@ describe('página do Kanban', () => {
       selo('nlogin01')!.click();
       await settle();
       expect(tira('nlogin01').matches(':popover-open')).toBeTrue();
+      // a janela da mão limpa: creme liso, cantos de 14px, reta, sem a fita crepe
+      const css = getComputedStyle(tira('nlogin01'));
+      expect(css.borderRadius).toBe('14px');
+      expect(css.rotate).toBe('none');
+      expect(css.backgroundImage).toBe('none');
+      expect(tira('nlogin01').querySelector('.fita')).toBeNull();
       const press = (key: string) => tira('nlogin01').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
       for (const key of ['Enter', ' ', 'Tab']) expect(press(key)).toBeTrue();
       expect(tira('nlogin01').matches(':popover-open')).toBeTrue();
@@ -1976,19 +2010,23 @@ describe('página do Kanban', () => {
       return b;
     };
 
-    it('na ficha, a etiqueta da importância com as palavras da pessoa, logo depois da importância; tocar abre a aba Kanban do editor', async () => {
+    it('na ficha, a frase da pessoa entre aspas, antes da fileira que abre com a importância; tocar abre a aba Kanban do editor', async () => {
       kanban.state.set(state(withStatus()));
       await go(TRAB_URL);
       const pe = column('afazer').querySelector<HTMLElement>('[data-nota="nlogin01"] app-review-card .pe')!;
-      expect([...pe.children].map((e) => e.className.split(' ')[0])).toEqual(['imp', 'status']);
+      expect([...pe.children].map((e) => e.className.split(' ')[0])).toEqual(['status', 'imp', 'fileira']);
       const status = pe.querySelector<HTMLButtonElement>('.status')!;
-      expect(status.textContent!.trim()).toBe('Aguardando cliente');
+      expect(status.textContent!.trim()).toBe('“Aguardando cliente”');
+      expect(status.title).toBe('Aguardando cliente');
       expect(status.getAttribute('aria-label')).toBe('Observação: Aguardando cliente. Mudar');
-      // a mesma etiqueta de bloco da importância: a letra de etiqueta, na tinta preta
-      expect(getComputedStyle(status).fontFamily).toBe(getComputedStyle(pe.querySelector('.imp')!).fontFamily);
-      expect(getComputedStyle(status).color).toBe('rgb(21, 21, 21)');
+      // a letra de texto (a linha miúda dos Detalhes), na tinta da ficha, uma linha só
+      expect(getComputedStyle(status).fontFamily).toContain('Barlow');
+      expect(getComputedStyle(status).fontFamily).not.toContain('Condensed');
+      expect(getComputedStyle(status).textTransform).toBe('none');
+      expect(getComputedStyle(status).whiteSpace).toBe('nowrap');
+      expect(getComputedStyle(status).color).toBe(getComputedStyle(pe.closest('app-review-card')!).color);
       // só com status (sem importância), o pé aparece com ele
-      expect(column('afazer').querySelector('[data-nota="nsync001"] .pe .status')!.textContent!.trim()).toBe('Sérgio');
+      expect(column('afazer').querySelector('[data-nota="nsync001"] .pe .status')!.textContent!.trim()).toBe('“Sérgio”');
       expect(column('afazer').querySelector('[data-nota="nsync001"] .pe .imp')).toBeNull();
       const edit = spyOn(TestBed.inject(Desk), 'editReview');
       status.click();
@@ -1996,28 +2034,25 @@ describe('página do Kanban', () => {
       expect(edit).toHaveBeenCalledOnceWith('nlogin01', 'kanban');
     });
 
-    it('com o status, a fileira do pé desce de linha em vez de cobrir a ficha de baixo', async () => {
+    it('com o status, o pé continua dentro da ficha', async () => {
       kanban.state.set(state(withStatus()));
       await go(TRAB_URL);
       const card = column('afazer').querySelector<HTMLElement>('[data-nota="nlogin01"] app-review-card')!;
-      const pe = card.querySelector<HTMLElement>('.pe')!;
-      expect(getComputedStyle(pe).position).toBe('relative');
-      // metade para fora da ficha, como a de antes
-      expect(Math.round(pe.getBoundingClientRect().bottom - card.getBoundingClientRect().bottom)).toBeGreaterThan(0);
+      expect(card.querySelector<HTMLElement>('.pe')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(card.getBoundingClientRect().bottom);
     });
 
-    it('"Só os títulos": a etiqueta pequena na tira, e o leitor de tela diz', async () => {
+    it('"Só os títulos": a frase embaixo do nome, e o leitor de tela diz', async () => {
       kanban.state.set(state(withStatus()));
       await go(TRAB_URL);
       host.querySelector<HTMLButtonElement>('.pasta button[aria-label="Só os títulos"]')!.click();
       await settle();
       const tira = column('afazer').querySelector('[data-nota="nlogin01"] .tira')!;
-      expect(tira.querySelector('.status-mini')!.textContent!.trim()).toBe('Aguardando cliente');
+      expect(tira.querySelector('.tira-texto .status-mini')!.textContent!.trim()).toBe('“Aguardando cliente”');
       expect(tira.querySelector('.tira-nome')!.getAttribute('aria-label')).toBe('Corrigir o login, importância crítico, observação Aguardando cliente');
-      expect(column('afazer').querySelector('[data-nota="nsync001"] .status-mini')!.textContent!.trim()).toBe('Sérgio');
+      expect(column('afazer').querySelector('[data-nota="nsync001"] .status-mini')!.textContent!.trim()).toBe('“Sérgio”');
     });
 
-    it('"Só os títulos": cabendo, numa linha com a importância; com muita coisa, o status sobe para cima do selo e da importância', async () => {
+    it('"Só os títulos": o nome primeiro, a frase embaixo dele e, na ponta, o selo e a importância numa linha', async () => {
       const b = withStatus();
       b.cards[0] = { ...b.cards[0], status: 'Aguardando a assinatura do', deps: ['nprova01'] };
       b.cards[1] = { ...b.cards[1], importance: 'baixo' };
@@ -2025,15 +2060,18 @@ describe('página do Kanban', () => {
       await go(TRAB_URL);
       host.querySelector<HTMLButtonElement>('.pasta button[aria-label="Só os títulos"]')!.click();
       await settle();
-      const top = (id: string, sel: string) => column('afazer').querySelector(`[data-nota="${id}"] .tira ${sel}`)!.getBoundingClientRect();
-      // curto: lado a lado, o status antes da importância
-      expect(Math.abs(top('nsync001', '.status-mini').top - top('nsync001', '.imp-mini').top)).toBeLessThan(6);
-      expect(top('nsync001', '.status-mini').right).toBeLessThan(top('nsync001', '.imp-mini').left);
-      // com muita coisa: o status em cima, o selo e a importância embaixo, na mesma linha
-      expect(top('nlogin01', '.status-mini').bottom).toBeLessThanOrEqual(top('nlogin01', '.imp-mini').top + 2);
-      expect(Math.abs(top('nlogin01', '.selo').top - top('nlogin01', '.imp-mini').top)).toBeLessThan(6);
-      // e o nome fica com pelo menos metade da tira
-      expect(top('nlogin01', '.tira-nome').width).toBeGreaterThanOrEqual(top('nlogin01', '').width * 0.4);
+      const box = (id: string, sel: string) => column('afazer').querySelector(`[data-nota="${id}"] .tira ${sel}`)!.getBoundingClientRect();
+      // a frase embaixo do nome, e antes da ponta
+      expect(box('nlogin01', '.status-mini').top).toBeGreaterThanOrEqual(box('nlogin01', '.tira-nome').bottom - 1);
+      expect(box('nlogin01', '.status-mini').right).toBeLessThanOrEqual(box('nlogin01', '.selos').left);
+      // o selo e a importância lado a lado, nessa ordem, sem papel nem giro
+      expect(Math.abs(box('nlogin01', '.selo').top - box('nlogin01', '.imp-mini').top)).toBeLessThan(6);
+      expect(box('nlogin01', '.selo').right).toBeLessThan(box('nlogin01', '.imp-mini').left);
+      const imp = column('afazer').querySelector<HTMLElement>('[data-nota="nlogin01"] .imp-mini')!;
+      expect(getComputedStyle(imp).rotate).toBe('none');
+      expect(getComputedStyle(imp).backgroundImage).toBe('none');
+      // e o nome fica com o resto da tira
+      expect(box('nlogin01', '.tira-nome').width).toBeGreaterThanOrEqual(box('nlogin01', '').width * 0.5);
     });
 
   });

@@ -335,8 +335,9 @@ describe('o editor: a fileira de etiquetas, o Kanban e a cartolina', () => {
     expect(fichas.length).toBe(1);
     expect(fichas[0].querySelector('[data-ficha]')!.getAttribute('data-ficha')).toBe('nquadro7');
     // a etiqueta da importância e a observação ainda sendo escrita já estão na ficha
-    expect(fichas[0].querySelector('.imp')!.textContent).toContain('Crítico');
-    expect(fichas[0].querySelector('.status')!.textContent!.trim()).toBe('Quase');
+    // a importância nos cinco tracinhos (o nome no title e no leitor de tela) e a observação entre aspas (PLANO-KANBAN-CARD-LIMPO.md)
+    expect(fichas[0].querySelector('.imp')!.getAttribute('aria-label')).toContain('Crítico');
+    expect(fichas[0].querySelector('.status')!.textContent!.trim()).toBe('“Quase”');
     // sem as etiquetas das ações: o palco só mostra
     expect(stage().querySelector('.acoes')).toBeNull();
     expect(stage().classList).not.toContain('ainda-nao');

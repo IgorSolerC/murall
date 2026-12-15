@@ -135,16 +135,16 @@ describe('pixel art: a barra de menus do ateliê', () => {
     expect(document.activeElement?.textContent).toContain('Limpar a folha');
   });
 
-  it('o Exibir liga e desliga a grade de 8 e a prévia, com o tique no que está ligado; o zoom mora na barra de baixo', async () => {
+  it('o Exibir liga e desliga a grade e a prévia, com o tique no que está ligado; o zoom mora na barra de baixo', async () => {
     await make({ width: '16', height: '16' });
     expect(host.querySelector('.fios.fortes')).not.toBeNull();
     open('exibir');
-    expect(option('Grade de 8 em 8').querySelector('.marcada')).not.toBeNull();
-    pick('Grade de 8 em 8');
+    expect(option('Grade de 8 × 8').querySelector('.marcada')).not.toBeNull();
+    pick('Grade de 8 × 8');
     expect(host.querySelector('.fios.fortes')).toBeNull();
     expect(host.querySelector('.previa')).not.toBeNull();
     open('exibir');
-    expect(option('Grade de 8 em 8').querySelector('.marcada')).toBeNull();
+    expect(option('Grade de 8 × 8').querySelector('.marcada')).toBeNull();
     pick('Prévia');
     expect(host.querySelector('.previa')).toBeNull();
     expect(host.querySelector('.estado [aria-label="Aproximar"]')).not.toBeNull();

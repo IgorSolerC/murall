@@ -302,6 +302,8 @@ import {
   RefreshCcwDot,
   Crop,
   ClipboardPaste,
+  RulerDimensionLine,
+  Focus,
 } from 'lucide-angular';
 import { CARTELA_DE_ICONES } from '../../../shared/cartela-de-icones';
 import { ICON_CHOICES, IconChoice, isIconChoice } from '../core/icon-choices';
@@ -599,6 +601,9 @@ export const ICON = {
   caber: Scan,
   fios: Grid2x2,
   tamanhoDaTela: Scaling,
+  /** A grade do ateliê: o tamanho de cada zona, e as ferramentas presas à zona em que começaram. */
+  tamanhoDaGrade: RulerDimensionLine,
+  soNaZona: Focus,
   trocarCores: ArrowLeftRight,
   /** As formas do ateliê: a reta (o retângulo e a elipse são o desmarcado e o círculo). */
   reta: Slash,

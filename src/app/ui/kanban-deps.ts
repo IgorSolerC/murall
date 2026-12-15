@@ -13,11 +13,11 @@ const CLOSE_DELAY = 260;
 
 /**
  * O selo das dependências de uma anotação no quadro (ver `KanbanCard.deps`): o desenho delas e quantas
- * já foram finalizadas, de quantas ("1/2"), na etiqueta de bloco da família da importância. Todas
+ * já foram finalizadas, de quantas ("1/2"), na voz da linha da data da ficha (como a conta das tarefas). Todas
  * finalizadas, a tinta fica verde: dá para finalizar esta.
  *
- * Com o mouse parado em cima (ou tocando, ou Enter no teclado), abre a tira de papel com as
- * dependências, presa com fita crepe como a do volume: cada uma com o check (finalizar ou abrir de
+ * Com o mouse parado em cima (ou tocando, ou Enter no teclado), abre a tira com as
+ * dependências, a janela da mão limpa (creme liso, cantos de 14px): cada uma com o check (finalizar ou abrir de
  * novo, ali mesmo), o nome (que abre a leitura) e onde ela está no quadro. A tira é um `popover`: fica
  * por cima de tudo, fora do corte da coluna, e fecha com o mouse indo embora, tocando fora ou com Esc.
  */
@@ -60,7 +60,6 @@ const CLOSE_DELAY = 260;
       (pointerdown)="$event.stopPropagation()"
       (keydown)="onPanelKey($event)"
     >
-      <span class="fita" aria-hidden="true"></span>
       <span class="cabeca">
         <span class="titulo">Depende de</span>
         <span class="numero">{{ p().done }} de {{ p().total }}</span>

@@ -182,6 +182,14 @@
               </span>
             </div>
           }
+          @if (zoned()) {
+            <label class="chave" title="O que começa numa zona da grade não sai dela (Shift+Z)">
+              <button type="button" role="switch" class="interruptor" [attr.aria-checked]="zona()" aria-keyshortcuts="Shift+Z" (click)="toggleZone()">
+                <span class="bolinha"></span>
+              </button>
+              <span class="chave-nome">Só na zona</span>
+            </label>
+          }
         </div>
       </div>
     </header>
@@ -288,6 +296,10 @@
           }
           @if (majorLines()) {
             <path class="fios fortes" [attr.d]="majorLines()" />
+          }
+          @if (zoneMark(); as q) {
+            <rect class="zona fora" [attr.x]="q.x" [attr.y]="q.y" [attr.width]="q.w" [attr.height]="q.h" />
+            <rect class="zona" [attr.x]="q.x" [attr.y]="q.y" [attr.width]="q.w" [attr.height]="q.h" />
           }
           @if (axes().v) {
             <line class="eixo" [attr.x1]="iw / 2" y1="0" [attr.x2]="iw / 2" [attr.y2]="ih" />
@@ -900,6 +912,53 @@
         <div class="tamanho-pe">
           <button type="button" class="papel" (click)="closeImport()">Cancelar</button>
           <button type="submit" class="pronto">Trazer</button>
+        </div>
+      </form>
+    </dialog>
+  }
+
+  <!-- a Grade (Exibir › Tamanho da grade…): ao lado do desenho, que já mostra as linhas novas enquanto se escolhe -->
+  @if (gridding(); as g) {
+    <dialog #folhaGrade class="sheet tamanho folha-grade" [attr.aria-labelledby]="ids + '-grade'" (close)="closeGrid()" (keydown)="$event.stopPropagation()">
+      <form class="tamanho-ficha" method="dialog" novalidate (submit)="$event.preventDefault(); applyGrid()">
+        <h3 class="tamanho-titulo" [id]="ids + '-grade'">Tamanho da grade</h3>
+        <div class="tamanho-campos">
+          <label class="tam-campo">
+            <span class="tam-nome">Largura</span>
+            <input type="number" inputmode="numeric" min="1" [max]="GRID_MAX" [value]="g.w" [attr.aria-invalid]="!gridTyped()" [attr.aria-describedby]="gridTyped() ? null : ids + '-grade-erro'" (input)="setGridding({ w: $any($event.target).valueAsNumber })" />
+          </label>
+          <span class="tam-x" aria-hidden="true">×</span>
+          <label class="tam-campo">
+            <span class="tam-nome">Altura</span>
+            <input type="number" inputmode="numeric" min="1" [max]="GRID_MAX" [value]="g.h" [attr.aria-invalid]="!gridTyped()" [attr.aria-describedby]="gridTyped() ? null : ids + '-grade-erro'" (input)="setGridding({ h: $any($event.target).valueAsNumber })" />
+          </label>
+        </div>
+        <div class="tam-prontos" role="group" aria-label="Tamanhos quadrados">
+          @for (n of SIZES; track n) {
+            <button type="button" class="tam-pronto" [class.on]="g.w === n && g.h === n" [attr.aria-pressed]="g.w === n && g.h === n" (click)="setGridding({ w: n, h: n })">{{ n }}</button>
+          }
+        </div>
+        <div class="tamanho-campos">
+          <label class="tam-campo">
+            <span class="tam-nome">Começa em x</span>
+            <input type="number" inputmode="numeric" min="0" [max]="g.w - 1" [value]="g.x" (input)="setGridding({ x: $any($event.target).valueAsNumber })" />
+          </label>
+          <label class="tam-campo">
+            <span class="tam-nome">Começa em y</span>
+            <input type="number" inputmode="numeric" min="0" [max]="g.h - 1" [value]="g.y" (input)="setGridding({ y: $any($event.target).valueAsNumber })" />
+          </label>
+        </div>
+        @if (selBox(); as s) {
+          <button type="button" class="papel grade-selecao" (click)="gridFromSel()">Usar a seleção ({{ s.w }} × {{ s.h }})</button>
+        }
+        @if (gridTyped()) {
+          <p class="ancora-dica">Fica guardada nesta pixel art, e o Aseprite abre o arquivo com a mesma.</p>
+        } @else {
+          <p class="ancora-dica grade-erro" [id]="ids + '-grade-erro'" role="alert">A largura e a altura vão de 1 a {{ GRID_MAX_LABEL }} pontos.</p>
+        }
+        <div class="tamanho-pe">
+          <button type="button" class="papel" (click)="closeGrid()">Cancelar</button>
+          <button type="submit" class="pronto" [disabled]="!gridTyped()">Mudar a grade</button>
         </div>
       </form>
     </dialog>

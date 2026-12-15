@@ -176,7 +176,7 @@ jeito do Aseprite, além do quadrado e do redondo).
 
 - **Modo ladrilhado** (tiled mode): o desenho repetido em volta, para fazer chão, parede e textura que emendam,
   pintando de um lado e vendo do outro.
-- **Grade sob medida**: hoje a grade forte é sempre de 8 em 8 ([pixel-studio.ts:2483](src/app/ui/pixel-studio/pixel-studio.ts:2483));
+- **Grade sob medida** (feita em 14/dez/2026, com o "parar na grade"; PLANO-ATELIE-ASEPRITE.md, rodada G): a grade forte era sempre de 8 em 8 ([pixel-studio.ts:2483](src/app/ui/pixel-studio/pixel-studio.ts:2483));
   no Aseprite se escolhe a largura, a altura e onde ela começa (16 × 16 para ladrilhos, 32 × 48 para
   personagens), e o "parar na grade" do balde e da seleção.
 

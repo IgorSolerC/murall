@@ -6,104 +6,150 @@
   display: block;
 }
 
-/* com a importância, a ficha ganha um pé a mais para ela não cobrir as tags da anotação, e a
-   anotação um a mais embaixo, para a metade da etiqueta que sai da ficha não encostar na de baixo */
-:host(:has(.pe)) {
-  padding-bottom: 16px;
-}
-
-:host(:has(.pe)) app-review-card {
-  padding-bottom: 16px;
-}
-
-/* A etiqueta da importância colada na beirada de baixo da ficha: metade no papel, metade fora, torta
-   como quem colou com pressa. Mora dentro da ficha (ver KanbanReviewCard), então sobe e gira com ela
-   quando o mouse chega. */
+/* ===== O pé da ficha: a observação, a importância, as dependências e as tags =====
+   Dentro da ficha, em fluxo, reto e na tinta dela (PLANO-KANBAN-CARD-LIMPO.md, a versão A que o dono escolheu em
+   14/dez): a observação numa linha só; embaixo, uma fileira que começa sempre pela importância (nunca muda de lugar
+   ao quebrar a linha), depois as dependências, as duas na voz da linha da data, e as tags em pílulas creme. Mora
+   dentro da ficha (ver KanbanReviewCard), então sobe e gira com ela. */
 .pe {
-  position: absolute;
-  top: calc(100% - 12px);
-  left: 10px;
-  right: 8px;
+  position: relative;
+  /* por cima do botão da ficha inteira (que abre a leitura): só os botões do pé pegam o toque, o resto passa para
+     a ficha (e o arrasto começa dali, ver kanban-page.ts) */
   z-index: 7;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px 6px;
+  gap: 8px;
+  margin-top: 10px;
   pointer-events: none;
-
-  > * {
-    pointer-events: auto;
-  }
 }
 
-.imp {
-  border: 0;
-  cursor: pointer;
-  transition:
-    translate var(--t-ui) var(--ease-ui),
-    rotate var(--t-physical) var(--ease-physical);
+.pe :is(button, app-kanban-deps) {
+  pointer-events: auto;
+}
 
-  &:hover {
-    translate: 0 -1px;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* os toques do pé: a palavra quieta que ganha o banho da tinta com o mouse (o pe.quieto da mão limpa), sem mudar
+   de lugar; a margem negativa devolve o respiro do banho, para o texto alinhar com o da ficha */
+.status,
+.imp {
+  margin: -2px -5px;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--t-ui) var(--ease-ui);
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
   }
 
   &:focus-visible {
-    outline: 3px solid var(--hi);
-    outline-offset: 2px;
+    outline: 2.5px solid var(--focus, var(--hi));
+    outline-offset: 1px;
   }
 }
 
-.imp {
-  @include kk.importancia;
-  rotate: -2deg;
-}
-
-/* O status: a etiqueta de bloco da importância (as duas listras finas, a letra de etiqueta), na tinta
-   preta do selo das dependências, com as palavras da pessoa ("Em revisão", "Com o Sérgio"). Quando não
-   cabe ao lado, desce para a linha de baixo (ver .pe:has(.status)); só o que nem sozinho cabe corta
-   nas reticências. Tocar abre a folha, como a importância. */
+/* a observação: as palavras da pessoa entre aspas, na letra de texto; a linha inteira, uma só, com reticências e a
+   frase inteira no title */
 .status {
-  @include kk.importancia;
-  --imp: #151515;
-  /* em bloco, para cortar nas reticências; a altura da linha põe a letra no meio, como na etiqueta */
-  display: block;
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  border: 0;
-  line-height: 15px;
+  flex: 0 1 100%;
+  max-width: calc(100% + 10px);
+  font-family: var(--f-ui);
+  font-weight: 500;
+  font-size: 0.86rem;
+  line-height: 1.3;
+  text-align: left;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  rotate: 1deg;
-  cursor: pointer;
-  transition:
-    translate var(--t-ui) var(--ease-ui),
-    rotate var(--t-physical) var(--ease-physical);
-
-  &:hover {
-    translate: 0 -1px;
-  }
-
-  &:focus-visible {
-    outline: 3px solid var(--hi);
-    outline-offset: 2px;
-  }
+  opacity: 0.86;
 }
 
-.pe:has(.status) {
-  position: relative;
-  top: auto;
-  left: auto;
-  right: auto;
-  margin: 4px -4px -26px -2px;
-}
-
-.pe .dependencias {
-  flex: none;
+/* a importância: os cinco tracinhos e o nome, na voz da linha da data (a tinta da ficha, sem fundo) */
+.imp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 5px;
 }
 
 .escala {
   @include kk.escala;
+}
+
+.imp .escala {
+  scale: 1.15;
+}
+
+.imp-nome {
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* as dependências e as tags seguem na mesma fileira da importância (a caixa delas não conta) */
+.fileira {
+  display: contents;
+}
+
+.imp + .fileira > app-kanban-deps {
+  margin-left: 4px;
+}
+
+/* entre o que é da tarefa (a importância, as dependências) e as tags, um respiro a mais */
+.fileira > app-kanban-deps + .sr-only + .etq,
+.imp + .fileira > .sr-only:first-child + .etq {
+  margin-left: 6px;
+}
+
+/* as tags: pílulas de papel creme com o ponto da cor que o dono deu a cada uma; o creme é o mesmo em toda cartolina,
+   então a cor aparece até na tag da cor da ficha; sem cor, o ponto cinza */
+.etq {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px 0 6px;
+  border-radius: 999px;
+  background: #f7f4ec;
+  color: #151515;
+  box-shadow: 0 0 0 1px rgb(21 21 21 / 0.08);
+  font-family: var(--f-label);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--t);
+  }
+
+  &.sem-cor::before {
+    background: #b9b2a5;
+  }
 }
 
 /* ===== As ações da anotação no quadro: as etiquetas de tinta do Fixar e do Finalizar =====
@@ -177,9 +223,16 @@
   rotate: calc(var(--tilt, 0) * 0.25deg);
 }
 
+/* o nome e a observação embaixo dele: o resto da tira, que vem antes do selo e da importância */
+.tira-texto {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
 /* o nome é o botão que abre a leitura; a área dele cobre a tira inteira */
 .tira-nome {
-  flex: 1 1 auto;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -195,7 +248,8 @@
   letter-spacing: 0.005em;
   text-align: left;
   text-wrap: balance;
-  overflow-wrap: anywhere;
+  /* só a palavra que nem sozinha cabe quebra no meio (com "anywhere", a tira apertada quebrava as sílabas) */
+  overflow-wrap: break-word;
   cursor: inherit;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -243,47 +297,33 @@
   z-index: 1;
 }
 
-/* As etiquetas da ponta da tira (o status, o selo das dependências e a importância), num bloco de até
-   metade da tira: o nome fica com o resto. Cabendo, numa linha (o status, o selo, a importância);
-   não cabendo, o status sobe para cima dos outros dois, encostado na direita (a ordem invertida, e as
-   linhas de baixo para cima, fazem isso sem medir nada). Sem status, o mesmo de antes. */
+/* a ponta da tira: o selo das dependências e os tracinhos da importância, na tinta da tira, como no pé da ficha */
 .selos {
   flex: none;
-  display: flex;
-  flex-direction: row-reverse;
-  flex-wrap: wrap-reverse;
+  display: inline-flex;
   align-items: center;
-  gap: 4px 8px;
-  max-width: 50%;
+  gap: 8px;
 }
 
-/* o status na tira: a mesma etiqueta, do tamanho do selo pequeno das dependências; só o que nem
-   sozinho na linha cabe corta nas reticências */
+/* a observação embaixo do nome: a mesma linha de texto da ficha, um passo menor; uma linha só, com reticências
+   (o leitor de tela ouve a frase no nome da tira) */
 .status-mini {
-  @include kk.importancia;
-  --imp: #151515;
-  display: block;
-  position: relative;
-  flex: 0 1 auto;
   min-width: 0;
-  max-width: 100%;
-  min-height: 20px;
-  padding: 4px 5px 3px;
-  font-size: 0.68rem;
-  line-height: 13px;
+  font-family: var(--f-ui);
+  font-weight: 500;
+  font-size: 0.8rem;
+  line-height: 1.25;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  rotate: -1.5deg;
+  opacity: 0.86;
 }
 
-/* a importância: a etiqueta de bloco sem o nome, só a escala, colada na ponta da tira */
+/* a importância: só os tracinhos, na tinta da tira */
 .imp-mini {
-  @include kk.importancia;
-  flex: none;
-  gap: 0;
-  min-height: 20px;
-  padding: 4px 5px 3px;
-  rotate: 2deg;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
 }
 
 /* com o mouse, as etiquetas (as mesmas do Fixar e do Finalizar, sem mudar nada nelas) colam na ponta da
@@ -320,11 +360,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .imp,
-  .status {
-    transition: none;
-  }
-
   :host(.chegou) {
     animation: none;
   }

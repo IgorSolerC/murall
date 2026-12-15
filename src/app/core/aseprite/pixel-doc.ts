@@ -1,9 +1,10 @@
 import { DEFAULT_PALETTE, INK_LIMIT, InkGroup, PaletteName, PixelArt, blankGrid, drawingInks, inkChar, inkCount, inkIndex, inkOf, normalHex, paletteColors, sanitizeInkGroups } from '../pixel-art';
 import { DotsLayer, KeptLayer, Layer, RefLayer, singleLayer } from '../pixel-layers';
 import { AseColor, CHUNK, LAYER_FLAG, NewCel, celOf, celPixels, layersOf, newCelChunk, newLayerChunk, newPaletteChunk, patchCel, patchLayer, patchTileset, readCel, readLayer, readPalette, rgba32, toRgba } from './ase-chunks';
-import { AseChunk, AseFile, AseFrame, AseProblem, headerOf, newHeader, parseAse, view, withHeader } from './ase-file';
+import { AseChunk, AseFile, AseFrame, AseProblem, fileGrid, headerOf, newHeader, parseAse, view, withHeader } from './ase-file';
 import { mulOpacity } from './blend';
 import { Raster, Sheet, celRaster, contextOf, drawSheet, layerBlend, layerOpacity } from './compose';
+import { GRID_DEFAULT, PixelGrid, cleanGrid, moveGrid, sameGrid } from '../pixel-grid';
 import { MurallMeta, MurallRef, readMurall, withMurall } from './murall-chunk';
 
 /**
@@ -24,6 +25,10 @@ export interface PixelDoc {
   layers: Layer[];
   ops: CanvasOp[];
   base: AseFile | null;
+  /** A grade (PLANO-ATELIE-ASEPRITE.md, rodada G); sem ela, a de sempre. */
+  grade?: PixelGrid;
+  /** As ferramentas ficam na zona da grade em que começaram. */
+  zona?: boolean;
 }
 
 /** Uma mudança da tela inteira. `w` e `h`: o tamanho da tela antes dela (menos em `tela`, que são o novo). */
@@ -237,7 +242,7 @@ export async function readDoc(file: AseFile): Promise<PixelDoc> {
     const out = Array.from({ length: inks.list.length - inks.own }, (_, i) => inks.own + 1 + i).filter((n) => !taken.has(n));
     if (out.length) groups.push({ name: OUT_OF_PALETTE, inks: out });
   }
-  return { w, h, palette, colors, groups: sanitizeInkGroups(groups, inks.list.length), layers, ops: [], base: file };
+  return { w, h, palette, colors, groups: sanitizeInkGroups(groups, inks.list.length), layers, ops: [], base: file, grade: fileGrid(file.header, !!meta.grade), zona: !!meta.zona };
 }
 
 /** Os bytes de um arquivo (de qualquer um da família) abertos como documento. */
@@ -603,6 +608,9 @@ export async function writeDoc(doc: PixelDoc): Promise<AseFile> {
     if (l.kind !== 'ref') under++;
     else refs.push({ id: l.id, name: l.name, under: under + refs.length, ref: { ...l.ref }, ...(l.hidden ? { hidden: true as const } : {}) });
   }
+  // a grade vai no cabeçalho, onde o Aseprite a lê (o que já diz a mesma fica com os bytes de antes)
+  const grade = doc.grade ?? GRID_DEFAULT;
+  if (!sameGrid(fileGrid(file.header, true), grade)) file = { ...file, header: withHeader(file.header, { gridX: grade.x, gridY: grade.y, gridW: grade.w, gridH: grade.h }) };
   const groups = sanitizeInkGroups(doc.groups, total);
   const meta: MurallMeta = {
     ...(was ? { rest: readMurall(was).rest } : {}),
@@ -610,6 +618,8 @@ export async function writeDoc(doc: PixelDoc): Promise<AseFile> {
     ...(groups.length ? { groups } : {}),
     ...(depth !== 8 && list.length <= PALETTE_WRITE_MAX && (native || deeper || groups.length) ? { inks: list } : {}),
     ...(refs.length ? { refs } : {}),
+    ...(grade.w === 16 && grade.h === 16 ? { grade: true as const } : {}),
+    ...(doc.zona ? { zona: true as const } : {}),
   };
   if (!meta.rest) delete meta.rest;
   const out: AseFile = { header: file.header, frames: [{ duration: file.frames[0].duration, chunks: [...pre, ...layerChunks.flat(), ...parts.after, ...celBlocks.flat()] }, ...frames] };
@@ -733,6 +743,8 @@ export interface PlainDoc {
   groups: InkGroup[];
   layers: Layer[];
   ops: CanvasOp[];
+  grade?: PixelGrid;
+  zona?: boolean;
 }
 
 export function plainOf(doc: PixelDoc): PlainDoc {
@@ -747,7 +759,8 @@ export function cleanPlain(raw: unknown): PlainDoc | null {
   if (!d || typeof d !== 'object' || !side(d.w) || !side(d.h) || !Array.isArray(d.layers) || typeof d.colors !== 'object' || typeof d.palette !== 'string') return null;
   const ok = d.layers.every((l) => l && typeof l.id === 'string' && typeof l.name === 'string' && (l.kind === 'pontos' ? Array.isArray(l.rows) && l.rows.length === d.h && l.rows.every((r) => typeof r === 'string' && r.length === d.w) : l.kind === 'ref' ? !!l.ref : l.kind === 'guardada'));
   if (!ok || !d.layers.some((l) => l.kind === 'pontos')) return null;
-  return { w: d.w!, h: d.h!, palette: d.palette as PaletteName, colors: d.colors ?? {}, groups: Array.isArray(d.groups) ? d.groups : [], layers: d.layers, ops: Array.isArray(d.ops) ? d.ops : [] };
+  const grade = cleanGrid(d.grade);
+  return { w: d.w!, h: d.h!, palette: d.palette as PaletteName, colors: d.colors ?? {}, groups: Array.isArray(d.groups) ? d.groups : [], layers: d.layers, ops: Array.isArray(d.ops) ? d.ops : [], ...(grade ? { grade } : {}), ...(d.zona === true ? { zona: true } : {}) };
 }
 
 /** O documento guardado de volta, com o arquivo de onde veio (sem ele, as camadas guardadas dele não têm de onde vir). */
@@ -760,7 +773,9 @@ export async function fromPlain(p: PlainDoc, base: AseFile | null): Promise<Pixe
     const raster = rasters.get(l.from);
     return [raster ? { ...l, raster } : l];
   });
-  return { ...p, layers, base, ops: base ? p.ops : [] };
+  // (o rascunho de antes da grade não a diz: vale a do arquivo, levada pelo que a tela já mudou)
+  const grade = p.grade ?? (was?.grade && p.ops.reduce((g, op) => (op.kind === 'paleta' ? g : moveGrid(g, op.kind === 'tela' ? { kind: 'anda', dx: op.dx, dy: op.dy } : op)), was.grade));
+  return { ...p, layers, base, ops: base ? p.ops : [], grade, zona: p.zona ?? (p.grade ? false : was?.zona) };
 }
 
 /** As referências do documento (os endereços das imagens guardadas pelo Murall). */

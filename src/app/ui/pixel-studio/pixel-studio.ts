@@ -44,6 +44,7 @@ import {
 import { addGroup, groupOfInk, groupsByHue, inkOrder, looseInks, moveGroup, moveToGroup, probeRow, remapInkGroups, removeGroup, suggestGroupName } from '../../core/pixel-ink-groups';
 import { dragPile, scopeOf } from '../drag-pile';
 import { Anchor, anchorOffset, BRUSH_MAX, Dither, STUDIO_SIDE, Symmetry, ZOOMS, ZOOM_KEYS, checkerDots, convertRows, ditherKeeps, medianCut, moveInk, removeInk, removeInks, unusedInks, usedInks, sortInks, ellipseCells, fitZoom, mirrored, perfectCorner, rectCells, replaceInk, resizeCanvas, shapeBox, snapLine, stampCells, stepZoom, zoomLabel } from '../../core/pixel-tools';
+import { GRID_DEFAULT, GRID_MAX, GridMove, PixelGrid, cleanGrid, clipBox, gridLabel, inBox, intoBox, moveGrid, sameGrid, zoneAt } from '../../core/pixel-grid';
 import { ALL_HANDLES, Box, Handle, resizeBox } from '../../core/resize-box';
 import { Float, Mask, scaleFloat, combineMask, composite, flipMask, flipRows, invertMask, lift, maskAny, maskBounds, maskOutline, outline, placedMask, rectMask, rotateMask, rotateRows, wandMask } from '../../core/pixel-selection';
 import { WidgetValues } from '../../core/widgets';
@@ -90,6 +91,9 @@ export type StudioTool = 'selecao' | 'varinha' | 'mover' | 'lapis' | 'borracha' 
 /** As ferramentas que puxam uma forma (a reta, o retângulo, a elipse). */
 const SHAPES: readonly StudioTool[] = ['linha', 'retangulo', 'elipse'];
 
+/** As que o "Só na zona" prende à zona da grade em que começaram. */
+const ZONED: readonly StudioTool[] = ['selecao', 'varinha', 'lapis', 'borracha', 'balde', ...SHAPES];
+
 /** Quando as cores viram a folha que sobe (o celular): o mesmo corte do pixel-studio.scss. */
 const SHEET_MEDIA = '(max-width: 760px)';
 
@@ -115,6 +119,10 @@ interface Snap {
   groups: InkGroup[];
   /** As mudanças da tela toda desde que o arquivo abriu (valem nos frames que o ateliê não mostra). */
   ops: CanvasOp[];
+  /** A grade desta pixel art. */
+  grade: PixelGrid;
+  /** O "Só na zona" (uma opção das ferramentas: o desfazer não a muda). */
+  zona: boolean;
 }
 
 /** O arrasto de agora: pintando, arrastando a vista ou aproximando com dois dedos. */
@@ -177,7 +185,7 @@ let uid = 0;
 /**
  * O ateliê da pixel art (PLANO-ATELIE.md, seção 3): a folha de tela inteira por cima da folha do widget,
  * com o Aseprite como base. A mesa é a base de corte grafite, com a folha do desenho no meio (o xadrez do
- * transparente, os fios de cada ponto quando cabem, a grade de 8 em 8) e as réguas contando os pontos. Em
+ * transparente, os fios de cada ponto quando cabem, a grade, de 8 em 8 ou do tamanho escolhido) e as réguas contando os pontos. Em
  * volta, as tiras de cartolina: a de cima com as opções da ferramenta de agora, a da esquerda com as
  * ferramentas e a da direita com a prévia e as cores. Embaixo, a barra de estado.
  *
@@ -241,6 +249,7 @@ export class PixelStudio {
   private readonly colorMap = viewChild<ColorMap>('mapa');
   private readonly file = viewChild.required<ElementRef<HTMLInputElement>>('arquivo');
   private readonly sizeSheet = viewChild<ElementRef<HTMLDialogElement>>('tamanho');
+  private readonly gridSheet = viewChild<ElementRef<HTMLDialogElement>>('folhaGrade');
   private readonly keysSheet = viewChild<ElementRef<HTMLDialogElement>>('atalhos');
   private readonly barMenu = viewChild.required<ContextMenu>('menuBarra');
   private readonly colorsMenu = viewChild.required<ContextMenu>('menuCores');
@@ -305,6 +314,10 @@ export class PixelStudio {
   /** O arquivo de onde o desenho veio (salvar remenda ele) e as mudanças da tela toda desde que abriu. */
   private readonly base = signal<AseFile | null>(null);
   private readonly ops = signal<CanvasOp[]>([]);
+  /** A grade desta pixel art (guardada no arquivo, onde o Aseprite a lê); mostrar ou não é da vista deste aparelho. */
+  protected readonly grade = signal<PixelGrid>(GRID_DEFAULT);
+  /** "Só na zona": o que começa numa zona da grade não sai dela (guardado na pixel art, como a grade). */
+  protected readonly zona = signal(false);
   /** O arquivo ainda está abrindo. */
   protected readonly opening = signal(false);
   /** Quantos frames o arquivo guarda, e o aviso da animação (até o Entendi). */
@@ -899,8 +912,8 @@ export class PixelStudio {
   protected readonly panY = signal(0);
   /** O tamanho da mesa (para caber, as réguas e onde a folha fica). */
   protected readonly view = signal({ w: 0, h: 0 });
-  /** A grade de 8 em 8 (Ctrl+') e os fios de cada ponto (Ctrl+Shift+'). */
-  protected readonly grid8 = computed(() => this.look().grade);
+  /** A grade à mostra (Ctrl+') e os fios de cada ponto (Ctrl+Shift+'). */
+  protected readonly gridOn = computed(() => this.look().grade);
   protected readonly gridDots = computed(() => this.look().fios);
   /** Os fios só aparecem quando cada ponto tem tamanho para eles (senão a folha vira um borrão cinza). */
   /** O lado de uma casa do xadrez do transparente, na tela. */
@@ -911,6 +924,8 @@ export class PixelStudio {
   protected readonly boardTop = computed(() => Math.round(this.view().h / 2 + this.panY() - (this.h() * this.zoom()) / 2));
 
   protected readonly hover = signal<Cell | null>(null);
+  /** O mouse está na mesa, fora da folha (o conta-gotas ali pega o transparente). */
+  private readonly offSheet = signal(false);
   /** O ponto do teclado e se ele aparece (só depois de andar pelas setas). */
   protected readonly cursor = signal<Cell>({ x: 0, y: 0 });
   protected readonly keyboard = signal(false);
@@ -944,6 +959,7 @@ export class PixelStudio {
         ['Shift', 'Lápis: reta desde o último ponto · formas: quadrado e círculo'],
         ['Ctrl', 'Formas: do meio para fora'],
         ['- e +', 'Pincel menor e maior'],
+        ['Shift+Z', 'Só na zona: o que começa numa zona da grade não sai dela'],
         ['Enter', 'Pinta no ponto do teclado (as setas andam)'],
       ],
     },
@@ -994,7 +1010,7 @@ export class PixelStudio {
         ['Ctrl + e Ctrl -', 'Aproximar e afastar'],
         ['Ctrl+0', 'Caber na tela'],
         ['F7', 'A prévia do tamanho de verdade'],
-        ["Ctrl+' · Ctrl+Shift+'", 'Grade de 8 · fios de cada ponto'],
+        ["Ctrl+' · Ctrl+Shift+'", 'A grade · fios de cada ponto'],
         ['F10', 'A barra de menus (as setas andam entre eles)'],
         ['Arrastar a pega ⠿', 'Leva as cores ou as camadas para a esquerda, a direita ou embaixo'],
         ['Ctrl+Z · Ctrl+Y', 'Desfazer · refazer'],
@@ -1008,6 +1024,11 @@ export class PixelStudio {
   protected readonly dragging = signal<number | null>(null);
   /** O Tamanho da tela (C): os campos e a âncora, enquanto a folha dele está aberta. */
   protected readonly sizing = signal<{ w: number; h: number; anchor: Anchor; target: 'tela' | 'selecao' } | null>(null);
+
+  /** A folha da Grade aberta, com o que está escrito nos campos (a mesa já mostra as linhas novas). */
+  protected readonly gridding = signal<PixelGrid | null>(null);
+  protected readonly GRID_MAX = GRID_MAX;
+  protected readonly GRID_MAX_LABEL = GRID_MAX.toLocaleString('pt-BR');
 
   /** A tela debaixo do pedaço solto, e o desenho de antes de ele soltar (o passo do desfazer). */
   private under0: string[] | null = null;
@@ -1184,6 +1205,8 @@ export class PixelStudio {
     this.colors.set(doc.colors);
     this.groups.set(sanitizeInkGroups(doc.groups, this.count()));
     this.ops.set(doc.ops);
+    this.grade.set(doc.grade ?? GRID_DEFAULT);
+    this.zona.set(!!doc.zona);
     this.base.set(doc.base);
     // (um grupo enorme, o das cores de uma imagem, começa recolhido)
     this.openFolds((g) => g.inks.length > 64);
@@ -1192,7 +1215,7 @@ export class PixelStudio {
 
   /** O documento de agora (o que se salva e se baixa). */
   private doc(): PixelDoc {
-    return { w: this.w(), h: this.h(), palette: this.palette(), colors: this.colors(), groups: this.groups(), layers: this.stackNow(), ops: this.ops(), base: this.base() };
+    return { w: this.w(), h: this.h(), palette: this.palette(), colors: this.colors(), groups: this.groups(), layers: this.stackNow(), ops: this.ops(), base: this.base(), grade: this.grade(), zona: this.zona() };
   }
 
   /** Há alguma coisa à mostra (um ponto, ou uma camada guardada que desenha)? */
@@ -1213,6 +1236,8 @@ export class PixelStudio {
     const top = dots.find((l) => !l.hidden) ?? dots[0] ?? (stack[0] as DotsLayer);
     this.base.set(null);
     this.ops.set([]);
+    this.grade.set(GRID_DEFAULT);
+    this.zona.set(false);
     this.layers.set(stack);
     this.current.set(top.id);
     this.rows.set(top.rows);
@@ -1293,9 +1318,9 @@ export class PixelStudio {
       this.unhold = this.drafts.hold(this.draftId);
     }
     const src = this.values()['pixels'] ?? '';
-    const r = this.writtenOf(s);
-    // o que não se escreve por extenso (veio de um arquivo, é grande, tem muitas cores) vai como documento
-    const doc: PlainDoc | null = r ? null : plainOf({ w: s.w, h: s.h, palette: s.palette, colors: s.colors, groups: s.groups, layers: s.layers, ops: s.ops, base: null });
+    // o que não se escreve por extenso (veio de um arquivo, é grande, tem muitas cores, tem uma grade sua ou o Só na zona) vai como documento
+    const r = sameGrid(s.grade, GRID_DEFAULT) && !s.zona ? this.writtenOf(s) : null;
+    const doc: PlainDoc | null = r ? null : plainOf({ w: s.w, h: s.h, palette: s.palette, colors: s.colors, groups: s.groups, layers: s.layers, ops: s.ops, base: null, grade: s.grade, zona: s.zona });
     return { id: this.draftId, origin: t.origin, title: t.title, values: r?.values ?? { width: String(s.w), height: String(s.h) }, ...(r?.layers ? { layers: r.layers } : {}), ...(doc ? { doc, ...(localPixelId(src) ? { from: src } : this.resume()?.from ? { from: this.resume()!.from } : {}) } : {}), base: this.draftBase, createdAt: this.draftCreated, savedAt: Date.now() };
   }
 
@@ -1476,7 +1501,7 @@ export class PixelStudio {
   // ===== o desenho e o desfazer =====
 
   private snap(): Snap {
-    return { layers: this.stackNow(), current: this.current(), w: this.w(), h: this.h(), palette: this.palette(), colors: this.colors(), groups: this.groups(), ops: this.ops() };
+    return { layers: this.stackNow(), current: this.current(), w: this.w(), h: this.h(), palette: this.palette(), colors: this.colors(), groups: this.groups(), ops: this.ops(), grade: this.grade(), zona: this.zona() };
   }
 
   /** O desenho de agora com outros pontos na camada escolhida (o de antes de um traço, para o desfazer). */
@@ -1527,6 +1552,7 @@ export class PixelStudio {
     this.colors.set(s.colors);
     this.groups.set(s.groups);
     this.ops.set(s.ops);
+    this.grade.set(s.grade);
     if (this.marked().size) this.marked.set(new Set());
     this.clampInks();
     this.emit();
@@ -1591,7 +1617,43 @@ export class PixelStudio {
   private footprint(path: readonly Cell[]): Cell[] {
     const t = this.active();
     const size = t === 'lapis' || t === 'borracha' || SHAPES.includes(t) ? this.brush() : 1;
-    return mirrored(stampCells(path, size, this.shape()), this.symmetry(), this.w(), this.h()).filter((c) => this.paintable(c));
+    return mirrored(this.inZone(stampCells(path, size, this.shape()), path), this.symmetry(), this.w(), this.h()).filter((c) => this.paintable(c));
+  }
+
+  /** A zona do traço, da forma ou da seleção que está sendo puxada (a de onde começou), com o "Só na zona". */
+  private readonly strokeZone = signal<Box | null>(null);
+
+  /** A zona que vale num ponto: a do arrasto de agora, ou a do ponto (fora da tela, a mais perto). Null: a tela toda. */
+  private zoneFor(c: Cell): Box | null {
+    if (!this.zona()) return null;
+    return this.strokeZone() ?? zoneAt(this.grade(), intoBox({ x: 0, y: 0, w: this.w(), h: this.h() }, c));
+  }
+
+  /** Só os pontos da zona do toque, o fim do caminho (antes da simetria: ela espelha o que coube na zona). */
+  private inZone(cells: Cell[], path: readonly Cell[]): Cell[] {
+    const at = path.at(-1);
+    const z = at ? this.zoneFor(at) : null;
+    return z ? cells.filter((c) => inBox(z, c)) : cells;
+  }
+
+  /** A moldura da zona em que o toque cairia (ou a do arrasto de agora), cortada na tela. */
+  protected readonly zoneMark = computed<Box | null>(
+    () => {
+      if (!this.zona() || this.refLayer() || !ZONED.includes(this.active())) return null;
+      const c = this.hover() ?? (this.keyboard() ? this.cursor() : null);
+      const z = this.strokeZone() ?? (c && this.zoneFor(c));
+      return z && clipBox(z, this.w(), this.h());
+    },
+    { equal: (a, b) => a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h) },
+  );
+  protected readonly zoned = computed(() => !this.refLayer() && ZONED.includes(this.active()));
+
+  /** Shift+Z: liga e desliga o "Só na zona". Ligar mostra a grade (sem as linhas, a zona não diz onde acaba). */
+  protected toggleZone(): void {
+    this.zona.update((v) => !v);
+    if (this.zona() && !this.gridOn()) this.setLook({ grade: true });
+    this.said.set(this.zona() ? `Só na zona: o que começa numa zona de ${gridLabel(this.grade())} não sai dela` : 'As ferramentas valem na tela toda');
+    this.scheduleDraft();
   }
 
   /** O pontilhado vale agora: escolhido, e com o lápis ou a borracha na mão. */
@@ -1625,8 +1687,8 @@ export class PixelStudio {
     // pintar assenta o pedaço solto (a seleção continua, no lugar dele)
     this.anchor();
     if (tool === 'conta-gotas') {
-      if (!this.inside(c)) return;
-      const n = Math.max(0, inkIndex(this.flat()[c.y][c.x]));
+      // fora da folha, o transparente (como no Aseprite): o esquerdo na frente, o direito no fundo
+      const n = this.inside(c) ? Math.max(0, inkIndex(this.flat()[c.y][c.x])) : 0;
       const pick = n <= this.count() ? n : 0;
       if (alt) this.bg.set(pick);
       else this.fg.set(pick);
@@ -1638,12 +1700,13 @@ export class PixelStudio {
       if (!this.paintable(c)) return;
       const before = this.rows();
       let rows = before;
-      for (const at of mirrored([c], this.symmetry(), this.w(), this.h())) rows = this.contiguous() ? floodFill(rows, at, ink, this.w(), this.h()) : replaceInk(rows, at, ink, this.w(), this.h());
+      for (const at of mirrored([c], this.symmetry(), this.w(), this.h())) rows = (this.contiguous() ? floodFill : replaceInk)(rows, at, ink, this.w(), this.h(), this.zoneFor(at));
       // com uma seleção, o balde não passa dela
-      rows = rows.map((r, y) => [...r].map((ch, x) => (this.paintable({ x, y }) ? ch : before[y][x])).join(''));
+      if (this.selActive()) rows = rows.map((r, y) => [...r].map((ch, x) => (this.paintable({ x, y }) ? ch : before[y][x])).join(''));
       this.change({ rows }, `Balde de ${this.inkName(ink)}`);
       return;
     }
+    this.strokeZone.set(this.zoneFor(c));
     if (SHAPES.includes(tool)) {
       this.drag = { kind: 'forma', tool, ink, from: c, to: c, square: shift, center: false, before: this.rows() };
       this.shapeAt(c, shift, false);
@@ -1702,7 +1765,7 @@ export class PixelStudio {
       this.shapeSize.set(`${b.x1 - b.x0 + 1} × ${b.y1 - b.y0 + 1}`);
     }
     // (cheia, a forma é a caixa: o pincel engrossaria a beirada para fora dela)
-    const cells = d.tool !== 'linha' && this.filled() ? mirrored(path, this.symmetry(), this.w(), this.h()).filter((c) => this.inside(c)) : this.cover(path);
+    const cells = d.tool !== 'linha' && this.filled() ? mirrored(this.inZone(path, [d.from]), this.symmetry(), this.w(), this.h()).filter((c) => this.inside(c)) : this.cover(path);
     const rows = paintCells(d.before, cells, d.ink);
     if (!sameRows(rows, this.rows())) {
       this.rows.set(rows);
@@ -1722,6 +1785,7 @@ export class PixelStudio {
   private endStroke(): void {
     const d = this.drag;
     this.drag = null;
+    this.strokeZone.set(null);
     this.shapeSize.set(null);
     // um clique sem arrastar, com a Seleção, tira a seleção (como no Aseprite); o Ctrl+Shift+D traz a de
     // antes do clique, não o ponto que ele escolheu
@@ -1737,6 +1801,7 @@ export class PixelStudio {
   private cancelStroke(): void {
     const d = this.drag;
     this.drag = null;
+    this.strokeZone.set(null);
     // a seleção puxada pela metade volta a ser a de antes; o pedaço que andava volta ao lugar
     if (d?.kind === 'sel') this.sel.set(d.base);
     if (d?.kind === 'escala' && this.scaleSrc) this.placeFloat(scaleFloat(this.scaleSrc, d.start));
@@ -1812,6 +1877,8 @@ export class PixelStudio {
     // já tinha posto o conta-gotas na mão)
     const selecting = this.tool() === 'selecao' || this.tool() === 'varinha';
     const tool = selecting && e.shiftKey && e.altKey ? this.tool() : this.active();
+    // (o transparente de fora da folha é o da mesa vazia: a prévia e o aviso por cima dela não dão cor)
+    if (tool === 'conta-gotas' && !this.inside(c) && overMesaPiece(e)) return;
     // o que age num toque só espera o dedo subir: um segundo dedo (a pinça) não deixa uma mancha, uma
     // seleção ou uma cor trocada para trás
     if ((tool === 'balde' || tool === 'varinha' || tool === 'conta-gotas') && e.pointerType === 'touch') {
@@ -1827,6 +1894,7 @@ export class PixelStudio {
     const was = this.hover();
     const now = e.pointerType === 'mouse' && this.inside(c) ? c : null;
     if (was?.x !== now?.x || was?.y !== now?.y) this.hover.set(now);
+    this.offSheet.set(e.pointerType === 'mouse' && !now && !overMesaPiece(e));
     const d = this.drag;
     if (!d) return;
     if (d.kind === 'vista') {
@@ -1852,9 +1920,11 @@ export class PixelStudio {
         return;
       }
       if (d.kind === 'sel') {
-        if (c.x === d.to.x && c.y === d.to.y) return;
-        d.to = c;
-        this.sel.set(combineMask(d.base, rectMask(this.w(), this.h(), d.from, c), d.mode));
+        const zone = this.strokeZone();
+        const to = zone ? intoBox(zone, c) : c;
+        if (to.x === d.to.x && to.y === d.to.y) return;
+        d.to = to;
+        this.sel.set(combineMask(d.base, rectMask(this.w(), this.h(), d.from, to), d.mode));
       } else {
         const f = this.float();
         if (!f) return;
@@ -1912,6 +1982,7 @@ export class PixelStudio {
 
   protected leave(): void {
     this.hover.set(null);
+    this.offSheet.set(false);
   }
 
   /** A roda: aproxima e afasta no ponto do mouse; com o Shift, anda de lado. */
@@ -1962,7 +2033,7 @@ export class PixelStudio {
 
   protected onKey(e: KeyboardEvent): void {
     const target = e.target as HTMLElement | null;
-    if (target?.closest?.('input, select, textarea, [role="menu"]') || this.sizing()) return;
+    if (target?.closest?.('input, select, textarea, [role="menu"]') || this.sizing() || this.gridding()) return;
     if (this.shapeKeys(e)) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
@@ -2065,6 +2136,11 @@ export class PixelStudio {
       const t: StudioTool = e.shiftKey ? 'elipse' : 'retangulo';
       if (this.tool() === t) this.toggleFilled();
       else this.pickTool(t);
+      return;
+    }
+    if (k === 'z' && e.shiftKey) {
+      e.preventDefault();
+      this.toggleZone();
       return;
     }
     if (k === 'l' && !e.shiftKey) {
@@ -2251,8 +2327,8 @@ export class PixelStudio {
   }
 
   protected toggleGrid(): void {
-    this.setLook({ grade: !this.grid8() });
-    this.said.set(this.grid8() ? 'Grade de 8 ligada' : 'Grade de 8 desligada');
+    this.setLook({ grade: !this.gridOn() });
+    this.said.set(this.gridOn() ? `Grade de ${gridLabel(this.grade())} ligada` : 'Grade desligada');
   }
 
   protected toggleDots(): void {
@@ -2263,18 +2339,23 @@ export class PixelStudio {
   protected flipSide(): void {
     if (this.transformSel((f) => ({ ...f, rows: flipRows(f.rows, 'h'), mask: flipMask(f.mask, 'h') }), 'Seleção virada de lado')) return;
     if (this.blockedByTiles()) return;
-    this.change({ layers: mapDots(this.stackNow(), (r) => flipH(r, this.w(), this.h())), ops: this.withOp({ kind: 'vira', dir: 'h', w: this.w(), h: this.h() }) }, 'Desenho virado de lado');
+    this.change({ layers: mapDots(this.stackNow(), (r) => flipH(r, this.w(), this.h())), ops: this.withOp({ kind: 'vira', dir: 'h', w: this.w(), h: this.h() }), grade: this.gridAfter({ kind: 'vira', dir: 'h', w: this.w(), h: this.h() }) }, 'Desenho virado de lado');
   }
 
   protected flipUpside(): void {
     if (this.transformSel((f) => ({ ...f, rows: flipRows(f.rows, 'v'), mask: flipMask(f.mask, 'v') }), 'Seleção de cabeça para baixo')) return;
     if (this.blockedByTiles()) return;
-    this.change({ layers: mapDots(this.stackNow(), (r) => flipV(r, this.w(), this.h())), ops: this.withOp({ kind: 'vira', dir: 'v', w: this.w(), h: this.h() }) }, 'Desenho de cabeça para baixo');
+    this.change({ layers: mapDots(this.stackNow(), (r) => flipV(r, this.w(), this.h())), ops: this.withOp({ kind: 'vira', dir: 'v', w: this.w(), h: this.h() }), grade: this.gridAfter({ kind: 'vira', dir: 'v', w: this.w(), h: this.h() }) }, 'Desenho de cabeça para baixo');
   }
 
   /** As mudanças da tela com mais uma (só contam num desenho que veio de um arquivo). */
   private withOp(op: CanvasOp): CanvasOp[] {
     return this.base() ? [...this.ops(), op] : this.ops();
+  }
+
+  /** A grade depois de a tela inteira mudar: a que a pessoa escolheu acompanha o desenho. */
+  private gridAfter(m: GridMove): PixelGrid {
+    return moveGrid(this.grade(), m);
   }
 
   /** A paleta renumerada por `fn`, para os frames que o ateliê não mostra. */
@@ -2301,7 +2382,7 @@ export class PixelStudio {
     const layers = mapDots(this.stackNow(), (r) => rotateRows(r, dir));
     const w = dir === '180' ? this.w() : this.h();
     const h = dir === '180' ? this.h() : this.w();
-    this.change({ layers, w, h, ops: this.withOp({ kind: 'gira', dir, w: this.w(), h: this.h() }) }, `Desenho ${said}`);
+    this.change({ layers, w, h, ops: this.withOp({ kind: 'gira', dir, w: this.w(), h: this.h() }), grade: this.gridAfter({ kind: 'gira', dir, w: this.w(), h: this.h() }) }, `Desenho ${said}`);
     if (dir !== '180') this.fit();
   }
 
@@ -2326,7 +2407,7 @@ export class PixelStudio {
       mapDots(this.stackNow(), (r) => r.slice(b.y, b.y + b.h).map((row) => row.slice(b.x, b.x + b.w))),
       (r) => ({ ...r, x: r.x - b.x, y: r.y - b.y }),
     );
-    this.change({ layers: this.shiftKept(layers, -b.x, -b.y), w: b.w, h: b.h, ops: this.withOp({ kind: 'tela', dx: -b.x, dy: -b.y, w: b.w, h: b.h }) }, `Tela recortada em ${b.w} por ${b.h}`);
+    this.change({ layers: this.shiftKept(layers, -b.x, -b.y), w: b.w, h: b.h, ops: this.withOp({ kind: 'tela', dx: -b.x, dy: -b.y, w: b.w, h: b.h }), grade: this.gridAfter({ kind: 'anda', dx: -b.x, dy: -b.y }) }, `Tela recortada em ${b.w} por ${b.h}`);
     this.sel.set(null);
     this.fit();
   }
@@ -2350,12 +2431,15 @@ export class PixelStudio {
     this.anchor();
     if (tool === 'varinha') {
       if (!this.inside(c)) return;
-      this.sel.set(combineMask(s, wandMask(this.rows(), this.w(), this.h(), c, this.contiguous()), mode));
+      this.sel.set(combineMask(s, wandMask(this.rows(), this.w(), this.h(), c, this.contiguous(), this.zoneFor(c)), mode));
       this.said.set('Mancha escolhida');
       return;
     }
-    this.drag = { kind: 'sel', from: c, to: c, mode, base: s };
-    this.sel.set(combineMask(s, rectMask(this.w(), this.h(), c, c), mode));
+    const zone = this.zoneFor(c);
+    this.strokeZone.set(zone);
+    const from = zone ? intoBox(zone, c) : c;
+    this.drag = { kind: 'sel', from, to: from, mode, base: s };
+    this.sel.set(combineMask(s, rectMask(this.w(), this.h(), from, from), mode));
   }
 
   /**
@@ -2663,7 +2747,9 @@ export class PixelStudio {
             { id: 'real', label: 'Tamanho de verdade (100%)', icon: ICON.tamanhoDaTela, keys: '1', run: () => this.zoomAt(ZOOM_KEYS[0]) },
           ],
           [
-            { id: 'grade', label: 'Grade de 8 em 8', hint: "Ctrl+' liga e desliga", icon: ICON.fios, on: this.grid8(), keys: "Ctrl+'", run: () => this.toggleGrid() },
+            { id: 'grade', label: `Grade de ${gridLabel(this.grade())}`, hint: "Ctrl+' liga e desliga", icon: ICON.fios, on: this.gridOn(), keys: "Ctrl+'", run: () => this.toggleGrid() },
+            { id: 'tamanho-grade', label: 'Tamanho da grade…', hint: 'De quantos em quantos pontos, e de onde as linhas começam', icon: ICON.tamanhoDaGrade, dialog: true, run: () => this.openGrid() },
+            { id: 'zona', label: 'Só na zona da grade', hint: 'O lápis, o balde, a varinha e as outras não saem da zona em que começaram', icon: ICON.soNaZona, on: this.zona(), keys: 'Shift+Z', run: () => this.toggleZone() },
             { id: 'fios', label: 'Fios de cada ponto', hint: "Ctrl+Shift+' liga e desliga", icon: ICON.grade, on: this.gridDots(), keys: "Ctrl+Shift+'", run: () => this.toggleDots() },
             { id: 'previa', label: 'Prévia', hint: 'O desenho inteiro, no canto da mesa: puxe em diagonal para mudar o tamanho', icon: ICON.ver, on: this.previewOn(), keys: 'F7', run: () => this.togglePreview() },
             { id: 'reguas', label: 'Réguas', hint: 'Os números dos pontos em volta da mesa', icon: ICON.regua, on: this.rulersOn(), run: () => this.toggleRulers() },
@@ -3846,9 +3932,76 @@ export class PixelStudio {
       this.say(`${w} × ${h} é mais do que um navegador aguenta pintar. Tente um lado menor.`);
       return;
     }
-    this.change({ layers: this.shiftKept(layers, off.x, off.y), w, h, ops: this.withOp({ kind: 'tela', dx: off.x, dy: off.y, w, h }) }, `Tela de ${w} por ${h} pontos`);
+    this.change({ layers: this.shiftKept(layers, off.x, off.y), w, h, ops: this.withOp({ kind: 'tela', dx: off.x, dy: off.y, w, h }), grade: this.gridAfter({ kind: 'anda', dx: off.x, dy: off.y }) }, `Tela de ${w} por ${h} pontos`);
     this.closeSize();
     this.fit();
+  }
+
+  // ===== a grade sob medida (PLANO-ATELIE-ASEPRITE.md, rodada G) =====
+
+  protected openGrid(): void {
+    this.gridding.set({ ...this.grade() });
+    afterNextRender(
+      () => {
+        const sheet = this.gridSheet()?.nativeElement;
+        sheet?.showModal();
+        this.clearOfSheet(sheet);
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** A vista de antes de a folha da Grade empurrar o desenho para cima (volta ao fechar). */
+  private panBeforeGrid: number | null = null;
+
+  /**
+   * No celular a folha sobe por cima da metade de baixo da mesa: o desenho vai para o vão de cima dela, que é onde se
+   * confere a grade nova (o mais alto que couber, com o começo à mostra).
+   */
+  private clearOfSheet(sheet: HTMLDialogElement | undefined): void {
+    const mesa = this.board().nativeElement.closest('.mesa');
+    if (!sheet || !mesa || !matchMedia(SHEET_MEDIA).matches) return;
+    const room = sheet.getBoundingClientRect().top - mesa.getBoundingClientRect().top;
+    const tall = this.h() * this.zoom();
+    if (room <= 0 || room >= this.view().h) return;
+    this.panBeforeGrid = this.panY();
+    const middle = tall + 16 <= room ? room / 2 : tall / 2 + 8;
+    this.panY.set(Math.round(middle - this.view().h / 2));
+  }
+
+  protected setGridding(p: Partial<PixelGrid>): void {
+    this.gridding.update((g) => (g ? { ...g, ...p } : g));
+  }
+
+  /** A grade dos campos, se eles já dizem uma (um campo vazio no meio da escrita não diz). */
+  protected readonly gridTyped = computed(() => {
+    const g = this.gridding();
+    const side = (n: number) => Math.min(GRID_MAX, Math.round(n));
+    return g && cleanGrid({ ...g, w: side(g.w), h: side(g.h) });
+  });
+
+  /** A caixa da seleção vira a primeira zona (o "Selection as Grid" do Aseprite). */
+  protected gridFromSel(): void {
+    const g = cleanGrid(this.selBox());
+    if (g) this.gridding.set(g);
+  }
+
+  protected closeGrid(): void {
+    const el = this.gridSheet()?.nativeElement;
+    if (el?.open) el.close();
+    this.gridding.set(null);
+    if (this.panBeforeGrid !== null) this.panY.set(this.panBeforeGrid);
+    this.panBeforeGrid = null;
+    this.board().nativeElement.focus({ preventScroll: true });
+  }
+
+  protected applyGrid(): void {
+    const grade = this.gridTyped();
+    if (!grade) return;
+    // (quem mexe na grade quer vê-la)
+    if (!this.gridOn()) this.setLook({ grade: true });
+    this.change({ grade }, `Grade de ${gridLabel(grade)}`);
+    this.closeGrid();
   }
 
   // ===== esticar a seleção (PLANO-CAMADAS.md, rodada 3) =====
@@ -4177,8 +4330,25 @@ export class PixelStudio {
   // ===== o que a mesa desenha =====
 
   /** Os fios entre os pontos (os de dentro, sem a beirada), os que `keep` aceita pelo número deles. */
-  protected readonly dotLines = computed(() => gridLines(this.w(), this.h(), (i) => i % 8 !== 0 || !this.grid8()));
-  protected readonly majorLines = computed(() => (this.grid8() && this.zoom() >= 1 ? gridLines(this.w(), this.h(), (i) => i % 8 === 0) : ''));
+  protected readonly dotLines = computed(() => {
+    const d = this.gridDrawn();
+    return gridLines(this.w(), this.h(), (x) => !d?.wide || (x - d.g.x) % d.g.w !== 0, (y) => !d?.tall || (y - d.g.y) % d.g.h !== 0);
+  });
+  protected readonly majorLines = computed(() => {
+    const d = this.gridDrawn();
+    return d ? gridLines(this.w(), this.h(), (x) => d.wide && (x - d.g.x) % d.g.w === 0, (y) => d.tall && (y - d.g.y) % d.g.h === 0) : '';
+  });
+  /**
+   * A grade que a mesa mostra: a da pixel art, ou a que está sendo escolhida na folha dela (mesmo com a grade escondida).
+   * Só as linhas que deixam espaço entre si na tela (de longe, as de uma zona pequena virariam uma mancha).
+   */
+  private readonly gridDrawn = computed<{ g: PixelGrid; wide: boolean; tall: boolean } | null>(
+    () => {
+      const g = this.gridding() ? (this.gridTyped() ?? this.grade()) : this.gridOn() ? this.grade() : null;
+      return g && { g, wide: g.w * this.zoom() >= GRID_ROOM, tall: g.h * this.zoom() >= GRID_ROOM };
+    },
+    { equal: (a, b) => a === b || (!!a && !!b && sameGrid(a.g, b.g) && a.wide === b.wide && a.tall === b.tall) },
+  );
   /** A mira: os pontos que o toque pinta (o pincel, com a simetria). */
   protected readonly aim = computed(() => {
     const c = this.hover();
@@ -4206,16 +4376,17 @@ export class PixelStudio {
   protected readonly rulerX = computed(() => ticks(this.w(), this.rulerStep()));
   protected readonly rulerY = computed(() => ticks(this.h(), this.rulerStep()));
 
-  /** A cor debaixo do mouse, para a barra de estado. */
+  /** A cor debaixo do mouse, para a barra de estado (fora da folha, com o conta-gotas, o transparente que ele pega). */
   protected readonly under = computed(() => {
     const c = this.hover();
-    if (!c) return null;
+    if (!c) return this.offSheet() && this.active() === 'conta-gotas' ? { n: 0, color: this.inks()[0] } : null;
     const n = Math.max(0, inkIndex(this.flat()[c.y]?.[c.x] ?? '0'));
     return { n, color: this.inks()[n] };
   });
 
   /** O que os modificadores fazem na ferramenta de agora, na barra de estado. */
-  protected readonly hint = computed(() => {
+  protected readonly hint = computed(() => (this.zona() && this.zoned() ? 'Só na zona da grade · ' : '') + this.toolHint());
+  private readonly toolHint = computed(() => {
     if (this.refLayer()) return 'Arraste para mover a referência · as alças mudam o tamanho · setas: um ponto · escolha uma ferramenta para voltar a desenhar';
     switch (this.active()) {
       case 'selecao':
@@ -4231,7 +4402,7 @@ export class PixelStudio {
       case 'balde':
         return this.contiguous() ? 'Pinta a mancha da mesma cor · o direito, com a cor do fundo' : 'Pinta toda a cor, em qualquer lugar · o direito, com a do fundo';
       case 'conta-gotas':
-        return 'Esquerdo: a cor da frente · direito: a do fundo';
+        return 'Esquerdo: a cor da frente · direito: a do fundo · fora da folha: o transparente';
       case 'linha':
         return 'Shift: deitada, em pé ou a 45° · Ctrl: do meio para fora · o direito, com a cor do fundo';
       case 'retangulo':
@@ -4301,6 +4472,8 @@ const STRETCH_MAX = STUDIO_SIDE * 2;
 /** Até onde a folha é o SVG de sempre, e até onde cada mudança é contada por extenso a quem acompanha. */
 const BIG_AREA = PIXEL_MAX * PIXEL_MAX;
 const FOLLOW_AREA = 64 * 64;
+/** O menor espaço entre duas linhas da grade, em pixels da tela. */
+const GRID_ROOM = 8;
 /** O que cada camada guardada é, para a frase. */
 const KEPT_WHAT = { grupo: 'um grupo de camadas', ladrilhos: 'um tilemap', referencia: 'uma referência do Aseprite' } as const;
 
@@ -4326,6 +4499,7 @@ function sameSnap(a: Snap, b: Snap): boolean {
     a.h === b.h &&
     a.palette === b.palette &&
     a.current === b.current &&
+    sameGrid(a.grade, b.grade) &&
     sameStack(a.layers, b.layers) &&
     JSON.stringify(a.colors) === JSON.stringify(b.colors) &&
     JSON.stringify(a.groups) === JSON.stringify(b.groups) &&
@@ -4336,13 +4510,18 @@ function sameSnap(a: Snap, b: Snap): boolean {
 
 /** O mesmo desenho (sem ligar para a camada escolhida nem para o caminho até ele). */
 function sameDrawing(a: Snap, b: Snap): boolean {
-  return sameSnap({ ...a, current: '' }, { ...b, current: '' });
+  return a.zona === b.zona && sameSnap({ ...a, current: '' }, { ...b, current: '' });
 }
 
-function gridLines(w: number, h: number, keep: (i: number) => boolean): string {
+/** O ponteiro está numa peça por cima da mesa (a prévia, o aviso da animação), e não na mesa vazia? */
+function overMesaPiece(e: Event): boolean {
+  return !!(e.target as Element | null)?.closest?.('.previa-caixa, .aviso-animacao');
+}
+
+function gridLines(w: number, h: number, keepX: (x: number) => boolean, keepY: (y: number) => boolean): string {
   let d = '';
-  for (let x = 1; x < w; x++) if (keep(x)) d += `M${x} 0V${h}`;
-  for (let y = 1; y < h; y++) if (keep(y)) d += `M0 ${y}H${w}`;
+  for (let x = 1; x < w; x++) if (keepX(x)) d += `M${x} 0V${h}`;
+  for (let y = 1; y < h; y++) if (keepY(y)) d += `M0 ${y}H${w}`;
   return d;
 }
 

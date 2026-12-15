@@ -4,10 +4,10 @@ import { DotsLayer, insertAbove, mapDots, moveLayerTo, newLayerId } from '../pix
 import { moveInk, resizeCanvas } from '../pixel-tools';
 import { rotateRows } from '../pixel-selection';
 import { layersOf } from './ase-chunks';
-import { ASE_MAGIC, AseFile, AseProblem, MURALL_CHUNK, asAseprite, headerOf, isAse, parseAse, writeAse } from './ase-file';
+import { ASE_MAGIC, AseFile, AseProblem, MURALL_CHUNK, asAseprite, fileGrid, headerOf, isAse, parseAse, withHeader, writeAse } from './ase-file';
 import { Raster, composeFrame } from './compose';
 import { readMurall, withMurall } from './murall-chunk';
-import { OUT_OF_PALETTE, PixelDoc, artDoc, blankDoc, docFrames, docRaster, fitLevel, plainDoc, rasterArt, readDoc, readDocBytes, writeDoc } from './pixel-doc';
+import { OUT_OF_PALETTE, PixelDoc, artDoc, blankDoc, cleanPlain, docFrames, docRaster, fitLevel, fromPlain, plainDoc, plainOf, rasterArt, readDoc, readDocBytes, writeDoc } from './pixel-doc';
 
 /** A impressão do frame, com o transparente sempre zero (o PNG do Aseprite não guarda a cor dele). */
 async function print(r: Raster): Promise<string> {
@@ -271,5 +271,62 @@ describe('O .pxmurall', () => {
     for (const n of [0, 1, 61, 62, 255, 256, 4096, 49_999, 50_000]) expect(inkIndex(inkChar(n))).toBe(n);
     expect(inkChar(50_001)).toBe('0');
     expect(inkIndex('ã')).toBe(-1);
+  });
+});
+
+// a grade mora no cabeçalho, onde o Aseprite a lê (PLANO-ATELIE-ASEPRITE.md, rodada G)
+describe('A grade da pixel art no arquivo', () => {
+  const G = { x: 2, y: 3, w: 16, h: 24 };
+
+  it('a escolhida vai e volta, e o .aseprite baixado a leva', async () => {
+    const out = reopen(await writeDoc({ ...blankDoc(32, 32), grade: G }));
+    expect((await readDoc(out)).grade).toEqual(G);
+    const ase = parseAse(asAseprite(out));
+    expect(fileGrid(ase.header, false)).toEqual(G);
+    expect((await readDoc(ase)).grade).toEqual(G);
+    // a de sempre, nos dois
+    const plain = reopen(await writeDoc(blankDoc()));
+    expect((await readDoc(plain)).grade).toEqual({ x: 0, y: 0, w: 8, h: 8 });
+    expect(fileGrid(parseAse(asAseprite(plain)).header, false)).toEqual({ x: 0, y: 0, w: 8, h: 8 });
+  });
+
+  it('o arquivo de antes, que dizia 16 × 16 sem ninguém ter escolhido, continua com a de 8; a de 16 escolhida é de 16', async () => {
+    const now = await writeDoc(blankDoc(20, 20));
+    const old = reopen({ ...now, header: withHeader(now.header, { gridX: 5, gridW: 16, gridH: 16 }) });
+    const doc = await readDoc(old);
+    expect(doc.grade).toEqual({ x: 0, y: 0, w: 8, h: 8 });
+    const out = reopen(await writeDoc({ ...doc, grade: { x: 0, y: 0, w: 16, h: 16 } }));
+    expect((await readDoc(out)).grade).toEqual({ x: 0, y: 0, w: 16, h: 16 });
+    // (e voltar à de 8 tira a marca)
+    expect(readMurall(reopen(await writeDoc({ ...(await readDoc(out)), grade: { x: 0, y: 0, w: 8, h: 8 } }))).grade).toBeUndefined();
+  });
+
+  it('a tela que muda de tamanho leva a grade uma vez só', async () => {
+    const doc = await readDoc(reopen(await writeDoc({ ...blankDoc(32, 32), grade: G })));
+    const out = reopen(await writeDoc({ ...doc, w: 40, h: 40, grade: { ...G, x: 6, y: 7 }, layers: mapDots(doc.layers, (r) => resizeCanvas(r, 32, 32, 40, 40, { x: 1, y: 1 })), ops: [{ kind: 'tela', dx: 4, dy: 4, w: 40, h: 40 }] }));
+    expect(fileGrid(out.header, false)).toEqual({ ...G, x: 6, y: 7 });
+  });
+
+  it('o rascunho por extenso guarda a grade, e o de antes dela fica com a do arquivo', async () => {
+    const file = reopen(await writeDoc({ ...blankDoc(32, 32), grade: G }));
+    const doc = await readDoc(file);
+    const kept = cleanPlain(JSON.parse(JSON.stringify(plainOf({ ...doc, grade: { x: 0, y: 0, w: 5, h: 6 } }))))!;
+    expect((await fromPlain(kept, file)).grade).toEqual({ x: 0, y: 0, w: 5, h: 6 });
+    const { grade: _, ...before } = kept;
+    expect((await fromPlain(before, file)).grade).toEqual(G);
+    expect((await fromPlain({ ...before, ops: [{ kind: 'tela', dx: 4, dy: 0, w: 36, h: 32 }] }, file)).grade).toEqual({ ...G, x: 6 });
+  });
+
+  it('a aba velha, que não conhece a grade nem a zona, pinta e grava sem as perder', async () => {
+    const file = reopen(await writeDoc({ ...blankDoc(32, 32), grade: { x: 4, y: 0, w: 16, h: 16 }, zona: true }));
+    // o site de antes: os campos novos do bloco caem no que ele não conhece (`rest`), e o cabeçalho ele não escreve
+    const { grade, zona, ...meta } = readMurall(file);
+    const byOld = reopen(withMurall(file, { ...meta, rest: { ...meta.rest, grade, zona } }));
+    const now = await readDoc(byOld);
+    expect(now.grade).toEqual({ x: 4, y: 0, w: 16, h: 16 });
+    expect(now.zona).toBeTrue();
+    // e pintar por aqui também não
+    const again = await readDoc(reopen(await writeDoc(painted(now))));
+    expect([again.grade, again.zona]).toEqual([now.grade, true]);
   });
 });

@@ -605,6 +605,20 @@
   }
 }
 
+/* a zona da grade em que o traço fica ("Só na zona"): o fio claro por cima do escuro, para se ver em qualquer cor */
+.zona {
+  fill: none;
+  stroke: var(--hi);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+
+  &.fora {
+    stroke: rgb(21 21 21 / 0.6);
+    stroke-width: 4px;
+  }
+}
+
 /* o eixo da simetria: o tracejado de caneta vermelha */
 .eixo {
   stroke: var(--red);
@@ -1299,6 +1313,8 @@ button.estado-item {
     font-family: var(--f-ui);
     font-size: 1.05rem;
     font-variant-numeric: tabular-nums;
+    /* (o ateliê é escuro; o campo é de papel, e as setinhas dele também) */
+    color-scheme: light;
 
     &:focus {
       background: var(--campo-fundo-foco);
@@ -1408,6 +1424,40 @@ button.estado-item {
   gap: 10px;
 }
 
+/* ===== a grade: a folha do lado das cores (no celular, embaixo), sem escurecer a mesa, que já mostra as linhas ===== */
+.folha-grade {
+  width: min(340px, calc(100vw - 24px));
+  margin: auto 24px auto auto;
+
+  &::backdrop {
+    background: rgb(8 8 10 / 0.16);
+  }
+
+  .tamanho-ficha {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  /* (a folha é estreita: os campos dividem a linha, em vez do tamanho que o navegador dá a eles) */
+  .tam-campo {
+    min-width: 0;
+
+    input {
+      width: 100%;
+      min-width: 0;
+    }
+  }
+}
+
+.grade-selecao {
+  justify-self: start;
+}
+
+/* (o lado que não serve: a frase da dica vira o motivo de o Mudar a grade não responder) */
+.grade-erro {
+  color: var(--red-deep);
+}
+
 /* ===== no celular: a mesa ocupa a tela, as ferramentas numa fita embaixo, as cores sobem numa folha ===== */
 @media (max-width: 760px) {
   .corpo {
@@ -1481,7 +1531,10 @@ button.estado-item {
     white-space: nowrap;
   }
 
+  /* (do tamanho do que tem dentro, com o respiro no fim: a última opção não encosta na beirada da tela) */
   .opcoes {
+    flex: none;
+    padding-right: 10px;
     overflow: visible;
   }
 
@@ -1534,6 +1587,11 @@ button.estado-item {
 
   .cores-abertas .painel {
     translate: 0 0;
+  }
+
+  .folha-grade {
+    width: auto;
+    margin: auto 12px 12px;
   }
 
   .previa {

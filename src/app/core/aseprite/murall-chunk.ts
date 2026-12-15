@@ -15,6 +15,10 @@ export interface MurallMeta {
   inks?: string[];
   /** As referências: a imagem guardada pelo Murall, e quantas camadas do arquivo ficam embaixo dela. */
   refs?: MurallRef[];
+  /** A pessoa escolheu a grade do cabeçalho (só dito na de 16 × 16, que sem isto é a que ninguém escolheu: `fileGrid`). */
+  grade?: true;
+  /** As ferramentas ficam na zona da grade em que começaram. */
+  zona?: true;
   /** Só no arquivo baixado: o jeito e o nome da obra. */
   look?: PixelLook;
   title?: string;
@@ -31,7 +35,7 @@ export interface MurallRef {
   data?: string;
 }
 
-const KNOWN = new Set(['palette', 'groups', 'inks', 'refs', 'look', 'title']);
+const KNOWN = new Set(['palette', 'groups', 'inks', 'refs', 'grade', 'zona', 'look', 'title']);
 
 export function readMurall(file: AseFile): MurallMeta {
   const chunk = file.frames[0].chunks.find((c) => c.type === MURALL_CHUNK);
@@ -60,6 +64,8 @@ export function readMurall(file: AseFile): MurallMeta {
       return [{ id, name: cleanLayerName(r['name']) || 'Referência', under, ref, ...(r['hidden'] === true ? { hidden: true as const } : {}), ...(typeof r['data'] === 'string' ? { data: r['data'] } : {}) }];
     });
   }
+  if (raw['grade'] === true) out.grade = true;
+  if (raw['zona'] === true) out.zona = true;
   const look = typeof raw['look'] === 'string' ? pixelLookWord(raw['look']) : null;
   if (look) out.look = look;
   if (typeof raw['title'] === 'string') out.title = raw['title'];

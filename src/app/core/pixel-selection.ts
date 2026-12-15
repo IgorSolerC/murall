@@ -1,4 +1,6 @@
 import { Cell, inkChar } from './pixel-art';
+import { clipBox, inBox } from './pixel-grid';
+import type { Box } from './resize-box';
 
 /**
  * A seleção do ateliê da pixel art (ui/pixel-studio/, PLANO-ATELIE.md, feature 4), como contas puras: a
@@ -30,19 +32,20 @@ export function rectMask(w: number, h: number, a: Cell, b: Cell): Mask {
   return m;
 }
 
-/** A varinha: a mancha da cor de `at` (pelos lados), ou, sem `contiguous`, essa cor em toda a tela. */
-export function wandMask(rows: readonly string[], w: number, h: number, at: Cell, contiguous: boolean): Mask {
+/** A varinha: a mancha da cor de `at` (pelos lados), ou, sem `contiguous`, essa cor em toda a tela; com `zone`, só nela. */
+export function wandMask(rows: readonly string[], w: number, h: number, at: Cell, contiguous: boolean, zone?: Box | null): Mask {
   const m = emptyMask(w, h);
   const from = rows[at.y]?.[at.x];
   if (from === undefined || at.x >= w) return m;
+  const b = clipBox(zone, w, h);
   if (!contiguous) {
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (rows[y][x] === from) m.bits[y * w + x] = 1;
+    for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (rows[y][x] === from) m.bits[y * w + x] = 1;
     return m;
   }
   const stack: Cell[] = [at];
   while (stack.length) {
     const { x, y } = stack.pop()!;
-    if (x < 0 || y < 0 || x >= w || y >= h || m.bits[y * w + x] || rows[y][x] !== from) continue;
+    if (!inBox(b, { x, y }) || m.bits[y * w + x] || rows[y][x] !== from) continue;
     m.bits[y * w + x] = 1;
     stack.push({ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 });
   }

@@ -154,6 +154,44 @@ describe('O trilho da escrita e a folha ao lado (ReviewReader, PLANO-EDITAR-NA-L
     expect(folha()).withContext('a folha só monta quando uma parte abre').toBeNull();
   });
 
+  /** Espera a medida do lugar livre (um ResizeObserver) assentar. */
+  async function assenta(): Promise<void> {
+    for (let i = 0; i < 4; i++) {
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      await settle();
+    }
+  }
+
+  it('escrevendo, a folha do texto vai até o pé do que rola: o vazio embaixo das linhas também é onde se escreve', async () => {
+    store.add(note('encher1', 'Daily', { category: 'Receitas', text: '- [ ] Revisar o quadro' }));
+    await abre('encher1');
+    // a janela do Karma é baixa: o corpo com a altura de uma tela de verdade, para sobrar lugar embaixo do texto
+    q('.body')!.style.flex = 'none';
+    q('.body')!.style.height = '760px';
+    await editar();
+    await assenta();
+    const corpo = q('.body')!;
+    const pm = q('.texto-no-lugar .ProseMirror')!;
+    const caixa = pm.getBoundingClientRect();
+    const fundo = corpo.getBoundingClientRect().bottom - parseFloat(getComputedStyle(corpo).paddingBottom);
+    expect(corpo.scrollHeight).withContext('cabe sem rolar').toBeLessThanOrEqual(corpo.clientHeight + 1);
+    expect(Math.abs(caixa.bottom - fundo)).withContext('a folha acaba no pé do que rola').toBeLessThanOrEqual(2);
+    expect(caixa.height).withContext('mais que as seis linhas de antes').toBeGreaterThan(190);
+  });
+
+  it('escrevendo uma anotação mais longa que a tela, a folha cresce com o texto e o lugar dela também', async () => {
+    const longo = Array.from({ length: 60 }, (_, i) => `- [ ] Tarefa ${i + 1}`).join('\n');
+    store.add(note('encher2', 'Longa', { category: 'Receitas', text: longo }));
+    await abre('encher2');
+    await editar();
+    await assenta();
+    const corpo = q('.body')!;
+    const lugar = q('.texto-no-lugar')!.getBoundingClientRect();
+    const pm = q('.texto-no-lugar .ProseMirror')!.getBoundingClientRect();
+    expect(corpo.scrollHeight).withContext('rola').toBeGreaterThan(corpo.clientHeight);
+    expect(pm.bottom).withContext('o texto não passa do lugar dele').toBeLessThanOrEqual(lugar.bottom + 1);
+  });
+
   it('a Cartolina abre a prévia e o estojo ao lado; a cor escolhida acende o pontinho e o Salvar a grava', async () => {
     store.add(note('cartolina1', 'Pão', { category: 'Receitas' }));
     await abre('cartolina1');
