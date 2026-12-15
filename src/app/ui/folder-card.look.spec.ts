@@ -181,6 +181,10 @@ describe('a pasta customizada (FolderCard)', () => {
             return r.top + r.height / 2;
           };
           const texto = pill()!.querySelector<HTMLElement>('.texto')!;
+          // o círculo com folga em cima e embaixo, não encostado na borda da pílula (o dono, 15/dez)
+          const [p, ic] = [pill()!.getBoundingClientRect(), pill()!.querySelector('lucide-icon svg')!.getBoundingClientRect()];
+          expect(ic.top - p.top).withContext(`a folga de cima ${JSON.stringify(look)}`).toBeGreaterThanOrEqual(1.8);
+          expect(p.bottom - ic.bottom).withContext(`a folga de baixo ${JSON.stringify(look)}`).toBeGreaterThanOrEqual(1.8);
           expect(getComputedStyle(texto).getPropertyValue('text-box-trim')).withContext('o texto aparado nas maiúsculas').toBe('trim-both');
           expect(Math.abs(mid(pill()!.querySelector('lucide-icon svg')!) - mid(texto))).withContext(`o ícone ${JSON.stringify(look)}`).toBeLessThanOrEqual(0.6);
           expect(Math.abs(mid(pill()!) - mid(texto))).withContext(`a pílula ${JSON.stringify(look)}`).toBeLessThanOrEqual(0.6);

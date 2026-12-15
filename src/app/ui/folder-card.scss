@@ -282,7 +282,8 @@
   align-items: center;
   gap: 4px;
   max-width: 100%;
-  height: var(--qtd-alt);
+  // a linha da conta e 2px de folga: o círculo de 12px com ~2px em cima e embaixo (a frente já tem esse vão)
+  height: calc(var(--qtd-tam) * var(--qtd-alt) + 2px);
   padding: 0 7px 0 5px;
   border-radius: 99px;
   background: var(--pilula);
