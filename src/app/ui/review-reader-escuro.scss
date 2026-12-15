@@ -28,8 +28,9 @@
   --ink-2: rgb(236 230 219 / 0.74);
 }
 
-/* as folhas laterais (Detalhes e Comentários) no escuro: o mesmo grafite da leitura, numa janela ao lado dela */
-.lendo .par > .lado.leitura-escura {
+/* as folhas laterais (Detalhes e Comentários) no escuro: o mesmo grafite da leitura, numa janela ao lado dela; e os campos
+   (a busca da obra, as horas, a nota na mão) no grafite também na folha do meio, escrevendo: senão ficavam tiras brancas */
+.lendo .par > :is(.lado, .ficha).leitura-escura {
   --paper: #1f1d1b;
   --papel-ficha: #1f1d1b;
   --campo-papel: #2b2825;

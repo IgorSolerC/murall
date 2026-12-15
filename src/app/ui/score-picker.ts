@@ -13,6 +13,7 @@ let uid = 0;
       <legend>
         <span class="label rotulo">{{ label() }}</span>
         @if (weight(); as w) {
+          <span class="peso">
           <select
             class="weight"
             [class]="w"
@@ -24,6 +25,7 @@ let uid = 0;
               <option [value]="opt" [selected]="opt === w">{{ opt === 'normal' ? 'Peso normal' : weightLabels[opt] }}</option>
             }
           </select>
+          </span>
         }
       </legend>
       <div class="nums" [attr.hidden]="weight() === 'nao-tem' ? '' : null">
@@ -74,16 +76,42 @@ let uid = 0;
     }
     /* Peso da categoria: no normal, só um lembrete impresso à direita do nome, que não disputa com
        as notas. Mexeu no peso, ele vira etiqueta colada, como toda escolha da ficha em branco. */
-    .weight {
+    /* a setinha é um risco na cor da tinta (no escuro, creme), num ::after do invólucro: o select não tem ::after */
+    .peso {
+      position: relative;
+      display: inline-flex;
       margin-left: auto;
+      color: var(--ink-2);
+      transition:
+        color var(--t-ui) var(--ease-ui),
+        rotate var(--t-physical) var(--ease-physical);
+    }
+    .peso::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 9px;
+      width: 9px;
+      height: 6px;
+      translate: 0 -50%;
+      background: currentColor;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+      pointer-events: none;
+    }
+    .peso:has(.weight:hover) {
+      color: var(--ink);
+    }
+    .weight {
+      /* do tamanho do que está escrito: a setinha logo depois do "Peso normal", não na ponta do mais comprido */
+      field-sizing: content;
       height: 30px;
       padding: 0 24px 0 9px;
       border: 0;
       border-radius: 2px;
       appearance: none;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23151515' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-        right 8px center / 9px 6px no-repeat;
-      color: var(--ink-2);
+      background: transparent;
+      color: inherit;
       font-family: var(--f-label);
       font-weight: 800;
       font-size: 0.78rem;
@@ -96,7 +124,10 @@ let uid = 0;
         rotate var(--t-physical) var(--ease-physical);
     }
     .weight:hover {
-      background-color: rgb(21 21 21 / 0.06);
+      background-color: color-mix(in srgb, var(--ink) 7%, transparent);
+    }
+    .weight option {
+      background: var(--paper);
       color: var(--ink);
     }
     .weight:focus-visible {
@@ -108,10 +139,13 @@ let uid = 0;
     .weight.nao-tem {
       background-color: var(--paper);
       color: var(--ink);
-      rotate: -1.5deg;
       box-shadow:
-        inset 0 0 0 1.5px rgb(21 21 21 / 0.82),
+        inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 82%, transparent),
         0 2px 3px rgb(0 0 0 / 0.3);
+    }
+    .peso:has(.relevante, .pouco, .nao-tem) {
+      rotate: -1.5deg;
+      color: var(--ink);
     }
     /* categoria que o jogo não tem: some a fileira de números */
     :host(.off) .nums {
@@ -138,14 +172,14 @@ let uid = 0;
       line-height: 1;
       font-variant-numeric: tabular-nums;
       /* 44 números a pincel pesavam como ruído: os não escolhidos ficam em tinta mais rala */
-      color: rgb(21 21 21 / 0.6);
+      color: color-mix(in srgb, var(--ink) 60%, transparent);
       transition:
         background-color var(--t-ui) var(--ease-ui),
         color var(--t-ui) var(--ease-ui);
     }
     .num:hover {
       color: var(--ink);
-      background: rgb(21 21 21 / 0.06);
+      background: color-mix(in srgb, var(--ink) 7%, transparent);
     }
     .num:has(input:focus-visible) {
       outline: 3px solid var(--ink);

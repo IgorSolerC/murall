@@ -80,6 +80,13 @@
   min-width: min(20rem, 92vw);
 }
 
+/* no escuro, a caneta vermelha do círculo e do erro clareia (a de papel some no grafite) */
+:host-context(.leitura-escura) {
+  --red: #ff6b5c;
+  --red-deep: #ff9585;
+  --error-ink: #ff9a8a;
+}
+
 :host-context(.leitura-escura) .parte-solta {
   --parte-papel: #2b2825;
 }
