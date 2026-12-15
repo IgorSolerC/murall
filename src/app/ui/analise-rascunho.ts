@@ -20,11 +20,19 @@ import {
   formatRawScore,
   formatShift,
   musicGame,
+  PickedGame,
 } from '../core/review';
 import { isMusic, profileOf } from '../core/kinds';
 import { OriginalSwap, ReviewStore } from '../core/review-store';
+import { GameLookup, isJointCredit, isSteamCover } from '../core/game-lookup';
 import { DEFAULT_SCRIBBLE_INK, isAgedPaper } from '../core/paper';
 import type { NotaRascunho } from './nota-rascunho';
+
+/**
+ * A análise escreve na leitura (PLANO-TELA-UNICA-EM-TUDO.md, R5 a R8)? Desligado até a leitura dar conta de tudo o que o
+ * editor de sempre faz com ela (o julgamento, o texto, o pé, a nova); os specs ligam para provar cada rodada.
+ */
+export const ANALISE_NA_LEITURA = { on: false };
 
 /** A análise gravada: a ficha como foi, se é nova e a troca com a original (a rejogada mais antiga que ela). */
 export interface AnaliseGravada {
@@ -45,6 +53,9 @@ export interface AnaliseGravada {
  */
 export class AnaliseRascunho {
   private readonly store = inject(ReviewStore);
+  private readonly lookup = inject(GameLookup);
+  /** A busca da capa da Steam (ou do artista principal), logo depois de escolher a obra. */
+  private lookupAbort: AbortController | undefined;
 
   constructor(private readonly r: NotaRascunho) {}
 
@@ -152,6 +163,49 @@ export class AnaliseRascunho {
     this.difficulty.set(this.profile().difficulty ? o.difficulty : 'nenhuma');
     this.status.set(o.status);
     this.keptNotes.set(true);
+  }
+
+  /**
+   * A obra escolhida na busca. A música já vem com o artista do catálogo (dá para mudar; creditada a mais de um nome, a aba
+   * é a do artista principal); o jogo achado na RAWG tenta logo a capa da Steam, que tem o título.
+   */
+  pick(game: PickedGame): void {
+    this.stopLookup();
+    this.r.game.set(game);
+    if (this.music()) {
+      const credited = game.by ? cleanArtist(game.by) : null;
+      this.r.noteCategory.set(credited);
+      if (credited && isJointCredit(credited)) void this.mainArtist(game, credited);
+    }
+    if (game.source === 'rawg') void this.steamCover(game);
+  }
+
+  /** Para a busca da capa ou do artista (a obra trocou, ou quem escreve saiu). */
+  stopLookup(): void {
+    this.lookupAbort?.abort();
+  }
+
+  private async mainArtist(game: PickedGame, credited: string): Promise<void> {
+    const ctrl = new AbortController();
+    this.lookupAbort = ctrl;
+    try {
+      const main = await this.lookup.primaryArtist(game, ctrl.signal);
+      if (main && !ctrl.signal.aborted && this.r.game()?.sourceId === game.sourceId && this.r.noteCategory() === credited) this.r.noteCategory.set(cleanArtist(main));
+    } catch {
+      // sem o catálogo agora, fica o nome como veio
+    }
+  }
+
+  private async steamCover(game: PickedGame): Promise<void> {
+    const ctrl = new AbortController();
+    this.lookupAbort = ctrl;
+    try {
+      const found = await this.lookup.withSteamCover(game, ctrl.signal);
+      // a pessoa já escolheu outra capa (ou outra obra) enquanto procurava: fica a dela
+      if (!ctrl.signal.aborted && this.r.game() === game && isSteamCover(found.coverUrl)) this.r.game.set(found);
+    } catch {
+      // sem a capa da Steam, a arte da RAWG serve
+    }
   }
 
   scoreOf(k: RatedKey): number | null {

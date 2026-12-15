@@ -10,10 +10,13 @@ import { GroupPicker } from './group-picker';
 import { FolderPicker } from './folder-picker';
 import { TagPicker } from './tag-picker';
 import { CoverPicker } from './cover-picker';
+import { StatusPicker } from './status-picker';
+import { DifficultyPicker } from './difficulty';
 import type { NotaRascunho } from './nota-rascunho';
+import type { AnaliseRascunho } from './analise-rascunho';
 
 /** As partes que se abrem de uma etiqueta da ficha e escrevem no rascunho dela. */
-export type ParteId = 'grupo' | 'assunto' | 'tags' | 'data' | 'capa' | 'quem';
+export type ParteId = 'grupo' | 'assunto' | 'tags' | 'data' | 'capa' | 'quem' | 'status' | 'horas' | 'dificuldade';
 
 /**
  * O miolo de uma parte da ficha (o Grupo, a Pasta, as Tags, a Data, a Capa ou Quem vê), lendo e escrevendo no
@@ -22,7 +25,7 @@ export type ParteId = 'grupo' | 'assunto' | 'tags' | 'data' | 'capa' | 'quem';
  */
 @Component({
   selector: 'app-parte-da-nota',
-  imports: [IconModule, GroupPicker, FolderPicker, TagPicker, CoverPicker],
+  imports: [IconModule, GroupPicker, FolderPicker, TagPicker, CoverPicker, StatusPicker, DifficultyPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './parte-da-nota.html',
   styleUrl: './parte-da-nota.scss',
@@ -31,6 +34,8 @@ export class ParteDaNota {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly r = input.required<NotaRascunho>();
+  /** A parte da análise do rascunho (o Status, as Horas, a Dificuldade: PLANO-TELA-UNICA-EM-TUDO.md, D3), ou null na anotação. */
+  readonly analise = input<AnaliseRascunho | null>(null);
   readonly parte = input.required<ParteId>();
   /** O sufixo dos ids (o editor ao lado tem o seu): os campos se acham por eles, de fora também. */
   readonly sx = input('');

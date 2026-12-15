@@ -28,8 +28,8 @@ import { nomeEmDois, ondeSeEsta, sumarioDe, Topico } from './leitura-topicos';
 import { ROOM, Room } from './room';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
-import { NOTES, cap, g, profileOf } from '../core/kinds';
-import { BONUS_KIND_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, Review, doneCount, newId, doneDate, isDone, SCORE_LABEL, TEXT_MAX, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, NAME_MAX, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf, todayISO } from '../core/review';
+import { NOTES, cap, g, isMusic, isNotes, profileOf } from '../core/kinds';
+import { BONUS_KIND_LABEL, DIFFICULTY_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, PickedGame, Review, doneCount, newId, doneDate, isDone, SCORE_LABEL, TEXT_MAX, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, NAME_MAX, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf, todayISO } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SideBySide } from '../core/side-by-side';
 import { DEFAULT_NEW_PAPER, lookOf } from '../core/paper';
@@ -108,9 +108,11 @@ import { StudyStore } from '../core/study-store';
 import { FichaLinks } from '../core/ficha-link';
 import { OrganizeSheet } from './organize-sheet';
 import { ReviewEditor, SavedEvent } from './review-editor';
-import { LinhaDaNota, etiquetasDaNota } from './linha-da-nota';
+import { EtiquetaDaNota, LinhaDaNota, etiquetasDaAnalise, etiquetasDaNota } from './linha-da-nota';
+import { GameSearch } from './game-search';
 import { ParteDaNota, type ParteId } from './parte-da-nota';
 import { NotaRascunho } from './nota-rascunho';
+import { ANALISE_NA_LEITURA, AnaliseRascunho } from './analise-rascunho';
 import { EscritaLado, type ParteDoLado } from './escrita-lado';
 import { FolhaAoLadoMotion, type PecasDoLado } from './folha-ao-lado-motion';
 import { whenIdle } from '../core/idle';
@@ -288,9 +290,14 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
   return melhor;
 }
 
+/** Uma análise que a leitura já escreve no lugar (PLANO-TELA-UNICA-EM-TUDO.md, R5–R8; a música vem na R9). */
+function analiseAqui(r: Review): boolean {
+  return ANALISE_NA_LEITURA.on && !isNotes(r.kind) && !isMusic(r.kind);
+}
+
 @Component({
   selector: 'app-review-reader',
-  imports: [NgTemplateOutlet, RichEditor, BackdropClose, OwnCancel, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, FeedMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
+  imports: [NgTemplateOutlet, GameSearch, RichEditor, BackdropClose, OwnCancel, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, ReviewEditor, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, FeedMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // cada leitura é a sala das peças ampliadas dela (ui/room.ts): com duas abertas, o zoom fica no lado dela
   providers: [{ provide: ROOM, useExisting: forwardRef(() => ReviewReader) }],
@@ -321,6 +328,34 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
       (close)="onClosed()"
     >
       @if (review(); as r) {
+        <!-- a linha das etiquetas com a parte aberta: na anotação, na capa; na análise escrevendo, no lugar das palavras dela
+             (PLANO-TELA-UNICA-EM-TUDO.md, D3: o que a escrita acrescenta ocupa o lugar do que a leitura tira) -->
+        <ng-template #linhaDaFicha>
+                  <app-linha-da-nota [etiquetas]="etiquetas()" [escrevendo]="noLugar() && !soDoLado()" [aberta]="parteAberta()" sx="-leitura" (alterna)="alternaParte($event)" (fecha)="fechaParte()">
+                    @if (noLugar() && !soDoLado() && parteAberta(); as p) {
+                      <app-parte-da-nota
+                        [r]="nota"
+                        [analise]="escreveAnalise() ? analise : null"
+                        [parte]="p"
+                        sx="-leitura"
+                        [rotuloData]="escreveAnalise() ? analise.dateLabel() : 'Data'"
+                        [tentou]="tentouSalvar()"
+                        [grupoPreso]="nota.lockedGroup()"
+                        [grupos]="gruposAMao()"
+                        [tagsAMao]="tagsAMao()"
+                        [jogo]="nota.game()"
+                        [kind]="nota.kind()"
+                        [resumo]="nota.sharedSummary()"
+                        [travada]="nota.structureLocked()"
+                        [comFeed]="comFeed()"
+                        (pronto)="fechaParte()"
+                        (grupoMudou)="nota.kanban.sync()"
+                        (capa)="escreveAnalise() ? nota.game.set($event) : nota.setNoteCover($event.coverUrl)"
+                        (compartilhar)="openShare()"
+                      />
+                    }
+                  </app-linha-da-nota>
+        </ng-template>
         <!-- a ficha e, puxada de baixo dela pela orelha, a folha de comentários (só a cartolina: a dupla
              fica guardada, escondida, com o lugar onde se lia) -->
         <div class="par">
@@ -435,7 +470,18 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                  diz isso no pé); rola junto com o texto, e nada muda de tamanho (a fita pequena só aparece por cima) -->
             @if (comCapa()) {
               <div #capaFicha class="capa" [class.escrevendo]="noLugar() && !soDoLado()" (keydown)="teclaNoLugar($event)">
-                @if (noLugar() && !soDoLado()) {
+                @if (escreveAnalise()) {
+                  <!-- a análise escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D3): a fita é o nome da obra, que não se digita;
+                       ela (ou o lápis) abre a busca num papel solto embaixo, para trocar a obra. Na rejogada, presa -->
+                  <span class="capa-nome">
+                    <button type="button" class="capa-fita fita-obra" [class.vazia]="!nota.game()" [class.presa]="obraPresa()" [attr.aria-disabled]="obraPresa() ? 'true' : null" [attr.aria-expanded]="obraPresa() ? null : buscaDaObra()" [title]="obraPresa() ? 'A obra de ' + analise.profile().revisit.one + ' não muda' : 'Trocar a obra'" (click)="abreBuscaDaObra()">{{ nota.game()?.name || 'Qual ' + analise.profile().singular + '?' }}</button>@if (!obraPresa()) {<button type="button" class="capa-lapis" aria-label="Trocar a obra" title="Trocar a obra" (click)="abreBuscaDaObra()"><lucide-icon [img]="EditIcon" [size]="15" aria-hidden="true" /></button>}
+                  </span>
+                  @if (buscaDaObra()) {
+                    <div class="busca-da-obra parte-limpa" (keydown.escape)="fechaBuscaDaObra($event)">
+                      <app-game-search [kind]="nota.kind()" [initialQuery]="nota.game()?.name ?? ''" (picked)="escolheObra($event)" />
+                    </div>
+                  }
+                } @else if (noLugar() && !soDoLado()) {
                   <!-- escrevendo (D3 de PLANO-EDITAR-NA-LEITURA.md, a E3): o nome na própria fita, com um lápis solto logo
                        depois do fim dele (na mesma linha da última fita, nunca na borda), e o subtítulo no lugar dele; nada muda de tamanho. Enter no nome vai ao subtítulo; nele, ao texto -->
                   <span class="capa-nome"><span #fitaNome class="capa-fita" contenteditable="plaintext-only" role="textbox" aria-label="Nome da anotação" title="Clique para mudar o nome" data-vazio="Nome da anotação" [class.vazia]="!nomeEscrito()" [textContent]="nomeDoComeco().nome" (input)="escreveuNome()" (keydown)="teclaNoNome($event, 'nome')"></span><button type="button" class="capa-lapis" aria-label="Mudar o nome" title="Mudar o nome" (click)="mudaNome()"><lucide-icon [img]="EditIcon" [size]="15" aria-hidden="true" /></button></span>
@@ -448,28 +494,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
                 }
                 <!-- a linha das etiquetas (D3): a mesma lendo e escrevendo; escrevendo, cada uma abre a sua parte por cima do texto -->
                 @if (note()) {
-                  <app-linha-da-nota [etiquetas]="etiquetas()" [escrevendo]="noLugar() && !soDoLado()" [aberta]="parteAberta()" sx="-leitura" (alterna)="alternaParte($event)" (fecha)="fechaParte()">
-                    @if (noLugar() && !soDoLado() && parteAberta(); as p) {
-                      <app-parte-da-nota
-                        [r]="nota"
-                        [parte]="p"
-                        sx="-leitura"
-                        [tentou]="tentouSalvar()"
-                        [grupoPreso]="nota.lockedGroup()"
-                        [grupos]="gruposAMao()"
-                        [tagsAMao]="tagsAMao()"
-                        [jogo]="nota.game()"
-                        [kind]="nota.kind()"
-                        [resumo]="nota.sharedSummary()"
-                        [travada]="nota.structureLocked()"
-                        [comFeed]="comFeed()"
-                        (pronto)="fechaParte()"
-                        (grupoMudou)="nota.kanban.sync()"
-                        (capa)="nota.setNoteCover($event.coverUrl)"
-                        (compartilhar)="openShare()"
-                      />
-                    }
-                  </app-linha-da-nota>
+                  <ng-container [ngTemplateOutlet]="linhaDaFicha" />
                   <!-- a compartilhada que só se lê (PLANO-TELA-UNICA-EM-TUDO.md, D9): escrevendo, só o seu lado; o nome, as
                        etiquetas e o texto ficam como lidos -->
                   @if (soDoLado()) {
@@ -549,7 +574,10 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
               }
 
               @if (!note()) {
-              <div class="words">
+              <div class="words" [class.escrevendo]="escreveAnalise()">
+                @if (escreveAnalise()) {
+                  <ng-container [ngTemplateOutlet]="linhaDaFicha" />
+                }
                 @if (music()) {
                   <!-- o que é e de quem: "Álbum de Radiohead"; a música solta diz de qual álbum saiu -->
                   <p class="by">{{ formLabel() }}@if (artist()) { de {{ artist() }} }</p>
@@ -1228,7 +1256,7 @@ export class ReviewReader implements Room {
    */
   escrever(r: Review, parte?: ParteDoLado, progresso = false, fechaAoSair = false): boolean {
     // (a compartilhada que só se lê também: escreve só o seu lado, D9; e o canvas, o nome e a linha, D8)
-    if (!isNote(r)) return false;
+    if (!isNote(r) && !analiseAqui(r)) return false;
     this.whenFree(() => {
       this.open(r);
       this.editarNoLugar();
@@ -1376,10 +1404,36 @@ export class ReviewReader implements Room {
     return this.store.get(note.id) ?? note;
   };
 
+  /** A linha da análise escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D3). */
+  private etiquetasDaAnalise(): EtiquetaDaNota[] {
+    const n = this.nota;
+    const a = this.analise;
+    const p = a.profile();
+    const st = a.status();
+    const q = p.amount;
+    const h = a.hoursValue();
+    const temH = typeof h === 'number' && !Number.isNaN(h);
+    const d = a.difficulty();
+    const meu = this.owner() === null;
+    const comQuem = meu && (!!this.sharedEntry() || !!this.cloud.config());
+    return etiquetasDaAnalise({
+      status: st ? p.status[st] : null,
+      nomeDaData: a.dateLabel(),
+      data: n.dateValue(),
+      dataValida: n.dateValid(),
+      hoje: n.today(),
+      quantidade: q ? { nome: q.label, valor: temH ? `${String(h).replace('.', ',')} ${q.unit}` : cap(q.unit), cheia: temH, valida: a.hoursValid() } : null,
+      dificuldade: p.difficulty ? { nome: p.difficulty, valor: d === 'nenhuma' ? 'Dificuldade' : DIFFICULTY_LABEL[d], cheia: d !== 'nenhuma' } : null,
+      capa: !!n.game()?.coverUrl,
+      quem: !comQuem ? null : this.quemDe(n.isPrivate()),
+      tentou: this.tentouSalvar(),
+    });
+  }
+
   /** O Editar desta escreve no lugar do texto: a sua anotação (sozinha ou lado a lado, D9). */
   protected readonly editaNoLugar = computed(() => {
     const r = this.review();
-    return !!r && this.lendo() && this.owner() === null && isNote(r);
+    return !!r && this.lendo() && this.owner() === null && (isNote(r) || analiseAqui(r));
   });
   /**
    * Escrevendo a compartilhada que só se lê (PLANO-TELA-UNICA-EM-TUDO.md, D9): só o seu lado (o lugar no quadro e a carta);
@@ -1395,6 +1449,10 @@ export class ReviewReader implements Room {
    * Começa no Editar (`startFrom`); o texto fica em `rascunho` até salvar.
    */
   protected readonly nota = new NotaRascunho();
+  /** A parte da análise do rascunho (as notas, o status, as horas): escrevendo uma análise (PLANO-TELA-UNICA-EM-TUDO.md, D2). */
+  protected readonly analise = new AnaliseRascunho(this.nota);
+  /** Escrevendo uma análise, e não uma anotação. */
+  protected readonly escreveAnalise = computed(() => this.noLugar() && !this.nota.notes());
   /** A parte aberta de uma etiqueta da linha (escrevendo), ou null. */
   protected readonly parteAberta = signal<ParteId | null>(null);
   /** Já tentou salvar no lugar: a data errada fica vermelha na parte aberta. */
@@ -1420,6 +1478,7 @@ export class ReviewReader implements Room {
    */
   protected readonly etiquetas = computed(() => {
     const r = this.review();
+    if (r && this.escreveAnalise()) return this.etiquetasDaAnalise();
     if (!r || !this.note()) return [];
     const meu = this.owner() === null;
     const comQuem = meu && (!!this.sharedEntry() || !!this.cloud.config());
@@ -1558,6 +1617,13 @@ export class ReviewReader implements Room {
     const aoLado: Etq[] = this.canBeside() || this.sozinhaAoLado() ? [{ id: 'ao-lado', name: 'Ao lado', label: 'Abrir outra coisa ao lado, para consultar', icon: this.AddIcon, marca: false }] : [];
     // o canvas (D8): o nome e a linha, sem a Cartolina, o Kanban e os Flashcards (o quadro se escreve na página dele)
     if (this.canvas()) return [{ id: 'anotacao', name: 'Canvas', label: 'Canvas: o nome, o grupo, as tags e quem vê', icon: this.CanvasIcon, marca: false } as Etq, ...aoLado];
+    // a análise (D6): a Ficha (o julgamento e o texto), a Cartolina e o Ao lado; o Kanban e os Flashcards são das anotações
+    if (!n.notes())
+      return [
+        { id: 'anotacao', name: 'Ficha', label: 'Ficha: o julgamento e o texto', icon: this.WriteIcon, marca: false } as Etq,
+        { id: 'cartolina', name: 'Cartolina', label: n.decorated() ? 'Cartolina: com papel, estampa ou enfeites' : 'Cartolina', icon: this.KitIcon, marca: n.decorated() } as Etq,
+        ...aoLado,
+      ];
     const out: Etq[] = [
       { id: 'anotacao', name: 'Anotação', label: 'Anotação: só o texto', icon: this.WriteIcon, marca: false },
       ...(this.soDoLado() ? [] : [{ id: 'cartolina' as const, name: 'Cartolina', label: n.decorated() ? 'Cartolina: com papel, estampa ou enfeites' : 'Cartolina', icon: this.KitIcon, marca: n.decorated() }]),
@@ -1851,10 +1917,42 @@ export class ReviewReader implements Room {
 
   /** O nome, as etiquetas ou quem vê mudaram desde o Editar. */
   private cabecaMudou(): boolean {
-    return this.noLugar() && JSON.stringify(this.nota.state()) !== this.cabecaDoComeco;
+    return this.noLugar() && JSON.stringify(this.estadoDaCabeca()) !== this.cabecaDoComeco;
   }
 
   /** Começa a cabeça do Editar: o rascunho como a anotação está, a fita e o subtítulo, nenhuma parte aberta. */
+  /** O que mora na ficha e se escreve na cabeça: o do rascunho e, na análise, o dela (as notas, o status, as horas). */
+  private estadoDaCabeca(): unknown[] {
+    return this.nota.notes() ? this.nota.state() : [...this.nota.state(), ...this.analise.state()];
+  }
+
+  // ===== A obra da análise escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D3) =====
+  /** A busca da obra aberta, num papel solto embaixo da fita (trocar a obra). */
+  protected readonly buscaDaObra = signal(false);
+  /** A obra presa: a rejogada é mais uma vez da mesma (sem trocar). */
+  protected readonly obraPresa = computed(() => !!this.nota.revisitRoot());
+
+  protected abreBuscaDaObra(): void {
+    if (this.obraPresa()) return;
+    this.fechaParte();
+    this.buscaDaObra.set(true);
+    afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLInputElement>('.busca-da-obra input')?.focus(), { injector: this.injector });
+  }
+
+  protected escolheObra(game: PickedGame): void {
+    this.analise.pick(game);
+    this.buscaDaObra.set(false);
+    afterNextRender(() => this.dialog().nativeElement.querySelector<HTMLElement>('.capa .fita-obra')?.focus(), { injector: this.injector });
+  }
+
+  protected fechaBuscaDaObra(e?: Event): void {
+    if (!this.buscaDaObra()) return;
+    e?.preventDefault();
+    e?.stopPropagation();
+    this.buscaDaObra.set(false);
+    this.dialog().nativeElement.querySelector<HTMLElement>('.capa .fita-obra')?.focus();
+  }
+
   private comecaCabeca(now: Review): void {
     const pedida = this.nova() && this.novaPedida?.id === now.id ? this.novaPedida : null;
     if (pedida) this.nota.startNew(pedida);
@@ -1866,7 +1964,9 @@ export class ReviewReader implements Room {
     this.subAberto.set(!!p.sub);
     this.parteAberta.set(null);
     this.tentouSalvar.set(false);
-    this.cabecaDoComeco = JSON.stringify(this.nota.state());
+    if (!isNote(now)) this.analise.start(now);
+    this.buscaDaObra.set(false);
+    this.cabecaDoComeco = JSON.stringify(this.estadoDaCabeca());
     // o lugar no quadro como está agora; a folha ao lado começa fechada (e desmontada)
     this.nota.kanban.sync();
     this.kanbanDoComeco = this.nota.kanban.snapshot();
@@ -2161,6 +2261,8 @@ export class ReviewReader implements Room {
       this.toasts.show('Agora você só lê esta anotação, e o que escreveu não pode ser salvo nela. Copie o texto antes de sair.', undefined, 8000);
       return;
     }
+    // a análise (PLANO-TELA-UNICA-EM-TUDO.md, D2): grava pelo rascunho dela, com a base de quando se começou
+    if (this.escreveAnalise()) return this.salvaAnalise(outro);
     // o nome, as etiquetas ou quem vê mudaram (ou a setinha trocou o Feed): grava tudo pelo rascunho, como o editor de
     // sempre (as perguntas, a base de quando se começou, os links que passam para o nome novo, o grupo compartilhado que
     // muda na nuvem)
@@ -2230,6 +2332,40 @@ export class ReviewReader implements Room {
     this.saiDoLugar();
     this.avisaSalvou(now.id, { ...avisos, ...(mudouTexto ? {} : { onlyPlace: true }) });
     this.fechaSeVeioDeFora();
+  }
+
+  /**
+   * Salva a análise que se escreve no lugar: o rascunho dela monta e grava (`AnaliseRascunho.saveReview`, o mesmo salvar do
+   * editor de sempre). Faltando algo, a parte dele abre, com o que falta aceso.
+   */
+  private salvaAnalise(outro: boolean): void {
+    const audience = this.nota.isPrivate() ? 'privada' : this.nota.announces() !== outro ? 'publicar' : 'visivel';
+    const textoAntes = this.nota.text();
+    this.nota.text.set(this.rascunho());
+    const gravada = this.analise.saveReview(audience);
+    if (!gravada) {
+      this.nota.text.set(textoAntes);
+      return this.mostraOQueFalta();
+    }
+    const next = this.store.get(gravada.review.id) ?? gravada.review;
+    this.review.set(next);
+    this.other()?.refreshFrom(next.id);
+    this.saiDoLugar();
+    // a troca da original (a rejogada mais antiga) avisa como no editor de sempre; com duas abertas, os dois lados ouvem
+    if (gravada.swap || gravada.isNew || this.split()) this.saved.emit({ id: next.id, isNew: gravada.isNew, ...(gravada.swap ? { swap: gravada.swap } : {}) });
+    this.fechaSeVeioDeFora();
+  }
+
+  /** O que falta na análise, na ordem da ficha: a obra, o status, a data, a quantidade (as notas vêm com o boletim, R6). */
+  private mostraOQueFalta(): void {
+    const n = this.nota;
+    const a = this.analise;
+    if (!n.game()) return this.abreBuscaDaObra();
+    if (!a.status()) return this.abreParte('status');
+    if (!n.dateValid()) return this.abreParte('data');
+    if (!a.hoursValid()) return this.abreParte('horas');
+    if (this.rascunho().trim().length > TEXT_MAX) return this.editorNoLugar()?.focus();
+    this.toasts.show(a.missingScores().length || a.noneCounts() ? 'Faltam notas no boletim para pregar.' : 'A nota final na mão vai de 0 a 11.');
   }
 
   /**
@@ -4803,6 +4939,7 @@ export class ReviewReader implements Room {
   escNoLugar(): void {
     if (this.noLugar()) {
       if (this.parteAberta()) return this.fechaParte();
+      if (this.buscaDaObra()) return this.fechaBuscaDaObra();
       // a folha ao lado aberta: o Esc fecha só ela, e o foco volta à etiqueta dela
       const aberta = this.ladoEscrita();
       if (aberta) {

@@ -73,6 +73,47 @@ export function etiquetasDaNota(f: FonteDaLinha): EtiquetaDaNota[] {
   return out;
 }
 
+/** O que a linha da análise mostra escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D3). */
+export interface FonteDaAnalise {
+  /** O status numa palavra ("Terminei"), ou null sem status. */
+  status: string | null;
+  /** O nome da data pelo status ("Concluído em"). */
+  nomeDaData: string;
+  data: string | null;
+  dataValida: boolean;
+  hoje: string;
+  /** A quantidade do mural (as horas, as páginas): o nome, o que se lê, se tem e se vale; null: o mural não conta. */
+  quantidade: { nome: string; valor: string; cheia: boolean; valida: boolean } | null;
+  /** A dificuldade (o nome da parte e o que se lê); null: o mural não tem. */
+  dificuldade: { nome: string; valor: string; cheia: boolean } | null;
+  capa: boolean;
+  quem: FonteDaLinha['quem'];
+  /** Já tentou salvar: o que falta acende. */
+  tentou: boolean;
+}
+
+/**
+ * As etiquetas da linha da análise escrevendo (D3): Status, Data (com a palavra do status), a quantidade do mural, a
+ * Dificuldade e a Capa; Quem vê na ponta direita. Lendo, a análise mostra as palavras de sempre (`.words`).
+ */
+export function etiquetasDaAnalise(f: FonteDaAnalise): EtiquetaDaNota[] {
+  const out: EtiquetaDaNota[] = [];
+  out.push({ id: 'status', nome: 'Como foi?', icone: ICON.bandeira, valor: f.status ?? 'Como foi?', falado: f.status ?? 'sem status', cheia: !!f.status, errada: f.tentou && !f.status });
+  const dia = dataCurta(f.data, f.dataValida, f.hoje);
+  out.push({ id: 'data', nome: f.nomeDaData, icone: ICON.calendario, valor: dia, falado: dia, cheia: f.data !== null, errada: !f.dataValida });
+  if (f.quantidade) {
+    const q = f.quantidade;
+    out.push({ id: 'horas', nome: q.nome, icone: ICON.relogio, valor: q.valor, falado: q.cheia ? q.valor : 'em branco', cheia: q.cheia, errada: !q.valida });
+  }
+  if (f.dificuldade) {
+    const d = f.dificuldade;
+    out.push({ id: 'dificuldade', nome: d.nome, icone: ICON.caveira, valor: d.valor, falado: d.valor, cheia: d.cheia });
+  }
+  out.push({ id: 'capa', nome: 'Capa', icone: ICON.imagem, valor: f.capa ? 'Trocar capa' : 'Pôr capa', falado: f.capa ? 'com capa' : 'sem capa', cheia: f.capa });
+  if (f.quem) out.push({ id: 'quem', nome: 'Quem vê', icone: f.quem.icone, valor: f.quem.curto, falado: f.quem.falado, cheia: true });
+  return out;
+}
+
 /**
  * A linha das etiquetas da cabeça da anotação (D3 de PLANO-EDITAR-NA-LEITURA.md, a V1 com a E3 aprovadas pelo dono em
  * 09/dez): presa à coluna do texto, a mesma lendo e escrevendo, sem caixa nenhuma, com Quem vê sozinho na ponta direita

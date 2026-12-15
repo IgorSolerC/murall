@@ -178,7 +178,7 @@ escrita.
 
 ## Rodadas
 
-**No main até a R4** (BUILD 1387, 14/dez). A próxima é a R5.
+**No main até a R5** (BUILD 1388, 15/dez), com a análise na leitura ainda desligada no site (`ANALISE_NA_LEITURA`, liga na R7). A próxima é a R6.
 
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
@@ -236,9 +236,18 @@ escrita.
   o desejo que saem). O `ReviewEditor` usa os sinais dele com os nomes de sempre; os 184 casos do editor e do quadro passam
   sem tocar neles; `analise-rascunho.spec.ts` com 8 casos. O nome `FichaRascunho` fica para quando a leitura juntar as
   duas partes (R5), para não trocar o nome em toda a leitura à toa.
-- [ ] **R5. A cabeça da análise (D3).** A fita da obra com a busca, o lápis, a linha com as partes da análise. Prova: nada
+- [x] **R5. A cabeça da análise (D3).** A fita da obra com a busca, o lápis, a linha com as partes da análise. Prova: nada
   pula no Editar (`medir.mjs`); a linha lendo igual à de hoje; cada parte abre, muda e salva; `review-editor.labels` e
   `.props` (as partes da análise) portados.
+  Feito em 15/dez (BUILD 1388), atrás de `ANALISE_NA_LEITURA` (desligado no site até a R7; os specs ligam): o Editar de uma
+  análise (fora a música, R9) escreve na leitura. A fita é um botão com o nome da obra que abre `app-game-search` num papel
+  solto (`papel-solto` em `_parte-limpa.scss`, o mesmo da parte aberta); a obra escolhida passa por `AnaliseRascunho.pick`
+  (a capa da Steam, o artista principal, agora também do editor de sempre); na rejogada, presa. A linha
+  (`etiquetasDaAnalise`: Status, Data com a palavra do status, Horas ou Páginas, Dificuldade, Capa, Quem vê) entra no lugar
+  das palavras de dia e horas (`.words`), e as partes Status, Horas e Dificuldade moram no `ParteDaNota` (o editor de sempre
+  usa as mesmas). O trilho é Ficha, Cartolina e Ao lado; o Salvar grava pelo `saveReview` e abre o que falta.
+  `review-reader.analise.spec.ts` com 7 casos. Ficam para as próximas: o `medir.mjs` com a análise (R7, quando ligar), as
+  fotos, e as notas, que o boletim escreve na R6.
 - [ ] **R6. O julgamento no lugar (D4).** O boletim que vira as notas, a média ao vivo, a nota na mão, os bônus, o
   veredito, as caveiras, os erros no lugar. Prova: as notas e os pesos gravados; a nota na mão e a volta à média; os
   erros com o cursor no primeiro; nada rola de lado de 1440 a 320px; os casos de notas, bônus e veredito portados.
