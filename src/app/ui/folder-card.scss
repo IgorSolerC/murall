@@ -269,6 +269,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* a linha da conta com a pílula: flex, a pílula no meio dela (em linha, ela sentava na linha de base pelo pé do ícone e
+   ficava 2px acima de onde a conta de sempre fica) */
+.qtd:has(> .pendentes) {
+  display: flex;
+  align-items: center;
+  /* a altura da linha de sempre: a pílula passa um pouco dela, por igual em cima e embaixo, e nada se mexe */
+  height: 1lh;
+}
+
 /* a pasta que conta as pendentes (PLANO-PASTAS-PENDENTES.md, D3): uma pílula no lugar da conta, da altura da linha
    (a frente não cresce), sutil: uma lavagem do tom fundo da pasta sobre o papel dela, com a letra nesse tom (todo
    detalhe sai da cor da pasta; a grafite e a Etiqueta em ui/_pasta-enfeites.scss); todas finalizadas, a lavagem e a

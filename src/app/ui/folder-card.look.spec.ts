@@ -166,6 +166,8 @@ describe('a pasta customizada (FolderCard)', () => {
       for (const look of [{}, ...looks]) {
         await set(look);
         const plain = card().querySelector<HTMLElement>('.frente')!.getBoundingClientRect().height;
+        // a linha da conta de sempre: a pílula fica no meio dela, nem acima nem abaixo (o dono, 15/dez: "uns 2 pixels para cima")
+        const linha = card().querySelector<HTMLElement>('.qtd')!.getBoundingClientRect();
         await set({ ...look, pending: true });
         for (const [open, finished] of [
           [3, 1],
@@ -181,6 +183,7 @@ describe('a pasta customizada (FolderCard)', () => {
             return r.top + r.height / 2;
           };
           const texto = pill()!.querySelector<HTMLElement>('.texto')!;
+          expect(Math.abs(mid(pill()!) - (linha.top + linha.height / 2))).withContext(`a pílula no meio da linha ${JSON.stringify(look)}`).toBeLessThanOrEqual(0.6);
           // o círculo com folga em cima e embaixo, não encostado na borda da pílula (o dono, 15/dez)
           const [p, ic] = [pill()!.getBoundingClientRect(), pill()!.querySelector('lucide-icon svg')!.getBoundingClientRect()];
           expect(ic.top - p.top).withContext(`a folga de cima ${JSON.stringify(look)}`).toBeGreaterThanOrEqual(1.8);
