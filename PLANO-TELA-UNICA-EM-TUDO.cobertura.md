@@ -9,22 +9,22 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | aberto de fora das Anotações (o "Escrever uma nota nova" do Calendário, nas Utilidades), continua uma anotação | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | tem só Público e Privado, sem Visível | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a privada não tem setinha; a pública tem, colada ao botão | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | pregar no mural publica: vai para o Feed | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a setinha prega sem publicar no Feed | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | o Esc fecha só o bilhete da setinha, não a ficha | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a que está fora do Feed continua fora ao salvar; a setinha a publica no Feed | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | salvar a que está fora do Feed não a publica | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a que já foi para o Feed não tem setinha | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a privada que passa a pública ganha a setinha para salvar sem o Feed | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | sem a nuvem, não há quem vê nem setinha | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a etiqueta Quem vê diz com quem ela está, e a dica, a frase inteira (core/access.ts) | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | "Quem vê?" mostra como ela está e leva ao Compartilhar, em vez das opções | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | quem só edita vê como ela está e que só o dono e os gestores mudam | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | mudou em Compartilhar: o editor acompanha, salva sem desfazer e fecha sem perguntar | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | salvar a compartilhada depois do Compartilhar guarda o quem vê de agora | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | aberto de fora das Anotações (o "Escrever uma nota nova" do Calendário, nas Utilidades), continua uma anotação | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | tem só Público e Privado, sem Visível | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | a privada não tem setinha; a pública tem, colada ao botão | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | pregar no mural publica: vai para o Feed | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | a setinha prega sem publicar no Feed | R3b | `review-reader.criar`: pública, com a nuvem: a setinha ao lado do Pregar prega sem publicar no Feed |
+| [x] | o Esc fecha só o bilhete da setinha, não a ficha | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | a que está fora do Feed continua fora ao salvar; a setinha a publica no Feed | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | salvar a que está fora do Feed não a publica | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | a que já foi para o Feed não tem setinha | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | a privada que passa a pública ganha a setinha para salvar sem o Feed | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | sem a nuvem, não há quem vê nem setinha | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | a etiqueta Quem vê diz com quem ela está, e a dica, a frase inteira (core/access.ts) | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | "Quem vê?" mostra como ela está e leva ao Compartilhar, em vez das opções | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | quem só edita vê como ela está e que só o dono e os gestores mudam | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | mudou em Compartilhar: o editor acompanha, salva sem desfazer e fecha sem perguntar | R3b | `review-reader.audience` (o mesmo caso na escrita) |
+| [x] | salvar a compartilhada depois do Compartilhar guarda o quem vê de agora | R3b | `review-reader.audience` (o mesmo caso na escrita) |
 
 ## `review-editor.beside.spec.ts` (13)
 
@@ -108,23 +108,23 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | sem as duas: pergunta pelas duas; Voltar não salva | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | confirmando, salva sem as duas | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | só sem tag: pergunta só pela tag; com as duas, não pergunta | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | "Nunca mais me perguntar isso" desliga a pergunta do que faltou, e só dela | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | Voltar abre a parte do que faltou: o grupo, ou as tags | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | na tela, a categoria se chama grupo: a etiqueta, a parte e o que o leitor de tela lê | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | desligada a pergunta, salva direto | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a que já estava sem as duas salva sem perguntar | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a que tinha categoria e perdeu: pergunta só pela categoria | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a que tinha tag e perdeu: pergunta só pela tag | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a que estava sem categoria e perdeu a tag: pergunta só pela tag | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | começa desmarcada em cada pergunta e volta junto com a resposta | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a categoria nova ganha uma cor sorteada, que a prévia já mostra | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a categoria que já tem anotação fica como está | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a que já tem cor fica com ela; com só o ícone, ganha a cor e mantém o ícone | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | tirada a cor, ela não volta sozinha | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | não leva o espaço da estampa nem as sementes das camadas que não tem | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | sem as duas: pergunta pelas duas; Voltar não salva | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | confirmando, salva sem as duas | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | só sem tag: pergunta só pela tag; com as duas, não pergunta | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | "Nunca mais me perguntar isso" desliga a pergunta do que faltou, e só dela | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | Voltar abre a parte do que faltou: o grupo, ou as tags | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | na tela, a categoria se chama grupo: a etiqueta, a parte e o que o leitor de tela lê | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | desligada a pergunta, salva direto | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | a que já estava sem as duas salva sem perguntar | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | a que tinha categoria e perdeu: pergunta só pela categoria | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | a que tinha tag e perdeu: pergunta só pela tag | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | a que estava sem categoria e perdeu a tag: pergunta só pela tag | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | começa desmarcada em cada pergunta e volta junto com a resposta | R3b | `confirm.spec` (movido: é da Confirm) |
+| [x] | a categoria nova ganha uma cor sorteada, que a prévia já mostra | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | a categoria que já tem anotação fica como está | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | a que já tem cor fica com ela; com só o ícone, ganha a cor e mantém o ícone | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | tirada a cor, ela não volta sozinha | R3b | `review-reader.labels` (o mesmo caso na escrita) |
+| [x] | não leva o espaço da estampa nem as sementes das camadas que não tem | R3b | `review-reader.labels` (o mesmo caso na escrita) |
 
 ## `review-editor.music.spec.ts` (6)
 
@@ -155,44 +155,44 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | a anotação: o nome na faixa e as etiquetas de grupo, tags, data, capa e quem vê; o Kanban é uma aba | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | a anotação: o nome na faixa e as etiquetas de grupo, tags, data, capa e quem vê; o Kanban é uma aba | R3b | `review-reader.props` (o mesmo caso na escrita) |
 | [ ] | a resenha: data, horas, dificuldade e quem vê; a capa só depois de escolher o jogo | R5 | a linha das etiquetas da análise |
-| [ ] | uma parte de cada vez: abrir outra troca, a mesma etiqueta fecha, e o Esc fecha só a parte | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | as tags: tocar amarra e solta; um nome novo com Enter cria; a estrela deixa sempre à mão | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | o Kanban: a anotação do quadro anda de coluna, ganha importância e status ao salvar | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | o Kanban na mão limpa (PLANO-EDITAR-NA-LEITURA.md, R5b): segmentos quietos sem tracejado, o interruptor sem amarelo, o Deixar em red-deep; e nada passa da borda nem rola de lado, de 280 a 620px | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | uma parte de cada vez: abrir outra troca, a mesma etiqueta fecha, e o Esc fecha só a parte | R3b | `review-reader.props` |
+| [x] | as tags: tocar amarra e solta; um nome novo com Enter cria; a estrela deixa sempre à mão | R3b | `review-reader.props` |
+| [x] | o Kanban: a anotação do quadro anda de coluna, ganha importância e status ao salvar | R3b | `review-reader.props` |
+| [x] | o Kanban na mão limpa (PLANO-EDITAR-NA-LEITURA.md, R5b): segmentos quietos sem tracejado, o interruptor sem amarelo, o Deixar em red-deep; e nada passa da borda nem rola de lado, de 280 a 620px | R3b | `review-reader.props` |
 | [ ] | a parte aberta fica na frente do alto do texto e da régua, que ficam presos em cima da folha | — | sai com o editor: o arranjo da folha dele (a leitura prova o dela em review-reader.cabeca e .layout) |
 | [ ] | na anotação, a folha do texto vai até o pé da página, sem rolar | — | sai com o editor: o arranjo da folha dele (a leitura prova o dela em review-reader.cabeca e .layout) |
-| [ ] | o Kanban: o palco mostra a coluna escolhida com a anotação nela, como vai ficar, entre as vizinhas | R3b | a coluna do Kanban na folha ao lado |
-| [ ] | o Kanban: "Deixar de ser tarefa no Kanban" tira a anotação do quadro (ela fica no mural); transformar de novo devolve tudo | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | o Kanban: a nova escolhe a coluna (e a importância) e cai nela pelo pedido | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | de dentro do Kanban, o quadro é a mesma aba do mural (sem seção à parte), com as dependências | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a nova pedida de uma coluna: trocar o grupo leva para a primeira coluna do quadro novo | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a aba Kanban sem grupo: diz por quê e leva até o grupo; escolhido, o quadro dele aparece na aba | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | o Kanban: o palco mostra a coluna escolhida com a anotação nela, como vai ficar, entre as vizinhas | R3b | `review-reader.props`: a folha mostra a coluna escolhida |
+| [x] | o Kanban: "Deixar de ser tarefa no Kanban" tira a anotação do quadro (ela fica no mural); transformar de novo devolve tudo | R3b | `review-reader.props` |
+| [x] | o Kanban: a nova escolhe a coluna (e a importância) e cai nela pelo pedido | R3b | `review-reader.props` |
+| [x] | de dentro do Kanban, o quadro é a mesma aba do mural (sem seção à parte), com as dependências | R3b | `review-reader.props` |
+| [x] | a nova pedida de uma coluna: trocar o grupo leva para a primeira coluna do quadro novo | R3b | `review-reader.props` |
+| [x] | a aba Kanban sem grupo: diz por quê e leva até o grupo; escolhido, o quadro dele aparece na aba | R3b | `review-reader.props`: o Kanban sem grupo |
 | [ ] | as setas passam pela aba Kanban, entre a Cartolina e o Flashcard; a resenha não tem essa aba | R7 | o trilho da análise sem Kanban |
-| [ ] | abre na aba, com o foco nela, e a próxima abertura volta ao que se escreve | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | só o quadro mudou: a anotação fica como está, sem hora nova | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | mudou o nome também: a anotação é salva junto | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | "Deixar de ser tarefa no Kanban" vale ao salvar; o Esc antes disso fala de ajustes, não do que foi escrito | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a observação: limpa os espaços, vale no Enter, e o x tira | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | o interruptor do mural vale ao salvar | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | salvar só grava o que mudou aqui: o que outra aba mudou nesse meio-tempo fica | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | as dependências: o seletor esconde as que fariam roda; pôr e tirar valem ao salvar | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | ir para Feito com dependência aberta: "Esperar" deixa na coluna e guarda o resto; o sim leva | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | abre na aba, com o foco nela, e a próxima abertura volta ao que se escreve | R3b | `review-reader.props`: abre com a folha do Kanban |
+| [x] | só o quadro mudou: a anotação fica como está, sem hora nova | R3b | `review-reader.props` |
+| [x] | mudou o nome também: a anotação é salva junto | R3b | `review-reader.props` |
+| [x] | "Deixar de ser tarefa no Kanban" vale ao salvar; o Esc antes disso fala de ajustes, não do que foi escrito | R3b | `review-reader.props` (o Cancelar pergunta; o título da pergunta é o da escrita) |
+| [x] | a observação: limpa os espaços, vale no Enter, e o x tira | R3b | `review-reader.props` |
+| [x] | o interruptor do mural vale ao salvar | R3b | `review-reader.props` |
+| [x] | salvar só grava o que mudou aqui: o que outra aba mudou nesse meio-tempo fica | R3b | `review-reader.props` |
+| [x] | as dependências: o seletor esconde as que fariam roda; pôr e tirar valem ao salvar | R3b | `review-reader.props` |
+| [x] | ir para Feito com dependência aberta: "Esperar" deixa na coluna e guarda o resto; o sim leva | R3b | `review-reader.props` |
 | [x] | quem só lê a compartilhada: só as abas Kanban e Flashcard, o nome sem escrever, e a anotação não muda | R2 | `review-reader.so-leitura`: "o Editar dela escreve só o seu lado…" e "o Kanban é seu…" |
-| [ ] | o dono do grupo troca o grupo dela: a nuvem a leva (moveNote) com o grupo escolhido | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a nuvem recusa a troca: nada muda aqui (nem o grupo, nem o quadro), e o editor continua aberto com a escolha | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a edição vale mesmo com o editor fechado enquanto a nuvem leva a anotação para o outro grupo | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | para outro grupo compartilhado: pergunta antes, dizendo quem do grupo de agora deixa de vê-la (e que escreveu) | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | quem não é o dono do grupo: o grupo fica preso, e salvar não muda o grupo | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | o Esc com a observação ainda sendo escrita pergunta antes de fechar, em vez de perdê-la | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a observação escrita na aba Kanban sobrevive a trocar de aba e voltar, e vale ao salvar de outra aba | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a aba da cartolina: o que está na ficha aparece no estojo; "Só a cartolina" tira tudo menos a cor | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | ficha nova nasce com textura lisa; ficha antiga sem papel continua cartolina ao abrir | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a pasta: as do grupo à mão (também as criadas), de A a Z; tocar escolhe e fecha; um nome novo com Enter cria dentro da escolhida; salva na anotação | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | a pasta: a anotação nova pedida numa pasta (a aberta no mural) já nasce nela; "Sem pasta" tira | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | o que falta abre a parte dele: a data inválida abre a Data | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
-| [ ] | as tags sugeridas são só as das anotações do mesmo lugar (o mural, o Kanban ou os dois); as pastas são as do grupo | R3b | a anotação na leitura (o caso do editor de sempre, refeito na escrita) |
+| [x] | o dono do grupo troca o grupo dela: a nuvem a leva (moveNote) com o grupo escolhido | R3b | `review-reader.props` |
+| [x] | a nuvem recusa a troca: nada muda aqui (nem o grupo, nem o quadro), e o editor continua aberto com a escolha | R3b | `review-reader.props` |
+| [x] | a edição vale mesmo com o editor fechado enquanto a nuvem leva a anotação para o outro grupo | R3b | `review-reader.props` |
+| [x] | para outro grupo compartilhado: pergunta antes, dizendo quem do grupo de agora deixa de vê-la (e que escreveu) | R3b | `review-reader.props` |
+| [x] | quem não é o dono do grupo: o grupo fica preso, e salvar não muda o grupo | R3b | `review-reader.props` |
+| [x] | o Esc com a observação ainda sendo escrita pergunta antes de fechar, em vez de perdê-la | R3b | `review-reader.props` |
+| [x] | a observação escrita na aba Kanban sobrevive a trocar de aba e voltar, e vale ao salvar de outra aba | R3b | `review-reader.props` |
+| [x] | a aba da cartolina: o que está na ficha aparece no estojo; "Só a cartolina" tira tudo menos a cor | R3b | `review-reader.props` |
+| [x] | ficha nova nasce com textura lisa; ficha antiga sem papel continua cartolina ao abrir | R3b | `review-reader.props` |
+| [x] | a pasta: as do grupo à mão (também as criadas), de A a Z; tocar escolhe e fecha; um nome novo com Enter cria dentro da escolhida; salva na anotação | R3b | `review-reader.props` |
+| [x] | a pasta: a anotação nova pedida numa pasta (a aberta no mural) já nasce nela; "Sem pasta" tira | R3b | `review-reader.props` |
+| [x] | o que falta abre a parte dele: a data inválida abre a Data | R3b | `review-reader.props` |
+| [x] | as tags sugeridas são só as das anotações do mesmo lugar (o mural, o Kanban ou os dois); as pastas são as do grupo | R3b | `review-reader.props` (consertado: a leitura sugeria as de todo o grupo) |
 
 ## `review-editor.remove.spec.ts` (5)
 
