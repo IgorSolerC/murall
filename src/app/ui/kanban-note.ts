@@ -10,7 +10,6 @@ import { Review } from '../core/review';
 import { Settings } from '../core/settings';
 import { pinningFor } from '../core/wall-physics';
 import { KanbanDepsBadge } from './kanban-deps';
-import { WishTags } from './wish-tags';
 import { IMPORTANCE_LEVEL, IMPORTANCE_STEPS } from './kanban-icons';
 import { CARD_IMPORTS, CARD_STYLES, CARD_TEMPLATE, ReviewCard } from './review-card';
 
@@ -61,10 +60,11 @@ export class KanbanReviewCard extends ReviewCard {
 
 /**
  * Uma anotação no quadro (ver pages/kanban-page.ts), numa de duas vistas:
- * - **fichas**: a ficha simples dela e, dentro dela, o pé na voz dos Detalhes da leitura
- *   (PLANO-KANBAN-CARD-LIMPO.md): a observação entre aspas e, numa fileira, as tags na legenda (cada uma
- *   com o quadradinho na sua cor) e, do outro lado, o selo das dependências e os tracinhos da importância;
- *   tocar na ficha abre a leitura. O assunto abre a linha da data.
+ * - **fichas**: a ficha simples dela e, dentro dela, o pé (PLANO-KANBAN-CARD-LIMPO.md, a versão A que o dono
+ *   escolheu): a observação entre aspas e uma fileira que começa sempre pela importância (os tracinhos e o nome, na
+ *   tinta da ficha), depois as dependências e as tags em pílulas creme com o ponto da cor (o creme é o mesmo em toda
+ *   cartolina, então a cor aparece até na tag da cor da ficha); tocar na ficha abre a leitura. O assunto abre a linha
+ *   da data.
  * - **títulos** (`dense`): só uma tira da cartolina dela com o assunto e o nome, a observação na linha de baixo do
  *   nome e, na ponta, o selo das dependências e os tracinhos da importância, para caber o quadro inteiro na tela.
  * Nas duas, as etiquetas de tinta das ações (as do Fixar e do Finalizar do mural) aparecem com o mouse
@@ -74,7 +74,7 @@ export class KanbanReviewCard extends ReviewCard {
  */
 @Component({
   selector: 'app-kanban-note',
-  imports: [KanbanReviewCard, KanbanDepsBadge, WishTags, IconModule, NgTemplateOutlet],
+  imports: [KanbanReviewCard, KanbanDepsBadge, IconModule, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-ficha]': 'review().id', '[class.titulo]': 'dense()' },
   template: `
@@ -116,33 +116,34 @@ export class KanbanReviewCard extends ReviewCard {
       </div>
     } @else {
       <app-review-card [review]="review()" [compact]="true" [preview]="true" [checkable]="true" [looks]="looks()" (opened)="opened.emit(review().id)">
-        <!-- o pé, dentro da ficha e na voz dos Detalhes da leitura: a observação entre aspas e, numa fileira, as
-             tags na legenda (todas) e, do outro lado, o selo das dependências e os tracinhos da importância -->
+        <!-- o pé, dentro da ficha (PLANO-KANBAN-CARD-LIMPO.md): a observação entre aspas e, numa fileira que começa
+             sempre pela importância (os tracinhos e o nome), as dependências e as tags em pílulas creme com o ponto da cor -->
         @if (card().status || tags().length || card().importance || hasDeps()) {
           <div class="pe">
             @if (card().status; as st) {
               <button type="button" class="status" [title]="st" [attr.aria-label]="'Observação: ' + st + '. Mudar'" (click)="details.emit()">“{{ st }}”</button>
             }
-            @if (tags().length || card().importance || hasDeps()) {
+            @if (card().importance; as imp) {
+              <button type="button" class="imp" [attr.data-imp]="imp" [title]="'Importância: ' + label[imp]" [attr.aria-label]="'Importância: ' + label[imp] + '. Mudar'" (click)="details.emit()">
+                <span class="escala" aria-hidden="true">
+                  @for (n of steps; track n) {
+                    <i [class.acesa]="n <= level[imp]"></i>
+                  }
+                </span>
+                <span class="imp-nome" aria-hidden="true">{{ label[imp] }}</span>
+              </button>
+            }
+            @if (tags().length || hasDeps()) {
               <div class="fileira">
-                @if (tags().length) {
-                  <app-wish-tags class="tags" [tags]="tags()" kind="anotacoes" [colors]="tagHex" />
+                @if (hasDeps()) {
+                  <app-kanban-deps class="dependencias" [noteId]="review().id" [owner]="review().game.name" [deps]="card().deps!" (opened)="opened.emit($event)" (edit)="details.emit()" />
                 }
-                @if (hasDeps() || card().importance) {
-                  <span class="sinais">
-                    @if (hasDeps()) {
-                      <app-kanban-deps class="dependencias" [noteId]="review().id" [owner]="review().game.name" [deps]="card().deps!" (opened)="opened.emit($event)" (edit)="details.emit()" />
-                    }
-                    @if (card().importance; as imp) {
-                      <button type="button" class="imp" [attr.data-imp]="imp" [title]="'Importância: ' + label[imp]" [attr.aria-label]="'Importância: ' + label[imp] + '. Mudar'" (click)="details.emit()">
-                        <span class="escala" aria-hidden="true">
-                          @for (n of steps; track n) {
-                            <i [class.acesa]="n <= level[imp]"></i>
-                          }
-                        </span>
-                      </button>
-                    }
-                  </span>
+                @if (tags().length) {
+                  <span class="sr-only">Tags: {{ tags().join(', ') }}</span>
+                }
+                @for (t of tags(); track t) {
+                  @let cor = tagHex.hex(t);
+                  <span class="etq" [class.sem-cor]="!cor" [style.--t]="cor" aria-hidden="true">{{ t }}</span>
                 }
               </div>
             }
@@ -195,9 +196,9 @@ export class KanbanNote {
   protected readonly level = IMPORTANCE_LEVEL;
   protected readonly steps = IMPORTANCE_STEPS;
   protected readonly looks = inject(Settings).categoryLooks;
-  /** As tags da anotação, todas (a legenda quebra a linha em vez de cortar num "+N"). */
+  /** As tags da anotação, todas (as pílulas quebram a linha em vez de cortar num "+N"). */
   protected readonly tags = computed(() => this.review().tags ?? []);
-  /** A cor que o dono deu a cada tag, a mesma da ficha do mural (`tagColorHex`), para a legenda. */
+  /** A cor que o dono deu a cada tag, a mesma da ficha do mural (`tagColorHex`), para o ponto da pílula. */
   protected readonly tagHex = { hex: (tag: string) => tagColorHex(this.looks(), tag, this.review().category ?? '') };
   private readonly folders = inject(NoteFolders);
   /** O nome da pasta da anotação (a tira mostra antes do título), ou null solta na raiz. */

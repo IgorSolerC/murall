@@ -6,18 +6,21 @@
   display: block;
 }
 
-/* ===== O pé da ficha: a observação, as tags, as dependências e a importância =====
-   Dentro da ficha, em fluxo, na tinta dela e na voz dos Detalhes da leitura (ui/reader-details.ts): nada
-   pendurado na beirada, nada torto além da própria ficha, nada com papel ou sombra própria
-   (PLANO-KANBAN-CARD-LIMPO.md). Mora dentro da ficha (ver KanbanReviewCard), então sobe e gira com ela. */
+/* ===== O pé da ficha: a observação, a importância, as dependências e as tags =====
+   Dentro da ficha, em fluxo, reto e na tinta dela (PLANO-KANBAN-CARD-LIMPO.md, a versão A que o dono escolheu em
+   14/dez): a observação numa linha só; embaixo, uma fileira que começa sempre pela importância (nunca muda de lugar
+   ao quebrar a linha), depois as dependências, as duas na voz da linha da data, e as tags em pílulas creme. Mora
+   dentro da ficha (ver KanbanReviewCard), então sobe e gira com ela. */
 .pe {
   position: relative;
-  /* por cima do botão da ficha inteira (que abre a leitura): só os botões do pé pegam o toque, o resto
-     passa para a ficha (e o arrasto começa dali, ver kanban-page.ts) */
+  /* por cima do botão da ficha inteira (que abre a leitura): só os botões do pé pegam o toque, o resto passa para
+     a ficha (e o arrasto começa dali, ver kanban-page.ts) */
   z-index: 7;
-  display: grid;
-  gap: 5px;
-  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
   pointer-events: none;
 }
 
@@ -25,8 +28,17 @@
   pointer-events: auto;
 }
 
-/* os toques do pé: a palavra quieta que ganha o banho da tinta com o mouse (o pe.quieto da mão limpa), sem
-   mudar de lugar; a margem negativa devolve o respiro do banho, para o texto alinhar com o da ficha */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* os toques do pé: a palavra quieta que ganha o banho da tinta com o mouse (o pe.quieto da mão limpa), sem mudar
+   de lugar; a margem negativa devolve o respiro do banho, para o texto alinhar com o da ficha */
 .status,
 .imp {
   margin: -2px -5px;
@@ -50,10 +62,10 @@
   }
 }
 
-/* a observação: as palavras da pessoa, como ela escreveu, entre aspas e na letra de texto (a linha miúda dos
-   Detalhes); uma linha só, com reticências, e a frase inteira no title */
+/* a observação: as palavras da pessoa entre aspas, na letra de texto; a linha inteira, uma só, com reticências e a
+   frase inteira no title */
 .status {
-  justify-self: start;
+  flex: 0 1 100%;
   max-width: calc(100% + 10px);
   font-family: var(--f-ui);
   font-weight: 500;
@@ -66,57 +78,78 @@
   opacity: 0.86;
 }
 
-/* a fileira: as tags na legenda, à esquerda; o selo e a importância, à direita. Quando as tags enchem a
-   linha, os dois descem e ficam na ponta da de baixo */
-.fileira {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  min-height: 20px;
-}
-
-/* a legenda das tags (a mesma dos Detalhes e da Wishlist), na tinta da ficha */
-.tags {
-  flex: 0 1 auto;
-  min-width: 0;
-  z-index: auto;
-  gap: 2px 10px;
-  color: inherit;
-}
-
-.sinais {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-/* a finalizada tem a fita verde no canto de baixo: a última linha do pé (a fileira ou, sem ela, a observação)
-   para antes dela */
-app-review-card.feita .pe > .fileira:last-child {
-  margin-right: 34px;
-}
-
-app-review-card.feita .pe > .status:last-child {
-  margin-right: 29px;
-  max-width: calc(100% - 24px);
-}
-
-/* a importância: só os cinco tracinhos (o nome vai no title e no leitor de tela), na tinta da ficha */
+/* a importância: os cinco tracinhos e o nome, na voz da linha da data (a tinta da ficha, sem fundo) */
 .imp {
   display: inline-flex;
   align-items: center;
-  height: 22px;
+  gap: 6px;
+  height: 20px;
+  padding: 0 5px;
 }
 
 .escala {
   @include kk.escala;
 }
 
-/* na ficha, um passo maior que na tira: é o único desenho da importância, sem o nome ao lado */
 .imp .escala {
-  scale: 1.2;
+  scale: 1.15;
+}
+
+.imp-nome {
+  font-family: var(--f-label);
+  font-weight: 800;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* as dependências e as tags seguem na mesma fileira da importância (a caixa delas não conta) */
+.fileira {
+  display: contents;
+}
+
+.imp + .fileira > app-kanban-deps {
+  margin-left: 4px;
+}
+
+/* entre o que é da tarefa (a importância, as dependências) e as tags, um respiro a mais */
+.fileira > app-kanban-deps + .sr-only + .etq,
+.imp + .fileira > .sr-only:first-child + .etq {
+  margin-left: 6px;
+}
+
+/* as tags: pílulas de papel creme com o ponto da cor que o dono deu a cada uma; o creme é o mesmo em toda cartolina,
+   então a cor aparece até na tag da cor da ficha; sem cor, o ponto cinza */
+.etq {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px 0 6px;
+  border-radius: 999px;
+  background: #f7f4ec;
+  color: #151515;
+  box-shadow: 0 0 0 1px rgb(21 21 21 / 0.08);
+  font-family: var(--f-label);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--t);
+  }
+
+  &.sem-cor::before {
+    background: #b9b2a5;
+  }
 }
 
 /* ===== As ações da anotação no quadro: as etiquetas de tinta do Fixar e do Finalizar =====

@@ -329,11 +329,13 @@ describe('página do Kanban', () => {
     expect(namesIn('fazendo')).toEqual([]);
     expect(column('feito').querySelector('.carimbo')?.textContent).toContain('Finaliza');
     const login = column('afazer').querySelector('[data-nota="nlogin01"]')!;
-    // a importância são só os tracinhos (os cinco acesos no Crítico); o nome vai no title e no leitor de tela
+    // a importância: os tracinhos (os cinco acesos no Crítico) e o nome, na tinta da ficha, sem fundo
     const imp = login.querySelector<HTMLButtonElement>('.imp')!;
     expect(imp.getAttribute('aria-label')).toBe('Importância: Crítico. Mudar');
     expect(imp.title).toBe('Importância: Crítico');
     expect(imp.querySelectorAll('.escala i.acesa').length).toBe(5);
+    expect(imp.querySelector('.imp-nome')!.textContent!.trim()).toBe('Crítico');
+    expect(getComputedStyle(imp).backgroundColor).toBe('rgba(0, 0, 0, 0)');
     // o pé mora dentro da ficha (sobe e gira com ela) e cabe nela: nada pendurado na beirada
     const card = login.querySelector('app-review-card')!;
     expect(card.querySelector('.pe .imp')).toBe(imp);
@@ -341,21 +343,29 @@ describe('página do Kanban', () => {
     const pe = card.querySelector('.pe')!.getBoundingClientRect();
     expect(pe.bottom).toBeLessThanOrEqual(ficha.bottom);
     expect(getComputedStyle(imp).rotate).toBe('none');
-    // as tags na legenda do pé (as da ficha do mural ficam de fora), com a cor que o dono deu
+    // a importância abre a fileira, antes das tags: nunca muda de lugar quando as tags quebram a linha
+    const fileira = [...card.querySelectorAll<HTMLElement>('.pe > .imp, .pe .etq')];
+    expect(fileira[0]).toBe(imp);
+    // as tags em pílulas creme (as da ficha do mural ficam de fora), com o ponto na cor que o dono deu
     expect(card.querySelector('app-note-tag')).toBeNull();
-    const tag = card.querySelector<HTMLElement>('.pe app-wish-tags .tag')!;
+    const tag = card.querySelector<HTMLElement>('.pe .etq')!;
     expect(tag.textContent!.trim()).toBe('Correção');
     expect(tag.style.getPropertyValue('--t')).toBe('#d63934');
+    expect(getComputedStyle(tag).backgroundColor).toBe('rgb(247, 244, 236)');
+    expect(getComputedStyle(tag, '::before').backgroundColor).toBe('rgb(214, 57, 52)');
+    expect(card.querySelector('.pe .sr-only')!.textContent).toContain('Tags: Correção');
     expect(login.querySelector('.dymo')).toBeNull();
     expect(column('afazer').querySelector('.etiqueta-n')?.textContent?.trim()).toBe(', 2 anotações');
   });
 
-  it('as tags todas na legenda do pé, sem o "+N" da ficha do mural', async () => {
+  it('as tags todas no pé, sem o "+N" da ficha do mural; a sem cor leva o ponto cinza', async () => {
     store.reviews.update((rs) => rs.map((r) => (r.id === 'nlogin01' ? { ...r, tags: ['Um', 'Dois', 'Três', 'Quatro', 'Cinco'] } : r)));
     kanban.state.set(state(board()));
     await go(TRAB_URL);
-    const tags = [...column('afazer').querySelectorAll('[data-nota="nlogin01"] .pe .tag')].map((t) => t.textContent!.trim());
-    expect(tags).toEqual(['Um', 'Dois', 'Três', 'Quatro', 'Cinco']);
+    const etqs = [...column('afazer').querySelectorAll<HTMLElement>('[data-nota="nlogin01"] .pe .etq')];
+    expect(etqs.map((t) => t.textContent!.trim())).toEqual(['Um', 'Dois', 'Três', 'Quatro', 'Cinco']);
+    expect(etqs[0].classList).toContain('sem-cor');
+    expect(getComputedStyle(etqs[0], '::before').backgroundColor).toBe('rgb(185, 178, 165)');
     expect(column('afazer').querySelector('[data-nota="nlogin01"] .categorias .mais')).toBeNull();
   });
 
@@ -485,8 +495,8 @@ describe('página do Kanban', () => {
     // só no grupo do quadro
     expect(TestBed.inject(Settings).tagColor('correcao', 'Trabalho')).toBe('verde');
     expect(TestBed.inject(Settings).tagColor('correcao', 'Estudos')).toBeUndefined();
-    // a legenda do pé acompanha na hora: o quadradinho ganha a cor
-    const tag = () => column('afazer').querySelector<HTMLElement>('[data-nota="nlogin01"] .pe .tag')!;
+    // a pílula do pé acompanha na hora: o ponto ganha a cor
+    const tag = () => column('afazer').querySelector<HTMLElement>('[data-nota="nlogin01"] .pe .etq')!;
     expect(tag().classList).not.toContain('sem-cor');
     expect(tag().style.getPropertyValue('--t')).not.toBe('');
     grupo.querySelector<HTMLButtonElement>('app-tag-colors [aria-label="Sem cor"]')!.click();
@@ -2000,11 +2010,11 @@ describe('página do Kanban', () => {
       return b;
     };
 
-    it('na ficha, a frase da pessoa entre aspas, antes da fileira das tags e da importância; tocar abre a aba Kanban do editor', async () => {
+    it('na ficha, a frase da pessoa entre aspas, antes da fileira que abre com a importância; tocar abre a aba Kanban do editor', async () => {
       kanban.state.set(state(withStatus()));
       await go(TRAB_URL);
       const pe = column('afazer').querySelector<HTMLElement>('[data-nota="nlogin01"] app-review-card .pe')!;
-      expect([...pe.children].map((e) => e.className.split(' ')[0])).toEqual(['status', 'fileira']);
+      expect([...pe.children].map((e) => e.className.split(' ')[0])).toEqual(['status', 'imp', 'fileira']);
       const status = pe.querySelector<HTMLButtonElement>('.status')!;
       expect(status.textContent!.trim()).toBe('“Aguardando cliente”');
       expect(status.title).toBe('Aguardando cliente');

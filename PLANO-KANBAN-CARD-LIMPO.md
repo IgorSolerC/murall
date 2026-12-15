@@ -62,3 +62,16 @@ No fim: crítica do Impeccable de novo, `/code-review high`, fotos 2x no computa
 | Pauta ligada e desligada | Não toca o editor (a pauta não existe mais, ver memória de 09/dez). |
 | Impeccable | Crítica no começo (18/32) e no fim; `craft-floor.md` antes de editar. |
 | Uma por vez | As três rodadas acima, cada uma revisada antes da próxima. |
+
+## Depois: três versões, o dono escolheu a A (14/dez, BUILD 1383)
+
+O primeiro pé (legenda das tags e a importância do outro lado) não agradou: as cores das tags com pouco contraste na
+cartolina do mesmo matiz, a importância caindo em lugares estranhos quando a fileira quebrava, e o desvio da fita da
+finalizada só enfeiava. Três versões no quadro de verdade (A: fileira que abre com a importância e tags em pílulas creme;
+B: sinal no canto e `#tags` na tinta; C: lombada da importância e etiquetas cheias). O dono escolheu a **A**, refinada:
+
+- a importância (os tracinhos e o nome) e as dependências na voz da linha da data, na tinta da ficha, sem fundo;
+- a fileira começa sempre pela importância, então ela não muda de lugar quando as tags quebram a linha;
+- as tags em pílulas creme `#f7f4ec` com o ponto da cor (sem cor, o ponto `#b9b2a5`): o creme é igual em toda
+  cartolina, então a cor aparece até na tag da cor da ficha; o leitor de tela ouve "Tags: …" numa linha só;
+- nada desvia da fita da finalizada; o "Só os títulos" fica como estava (os tracinhos na ponta da tira, na tinta).

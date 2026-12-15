@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-editar-ate-o-pe',
+    id: '2026-12-14-kanban-ficha-a',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -57,7 +57,7 @@ export const NEWS: NewsEntry[] = [
       'No ateliê, o Só na zona (Shift+Z, na barra de opções da ferramenta) deixa o lápis, a borracha, o balde, as formas, a varinha e a seleção dentro da zona da grade em que começaram, com a moldura mostrando a zona debaixo do mouse; ele também fica guardado em cada pixel art.',
       'No ateliê, o conta-gotas (o Alt segurado ou o I) fora da folha pega o transparente, como no Aseprite: o clique esquerdo põe na frente, o direito no fundo, e a barra de estado diz transparente.',
       'No ateliê, o que se copia vai para a área de transferência do tamanho que tem, um pixel por ponto: colado no Aseprite ou em outro editor, o pedaço não chega mais ampliado.',
-      'As anotações no quadro do Kanban ficaram mais limpas: a observação entre aspas, as tags todas (sem o "+1") e, do outro lado, as dependências e os tracinhos da importância, tudo dentro da ficha, reto e na tinta dela; o quadro inteiro cabe mais na tela.',
+      'As anotações no quadro do Kanban ficaram mais limpas: a observação entre aspas e, embaixo, uma fileira que começa sempre pela importância (os tracinhos e o nome, que não mudam mais de lugar quando a linha quebra), depois as dependências e as tags todas (sem o "+1") em pílulas claras com o ponto da cor, que aparece até na tag da mesma cor da ficha; tudo dentro da ficha, reto, e o quadro inteiro cabe mais na tela.',
       'No Só os títulos do Kanban, o nome vem primeiro e inteiro (sem quebrar no meio das sílabas), com a observação na linha de baixo.',
       'A lista das dependências de uma anotação do Kanban abre numa janela lisa, como as outras do site.',
       'Escrevendo uma anotação, a folha do texto vai até o pé da tela, mesmo com poucas linhas: clicar no espaço vazio embaixo já escreve.',
