@@ -29,10 +29,11 @@ import { DEFAULT_SCRIBBLE_INK, isAgedPaper } from '../core/paper';
 import type { NotaRascunho } from './nota-rascunho';
 
 /**
- * A análise escreve na leitura (PLANO-TELA-UNICA-EM-TUDO.md, R5 a R8)? Desligado até a leitura dar conta de tudo o que o
- * editor de sempre faz com ela (o julgamento, o texto, o pé, a nova); os specs ligam para provar cada rodada.
+ * A análise escreve na leitura (PLANO-TELA-UNICA-EM-TUDO.md, R5 a R7)? Ligado desde a R7: o Editar de uma análise (fora a
+ * música, R9) escreve ali mesmo. A trava fica até a R13 tirar o editor de sempre; um spec a desliga para provar o caminho
+ * antigo, que a nova (R8) ainda usa.
  */
-export const ANALISE_NA_LEITURA = { on: false };
+export const ANALISE_NA_LEITURA = { on: true };
 
 /** A análise gravada: a ficha como foi, se é nova e a troca com a original (a rejogada mais antiga que ela). */
 export interface AnaliseGravada {

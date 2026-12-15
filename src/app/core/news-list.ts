@@ -27,6 +27,19 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-15-analise-escreve-na-leitura',
+    version: '1.66.6',
+    kind: 'ajustes',
+    date: '2026-12-15',
+    title: 'Editar uma análise ali mesmo',
+    melhorias: [
+      'Na análise aberta (jogos, filmes, séries, livros e o que mais for), o Editar escreve ali mesmo, sem trocar de tela: o texto fica onde estava, e o resto se muda no próprio lugar.',
+      'A fita com o nome da obra abre a busca para trocar a obra; embaixo do nome, a linha com Como foi?, a data, as horas, a dificuldade, a capa e quem vê, cada uma abrindo o que muda.',
+      'A etiqueta da nota mostra a média ao vivo e abre a nota final na mão e o veredito; o boletim vira as notas, uma por linha, com o peso; e o Bônus abre os adesivos. A nota que falta acende e leva o cursor até ela.',
+      'O lado da análise escrevendo tem Ficha, Cartolina e Ao lado, como o da anotação.',
+    ],
+  },
+  {
     id: '2026-12-14-previas-do-texto-escrito',
     version: '1.66.5',
     kind: 'ajustes',
