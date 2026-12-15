@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-link-cria-na-escrita',
+    id: '2026-12-14-previas-do-texto-escrito',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -63,6 +63,7 @@ export const NEWS: NewsEntry[] = [
       'Escrevendo uma anotação, a folha do texto vai até o pé da tela, mesmo com poucas linhas: clicar no espaço vazio embaixo já escreve.',
     ],
     correcoes: [
+      'Escrevendo, a ficha da Cartolina, a coluna do Kanban e o verso do flashcard mostram o texto como está sendo escrito, e não o de antes do Editar.',
       'No ateliê de pixel art, fechar a janela do Windows da Imagem sem escolher nada não fecha mais o ateliê: o desenho continua ali. O mesmo vale ao escolher uma capa na nova anotação, na Wishlist e nas outras folhas.',
       'Escrevendo, apertar Esc várias vezes seguidas não fecha mais a anotação (nem o ateliê e as outras folhas) sem esperar a sua resposta: o que você escreveu continua ali.',
       'O Salvar da anotação não depende mais da folha ao lado ter carregado: numa conexão ruim, ou numa aba aberta antes de uma atualização, o que você escreveu é salvo.',

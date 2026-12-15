@@ -858,7 +858,7 @@ function linhaDaLeitura(lido: HTMLElement, a: AncoraDaEscrita): HTMLElement | nu
             </header>
             <div class="lado-corpo escrita-corpo">
               @defer (on immediate) {
-                <app-escrita-lado #escritaLado [nota]="nota" [parte]="ultimaParte()" [idSuffix]="sufixo()" (chooseGroup)="escolheGrupo()" (editBack)="voltaAoTexto()" />
+                <app-escrita-lado #escritaLado [nota]="nota" [parte]="ultimaParte()" [idSuffix]="sufixo()" [texto]="ladoEscrita() ? rascunho() : null" (chooseGroup)="escolheGrupo()" (editBack)="voltaAoTexto()" />
               } @placeholder {
                 <p class="abrindo" role="status"><span class="carregando" aria-hidden="true"></span>Abrindo…</p>
               }

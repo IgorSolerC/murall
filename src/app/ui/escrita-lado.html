@@ -5,7 +5,7 @@
       <div class="previa-slot" [style.height.px]="alturaPrevia() || null">
         <div #previaFrame class="previa-frame" [style.--escala]="escala()">
           <div class="previa" inert>
-            <app-review-card [review]="nota.look()" [preview]="true" [looks]="categoryLooks()" [empty]="!nota.noteTitle().trim()" />
+            <app-review-card [review]="previa()" [preview]="true" [looks]="categoryLooks()" [empty]="!nota.noteTitle().trim()" />
           </div>
         </div>
       </div>
@@ -48,7 +48,7 @@
 @if (vistas().has('kanban')) {
   <section class="parte" [hidden]="parte() !== 'kanban'" [attr.inert]="parte() !== 'kanban' ? '' : null" aria-label="O lugar no Kanban">
     <div class="palco parede">
-      <app-kanban-preview [board]="nota.kanban.board()" [note]="nota.look()" [place]="lugar()" [from]="nota.kanban.from()" [firstColumn]="nota.kanban.firstColumn()" />
+      <app-kanban-preview [board]="nota.kanban.board()" [note]="previa()" [place]="lugar()" [from]="nota.kanban.from()" [firstColumn]="nota.kanban.firstColumn()" />
     </div>
     <div class="mesa">
       <app-kanban-props
@@ -73,7 +73,7 @@
 <section class="parte" [hidden]="parte() !== 'flashcard'" [attr.inert]="parte() !== 'flashcard' ? '' : null" aria-label="O flashcard">
   <div class="palco parede">
     @if (vistas().has('flashcard')) {
-      <app-flashcard-preview [note]="nota.look()" [front]="flashcardFront()" [stock]="nota.stock()" [deck]="flashcardDeck()" [on]="flashcardOn()" [canEditBack]="!nota.readOnly()" (editFront)="focusFront()" (editBack)="editBack.emit()" />
+      <app-flashcard-preview [note]="previa()" [front]="flashcardFront()" [stock]="nota.stock()" [deck]="flashcardDeck()" [on]="flashcardOn()" [canEditBack]="!nota.readOnly()" (editFront)="focusFront()" (editBack)="editBack.emit()" />
     }
   </div>
   <div class="mesa">

@@ -55,6 +55,18 @@ export class EscritaLado implements AfterViewInit {
   readonly chooseGroup = output<void>();
   /** O verso da carta é o texto: "Escrever" volta para ele. */
   readonly editBack = output<void>();
+  /**
+   * O texto que se escreve, ainda sem salvar: as prévias (a ficha, a coluna, o verso da carta) mostram o de agora, como as
+   * do editor de sempre. null: o do rascunho (quem usa só o passa com a folha à vista, para a escondida não redesenhar a
+   * cada tecla).
+   */
+  readonly texto = input<string | null>(null);
+  /** A anotação das prévias: a do rascunho, com o texto de agora. */
+  protected readonly previa = computed(() => {
+    const look = this.nota.look();
+    const t = this.texto();
+    return t === null || t === look.text ? look : { ...look, text: t };
+  });
 
   protected readonly ClearIcon = ICON.recomecar;
   protected readonly categoryLooks = inject(Settings).categoryLooks;
