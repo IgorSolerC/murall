@@ -1436,7 +1436,16 @@ export class ReviewReader implements Room {
 
   /** Os grupos e as tags que a Parte sugere (as tags, das anotações do mesmo grupo). */
   protected readonly gruposAMao = computed(() => categoryLibrary(this.store.notes(), this.settings.madeGroups()));
-  protected readonly tagsAMao = computed(() => tagLibrary(this.store.notes(), this.settings.pinnedTags(), this.nota.noteCategory()));
+  protected readonly tagsAMao = computed(() => tagLibrary(this.notasDoMesmoLugar(), this.settings.pinnedTags(), this.nota.noteCategory()));
+  /**
+   * As anotações do lugar onde esta fica (o mural, o Kanban ou os dois), como no editor de sempre: a tag de uma tarefa do
+   * quadro não aparece para a do mural, nem a do mural para a que vive só no quadro.
+   */
+  private readonly notasDoMesmoLugar = computed(() => {
+    const k = this.nota.kanban;
+    const board = !!k.board() && k.column() !== null;
+    return this.kanban.notesAt({ board, wall: !board || k.wall() });
+  });
   /** A pública que vai ao Feed ao salvar (a setinha do editor; aqui, a dica em Quem vê). */
   protected readonly comFeed = computed(() => !this.nota.readOnly() && !!this.cloud.config() && !this.nota.isPrivate() && this.nota.wasAudience() !== 'publicar');
 

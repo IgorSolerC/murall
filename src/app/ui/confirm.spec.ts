@@ -145,3 +145,24 @@ describe('a pergunta antes de apagar', () => {
     expect(await second).toBeTrue();
   });
 });
+
+// (veio de review-editor.labels.spec.ts: é da Confirm, e fica quando o editor de sempre sai, PLANO-TELA-UNICA-EM-TUDO.md R3b)
+describe('a caixinha da fichinha de confirmação', () => {
+  it('começa desmarcada em cada pergunta e volta junto com a resposta', async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const confirm = TestBed.inject(Confirm);
+    const first = confirm.askChecked({ text: 'Pergunta', confirm: 'Sim', check: 'Nunca mais' });
+    expect(confirm.checked()).toBeFalse();
+    confirm.checked.set(true);
+    confirm.answer(false);
+    expect(await first).toEqual({ ok: false, checked: true });
+    const second = confirm.askChecked({ text: 'Outra', confirm: 'Sim', check: 'Nunca mais' });
+    expect(confirm.checked()).toBeFalse();
+    confirm.answer(true);
+    expect(await second).toEqual({ ok: true, checked: false });
+    // a pergunta de sempre não tem caixinha
+    void confirm.ask({ text: 'Apagar?', confirm: 'Apagar' });
+    expect(confirm.current()!.check).toBeNull();
+    confirm.answer(false);
+  });
+});

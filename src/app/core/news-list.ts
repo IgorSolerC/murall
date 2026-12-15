@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-14-kanban-ficha-a',
+    id: '2026-12-14-tags-do-mesmo-lugar',
     version: '1.66.5',
     kind: 'ajustes',
     date: '2026-12-14',
@@ -71,6 +71,7 @@ export const NEWS: NewsEntry[] = [
       'Um nome comprido demais e uma anotação compartilhada que passou a ser só de leitura agora avisam ao salvar, e o que você escreveu fica na tela.',
       'Na linha embaixo do título da anotação, as letras com perna (g, p, ç) não saem mais cortadas.',
       'Nos Detalhes da anotação, as dependências do Kanban aparecem de novo, ao lado da importância.',
+      'Escrevendo uma anotação, as tags sugeridas voltam a ser só as das anotações do mesmo lugar: a tarefa que vive só no Kanban não sugere as do mural, nem a do mural as do quadro.',
     ],
   },
   {
