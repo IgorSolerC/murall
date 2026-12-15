@@ -74,35 +74,35 @@ dela; "D1": sai com o palco da prévia ao vivo, se o dono der o ok (ponto 1).
 
 | | Caso | Rodada | Na leitura |
 |---|---|---|---|
-| [ ] | só nas anotações, e vazia: "Transformar em flashcard" faz da anotação um flashcard | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | a anotação que já existia vira carta ao salvar, com a frente e o baralho, e continua no mural | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | os Flashcards na mão limpa (PLANO-EDITAR-NA-LEITURA.md, R5c): nada de papel nem tracejado, o baralho escolhido no tom dele, o Deixar em red-deep; e nada passa da borda nem rola de lado, de 280 a 620px | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
+| [x] | só nas anotações, e vazia: "Transformar em flashcard" faz da anotação um flashcard | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | a anotação que já existia vira carta ao salvar, com a frente e o baralho, e continua no mural | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | os Flashcards na mão limpa (PLANO-EDITAR-NA-LEITURA.md, R5c): nada de papel nem tracejado, o baralho escolhido no tom dele, o Deixar em red-deep; e nada passa da borda nem rola de lado, de 280 a 620px | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
 | [x] | a Nova carta de um baralho abre na aba, nasce no grupo dele, só nos Estudos, e não pergunta a tag | R1 | `review-reader.cartas`: "a Nova carta de um baralho: a nova com a folha dos Flashcards no baralho pedido…" |
-| [ ] | só os baralhos do grupo da anotação; trocado o grupo no editor, salvar sem escolher deixa a carta dormindo nos de antes | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | a carta que já existia não muda de baralho sozinha: trocado o grupo, ela dorme e ganha o "Pôr no Kana de Idiomas" | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | sem o toque, a carta fica guardada no baralho de antes; reaberta já no grupo novo, a oferta continua | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
+| [x] | só os baralhos do grupo da anotação; trocado o grupo no editor, salvar sem escolher deixa a carta dormindo nos de antes | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | a carta que já existia não muda de baralho sozinha: trocado o grupo, ela dorme e ganha o "Pôr no Kana de Idiomas" | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | sem o toque, a carta fica guardada no baralho de antes; reaberta já no grupo novo, a oferta continua | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
 | [x] | a Nova carta de um baralho num grupo trocado no editor vai para o de mesmo nome do grupo novo | R1 | `review-reader.cartas`: "…num grupo trocado na escrita vai para o de mesmo nome do grupo novo" |
-| [ ] | a anotação sem grupo não vira flashcard: a aba leva ao grupo, no lugar do Transformar | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | virando flashcard sem baralho, não salva: a aba diz o que falta | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | "Deixar de ser flashcard de estudos" tira dos Estudos ao salvar; os ajustes dele abrem na aba | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
+| [x] | a anotação sem grupo não vira flashcard: a aba leva ao grupo, no lugar do Transformar | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | virando flashcard sem baralho, não salva: a aba diz o que falta | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | "Deixar de ser flashcard de estudos" tira dos Estudos ao salvar; os ajustes dele abrem na aba | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
 | [x] | o "Ver o progresso" (o menu do flashcard) abre a aba com o Progresso aberto e o foco nele; reaberto de outro jeito, recolhido | R1 | `review-reader.cartas`: "\"Ver o progresso\" abre a anotação escrevendo…" |
-| [ ] | "Deixar de ser flashcard de estudos" salvo avisa com Desfazer, e o evento diz para o aviso de salvar não cobri-lo | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | só o flashcard mudou: a anotação fica como está, sem hora nova | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | os baralhos do grupo ficam à vista: um toque liga, outro desliga, e nada muda de lugar | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | "Novo baralho" abre o campo, cria no grupo da anotação e já liga o baralho novo | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | no limite de baralhos, os que estão fora não ligam mais e o Novo baralho sai | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | os baralhos de outro grupo em que ele dorme não contam para o limite | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | o palco mostra o flashcard só nesta aba: a frente e o verso, com o que está no editor, sem salvar | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | o nome de cada lado leva a quem o edita: a frente, ao título; o verso, à aba Anotação | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | ainda não sendo flashcard, o palco mostra os dois lados apagados e sem levar a lugar nenhum | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | a anotação nova, ainda sem nome: os dois lados dizem "Sem nome", e o verso não fica com o título vazio | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | faltando o baralho, o nome dele já pede, antes do erro de salvar; sem nenhum no grupo, pede para criar | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | a linha do verso diz o que ele é e leva à aba Anotação | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | a imagem por link: o campo só abre pedido, recusa o que não é https e fecha ao valer | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
-| [ ] | só o flashcard mudou e a privada entrou num baralho público: o aviso continua vindo | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
+| [x] | "Deixar de ser flashcard de estudos" salvo avisa com Desfazer, e o evento diz para o aviso de salvar não cobri-lo | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | só o flashcard mudou: a anotação fica como está, sem hora nova | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | os baralhos do grupo ficam à vista: um toque liga, outro desliga, e nada muda de lugar | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | "Novo baralho" abre o campo, cria no grupo da anotação e já liga o baralho novo | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | no limite de baralhos, os que estão fora não ligam mais e o Novo baralho sai | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | os baralhos de outro grupo em que ele dorme não contam para o limite | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | o palco mostra o flashcard só nesta aba: a frente e o verso, com o que está no editor, sem salvar | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | o nome de cada lado leva a quem o edita: a frente, ao título; o verso, à aba Anotação | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | ainda não sendo flashcard, o palco mostra os dois lados apagados e sem levar a lugar nenhum | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | a anotação nova, ainda sem nome: os dois lados dizem "Sem nome", e o verso não fica com o título vazio | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | faltando o baralho, o nome dele já pede, antes do erro de salvar; sem nenhum no grupo, pede para criar | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | a linha do verso diz o que ele é e leva à aba Anotação | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | a imagem por link: o campo só abre pedido, recusa o que não é https e fecha ao valer | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
+| [x] | só o flashcard mudou e a privada entrou num baralho público: o aviso continua vindo | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
 | [x] | sem grupo, quem só lê é levado a Grupo e tags, e não à aba Anotação que não tem | R2 | `review-reader.so-leitura`: "sem grupo, a folha dos Flashcards leva a Grupo e tags na leitura…" |
 | [x] | a nota só de leitura: o flashcard muda ao salvar, e a anotação não; o verso não leva a uma aba que não tem | R2 | `review-reader.so-leitura`: "o flashcard muda ao salvar e a anotação não, nem a escrita de quem escreve nela ao mesmo tempo" |
-| [ ] | o progresso aparece recolhido depois da primeira resposta; "Recomeçar o progresso" pergunta e o flashcard volta a Desconhecido | R3b | a carta na folha dos Flashcards da escrita (a peça é a mesma do editor) |
+| [x] | o progresso aparece recolhido depois da primeira resposta; "Recomeçar o progresso" pergunta e o flashcard volta a Desconhecido | R3b | `review-reader.flashcard`: o caso de mesmo nome, na folha dos Flashcards da escrita |
 
 ## `review-editor.labels.spec.ts` (17)
 

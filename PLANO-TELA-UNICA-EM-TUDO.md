@@ -178,7 +178,7 @@ escrita.
 
 ## Rodadas
 
-**No main até a R3** (BUILD 1375, 14/dez, com o ok do dono). A próxima é a R3b.
+**No main até a R3b** (BUILD 1386, 14/dez). A próxima é a R4.
 
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
@@ -216,11 +216,17 @@ escrita.
   antes se há o que salvar. Vindo do Detalhes da página (`escrever(…, fechaAoSair)`, que o App passa quando a rota é a do
   canvas), o Salvar e o Cancelar fecham a leitura e a página fica; de outro lugar, voltam à leitura. O canvas continua
   abrindo em tela cheia de todo lugar (D4 do PLANO-CANVAS.md): a leitura dele só aparece Ao lado e no Detalhes.
-- [ ] **R3b. Os casos das anotações, na leitura.** Os 114 casos (90 da R0 e os 24 da carta em geral que saíram da R1) do editor de sempre que provam a anotação (o nome, as
+- [x] **R3b. Os casos das anotações, na leitura.** Os 114 casos (90 da R0 e os 24 da carta em geral que saíram da R1) do editor de sempre que provam a anotação (o nome, as
   etiquetas, as perguntas do grupo e da tag, como a nova nasce, o Kanban, a carta, a cartolina, o Apagar, o Ctrl+S, o X que
   pergunta, o limite do texto, o grupo compartilhado que muda na nuvem) refeitos na escrita da leitura, spec a spec
   (`.props`, `.labels`, `.defaults`, `.audience`, `.remove`, `.save-key`, o principal), com o que eles acharem consertado.
   Sem nada novo à vista. Fecha a leva das anotações.
+  Feito em 14/dez (BUILD 1384–1386): `review-reader.audience`, `.props`, `.labels`, `.escrita` e `.flashcard` (110 casos), e
+  a caixinha da Confirm em `confirm.spec`. Achado e consertado por eles: as tags sugeridas voltam a ser as do mesmo lugar
+  (o mural, o Kanban ou os dois); o link para uma anotação que não existe a cria ali mesmo, com o Desfazer; o texto
+  comprido demais diz quanto tirar; o Salvar diz o atalho de quem usa (⌘S no Mac); e as prévias da folha ao lado (a ficha,
+  a coluna do Kanban e o verso da carta) mostram o texto que se escreve, não o salvo (só com a folha à vista, para a
+  escondida não redesenhar a cada tecla).
 - [ ] **R4. O rascunho da análise (D2).** `FichaRascunho` e `ui/analise-rascunho.ts`; o `ReviewEditor` passa a usá-lo, sem
   nada à vista. Prova: os 162 casos passam sem tocar neles; um spec novo do rascunho (montar, o "mudou?", a rejogada com a
   troca da original, o pendente e o desejo que saem ao pregar).
