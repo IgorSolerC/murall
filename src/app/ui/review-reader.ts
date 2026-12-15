@@ -1259,14 +1259,8 @@ export class ReviewReader implements Room {
       if (tab) this.abreLado(tab, true);
       return;
     }
-    if (!this.split()) return tab ? this.editBoard.emit(r.id) : this.edit.emit(r.id);
-    this.fita()?.stop();
-    this.picked.set(null);
-    this.commentsOpen.set(false);
-    this.detailsOpen.set(false);
-    this.quickNote.set(null);
-    this.editingHere.set(true);
-    afterNextRender(() => this.editorRef()?.openAt(this.store.get(r.id) ?? r, tab), { injector: this.injector });
+    // o resto (só com a trava da análise desligada) vai para o editor de sempre: o editor embutido de um lado saiu (D11)
+    return tab ? this.editBoard.emit(r.id) : this.edit.emit(r.id);
   }
 
   // ===== O Editar de fora da leitura (PLANO-EDITAR-NA-LEITURA.md, R11) =====
@@ -1358,7 +1352,7 @@ export class ReviewReader implements Room {
     // (a nova de antes, trocada por esta, sai calada: quem usa já pediu o lugar desta, e largar apagaria o pedido)
     this.nova.set(false);
     this.novaPedida = null;
-    this.open(r, null, [], false, null, o.from ?? null);
+    this.abreNovaAqui(r, o.from ?? null);
     this.nova.set(true);
     this.novaPedida = { id, title, category, folder, look: o.look ?? null, linkTitle: o.link && title ? title : null };
     this.editarNoLugar();
@@ -1422,7 +1416,7 @@ export class ReviewReader implements Room {
     } as Review;
     this.nova.set(false);
     this.novaPedida = null;
-    this.open(r, null, [], false, null, o.revisitOf ?? null);
+    this.abreNovaAqui(r, o.revisitOf ?? null);
     this.nova.set(true);
     this.novaPedida = {
       id,
@@ -1436,6 +1430,31 @@ export class ReviewReader implements Room {
     this.editarNoLugar();
     // sem obra, a busca dela já aberta, com o cursor nela
     if (!game) afterNextRender(() => this.nova() && this.review()?.id === id && this.abreBuscaDaObra(), { injector: this.injector });
+  }
+
+  /**
+   * A nova abre nesta leitura. Sozinha, como qualquer ficha (`open`). Com duas abertas, só neste lado (D11 de
+   * PLANO-TELA-UNICA-EM-TUDO.md): o outro lado fica, e o que este mostrava (ou a de onde ela veio) é o Voltar, para onde o
+   * Cancelar volta e onde ela fica lida depois de pregada.
+   */
+  private abreNovaAqui(r: Review, from: Review | null): void {
+    if (!this.split()) return this.open(r, null, [], false, null, from);
+    this.noLugar.set(false);
+    this.largaNova();
+    const antes = from ?? this.review();
+    if (antes && antes.id !== r.id) this.trail.update((t) => [...t, this.stop(antes)]);
+    this.vista.set('leitura');
+    this.show(r);
+  }
+
+  /**
+   * A nova pedida por um link da ficha deste lado (com duas abertas): no grupo e na pasta da anotação do link, como o App
+   * faz com a sozinha (`newNote`), escrevendo aqui.
+   */
+  criarDoLink(title: string, fromId: string): void {
+    const origem = this.store.get(fromId) ?? null;
+    const nota = origem && isNote(origem) ? origem : null;
+    this.criar({ title, category: nota?.category ?? null, folder: nota ? this.ownFolders.of(nota) : null, from: nota, link: true });
   }
 
   /** O que `criar` (ou `criarAnalise`) pediu, para o rascunho começar dele (ver `comecaCabeca`). */
@@ -1483,9 +1502,12 @@ export class ReviewReader implements Room {
 
   /** A nova sai sem pregar e sem perguntar (guardada pra depois, tirada da fila): a leitura fecha. */
   private saiDaNovaCalada(): void {
+    const volta = this.backTo();
     this.nova.set(false);
     this.novaPedida = null;
     this.saiDoLugar();
+    // com duas abertas, este lado volta ao que mostrava (D11)
+    if (this.split() && volta && this.store.get(volta.id)) return this.back();
     this.leaving = true;
     try {
       this.close();
@@ -2499,6 +2521,8 @@ export class ReviewReader implements Room {
       if (nova) {
         const volta = this.backTo();
         this.saved.emit({ id: gravada.id, isNew: true, ...avisos });
+        // com duas abertas, ela fica lida no lado dela (D11): o outro lado continua
+        if (this.split()) return;
         if (volta && this.store.get(volta.id)) return this.back();
         this.leaving = true;
         try {
@@ -2552,6 +2576,8 @@ export class ReviewReader implements Room {
     // a nova: quem usa a prega (o mural dela, o aviso) e a leitura fecha, como no editor de sempre
     if (nova) {
       this.saved.emit({ id: next.id, isNew: true, ...(gravada.swap ? { swap: gravada.swap } : {}) });
+      // com duas abertas, ela fica lida no lado dela (D11)
+      if (this.split()) return;
       this.leaving = true;
       try {
         this.close();
@@ -2788,11 +2814,14 @@ export class ReviewReader implements Room {
     this.remove.emit(id);
   }
   /** O que a segunda pede e troca a leitura por outra coisa (escrever outra vez, criar a nota do link), depois de perguntar. */
+  /** A rejogada e a nova de um link pedidas pelo lado de dentro abrem nele, escrevendo (D11): este lado fica. */
   protected sideRevisit(id: string): void {
-    this.whenFree(() => this.revisit.emit(id));
+    const r = this.store.get(id);
+    const lado = this.ladoB();
+    if (r && lado) lado.criarAnalise({ revisitOf: r });
   }
   protected sideCreate(e: { title: string; from: string }): void {
-    this.whenFree(() => this.createNote.emit(e));
+    this.ladoB()?.criarDoLink(e.title, e.from);
   }
 
   /**
