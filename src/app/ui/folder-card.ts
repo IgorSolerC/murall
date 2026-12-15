@@ -97,7 +97,7 @@ let cards = 0;
         <span class="qtd">
           <span class="pendentes" [class.feito]="!t.open">
             <lucide-icon [img]="t.open ? OpenIcon : DoneIcon" [size]="12" aria-hidden="true" />
-            {{ t.open ? plural(t.open, 'pendente', 'pendentes') : 'Tudo feito' }}
+            <span class="texto">{{ t.open ? plural(t.open, 'pendente', 'pendentes') : 'Tudo feito' }}</span>
           </span>
         </span>
       } @else {

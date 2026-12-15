@@ -768,8 +768,11 @@ export abstract class WallState {
       const k = kidOf.get(at);
       if (!k || !this.showsBoard(r)) continue;
       const info = out.get(k)!;
-      if (isDone(r)) info.finished!++;
-      else info.open!++;
+      // as pendentes só das que estão direto nela: as de uma subpasta, a subpasta é que conta (o dono, 15/dez)
+      if (at === k) {
+        if (isDone(r)) info.finished!++;
+        else info.open!++;
+      }
       if (!this.showsDone(r)) continue;
       info.notes++;
       const into = at === k ? direct : deep;

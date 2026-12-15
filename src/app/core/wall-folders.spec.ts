@@ -99,7 +99,7 @@ describe('as pastas na parede (WallState)', () => {
     expect(info.get('pvazi000001')).toEqual({ notes: 0, folders: 0, peek: [], open: 0, finished: 0 });
   });
 
-  it('conta as pendentes e as finalizadas de dentro, com as finalizadas escondidas (PLANO-PASTAS-PENDENTES.md, D2)', () => {
+  it('conta as pendentes e as finalizadas direto na pasta (as das subpastas, não), com as finalizadas escondidas (PLANO-PASTAS-PENDENTES.md, D2)', () => {
     const done = (r: Review): Review => ({ ...r, doneAt: '2026-12-01T10:00:00.000Z' });
     selected.set(
       person({
@@ -112,8 +112,9 @@ describe('as pastas na parede (WallState)', () => {
     );
     visit.setNoteTab('c:estudos');
     const info = visit.folderInfo();
-    // Programação: Recursão aberta (em Funcional); Bash (em Scripts) e Big O finalizadas, fora da conta de sempre
-    expect(info.get('pprog000001')).toEqual(jasmine.objectContaining({ notes: 1, open: 1, finished: 2 }));
+    // Programação: só Big O, finalizada, direto nela; Recursão (aberta, em Funcional) e Bash (em Scripts) são das
+    // subpastas (o dono, 15/dez: "só o que está imediatamente dentro"); a conta de sempre segue com as de dentro
+    expect(info.get('pprog000001')).toEqual(jasmine.objectContaining({ notes: 1, open: 0, finished: 1 }));
     expect(info.get('phist000001')).toEqual(jasmine.objectContaining({ notes: 1, open: 1, finished: 1 }));
     // todas finalizadas e escondidas: a conta de sempre diz vazia, a das pendentes sabe que acabou
     selected.set(person({ reviews: [done(note('n8', 'Só', 'Estudos', 'pvazi000001')), ...NOTES] }));

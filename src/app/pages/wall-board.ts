@@ -449,8 +449,10 @@ export class WallBoard {
     const known = this.info(f.id);
     if (known) return known;
     const inside = this.view.folderNotes(f.id, true);
-    const open = inside.filter((r) => !isDone(r)).length;
-    return { notes: inside.length, folders: this.view.folders().kids(f.group, f.id).length, peek: inside.slice(0, 3), open, finished: inside.length - open };
+    // as pendentes, só das que estão direto nela (como na parede)
+    const direct = inside.filter((r) => this.view.folders().of(r) === f.id);
+    const open = direct.filter((r) => !isDone(r)).length;
+    return { notes: inside.length, folders: this.view.folders().kids(f.group, f.id).length, peek: inside.slice(0, 3), open, finished: direct.length - open };
   }
 
   /** As pastas marcadas que se customizam, na ordem em que foram marcadas (PLANO-ESTETICA-EM-MASSA.md, 2). */

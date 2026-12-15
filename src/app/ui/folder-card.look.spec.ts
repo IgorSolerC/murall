@@ -1,6 +1,6 @@
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FOLDER_DECORS } from '../core/folder-looks';
+import { FOLDER_COLORS, FOLDER_DECORS } from '../core/folder-looks';
 import { folderDecorSvg, folderStickersSvg } from '../core/folder-art';
 import type { NoteFolder } from '../core/folders';
 import type { Review } from '../core/review';
@@ -139,7 +139,14 @@ describe('a pasta customizada (FolderCard)', () => {
       await count(0, 4);
       expect(pill()!.textContent!.trim()).toBe('Tudo feito');
       expect(pill()!.classList).toContain('feito');
-      expect(getComputedStyle(pill()!).backgroundColor).toBe('rgb(50, 121, 59)');
+      // sutil (o dono, 15/dez): a lavagem do verde sobre o papel, e a letra no verde fundo
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      ctx.fillStyle = getComputedStyle(pill()!).color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      expect(g).withContext('a letra é verde').toBeGreaterThan(r);
+      expect(g).toBeGreaterThan(b);
+      expect(getComputedStyle(pill()!).backgroundColor).not.toBe('rgb(50, 121, 59)');
       expect(said()).toBe('Pasta Receitas, 4 notas, todas finalizadas');
       await count(0, 1);
       expect(said()).toBe('Pasta Receitas, 1 nota, finalizada');
@@ -154,7 +161,9 @@ describe('a pasta customizada (FolderCard)', () => {
 
     it('a pílula tem a altura da linha (a frente não cresce) e lê bem em toda cor, na Etiqueta também', async () => {
       await count(3, 1);
-      for (const look of [{}, { color: 'grafite' }, { color: 'amarelo' }, { color: 'grafite', decor: 'etiqueta' }, { color: 'vermelho', decor: 'etiqueta' }] as NoteFolder['look'][]) {
+      // toda cor, sozinha e na Etiqueta
+      const looks = FOLDER_COLORS.flatMap((c) => [{ color: c.id }, { color: c.id, decor: 'etiqueta' }]) as NoteFolder['look'][];
+      for (const look of [{}, ...looks]) {
         await set(look);
         const plain = card().querySelector<HTMLElement>('.frente')!.getBoundingClientRect().height;
         await set({ ...look, pending: true });
@@ -166,6 +175,15 @@ describe('a pasta customizada (FolderCard)', () => {
           const css = getComputedStyle(pill()!);
           expect(contraste(css.color, css.backgroundColor)).withContext(`${JSON.stringify(look)} ${open}`).toBeGreaterThanOrEqual(4.5);
           expect(card().querySelector<HTMLElement>('.frente')!.getBoundingClientRect().height).withContext(JSON.stringify(look)).toBe(plain);
+          // o ícone no meio das maiúsculas (o texto aparado nelas), e as duas no meio da pílula (o dono, 15/dez)
+          const mid = (e: Element) => {
+            const r = e.getBoundingClientRect();
+            return r.top + r.height / 2;
+          };
+          const texto = pill()!.querySelector<HTMLElement>('.texto')!;
+          expect(getComputedStyle(texto).getPropertyValue('text-box-trim')).withContext('o texto aparado nas maiúsculas').toBe('trim-both');
+          expect(Math.abs(mid(pill()!.querySelector('lucide-icon')!) - mid(texto))).withContext(`o ícone ${JSON.stringify(look)}`).toBeLessThanOrEqual(0.6);
+          expect(Math.abs(mid(pill()!) - mid(texto))).withContext(`a pílula ${JSON.stringify(look)}`).toBeLessThanOrEqual(0.6);
         }
       }
     });

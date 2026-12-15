@@ -121,22 +121,36 @@ $recorte-da-orelha: linear-gradient(225deg, transparent 13.4px, #000 13.5px);
     }
   }
 
-  // a pílula das pendentes (folder-card.scss) na grafite: o giz da letra dela com a tinta funda da pasta (o --forte da
-  // grafite, cinza médio, sumia sob a letra), e o verde claro de feito; na Etiqueta, que escreve em preto num papel
-  // branco, fica a de sempre (o --forte da grafite no preto)
+  // a pílula das pendentes (folder-card.scss) na grafite: a lavagem e a letra no giz (o --forte dela), e no verde
+  // claro de feito; na Etiqueta, que escreve em preto num papel branco, a lavagem sai do próprio grafite
   :host([data-cor='grafite']:not([data-enfeite='etiqueta'])) .pendentes {
-    --pilula: #ece6da;
-    --pilula-tinta: #2b2623;
+    --pilula: color-mix(in oklch, #ece6da 16%, var(--pilula-sob));
+    --pilula-tinta: #ece6da;
 
     &.feito {
-      --pilula: var(--verde-feito-claro);
-      --pilula-tinta: #173a1c;
+      --pilula: color-mix(in oklch, var(--verde-feito-claro) 12%, var(--pilula-sob));
+      --pilula-tinta: var(--verde-feito-claro);
+    }
+  }
+
+  :host([data-enfeite='etiqueta']) .pendentes {
+    --pilula-sob: #fbf8ef;
+  }
+
+  // nos papéis mais fundos (o kraft e o vermelho), a letra desce mais para o preto, para ler sobre a lavagem
+  :host([data-cor='kraft']:not([data-enfeite='etiqueta'])),
+  :host([data-cor='vermelho']:not([data-enfeite='etiqueta'])) {
+    .pendentes {
+      --pilula-tinta: color-mix(in oklch, var(--pilula-cor) 42%, black);
+    }
+
+    .pendentes.feito {
+      --pilula-tinta: color-mix(in oklch, var(--verde-feito) 34%, black);
     }
   }
 
   :host([data-cor='grafite'][data-enfeite='etiqueta']) .pendentes:not(.feito) {
-    --pilula: color-mix(in oklch, var(--pasta) 70%, black);
-    --pilula-tinta: #f3efe6;
+    --pilula-cor: var(--pasta);
   }
 
   // o metal das cantoneiras, o que combina com o papel

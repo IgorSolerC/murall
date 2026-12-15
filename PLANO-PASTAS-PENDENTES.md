@@ -13,7 +13,7 @@ brigar com a customização da pasta e sem poluir.
   `look`), o Desfazer campo a campo (`revertedFolderLook`) e a edição de várias (`FolderLookPatch`). Só nas pastas das
   anotações (`viewsOfGroup` = as vistas das notas): na Wishlist e na galeria não há o que finalizar, e o saneamento tira.
 - **D2. A conta é a de quem olha.** `FolderInfo.open` e `FolderInfo.finished` (core/wall-view.ts, no mesmo laço que já
-  conta as anotações da pasta, com as de dentro das subpastas): finalizada é `isDone` (numa compartilhada, a que você
+  conta as anotações da pasta, mas só as que estão direto nela: as de uma subpasta, a subpasta é que conta; o dono, 15/dez): finalizada é `isDone` (numa compartilhada, a que você
   finalizou para você conta como sua); a anotação só no Kanban, que a pasta não mostra, não conta. Não depende de
   "Mostrar finalizadas": a pasta com tudo finalizado diz que acabou mesmo com elas escondidas (antes dizia "Vazia").
   Na visita, a conta é a das anotações que a visita vê (o `WallState` é o mesmo).

@@ -270,15 +270,19 @@
 }
 
 /* a pasta que conta as pendentes (PLANO-PASTAS-PENDENTES.md, D3): uma pílula no lugar da conta, da altura da linha
-   (a frente não cresce), no tom fundo da pasta com a letra clara (todo detalhe sai da cor da pasta; na grafite, o
-   contrário: ui/_pasta-enfeites.scss); todas finalizadas, no verde de feito das finalizadas */
+   (a frente não cresce), sutil: uma lavagem do tom fundo da pasta sobre o papel dela, com a letra nesse tom (todo
+   detalhe sai da cor da pasta; a grafite e a Etiqueta em ui/_pasta-enfeites.scss); todas finalizadas, a lavagem e a
+   letra no verde de feito. O texto é aparado na altura das maiúsculas, e o ícone fica no meio delas. */
 .pendentes {
-  --pilula: var(--forte);
-  --pilula-tinta: color-mix(in oklch, var(--pasta) 16%, white);
+  --pilula-sob: var(--pasta);
+  --pilula-cor: var(--forte);
+  --pilula: color-mix(in oklch, var(--pilula-cor) 15%, var(--pilula-sob));
+  --pilula-tinta: color-mix(in oklch, var(--pilula-cor) 88%, black);
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   max-width: 100%;
+  height: var(--qtd-alt);
   padding: 0 7px 0 5px;
   border-radius: 99px;
   background: var(--pilula);
@@ -290,11 +294,16 @@
     display: block;
     flex: none;
   }
+
+  .texto {
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .pendentes.feito {
-  --pilula: var(--verde-feito);
-  --pilula-tinta: #f1f7ee;
+  --pilula-cor: var(--verde-feito);
+  --pilula: color-mix(in oklch, var(--verde-feito) 17%, var(--pilula-sob));
+  --pilula-tinta: color-mix(in oklch, var(--verde-feito) 66%, black);
 }
 
 @media (prefers-reduced-motion: reduce) {
