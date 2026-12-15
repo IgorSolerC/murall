@@ -10,6 +10,8 @@ export class OpenPlace {
   readonly wall = signal<string | null>(null);
   /** O grupo que a página aberta mostra (o Kanban, os Flashcards), quando não é o da aba do mural. */
   readonly page = signal<string | null>(null);
+  /** O grupo do quadro Kanban aberto agora (`lookKey`); null fora da página do Kanban. */
+  readonly kanban = signal<string | null>(null);
   /** O grupo aberto. */
   readonly group = computed(() => this.page() ?? this.wall());
   /** O quadro livre (o canvas) aberto. */

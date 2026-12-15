@@ -90,7 +90,7 @@ const SORT_ICON: Record<SortKey, LucideIconData> = {
                 <div class="linha-texto">
                   <p class="linha-nome" id="ca-card">Card padrão</p>
                   <p class="linha-desc" id="ca-card-d">
-                    A anotação que chega aqui veste a cor, o papel e os enfeites do card padrão, e fica com eles depois de sair. As compartilhadas ficam como estão.
+                    A anotação que chega aqui veste a cor, o papel e os enfeites do card padrão, e fica com eles depois de sair.{{ d.shared ? '' : ' As compartilhadas ficam como estão.' }}
                   </p>
                 </div>
                 <button type="button" class="interruptor" role="switch" [attr.aria-checked]="!!d.col.dresses" aria-labelledby="ca-card" aria-describedby="ca-card-d" (click)="toggleDress()">
@@ -288,7 +288,7 @@ export class KanbanColumnSheet {
     if (!board || index < 0) return null;
     const col = board.columns[index];
     // (só as que estão no quadro de verdade: a apagada, ou levada para outro grupo, não conta)
-    return { board, col, index, count: cardsIn({ ...board, cards: this.kanban.live(board) }, col.id).length };
+    return { board, col, index, count: cardsIn({ ...board, cards: this.kanban.live(board) }, col.id).length, shared: this.kanban.isShared(board.id) };
   });
 
   /** O que pular a coluna faz: para onde a seta das colunas da esquerda leva no lugar dela. */

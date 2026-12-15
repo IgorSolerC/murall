@@ -58,7 +58,12 @@ function foldersInUse(folders: readonly NoteFolder[], notes: readonly Pick<Revie
 /** Conferir e levar sozinho (os testes desligam e chamam à mão). */
 export const GROUPS_AUTO = new InjectionToken<boolean>('GROUPS_AUTO', { providedIn: 'root', factory: () => true });
 
-const MINUTE = 60_000;
+const SECOND = 1_000;
+const MINUTE = 60 * SECOND;
+/** Com um Kanban compartilhado aberto na tela (e aba à vista): confere bem seguido para ver os outros mexendo. */
+const POLL_KANBAN = 5 * SECOND;
+/** Abrir um Kanban compartilhado (ou voltar à aba) confere de novo se a última conferida tem mais que isto. */
+const FRESH_ENOUGH = 5 * SECOND;
 const DETAILS_PAGE = 10;
 /** Quantas anotações vão para um grupo de cada vez (cada lote entra no mural, e o andamento anda). */
 const SHARE_PAGE = 40;
@@ -95,6 +100,7 @@ export class SharedGroupsStore {
   private loadedFor: string | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private running: Promise<void> | null = null;
+  private lastPull = 0;
 
   /**
    * O nome que cada grupo compartilhado já tem no seu mural (id → nome) e desde quando: guardado por conta, com os
@@ -137,6 +143,11 @@ export class SharedGroupsStore {
   });
   /** O grupo compartilhado pelo nome do grupo no mural (a chave, sem acento nem caixa). */
   readonly byName = computed(() => new Map([...this.names()].map(([id, name]) => [labelKey(name), this.entries().get(id)!])));
+  /** O grupo compartilhado aberto na tela do Kanban agora (null: fora do Kanban, ou quadro só seu). */
+  private readonly openKanbanGroup = computed(() => {
+    const k = this.place.kanban();
+    return k !== null ? (this.byName().get(k)?.id ?? null) : null;
+  });
   /** O que está indo para a nuvem agora. */
   readonly moving = signal<GroupMoving | null>(null);
   /**
@@ -329,6 +340,15 @@ export class SharedGroupsStore {
       if (this.active()) untracked(() => this.schedule(0));
       else clearTimeout(this.timer);
     });
+    // abriu (ou trocou para) um Kanban compartilhado: confere logo e passa a conferir mais seguido
+    effect(() => {
+      const open = this.openKanbanGroup();
+      untracked(() => {
+        if (!this.active()) return;
+        if (open && Date.now() - this.lastPull >= FRESH_ENOUGH) this.schedule(0);
+        else if (this.lastPull > 0) this.nextPoll(false);
+      });
+    });
     // as pastas de um grupo seu compartilhado antes desta build vão para o documento dele, para todos
     effect(() => {
       this.entries();
@@ -344,9 +364,18 @@ export class SharedGroupsStore {
       untracked(() => void this.adopt());
     });
     if (typeof document !== 'undefined') {
-      const onVisible = () => document.visibilityState === 'visible' && this.active() && this.schedule(0);
+      const onVisible = () => {
+        if (document.visibilityState !== 'visible' || !this.active()) return;
+        if (Date.now() - this.lastPull >= FRESH_ENOUGH || this.bases.size) this.schedule(0);
+        else this.nextPoll(false);
+      };
+      const onOnline = () => this.active() && this.schedule(0);
       document.addEventListener('visibilitychange', onVisible);
-      destroy.onDestroy(() => document.removeEventListener('visibilitychange', onVisible));
+      window.addEventListener('online', onOnline);
+      destroy.onDestroy(() => {
+        document.removeEventListener('visibilitychange', onVisible);
+        window.removeEventListener('online', onOnline);
+      });
     }
   }
 
@@ -671,18 +700,29 @@ export class SharedGroupsStore {
   async sync(): Promise<void> {
     if (!this.active()) return;
     if (this.running) return this.running;
+    let failed = false;
     this.running = this.pull()
       // o que ficou sem subir (sem rede, 429, conflitos repetidos) sobe na conferida
       .then(() => (this.bases.size ? this.pushAll() : undefined))
       // o que ficou sem ir para o grupo (sem rede, a nuvem fora) vai na conferida: nada mais a chama de novo
       // quando o mural não muda
       .then(() => this.adopt())
-      .catch(() => undefined)
+      .catch(() => {
+        failed = true;
+      })
       .finally(() => {
         this.running = null;
-        if (this.auto && this.active()) this.schedule(MINUTE);
+        this.nextPoll(failed);
       });
     return this.running;
+  }
+
+  /** A próxima conferida sozinha: mais seguido com um Kanban compartilhado aberto, e só com a aba à vista. */
+  private nextPoll(failed: boolean): void {
+    if (!this.auto || !this.active()) return;
+    const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    if (hidden) return;
+    this.schedule(failed ? 2 * MINUTE : this.openKanbanGroup() ? POLL_KANBAN : MINUTE);
   }
 
   private schedule(ms: number): void {
@@ -817,12 +857,16 @@ export class SharedGroupsStore {
     }
     for (const id of [...this.entries().keys()]) if (!index.has(id)) this.drop(id);
     this.synced.set(true);
+    const openKanban = this.openKanbanGroup();
     const stale = [...index].filter(([id, v]) => this.entries().get(id)?.versao !== v).map(([id]) => id);
     for (let i = 0; i < stale.length; i += DETAILS_PAGE) {
       const ids = stale.slice(i, i + DETAILS_PAGE);
       const page = await this.account.request<{ grupos?: unknown[] }>(`/v1/eu/grupos/detalhes?ids=${ids.map(encodeURIComponent).join(',')}`);
       if (Array.isArray(page?.grupos) && page.grupos.length) this.integrateMany(page.grupos);
     }
+    this.lastPull = Date.now();
+    // o Kanban aberto mudou lá fora (nova carta, carta movida, card padrão): puxa as notas dele na hora também
+    if (openKanban && stale.includes(openKanban)) this.shared.refreshSoon?.();
   }
 
   /**

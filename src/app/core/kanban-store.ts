@@ -229,6 +229,11 @@ export class KanbanStore {
     return this.boards().find((b) => b.id === id) ?? this.fresh.get(id);
   }
 
+  /** O quadro é de um grupo compartilhado? */
+  isShared(id: string): boolean {
+    return !!this.groups.groupOfBoard(id);
+  }
+
   /** O quadro é de um grupo compartilhado em que você só lê (nada nele muda daqui)? */
   readOnly(id: string): boolean {
     const g = this.groups.groupOfBoard(id);

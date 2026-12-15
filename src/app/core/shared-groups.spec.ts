@@ -15,6 +15,7 @@ import { SharedEntry, SharedStore } from './shared-store';
 import { wipeBrowser } from './browser-reset';
 import { NoteFolder, mergeFolders } from './folders';
 import { NoteFolders } from './note-folders';
+import { OpenPlace } from './open-place';
 import { Settings } from './settings';
 
 /** Os grupos compartilhados no site (PLANO-COMPARTILHAR.md, rodada 3): o que vem da nuvem, o nome no mural e o serviço. */
@@ -957,5 +958,74 @@ describe('grupos compartilhados: as pastas do grupo (PLANO-CONSERTO-GRUPOS.md, r
     const pub = intoPublicGroupAsk('Trabalho', 1, g);
     expect(pub.text).toContain('de Ana');
     expect(pub.text).toContain('se você sair dele');
+  });
+
+  it('Kanban compartilhado aberto puxa as notas junto quando a versão do grupo muda e acelera o polling', async () => {
+    let refreshed = 0;
+    const setTimeoutSpy = spyOn(window, 'setTimeout').and.callThrough();
+    let versao = 5;
+    let detailsCalls = 0;
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: GROUPS_AUTO, useValue: true },
+        {
+          provide: SharedStore,
+          useValue: {
+            entries: signal(new Map()),
+            groupNames: signal(new Map()),
+            get: () => undefined,
+            inGroupOf: () => [],
+            placeInGroup: () => undefined,
+            sync: async () => undefined,
+            unshare: async () => false,
+            unshareMany: async () => undefined,
+            refreshSoon: () => {
+              refreshed++;
+            },
+          },
+        },
+        { provide: Cloud, useValue: { config: () => ({ api: 'x' }) } },
+        {
+          provide: CloudAccount,
+          useValue: {
+            signedIn: () => true,
+            account: () => ({ id: 'u-eu', ...EU }),
+            request: async (path: string) => {
+              if (path === '/v1/eu/grupos') return { grupos: [{ id: 'gTrabalho001', versao, papel: 'editor' }] };
+              if (path.startsWith('/v1/eu/grupos/detalhes')) {
+                detailsCalls++;
+                return { grupos: [raw({ versao })] };
+              }
+              return {};
+            },
+          },
+        },
+      ],
+    });
+    const groups = TestBed.inject(SharedGroupsStore);
+    const place = TestBed.inject(OpenPlace);
+    TestBed.tick();
+    await groups.sync();
+    expect(detailsCalls).toBe(1);
+    // fora do Kanban: agenda o próximo poll em 60s
+    expect(setTimeoutSpy.calls.mostRecent().args[1]).toBe(60_000);
+
+    // abre o Kanban do grupo compartilhado: entra no ritmo rápido (5s)
+    place.kanban.set('trabalho');
+    TestBed.tick();
+    expect(setTimeoutSpy.calls.mostRecent().args[1]).toBe(5_000);
+
+    // outra pessoa moveu ou criou carta no Kanban (versão subiu): puxa o grupo e aciona SharedStore.refreshSoon()
+    versao = 6;
+    await groups.sync();
+    expect(detailsCalls).toBe(2);
+    expect(refreshed).toBe(1);
+    expect(setTimeoutSpy.calls.mostRecent().args[1]).toBe(5_000);
+
+    // saiu do Kanban: volta para o ritmo normal (60s)
+    place.kanban.set(null);
+    TestBed.tick();
+    expect(setTimeoutSpy.calls.mostRecent().args[1]).toBe(60_000);
   });
 });

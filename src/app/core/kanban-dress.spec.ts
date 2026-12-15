@@ -7,6 +7,10 @@ import { KanbanDresser } from './kanban-dresser';
 import { KanbanStore } from './kanban-store';
 import { Review, sanitizeReview } from './review';
 import { ReviewStore } from './review-store';
+import { SharedGroup } from './shared-groups';
+import { GROUPS_AUTO, SharedGroupsStore } from './shared-groups-store';
+import { SharedRole } from './shared-notes';
+import { SHARED_AUTO, SharedEntry, SharedStore } from './shared-store';
 import { Toasts } from '../ui/toast';
 
 /** O card padrão das colunas do Kanban: vestir quem chega, e o visual fica com quem sai (só o Desfazer devolve). */
@@ -199,5 +203,171 @@ describe('o card padrão no site (KanbanDresser)', () => {
     TestBed.tick();
     expect(kanban.get(ID)!.cards.find((c) => c.note === 'n2')!.dress!.col).toBe('bloq');
     expect(look('n2')).toEqual(VERMELHO);
+  });
+});
+
+describe('o card padrão em Kanban compartilhado (KanbanDresser)', () => {
+  const ANA = { codigo: 'AAAA-1111', nome: 'Ana', foto: null };
+  const EU = { codigo: 'EEEE-0000', nome: 'Igor', foto: null };
+  const GID = 'gTrabalho001';
+
+  let store: ReviewStore;
+  let shared: SharedStore;
+  let groups: SharedGroupsStore;
+  let kanban: KanbanStore;
+  let actions: KanbanActions;
+  let dresser: KanbanDresser;
+
+  const note = (id: string, extra: Record<string, unknown> = {}): Review =>
+    ({ ...sanitizeReview({ kind: 'anotacoes', game: { name: id }, category: 'Trabalho', completedAt: '2026-10-01', createdAt: T0, updatedAt: T0, ...extra })!, id });
+
+  const sharedEntry = (r: Review, papel: SharedRole, grupo: string | null): SharedEntry => ({
+    id: r.id,
+    dono: ANA,
+    papel,
+    membros: [{ ...EU, papel: papel === 'dono' ? 'editor' : papel, desde: T0 }],
+    rev: 1,
+    versao: 1,
+    base: r,
+    local: null,
+    outra: null,
+    resolver: false,
+    conflito: null,
+    atualizadoEm: T0,
+    atualizadoPor: ANA,
+    pessoal: { org: true, category: 'Trabalho' },
+    grupo,
+    criadoPor: ANA,
+    view: r,
+  });
+
+  const sharedGroup = (papel: SharedRole, kb: KanbanBoard): SharedGroup => ({
+    id: GID,
+    dono: ANA,
+    papel,
+    rev: 1,
+    versao: 1,
+    dados: { nome: 'Trabalho', kanban: kb },
+    publico: false,
+    notas: 2,
+    membros: [{ ...EU, papel: papel === 'dono' ? 'editor' : papel, desde: T0 }],
+    atualizadoEm: T0,
+  });
+
+  const look = (id: string) => lookFrom(store.get(id)!);
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: SHARED_AUTO, useValue: false },
+        { provide: GROUPS_AUTO, useValue: false },
+      ],
+    });
+    store = TestBed.inject(ReviewStore);
+    shared = TestBed.inject(SharedStore);
+    groups = TestBed.inject(SharedGroupsStore);
+    kanban = TestBed.inject(KanbanStore);
+    actions = TestBed.inject(KanbanActions);
+    dresser = TestBed.inject(KanbanDresser);
+  });
+  afterEach(() => localStorage.clear());
+
+  function mountGroup(papel: SharedRole, kb: KanbanBoard, list: { r: Review; grupo: string | null }[]): void {
+    const map = new Map<string, SharedEntry>();
+    for (const { r, grupo } of list) map.set(r.id, sharedEntry(r, papel, grupo));
+    shared.entries.set(map);
+    store.reviews.set(list.map((x) => x.r));
+    groups.entries.set(new Map([[GID, sharedGroup(papel, kb)]]));
+    TestBed.tick();
+  }
+
+  it('veste as anotações do grupo compartilhado quando o usuário escreve no grupo (editor/gestor/dono)', () => {
+    const n1 = note('n1', { stock: 'azul' });
+    const n2 = note('n2', { stock: 'verde' });
+    mountGroup('editor', board(), [
+      { r: n1, grupo: GID },
+      { r: n2, grupo: GID },
+    ]);
+    // n2 já estava na coluna com card padrão → vestida; n1 continua azul
+    expect(look('n2')).toEqual(VERMELHO);
+    expect(look('n1')).toEqual({ stock: 'azul' });
+    // mover n1 para a coluna com card padrão veste n1 também e salva na edição local da compartilhada
+    actions.move(ID, 'n1', 'bloq');
+    TestBed.tick();
+    expect(look('n1')).toEqual(VERMELHO);
+    expect(lookFrom(shared.get('n1')!.local!)).toEqual(VERMELHO);
+    // mudar o card padrão repinta quem está na coluna, em lote
+    const batchSpy = spyOn(shared, 'batch').and.callThrough();
+    kanban.update(ID, (b, at) => updateColumn(b, 'bloq', { look: { stock: 'lilas' } }, at));
+    TestBed.tick();
+    expect(look('n1')).toEqual({ stock: 'lilas' });
+    expect(look('n2')).toEqual({ stock: 'lilas' });
+    expect(batchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('leitor num grupo compartilhado não veste o quadro nem altera anotações', () => {
+    const n2 = note('n2', { stock: 'verde' });
+    const updateSpy = spyOn(groups, 'updateBoard').and.callThrough();
+    mountGroup('leitor', board(), [{ r: n2, grupo: GID }]);
+    expect(look('n2')).toEqual({ stock: 'verde' });
+    expect(shared.get('n2')!.local).toBeNull();
+    expect(updateSpy).not.toHaveBeenCalled();
+    expect(dresser.canDress(ID, 'n2')).toBeFalse();
+  });
+
+  it('compartilhada solta (sem grupo) continua intocada tanto em quadro pessoal quanto em quadro compartilhado', () => {
+    const solta = note('n2', { stock: 'verde' });
+    // quadro pessoal com nota compartilhada solta
+    shared.entries.set(new Map([['n2', sharedEntry(solta, 'editor', null)]]));
+    store.reviews.set([solta]);
+    kanban.state.set({ boards: [board()], removed: {}, legacy: [] });
+    TestBed.tick();
+    expect(look('n2')).toEqual({ stock: 'verde' });
+    expect(shared.get('n2')!.local).toBeNull();
+
+    // quadro compartilhado com nota compartilhada solta (grupo: null)
+    groups.entries.set(new Map([[GID, sharedGroup('editor', board())]]));
+    TestBed.tick();
+    expect(look('n2')).toEqual({ stock: 'verde' });
+    expect(shared.get('n2')!.local).toBeNull();
+  });
+
+  it('Desfazer de mover ou adicionar carta em Kanban compartilhado devolve o visual anterior', () => {
+    const n1 = note('n1', { stock: 'azul' });
+    const n3 = note('n3', { stock: 'rosa' });
+    const fim = board();
+    fim.columns[1] = { ...fim.columns[1], finishes: true };
+    mountGroup('editor', fim, [
+      { r: n1, grupo: GID },
+      { r: n3, grupo: GID },
+    ]);
+    const show = spyOn(TestBed.inject(Toasts), 'show').and.callThrough();
+    // mover n1 (já estava no quadro) para coluna que finaliza e veste → Desfazer devolve azul
+    actions.move(ID, 'n1', 'bloq');
+    TestBed.tick();
+    expect(look('n1')).toEqual(VERMELHO);
+    show.calls.mostRecent().args[1]!.run();
+    TestBed.tick();
+    expect(look('n1')).toEqual({ stock: 'azul' });
+    // pôr n3 (veio de fora do quadro) na coluna que finaliza e veste → Desfazer tira e devolve rosa
+    actions.move(ID, 'n3', 'bloq');
+    TestBed.tick();
+    expect(look('n3')).toEqual(VERMELHO);
+    show.calls.mostRecent().args[1]!.run();
+    TestBed.tick();
+    expect(kanban.get(ID)!.cards.some((c) => c.note === 'n3')).toBeFalse();
+    expect(look('n3')).toEqual({ stock: 'rosa' });
+  });
+
+  it('não reescreve a nota quando o quadro remoto já chega com a marca de vestida atual', () => {
+    const n2 = note('n2', { stock: 'verde' });
+    const dressed = board();
+    dressed.cards[1] = { ...dressed.cards[1], dress: { col: 'bloq', v: lookVersion(VERMELHO), own: { stock: 'verde' } } };
+    const updateSpy = spyOn(groups, 'updateBoard').and.callThrough();
+    mountGroup('editor', dressed, [{ r: n2, grupo: GID }]);
+    expect(updateSpy).not.toHaveBeenCalled();
+    expect(shared.get('n2')!.local).toBeNull();
   });
 });

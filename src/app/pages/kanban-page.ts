@@ -798,7 +798,9 @@ export class KanbanPage {
     });
     effect(() => {
       const b = this.board();
+      const c = this.category();
       this.kanban.openBoard.set(b?.id ?? null);
+      untracked(() => this.place.kanban.set(b && c ? lookKey(c.label) : null));
       if (!b) return;
       // o quadro aberto no lugar de um vazio (ver acima) não muda o último nem o grupo do mural,
       // enquanto ele fica aberto
@@ -806,7 +808,6 @@ export class KanbanPage {
       quiet = null;
       writeText(KANBAN_LAST_KEY, b.id);
       // o grupo do quadro aberto fica aberto no mural também (e o do mural abre aqui, ver WallView)
-      const c = this.category();
       if (c) untracked(() => this.wallView.openGroup(c.label));
       // (o grupo vazio no mural não abre lá: a sincronização começa pelo que esta página mostra)
       untracked(() => this.place.page.set(c ? lookKey(c.label) : null));
@@ -857,7 +858,10 @@ export class KanbanPage {
       this.fitColumns();
     });
     destroy.onDestroy(() => fitWatch.disconnect());
-    destroy.onDestroy(() => this.place.page.set(null));
+    destroy.onDestroy(() => {
+      this.place.page.set(null);
+      this.place.kanban.set(null);
+    });
     effect((onCleanup) => {
       const watched = [this.abas()?.nativeElement, this.pasta()?.nativeElement].filter((el) => !!el);
       for (const el of watched) fitWatch.observe(el);

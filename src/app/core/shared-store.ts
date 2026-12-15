@@ -69,6 +69,8 @@ const PUSH_DELAY = 1_500;
 const POLL_EVERY = MINUTE;
 /** Com uma compartilhada aberta na leitura ou no editor: mais seguido, para ver os outros escrevendo. */
 const POLL_OPEN = 15 * SECOND;
+/** Com um Kanban compartilhado aberto na tela: mais seguido, para ver novas cartas, cores e status em tempo real. */
+const POLL_KANBAN = 8 * SECOND;
 /** Abrir um grupo compartilhado confere de novo se a última conferida tem mais que isto. */
 const FRESH_ENOUGH = 10 * SECOND;
 /** Quantas páginas de anotações descem ao mesmo tempo. */
@@ -387,11 +389,17 @@ export class SharedStore implements SharedSink {
       else clearTimeout(this.timer);
     });
     // abriu um grupo compartilhado: o que mudou nele vem já, sem esperar a conferida de minuto em minuto
+    // abriu um grupo compartilhado (ou um Kanban compartilhado): confere na hora se já faz um tempo, e ajusta o ritmo
     effect(() => {
       const group = this.place.group();
+      const kanban = this.place.kanban();
+      this.groupNames();
       untracked(() => {
-        if (group === null || !this.active() || Date.now() - this.lastPull < FRESH_ENOUGH) return;
-        if ([...this.groupNames().values()].some((name) => lookKey(name) === group)) this.schedule(0);
+        if (!this.active()) return;
+        const hasGroup = group !== null && [...this.groupNames().values()].some((name) => lookKey(name) === group);
+        const hasKanban = kanban !== null && [...this.groupNames().values()].some((name) => lookKey(name) === kanban);
+        if ((hasGroup || hasKanban) && Date.now() - this.lastPull >= FRESH_ENOUGH) this.schedule(0);
+        else if (this.lastPull > 0) this.nextPoll(false);
       });
     });
     if (typeof window !== 'undefined') {
@@ -1070,13 +1078,19 @@ export class SharedStore implements SharedSink {
     this.pushTimer = setTimeout(() => void this.sync().catch(() => undefined), ms);
   }
 
-  /** A próxima conferida sozinha: mais seguido com uma compartilhada aberta, e só com a aba à vista. */
+  /** O quadro Kanban aberto agora é de um grupo compartilhado? */
+  private watchingKanban(): boolean {
+    const k = this.place.kanban();
+    return k !== null && [...this.groupNames().values()].some((name) => lookKey(name) === k);
+  }
+
+  /** A próxima conferida sozinha: mais seguido com uma compartilhada ou um Kanban compartilhado aberto, e só com a aba à vista. */
   private nextPoll(failed: boolean): void {
     if (!this.auto || !this.active()) return;
     const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
     if (hidden) return;
     const open = [...this.watching().keys()].some((id) => this.entries().has(id));
-    this.schedule(failed ? 2 * MINUTE : open ? POLL_OPEN : POLL_EVERY);
+    this.schedule(failed ? 2 * MINUTE : this.watchingKanban() ? POLL_KANBAN : open ? POLL_OPEN : POLL_EVERY);
   }
 
   private withLock(fn: () => Promise<void>): Promise<void> {

@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { withLook } from './card-look';
 import { KanbanBoard, belongs, cardsIn, doneChange, lookBeforeBoard, placeCard, placeCards, redressCards, removeCard } from './kanban';
 import { KanbanDeps } from './kanban-deps';
+import { KanbanDresser } from './kanban-dresser';
 import { KanbanStore } from './kanban-store';
 import { DoneBefore, NoteDone } from './note-done';
 import { isDoneForAll } from './review';
@@ -22,6 +23,7 @@ export class KanbanActions {
   private readonly noteDone = inject(NoteDone);
   private readonly toasts = inject(Toasts);
   private readonly deps = inject(KanbanDeps);
+  private readonly dresser = inject(KanbanDresser);
 
   /**
    * Leva a anotação para a coluna, na posição `index` dela (em cima, sem `index`: quem chega sem
@@ -177,13 +179,13 @@ export class KanbanActions {
   /**
    * O Desfazer de uma anotação que veio de fora do quadro: ela sai dele e, vestida pelo card padrão da
    * coluna em que chegou, volta ao visual de antes (sem o cartão, o vestidor não teria como devolver).
-   * A compartilhada nunca foi vestida (o visual dela é de todos).
+   * A compartilhada solta num quadro pessoal nunca foi vestida; num grupo compartilhado, volta também.
    */
   private unplace(boardId: string, note: string): void {
     const card = this.kanban.get(boardId)?.cards.find((c) => c.note === note);
     this.kanban.update(boardId, (b, at) => removeCard(b, note, at));
     const r = this.store.get(note);
-    const own = r && !this.store.sharedIds().has(note) ? lookBeforeBoard(card, r) : null;
+    const own = r && this.dresser.canDress(boardId, note) ? lookBeforeBoard(card, r) : null;
     if (r && own) this.store.update({ ...withLook(r, own), updatedAt: new Date().toISOString() }, r);
   }
 }

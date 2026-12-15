@@ -959,6 +959,7 @@ export function dressBoard(
 ): { board: KanbanBoard; looks: { note: string; look: CardLook }[] } {
   const looks: { note: string; look: CardLook }[] = [];
   const versions = new Map(b.columns.filter((c) => c.dresses && c.look).map((c) => [c.id, lookVersion(c.look!)]));
+  if (!versions.size && !b.cards.some((c) => c.dress)) return { board: b, looks };
   let changed = false;
   const cards = b.cards.map((c) => {
     const n = notes.get(c.note);

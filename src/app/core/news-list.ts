@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-15-pendentes-direto-na-pasta',
+    id: '2026-12-15-kanban-compartilhado-card-padrao',
     version: '1.66.6',
     kind: 'ajustes',
     date: '2026-12-15',
@@ -52,8 +52,10 @@ export const NEWS: NewsEntry[] = [
       'Escrevendo uma análise, a cabeça ficou no desenho novo: as etiquetas logo embaixo do nome, as notas ao lado da capa, quem fez e o ano embaixo dela com a nota final ao lado, e os bônus na largura toda. As notas de 0 a 10 ficaram lisas e quietas, como o resto dos controles do site.',
       'A folha Card padrão de uma coluna do Kanban ficou lisa como as outras janelas: o título com o fio na cor do card e os botões quietos no pé.',
       'Uma pasta de anotações pode contar as pendentes (o Contar as pendentes no botão direito dela, ou a etiqueta Pendentes no Customizar…): no lugar da conta, uma pílula discreta diz quantas das que estão direto nela ainda não foram finalizadas (as de uma subpasta, a subpasta é que conta), e Tudo feito, em verde, quando todas foram.',
+      'No Kanban de um grupo compartilhado, novas cartas, cartões movidos de coluna e mudanças de visual aparecem em poucos segundos para quem estiver vendo o mesmo quadro.',
     ],
     correcoes: [
+      'O Card padrão das colunas do Kanban passou a trocar a cor e o visual das cartas também nos grupos compartilhados (antes só funcionava nos quadros só seus).',
       'Na folha Card padrão de uma coluna do Kanban, as abas do estojo e o nome da cor escolhida não somem mais no papel, e não sobra mais o vão embaixo das cores.',
       'Escrevendo uma anotação na leitura escura, as tags ainda não marcadas na parte Tags não somem mais no grafite, e a lista delas não mostra mais uma barra de rolar de lado sem nada para rolar.',
       'No escuro, as escolhas ainda não marcadas não somem mais no grafite: Um link meu e Nada em O que toca no vinil, e Pulei, Ouvi e No repeat no Status do filtro Como foi? (e em toda cartela de recortes do site).',

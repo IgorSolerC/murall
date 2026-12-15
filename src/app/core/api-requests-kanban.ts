@@ -54,6 +54,7 @@ export interface KanbanBook {
   boards(): readonly KanbanBoard[];
   categories(): readonly BoardCategory[];
   groupKanbanOnly(category: string | null | undefined): boolean;
+  isShared?(id: string): boolean;
 }
 
 /** O que o aplicador usa do `ReviewStore`. */
@@ -309,9 +310,9 @@ export function undoKanban(book: KanbanBook, notes: NoteBook, t: { op: string; a
       const card = b.cards.find((c) => c.note === note);
       book.update(b.id, (x, when) => removeCard(x, note, when));
       // vinda de fora e vestida pelo card padrão da coluna: volta ao visual de antes (sem o cartão, o
-      // vestidor não tem mais como devolvê-lo); a compartilhada nunca é vestida
+      // vestidor não tem mais como devolvê-lo); a compartilhada solta num quadro pessoal nunca é vestida
       const r = notes.get(note);
-      const own = r && !notes.sharedIds().has(note) ? lookBeforeBoard(card, r) : null;
+      const own = r && (!notes.sharedIds().has(note) || book.isShared?.(b.id)) ? lookBeforeBoard(card, r) : null;
       if (r && own) notes.update({ ...withLook(r, own), updatedAt: now }, r);
     } else {
       const back = was.card;
