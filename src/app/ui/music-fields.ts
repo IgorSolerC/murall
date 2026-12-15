@@ -238,7 +238,7 @@ const SOUNDS: Record<Sound, { label: string; icon: LucideIconData }> = {
       font-size: 1rem;
     }
     input::placeholder {
-      color: rgb(21 21 21 / 0.55);
+      color: color-mix(in srgb, var(--ink) 55%, transparent);
     }
     input::selection {
       background: var(--hi);

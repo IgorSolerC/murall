@@ -1753,7 +1753,7 @@ dialog.na-sala::backdrop {
   transition: background-color var(--t-ui) var(--ease-ui);
 }
 .acao-caneta:hover {
-  background: rgb(21 21 21 / 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .acao-caneta:focus-visible {
   outline: 3px solid var(--ink);
@@ -1786,8 +1786,9 @@ dialog.na-sala::backdrop {
   gap: 6px;
   border-radius: 2px;
   background: transparent;
-  color: rgb(21 21 21 / 0.74);
-  outline: 1.5px dashed rgb(21 21 21 / 0.42);
+  /* na tinta de quem está em volta (no grafite, a clara): a preta fixa sumia no escuro */
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
+  outline: 1.5px dashed color-mix(in srgb, var(--ink) 42%, transparent);
   outline-offset: -1.5px;
   white-space: nowrap;
   transition:
@@ -1796,9 +1797,9 @@ dialog.na-sala::backdrop {
     outline-color var(--t-ui) var(--ease-ui);
 }
 .opcao:hover .recorte {
-  background: rgb(21 21 21 / 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   color: var(--ink);
-  outline-color: rgb(21 21 21 / 0.62);
+  outline-color: color-mix(in srgb, var(--ink) 62%, transparent);
 }
 /* colado: sai da cartela um pouco maior e torto, como adesivo que acabou de grudar */
 .colado {
