@@ -576,9 +576,6 @@ function analiseAqui(r: Review): boolean {
 
               @if (!note()) {
               <div class="words" [class.escrevendo]="escreveAnalise()">
-                @if (escreveAnalise()) {
-                  <ng-container [ngTemplateOutlet]="linhaDaFicha" />
-                }
                 @if (music()) {
                   <!-- o que é e de quem: "Álbum de Radiohead"; a música solta diz de qual álbum saiu -->
                   <p class="by">{{ formLabel() }}@if (artist()) { de {{ artist() }} }</p>
@@ -614,6 +611,10 @@ function analiseAqui(r: Review): boolean {
                     </span>
                   }
                 </p>
+                <!-- escrevendo, a linha das etiquetas toma o lugar do dia e das horas (D3) -->
+                @if (escreveAnalise()) {
+                  <ng-container [ngTemplateOutlet]="linhaDaFicha" />
+                }
                 @if (r.game.year) {
                   <p class="meta year">{{ profile().released }} {{ r.game.year }}</p>
                 }
@@ -767,7 +768,7 @@ function analiseAqui(r: Review): boolean {
             <div class="actions">
               <!-- o Mais da escrita (D7): Finalizar, que salva antes, e Apagar (a nova, que ainda não está no mural, não tem) -->
               @if (maisEscrevendo().length) {
-                <app-more-menu class="mais-menu" [items]="maisEscrevendo()" label="Mais ações da anotação" [caption]="review()?.game?.name ?? ''" [dark]="escura()" (picked)="onMaisEscrevendo($event)" />
+                <app-more-menu class="mais-menu" [items]="maisEscrevendo()" [label]="note() ? 'Mais ações da anotação' : 'Mais ações da ficha'" [caption]="review()?.game?.name ?? ''" [dark]="escura()" (picked)="onMaisEscrevendo($event)" />
               }
               <button type="button" class="btn-quiet pe-cancelar" title="Cancelar (Esc)" (click)="cancelarNoLugar()">
                 <lucide-icon [img]="CloseIcon" [size]="16" aria-hidden="true" />
@@ -3099,8 +3100,10 @@ export class ReviewReader implements Room {
    */
   protected readonly maisEscrevendo = computed<MoreItem[]>(() => {
     const r = this.review();
-    if (!r || !this.note() || this.nova()) return [];
+    if (!r || this.nova()) return [];
     const removal = removalOf(this.sharedEntry(), this.note());
+    // a análise escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, R7): só o Remover, que pergunta como na leitura
+    if (!this.note()) return [{ id: 'remover', label: removal.label, icon: this.TrashIcon, danger: true }];
     // (a que só se lê não se finaliza daqui: finalizar muda a anotação, D9)
     if (this.soDoLado()) return [{ id: 'remover', label: removal.label, icon: removal.leaves ? this.LeaveIcon : this.TrashIcon, danger: true }];
     const feita = isDone(r);

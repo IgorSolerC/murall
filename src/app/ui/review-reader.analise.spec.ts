@@ -92,7 +92,7 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
   });
 
   afterEach(() => {
-    ANALISE_NA_LEITURA.on = false;
+    ANALISE_NA_LEITURA.on = true;
     el.querySelectorAll('dialog').forEach((d) => d.open && d.close());
     el.remove();
     localStorage.clear();
@@ -403,5 +403,67 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     asked[0].answer(true);
     for (let i = 0; i < 4; i++) await settle();
     expect(store.get('hkni')!.scores['historia']).toBe(9);
+  });
+
+  // ===== R7: o texto, o trilho e o pé da análise (D6, D7) =====
+  const removes: string[] = [];
+  const mais = async () => {
+    q<HTMLButtonElement>('.foot.escrevendo app-more-menu button')!.click();
+    await settle();
+    return [...dialog().querySelectorAll<HTMLElement>('.foot.escrevendo app-more-menu [role="menuitem"]')];
+  };
+
+  it('o Mais da análise escrevendo tem só o "Remover do mural", que pergunta como na leitura (review-editor.remove)', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    reader.remove.subscribe((id) => removes.push(id));
+    await editar();
+    const itens = await mais();
+    expect(itens.map((i) => i.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Remover do mural']);
+    itens[0].click();
+    await settle();
+    expect(removes).toEqual(['hkni']);
+    removes.length = 0;
+  });
+
+  it('o Ctrl+S salva a análise com o que acabou de ser escrito, e volta a ler (review-editor.save-key)', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    await daNota('visual', 6);
+    const pm = q<HTMLElement>('.texto-no-lugar .ProseMirror')!;
+    pm.focus();
+    const e = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true });
+    pm.dispatchEvent(e);
+    for (let i = 0; i < 6; i++) await settle();
+    expect(e.defaultPrevented).toBeTrue();
+    expect(escrevendo()).toBeFalse();
+    expect(store.get('hkni')!.scores['visual']).toBe(6);
+  });
+
+  it('a cartolina da análise se muda na folha ao lado e salva com ela', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    q<HTMLButtonElement>('.trilho-escrita .etq-trilho[data-trilho="cartolina"]')!.click();
+    await settle();
+    let folha: HTMLElement | null = null;
+    for (let i = 0; i < 60 && !(folha = q<HTMLElement>('aside.escrita-lado'))?.querySelector('app-card-kit'); i++) {
+      await wait(50);
+      fixture.detectChanges();
+    }
+    await settle();
+    expect(folha!.querySelector('app-review-card')).withContext('a prévia da ficha').not.toBeNull();
+    const papel = [...folha!.querySelectorAll<HTMLButtonElement>('app-card-kit button')].find((b) => /papel/i.test(b.textContent ?? ''))!;
+    papel.click();
+    await settle();
+    const opcoes = [...folha!.querySelectorAll<HTMLInputElement>('app-card-kit input[type="radio"]')];
+    opcoes[opcoes.length - 1].click();
+    await settle();
+    await salvar();
+    expect(escrevendo()).toBeFalse();
+    const r = store.get('hkni')!;
+    expect(r.paper).withContext('o papel gravado').toBeDefined();
+    expect(r.scores.final).toBe(9);
   });
 });

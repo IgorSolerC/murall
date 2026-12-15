@@ -178,7 +178,7 @@ escrita.
 
 ## Rodadas
 
-**No main até a R6** (BUILD 1389, 15/dez), com a análise na leitura ainda desligada no site (`ANALISE_NA_LEITURA`, liga na R7). A próxima é a R7.
+**No main até a R7** (BUILD 1390, 15/dez): o Editar de uma análise (fora a música) já escreve na leitura no site. A próxima é a R8.
 
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
@@ -258,9 +258,14 @@ escrita.
   peso e o "Não tem". A nota que falta acende a linha dela, e o cursor vai para ela; a nota na mão errada abre a parte, com
   o erro; o Esc fecha só a parte. Mais 7 casos em `review-reader.analise.spec.ts`. A medida de 1440 a 320px fica para a
   R11 (o celular), quando a análise já estiver ligada.
-- [ ] **R7. O texto, o trilho e o pé da análise (D6, D7).** O Visual no lugar do texto da análise, o trilho com Ficha,
+- [x] **R7. O texto, o trilho e o pé da análise (D6, D7).** O Visual no lugar do texto da análise, o trilho com Ficha,
   Cartolina e Ao lado, o pé com o Mais, a setinha do Feed, Ctrl+S, Esc e a pergunta de descartar. Prova:
   `review-editor.audience`, `.save-key`, `.remove` e `.scroll` portados; a cartolina da análise salva pela folha ao lado.
+  Feito em 15/dez (BUILD 1390): `ANALISE_NA_LEITURA` ligado; o App já mandava o Editar pela `escrever`, que agora aceita
+  a análise (a música fica no editor de sempre até a R9; a nova e a rejogada, até a R8). O texto, o pé (Cancelar, Salvar
+  e a setinha do Feed) e o trilho eram os da anotação; o Mais da análise escrevendo tem só o "Remover do mural". A linha
+  das etiquetas fica depois de quem fez, no lugar do dia e das horas. Mais 3 casos (o Mais, o Ctrl+S, a cartolina pela
+  folha ao lado); os do Feed e da rolagem da anotação valem pelo mesmo pé. Fotos em `.angular/pulos/tudo/r7-*`.
 - [ ] **R8. Criar a análise (D5).** A nova pela fita que busca, o pendente, o desejo, a rejogada, o Salvar pra depois.
   Prova: pregar leva ao mural do tipo (também de fora dele, `goLand`); o pendente e o desejo saem ao pregar e ficam ao
   cancelar; a rejogada mais antiga que a original troca as duas (`swap`); `review-editor.defaults` e `.spec` portados.
