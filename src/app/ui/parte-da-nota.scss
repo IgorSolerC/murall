@@ -373,3 +373,80 @@ fieldset.quem-ve {
     font: 500 0.95rem/1.45 var(--f-ui);
   }
 }
+
+/* ===== As partes da análise (PLANO-TELA-UNICA-EM-TUDO.md, D3): as horas numa tira, como a data ===== */
+.campo-horas {
+  display: grid;
+  gap: 0;
+  justify-items: start;
+}
+
+.hours {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 12px;
+
+  input {
+    width: 5.5ch;
+    height: 46px;
+    border: 0;
+    background: transparent;
+    outline: none;
+    color: var(--ink);
+    font-family: var(--f-ui);
+    font-weight: 600;
+    font-size: 1.02rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+
+    &::placeholder {
+      color: rgb(21 21 21 / 0.45);
+    }
+  }
+
+  .unit {
+    font-family: var(--f-label);
+    font-weight: 800;
+    font-size: 0.86rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+}
+
+.field-error {
+  margin: 6px 0 0;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--error-ink);
+}
+
+:host-context(.parte-limpa) {
+  .campo-horas > .rotulo {
+    @include limpa.rotulo;
+  }
+
+  .hours {
+    @include parte.campo;
+    min-height: 54px;
+
+    &.errada {
+      box-shadow: inset 0 0 0 1.5px var(--error-ink);
+    }
+
+    input {
+      height: 30px;
+      font: 600 1.05rem/30px var(--f-ui);
+      caret-color: var(--ink);
+
+      &::placeholder {
+        color: color-mix(in srgb, var(--ink) 45%, transparent);
+      }
+    }
+
+    .unit {
+      color: color-mix(in srgb, var(--ink) 70%, transparent);
+    }
+  }
+}

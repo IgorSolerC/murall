@@ -100,3 +100,23 @@
     font: 400 0.92rem/1.4 var(--f-ui);
   }
 }
+
+/* o papel solto de uma parte aberta (a da linha das etiquetas, a busca da obra): claro na folha clara, grafite na escura
+   (quem usa põe o `--parte-papel` escuro no contexto dele) */
+@mixin papel-solto {
+  --parte-papel: #fffdf8;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 14px 10px;
+  border-radius: 14px;
+  background: var(--parte-papel);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
+    0 2px 4px rgb(0 0 0 / 0.12),
+    0 16px 32px -12px rgb(0 0 0 / 0.42);
+  animation: parte-chega var(--t-ui) var(--ease-ui);
+  isolation: isolate;
+  text-align: left;
+}

@@ -1,0 +1,268 @@
+import { SPEECH } from '../core/voz';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Cloud } from '../core/cloud-config';
+import { CloudAccount } from '../core/cloud-account';
+import { LocalData } from '../core/local-data';
+import { Review, sanitizeReview } from '../core/review';
+import { ReviewStore } from '../core/review-store';
+import { SHARED_AUTO } from '../core/shared-store';
+import { ANALISE_NA_LEITURA } from './analise-rascunho';
+import { Confirm, ConfirmOptions } from './confirm';
+import { ReviewReader } from './review-reader';
+
+/**
+ * A cabeça da análise escrevendo na leitura (PLANO-TELA-UNICA-EM-TUDO.md, R5 e D3): a fita é o nome da obra, que abre a
+ * busca (presa na rejogada); no lugar das palavras da análise, a linha das etiquetas com o Status, a Data (com a palavra
+ * do status), as Horas, a Dificuldade, a Capa e Quem vê, cada uma abrindo a sua parte; o trilho é Ficha, Cartolina e Ao
+ * lado; o Salvar grava pelo rascunho da análise e abre o que falta. Desligado no site até a R7 (`ANALISE_NA_LEITURA`).
+ */
+
+class MemoryData {
+  private readonly map = new Map<string, string>();
+  readonly where = 'local';
+  getItem(key: string): string | null {
+    return this.map.get(key) ?? null;
+  }
+  setItem(key: string, value: string): void {
+    this.map.set(key, value);
+  }
+  onExternalChange(): void {
+    /* sem outras abas */
+  }
+  takeForeign(): null {
+    return null;
+  }
+}
+
+function jogo(id: string, extra: Partial<Review> = {}): Review {
+  return sanitizeReview({
+    id,
+    kind: 'jogos',
+    game: { name: 'Hollow Knight', coverUrl: null, source: 'manual', by: 'Team Cherry', year: '2017' },
+    scores: { final: 9, historia: 9, diversao: 9, jogabilidade: 9, visual: 9 },
+    status: 'finalizado',
+    difficulty: 'dificil',
+    verdict: 'recomendo',
+    hoursPlayed: 30,
+    text: 'Um dos melhores.',
+    completedAt: '2026-03-14',
+    stock: 'azul',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...extra,
+  })!;
+}
+
+const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+
+describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-UNICA-EM-TUDO.md, R5)', () => {
+  let fixture: ComponentFixture<ReviewReader>;
+  let reader: ReviewReader;
+  let el: HTMLElement;
+  let store: ReviewStore;
+  let asked: { options: ConfirmOptions; answer: (yes: boolean) => void }[];
+  let edits: string[];
+
+  beforeEach(() => {
+    localStorage.clear();
+    ANALISE_NA_LEITURA.on = true;
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: SPEECH, useValue: null },
+        provideRouter([]),
+        { provide: LocalData, useClass: MemoryData },
+        { provide: SHARED_AUTO, useValue: false },
+        { provide: Cloud, useValue: { ready: Promise.resolve(), config: signal(null) } },
+        { provide: CloudAccount, useValue: { account: signal(null), signedIn: signal(false), request: async () => ({}), refresh: async () => undefined } },
+      ],
+    });
+    asked = [];
+    spyOn(TestBed.inject(Confirm), 'ask').and.callFake((options: ConfirmOptions) => new Promise<boolean>((answer) => asked.push({ options, answer })));
+    fixture = TestBed.createComponent(ReviewReader);
+    reader = fixture.componentInstance;
+    el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    fixture.detectChanges();
+    store = TestBed.inject(ReviewStore);
+    edits = [];
+    reader.edit.subscribe((id) => edits.push(id));
+  });
+
+  afterEach(() => {
+    ANALISE_NA_LEITURA.on = false;
+    el.querySelectorAll('dialog').forEach((d) => d.open && d.close());
+    el.remove();
+    localStorage.clear();
+  });
+
+  const dialog = () => el.querySelector<HTMLDialogElement>('dialog.reader')!;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => dialog().querySelector<T>(s);
+  const etiqueta = (id: string) => q<HTMLButtonElement>(`app-linha-da-nota .etq[data-parte="${id}"]`);
+  const etiquetas = () => [...dialog().querySelectorAll<HTMLElement>('app-linha-da-nota .etq')].map((e) => e.dataset['parte']);
+  const parte = () => q<HTMLElement>('app-linha-da-nota app-parte-da-nota');
+  const trilho = () => [...dialog().querySelectorAll<HTMLElement>('.trilho-escrita .etq-trilho')].map((e) => e.dataset['trilho']);
+  const escrevendo = () => !!q('.foot.escrevendo');
+
+  async function settle(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null)));
+    await wait(30);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+  async function abre(id: string): Promise<void> {
+    reader.open(store.get(id)!);
+    await settle();
+  }
+  async function editar(): Promise<void> {
+    [...dialog().querySelectorAll<HTMLButtonElement>('.foot .btn-ink')].find((b) => b.textContent?.includes('Editar'))!.click();
+    await settle();
+    for (let i = 0; i < 40 && !q('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await settle();
+  }
+  async function abreParte(id: string): Promise<HTMLElement> {
+    etiqueta(id)!.click();
+    await settle();
+    return parte()!;
+  }
+  async function salvar(): Promise<void> {
+    q<HTMLButtonElement>('.pe-salvar')!.click();
+    for (let i = 0; i < 6; i++) await settle();
+  }
+
+  it('desligada (o site até a R7), o Editar de uma análise abre o editor de sempre', async () => {
+    ANALISE_NA_LEITURA.on = false;
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    expect(escrevendo()).toBeFalse();
+    expect(edits).toEqual(['hkni']);
+  });
+
+  it('o Editar escreve ali mesmo: a fita é a obra, a linha toma o lugar do dia e das horas, e o trilho é Ficha, Cartolina e Ao lado', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    expect(q('app-linha-da-nota')).withContext('lendo, as palavras de sempre').toBeNull();
+    expect(q('.words .meta:not(.year)')!.textContent).toContain('30');
+    await editar();
+    expect(escrevendo()).toBeTrue();
+    expect(edits).toEqual([]);
+    expect(q('.capa .fita-obra')!.textContent!.trim()).toBe('Hollow Knight');
+    expect(q('.capa [contenteditable]')).withContext('o nome da obra não se digita').toBeNull();
+    expect(etiquetas()).toEqual(['status', 'data', 'horas', 'dificuldade', 'capa']);
+    expect(etiqueta('status')!.textContent).toContain('Finalizado');
+    expect(etiqueta('horas')!.textContent).toContain('30');
+    expect(q('.words app-linha-da-nota')).withContext('no lugar das palavras').not.toBeNull();
+    expect(getComputedStyle(q('.words .meta:not(.year)')!).display).toBe('none');
+    expect(trilho()).toEqual(['anotacao', 'cartolina', 'ao-lado']);
+    expect(q('.trilho-escrita .etq-trilho[data-trilho="anotacao"]')!.textContent).toContain('Ficha');
+  });
+
+  it('cada parte abre, muda e salva: o status, as horas, a dificuldade e a data; as notas e o texto ficam', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    let p = await abreParte('status');
+    [...p.querySelectorAll<HTMLInputElement>('input[type=radio]')].find((i) => i.value === 'platinado')!.click();
+    await settle();
+    expect(etiqueta('status')!.textContent).toContain('Platinado');
+    p = await abreParte('horas');
+    const h = p.querySelector<HTMLInputElement>('input')!;
+    h.value = '42,5';
+    h.dispatchEvent(new Event('input'));
+    await settle();
+    expect(etiqueta('horas')!.textContent).toContain('42,5');
+    p = await abreParte('dificuldade');
+    [...p.querySelectorAll<HTMLInputElement>('input[type=radio]')].find((i) => i.value === 'facil')!.click();
+    await settle();
+    p = await abreParte('data');
+    p.querySelector<HTMLButtonElement>('.data-atalho')!.click();
+    await settle();
+    expect(etiqueta('data')!.getAttribute('aria-label') ?? etiqueta('data')!.textContent).toBeTruthy();
+    await salvar();
+    expect(escrevendo()).toBeFalse();
+    const r = store.get('hkni')!;
+    expect(r.status).toBe('platinado');
+    expect(r.hoursPlayed).toBe(42.5);
+    expect(r.difficulty).toBe('facil');
+    expect(r.completedAt).not.toBe('2026-03-14');
+    expect(r.scores.final).toBe(9);
+    expect(r.text).toBe('Um dos melhores.');
+    expect(q('.words .meta:not(.year)')!.textContent).toContain('42,5');
+  });
+
+  it('a fita abre a busca da obra num papel solto; o Esc fecha só ela, e a obra escolhida troca a fita', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    q<HTMLButtonElement>('.capa .fita-obra')!.click();
+    await settle();
+    expect(q('.busca-da-obra app-game-search')).not.toBeNull();
+    expect(q('.capa .fita-obra')!.getAttribute('aria-expanded')).toBe('true');
+    dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+    await settle();
+    expect(q('.busca-da-obra')).toBeNull();
+    expect(escrevendo()).withContext('o Esc fecha só a busca').toBeTrue();
+    expect(asked.length).toBe(0);
+    q<HTMLButtonElement>('.capa .capa-lapis')!.click();
+    await settle();
+    (reader as unknown as { escolheObra(g: Review['game']): void }).escolheObra({ name: 'Silksong', coverUrl: null, source: 'manual' });
+    await settle();
+    expect(q('.busca-da-obra')).toBeNull();
+    expect(q('.capa .fita-obra')!.textContent!.trim()).toBe('Silksong');
+    await salvar();
+    expect(store.get('hkni')!.game.name).toBe('Silksong');
+  });
+
+  it('na rejogada a obra fica presa: sem lápis, e a fita não abre a busca', async () => {
+    store.add(jogo('hkni'));
+    store.add(jogo('hkn2', { revisitOf: 'hkni', completedAt: '2026-06-01' }));
+    await abre('hkn2');
+    await editar();
+    expect(q('.capa .capa-lapis')).toBeNull();
+    expect(q('.capa .fita-obra')!.getAttribute('aria-disabled')).toBe('true');
+    q<HTMLButtonElement>('.capa .fita-obra')!.click();
+    await settle();
+    expect(q('.busca-da-obra')).toBeNull();
+  });
+
+  it('as horas erradas não salvam: o Salvar abre a parte delas, com o erro, e nada se grava', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    const p = await abreParte('horas');
+    const h = p.querySelector<HTMLInputElement>('input')!;
+    h.value = 'muitas';
+    h.dispatchEvent(new Event('input'));
+    await settle();
+    (reader as unknown as { fechaParte(): void }).fechaParte();
+    await settle();
+    expect(etiqueta('horas')!.classList.contains('errada') || !!etiqueta('horas')!.closest('.errada') || etiqueta('horas')!.getAttribute('aria-invalid') === 'true').toBeTrue();
+    await salvar();
+    expect(escrevendo()).toBeTrue();
+    expect(parte()!.querySelector('.field-error')!.textContent).toContain('números');
+    expect(store.get('hkni')!.hoursPlayed).toBe(30);
+  });
+
+  it('com o status mudado, o Esc pergunta antes de descartar; descartado, nada muda', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    const p = await abreParte('status');
+    [...p.querySelectorAll<HTMLInputElement>('input[type=radio]')].find((i) => i.value === 'incompleto')!.click();
+    await settle();
+    dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+    await settle();
+    dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+    await settle();
+    expect(asked.length).toBe(1);
+    asked[0].answer(true);
+    for (let i = 0; i < 4; i++) await settle();
+    expect(escrevendo()).toBeFalse();
+    expect(store.get('hkni')!.status).toBe('finalizado');
+  });
+});

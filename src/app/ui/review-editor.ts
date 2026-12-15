@@ -48,7 +48,6 @@ import {
   isCanvas,
 } from '../core/review';
 import { FreeBoardStore } from '../core/free-board-store';
-import { GameLookup, isJointCredit, isSteamCover } from '../core/game-lookup';
 import { cap, g, isMusic, isNotes } from '../core/kinds';
 import { Cloud } from '../core/cloud-config';
 import { Mural } from '../core/mural';
@@ -198,7 +197,6 @@ let editorSeq = 0;
 export class ReviewEditor {
   protected readonly store = inject(ReviewStore);
   private readonly mural = inject(Mural);
-  private readonly lookup = inject(GameLookup);
   private readonly confirm = inject(Confirm);
   /** "Publicar ou manter privado?" só aparece quando o site tem nuvem: sem ela, ninguém vê o mural mesmo. */
   protected readonly cloud = inject(Cloud);
@@ -631,8 +629,6 @@ export class ReviewEditor {
   /** A quantidade do mural (horas, páginas); null se vazia ou se o mural não tem; NaN se não é número. */
   protected readonly hoursValue = this.a.hoursValue;
   protected readonly hoursValid = this.a.hoursValid;
-  /** A busca da capa da Steam, logo depois de escolher um jogo da RAWG. */
-  private coverAbort: AbortController | undefined;
   protected readonly status = this.a.status;
   protected readonly verdict = this.a.verdict;
   /**
@@ -1187,7 +1183,7 @@ export class ReviewEditor {
     this.noteTags.set([...(review?.tags ?? [])]);
     this.r.applyDefaultAudience();
     this.parteDaNota()?.reiniciar();
-    this.coverAbort?.abort();
+    this.a.stopLookup();
     this.text.set(review?.text ?? '');
     this.writer()?.reset();
     this.searchSeed.set('');
@@ -1252,47 +1248,10 @@ export class ReviewEditor {
   }
 
   protected pick(game: PickedGame): void {
-    this.coverAbort?.abort();
-    this.game.set(game);
+    // a capa da Steam e o artista principal: no rascunho da análise
+    this.a.pick(game);
     this.draftError.set(false);
-    // a música já vem com o artista do catálogo (dá para mudar); o álbum sai tocando a primeira faixa
-    if (this.music()) {
-      const credited = game.by ? cleanArtist(game.by) : null;
-      this.noteCategory.set(credited);
-      this.freshPick.set(true);
-      // creditada a mais de um nome: a aba é a do artista principal
-      if (credited && isJointCredit(credited)) void this.mainArtist(game, credited);
-    }
-    // Achou na RAWG: tenta logo a capa da Steam, que tem o título.
-    if (game.source === 'rawg') void this.steamCover(game);
-  }
-
-  /**
-   * "Daft Punk, Pharrell Williams & Nile Rodgers" vai para a aba do Daft Punk: o catálogo diz quem é
-   * o artista principal. Se a pessoa já mexeu no campo (ou trocou de item) enquanto procurava, fica o dela.
-   */
-  private async mainArtist(game: PickedGame, credited: string): Promise<void> {
-    const ctrl = new AbortController();
-    this.coverAbort = ctrl;
-    try {
-      const main = await this.lookup.primaryArtist(game, ctrl.signal);
-      if (main && !ctrl.signal.aborted && this.game()?.sourceId === game.sourceId && this.noteCategory() === credited) this.noteCategory.set(cleanArtist(main));
-    } catch {
-      // sem o catálogo agora, fica o nome como veio
-    }
-  }
-
-  /** A imagem da RAWG é uma arte de fundo: se o jogo está na Steam, a capa de lá entra no lugar. */
-  private async steamCover(game: PickedGame): Promise<void> {
-    const ctrl = new AbortController();
-    this.coverAbort = ctrl;
-    try {
-      const found = await this.lookup.withSteamCover(game, ctrl.signal);
-      // a pessoa já escolheu outra capa (ou outro jogo) enquanto procurava: fica a dela
-      if (!ctrl.signal.aborted && this.game() === game && isSteamCover(found.coverUrl)) this.game.set(found);
-    } catch {
-      // sem a capa da Steam, a arte da RAWG serve
-    }
+    if (this.music()) this.freshPick.set(true);
   }
 
   protected setWeight(k: RatedKey, w: Weight): void {
@@ -1300,7 +1259,7 @@ export class ReviewEditor {
   }
 
   protected swapGame(): void {
-    this.coverAbort?.abort();
+    this.a.stopLookup();
     this.searchSeed.set(this.game()?.name ?? '');
     this.game.set(null);
     setTimeout(() => this.search()?.focus());

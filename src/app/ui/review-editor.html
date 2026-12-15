@@ -271,37 +271,10 @@
           @if (prop(); as p) {
             <div class="parte" [id]="'editor-parte' + sx()" role="group" [attr.aria-label]="propName(p)" (keydown.escape)="closeProp($event)">
               @switch (p) {
-                @case ('horas') {
-                  @if (profile().amount; as a) {
-                    <div class="campo campo-horas">
-                      <label [attr.for]="'editor-horas' + sx()" class="rotulo">{{ a.label }}</label>
-                      <div class="tira hours" [class.errada]="!hoursValid()">
-                        <input
-                          [id]="'editor-horas' + sx()"
-                          type="text"
-                          [attr.inputmode]="a.decimals ? 'decimal' : 'numeric'"
-                          autocomplete="off"
-                          placeholder="0"
-                          [value]="hours()"
-                          (input)="hours.set($any($event.target).value)"
-                          (keydown.enter)="$event.preventDefault(); closeProp()"
-                        />
-                        <span class="unit" aria-hidden="true">{{ a.unit }}</span>
-                      </div>
-                      @if (!hoursValid()) {
-                        <p class="field-error">Use só números, {{ a.example }}.</p>
-                      }
-                    </div>
-                  }
-                }
-                @case ('dificuldade') {
-                  @if (profile().difficulty; as d) {
-                    <app-difficulty-picker [label]="d" [(value)]="difficulty" />
-                  }
-                }
                 @default {
                   <app-parte-da-nota
                     [r]="r"
+                    [analise]="a"
                     [parte]="p"
                     [sx]="sx()"
                     [rotuloData]="dateLabel()"

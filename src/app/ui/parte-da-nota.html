@@ -135,4 +135,48 @@
       </fieldset>
     }
   }
+  <!-- as partes da análise (PLANO-TELA-UNICA-EM-TUDO.md, D3): o Status, a quantidade do mural e a Dificuldade -->
+  @case ('status') {
+    @if (analise(); as a) {
+      <div class="campo campo-status" role="group" [attr.aria-label]="'Como foi?'">
+        <app-status-picker [kind]="kind()" [(value)]="a.status" />
+        @if (tentou() && !a.status()) {
+          <p class="field-error">Marque {{ a.profile().status.incompleto }}, {{ a.profile().status.finalizado }} ou {{ a.profile().status.platinado }}.</p>
+        }
+      </div>
+    }
+  }
+  @case ('horas') {
+    @if (analise(); as a) {
+      @if (a.profile().amount; as q) {
+        <div class="campo campo-horas">
+          <label [attr.for]="'editor-horas' + sx()" class="rotulo">{{ q.label }}</label>
+          <div class="tira hours" [class.errada]="!a.hoursValid()">
+            <input
+              [id]="'editor-horas' + sx()"
+              type="text"
+              [attr.inputmode]="q.decimals ? 'decimal' : 'numeric'"
+              autocomplete="off"
+              placeholder="0"
+              [value]="a.hours()"
+              [attr.aria-invalid]="!a.hoursValid()"
+              (input)="a.hours.set($any($event.target).value)"
+              (keydown.enter)="$event.preventDefault(); pronto.emit()"
+            />
+            <span class="unit" aria-hidden="true">{{ q.unit }}</span>
+          </div>
+          @if (!a.hoursValid()) {
+            <p class="field-error">Use só números, {{ q.example }}.</p>
+          }
+        </div>
+      }
+    }
+  }
+  @case ('dificuldade') {
+    @if (analise(); as a) {
+      @if (a.profile().difficulty; as d) {
+        <app-difficulty-picker [label]="d" [(value)]="a.difficulty" />
+      }
+    }
+  }
 }

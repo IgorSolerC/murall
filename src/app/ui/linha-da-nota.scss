@@ -1,4 +1,5 @@
 @use 'botoes-do-pe' as pe;
+@use 'parte-limpa' as parte;
 
 /* A linha das etiquetas da cabeça (D3 de PLANO-EDITAR-NA-LEITURA.md, a V1 com a E3). A letra de cada etiqueta começa na
    borda do texto: o fundo da mão limpa (só no mouse e na aberta) sobra 12px para fora dela, e quem usa puxa a linha
@@ -132,26 +133,12 @@
 /* a parte aberta: uma janela da mão limpa embaixo da etiqueta dela, por cima do texto (sem empurrar nada). As peças de
    dentro se vestem pela `.parte-limpa` (ui/_parte-limpa.scss). Na leitura escura, o grafite um passo acima da folha */
 .parte-solta {
-  --parte-papel: #fffdf8;
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-  padding: 14px 14px 10px;
-  border-radius: 14px;
-  background: var(--parte-papel);
-  color: var(--ink);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
-    0 2px 4px rgb(0 0 0 / 0.12),
-    0 16px 32px -12px rgb(0 0 0 / 0.42);
-  animation: parte-chega var(--t-ui) var(--ease-ui);
+  @include parte.papel-solto;
   position: absolute;
   z-index: 10;
-  isolation: isolate;
   top: calc(100% + 2px);
   left: clamp(0px, var(--x, 0px), calc(100% - min(26rem, 100%)));
   width: min(26rem, 100%);
-  text-align: left;
 }
 
 :host-context(.leitura-escura) .parte-solta {

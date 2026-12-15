@@ -4,6 +4,7 @@
 @use 'kanban-kit' as kk;
 @use 'tons-da-cartolina' as tons;
 @use 'botoes-do-pe' as pe;
+@use 'parte-limpa' as parte;
 
 :host {
   display: contents;
@@ -1887,6 +1888,43 @@ dialog.reader.lendo.ao-lado {
     outline: 2.5px solid var(--focus);
     outline-offset: -2.5px;
   }
+}
+
+/* ===== a obra da análise escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D3) =====
+   A fita é o nome da obra, que não se digita: ela é um botão (a mesma fita, sem caixa) que abre a busca num papel solto
+   logo embaixo. Na rejogada, presa: nem a mãozinha. */
+.capa.escrevendo .fita-obra {
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+
+  &.presa {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus);
+    outline-offset: 3px;
+  }
+}
+
+.busca-da-obra {
+  @include parte.papel-solto;
+  position: absolute;
+  z-index: 11;
+  width: min(30rem, 100%);
+  margin-top: 6px;
+}
+
+.leitura-escura .busca-da-obra {
+  --parte-papel: #2b2825;
+}
+
+/* lendo, as palavras da análise dizem o dia e as horas; escrevendo, quem diz é a linha das etiquetas */
+.words.escrevendo .meta:not(.year) {
+  display: none;
 }
 
 /* o nome se escreve ali: com o mouse na fita, o lápis acende junto */
