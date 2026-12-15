@@ -28,8 +28,8 @@ import { nomeEmDois, ondeSeEsta, sumarioDe, Topico } from './leitura-topicos';
 import { ROOM, Room } from './room';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
-import { NOTES, cap, g, isMusic, isNotes, profileOf } from '../core/kinds';
-import { BONUS_KIND_LABEL, DIFFICULTY_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, PickedGame, Review, doneCount, newId, doneDate, isDone, SCORE_LABEL, TEXT_MAX, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, NAME_MAX, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf, todayISO } from '../core/review';
+import { Kind, NOTES, cap, g, isMusic, isNotes, profileOf } from '../core/kinds';
+import { Draft, Wish, artIdOf, BONUS_KIND_LABEL, DIFFICULTY_LABEL, MUSIC_FORM_LABEL, NO_DAY_LABEL, PickedGame, Review, doneCount, newId, doneDate, isDone, SCORE_LABEL, TEXT_MAX, VERDICT_LABEL, ratedKeys, scoreOf, weightOf, NAME_MAX, isCanvas, isMusicReview, isNote, musicFormOf, dayLabel, formatAmount, formatReviewDate, formatReviewDateLong, formatScore, isDarkStock, isPrivate, sortBonuses, timesOf, todayISO } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SideBySide } from '../core/side-by-side';
 import { DEFAULT_NEW_PAPER, lookOf } from '../core/paper';
@@ -774,6 +774,12 @@ function analiseAqui(r: Review): boolean {
                 <lucide-icon [img]="CloseIcon" [size]="16" aria-hidden="true" />
                 <span class="nome-acao">Cancelar</span>
               </button>
+              @if (praDepois()) {
+                <button type="button" class="btn-quiet pe-depois" title="Guarda só o nome e a capa, fora do mural" (click)="guardaPraDepois()">
+                  <lucide-icon [img]="LaterIcon" [size]="16" aria-hidden="true" />
+                  <span class="nome-acao">Salvar pra depois</span>
+                </button>
+              }
               <!-- o salvar e a setinha do outro jeito (sem o Feed, ou com ele), como no editor de sempre (ui/feed-menu.ts) -->
               <span class="pregar" [class.dividido]="comFeed()">
                 <button type="button" class="btn-ink pe-salvar" [title]="(nova() ? pregar() : 'Salvar') + ' (' + saveKey + ')'" aria-keyshortcuts="Control+S Meta+S" (click)="salvarNoLugar()">
@@ -1294,6 +1300,11 @@ export class ReviewReader implements Room {
   protected readonly nova = signal(false);
   /** A nova saiu sem ser pregada: quem usa larga o que tinha pedido para ela (o lugar no quadro, o lembrete). */
   readonly novaLargada = output<void>();
+  /** A análise nova guardada pra depois (R8): quem usa avisa e mostra a fila, como no editor de sempre. */
+  readonly drafted = output<SavedEvent>();
+  /** O pendente ou o desejo de onde a análise nova vinha, tirado da fila ou da wishlist (o Mais da escrita, R8). */
+  readonly draftRemoved = output<string>();
+  readonly wishRemoved = output<string>();
   /** O Salvar da nova: "Pregar no mural", ou "Pregar só pra mim" na privada (como o editor de sempre). */
   protected readonly pregar = computed(() => (this.nota.isPrivate() ? 'Pregar só pra mim' : 'Pregar no mural'));
   /** O outro jeito, no bilhete da setinha ao lado do salvar (o mesmo do editor de sempre). */
@@ -1370,8 +1381,131 @@ export class ReviewReader implements Room {
     // sem nome, o cursor na fita (com o nome do link, ele vai ao texto quando o Visual chega: `voltaAoLugar`)
     if (!title) afterNextRender(() => this.focaNome(), { injector: this.injector });
   }
-  /** O que `criar` pediu, para o rascunho começar dele (ver `comecaCabeca`). */
-  private novaPedida: { id: string; title: string; category: string | null; folder: string | null; look: CardLook | null; linkTitle: string | null } | null = null;
+  /**
+   * Uma análise nova, escrevendo desde o começo, na leitura (PLANO-TELA-UNICA-EM-TUDO.md, R8 e D5): a de um mural, com a
+   * busca da obra já aberta; a do pendente ou do desejo, com a obra deles (e o mesmo id, que os tira de lá ao pregar); a
+   * rejogada, com a obra e a cartolina da original, presa, e Cancelar volta a ler a de onde veio. A música fica no editor
+   * de sempre até a R9.
+   */
+  criarAnalise(o: AnalisePedida): void {
+    this.whenFree(() => this.criaAnaliseJa(o));
+  }
+
+  private criaAnaliseJa(o: AnalisePedida): void {
+    const kind = o.draft?.kind ?? o.wish?.kind ?? o.revisitOf?.kind ?? o.kind ?? 'jogos';
+    // a rejogada de uma rejogada é mais uma vez da mesma original
+    const root = o.revisitOf ? (o.revisitOf.revisitOf ?? o.revisitOf.id) : null;
+    const original = root ? (this.store.get(root) ?? o.revisitOf ?? null) : null;
+    const id = o.draft?.id ?? o.wish?.id ?? newId();
+    const game = o.draft?.game ?? o.wish?.game ?? original?.game ?? null;
+    const agora = new Date().toISOString();
+    // (o que a leitura mostra até a escrita começar, no mesmo instante: o rascunho é quem vale)
+    const r = {
+      ...(original ? lookOf(original) : { paper: DEFAULT_NEW_PAPER }),
+      id,
+      kind,
+      game: game ?? { name: '', coverUrl: null, source: 'manual' },
+      scores: { final: 0 },
+      status: 'finalizado',
+      difficulty: 'nenhuma',
+      verdict: null,
+      text: '',
+      completedAt: todayISO(),
+      stock: original?.stock ?? this.store.nextStock(kind),
+      createdAt: agora,
+      updatedAt: agora,
+      ...(root ? { revisitOf: root } : {}),
+    } as Review;
+    this.nova.set(false);
+    this.novaPedida = null;
+    this.open(r, null, [], false, null, o.revisitOf ?? null);
+    this.nova.set(true);
+    this.novaPedida = {
+      id,
+      title: game?.name ?? '',
+      category: null,
+      folder: null,
+      look: null,
+      linkTitle: null,
+      analise: { kind, game, root, original, artId: root ? (original ? artIdOf(original) : root) : id, draft: o.draft ?? null, wish: o.wish ?? null },
+    };
+    this.editarNoLugar();
+    // sem obra, a busca dela já aberta, com o cursor nela
+    if (!game) afterNextRender(() => this.nova() && this.review()?.id === id && this.abreBuscaDaObra(), { injector: this.injector });
+  }
+
+  /** O que `criar` (ou `criarAnalise`) pediu, para o rascunho começar dele (ver `comecaCabeca`). */
+  private novaPedida: {
+    id: string;
+    title: string;
+    category: string | null;
+    folder: string | null;
+    look: CardLook | null;
+    linkTitle: string | null;
+    analise?: { kind: Kind; game: PickedGame | null; root: string | null; original: Review | null; artId: string; draft: Draft | null; wish: Wish | null };
+  } | null = null;
+
+  /** A análise nova: sai do mural só com o nome e a capa, na fila do pra depois (como no editor de sempre). */
+  protected readonly praDepois = computed(() => this.nova() && this.escreveAnalise() && !this.nota.revisitRoot());
+
+  protected async guardaPraDepois(): Promise<void> {
+    const game = this.nota.game();
+    const a = this.analise;
+    if (!game) {
+      this.toasts.show(`Escolha ${this.palavrasDaObra().o} antes de guardar pra depois.`);
+      return this.abreBuscaDaObra();
+    }
+    this.nota.text.set(this.rascunho());
+    if (a.hasContent()) {
+      const sure = await this.confirmar.ask({ text: 'Pra depois fica só o nome e a capa. As notas e o texto se perdem.', confirm: `Guardar só ${this.palavrasDaObra().o}` });
+      if (!sure || !this.nova()) return;
+    }
+    const now = new Date().toISOString();
+    const prev = a.fromDraft();
+    const id = this.nota.id();
+    this.store.saveDraft({ id, kind: this.nota.kind(), game, createdAt: prev?.createdAt ?? now, updatedAt: now });
+    // da wishlist para a fila: o desejo sai de lá com o mesmo id, sem ficar marcado como apagado
+    const wish = a.fromWish();
+    if (wish) this.store.removeWish(wish.id, false);
+    this.saiDaNovaCalada();
+    this.drafted.emit({ id, isNew: !prev });
+  }
+
+  /** "o jogo", "a série": a obra no gênero do mural. */
+  protected readonly palavrasDaObra = computed(() => {
+    const p = this.analise.profile();
+    return { o: `${g(p, 'o', 'a')} ${p.singular}` };
+  });
+
+  /** A nova sai sem pregar e sem perguntar (guardada pra depois, tirada da fila): a leitura fecha. */
+  private saiDaNovaCalada(): void {
+    this.nova.set(false);
+    this.novaPedida = null;
+    this.saiDoLugar();
+    this.leaving = true;
+    try {
+      this.close();
+    } finally {
+      this.leaving = false;
+    }
+  }
+
+  /** Tirar da fila ou da wishlist a obra de onde a análise nova vinha: pergunta, e avisa se o escrito se perde. */
+  private async tiraDeOndeVeio(): Promise<void> {
+    const a = this.analise;
+    const draft = a.fromDraft();
+    const wish = draft ? null : a.fromWish();
+    const de = draft ? 'da fila' : 'da wishlist';
+    const obra = draft ?? wish;
+    if (!obra) return;
+    this.nota.text.set(this.rascunho());
+    const text = a.hasContent() ? `“${obra.game.name}” sai ${de}, e as notas e o texto que você escreveu se perdem.` : `“${obra.game.name}” sai ${de}.`;
+    const sure = await this.confirmar.ask({ text, confirm: draft ? 'Tirar da fila' : 'Tirar da wishlist' });
+    if (!sure || !this.nova() || this.nota.id() !== obra.id) return;
+    this.saiDaNovaCalada();
+    if (draft) this.draftRemoved.emit(draft.id);
+    else this.wishRemoved.emit(obra.id);
+  }
 
   /** A nova sai sem ser pregada: quem usa larga o que pediu para ela. */
   private largaNova(): void {
@@ -1970,7 +2104,8 @@ export class ReviewReader implements Room {
 
   private comecaCabeca(now: Review): void {
     const pedida = this.nova() && this.novaPedida?.id === now.id ? this.novaPedida : null;
-    if (pedida) this.nota.startNew(pedida);
+    if (pedida?.analise) this.nota.startNovaAnalise({ id: pedida.id, kind: pedida.analise.kind, game: pedida.analise.game, revisitRoot: pedida.analise.root, look: pedida.analise.original, artId: pedida.analise.artId });
+    else if (pedida) this.nota.startNew(pedida);
     else this.nota.startFrom(now);
     const p = nomeEmDois(now.game.name, true);
     this.nomeDoComeco.set({ nome: p.nome, sub: p.sub ?? '' });
@@ -1979,7 +2114,8 @@ export class ReviewReader implements Room {
     this.subAberto.set(!!p.sub);
     this.parteAberta.set(null);
     this.tentouSalvar.set(false);
-    if (!isNote(now)) this.analise.start(now);
+    if (pedida?.analise) this.analise.start(null, pedida.analise.draft, pedida.analise.wish);
+    else if (!isNote(now)) this.analise.start(now);
     this.buscaDaObra.set(false);
     this.cabecaDoComeco = JSON.stringify(this.estadoDaCabeca());
     // o lugar no quadro como está agora; a folha ao lado começa fechada (e desmontada)
@@ -2365,7 +2501,21 @@ export class ReviewReader implements Room {
     const next = this.store.get(gravada.review.id) ?? gravada.review;
     this.review.set(next);
     this.other()?.refreshFrom(next.id);
+    const nova = this.nova();
+    this.nova.set(false);
+    this.novaPedida = null;
     this.saiDoLugar();
+    // a nova: quem usa a prega (o mural dela, o aviso) e a leitura fecha, como no editor de sempre
+    if (nova) {
+      this.saved.emit({ id: next.id, isNew: true, ...(gravada.swap ? { swap: gravada.swap } : {}) });
+      this.leaving = true;
+      try {
+        this.close();
+      } finally {
+        this.leaving = false;
+      }
+      return;
+    }
     // a troca da original (a rejogada mais antiga) avisa como no editor de sempre; com duas abertas, os dois lados ouvem
     if (gravada.swap || gravada.isNew || this.split()) this.saved.emit({ id: next.id, isNew: gravada.isNew, ...(gravada.swap ? { swap: gravada.swap } : {}) });
     this.fechaSeVeioDeFora();
@@ -2849,6 +2999,8 @@ export class ReviewReader implements Room {
   protected readonly EditIcon = ICON.editar;
   protected readonly SaveIcon = ICON.pronto;
   protected readonly TrashIcon = ICON.apagar;
+  protected readonly LaterIcon = ICON.marcador;
+  protected readonly KeepIcon = ICON.copiar;
   protected readonly RevisitIcon = ICON.repetir;
   protected readonly PrevIcon = ICON.anterior;
   protected readonly NextIcon = ICON.proximo;
@@ -3100,7 +3252,17 @@ export class ReviewReader implements Room {
    */
   protected readonly maisEscrevendo = computed<MoreItem[]>(() => {
     const r = this.review();
-    if (!r || this.nova()) return [];
+    if (!r) return [];
+    // a análise nova (R8): usar as notas da original, na rejogada; tirar da fila ou da wishlist, a que veio de lá
+    if (this.nova()) {
+      if (this.note()) return [];
+      const a = this.analise;
+      const itens: MoreItem[] = [];
+      if (this.nota.revisitRoot()) itens.push({ id: 'manter-notas', label: 'Usar as notas da original', icon: this.KeepIcon });
+      if (a.fromDraft()) itens.push({ id: 'tirar', label: 'Tirar da fila', icon: this.TrashIcon, danger: true });
+      else if (a.fromWish()) itens.push({ id: 'tirar', label: 'Tirar da wishlist', icon: this.TrashIcon, danger: true });
+      return itens;
+    }
     const removal = removalOf(this.sharedEntry(), this.note());
     // a análise escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, R7): só o Remover, que pergunta como na leitura
     if (!this.note()) return [{ id: 'remover', label: removal.label, icon: this.TrashIcon, danger: true }];
@@ -3117,6 +3279,12 @@ export class ReviewReader implements Room {
     const r = this.review();
     if (!r) return;
     if (id === 'remover') return this.remove.emit(r.id);
+    if (id === 'tirar') return this.tiraDeOndeVeio();
+    if (id === 'manter-notas') {
+      const o = this.nota.revisitRoot() ? this.store.get(this.nota.revisitRoot()!) : null;
+      if (o) this.analise.keepNotes(o);
+      return;
+    }
     if (id !== 'finalizar') return;
     // salva antes: o que faltar (o nome, a data, o baralho) fica à vista, escrevendo, e não finaliza
     await this.salvarNoLugar();
@@ -4980,6 +5148,15 @@ export class ReviewReader implements Room {
  * O que se pede para uma anotação nova na leitura (`ReviewReader.criar`): o nome, o grupo e a pasta, a cartolina (a do card
  * padrão de uma coluna), a anotação de onde veio (o Voltar) e se veio de um link (o link passa para o nome que ela ganhar).
  */
+/** A análise nova que se pede à leitura (ver `ReviewReader.criarAnalise`). */
+export interface AnalisePedida {
+  kind?: Kind;
+  draft?: Draft;
+  wish?: Wish;
+  /** A rejogada: a ficha de onde ela se pediu (a original, ou outra vez dela). */
+  revisitOf?: Review;
+}
+
 export interface NovaPedida {
   title?: string;
   category?: string | null;

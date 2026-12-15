@@ -147,6 +147,33 @@ export class NotaRascunho {
     this.applyDefaultAudience();
   }
 
+  /**
+   * Começa uma análise nova (PLANO-TELA-UNICA-EM-TUDO.md, R8 e D5), como o editor de sempre a começa: o id (o do pendente
+   * ou do desejo de onde ela vem, ou um novo), a obra (a deles, a da original na rejogada, ou nenhuma ainda), a cartolina
+   * da original na rejogada (desenhada com o id dela), a data de hoje, e pública, como toda análise nasce.
+   */
+  startNovaAnalise(o: { id: string; kind: Kind; game: PickedGame | null; revisitRoot: string | null; look: Review | null; artId: string }): void {
+    this.kind.set(o.kind);
+    this.editing.set(null);
+    this.id.set(o.id);
+    this.revisitRoot.set(o.revisitRoot);
+    this.artId.set(o.artId);
+    this.audienceTouched = false;
+    this.bornQuiet.set(false);
+    this.visibility.set('publica');
+    this.noteRank.set(null);
+    this.stock.set(o.look?.stock ?? this.store.nextStock(o.kind));
+    this.setLook(o.look ?? { paper: DEFAULT_NEW_PAPER });
+    this.game.set(o.game);
+    this.today.set(todayISO());
+    this.setDateParts(todayISO());
+    this.noteCategory.set(null);
+    this.noteFolder.set(null);
+    this.noteTags.set([]);
+    this.text.set('');
+    this.applyDefaultAudience();
+  }
+
   // ── o nome e a capa ──
   readonly game = signal<PickedGame | null>(null);
   readonly noteTitle = computed(() => this.game()?.name ?? '');

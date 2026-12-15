@@ -350,14 +350,14 @@
     flex: none;
   }
 
-  .lendo .foot :is(.finalizar, .pe-cancelar, .actions .btn-ink:has(.nome-acao)) {
+  .lendo .foot :is(.finalizar, .pe-cancelar, .pe-depois, .actions .btn-ink:has(.nome-acao)) {
     flex: none;
     width: 44px;
     padding: 0;
     justify-content: center;
   }
 
-  .lendo .foot :is(.finalizar, .pe-cancelar, .actions .btn-ink) .nome-acao {
+  .lendo .foot :is(.finalizar, .pe-cancelar, .pe-depois, .actions .btn-ink) .nome-acao {
     position: absolute;
     width: 1px;
     height: 1px;

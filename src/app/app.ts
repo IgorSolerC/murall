@@ -17,7 +17,8 @@ import { Backup } from './core/backup';
 import { Desk, EditorPart, EditorTab } from './core/desk';
 import { keptMessage } from './core/kept-versions';
 import { AppliedItem, ApiRequests, appliedWords, undoable, waitingWords } from './core/api-requests';
-import { cap, isNotes, profileOf, revisitCountOf } from './core/kinds';
+import { cap, isMusic, isNotes, profileOf, revisitCountOf } from './core/kinds';
+import { ANALISE_NA_LEITURA } from './ui/analise-rascunho';
 import { Mural } from './core/mural';
 import { News } from './core/news';
 import { LoginNudge } from './core/login-nudge';
@@ -291,13 +292,16 @@ export class App {
       newNoteIn: (category, look, folder, title) => this.newNoteIn(category, look, folder, title),
       openDraft: (id) => {
         const d = this.store.getDraft(id);
-        if (d) this.editor().open(undefined, d);
+        // a análise nova se escreve na leitura (PLANO-TELA-UNICA-EM-TUDO.md, R8); a música, no editor de sempre até a R9
+        if (d && !isMusic(d.kind) && ANALISE_NA_LEITURA.on) this.reader().criarAnalise({ draft: d });
+        else if (d) this.editor().open(undefined, d);
       },
       newWish: () => this.wishAdder().open(),
       newDraft: () => this.wishAdder().open('draft'),
       openWish: (id) => {
         const w = this.store.getWish(id);
-        if (w) this.editor().open(undefined, undefined, w);
+        if (w && !isMusic(w.kind) && ANALISE_NA_LEITURA.on) this.reader().criarAnalise({ wish: w });
+        else if (w) this.editor().open(undefined, undefined, w);
       },
       editWish: (id, hooks) => {
         const w = this.store.getWish(id);
@@ -326,7 +330,9 @@ export class App {
    */
   protected newReview(): void {
     if (!this.notes()) {
-      this.editor().open(undefined, undefined, undefined, undefined, this.mural.reviewKind());
+      const kind = this.mural.reviewKind();
+      if (!isMusic(kind) && ANALISE_NA_LEITURA.on) this.reader().criarAnalise({ kind });
+      else this.editor().open(undefined, undefined, undefined, undefined, kind);
       return;
     }
     // no Kanban: a anotação nova já vem na categoria do quadro aberto e cai na primeira coluna dele
@@ -489,6 +495,8 @@ export class App {
   protected writeRevisit(id: string): void {
     const r = this.store.get(id);
     if (!r) return;
+    // a rejogada se escreve na leitura, por cima da de onde veio (Cancelar volta a ela)
+    if (!isMusic(r.kind) && ANALISE_NA_LEITURA.on) return this.reader().criarAnalise({ revisitOf: r });
     this.reader().close();
     this.editor().open(undefined, undefined, undefined, r);
   }
