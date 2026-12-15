@@ -178,7 +178,7 @@ escrita.
 
 ## Rodadas
 
-**No main até a R3b** (BUILD 1386, 14/dez). A próxima é a R4.
+**No main até a R4** (BUILD 1387, 14/dez). A próxima é a R5.
 
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
@@ -227,9 +227,15 @@ escrita.
   comprido demais diz quanto tirar; o Salvar diz o atalho de quem usa (⌘S no Mac); e as prévias da folha ao lado (a ficha,
   a coluna do Kanban e o verso da carta) mostram o texto que se escreve, não o salvo (só com a folha à vista, para a
   escondida não redesenhar a cada tecla).
-- [ ] **R4. O rascunho da análise (D2).** `FichaRascunho` e `ui/analise-rascunho.ts`; o `ReviewEditor` passa a usá-lo, sem
+- [x] **R4. O rascunho da análise (D2).** `FichaRascunho` e `ui/analise-rascunho.ts`; o `ReviewEditor` passa a usá-lo, sem
   nada à vista. Prova: os 162 casos passam sem tocar neles; um spec novo do rascunho (montar, o "mudou?", a rejogada com a
   troca da original, o pendente e o desejo que saem ao pregar).
+  Feito em 14/dez (BUILD 1387): `ui/analise-rascunho.ts` (`AnaliseRascunho`, ao lado do `NotaRascunho`, que não carrega
+  nada dela): as notas e os pesos, os bônus, a nota na mão, o status, o veredito, a dificuldade, as horas, o pendente e o
+  desejo, o "mudou?" (`state`), o que falta (`blocked`), `build` e `saveReview` (a base, a troca da original, o pendente e
+  o desejo que saem). O `ReviewEditor` usa os sinais dele com os nomes de sempre; os 184 casos do editor e do quadro passam
+  sem tocar neles; `analise-rascunho.spec.ts` com 8 casos. O nome `FichaRascunho` fica para quando a leitura juntar as
+  duas partes (R5), para não trocar o nome em toda a leitura à toa.
 - [ ] **R5. A cabeça da análise (D3).** A fita da obra com a busca, o lápis, a linha com as partes da análise. Prova: nada
   pula no Editar (`medir.mjs`); a linha lendo igual à de hoje; cada parte abre, muda e salva; `review-editor.labels` e
   `.props` (as partes da análise) portados.
