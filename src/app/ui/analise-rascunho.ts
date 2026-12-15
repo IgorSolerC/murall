@@ -66,6 +66,8 @@ export class AnaliseRascunho {
   /** As notas da original já foram copiadas nesta rejogada (o aviso troca o convite). */
   readonly keptNotes = signal(false);
 
+  /** O mural da ficha (o do rascunho). */
+  readonly kind = computed(() => this.r.kind());
   readonly profile = computed(() => profileOf(this.r.kind()));
   readonly music = computed(() => isMusic(this.r.kind()));
   /** As notas do mural, na ordem do boletim. */
