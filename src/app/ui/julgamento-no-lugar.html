@@ -54,10 +54,11 @@
   </div>
 }
 
-<!-- os bônus: os adesivos onde estão, e o "Bônus" na ponta da fileira abre o seletor -->
+<!-- os bônus: os adesivos onde estão, e o "Bônus" logo depois do último, no mesmo fluxo (PLANO-ANALISE-TELA.md, D5), abre
+     o seletor -->
 <div class="bonus-linha">
   @if (an.bonuses().length) {
-    <ul class="bonus" aria-label="Bônus">
+    <ul class="bonus" role="list" aria-label="Bônus">
       @for (b of an.bonuses(); track b.id; let i = $index) {
         <li><app-bonus-sticker [bonus]="b" [index]="i" /></li>
       }

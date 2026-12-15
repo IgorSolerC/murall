@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-15-analise-sem-sumario',
+    id: '2026-12-15-analise-bonus-no-fluxo',
     version: '1.66.6',
     kind: 'ajustes',
     date: '2026-12-15',
@@ -48,7 +48,7 @@ export const NEWS: NewsEntry[] = [
       'A análise escrevendo na leitura escura ficou legível: os números das notas, a setinha do peso, a busca da obra e os campos seguem o escuro, e o círculo da nota escolhida clareia.',
       'A busca da obra abre logo embaixo da fita e empurra o resto para baixo, sem ficar por cima das etiquetas e da capa; o texto da análise ganhou o nome dele, Sua análise, embaixo das notas, com uma dica do que escrever.',
       'A análise aberta não tem mais a coluna "Nesta nota" ao lado do texto: a folha fica igual dos dois lados, e o nome, a data e as horas não quebram mais no meio.',
-      'Escrevendo uma análise, a capa e as caveiras são botões: clicar na capa troca a capa, e nas caveiras muda a dificuldade, logo embaixo delas. A linha das etiquetas fica embaixo da capa, sem o vão ao lado dela; no celular, a nota e o veredito ficam ao lado da capa.',
+      'Escrevendo uma análise, a capa e as caveiras são botões: clicar na capa troca a capa, e nas caveiras muda a dificuldade, logo embaixo delas. A linha das etiquetas fica embaixo da capa, sem o vão ao lado dela; no celular, a nota e o veredito ficam ao lado da capa. O Bônus vem logo depois do último adesivo.',
     ],
   },
   {

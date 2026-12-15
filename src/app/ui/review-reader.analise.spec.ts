@@ -459,6 +459,20 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     expect(document.activeElement).toBe(capa);
   });
 
+  it('os adesivos e o Bônus num fluxo só (PLANO-ANALISE-TELA.md, D5): a lista some como caixa, e o botão vem depois do último', async () => {
+    store.add(jogo('hkni', { bonuses: [{ id: 'trilha-sonora', label: 'Trilha sonora incrível', kind: 'favor' }] }));
+    await abre('hkni');
+    await editar();
+    const ul = julgamento()!.querySelector<HTMLElement>('ul.bonus')!;
+    expect(getComputedStyle(ul).display).toBe('contents');
+    expect(ul.getAttribute('role')).toBe('list');
+    const ultimo = ul.querySelector('li:last-child')!.getBoundingClientRect();
+    const botao = julgamento()!.querySelector('.bonus-btn')!.getBoundingClientRect();
+    // na mesma fileira, logo depois
+    expect(Math.abs(botao.top + botao.height / 2 - (ultimo.top + ultimo.height / 2))).toBeLessThan(8);
+    expect(botao.left - ultimo.right).toBeLessThan(16);
+  });
+
   it('lendo, a capa não é botão', async () => {
     store.add(jogo('hkni'));
     await abre('hkni');

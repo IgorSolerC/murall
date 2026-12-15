@@ -52,27 +52,30 @@
   box-shadow: inset 0 0 0 1.5px var(--error-ink);
 }
 
+/* os adesivos e o "Bônus" num fluxo só (D5): a lista some como caixa (o role="list" guarda o que ela é para o leitor de
+   tela), e o botão vem logo depois do último adesivo, na mesma fileira quando cabe; os vãos são os da leitura */
 .bonus-linha {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 8px 7px;
 }
 
 .bonus {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
+  display: contents;
   list-style: none;
+
+  li {
+    display: flex;
+    max-width: 100%;
+  }
 }
 
 .bonus-btn {
   @include pe.botao;
   @include pe.quieto;
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   gap: 6px;
 }
 
