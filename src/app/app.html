@@ -126,7 +126,7 @@
     />
   }
 </app-review-editor>
-<app-review-reader #leituraDeSempre (edit)="editReview($event)" (saved)="onSaved($event)" (editBoard)="editBoardOf($event)" (remove)="removeReview($event)" (revisit)="writeRevisit($event)" (createNote)="newNote($event.title, $event.from)" (novaLargada)="onNovaLargada()" />
+<app-review-reader #leituraDeSempre (edit)="editReview($event)" (saved)="onSaved($event)" (drafted)="onDrafted($event)" (draftRemoved)="removeDraft($event)" (wishRemoved)="removeWish($event)" (editBoard)="editBoardOf($event)" (remove)="removeReview($event)" (revisit)="writeRevisit($event)" (createNote)="newNote($event.title, $event.from)" (novaLargada)="onNovaLargada()" />
 <app-wish-adder
   (wished)="onWished($event)"
   (seen)="seeWish($event)"

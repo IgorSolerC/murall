@@ -466,4 +466,155 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     expect(r.paper).withContext('o papel gravado').toBeDefined();
     expect(r.scores.final).toBe(9);
   });
+
+  // ===== R8: criar a análise (D5) =====
+  type Leitor = {
+    criarAnalise(o: { kind?: Review['kind']; draft?: unknown; wish?: unknown; revisitOf?: Review }): void;
+    analise: { setScore(k: string, v: number | null): void; status: { set(v: string): void } };
+    nota: { setDateParts(iso: string): void };
+    escolheObra(g: Review['game']): void;
+  };
+  const leitor = () => reader as unknown as Leitor;
+  const savedEv: { id: string; isNew: boolean; swap?: unknown }[] = [];
+  const pronta = async (todas = 9) => {
+    const a = leitor().analise;
+    a.status.set('finalizado');
+    for (const k of ['historia', 'diversao', 'jogabilidade', 'visual']) a.setScore(k, todas);
+    await settle();
+  };
+  async function cria(o: Parameters<Leitor['criarAnalise']>[0]): Promise<void> {
+    reader.saved.subscribe((e) => savedEv.push(e as never));
+    leitor().criarAnalise(o);
+    await settle();
+    for (let i = 0; i < 40 && !q('.texto-no-lugar .ProseMirror'); i++) await wait(50);
+    await settle();
+  }
+  const pede = (o: object) => ({ id: 'pend01', kind: 'jogos', game: { name: 'Celeste', coverUrl: null, source: 'manual' }, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...o });
+
+  it('a nova de um mural nasce escrevendo, com a busca da obra aberta; escolhida a obra e dadas as notas, o Pregar a põe no mural e a leitura fecha', async () => {
+    savedEv.length = 0;
+    await cria({ kind: 'jogos' });
+    expect(escrevendo()).toBeTrue();
+    expect(q('.busca-da-obra app-game-search')).withContext('a busca já aberta').not.toBeNull();
+    expect(q('.capa .fita-obra')!.textContent).toContain('Qual');
+    expect(q('.pe-salvar')!.textContent).toContain('Pregar');
+    expect(q('.pe-depois')).withContext('o Salvar pra depois').not.toBeNull();
+    leitor().escolheObra({ name: 'Celeste', coverUrl: null, source: 'manual' });
+    await pronta(8);
+    const antes = store.reviews().length;
+    await salvar();
+    expect(store.reviews().length).toBe(antes + 1);
+    const nova = store.reviews().find((r) => r.game.name === 'Celeste')!;
+    expect(nova.kind).toBe('jogos');
+    expect(nova.scores.final).toBe(8);
+    expect(nova.private).toBeFalsy();
+    expect(savedEv.at(-1)).toEqual(jasmine.objectContaining({ id: nova.id, isNew: true }));
+    expect(dialog().open).toBeFalse();
+  });
+
+  it('sem obra, o Pregar abre a busca dela, e nada se grava', async () => {
+    await cria({ kind: 'jogos' });
+    dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+    await settle();
+    expect(q('.busca-da-obra')).toBeNull();
+    const antes = store.reviews().length;
+    await salvar();
+    expect(q('.busca-da-obra app-game-search')).not.toBeNull();
+    expect(store.reviews().length).toBe(antes);
+  });
+
+  it('o pendente vira a análise com o mesmo id: a obra dele na fita, e ele sai da fila ao pregar', async () => {
+    store.saveDraft(pede({}) as never);
+    await cria({ draft: store.getDraft('pend01') });
+    expect(q('.busca-da-obra')).toBeNull();
+    expect(q('.capa .fita-obra')!.textContent!.trim()).toBe('Celeste');
+    await pronta();
+    await salvar();
+    expect(store.get('pend01')!.game.name).toBe('Celeste');
+    expect(store.getDraft('pend01')).toBeUndefined();
+  });
+
+  it('o desejo cancelado fica na wishlist; o "Tirar da wishlist" do Mais pergunta e o tira', async () => {
+    store.saveWish(pede({ id: 'desejo01' }) as never);
+    const tirados: string[] = [];
+    reader.wishRemoved.subscribe((id) => tirados.push(id));
+    await cria({ wish: store.getWish('desejo01') });
+    q<HTMLButtonElement>('.pe-cancelar')!.click();
+    for (let i = 0; i < 3; i++) await settle();
+    expect(dialog().open).toBeFalse();
+    expect(store.getWish('desejo01')).toBeDefined();
+    expect(store.get('desejo01')).toBeUndefined();
+    await cria({ wish: store.getWish('desejo01') });
+    const itens = await mais();
+    expect(itens.map((i) => i.textContent!.trim())).toEqual(['Tirar da wishlist']);
+    itens[0].click();
+    await settle();
+    expect(asked.at(-1)!.options.text).toContain('Celeste');
+    asked.at(-1)!.answer(true);
+    for (let i = 0; i < 3; i++) await settle();
+    expect(tirados).toEqual(['desejo01']);
+    expect(dialog().open).toBeFalse();
+  });
+
+  it('o Salvar pra depois guarda só a obra na fila (com o escrito, pergunta antes) e a leitura fecha', async () => {
+    const guardadas: { id: string; isNew: boolean }[] = [];
+    reader.drafted.subscribe((e) => guardadas.push(e));
+    await cria({ kind: 'filmes' });
+    leitor().escolheObra({ name: 'Paprika', coverUrl: null, source: 'manual' });
+    await settle();
+    leitor().analise.setScore('roteiro', 7);
+    await settle();
+    q<HTMLButtonElement>('.pe-depois')!.click();
+    await settle();
+    expect(asked.length).toBe(1);
+    expect(asked[0].options.text).toContain('se perdem');
+    asked[0].answer(true);
+    for (let i = 0; i < 3; i++) await settle();
+    expect(guardadas.length).toBe(1);
+    const d = store.getDraft(guardadas[0].id)!;
+    expect(d.game.name).toBe('Paprika');
+    expect(d.kind).toBe('filmes');
+    expect(store.get(guardadas[0].id)).toBeUndefined();
+    expect(dialog().open).toBeFalse();
+  });
+
+  it('a rejogada nasce com a obra presa e a cartolina da original; o Mais usa as notas dela; Cancelar volta a ler a original', async () => {
+    store.add(jogo('hkni', { stock: 'verde' }));
+    await abre('hkni');
+    await cria({ revisitOf: store.get('hkni')! });
+    expect(q('.capa .fita-obra')!.getAttribute('aria-disabled')).toBe('true');
+    expect(q('.pe-depois')).withContext('a rejogada não vai pra depois').toBeNull();
+    const itens = await mais();
+    expect(itens.map((i) => i.textContent!.trim())).toEqual(['Usar as notas da original']);
+    itens[0].click();
+    await settle();
+    expect(etiquetaDaNota()).toContain('9');
+    q<HTMLButtonElement>('.pe-cancelar')!.click();
+    for (let i = 0; i < 3; i++) await settle();
+    if (asked.length) {
+      asked.at(-1)!.answer(true);
+      for (let i = 0; i < 3; i++) await settle();
+    }
+    expect(escrevendo()).toBeFalse();
+    expect(dialog().open).toBeTrue();
+    expect(q('.capa')!.textContent).toContain('Hollow Knight');
+    expect(store.reviews().filter((r) => r.revisitOf === 'hkni').length).toBe(0);
+  });
+
+  it('a rejogada pregada fica ligada à original, com a cartolina dela; mais antiga que ela, troca as duas', async () => {
+    store.add(jogo('hkni', { stock: 'verde' }));
+    await abre('hkni');
+    savedEv.length = 0;
+    await cria({ revisitOf: store.get('hkni')! });
+    await pronta(6);
+    leitor().nota.setDateParts('2025-01-10');
+    await settle();
+    await salvar();
+    const ultimo = savedEv.at(-1)!;
+    expect(ultimo.isNew).toBeTrue();
+    expect(ultimo.swap).withContext('a mais antiga vira a original').toBeDefined();
+    const nova = store.get(ultimo.id)!;
+    expect(nova.stock).toBe('verde');
+    expect(store.reviews().some((r) => r.revisitOf === nova.id || r.revisitOf === 'hkni' || nova.revisitOf === 'hkni')).toBeTrue();
+  });
 });

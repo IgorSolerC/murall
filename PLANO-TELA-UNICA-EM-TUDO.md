@@ -178,7 +178,7 @@ escrita.
 
 ## Rodadas
 
-**No main até a R7** (BUILD 1390, 15/dez): o Editar de uma análise (fora a música) já escreve na leitura no site. A próxima é a R8.
+**No main até a R8** (BUILD 1391, 15/dez): editar e criar uma análise (fora a música) já é na leitura no site. A próxima é a R9.
 
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
@@ -266,9 +266,16 @@ escrita.
   e a setinha do Feed) e o trilho eram os da anotação; o Mais da análise escrevendo tem só o "Remover do mural". A linha
   das etiquetas fica depois de quem fez, no lugar do dia e das horas. Mais 3 casos (o Mais, o Ctrl+S, a cartolina pela
   folha ao lado); os do Feed e da rolagem da anotação valem pelo mesmo pé. Fotos em `.angular/pulos/tudo/r7-*`.
-- [ ] **R8. Criar a análise (D5).** A nova pela fita que busca, o pendente, o desejo, a rejogada, o Salvar pra depois.
+- [x] **R8. Criar a análise (D5).** A nova pela fita que busca, o pendente, o desejo, a rejogada, o Salvar pra depois.
   Prova: pregar leva ao mural do tipo (também de fora dele, `goLand`); o pendente e o desejo saem ao pregar e ficam ao
   cancelar; a rejogada mais antiga que a original troca as duas (`swap`); `review-editor.defaults` e `.spec` portados.
+  Feito em 15/dez (BUILD 1391): `ReviewReader.criarAnalise` (a nova do mural com a busca da obra já aberta; o pendente e
+  o desejo com a obra e o id deles; a rejogada com a obra presa, a cartolina da original e o Voltar para ela) e
+  `NotaRascunho.startNovaAnalise`. O App manda a nova, o pendente, o desejo e a rejogada para a leitura (a música fica no
+  editor de sempre, R9). O pé da nova tem o Salvar pra depois (pergunta se o escrito se perde); o Mais tem o "Usar as
+  notas da original" na rejogada e o "Tirar da fila" ou "da wishlist". Pregar fecha a leitura e o App leva ao mural
+  (`onSaved`), como o editor de sempre. Mais 7 casos em `review-reader.analise.spec.ts`; os de `review-editor.defaults` e
+  `.spec` que são da anotação já valiam pela R3b. Fotos `.angular/pulos/tudo/r8-*`; no celular, o Pra depois só com o ícone.
 - [ ] **R9. A música (D12).** Artista, Vinil e a forma. Prova: `review-editor.music` portado; o vinil toca a amostra
   escolhida.
 - [ ] **R10. O lado a lado sem o editor embutido (D11).** Cada lado escreve no lugar para todo tipo; a nota do link no
