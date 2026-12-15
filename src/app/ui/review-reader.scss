@@ -4,7 +4,6 @@
 @use 'kanban-kit' as kk;
 @use 'tons-da-cartolina' as tons;
 @use 'botoes-do-pe' as pe;
-@use 'parte-limpa' as parte;
 
 :host {
   display: contents;
@@ -342,7 +341,7 @@ dialog.reader {
 
 .boletim-no-lugar {
   display: block;
-  margin-top: 26px;
+  margin-top: 10px;
 }
 app-judge-label {
   flex: none;
@@ -492,6 +491,13 @@ app-judge-label {
 }
 .texto-no-lugar > app-rich-editor {
   flex: 1 0 auto;
+}
+/* a análise escrevendo (o dono, 15/dez: "nenhum indicador que a parte de escrever fica aqui embaixo"): o texto ganha o
+   nome dele, na voz dos nomes do boletim logo acima, separado das notas por um fio; e o Visual vazio diz o que pede */
+.rotulo-analise {
+  margin: 12px 0 4px;
+  padding-top: 22px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
 }
 .lendo .texto-no-lugar {
   --lista-pendura: 1;
@@ -1907,16 +1913,26 @@ dialog.reader.lendo.ao-lado {
   }
 }
 
+/* a busca da obra (o dono, 15/dez: "muita coisa uma em cima da outra"): no fluxo, logo embaixo da fita que pergunta, na
+   borda do texto, empurrando a linha das etiquetas e a capa para baixo; nada por cima delas. A pergunta é a fita: a da
+   busca fica só para o leitor de tela */
 .busca-da-obra {
-  @include parte.papel-solto;
-  position: absolute;
-  z-index: 11;
-  width: min(30rem, 100%);
-  margin-top: 6px;
+  width: min(30rem, calc(100% - 1.6rem));
+  margin: 14px 0 6px calc(1.6rem - 8px);
+  animation: busca-chega var(--t-ui) var(--ease-ui);
 }
 
-.leitura-escura .busca-da-obra {
-  --parte-papel: #2b2825;
+@keyframes busca-chega {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busca-da-obra {
+    animation: none;
+  }
 }
 
 /* lendo, as palavras da análise dizem o dia e as horas; escrevendo, quem diz é a linha das etiquetas */

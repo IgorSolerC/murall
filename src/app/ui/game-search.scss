@@ -1,3 +1,5 @@
+@use 'a11y';
+
 :host {
   display: block;
   position: relative;
@@ -38,7 +40,7 @@ input {
   caret-color: var(--red);
 
   &::placeholder {
-    color: rgb(21 21 21 / 0.62);
+    color: color-mix(in srgb, var(--ink) 62%, transparent);
   }
 }
 
@@ -46,7 +48,7 @@ input {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2.5px solid rgb(21 21 21 / 0.2);
+  border: 2.5px solid color-mix(in srgb, var(--ink) 20%, transparent);
   border-top-color: var(--ink);
   opacity: 0;
   transition: opacity var(--t-ui) var(--ease-ui);
@@ -97,7 +99,7 @@ input {
   &.manual {
     grid-template-columns: 44px 1fr;
     min-height: 48px;
-    border-top: 2px dashed rgb(21 21 21 / 0.2);
+    border-top: 2px dashed color-mix(in srgb, var(--ink) 20%, transparent);
     margin-top: 4px;
   }
 }
@@ -160,7 +162,7 @@ input {
   span {
     height: 50px;
     border-radius: 2px;
-    background: linear-gradient(90deg, rgb(21 21 21 / 0.08), rgb(21 21 21 / 0.16), rgb(21 21 21 / 0.08)) 0 0 / 200% 100%;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 8%, transparent), color-mix(in srgb, var(--ink) 16%, transparent), color-mix(in srgb, var(--ink) 8%, transparent)) 0 0 / 200% 100%;
     animation: shimmer 1.1s linear infinite;
   }
 
@@ -174,4 +176,9 @@ input {
   to {
     background-position: -200% 0;
   }
+}
+
+/* na análise escrevendo, quem pergunta é a fita do nome logo acima (review-reader, .busca-da-obra) */
+:host-context(.busca-da-obra) .pergunta {
+  @include a11y.escondido;
 }

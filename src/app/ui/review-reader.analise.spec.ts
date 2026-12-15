@@ -206,6 +206,30 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     expect(store.get('hkni')!.game.name).toBe('Silksong');
   });
 
+  it('a busca da obra fica embaixo da fita, no fluxo: nada por cima da linha das etiquetas, e a pergunta é a da fita (o dono, 15/dez)', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    q<HTMLButtonElement>('.capa .fita-obra')!.click();
+    await settle();
+    const busca = q('.busca-da-obra')!;
+    expect(getComputedStyle(busca).position).not.toBe('absolute');
+    const linha = q('app-linha-da-nota')!;
+    expect(busca.getBoundingClientRect().bottom).withContext('a linha das etiquetas desce').toBeLessThanOrEqual(linha.getBoundingClientRect().top + 0.5);
+    const pergunta = q('.busca-da-obra .pergunta')!;
+    expect(pergunta.getBoundingClientRect().width).withContext('só para o leitor de tela').toBeLessThanOrEqual(1);
+  });
+
+  it('o texto da análise tem nome e diz o que pede, embaixo das notas (o dono, 15/dez: "nenhum indicador")', async () => {
+    store.add(jogo('hkni', { text: '' }));
+    await abre('hkni');
+    await editar();
+    const rotulo = q('.texto-no-lugar .rotulo-analise')!;
+    expect(rotulo.textContent!.trim()).toBe('Sua análise');
+    expect(rotulo.getBoundingClientRect().top).withContext('depois do boletim').toBeGreaterThan(q('app-boletim-no-lugar')!.getBoundingClientRect().bottom);
+    expect(q('.texto-no-lugar .vis-vazia')?.getAttribute('data-placeholder')).toContain('Escreva aqui o que achou');
+  });
+
   it('na rejogada a obra fica presa: sem lápis, e a fita não abre a busca', async () => {
     store.add(jogo('hkni'));
     store.add(jogo('hkn2', { revisitOf: 'hkni', completedAt: '2026-06-01' }));

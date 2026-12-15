@@ -48,4 +48,17 @@ describe('ScorePicker', () => {
     await fixture.whenStable();
     expect(select.value).toBe('normal');
   });
+
+  it('os números e a setinha do peso seguem a tinta de quem usa: na leitura escura, creme (o dono, 15/dez: sumiam no grafite)', async () => {
+    document.body.appendChild(el);
+    el.style.setProperty('--ink', 'rgb(236, 230, 219)');
+    el.style.setProperty('--ink-2', 'rgb(236, 230, 219)');
+    await fixture.whenStable();
+    const claro = (cor: string) => Number(cor.match(/[\d.]+/g)![0]) > 150 || /^color\(srgb 0\.9/.test(cor);
+    const num = getComputedStyle(el.querySelector('.num')!).color;
+    expect(claro(num)).withContext(num).toBeTrue();
+    const seta = getComputedStyle(el.querySelector('.peso')!, '::after').backgroundColor;
+    expect(claro(seta)).withContext(seta).toBeTrue();
+    el.remove();
+  });
 });

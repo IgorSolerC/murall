@@ -709,7 +709,8 @@ function analiseAqui(r: Review): boolean {
                   <!-- o laboratório (PLANO-TEXTO-UNICO.md, rodada 5): o Editar troca o texto pelo Visual, no mesmo lugar -->
                   <!-- a folha vai até o pé do que rola (pisoNoLugar): o lugar vazio embaixo do texto também é onde se escreve -->
                   <div #textoNoLugar class="texto-no-lugar" [style.min-height.px]="pisoNoLugar() || null" (keydown)="teclaNoLugar($event)">
-                    <app-rich-editor #editorNoLugar class="anotacao" label="Anotação" [naLeitura]="true" [grows]="true" [fill]="true" [notes]="linkNotes()" [createNote]="soDoLado() ? null : criaLigada" [selfId]="r.id" [ownTitles]="[nota.noteTitle(), r.game.name]" [templates]="true" [dock]="true" [reguaFora]="true" [zoomDoTexto]="textZoom()" [(value)]="rascunho" />
+                    @if (escreveAnalise()) {<p class="rotulo rotulo-analise" aria-hidden="true">Sua análise</p>}
+                    <app-rich-editor #editorNoLugar class="anotacao" [label]="escreveAnalise() ? 'Sua análise' : 'Anotação'" [placeholder]="escreveAnalise() ? 'Escreva aqui o que achou: o que ficou com você, o que pesou na nota…' : ''" [naLeitura]="true" [grows]="true" [fill]="true" [notes]="linkNotes()" [createNote]="soDoLado() ? null : criaLigada" [selfId]="r.id" [ownTitles]="[nota.noteTitle(), r.game.name]" [templates]="true" [dock]="true" [reguaFora]="true" [zoomDoTexto]="textZoom()" [(value)]="rascunho" />
                   </div>
                 } @else {
                 <div #textoFicha class="text" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
