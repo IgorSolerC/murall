@@ -13,7 +13,7 @@ import { KanbanStore } from '../core/kanban-store';
 import { NoteFolders } from '../core/note-folders';
 import { Confirm, ConfirmOptions } from './confirm';
 import { ReviewReader } from './review-reader';
-import type { SavedEvent } from './review-editor';
+import type { SavedEvent } from './saved-event';
 
 /**
  * Criar na mesma tela (PLANO-EDITAR-NA-LEITURA.md, R7 e D8): a anotação nova se escreve na leitura, desde o começo. A

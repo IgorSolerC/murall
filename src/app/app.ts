@@ -18,7 +18,6 @@ import { Desk, EditorPart, EditorTab } from './core/desk';
 import { keptMessage } from './core/kept-versions';
 import { AppliedItem, ApiRequests, appliedWords, undoable, waitingWords } from './core/api-requests';
 import { cap, isNotes, profileOf, revisitCountOf } from './core/kinds';
-import { ANALISE_NA_LEITURA } from './ui/analise-rascunho';
 import { Mural } from './core/mural';
 import { News } from './core/news';
 import { LoginNudge } from './core/login-nudge';
@@ -31,7 +30,7 @@ import { SideBySide } from './core/side-by-side';
 import { ViewTransitions } from './core/view-transitions';
 import { WallView } from './core/wall-view';
 import { PaperDefs } from './ui/paper-layer';
-import { ReviewEditor, SavedEvent } from './ui/review-editor';
+import type { SavedEvent } from './ui/saved-event';
 import { ReviewReader } from './ui/review-reader';
 import { Confirm, ConfirmDialog } from './ui/confirm';
 import { OutdatedSheet } from './ui/outdated-sheet';
@@ -71,7 +70,7 @@ import { PomodoroCorner } from './ui/pomodoro-corner';
 
 @Component({
   selector: 'app-root',
-  imports: [AreaBar, PageWall, ConfirmDialog, OutdatedSheet, ConflictSheet, PomodoroCorner, GoogleButton, IconModule, LeftSheet, PaperDefs, ReactionSheetView, ReviewEditor, ReviewReader, RouterLink, RouterOutlet, SiteHeader, Toast, WishAdder],
+  imports: [AreaBar, PageWall, ConfirmDialog, OutdatedSheet, ConflictSheet, PomodoroCorner, GoogleButton, IconModule, LeftSheet, PaperDefs, ReactionSheetView, ReviewReader, RouterLink, RouterOutlet, SiteHeader, Toast, WishAdder],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -159,7 +158,6 @@ export class App {
   /** Nas Anotações: o N e o botão do topo pregam uma anotação. */
   protected readonly notes = computed(() => areaOf(this.path()) === 'anotacoes');
 
-  private readonly editor = viewChild.required(ReviewEditor);
   // (pelo nome: as leituras postas dentro do editor de sempre vêm antes dela no molde)
   private readonly reader = viewChild.required('leituraDeSempre', { read: ReviewReader });
   private readonly wishAdder = viewChild.required(WishAdder);
@@ -293,15 +291,13 @@ export class App {
       openDraft: (id) => {
         const d = this.store.getDraft(id);
         // a análise nova se escreve na leitura (PLANO-TELA-UNICA-EM-TUDO.md, R8 e R9)
-        if (d && ANALISE_NA_LEITURA.on) this.reader().criarAnalise({ draft: d });
-        else if (d) this.editor().open(undefined, d);
+        if (d) this.reader().criarAnalise({ draft: d });
       },
       newWish: () => this.wishAdder().open(),
       newDraft: () => this.wishAdder().open('draft'),
       openWish: (id) => {
         const w = this.store.getWish(id);
-        if (w && ANALISE_NA_LEITURA.on) this.reader().criarAnalise({ wish: w });
-        else if (w) this.editor().open(undefined, undefined, w);
+        if (w) this.reader().criarAnalise({ wish: w });
       },
       editWish: (id, hooks) => {
         const w = this.store.getWish(id);
@@ -331,8 +327,7 @@ export class App {
   protected newReview(): void {
     if (!this.notes()) {
       const kind = this.mural.reviewKind();
-      if (ANALISE_NA_LEITURA.on) this.reader().criarAnalise({ kind });
-      else this.editor().open(undefined, undefined, undefined, undefined, kind);
+      this.reader().criarAnalise({ kind });
       return;
     }
     // no Kanban: a anotação nova já vem na categoria do quadro aberto e cai na primeira coluna dele
@@ -427,9 +422,6 @@ export class App {
     );
   }
 
-  /** A anotação que estava aberta na leitura quando um link criou outra: a leitura volta para ela. */
-  private returnTo: string | null = null;
-
   /**
    * O link para uma anotação que ainda não existe: o editor abre com o título já escrito e a
    * categoria da anotação de onde o link saiu (`from`). Veio da leitura (`back`)? Salvando ou não, a
@@ -439,35 +431,11 @@ export class App {
     // na leitura, escrevendo (R7): o grupo e a pasta da anotação de onde veio; veio da leitura (`back`), ela é o Voltar
     const origem = (from && this.store.get(from)) || null;
     const nota = origem && isNote(origem) ? origem : null;
-    this.returnTo = null;
     // a Nova carta de um baralho sem grupo (StudyPage.newCard) também chega aqui: a folha dos Flashcards já aberta; o
     // link de uma anotação larga um pedido que tenha ficado
     const carta = !from && !!this.study.pending();
     if (!carta) this.study.pending.set(null);
     this.reader().criar({ title, category: nota?.category ?? null, folder: nota ? this.folders.of(nota) : null, from: back ? nota : null, link: true, parte: carta ? 'flashcard' : undefined });
-  }
-
-  protected onEditorClosed(): void {
-    // a anotação pedida de uma coluna do Kanban não foi salva: a próxima não cai lá
-    this.kanban.pending.set(null);
-    // nem a pedida pela folha de um lembrete
-    this.calendar.pendingNote.set(null);
-    // nem a pedida pelo seletor do Quadro livre
-    this.boardNoteAsk.cancel();
-    // nem a carta nova pedida de um baralho dos Flashcards
-    this.study.pending.set(null);
-    const back = this.returnTo && this.store.get(this.returnTo);
-    this.returnTo = null;
-    if (back) this.reader().open(back);
-  }
-
-  /**
-   * O editor de sempre fechou depois de a folha sair da frente (PLANO-LADO-A-LADO-REVISAO.md, R3): o que ele tinha aberto
-   * passa para a leitura, na mesma ordem (e a leitura de antes de um link não volta por cima).
-   */
-  protected handOff(first: Review | 'dicionario' | null, second: Review | 'dicionario' | null): void {
-    this.returnTo = null;
-    this.reader().openPair(first, second);
   }
 
   protected editReview(id: string, tab?: EditorTab, part?: EditorPart): void {
@@ -477,18 +445,15 @@ export class App {
     // também, com a folha dos Flashcards e o progresso aberto (D10), a que só se lê, só o seu lado (D9), e o canvas, o nome e
     // a linha (D8): o Detalhes da página dele volta para ela ao salvar ou cancelar
     const daPagina = isCanvas(r) && this.path().startsWith('/anotacoes/canvas/');
-    if (part === 'progresso' ? this.reader().escrever(r, 'flashcard', true) : !part && this.reader().escrever(r, tab, false, daPagina)) return;
-    this.reader().close();
-    this.editor().openAt(r, tab, part);
+    if (part === 'progresso') this.reader().escrever(r, 'flashcard', true);
+    else this.reader().escrever(r, tab, false, daPagina);
   }
 
   /** "Mudar as dependências" na leitura: a aba Kanban do editor e, ao fechar, de volta à leitura. */
   protected editBoardOf(id: string): void {
     const r = this.store.get(id);
     // na leitura, a folha do Kanban abre ali mesmo (R11): não há editor para fechar e voltar
-    if (r && this.reader().escrever(r, 'kanban')) return;
-    this.editReview(id, 'kanban');
-    this.returnTo = id;
+    if (r) this.reader().escrever(r, 'kanban');
   }
 
   /** Mais uma vez da obra: a rejogada (releitura, reassistida) nasce em branco, pronta pra ser escrita. */
@@ -496,26 +461,7 @@ export class App {
     const r = this.store.get(id);
     if (!r) return;
     // a rejogada se escreve na leitura, por cima da de onde veio (Cancelar volta a ela)
-    if (ANALISE_NA_LEITURA.on) return this.reader().criarAnalise({ revisitOf: r });
-    this.reader().close();
-    this.editor().open(undefined, undefined, undefined, r);
-  }
-
-  /**
-   * A ficha ao lado do editor pediu para escrever mais uma vez da obra, ou a nota nova de um link: isso troca o que
-   * está no editor, e ele pergunta antes pelo que não foi salvo (o de lá também). A nota do link não volta à leitura
-   * ao fechar: a ficha de onde ela saiu continua ao lado.
-   */
-  protected besideRevisit(id: string): void {
-    this.editor().whenFree(() => this.writeRevisit(id));
-  }
-  protected besideNewNote(title: string, from: string): void {
-    // (com o editor de sempre aberto, a nova toma o lugar do que ele tinha, como sempre: a leitura não abre por cima dele)
-    this.editor().whenFree(() => {
-      this.reader().close();
-      this.returnTo = null;
-      this.editor().openNote(title, this.store.get(from) ?? null);
-    });
+    this.reader().criarAnalise({ revisitOf: r });
   }
 
   /** O Desfazer do bilhete: cada pedido volta, do mais novo para o mais velho. */
@@ -565,7 +511,6 @@ export class App {
     if (!sure || !this.store.get(id)) return;
     // com duas abertas, sai só o lado dela: a outra fica, sem a pergunta pelo editor de lá
     this.reader().forget(id);
-    this.editor().forget(id);
     // O leitor devolveu o foco à ficha, que vai sumir: o teclado segue para a vizinha (ou o Desfazer)
     // (a cópia da mesma ficha, ordenando por tag, sai junto: a vizinha é outra)
     const cards = [...document.querySelectorAll<HTMLElement>('[data-ficha]')];
@@ -619,7 +564,6 @@ export class App {
     this.shared.remove(mine ? { apagar: [id] } : { sair: [id] });
     // com duas abertas, sai só o lado dela: a outra fica, sem a pergunta pelo editor de lá
     this.reader().forget(id);
-    this.editor().forget(id);
     this.toasts.show(mine ? `“${name}” foi apagada${others.length ? ' para todos' : ''}` : `Você saiu de “${name}”`);
   }
 
