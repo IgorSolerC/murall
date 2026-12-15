@@ -28,6 +28,20 @@
   }
 }
 
+/* a análise (`quebra`, só escrevendo: lendo, ela não tem a linha, e nada pula) tem mais etiquetas que a anotação; com o
+   mouse, a linha que não cabe quebra em outra fileira, em vez de esconder Capa e Quem vê. A da anotação rola como sempre */
+@media (pointer: fine) {
+  :host(.quebra) .linha {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    overflow-x: visible;
+
+    &.rola {
+      mask-image: none;
+    }
+  }
+}
+
 .dir {
   display: flex;
   margin-left: auto;

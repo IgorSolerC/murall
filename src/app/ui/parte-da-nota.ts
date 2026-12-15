@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { altoAVista } from './alto-a-vista';
 import type { Bonus, Kind, PickedGame } from '../core/review';
 import type { AccessSummary } from '../core/access';
 import type { TagEntry } from '../core/note-labels';
@@ -97,6 +98,7 @@ export class ParteDaNota {
     else if (p === 'assunto' && this.folderPicker()) this.folderPicker()!.focus();
     else if (p === 'tags' && this.tagPicker()) this.tagPicker()!.focus();
     else this.host.nativeElement.querySelector<HTMLElement>(':is(input:checked, input:not([type=radio]), select, button)')?.focus();
+    altoAVista(this.host.nativeElement.closest<HTMLElement>('.parte-solta'));
   }
 
   /** A busca das tags volta vazia (outra anotação). */
@@ -142,3 +144,4 @@ export class ParteDaNota {
     if (part === 'day' && (v.length === 2 || Number(v) > 3)) this.host.nativeElement.querySelector<HTMLElement>(`#editor-data-mes${this.sx()}`)?.focus();
   }
 }
+

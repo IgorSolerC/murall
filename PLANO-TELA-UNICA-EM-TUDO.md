@@ -326,8 +326,12 @@ escrita.
 
 ## Fim
 
-- [ ] Crítica final do Impeccable (`critique`, depois `polish`) da tela única nas análises, no canvas e nas cartas, com
+- [x] Crítica final do Impeccable (`critique`, depois `polish`) da tela única nas análises, no canvas e nas cartas, com
   as correções.
+  Feito em 15/dez (BUILD 1397): 27/40 (`.impeccable/critique/2026-12-15T06-05-01Z__…`). Corrigidos: a linha da análise
+  quebra em outra fileira com o mouse (Capa e Quem vê ficavam fora da vista; a da anotação rola como sempre, para o texto
+  não pular); o papel solto que abre com o alto por baixo da barra de cima rola até ele (`ui/alto-a-vista.ts`). Mantidos,
+  por serem o aprovado: o pé (o Salvar), o peso de cada nota e a etiqueta aberta.
 - [ ] `/code-review high` e as correções.
 - [ ] Suíte inteira uma vez (sem janela), build de produção, fumaça da produção com dados salvos (uma análise criada,
   editada e com a nota mudada; um pendente terminado; um desejo pregado).

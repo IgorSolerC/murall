@@ -108,6 +108,8 @@
   display: grid;
   /* a coluna é a largura do papel: o que é mais largo (a lista da busca, num celular de 320) quebra ou rola dentro dele */
   grid-template-columns: minmax(0, 1fr);
+  /* trazido à vista ao abrir, se o alto dele ficou por baixo da barra de cima (ver `altoAVista`) */
+  scroll-margin-top: 88px;
   gap: 12px;
   min-width: 0;
   padding: 14px 14px 10px;
