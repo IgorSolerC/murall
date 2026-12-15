@@ -21,53 +21,40 @@ import { BackdropClose, OwnCancel } from './backdrop-close';
 import { LucideIconData } from 'lucide-angular';
 import { ICON, ICON_CHOICE, IconModule } from './icons';
 import {
-  Bonus,
-  Difficulty,
   Draft,
   Kind,
   PickedGame,
-  Rated,
   RatedKey,
   Review,
   SCORE_LABEL,
-  Status,
   NO_DAY_LABEL,
   DIFFICULTY_LABEL,
-  Verdict,
   Weight,
-  Weights,
   Wish,
-  computeFinal,
   isDarkStock,
   artIdOf,
   formatScore,
-  formatRawScore,
-  counts,
-  formatShift,
   weightOf,
-  dayLabel,
   formatReviewDate,
   newId,
   todayISO,
   Audience,
-  audienceFields,
   TEXT_MAX,
   isNote,
   isMusicReview,
   cleanArtist,
-  musicGame,
   fold,
   MUSIC_FORM_LABEL,
   isCanvas,
 } from '../core/review';
 import { FreeBoardStore } from '../core/free-board-store';
 import { GameLookup, isJointCredit, isSteamCover } from '../core/game-lookup';
-import { cap, g, isMusic, isNotes, profileOf } from '../core/kinds';
+import { cap, g, isMusic, isNotes } from '../core/kinds';
 import { Cloud } from '../core/cloud-config';
 import { Mural } from '../core/mural';
 import { OriginalSwap, ReviewStore } from '../core/review-store';
 import { linkableTitle, linkedNote, notesOf, resolveNote } from '../core/note-links';
-import { DEFAULT_NEW_PAPER, DEFAULT_SCRIBBLE_INK, isAgedPaper } from '../core/paper';
+import { DEFAULT_NEW_PAPER } from '../core/paper';
 import { paperVars } from '../core/paper-art';
 import type { CardLook } from '../core/card-look';
 import { pinningFor } from '../core/wall-physics';
@@ -111,6 +98,7 @@ import { KanbanStore } from '../core/kanban-store';
 import { Backup } from '../core/backup';
 import { Toasts } from './toast';
 import { NotaRascunho } from './nota-rascunho';
+import { AnaliseRascunho } from './analise-rascunho';
 import { cleanStatus } from '../core/kanban';
 import { SaveKey } from './save-key';
 import { BESIDE_MEDIA, DICTIONARY_ROW } from './beside';
@@ -220,6 +208,8 @@ export class ReviewEditor {
    * sempre, aqui, são os sinais dele.
    */
   protected readonly r = new NotaRascunho();
+  /** A parte da análise do rascunho (as notas, o status, as horas, de onde veio): PLANO-TELA-UNICA-EM-TUDO.md, D2. */
+  protected readonly a = new AnaliseRascunho(this.r);
   readonly saved = output<SavedEvent>();
   /**
    * O editor ao lado (PLANO-LADO-A-LADO.md, D7): dentro de um lado da leitura com duas coisas abertas, no lugar da
@@ -540,9 +530,9 @@ export class ReviewEditor {
       : { label: `${verb} e publicar no Feed`, hint: 'Continua no seu mural e aparece no Feed de quem segue você, como nova a partir de hoje.' };
   });
   /** O pendente que está sendo terminado, se a ficha veio da fila. */
-  protected readonly fromDraft = signal<Draft | null>(null);
+  protected readonly fromDraft = this.a.fromDraft;
   /** O desejo da wishlist que virou resenha, se a ficha veio de lá. */
-  protected readonly fromWish = signal<Wish | null>(null);
+  protected readonly fromWish = this.a.fromWish;
   /**
    * Escrevendo (ou editando) uma rejogada: o id da ficha original. O item é o dela, sem trocar; as
    * notas começam em branco, e "Manter notas" traz as de lá.
@@ -556,7 +546,7 @@ export class ReviewEditor {
   /** "Rejogada", "Releitura", "Reassistida". */
   protected readonly revisitWord = computed(() => cap(this.profile().revisit.one));
   /** As notas da original já foram copiadas nesta rejogada (o aviso troca o convite). */
-  protected readonly keptNotes = signal(false);
+  protected readonly keptNotes = this.a.keptNotes;
   /** O cabeçalho do editor. */
   protected readonly title = computed(() => {
     if (this.revisitRoot()) return `${this.editing() ? 'Editar' : 'Nova'} ${this.profile().revisit.one}`;
@@ -603,7 +593,6 @@ export class ReviewEditor {
   /** Quantas vezes o editor abriu: os campos da música recomeçam a cada vez. */
   protected readonly openCount = signal(0);
   /** O artista como vai para a ficha de música (a categoria dela); vazio, sem artista. */
-  private readonly artistValue = computed(() => (this.music() ? cleanArtist(this.noteCategory() ?? '') : ''));
   /** O título da anotação, como está sendo escrito (vai no `game.name`). */
   protected readonly noteTitle = this.r.noteTitle;
   /** A anotação como "item", para a escolha da capa (só link colado ou sem capa: não há catálogo). */
@@ -613,59 +602,39 @@ export class ReviewEditor {
    * o editor só guarda o lugar que a anotação já tinha.
    */
   protected readonly noteRank = this.r.noteRank;
-  protected readonly profile = computed(() => profileOf(this.kind()));
+  protected readonly profile = this.a.profile;
   /** As quatro notas do mural, na ordem do boletim. */
-  protected readonly categories = computed<RatedKey[]>(() => this.profile().categories.map((c) => c.key));
+  protected readonly categories = this.a.categories;
   /** "o jogo", "uma série": as palavras do editor no gênero do mural. */
   protected readonly words = computed(() => {
     const p = this.profile();
     return { o: `${g(p, 'o', 'a')} ${p.singular}`, um: `${g(p, 'um', 'uma')} ${p.singular}` };
   });
   protected readonly game = this.r.game;
-  protected readonly scores = signal<Rated>({});
-  protected readonly weights = signal<Weights>({});
-  protected readonly bonuses = signal<Bonus[]>([]);
+  protected readonly scores = this.a.scores;
+  protected readonly weights = this.a.weights;
+  protected readonly bonuses = this.a.bonuses;
   /** A média se atualiza enquanto as notas, os pesos e os bônus mudam. */
-  protected readonly final = computed(() => computeFinal(this.kind(), this.scores(), this.weights(), this.bonuses()));
+  protected readonly final = this.a.final;
   /** Só as notas, sem os bônus, para o seletor mostrar o efeito deles na média. */
-  protected readonly base = computed(() => computeFinal(this.kind(), this.scores(), this.weights()));
-  /**
-   * A nota final na mão: fechada por padrão (vale a média). Aberta, a pessoa escreve a nota que quiser
-   * de 0 a 11, com uma casa, e ela vai para a ficha no lugar da média.
-   */
-  protected readonly overrideOn = signal(false);
-  protected readonly overrideText = signal('');
-  protected readonly overrideValue = computed(() => {
-    const t = this.overrideText().trim().replace(',', '.');
-    if (!/^\d{1,2}(\.\d+)?$/.test(t)) return null;
-    const v = Number(t);
-    return v >= 0 && v <= 11 ? Math.round(v * 10) / 10 : null;
-  });
+  protected readonly base = this.a.base;
+  /** A nota final na mão (ver `AnaliseRascunho.overrideOn`). */
+  protected readonly overrideOn = this.a.overrideOn;
+  protected readonly overrideText = this.a.overrideText;
+  protected readonly overrideValue = this.a.overrideValue;
   /** A nota que vai para a ficha: a da mão, se aberta e válida; senão, a média. */
-  protected readonly shown = computed(() => (this.overrideOn() ? this.overrideValue() : this.final()));
+  protected readonly shown = this.a.shown;
   protected readonly formatScore = formatScore;
-  protected readonly shift = computed(() => {
-    if (!this.bonuses().length) return '';
-    const f = this.final();
-    const b = this.base();
-    return f === null || b === null ? '' : formatShift(f - b);
-  });
+  protected readonly shift = this.a.shift;
   protected readonly weightOf = weightOf;
-  protected readonly hours = signal('');
+  protected readonly hours = this.a.hours;
   /** A quantidade do mural (horas, páginas); null se vazia ou se o mural não tem; NaN se não é número. */
-  protected readonly hoursValue = computed(() => {
-    const a = this.profile().amount;
-    const raw = this.hours().trim().replace(',', '.');
-    if (!a || !raw) return null;
-    const n = Number(raw);
-    if (!Number.isFinite(n) || n < 0 || n > 99999 || (!a.decimals && !Number.isInteger(n))) return NaN;
-    return Math.round(n * 10) / 10;
-  });
-  protected readonly hoursValid = computed(() => !Number.isNaN(this.hoursValue()));
+  protected readonly hoursValue = this.a.hoursValue;
+  protected readonly hoursValid = this.a.hoursValid;
   /** A busca da capa da Steam, logo depois de escolher um jogo da RAWG. */
   private coverAbort: AbortController | undefined;
-  protected readonly status = signal<Status | null>(null);
-  protected readonly verdict = signal<Verdict | null>(null);
+  protected readonly status = this.a.status;
+  protected readonly verdict = this.a.verdict;
   /**
    * A data em três partes, e cada uma pode ficar em branco: com tudo, o dia certo; sem o dia, o mês;
    * só o ano; ou nada, a data não definida (vai para o fim da ordem por data).
@@ -675,7 +644,7 @@ export class ReviewEditor {
   protected readonly dateYear = this.r.dateYear;
   protected readonly noDay = NO_DAY_LABEL;
   protected readonly today = this.r.today;
-  protected readonly dateLabel = computed(() => (this.status() ? dayLabel(this.kind(), this.status()!) : 'Data'));
+  protected readonly dateLabel = this.a.dateLabel;
   protected readonly dateUnknown = this.r.dateUnknown;
   /** A data montada com o que foi preenchido ('AAAA-MM-DD', 'AAAA-MM', 'AAAA'); null sem nada. */
   protected readonly dateValue = this.r.dateValue;
@@ -683,7 +652,7 @@ export class ReviewEditor {
   protected readonly dateProblem = this.r.dateProblem;
   protected readonly dateValid = this.r.dateValid;
   protected readonly isToday = this.r.isToday;
-  protected readonly difficulty = signal<Difficulty>('nenhuma');
+  protected readonly difficulty = this.a.difficulty;
   protected readonly text = this.r.text;
   protected readonly attempted = signal(false);
   /** O texto passou do limite (o campo não deixa, mas um widget ou um atalho pode passar): não salva. */
@@ -946,7 +915,7 @@ export class ReviewEditor {
     return {
       ...(this.notes() && this.noteRank() ? { noteRank: this.noteRank()! } : {}),
       ...(this.notes() && this.noteCategory() ? { category: this.noteCategory()! } : {}),
-      ...(this.artistValue() ? { category: this.artistValue() } : {}),
+      ...(this.a.artistValue() ? { category: this.a.artistValue() } : {}),
       ...(this.notes() && this.noteFolder() ? { folder: this.noteFolder()! } : {}),
       ...(this.notes() && this.noteTags().length ? { tags: [...this.noteTags()] } : {}),
       id: this.id(),
@@ -954,7 +923,7 @@ export class ReviewEditor {
       // sem jogo, a capa mostra um ponto de interrogação e o nome fica só marcado (ReviewCard.empty)
       game: this.game() ?? { name: '', coverUrl: null, source: 'manual' },
       // sem nota ainda, a etiqueta mostra o tracinho
-      scores: { final: (this.shown() ?? this.final()) as number, ...this.counted() },
+      scores: { final: (this.shown() ?? this.final()) as number, ...this.a.counted() },
       status: this.status() ?? 'finalizado',
       difficulty: this.difficulty(),
       verdict: this.verdict(),
@@ -1097,19 +1066,10 @@ export class ReviewEditor {
     return true;
   }
 
-  /** As notas como vão para a ficha: a categoria que "não tem" vai sem nota. */
-  private readonly counted = computed<Rated>(() => {
-    const w = this.weights();
-    const s = this.scores();
-    return Object.fromEntries(this.categories().map((k) => [k, counts(w, k) ? (s[k] ?? null) : null]));
-  });
-
-  protected readonly missingScores = computed(() =>
-    this.categories().filter((k) => counts(this.weights(), k) && (this.scores()[k] ?? null) === null),
-  );
+  protected readonly missingScores = this.a.missingScores;
 
   /** Todas as categorias como "Não tem" sem nota final na mão: sem nota que conte, não há média para pregar. */
-  protected readonly noneCounts = computed(() => !this.overrideOn() && this.categories().every((k) => !counts(this.weights(), k)));
+  protected readonly noneCounts = this.a.noneCounts;
 
   protected readonly missing = computed(() => {
     const m: string[] = [];
@@ -1185,12 +1145,11 @@ export class ReviewEditor {
     this.linkTitle = null;
     this.kind.set(kind);
     this.editing.set(review ?? null);
-    this.fromDraft.set(review ? null : (draft ?? null));
-    this.fromWish.set(review || draft ? null : (wish ?? null));
+    // as notas, o status, as horas e de onde ela veio (o pendente, o desejo): no rascunho da análise
+    this.a.start(review ?? null, draft ?? null, wish ?? null);
     // a rejogada de uma rejogada é mais uma vez da mesma original
     const root = review ? (review.revisitOf ?? null) : revisitOf ? (revisitOf.revisitOf ?? revisitOf.id) : null;
     this.revisitRoot.set(root);
-    this.keptNotes.set(false);
     this.freshPick.set(false);
     this.openCount.update((n) => n + 1);
     this.shareOpen.set(false);
@@ -1216,20 +1175,10 @@ export class ReviewEditor {
     const look = review ?? (root ? (rootReview ?? revisitOf) : undefined);
     this.stock.set(look?.stock ?? this.store.nextStock(kind));
     this.r.setLook(look ?? { paper: DEFAULT_NEW_PAPER });
-    this.overrideOn.set(review?.finalOverride !== undefined);
-    // a nota como foi dada: com "Inteiros" em Ajustes, um 8,5 escrito como 9 viraria 9 ao salvar
-    this.overrideText.set(review?.finalOverride !== undefined ? formatRawScore(review.finalOverride) : '');
     this.kit()?.reset();
     this.game.set(review?.game ?? draft?.game ?? wish?.game ?? (root ? (rootReview?.game ?? revisitOf!.game) : null));
-    const { final: _final, ...rated } = review?.scores ?? { final: 0 };
-    this.scores.set(rated);
-    this.status.set(review?.status ?? null);
-    this.verdict.set(review?.verdict ?? null);
     this.today.set(todayISO());
     this.r.setDateParts(review ? review.completedAt : todayISO());
-    this.difficulty.set(review?.difficulty ?? 'nenhuma');
-    this.weights.set({ ...(review?.weights ?? {}) });
-    this.bonuses.set([...(review?.bonuses ?? [])]);
     this.bonusPicker()?.reset();
     // a música que vem da fila, da wishlist ou de uma reescuta já traz o artista: o da original, ou o do catálogo
     const artist = isMusic(kind) && !review ? cleanArtist(rootReview?.category ?? this.game()?.by ?? '') : '';
@@ -1238,7 +1187,6 @@ export class ReviewEditor {
     this.noteTags.set([...(review?.tags ?? [])]);
     this.r.applyDefaultAudience();
     this.parteDaNota()?.reiniciar();
-    this.hours.set(review?.hoursPlayed === null || review?.hoursPlayed === undefined ? '' : String(review.hoursPlayed).replace('.', ','));
     this.coverAbort?.abort();
     this.text.set(review?.text ?? '');
     this.writer()?.reset();
@@ -1299,17 +1247,8 @@ export class ReviewEditor {
   protected keepNotes(): void {
     const o = this.original();
     if (!o) return;
-    const { final: _final, ...rated } = o.scores;
-    this.scores.set({ ...rated });
-    this.weights.set({ ...o.weights });
-    this.bonuses.set([...o.bonuses]);
+    this.a.keepNotes(o);
     this.bonusPicker()?.reset();
-    this.overrideOn.set(o.finalOverride !== undefined);
-    this.overrideText.set(o.finalOverride !== undefined ? formatRawScore(o.finalOverride) : '');
-    this.verdict.set(o.verdict);
-    this.difficulty.set(this.profile().difficulty ? o.difficulty : 'nenhuma');
-    this.status.set(o.status);
-    this.keptNotes.set(true);
   }
 
   protected pick(game: PickedGame): void {
@@ -1357,12 +1296,7 @@ export class ReviewEditor {
   }
 
   protected setWeight(k: RatedKey, w: Weight): void {
-    this.weights.update((cur) => {
-      const next = { ...cur };
-      if (w === 'normal') delete next[k];
-      else next[k] = w;
-      return next;
-    });
+    this.a.setWeight(k, w);
   }
 
   protected swapGame(): void {
@@ -1387,61 +1321,16 @@ export class ReviewEditor {
       void this.saveNote(audience);
       return;
     }
-    const game = this.game();
-    const final = this.shown();
-    const status = this.status();
-    if (!game || final === null || this.missingScores().length || this.noneCounts() || !status || !this.dateValid() || !this.hoursValid() || this.textTooLong() || this.soundProblem()) {
+    // montar e gravar com a base: no rascunho da análise (o mesmo salvar que a leitura vai usar)
+    const gravada = this.a.saveReview(audience, this.soundProblem());
+    if (!gravada) {
       this.focusFirstMissing();
       return;
     }
-    const now = new Date().toISOString();
-    const prev = this.editing();
-    const review: Review = {
-      id: this.id(),
-      kind: this.kind(),
-      game: this.music() ? musicGame(game) : game,
-      ...(this.artistValue() ? { category: this.artistValue() } : {}),
-      scores: { final, ...this.counted() },
-      weights: this.weights(),
-      bonuses: this.bonuses(),
-      hoursPlayed: this.hoursValue(),
-      status,
-      difficulty: this.profile().difficulty ? this.difficulty() : 'nenhuma',
-      verdict: this.verdict(),
-      stock: this.stock(),
-      // o de sempre não vai para o armazenamento: cartolina sem marca é a ficha como era
-      ...(this.paper() !== 'cartolina' ? { paper: this.paper() } : {}),
-      ...(isAgedPaper(this.paper()) && this.paperSeed() ? { paperSeed: this.paperSeed()! } : {}),
-      ...(this.pattern() ? { pattern: this.pattern()!, ...this.r.lookFields() } : {}),
-      ...(this.pattern() && this.patternSeed() ? { patternSeed: this.patternSeed()! } : {}),
-      ...(this.scribble() ? { scribble: this.scribble()! } : {}),
-      ...(this.scribble() && this.scribbleSeed() ? { scribbleSeed: this.scribbleSeed()! } : {}),
-      ...(this.scribble() && this.scribbleInk() !== DEFAULT_SCRIBBLE_INK ? { scribbleInk: this.scribbleInk() } : {}),
-      ...(this.scribble() && this.scribbleTone() ? { scribbleTone: this.scribbleTone()! } : {}),
-      ...(this.damage() ? { damage: this.damage()! } : {}),
-      ...(this.damage() && this.damageSeed() ? { damageSeed: this.damageSeed()! } : {}),
-      ...(this.damage() && this.wear() ? { wear: this.wear()!, ...(this.wearSeed() ? { wearSeed: this.wearSeed()! } : {}) } : {}),
-      ...(this.stains().length ? { stains: this.stains() } : {}),
-      ...(this.decors().length ? { decors: this.decors() } : {}),
-      ...(this.overrideOn() ? { finalOverride: final } : {}),
-      text: this.text().trim(),
-      completedAt: this.dateValue(),
-      ...(this.revisitRoot() ? { revisitOf: this.revisitRoot()! } : {}),
-      ...this.r.artFields(),
-      // passou a ser publicada agora: para quem segue, ela é nova a partir de hoje
-      ...audienceFields(audience, prev, now),
-      createdAt: prev?.createdAt ?? now,
-      updatedAt: now,
-    };
-    // com a versão que o editor abriu: se outra chegou enquanto ele estava aberto, ela fica guardada
-    const swap = prev ? this.store.update(review, prev) : this.store.add(review);
-    const draft = this.fromDraft();
-    if (draft) this.store.removeDraft(draft.id, false);
-    const wish = this.fromWish();
-    if (wish) this.store.removeWish(wish.id, false);
+    const { review, isNew, swap } = gravada;
     this.snapshot = this.serialize();
     this.shut(review.id);
-    this.saved.emit({ id: review.id, isNew: !prev, swap });
+    this.saved.emit({ id: review.id, isNew, swap });
   }
 
   /**
@@ -1905,15 +1794,7 @@ export class ReviewEditor {
 
   /** Algo além do jogo foi preenchido (e seria perdido num pendente)? */
   private hasReviewContent(): boolean {
-    return (
-      this.categories().some((k) => (this.scores()[k] ?? null) !== null) ||
-      this.bonuses().length > 0 ||
-      this.status() !== null ||
-      this.verdict() !== null ||
-      this.difficulty() !== 'nenhuma' ||
-      this.hours().trim() !== '' ||
-      this.text().trim() !== ''
-    );
+    return this.a.hasContent();
   }
 
   private isDirty(): boolean {
@@ -1933,14 +1814,7 @@ export class ReviewEditor {
   private noteState(): string {
     return JSON.stringify([
       ...this.r.state(),
-      this.overrideOn() ? this.overrideText().trim() : null,
-      this.categories().map((k) => this.scores()[k] ?? null),
-      this.status(),
-      this.verdict(),
-      this.weights(),
-      this.bonuses().map((b) => b.id),
-      this.hours().trim(),
-      this.difficulty(),
+      ...this.a.state(),
     ]);
   }
 
@@ -1988,16 +1862,15 @@ export class ReviewEditor {
 
   /** Abre a nota na mão já com a média escrita, para a pessoa só ajustar; fechar volta à média. */
   protected setOverride(on: boolean): void {
-    this.overrideOn.set(on);
-    if (on && !this.overrideText().trim() && this.final() !== null) this.overrideText.set(formatRawScore(this.final()!));
+    this.a.setOverride(on);
     if (on) setTimeout(() => this.dialog().nativeElement.querySelector<HTMLInputElement>(`#editor-nota-final${this.sx()}`)?.select());
   }
 
   protected scoreOf(k: RatedKey): number | null {
-    return this.scores()[k] ?? null;
+    return this.a.scoreOf(k);
   }
 
   protected setScore(k: RatedKey, v: number | null): void {
-    this.scores.update((cur) => ({ ...cur, [k]: v }));
+    this.a.setScore(k, v);
   }
 }
