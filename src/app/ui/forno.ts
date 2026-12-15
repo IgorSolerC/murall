@@ -163,11 +163,34 @@ const URL_RE = /url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^'")\s]*))\
 
 const embutidas = new Map<string, Promise<string>>();
 
+/**
+ * O `blob:` do site (a imagem guardada neste aparelho) pela <img>, como PNG em `data:`: o connect-src do site não deixa
+ * buscá-lo com fetch (o navegador recusa e avisa no console), e o img-src deixa abri-lo.
+ */
+function pelaImagem(url: string): Promise<string> {
+  return new Promise<string>((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx || !canvas.width || !canvas.height) return rej(new Error(`forno: sem tamanho em ${url}`));
+      ctx.drawImage(img, 0, 0);
+      res(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => rej(new Error(`forno: não abriu ${url}`));
+    img.src = url;
+  });
+}
+
 /** O arquivo como `data:` (no SVG que vira imagem, nada de fora carrega). */
 function embutir(url: string): Promise<string> {
   let p = embutidas.get(url);
   if (!p) {
-    p = fetch(url)
+    p = url.startsWith('blob:')
+      ? pelaImagem(url)
+      : fetch(url)
       .then((r) => {
         if (!r.ok) throw new Error(`forno: ${r.status} em ${url}`);
         return r.blob();

@@ -332,13 +332,14 @@ function analiseAqui(r: Review): boolean {
         <!-- a linha das etiquetas com a parte aberta: na anotação, na capa; na análise escrevendo, no lugar das palavras dela
              (PLANO-TELA-UNICA-EM-TUDO.md, D3: o que a escrita acrescenta ocupa o lugar do que a leitura tira) -->
         <ng-template #linhaDaFicha>
-                  <app-linha-da-nota [class.quebra]="escreveAnalise()" [etiquetas]="etiquetas()" [escrevendo]="noLugar() && !soDoLado()" [aberta]="parteAberta()" sx="-leitura" (alterna)="alternaParte($event)" (fecha)="fechaParte()">
+                  <app-linha-da-nota [class.quebra]="escreveAnalise()" [etiquetas]="etiquetas()" [escrevendo]="noLugar() && !soDoLado()" [aberta]="parteAberta()" [sx]="sxDaEscrita()" (alterna)="alternaParte($event)" (fecha)="fechaParte()">
                     @if (noLugar() && !soDoLado() && parteAberta(); as p) {
                       <app-parte-da-nota
                         [r]="nota"
                         [analise]="escreveAnalise() ? analise : null"
                         [parte]="p"
-                        sx="-leitura"
+                        [sx]="sxDaEscrita()"
+                        (problemaMusica)="musicaComProblema.set($event)"
                         [rotuloData]="escreveAnalise() ? analise.dateLabel() : 'Data'"
                         [artistas]="escreveAnalise() && analise.music() ? artistasDoMural() : []"
                         [sessao]="sessaoDaEscrita()"
@@ -626,7 +627,7 @@ function analiseAqui(r: Review): boolean {
               @if (escreveAnalise()) {
                 <!-- o julgamento escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D4): a média ao vivo, a nota final e o veredito, as
                      caveiras e os bônus, no lugar deles -->
-                <app-julgamento-no-lugar class="judgement no-lugar" [a]="analise" [nome]="nota.game()?.name ?? ''" sx="-leitura" [tentou]="tentouSalvar()" (dificuldade)="abreParte('dificuldade')" />
+                <app-julgamento-no-lugar class="judgement no-lugar" [a]="analise" [nome]="nota.game()?.name ?? ''" [sx]="sxDaEscrita()" [tentou]="tentouSalvar()" (dificuldade)="abreParte('dificuldade')" />
               } @else {
               <div class="judgement">
                 <app-judge-label [value]="r.scores.final" [verdict]="r.verdict" size="big" [masked]="masked()" />
@@ -1308,8 +1309,23 @@ export class ReviewReader implements Room {
    * link para uma que não existe): ela é o Voltar, e Cancelar volta para ela.
    */
   criar(o: NovaPedida = {}): void {
-    // escrevendo outra com coisa por salvar (aqui ou do outro lado): pergunta antes
-    this.whenFree(() => this.criaJa(o));
+    // escrevendo outra com coisa por salvar: pergunta antes
+    this.quandoLivreAqui(() => this.criaJa(o));
+  }
+
+  /**
+   * Como `whenFree`, para a nova que abre nesta leitura: sozinha, pergunta por tudo; com duas abertas, a nova abre só neste
+   * lado (D11), e só ele pergunta pelo que se escreve nele: o outro lado fica, com o que se escreve lá.
+   */
+  private quandoLivreAqui(then: () => void): void {
+    if (!this.split()) return this.whenFree(then);
+    if (!this.temRascunho()) return then();
+    void this.perguntaDescartar().then((ok) => {
+      if (!ok) return;
+      this.parteAberta.set(null);
+      this.noLugar.set(false);
+      then();
+    });
   }
 
   private criaJa(o: NovaPedida): void {
@@ -1375,7 +1391,7 @@ export class ReviewReader implements Room {
    * de sempre até a R9.
    */
   criarAnalise(o: AnalisePedida): void {
-    this.whenFree(() => this.criaAnaliseJa(o));
+    this.quandoLivreAqui(() => this.criaAnaliseJa(o));
   }
 
   private criaAnaliseJa(o: AnalisePedida): void {
@@ -1598,7 +1614,7 @@ export class ReviewReader implements Room {
     const g = this.nota.game();
     const sample = g?.sample ?? null;
     const vinil = !sample ? 'Vinil sem som' : isCatalogSample(sample) ? (g?.sampleTitle ? `No vinil: ${g.sampleTitle}` : 'Trecho do catálogo') : 'Um link meu';
-    const errado = this.tentouSalvar() && !!this.parteDaNota()?.problemaDaMusica();
+    const errado = this.tentouSalvar() && this.musicaComProblema();
     return { artista: this.nota.noteCategory()?.trim() || null, vinil, tocaAlgo: !!sample, vinilErrado: errado };
   }
 
@@ -1650,6 +1666,10 @@ export class ReviewReader implements Room {
   protected readonly escreveAnalise = computed(() => this.noLugar() && !this.nota.notes());
   /** A parte aberta de uma etiqueta da linha (escrevendo), ou null. */
   protected readonly parteAberta = signal<ParteId | null>(null);
+  /** O sufixo dos ids da escrita: cada lado o seu, para as duas escrevendo ao mesmo tempo (o rótulo e os rádios não se cruzam). */
+  protected readonly sxDaEscrita = computed(() => (this.aoLado() ? '-leitura-b' : '-leitura'));
+  /** O link do Vinil que não toca (a parte o diz, e o aviso fica depois de ela fechar): impede salvar, e a etiqueta acende. */
+  protected readonly musicaComProblema = signal(false);
   /** Já tentou salvar no lugar: a data errada fica vermelha na parte aberta. */
   protected readonly tentouSalvar = signal(false);
   private readonly linhaDaNota = viewChild(LinhaDaNota);
@@ -2550,7 +2570,7 @@ export class ReviewReader implements Room {
     const audience = this.nota.isPrivate() ? 'privada' : this.nota.announces() !== outro ? 'publicar' : 'visivel';
     const textoAntes = this.nota.text();
     this.nota.text.set(this.rascunho());
-    const gravada = this.analise.saveReview(audience, !!this.parteDaNota()?.problemaDaMusica());
+    const gravada = this.analise.saveReview(audience, this.musicaComProblema());
     if (!gravada) {
       this.nota.text.set(textoAntes);
       return this.mostraOQueFalta();
@@ -2588,7 +2608,8 @@ export class ReviewReader implements Room {
     if (!a.status()) return this.abreParte('status');
     if (!n.dateValid()) return this.abreParte('data');
     if (!a.hoursValid()) return this.abreParte('horas');
-    if (this.parteDaNota()?.problemaDaMusica()) return;
+    // (o link que não toca: a parte do Vinil abre de novo, com o que o vinil tem, para escolher outra vez)
+    if (this.musicaComProblema()) return this.abreParte('vinil');
     // as notas que faltam acendem no boletim, com o cursor na primeira; a nota na mão errada abre a parte dela
     if (a.missingScores().length || a.noneCounts()) return this.boletimNoLugar()?.focaOQueFalta();
     if (a.overrideOn() && a.overrideValue() === null) return this.julgamento()?.abre('nota');
@@ -2628,6 +2649,9 @@ export class ReviewReader implements Room {
     const ancora = corpo && pm ? ancoraDaEscrita(corpo, pm) : null;
     const rolagem = corpo?.scrollTop ?? 0;
     this.parteAberta.set(null);
+    this.musicaComProblema.set(false);
+    // (a capa da Steam ou o artista que ainda chegava não escreve mais no rascunho)
+    this.analise.stopLookup();
     this.ladoEscrita.set(null);
     this.ladoMontado.set(false);
     this.cancelaAquecimento();

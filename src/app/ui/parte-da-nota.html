@@ -192,7 +192,7 @@
 <ng-template #musica>
   @if (r().game(); as jogo) {
     @defer (on immediate) {
-      <app-music-fields class="campo campo-musica" [game]="jogo" (gameChange)="r().game.set($event)" [(artist)]="r().noteCategory" [artists]="artistas()" [fresh]="obraNova()" [session]="sessao()" (problemChange)="problemaDaMusica.set($event)" />
+      <app-music-fields class="campo campo-musica" [game]="jogo" (gameChange)="r().game.set($event)" [(artist)]="r().noteCategory" [artists]="artistas()" [fresh]="obraNova()" [session]="sessao()" (problemChange)="problemaDaMusica.set($event); problemaMusica.emit($event)" />
     }
   } @else {
     <p class="dica-musica">Escolha primeiro {{ kind() === 'musicas' ? 'o álbum ou a música' : 'a obra' }}, na fita lá em cima.</p>

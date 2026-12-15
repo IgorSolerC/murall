@@ -82,11 +82,14 @@ describe('o forno: os grupos', () => {
 
 describe('o forno: as imagens de fora entram embutidas', () => {
   it('troca o endereço de um arquivo pelo arquivo, e não mexe nos data: nem nos url( de dentro deles', async () => {
-    const arquivo = URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], { type: 'image/svg+xml' }));
+    const arquivo = URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'], { type: 'image/svg+xml' }));
     const dentro = `url("data:image/svg+xml,%3Csvg%3E%3Cg mask='url(%23m)'/%3E%3C/svg%3E")`;
+    // o blob: (a imagem guardada no aparelho) vem pela <img>: o connect-src do site recusa o fetch dele
+    const busca = spyOn(window, 'fetch').and.callThrough();
     const out = await embutirUrls(`${dentro}, url('${arquivo}'), url(#papel-lapis)`);
+    expect(busca.calls.allArgs().some(([u]) => String(u).startsWith('blob:'))).withContext('sem fetch do blob:').toBeFalse();
     expect(out.startsWith(dentro)).toBeTrue();
-    expect(out).toContain('url("data:image/svg+xml;base64,');
+    expect(out).toContain('url("data:image/png;base64,');
     expect(out).not.toContain(arquivo);
     expect(out).toContain('url(#papel-lapis)');
     URL.revokeObjectURL(arquivo);
