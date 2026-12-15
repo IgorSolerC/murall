@@ -182,7 +182,7 @@ describe('a pasta customizada (FolderCard)', () => {
           };
           const texto = pill()!.querySelector<HTMLElement>('.texto')!;
           expect(getComputedStyle(texto).getPropertyValue('text-box-trim')).withContext('o texto aparado nas maiúsculas').toBe('trim-both');
-          expect(Math.abs(mid(pill()!.querySelector('lucide-icon')!) - mid(texto))).withContext(`o ícone ${JSON.stringify(look)}`).toBeLessThanOrEqual(0.6);
+          expect(Math.abs(mid(pill()!.querySelector('lucide-icon svg')!) - mid(texto))).withContext(`o ícone ${JSON.stringify(look)}`).toBeLessThanOrEqual(0.6);
           expect(Math.abs(mid(pill()!) - mid(texto))).withContext(`a pílula ${JSON.stringify(look)}`).toBeLessThanOrEqual(0.6);
         }
       }

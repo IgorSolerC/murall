@@ -290,8 +290,10 @@
   letter-spacing: 0.05em;
   white-space: nowrap;
 
+  // flex, e não block: o desenho dentro dele vira item e sai da linha de base (em linha, ele sentava nela e subia o
+  // vão das descendentes, 1,4px acima do meio)
   lucide-icon {
-    display: block;
+    display: flex;
     flex: none;
   }
 
