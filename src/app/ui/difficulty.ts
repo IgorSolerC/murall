@@ -159,6 +159,11 @@ let uid = 0;
       place-items: center;
       width: 36px;
       height: 44px;
+      /* no dedo, 44px de largo também; a fila encolhe se não couber (a caveira não muda de tamanho) */
+      @media (pointer: coarse) {
+        width: 44px;
+        flex-shrink: 1;
+      }
       border-radius: 4px;
       color: var(--ink);
       cursor: pointer;

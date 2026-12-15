@@ -190,6 +190,10 @@ let uid = 0;
       .weight {
         min-height: 36px;
       }
+      /* no dedo, a nota tem 44px de alto (a largura é a da linha: os números se encostam, sem vão para errar) */
+      .num {
+        height: 44px;
+      }
     }
     @media (prefers-reduced-motion: reduce) {
       path {

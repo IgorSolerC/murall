@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-15-lado-a-lado-escreve-tudo',
+    id: '2026-12-15-analise-no-celular',
     version: '1.66.6',
     kind: 'ajustes',
     date: '2026-12-15',
@@ -39,6 +39,7 @@ export const NEWS: NewsEntry[] = [
       'O lado da análise escrevendo tem Ficha, Cartolina e Ao lado, como o da anotação.',
       'Na música, o Artista e o Vinil ficam na linha embaixo do nome; o vinil da capa já toca a faixa escolhida, antes de salvar.',
       'Com duas abertas lado a lado, cada lado escreve e cria no seu lugar, análises também: a nota nova de um link e a rejogada nascem no lado de onde vieram, e o outro lado fica como estava.',
+      'No celular, a busca da obra cabe na tela mesmo nos menores, e as notas do boletim, as caveiras e o Colar bônus ficaram maiores para o dedo.',
       'A análise nova também se escreve ali mesmo: a busca da obra já vem aberta, o pendente e o desejo já trazem a obra, e a rejogada traz a da original, com a cartolina dela (no Mais, dá para usar as notas da original). O Salvar pra depois fica no pé, e o Tirar da fila ou da wishlist, no Mais.',
     ],
   },

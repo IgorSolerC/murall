@@ -178,7 +178,7 @@ escrita.
 
 ## Rodadas
 
-**No main até a R10** (BUILD 1393, 15/dez): editar e criar uma análise, música inclusive, já é na leitura no site, também lado a lado. A próxima é a R11.
+**No main até a R11** (BUILD 1394, 15/dez): editar e criar uma análise, música inclusive, já é na leitura no site, também lado a lado e no celular. A próxima é a R12.
 
 - [x] **R0. Começo.** O laboratório novo (branch, worktree, porta 4852, a semente com uma ficha de cada caso da tabela).
   A crítica do Impeccable do editor de sempre nas análises e da leitura de uma análise, com fotos de antes (os seis
@@ -294,8 +294,14 @@ escrita.
   lado de dentro cria a nova do link (`criarDoLink`, no grupo e na pasta da anotação do link) e a rejogada nele mesmo
   (`sideCreate`, `sideRevisit`), sem passar pelo App. Mais 4 casos em `review-reader.edit-beside.spec.ts` (o `settle` dele
   não espera as animações sem fim, que a análise tem); os de `review-editor.beside` são do editor e saem na R13.
-- [ ] **R11. O celular.** O trilho na barra do alto, a folha de baixo, a régua sobre o teclado, os pickers com alvos de
+- [x] **R11. O celular.** O trilho na barra do alto, a folha de baixo, a régua sobre o teclado, os pickers com alvos de
   44px, a busca da obra com o teclado aberto. Prova: fotos 2x a 390 e 320px de cada estado, nada rola de lado.
+  Feito em 15/dez (BUILD 1394): fotos 2x a 390 e 320 (jogos, livros, filmes, músicas: escrevendo, a nota final, o
+  boletim, o status, o vinil, a busca da obra) em `.angular/pulos/tudo/r11-*` e `r9-*-cel-*`; a 320, a busca da obra
+  passava da borda do papel (a coluna do papel solto era `auto`): `papel-solto` tem uma coluna da largura dele. Os
+  alvos medidos a 320 com toque (`.angular/pulos/r11-alvos.mjs`): a nota do boletim, as caveiras e o Colar bônus
+  passam a 44px no dedo (a nota, de alto: os onze números se encostam na largura da linha). Só a régua do pé rola de
+  lado (`ferramentas.rola`, de propósito).
 - [ ] **R12. O compartilhado, a visita e a aba velha.** A visita e a ficha de amigo iguais às de hoje
   (`visita-mesmas-pecas.test.mjs`, `visit-study.spec.ts`); a aba de antes do deploy salvando uma análise sem perder
   campo; duas abas escrevendo a mesma análise (a versão guardada, não some calado).
