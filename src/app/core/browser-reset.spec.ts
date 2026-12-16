@@ -24,6 +24,7 @@ import { DRILL_SETUP_KEY } from './dictionary/drill';
 import { DRILL_RESULTS_KEY } from './dictionary/drill-results';
 import { WIDGET_ANSWERS_KEY } from './widget-answers-store';
 import { DRAFTS_DB, PixelDrafts, STASH_PREFIX } from './pixel-drafts';
+import { PIXEL_CLIP_KEY } from './pixel-clipboard';
 
 function databases(): Promise<string[]> {
   return indexedDB.databases().then((list) => list.map((d) => d.name ?? ''));
@@ -93,6 +94,13 @@ describe('limpar o navegador (sair da conta)', () => {
     signedInBrowser();
     await wipeBrowser();
     expect(localStorage.getItem('meu-mural:atelie:vista:v1')).toBeNull();
+  });
+
+  it('o pedaço copiado do ateliê da pixel art sai na limpeza', async () => {
+    signedInBrowser();
+    localStorage.setItem(PIXEL_CLIP_KEY, '{"x":0,"y":0,"w":1,"h":1,"rows":["1"],"mask":"AQ==","colors":{"1":"#1d1b22"}}');
+    await wipeBrowser();
+    expect(localStorage.getItem(PIXEL_CLIP_KEY)).toBeNull();
   });
 
   it('as marcas do Dicionário Japonês saem na limpeza', async () => {

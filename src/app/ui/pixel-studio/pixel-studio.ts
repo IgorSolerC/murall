@@ -56,7 +56,21 @@ import { OwnCancel } from '../backdrop-close';
 import { Confirm } from '../confirm';
 import { ContextMenu, MenuBy, MenuItem, MenuSections } from '../context-menu';
 import { downloadBlob, fileName, pngName, rasterToPng } from '../../core/pixel-png';
-import { ClipShot, canReadClipboard, clipShot, clipboardImage, copyPixels, isClipShot } from '../../core/pixel-clipboard';
+import {
+  ClipShot,
+  PIXEL_CLIP_KEY,
+  SharedClip,
+  adaptSharedClip,
+  canReadClipboard,
+  clipboardImage,
+  copyPixels,
+  hasSharedClip,
+  isClipShot,
+  makeSharedClip,
+  readSharedClip,
+  saveSharedClip,
+  sharedClipShot,
+} from '../../core/pixel-clipboard';
 import { PaletteSheet } from './palette-sheet';
 import { ICON, IconModule } from '../icons';
 import { PixelThumb } from '../pixel-thumb';
@@ -1035,8 +1049,8 @@ export class PixelStudio {
   private floatBefore: Snap | null = null;
   /** A última seleção tirada (Ctrl+Shift+D a traz de volta). */
   private lastSel: Mask | null = null;
-  /** O que o Ctrl+C e o Ctrl+X guardaram (o pedaço, onde ele estava). */
-  private clip: Float | null = null;
+  /** O que o Ctrl+C e o Ctrl+X guardaram (o pedaço, onde ele estava e as cores dele). */
+  private clip: SharedClip | null = null;
   /** O pedaço guardado como foi para a área de transferência do computador (para saber se ela ainda é dele). */
   private shot: ClipShot | null = null;
   /**
@@ -1114,6 +1128,13 @@ export class PixelStudio {
       const q = this.importAsk();
       if (q) URL.revokeObjectURL(q.url);
     });
+    // o pedaço copiado em outra aba habilita o Colar do menu aqui também
+    this.hasClip.set(hasSharedClip());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === PIXEL_CLIP_KEY) this.hasClip.set(!!this.clip || hasSharedClip());
+    };
+    window.addEventListener('storage', onStorage);
+    destroy.onDestroy(() => window.removeEventListener('storage', onStorage));
     // o rascunho: na hora quando a aba some (o celular que troca de app, a aba fechada) e quando o ateliê sai da tela;
     // às pressas primeiro (a gravação do banco começada aqui pode ser cortada com a página saindo)
     const hide = () => {
@@ -2556,12 +2577,10 @@ export class PixelStudio {
   protected copySel(cut: boolean): void {
     if (cut && this.blockedByHidden()) return;
     const f = this.float();
-    if (f) this.clip = { ...f, rows: [...f.rows] };
-    else {
-      const s = this.sel();
-      this.clip = lift(this.rows(), maskAny(s) ? s : this.fullMask(), true)?.float ?? null;
-    }
-    this.hasClip.set(!!this.clip);
+    const picked = f ? { ...f, rows: [...f.rows] } : (lift(this.rows(), maskAny(this.sel()) ? this.sel()! : this.fullMask(), true)?.float ?? null);
+    this.clip = picked ? makeSharedClip(picked, this.palette(), this.colors()) : null;
+    if (this.clip) saveSharedClip(this.clip);
+    this.hasClip.set(!!this.clip || hasSharedClip());
     this.shareClip();
     if (cut) this.clearSel();
     this.said.set(cut ? 'Recortado' : 'Copiado');
@@ -2571,8 +2590,8 @@ export class PixelStudio {
   private shareClip(): void {
     const c = this.clip;
     if (!c) return;
-    const art = { w: c.mask.w, h: c.mask.h, rows: c.rows, palette: this.palette(), colors: this.colors() };
-    this.shot = clipShot(art);
+    const art = { w: c.float.mask.w, h: c.float.mask.h, rows: c.float.rows, palette: 'propria' as const, colors: c.colors };
+    this.shot = sharedClipShot(c);
     this.clipAhead = true;
     // uma gravação por vez: a de um pedaço grande não termina depois da de um pequeno copiado logo em seguida
     const write = this.writing ? this.writing.then(() => copyPixels(art)) : copyPixels(art);
@@ -2586,13 +2605,22 @@ export class PixelStudio {
     });
   }
 
-  /** Cola o último que foi copiado: o pedaço, se a imagem é a dele (ou de antes dele); senão, a imagem. */
+  /** Cola o último que foi copiado: o pedaço (desta ou de outra aba), se a imagem é a dele (ou de antes dele); senão, a imagem. */
   private async pasteLast(image: Blob | null): Promise<void> {
     if (this.importing() || this.importAsk()) return;
-    const piece = !image || (!!this.clip && !!this.shot && (this.clipAhead || (await isClipShot(image, this.shot))));
+    const immediate = this.clip && this.clipAhead ? this.clip : !image ? (readSharedClip() ?? this.clip) : null;
+    if (immediate) {
+      this.pasteClip(immediate);
+      return;
+    }
+    if (!image) return;
+    const shared = readSharedClip();
+    const piece =
+      (shared && (await isClipShot(image, sharedClipShot(shared))) ? shared : null) ??
+      (this.clip && this.shot && (await isClipShot(image, this.shot)) ? this.clip : null);
     // (o ateliê pode ter fechado enquanto a imagem era lida)
     if (!this.dialog().nativeElement.open) return;
-    if (piece) this.pasteClip();
+    if (piece) this.pasteClip(piece);
     else await this.askImport(image);
   }
 
@@ -2600,19 +2628,21 @@ export class PixelStudio {
   protected async pasteFromMenu(): Promise<void> {
     const image = this.clipAhead ? null : await clipboardImage();
     if (!this.dialog().nativeElement.open) return;
-    if (!image && !this.clip) this.said.set('Não há imagem nem pedaço copiado para colar');
+    if (!image && !this.clip && !hasSharedClip()) this.said.set('Não há imagem nem pedaço copiado para colar');
     else await this.pasteLast(image);
   }
 
   /** Ctrl+V: o pedaço guardado solto no lugar de onde veio (dentro da tela), pronto para mover. */
-  protected pasteClip(): void {
-    const c = this.clip;
-    if (!c || this.blockedByHidden()) return;
+  protected pasteClip(piece: SharedClip | null = this.clip ?? readSharedClip()): void {
+    if (!piece || this.blockedByHidden()) return;
     this.anchor();
     this.sel.set(null);
+    const adapted = adaptSharedClip(piece, this.palette(), this.colors(), DOC_INKS);
+    const c = adapted.float;
     const x = Math.max(0, Math.min(c.x, this.w() - c.mask.w));
     const y = Math.max(0, Math.min(c.y, this.h() - c.mask.h));
     this.floatBefore = this.snap();
+    if (adapted.colors) this.colors.set(adapted.colors);
     this.scaleSrc = null;
     this.under0 = this.rows();
     this.placeFloat({ ...c, x, y });
@@ -4198,7 +4228,7 @@ export class PixelStudio {
   protected onPaste(e: ClipboardEvent): void {
     if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return;
     const file = imageFileOf(e.clipboardData);
-    if (!file && !this.clip) return;
+    if (!file && !this.clip && !hasSharedClip()) return;
     e.preventDefault();
     void this.pasteLast(file);
   }

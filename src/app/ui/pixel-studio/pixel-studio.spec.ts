@@ -1,13 +1,17 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WidgetValues, widgetDef } from '../../core/widgets';
+import { PIXEL_CLIP_KEY } from '../../core/pixel-clipboard';
 import { STUDIO_VIEW_KEY } from '../../core/pixel-studio-view';
 import { PixelStudio } from './pixel-studio';
 
 /** O ateliê da pixel art (PLANO-ATELIE.md, seção 3): o mouse, os dedos, os atalhos do Aseprite e o que vai para a folha. */
 describe('pixel art: o ateliê', () => {
-  // (as opções das ferramentas ficam no aparelho: cada teste começa do padrão)
-  beforeEach(() => localStorage.removeItem(STUDIO_VIEW_KEY));
+  // (as opções das ferramentas e o pedaço copiado ficam no aparelho: cada teste começa do padrão)
+  beforeEach(() => {
+    localStorage.removeItem(STUDIO_VIEW_KEY);
+    localStorage.removeItem(PIXEL_CLIP_KEY);
+  });
   let fixture: ComponentFixture<PixelStudio>;
   let values: WidgetValues;
   let host: HTMLElement;
@@ -28,6 +32,7 @@ describe('pixel art: o ateliê', () => {
     host?.querySelectorAll('dialog').forEach((d) => d.open && d.close());
     host?.remove();
     TestBed.resetTestingModule();
+    localStorage.removeItem(PIXEL_CLIP_KEY);
   });
 
   const board = () => host.querySelector('svg.folha') as SVGSVGElement;
@@ -668,6 +673,64 @@ describe('pixel art: o ateliê', () => {
       there = await other();
       await studio.pasteFromMenu();
       expect(asking()).toBeTrue();
+    });
+
+    it('copiar num ateliê e colar em outro (outra aba): reconhece o pedaço, não abre a folha de imagem e traz os pontos exatos', async () => {
+      clipboard();
+      await make({ width: '4', height: '2', pixels: '12/03' });
+      await copyAll();
+      expect(written.length).toBe(1);
+      const copiedPng = written[0];
+
+      // fecha o primeiro ateliê e abre outro (como outra aba, sem memória do primeiro)
+      host.querySelectorAll('dialog').forEach((d) => d.open && d.close());
+      host.remove();
+      TestBed.resetTestingModule();
+      await make({ width: '6', height: '4' });
+
+      await pasteFile(copiedPng);
+      expect(asking()).toBeFalse();
+      expect(floating()).toBeTrue();
+      key('Enter');
+      expect(values['pixels']).toBe('12/03');
+    });
+
+    it('colar em outro ateliê com outra paleta traz as cores exatas (acrescentando as que faltam) e o desfazer limpa tudo', async () => {
+      clipboard();
+      await make({ width: '2', height: '1', pixels: '12', palette: 'classica', colors: '1#12ab34' });
+      await copyAll();
+      const copiedPng = written[0];
+
+      host.querySelectorAll('dialog').forEach((d) => d.open && d.close());
+      host.remove();
+      TestBed.resetTestingModule();
+      await make({ width: '4', height: '2', palette: 'classica' });
+
+      await pasteFile(copiedPng);
+      expect(asking()).toBeFalse();
+      expect(floating()).toBeTrue();
+      key('Enter');
+      // a cor 2 (#f7f3e8) já existia na clássica no número 2; a #12ab34 entrou como cor 10 ('a')
+      expect(values['pixels']).toBe('a2');
+      expect(values['colors']).toContain('a#12ab34');
+      key('z', { ctrlKey: true });
+      expect(values['pixels']).toBe('');
+      expect(values['colors'] ?? '').toBe('');
+    });
+
+    it('copiar num ateliê, copiar outra imagem fora e colar em outro ateliê: vale a imagem de fora', async () => {
+      clipboard();
+      await make({ width: '4', height: '4', pixels: '1' });
+      await copyAll();
+
+      host.querySelectorAll('dialog').forEach((d) => d.open && d.close());
+      host.remove();
+      TestBed.resetTestingModule();
+      await make({ width: '4', height: '4' });
+
+      await pasteFile(await other(4));
+      expect(asking()).toBeTrue();
+      expect(floating()).toBeFalse();
     });
   });
 
