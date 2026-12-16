@@ -94,6 +94,9 @@ input {
 
   &.active {
     background: var(--hi);
+    --ink: #151515;
+    --ink-2: rgb(21 21 21 / 0.72);
+    color: var(--ink);
   }
 
   &.manual {

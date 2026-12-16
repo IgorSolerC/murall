@@ -357,7 +357,7 @@ function joinSources(list: string[]): string {
     .nao-abriu {
       padding: 0 4px;
       text-align: center;
-      color: rgb(21 21 21 / 0.66);
+      color: color-mix(in srgb, var(--ink) 66%, transparent);
     }
 
     /* procurando outras capas: o lugar das fotos que ainda vão chegar, tracejado */
@@ -365,7 +365,7 @@ function joinSources(list: string[]): string {
       cursor: default;
 
       .foto {
-        outline: 1.5px dashed rgb(21 21 21 / 0.3);
+        outline: 1.5px dashed color-mix(in srgb, var(--ink) 30%, transparent);
         outline-offset: -1.5px;
         box-shadow: none;
       }
@@ -441,7 +441,7 @@ function joinSources(list: string[]): string {
       outline: 2px dashed var(--ink);
       outline-offset: 2px;
       border-radius: 3px;
-      background: rgb(21 21 21 / 0.04);
+      background: color-mix(in srgb, var(--ink) 6%, transparent);
     }
 
     .colar {

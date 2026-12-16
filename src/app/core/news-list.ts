@@ -27,6 +27,18 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-16-revisao-tela-unica-escuro',
+    version: '1.66.7',
+    kind: 'ajustes',
+    date: '2026-12-16',
+    title: 'Escrevendo na leitura: barra de rolagem firme e telas legíveis no escuro',
+    correcoes: [
+      'Escrevendo uma anotação na leitura, o botão Reagir não aparece mais embaixo do texto nem a barra de rolagem fica piscando sozinha.',
+      'As janelas abertas a partir da leitura escura (bônus, inserir/editar widgets e ateliê de pixel art) voltaram a abrir no papel claro legível, em vez de herdar o fundo grafite com texto apagado.',
+      'Na leitura escura escrevendo, a busca da obra (item destacado), os vereditos escolhidos (Chato, Masterpiece e os demais), o resumo dos bônus, o progresso dos flashcards e os avisos e campos com erro voltaram a ficar legíveis.',
+    ],
+  },
+  {
     id: '2026-12-15-kanban-compartilhado-card-padrao',
     version: '1.66.6',
     kind: 'ajustes',

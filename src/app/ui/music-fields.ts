@@ -242,7 +242,7 @@ const SOUNDS: Record<Sound, { label: string; icon: LucideIconData }> = {
     }
     input::selection {
       background: var(--hi);
-      color: var(--ink);
+      color: #151515;
     }
     /* a lista do navegador já abre com as sugestões: a setinha dele sobraria ao lado do campo */
     input::-webkit-calendar-picker-indicator {
@@ -277,7 +277,6 @@ const SOUNDS: Record<Sound, { label: string; icon: LucideIconData }> = {
       font-size: 1.2rem;
       text-overflow: ellipsis;
       cursor: pointer;
-      color-scheme: light;
     }
     .escolha option {
       background: var(--paper);

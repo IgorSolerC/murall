@@ -7,6 +7,7 @@ import { Cloud } from '../core/cloud-config';
 import { CloudAccount } from '../core/cloud-account';
 import { LocalData } from '../core/local-data';
 import { NAME_MAX, Review, sanitizeReview } from '../core/review';
+import { Reactions } from '../core/reactions';
 import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
 import { SHARED_AUTO, SharedEntry, SharedStore } from '../core/shared-store';
@@ -535,5 +536,24 @@ describe('O trilho da escrita e a folha ao lado (ReviewReader, PLANO-EDITAR-NA-L
     expect(store.get('papel1')!.text).toBe(n.text);
     expect(q('.foot.escrevendo')).withContext('continua escrevendo').not.toBeNull();
     expect(q('.texto-no-lugar')).withContext('o texto à mão').not.toBeNull();
+  });
+
+  it('escrevendo no lugar, a linha de reagir some (só aparece lendo) e o corpo não cria barra de rolagem à toa', async () => {
+    store.add(note('reagir1', 'Peteleco', { category: 'Online Card Game', text: 'Linha 1\n\nLinha 2' }));
+    const rx = TestBed.inject(Reactions);
+    spyOn(rx, 'canReact').and.returnValue(true);
+    spyOn(TestBed.inject(SharedStore), 'get').and.callFake((id: string) =>
+      id === 'reagir1'
+        ? ({ id, papel: 'editor', dono: { nome: 'Soler', codigo: 'AAAA-1111' }, membros: [], conflito: null, view: store.get(id)! } as unknown as SharedEntry)
+        : undefined,
+    );
+    await abre('reagir1');
+    expect(q('.reagir-linha')).withContext('lendo, o Reagir aparece').not.toBeNull();
+    q('.body')!.style.flex = 'none';
+    q('.body')!.style.height = '760px';
+    await editar();
+    await assenta();
+    expect(q('.reagir-linha')).withContext('escrevendo, o Reagir não aparece').toBeNull();
+    expect(q('.body')!.scrollHeight).withContext('sem barra de rolagem espúria').toBeLessThanOrEqual(q('.body')!.clientHeight + 1);
   });
 });

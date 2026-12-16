@@ -346,6 +346,14 @@ export class BonusSticker {
     .misterio span {
       mix-blend-mode: difference;
     }
+    /* na leitura escura, o resumo mantém o material dos adesivos de papel (igual a app-bonus-sticker) */
+    :host-context(.leitura-escura) {
+      --paper: #f7f4ec;
+      --ink: #151515;
+    }
+    :host-context(.leitura-escura) .contra {
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+    }
   `,
 })
 export class BonusTally {

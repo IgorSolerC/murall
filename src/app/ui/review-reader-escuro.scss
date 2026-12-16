@@ -15,6 +15,7 @@
   --ink-2: rgb(236 230 219 / 0.74);
   --ink-suave: rgb(236 230 219 / 0.6);
   --pen: #ff7a68;
+  --error-ink: #ff8173;
   --focus: var(--hi);
   --chifre-ink: #c6a0ff;
   --sum-cor: var(--stock);
@@ -33,13 +34,17 @@
 .lendo .par > :is(.lado, .ficha).leitura-escura {
   --paper: #1f1d1b;
   --papel-ficha: #1f1d1b;
+  --error-ink: #ff8173;
   --campo-papel: #2b2825;
   --campo-linha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2.3C70 1.5 130 2.7 205 2s140-.9 194 .4' fill='none' stroke='%23ece6db' stroke-opacity='.38' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   --campo-linha-foco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2.3C70 1.5 130 2.7 205 2s140-.9 194 .4' fill='none' stroke='%23f5d04c' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --campo-linha-erro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2.3C70 1.5 130 2.7 205 2s140-.9 194 .4' fill='none' stroke='%23ff8173' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   --campo-fundo: var(--campo-linha) left 12px bottom 7px / calc(100% - 24px) 4px no-repeat, var(--campo-papel);
   --campo-fundo-foco: var(--campo-linha-foco) left 12px bottom 7px / calc(100% - 24px) 4px no-repeat, #302c29;
+  --campo-fundo-erro: var(--campo-linha-erro) left 12px bottom 7px / calc(100% - 24px) 4px no-repeat, var(--campo-papel);
   --campo-sombra: 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.35);
   --campo-sombra-foco: 0 0 0 1px rgb(255 255 255 / 0.16), 0 4px 12px -4px rgb(0 0 0 / 0.55);
+  --campo-sombra-erro: 0 0 0 1.5px rgb(255 129 115 / 0.55), 0 1px 2px rgb(0 0 0 / 0.35);
 }
 
 .lendo .par > .lado.com-capa.leitura-escura > .head {

@@ -223,6 +223,17 @@ let uid = 0;
       background-clip: text;
       color: transparent;
     }
+    /* na leitura escura, o canhoto colado mantém o adesivo preto com tinta clara e ouro (os soltos seguem .recorte) */
+    :host-context(.leitura-escura) .canhoto.colado {
+      --ink: #151515;
+      --paper: #f7f4ec;
+      box-shadow:
+        inset 0 0 0 1px rgb(255 255 255 / 0.16),
+        0 2px 3px rgb(0 0 0 / 0.45);
+    }
+    :host-context(.leitura-escura) .canhoto.colado.tarja-rasgada {
+      box-shadow: none;
+    }
   `,
 })
 export class VerdictPicker {

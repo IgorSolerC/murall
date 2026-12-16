@@ -171,7 +171,7 @@ let uid = 0;
     }
     .cav:hover,
     .zero:hover {
-      background: rgb(21 21 21 / 0.06);
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
     }
     .cav:has(input:focus-visible),
     .zero:has(input:focus-visible) {

@@ -27,16 +27,16 @@
   padding: 0 8px 0 12px;
   rotate: 0deg;
   border-radius: 10px;
-  background: rgb(21 21 21 / 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   box-shadow: none;
   transition: background-color var(--t-ui) var(--ease-ui);
 
   &:hover {
-    background: rgb(21 21 21 / 0.08);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
 
   &:focus-within {
-    background: #fffdf8;
+    background: var(--campo-papel, #fffdf8);
     box-shadow: 0 0 0 1.5px var(--ink);
   }
 

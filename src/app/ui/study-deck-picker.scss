@@ -134,6 +134,10 @@
 :host-context(.leitura-escura) .campo-novo {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 
+  &:hover {
+    background: color-mix(in srgb, var(--ink) 11%, transparent);
+  }
+
   &:focus-within {
     background: color-mix(in srgb, var(--ink) 12%, transparent);
   }

@@ -728,8 +728,8 @@ function analiseAqui(r: Review): boolean {
               <p class="no-text">{{ owner() ? 'Sem texto nessa ficha.' : 'Sem texto nessa ficha. Dá para escrever depois, em Editar.' }}</p>
             }
 
-            <!-- as reações: o balão com quem reagiu e, na ficha de quem você segue, o reagir; e a porta dos comentários -->
-            @if (lendo() && reactTarget(); as t) {
+            <!-- as reações: o balão com quem reagiu e, na ficha de quem você segue, o reagir; só lendo (escrevendo não faz sentido reagir) -->
+            @if (lendo() && !noLugar() && reactTarget(); as t) {
               @if (reactions.canReact(t.code) || reactions.of(t.code, t.ref).length) {
                 <div class="reagir-linha">
                   @if (reactions.canReact(t.code)) {
@@ -2391,14 +2391,16 @@ export class ReviewReader implements Room {
       }
       const pe = parseFloat(getComputedStyle(corpo).paddingBottom || '0');
       const alto = meu.top - caixa.top - corpo.clientTop + corpo.scrollTop;
-      this.alturaLivre.set(Math.max(0, Math.floor(corpo.clientHeight - alto - (depois - meu.bottom) - pe)));
+      // arredonda para cima o que desconta (subpixel não pode criar barra de rolagem e oscilar)
+      this.alturaLivre.set(Math.max(0, corpo.clientHeight - Math.ceil(alto) - Math.ceil(depois - meu.bottom) - Math.ceil(pe)));
     };
     const olho = new ResizeObserver(mede);
     olho.observe(corpo);
-    for (const filho of corpo.children) olho.observe(filho);
+    // não observa o próprio `lugar`: mudar `alturaLivre` muda a altura dele e dispararia um laço de medição
+    for (const filho of corpo.children) if (filho !== lugar) olho.observe(filho);
     // o que entra no corpo depois do Editar (a linha das reações, um aviso) também conta
     const filhos = new MutationObserver((mudancas) => {
-      for (const m of mudancas) for (const n of m.addedNodes) if (n instanceof Element) olho.observe(n);
+      for (const m of mudancas) for (const n of m.addedNodes) if (n instanceof Element && n !== lugar) olho.observe(n);
       mede();
     });
     filhos.observe(corpo, { childList: true });

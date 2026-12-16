@@ -140,6 +140,31 @@ const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', '
     .marca.errou {
       color: var(--red-deep);
     }
+    /* na leitura escura (folha ao lado de Flashcards), tintas claras legíveis sobre o grafite */
+    :host-context(.leitura-escura) {
+      .nivel {
+        --imp: #ece6db;
+      }
+      .nivel[data-nivel='desconhecida'] {
+        --imp: #c2bbb0;
+        border-color: #c2bbb0;
+      }
+      .nivel[data-nivel='nova'] {
+        --imp: #7aa7ff;
+      }
+      .nivel[data-nivel='aprendendo'] {
+        --imp: #ffa14a;
+      }
+      .nivel[data-nivel='dominada'] {
+        --imp: #6fd38a;
+      }
+      .marcas {
+        color: var(--ink-2);
+      }
+      .marca.errou {
+        color: #ff8173;
+      }
+    }
   `,
 })
 export class StudyReport {
