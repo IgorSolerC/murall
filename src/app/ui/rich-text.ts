@@ -1185,6 +1185,9 @@ export class RichText {
   protected foldClick(e: MouseEvent): void {
     e.stopPropagation();
     const summary = e.currentTarget as HTMLElement;
+    const target = e.target as HTMLElement | null;
+    // clicar na setinha ou fora do texto do título sempre abre/fecha, mesmo em cliques rápidos
+    if (!target?.closest('.cartao-titulo')) return;
     const sel = document.getSelection();
     const text = sel && !sel.isCollapsed ? sel.toString() : '';
     const selecting = e.detail >= 1 && !!text && text !== this.foldPressed && summary.contains(sel!.anchorNode) && summary.contains(sel!.focusNode);

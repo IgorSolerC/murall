@@ -190,12 +190,12 @@ export function medeLugarNoPe(view: EditorView): void {
   const alto = `${Math.round(fim === host ? host.offsetHeight : fim.offsetTop + fim.offsetHeight - host.offsetTop)}px`;
   // (no lugar, e não no bloco: o ProseMirror relê o bloco cujos atributos mudam; o lugar ele ignora)
   if (lugar.style.getPropertyValue('--lugar-alto') !== alto) lugar.style.setProperty('--lugar-alto', alto);
-  const esq = host.offsetLeft + lugar.offsetLeft;
+  const esq = Math.max(0, host.offsetLeft + lugar.offsetLeft);
   const max = `${Math.max(120, Math.round(view.dom.clientWidth - esq - 6))}px`;
   if (lugar.style.getPropertyValue('--controles-max') !== max) lugar.style.setProperty('--controles-max', max);
 }
 
-/** Mede o lugar dos botões a cada mudança (o cursor que troca de bloco, a linha que entra no card) e no redimensionar. */
+/** Mede o lugar dos botões a cada mudança (o cursor que troca de bloco, a linha que entra no card, tabela/imagem redimensionando). */
 export function lugaresNoPe(): Plugin {
   return new Plugin({
     view: (view) => {
@@ -206,16 +206,24 @@ export function lugaresNoPe(): Plugin {
       };
       const janela = view.dom.ownerDocument.defaultView;
       janela?.addEventListener('resize', mede);
+      const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(mede) : null;
+      ro?.observe(view.dom);
       mede();
       return {
         update: (v, antes) => {
           const host = blocoComBotoes(v)?.host ?? null;
           if (v.state.doc !== antes.doc || host !== ultimoHost) {
             ultimoHost = host;
-            if (host) medeLugarNoPe(v);
+            if (host) {
+              medeLugarNoPe(v);
+              janela?.requestAnimationFrame(() => medeLugarNoPe(v));
+            }
           }
         },
-        destroy: () => janela?.removeEventListener('resize', mede),
+        destroy: () => {
+          janela?.removeEventListener('resize', mede);
+          ro?.disconnect();
+        },
       };
     },
   });

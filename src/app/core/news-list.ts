@@ -27,15 +27,20 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-16-revisao-tela-unica-escuro',
+    id: '2026-12-16-controles-cards-e-leitura-escura',
     version: '1.66.7',
     kind: 'ajustes',
     date: '2026-12-16',
-    title: 'Escrevendo na leitura: barra de rolagem firme e telas legíveis no escuro',
+    title: 'Escrevendo na leitura: controles dos cards mais limpos, cliques firmes e telas legíveis no escuro',
+    melhorias: [
+      'A barra flutuante de edição dos cards, blocos de código e widgets (jeito, cor, fechado/aberto, tamanho, editar e tirar) ficou no padrão limpo do site, reta e sem contorno tracejado, acompanhando também a leitura escura.',
+    ],
     correcoes: [
-      'Escrevendo uma anotação na leitura, o botão Reagir não aparece mais embaixo do texto nem a barra de rolagem fica piscando sozinha.',
+      'Escrevendo uma anotação na leitura, o botão Reagir não aparece mais embaixo do texto nem no meio de tabelas, e a barra de rolagem não fica mais piscando sozinha.',
       'As janelas abertas a partir da leitura escura (bônus, inserir/editar widgets e ateliê de pixel art) voltaram a abrir no papel claro legível, em vez de herdar o fundo grafite com texto apagado.',
       'Na leitura escura escrevendo, a busca da obra (item destacado), os vereditos escolhidos (Chato, Masterpiece e os demais), o resumo dos bônus, o progresso dos flashcards e os avisos e campos com erro voltaram a ficar legíveis.',
+      'Os botões de edição dos cards e widgets agora ficam abaixo da borda do bloco (sem cobrir a última linha de tabelas ou cards) e acompanham quando a altura do conteúdo muda.',
+      'Clicar para abrir ou fechar cards/callouts (tanto na leitura com cliques rápidos na setinha quanto na edição em cards que começam fechados) voltou a abrir sempre no clique.',
     ],
   },
   {

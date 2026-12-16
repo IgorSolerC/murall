@@ -402,7 +402,7 @@ describe('os widgets no modo Visual', () => {
       await ate(() => pecas()[0].style.getPropertyValue('--recorte-alto'));
       const peca = pecas()[0].getBoundingClientRect();
       const topo = parseFloat(pecas()[0].style.getPropertyValue('--recorte-topo')) + parseFloat(pecas()[0].style.getPropertyValue('--recorte-alto'));
-      expect(Math.abs(controles().getBoundingClientRect().top - (peca.top + topo - 6))).toBeLessThan(3);
+      expect(Math.abs(controles().getBoundingClientRect().top - (peca.top + topo + 6))).toBeLessThan(3);
       view.dom.blur();
       expect(getComputedStyle(controles()).display).toBe('none');
     });

@@ -325,6 +325,8 @@ $r-folha: 10px;
   .vis-cartao-seta {
     @include formatado.cartao-seta;
     margin-left: auto;
+    cursor: pointer;
+    transition: rotate var(--t-ui) var(--ease-ui);
     svg {
       @include formatado.cartao-seta-desenho;
     }
@@ -339,7 +341,7 @@ $r-folha: 10px;
   :is(.vis-cartao-icone, .vis-cartao-seta)[hidden] {
     display: none;
   }
-  > .vis-cartao-topo[data-dobra='-'] .vis-cartao-seta {
+  > .vis-cartao-topo.vis-dobrado .vis-cartao-seta {
     rotate: -90deg;
   }
   .vis-cartao-titulo {

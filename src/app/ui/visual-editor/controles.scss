@@ -1,9 +1,8 @@
-@use '../paper-kit' as kit;
 @use '../formatado';
 
-// Os botões das peças do Visual (ver controles.ts): as etiquetas de papel do site, pequenas, cada uma
-// colada torta do seu jeito, por cima do texto (nada muda de lugar na pauta). À parte de
-// visual-editor.scss (o mesmo componente, sem o encapsulamento do Angular), que vem antes.
+// Os botões das peças do Visual (ver controles.ts): barra flutuante na mão limpa do Murall (DESIGN.md),
+// reta, com cantos arredondados e botões quietos, clara na folha clara e grafite na leitura escura.
+// À parte de visual-editor.scss (o mesmo componente, sem o encapsulamento do Angular), que vem antes.
 
 .vis-folha .vis-controles,
 .vis-folha > .ProseMirror > .vis-alcas {
@@ -14,25 +13,58 @@
   -webkit-user-select: none;
 }
 
-// ===== As etiquetas =====
-
-// a etiqueta de desenho só: o + e o − (o − com o corte vermelho, `.perigo`), de 20px
-.vis-folha .vis-etiqueta {
-  @include kit.botao-papel;
+@mixin btn-limpo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
-  width: 20px;
-  min-height: 20px;
-  height: 20px;
-  padding: 0;
-  rotate: var(--giro, 0deg);
-  > svg {
-    width: 12px;
-    height: 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--f-ui);
+  font-weight: 600;
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui) var(--ease-ui),
+    color var(--t-ui) var(--ease-ui),
+    opacity var(--t-ui) var(--ease-ui);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
   }
-  // o meio-corte no tamanho da etiqueta pequena
-  &::after {
-    inset: 2px;
-    border-width: 1px;
+  &:active:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  &:disabled {
+    opacity: 0.34;
+    cursor: default;
+  }
+  &:focus-visible {
+    outline: 2.5px solid var(--focus, var(--ink));
+    outline-offset: -1px;
+  }
+  &.perigo:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--red-deep) 12%, transparent);
+    color: var(--red-deep);
+  }
+}
+
+// ===== Os botões =====
+
+// o botão de desenho só: o + e o − (o − com o realce vermelho, `.perigo`)
+.vis-folha .vis-etiqueta {
+  @include btn-limpo;
+  width: 24px;
+  min-height: 24px;
+  height: 24px;
+  padding: 0;
+  > svg {
+    width: 14px;
+    height: 14px;
   }
 }
 
@@ -40,112 +72,102 @@
 .vis-folha .vis-passos {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 .vis-folha .vis-passos-nome {
-  min-width: 5.4em;
-  height: 20px;
-  padding: 0 4px;
+  min-width: 4.8em;
+  height: 24px;
+  padding: 0 5px;
   color: var(--ink);
-  font-family: var(--f-label);
-  font-weight: 800;
-  font-size: 0.72rem;
-  letter-spacing: 0.07em;
-  line-height: 20px;
+  font-family: var(--f-ui);
+  font-weight: 600;
+  font-size: 0.78rem;
+  line-height: 24px;
   text-align: center;
-  text-transform: uppercase;
 }
 
-// o que anda pelas escolhas: o desenho, o nome da de agora, as bolinhas e a setinha
+// o que anda pelas escolhas: o desenho, o nome da de agora, as bolinhas/conta e a setinha
 .vis-folha .vis-ciclo {
-  @include kit.botao-papel;
-  flex: none;
+  @include btn-limpo;
   gap: 5px;
-  min-height: 24px;
-  height: 24px;
-  padding: 0 6px 0 7px;
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  rotate: var(--giro, 0deg);
+  min-height: 28px;
+  height: 28px;
+  padding: 0 7px 0 8px;
   > svg {
     flex: none;
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
+    opacity: 0.75;
   }
   > .vis-ciclo-seta {
     width: 13px;
     height: 13px;
     margin-left: -2px;
-  }
-  &::after {
-    inset: 2px;
-    border-width: 1px;
+    opacity: 0.5;
   }
 }
 // uma bolinha por escolha, a de agora cheia: quantas são e em qual está (com muitas, a conta "3/9")
 .vis-folha .vis-ciclo-bolas {
   display: inline-flex;
   gap: 3px;
-  margin: 0 4px 0 2px;
+  margin: 0 2px;
   > i {
-    width: 5px;
-    height: 5px;
+    width: 4px;
+    height: 4px;
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.6);
+    background: color-mix(in srgb, var(--ink) 28%, transparent);
   }
   > i.cheia {
-    background: currentColor;
-    box-shadow: none;
+    background: var(--ink);
   }
 }
 .vis-folha .vis-ciclo-conta {
-  margin: 0 3px 0 1px;
-  color: rgb(21 21 21 / 0.65);
-  font-size: 0.66rem;
-  letter-spacing: 0.04em;
+  margin: 0 2px 0 1px;
+  color: color-mix(in srgb, var(--ink) 56%, transparent);
+  font-size: 0.72rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-// no toque, as etiquetas um pouco maiores, e o dedo pega em volta delas até 44px no eixo livre (em pé
-// nas que ficam lado a lado, de lado nas da fileira, que ficam em pé), sem pegar a do lado
+// no toque, alvos maiores, e o dedo pega em volta deles até 44px no eixo livre, sem pegar o do lado
 @media (pointer: coarse) {
   .vis-folha .vis-etiqueta {
-    width: 28px;
-    min-height: 28px;
-    height: 28px;
+    width: 30px;
+    min-height: 30px;
+    height: 30px;
     > svg {
       width: 16px;
       height: 16px;
     }
   }
   .vis-folha .vis-ciclo {
-    min-height: 30px;
-    height: 30px;
-    padding: 0 8px 0 9px;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 9px 0 10px;
   }
   .vis-folha .vis-etiqueta::before {
     content: '';
     position: absolute;
-    inset: -8px -3px;
+    inset: -7px -2px;
   }
   .vis-folha .vis-ciclo::before {
     content: '';
     position: absolute;
-    inset: -7px -4px;
+    inset: -5px -2px;
   }
   .vis-folha .vis-passos {
-    gap: 6px;
+    gap: 4px;
   }
   .vis-folha .vis-passos-nome {
-    min-width: 5em;
-    height: 28px;
-    line-height: 28px;
+    min-width: 4.8em;
+    height: 30px;
+    line-height: 30px;
   }
 }
 
 // ===== O widget selecionado =====
 
-// o lugar dos botões: por cima da peça, do alto dela até eles (nada muda de lugar na pauta). Dentro dele, os
+// o lugar dos botões: logo abaixo da peça (+ 6px, sem cobrir a borda dela). Dentro dele, os
 // botões grudam no pé do que rola: na peça mais alta que a tela, com o pé dela lá embaixo, continuam à vista
 .vis-folha .vis-peca-lugar {
   position: absolute;
@@ -155,40 +177,34 @@
   &::before {
     content: '';
     display: block;
-    height: calc(var(--recorte-topo, 0px) + var(--recorte-alto, 3rem) - 6px);
+    height: calc(var(--recorte-topo, 0px) + var(--recorte-alto, 3rem) + 6px);
   }
 }
-// A cartela dos botões de edição: uma tirinha de papel colada embaixo do que se edita, com as etiquetas nela (o
-// texto de baixo não aparece entre os botões). A mesma para os widgets, o card e o bloco de código (pedido do dono
-// em 09/dez: "todos os widgets que tenham um hover de edição apareçam em baixo, assim como os de imagem")
+
+// A barra de edição na mão limpa: reta, cantos de 10px, clara no claro e grafite na leitura escura
 @mixin cartela {
-  --ink: #151515;
-  --ink-2: rgb(21 21 21 / 0.65);
   position: sticky;
   bottom: 8px;
   width: fit-content;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  padding: 5px 8px;
-  border-radius: 2px;
-  background-color: #fbf8f0;
-  background-image: var(--paper-grain);
-  background-blend-mode: multiply;
-  color: #151515;
-  color-scheme: light;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--controles-papel, #fffdf8);
+  color: var(--ink);
   box-shadow:
-    0 0 0 1px rgb(21 21 21 / 0.07),
-    0 1px 2px rgb(0 0 0 / 0.16),
-    0 6px 14px -6px rgb(0 0 0 / 0.3);
-  rotate: -0.4deg;
-  // o toque no papel entre os botões chega ao texto de baixo (o cursor vai para a linha coberta)
+    0 0 0 1px color-mix(in srgb, var(--ink) 11%, transparent),
+    0 2px 4px rgb(0 0 0 / 0.08),
+    0 10px 22px -8px rgb(0 0 0 / 0.24);
+  // o toque entre os botões chega ao texto de baixo (o cursor vai para a linha coberta)
   pointer-events: none;
   > * {
     pointer-events: auto;
   }
 }
-// embaixo da linha de recorte, por cima do texto de baixo, só com a folha no foco
+
+// embaixo da peça, por cima do espaço de baixo, só com a folha no foco
 .vis-folha .vis-peca-controles {
   @include cartela;
   margin-left: calc(var(--recorte-esq, 0px) + 6px);
@@ -198,61 +214,51 @@
 .vis-folha:focus-within > .ProseMirror > .vis-peca.ProseMirror-selectednode > .vis-peca-lugar > .vis-peca-controles:not([hidden]) {
   display: flex;
 }
-// o Editar e o Tirar: as ações da peça, nas duas pontas da cartela (o Editar com o nome, é a de toda hora).
+
+// o Editar e o Tirar: as ações da peça, nas duas pontas da barra (o Editar com o nome, é a de toda hora).
 // Estes entram no Tab (ver o onVisualKey do RichEditor): sem eles, o teclado não teria como editar
 .vis-folha .vis-acao {
-  @include kit.botao-papel;
-  flex: none;
+  @include btn-limpo;
   gap: 5px;
-  min-height: 24px;
-  height: 24px;
-  padding: 0 8px 0 7px;
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  rotate: var(--giro, 0deg);
+  min-height: 28px;
+  height: 28px;
+  padding: 0 9px 0 8px;
   > svg {
     flex: none;
-    width: 13px;
-    height: 13px;
-  }
-  &::after {
-    inset: 2px;
-    border-width: 1px;
+    width: 14px;
+    height: 14px;
+    opacity: 0.78;
   }
 }
 .vis-folha .vis-peca-controles button:focus-visible {
-  outline: 2.5px solid var(--ink);
-  outline-offset: 2px;
+  outline: 2.5px solid var(--focus, var(--ink));
+  outline-offset: -1px;
 }
 .vis-folha .vis-peca-tirar {
-  margin-left: 4px;
+  margin-left: 2px;
 }
 @media (pointer: coarse) {
   .vis-folha .vis-acao {
-    min-height: 30px;
-    height: 30px;
+    min-height: 34px;
+    height: 34px;
     padding: 0 10px 0 9px;
   }
   .vis-folha .vis-acao::before {
     content: '';
     position: absolute;
-    inset: -7px -4px;
+    inset: -5px -2px;
   }
-}
-@media (pointer: coarse) {
   .vis-folha .vis-peca-controles,
   .vis-folha .vis-lugar-pe > .vis-controles {
-    gap: 12px;
-    padding: 4px 8px;
-    rotate: 0deg;
+    gap: 4px;
+    padding: 4px 5px;
   }
 }
 
 // ===== O card e o bloco de código do cursor =====
 
-// os botões embaixo do papel, na cartela dos widgets (controles.ts, lugarNoPe): o lugar cobre o bloco do alto até o
-// pé dele (`--lugar-alto`, medido), e a cartela gruda no pé do que rola (o card mais alto que a tela continua com os
-// botões à vista). Só o bloco do cursor, com a folha no foco
+// os botões logo abaixo do bloco (+ 6px, sem cobrir a última linha do card ou da tabela): o lugar cobre o bloco
+// do alto até o pé dele (`--lugar-alto`, medido), e a barra gruda no pé do que rola. Só o bloco do cursor, com foco
 .vis-folha .vis-lugar-pe {
   position: absolute;
   z-index: 3;
@@ -264,13 +270,13 @@
   &::before {
     content: '';
     display: block;
-    height: calc(var(--lugar-alto, 3rem) - 6px);
+    height: calc(var(--lugar-alto, 3rem) + 6px);
   }
   > .vis-controles {
     @include cartela;
     max-width: 100%;
     display: flex;
-    gap: 6px 10px;
+    gap: 2px;
   }
 }
 .vis-folha:focus-within > .ProseMirror > .vis-cartao-topo.vis-cartao-ativo > .vis-lugar-pe,
@@ -278,21 +284,20 @@
   display: block;
 }
 // o bloco dos botões por cima do que vem depois dele (cada linha do card e o bloco de código são uma camada, com o
-// z-index 0: a de baixo se pintaria por cima da cartela). O papel dele só encosta 1px na de baixo, da mesma folha
+// z-index 0: a de baixo se pintaria por cima da barra).
 .vis-folha:focus-within > .ProseMirror > :is(.vis-cartao-topo.vis-cartao-ativo, pre.codigo.vis-codigo-ativo) {
   z-index: 3;
 }
-// do card, a 6px da beirada do papel (que sai --c-lado para fora da linha), como os dos widgets
+// do card, alinhado à beirada do papel (que sai --c-lado para fora da linha)
 .vis-folha > .ProseMirror > .vis-cartao-topo > .vis-lugar-pe {
-  left: calc(6px - var(--c-lado, 0px));
+  left: calc(4px - var(--c-lado, 0px));
 }
 .vis-folha > .ProseMirror > pre.codigo > .vis-lugar-pe {
-  left: 6px;
-  font-family: var(--f-label);
+  left: 4px;
+  font-family: var(--f-ui);
   white-space: normal;
 }
-// no celular, os três do card não cabem por extenso: sem as contas, e o jeito só com o desenho, que é o do próprio
-// card, ou o quadrado tracejado no Vazio (a cor fica com o nome: Exemplo em Padrão e em Lilás têm o mesmo papel, e só o nome diz qual é)
+// no celular, os três do card não cabem por extenso: sem as contas, e o jeito só com o desenho
 @media (max-width: 559px) {
   .vis-folha > .ProseMirror > .vis-cartao-topo .vis-cartao-controles {
     .vis-ciclo-conta,
@@ -330,6 +335,16 @@
   display: flex;
   gap: 4px;
 }
+// as alças ficam soltas na borda da tabela: ganham superfície opaca limpa
+.vis-folha .vis-alcas :is(.vis-etiqueta, .vis-ciclo) {
+  background: var(--controles-papel, #fffdf8);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 13%, transparent),
+    0 2px 6px -2px rgb(0 0 0 / 0.22);
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 10%, var(--controles-papel, #fffdf8));
+  }
+}
 // a da fileira em pé: o + em cima do −
 .vis-folha .vis-alcas-fileira {
   flex-direction: column;
@@ -346,5 +361,22 @@
   }
   .vis-folha .vis-alcas-fileira .vis-etiqueta::before {
     inset: -4px -8px;
+  }
+}
+
+// ===== Na leitura escura =====
+.leitura-escura .vis-folha {
+  --controles-papel: #2b2825;
+
+  .vis-peca-controles,
+  .vis-lugar-pe > .vis-controles {
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.12),
+      0 4px 12px rgb(0 0 0 / 0.45),
+      0 14px 28px -10px rgb(0 0 0 / 0.65);
+  }
+  .perigo:hover:not(:disabled) {
+    background: color-mix(in srgb, #ff8173 16%, transparent);
+    color: #ff8173;
   }
 }

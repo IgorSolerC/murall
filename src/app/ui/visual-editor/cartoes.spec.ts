@@ -304,12 +304,12 @@ describe('o card no modo Visual', () => {
     view.focus();
     medeLugarNoPe(view);
     expect(getComputedStyle(lugar).display).toBe('block');
-    // na beirada de baixo do papel (o pé do card), como os dos widgets
+    // logo abaixo do papel (sem cobrir a última linha do card)
     const pe = view.dom.querySelector<HTMLElement>(':scope > .vis-cartao-pe')!.getBoundingClientRect();
     const topo = view.dom.querySelector<HTMLElement>(':scope > .vis-cartao-topo')!.getBoundingClientRect();
     const r = controles.getBoundingClientRect();
-    expect(r.top).toBeLessThan(pe.bottom);
-    expect(r.bottom).toBeGreaterThan(pe.bottom);
+    expect(r.top).toBeGreaterThanOrEqual(pe.bottom);
+    expect(r.top - pe.bottom).toBeLessThan(12);
     expect(r.top).toBeGreaterThan(topo.bottom);
     expect(getComputedStyle(controles).position).toBe('sticky');
     // e por cima do que vem embaixo (a linha de baixo não cobre os botões)
@@ -734,6 +734,22 @@ describe('o card no modo Visual', () => {
       digita('- ');
       expect(valor).toBe('> [!nota] T\n> ## linha\n> - outra');
       expect(papel()).toEqual(['[', '>', '>_']);
+    });
+    it('clicar na setinha de um card fechado abre o card na edição e os controles ficam abaixo do pé dele', async () => {
+      await make('antes\n> [!vazio|pardo]- 13/Dez/2026\n> linha 1\n> linha 2\n\nfora');
+      cursor(0);
+      const topo = view.dom.querySelector<HTMLElement>(':scope > .vis-cartao-topo')!;
+      expect(topo.classList).toContain('vis-dobrado');
+      const seta = topo.querySelector<HTMLElement>('.vis-cartao-seta')!;
+      seta.click();
+      await new Promise((r) => requestAnimationFrame(r));
+      expect(topo.classList).not.toContain('vis-dobrado');
+      expect(topo.classList).toContain('vis-cartao-ativo');
+      medeLugarNoPe(view);
+      const controles = topo.querySelector<HTMLElement>('.vis-cartao-controles')!;
+      const ultima = view.dom.querySelectorAll<HTMLElement>(':scope > .vis-no-cartao');
+      const pe = ultima[ultima.length - 1].getBoundingClientRect();
+      expect(controles.getBoundingClientRect().top).withContext('barra de controles abaixo da última linha do card').toBeGreaterThanOrEqual(pe.bottom);
     });
   });
 });

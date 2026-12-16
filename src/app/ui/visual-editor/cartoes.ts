@@ -585,6 +585,21 @@ export class CartaoView implements NodeView {
     this.seta.contentEditable = 'false';
     this.seta.setAttribute('aria-hidden', 'true');
     this.seta.append(caixaDoDesenho(ICON.abrir));
+    // clicar na setinha ou no ícone de um card fechado sempre coloca o cursor nele e abre o card
+    const abreNoClique = (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.entrar();
+    };
+    this.seta.addEventListener('mousedown', (e) => e.preventDefault());
+    this.seta.addEventListener('click', abreNoClique);
+    this.icone.addEventListener('mousedown', (e) => e.preventDefault());
+    this.icone.addEventListener('click', abreNoClique);
+    this.dom.addEventListener('click', (e) => {
+      if (!this.dom.classList.contains('vis-dobrado')) return;
+      if (this.lugar.contains(e.target as Node)) return;
+      this.entrar();
+    });
     this.controles = document.createElement('span');
     this.controles.className = 'vis-controles vis-cartao-controles';
     this.controles.contentEditable = 'false';
@@ -629,6 +644,15 @@ export class CartaoView implements NodeView {
         escolhe: (v) => this.muda({ dobra: v }),
       }),
     );
+  }
+
+  /** Leva o cursor para o título deste card (abrindo-o se estiver dobrado) e foca o editor. */
+  private entrar(): void {
+    const pos = this.getPos();
+    if (pos === undefined) return;
+    const alvo = Math.min(pos + 1 + this.node.content.size, this.view.state.doc.content.size);
+    this.view.dispatch(this.view.state.tr.setSelection(TextSelection.near(this.view.state.doc.resolve(alvo))));
+    this.view.focus();
   }
 
   /** O card com o jeito (ou a cor, ou o fechar) trocado; o cursor fica onde está. */

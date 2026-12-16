@@ -333,6 +333,16 @@ describe('o texto formatado na leitura', () => {
     selectTitle();
     summary.click();
     expect(details.open).withContext('Enter no título selecionado').toBeTrue();
+
+    // clicar rápido (detail >= 2) na setinha ou na área vazia sem texto selecionado abre/fecha normalmente
+    getSelection()!.removeAllRanges();
+    const seta = summary.querySelector<HTMLElement>('.cartao-seta')!;
+    seta.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+    seta.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }));
+    expect(details.open).withContext('clique rápido na setinha fecha').toBeFalse();
+    seta.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+    seta.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }));
+    expect(details.open).withContext('clique rápido na setinha abre').toBeTrue();
   });
 
   it('dois cards tocados um logo depois do outro abrem os dois', async () => {
