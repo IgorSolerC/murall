@@ -27,12 +27,13 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-16-controles-cards-widgets',
+    id: '2026-12-16-dicionario-ligacoes-adjetivos',
     version: '1.66.7',
     kind: 'ajustes',
     date: '2026-12-16',
-    title: 'Escrevendo na leitura: controles dos cards mais limpos, cliques firmes e telas legíveis no escuro',
+    title: 'Escrevendo na leitura: controles dos cards mais limpos, cliques firmes e telas legíveis no escuro; e palavras novas no Dicionário Japonês',
     melhorias: [
+      'Cinco palavras novas no Dicionário Japonês: as ligações 〜くて (dos adjetivos-i) e 〜で (dos adjetivos-na), バッグ (bolsa), バスケットボール (basquete) e レモン (limão), com as frases de exemplo, a origem e as palavras relacionadas.',
       'A barra flutuante de edição dos cards, blocos de código e widgets (jeito, cor, fechado/aberto, tamanho, editar e tirar) ficou no padrão limpo do site, reta e sem contorno tracejado, acompanhando também a leitura escura.',
     ],
     correcoes: [
