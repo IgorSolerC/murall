@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-16-controles-cards-e-leitura-escura',
+    id: '2026-12-16-controles-cards-widgets',
     version: '1.66.7',
     kind: 'ajustes',
     date: '2026-12-16',
@@ -39,7 +39,7 @@ export const NEWS: NewsEntry[] = [
       'Escrevendo uma anotação na leitura, o botão Reagir não aparece mais embaixo do texto nem no meio de tabelas, e a barra de rolagem não fica mais piscando sozinha.',
       'As janelas abertas a partir da leitura escura (bônus, inserir/editar widgets e ateliê de pixel art) voltaram a abrir no papel claro legível, em vez de herdar o fundo grafite com texto apagado.',
       'Na leitura escura escrevendo, a busca da obra (item destacado), os vereditos escolhidos (Chato, Masterpiece e os demais), o resumo dos bônus, o progresso dos flashcards e os avisos e campos com erro voltaram a ficar legíveis.',
-      'Os botões de edição dos cards e widgets agora ficam abaixo da borda do bloco (sem cobrir a última linha de tabelas ou cards) e acompanham quando a altura do conteúdo muda.',
+      'Os botões de edição dos cards e widgets agora ficam abaixo da borda do bloco (sem cobrir a última linha de tabelas ou cards), acompanham mudanças de altura e saem da frente quando uma tabela, código ou widget dentro do card está selecionado.',
       'Clicar para abrir ou fechar cards/callouts (tanto na leitura com cliques rápidos na setinha quanto na edição em cards que começam fechados) voltou a abrir sempre no clique.',
     ],
   },

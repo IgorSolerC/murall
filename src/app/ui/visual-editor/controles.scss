@@ -279,13 +279,15 @@
     gap: 2px;
   }
 }
-.vis-folha:focus-within > .ProseMirror > .vis-cartao-topo.vis-cartao-ativo > .vis-lugar-pe,
+// quando um widget, tabela ou bloco de código está ativo dentro do card, os botões do card saem da frente
+.vis-folha:focus-within > .ProseMirror:not(:has(> :is(.vis-tabela-ativa, .vis-peca.ProseMirror-selectednode, .vis-cru.ProseMirror-selectednode, pre.codigo.vis-codigo-ativo))) > .vis-cartao-topo.vis-cartao-ativo > .vis-lugar-pe,
 .vis-folha:focus-within > .ProseMirror > pre.codigo.vis-codigo-ativo > .vis-lugar-pe {
   display: block;
 }
 // o bloco dos botões por cima do que vem depois dele (cada linha do card e o bloco de código são uma camada, com o
 // z-index 0: a de baixo se pintaria por cima da barra).
-.vis-folha:focus-within > .ProseMirror > :is(.vis-cartao-topo.vis-cartao-ativo, pre.codigo.vis-codigo-ativo) {
+.vis-folha:focus-within > .ProseMirror:not(:has(> :is(.vis-tabela-ativa, .vis-peca.ProseMirror-selectednode, .vis-cru.ProseMirror-selectednode, pre.codigo.vis-codigo-ativo))) > .vis-cartao-topo.vis-cartao-ativo,
+.vis-folha:focus-within > .ProseMirror > pre.codigo.vis-codigo-ativo {
   z-index: 3;
 }
 // do card, alinhado à beirada do papel (que sai --c-lado para fora da linha)

@@ -751,5 +751,23 @@ describe('o card no modo Visual', () => {
       const pe = ultima[ultima.length - 1].getBoundingClientRect();
       expect(controles.getBoundingClientRect().top).withContext('barra de controles abaixo da última linha do card').toBeGreaterThanOrEqual(pe.bottom);
     });
+
+    it('com uma tabela ou widget ativo dentro do card, as opções do card somem para não atrapalhar', async () => {
+      await make('> [!vazio]- Vocabulário\n> | A | B |\n> | --- | --- |\n> | 1 | 2 |\n> texto');
+      view.focus();
+      const lugar = () => view.dom.querySelector<HTMLElement>(':scope > .vis-cartao-topo > .vis-lugar-pe')!;
+      // cursor no texto normal do card: opções do card aparecem
+      cursor(2);
+      expect(getComputedStyle(lugar()).display).withContext('no texto do card').toBe('block');
+      // cursor dentro da tabela do card: opções do card somem (só ficam as da tabela)
+      let posCelula = -1;
+      view.state.doc.descendants((n, pos) => {
+        if (posCelula < 0 && n.type.name === 'celula') posCelula = pos + 1;
+      });
+      expect(posCelula).toBeGreaterThan(0);
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, posCelula)));
+      expect(view.dom.querySelector('.vis-tabela-ativa')).not.toBeNull();
+      expect(getComputedStyle(lugar()).display).withContext('na tabela dentro do card').toBe('none');
+    });
   });
 });
