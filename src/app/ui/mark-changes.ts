@@ -44,14 +44,14 @@ export function changedHunks(a: string, b: string): Hunk[] {
 }
 
 /** O que está desenhado de cada linha: o elemento mais fundo com o maior `data-l` até ela (ordenado para busca binária). */
-function lineElements(root: HTMLElement): { l: number; el: HTMLElement; order: number }[] {
+export function lineElements(root: HTMLElement): { l: number; el: HTMLElement; order: number }[] {
   return [...root.querySelectorAll<HTMLElement>('[data-l]')]
     .map((el, order) => ({ l: Number(el.dataset['l']), el, order }))
     .filter((x) => Number.isFinite(x.l))
     .sort((a, b) => a.l - b.l || a.order - b.order);
 }
 
-function elementFor(list: readonly { l: number; el: HTMLElement }[], line: number): HTMLElement | null {
+export function elementFor(list: readonly { l: number; el: HTMLElement }[], line: number): HTMLElement | null {
   let lo = 0;
   let hi = list.length - 1;
   let best = -1;

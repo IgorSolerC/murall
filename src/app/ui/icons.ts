@@ -24,6 +24,7 @@ import {
   Bold,
   BookCopy,
   BookOpen,
+  BookMarked,
   Bookmark,
   BookmarkCheck,
   BookmarkPlus,
@@ -626,6 +627,8 @@ export const ICON = {
   listaNumerada: ListOrdered,
   tarefas: ListChecks,
   marcaTexto: Highlighter,
+  /** O marca-página da leitura (a fita na margem, ui/marca-paginas.ts). */
+  marcaPagina: BookMarked,
   letra: Type,
   /** O tamanho da letra do card do texto no canvas. */
   tamanhoDaLetra: ALargeSmall,

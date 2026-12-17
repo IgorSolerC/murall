@@ -27,6 +27,21 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-16-marca-paginas',
+    version: '1.67.0',
+    kind: 'funcionalidade',
+    date: '2026-12-16',
+    title: 'Marca-páginas nas anotações',
+    notice: 'Novo: marca-páginas nas anotações, para voltar à linha onde você parou.',
+    until: '2026-12-30',
+    items: [
+      'Lendo uma anotação, passe o mouse ao lado de uma linha: aparece na margem esquerda a fita de um marca-página, e um clique marca a linha. No celular, selecione um trecho e toque em Marcar; e o Marcar onde estou, no Mais, marca a primeira linha à vista.',
+      'Tocar numa fita abre o bilhete dela: a cor (as dez dos cards), uma nota curta, quem vê (só você ou quem vê a anotação) e Apagar. A fita nova vem na cor da última que você mexeu.',
+      'Rolou para longe? A fita mais perto acima fica pendurada no alto da folha, e a mais perto abaixo sobe do pé; tocar nela leva de volta à linha.',
+      'A fita acompanha a linha quando o texto muda. Nas anotações compartilhadas, cada pessoa tem as suas; as públicas aparecem para todos e para quem visita o seu Murall, que só as lê.',
+    ],
+  },
+  {
     id: '2026-12-16-dicionario-ligacoes-adjetivos',
     version: '1.66.7',
     kind: 'ajustes',

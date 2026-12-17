@@ -1205,6 +1205,7 @@ dialog.reader.ao-lado.vao-a-direita {
 }
 
 .citar,
+.marcar,
 .anotar,
 .consultar,
 .aprender {
@@ -1253,6 +1254,7 @@ dialog.reader.ao-lado.vao-a-direita {
 
 @media (pointer: coarse) {
   .citar,
+  .marcar,
   .anotar,
   .consultar,
   .aprender {
@@ -1272,6 +1274,7 @@ dialog.reader.ao-lado.vao-a-direita {
 @media (prefers-reduced-motion: reduce) {
   .lado,
   .citar,
+  .marcar,
   .anotar,
   .consultar,
   .aprender {
@@ -1721,6 +1724,11 @@ dialog.reader.lendo.ao-lado {
 .lendo .par > article:not(:has(.body.com-sumario.sum-lado)) {
   --margem-esq: calc((5.4rem + max(var(--margem), 3rem)) / 2);
   --margem-dir: var(--margem-esq);
+}
+
+/* a folha que rola é o lugar das fitas dos marca-páginas (ui/marca-paginas.ts): elas rolam com o texto, na margem */
+.lendo .body:has(> app-marca-paginas) {
+  position: relative;
 }
 
 /* a coluna larga (a letra e a linha são as da folha, ver .text), com as listas penduradas na margem */

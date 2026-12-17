@@ -10,6 +10,7 @@ import { canonicalJson } from './canonical-json';
 import { KeptReason, KeptVersion, mergeVersions, sameContent, sanitizeVersions, storedVersions } from './kept-versions';
 import { Bonus, Draft, Kind, LIGHT_STOCKS, newId, Relevance, ROTATION_STOCKS, Review, SHELVES, Shelf, Stock, Wish, WishPatch, asRevisit, isCatalogBonus, isMusicReview, isNote, linkSameWorks, sanitizeDraft, sanitizeReview, sanitizeWish, settleOriginal, withWishPatch, shelfOf, storedNote } from './review';
 import { readText, writeText } from './storage';
+import { withBookmarksMoved } from './bookmarks';
 import { joinItemsWithOtherTab } from './tab-join';
 
 const KEY = 'mural-de-jogos:resenhas:v1';
@@ -428,6 +429,7 @@ export class ReviewStore {
    * dela) vai junto para as rejogadas dela: é a mesma obra, e a rejogada não tem como trocar o item sozinha.
    */
   update(review: Review, from?: Review): OriginalSwap | null {
+    review = withBookmarksMoved(this.get(review.id), review);
     if (this.sharedIds().has(review.id)) {
       this.sharedSink?.save(review, from);
       this.settleShared();

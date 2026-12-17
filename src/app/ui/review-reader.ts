@@ -128,6 +128,8 @@ import { SharedGroupsStore } from '../core/shared-groups-store';
 import { SharedDone } from '../core/shared-done';
 import { plural } from '../core/text';
 import { canManage, canWrite, removalOf } from '../core/shared-notes';
+import { Bookmark } from '../core/bookmarks';
+import { BookmarkChange, MarcaPaginas } from './marca-paginas';
 
 
 /** O vão entre o trecho selecionado e o remendo "Citar" (e entre o remendo e o rodapé). */
@@ -299,7 +301,7 @@ function analiseAqui(r: Review): boolean {
 
 @Component({
   selector: 'app-review-reader',
-  imports: [NgTemplateOutlet, GameSearch, JulgamentoNoLugar, BoletimNoLugar, RichEditor, BackdropClose, OwnCancel, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, FeedMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
+  imports: [NgTemplateOutlet, MarcaPaginas, GameSearch, JulgamentoNoLugar, BoletimNoLugar, RichEditor, BackdropClose, OwnCancel, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, FeedMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // cada leitura é a sala das peças ampliadas dela (ui/room.ts): com duas abertas, o zoom fica no lado dela
   providers: [{ provide: ROOM, useExisting: forwardRef(() => ReviewReader) }],
@@ -721,6 +723,10 @@ function analiseAqui(r: Review): boolean {
                   </div>
                 } @else {
                 <div #textoFicha class="text" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
+                <!-- os marca-páginas (PLANO-MARCA-PAGINAS.md): as fitas na margem, e a da linha sob o mouse para marcar -->
+                @if (comFitas()) {
+                  <app-marca-paginas #fitas [text]="r.text" [bookmarks]="r.bookmarks ?? []" [canMark]="podeMarcar()" [canPublic]="podePublicar()" [lines]="textoLido()?.nativeElement ?? null" (changed)="mudaFita($event)" />
+                }
                 }
               }
             } @else if (!note()) {
@@ -999,6 +1005,12 @@ function analiseAqui(r: Review): boolean {
               <button type="button" class="citar" (pointerdown)="$event.preventDefault()" (click)="quoteSelection()">
                 <lucide-icon [img]="QuoteIcon" [size]="17" aria-hidden="true" />
                 Citar
+              </button>
+            }
+            @if (podeMarcar()) {
+              <button type="button" class="marcar" (pointerdown)="$event.preventDefault()" (click)="marcaSelecao()" title="Pôr um marca-página na linha do trecho">
+                <lucide-icon [img]="MarcaIcon" [size]="17" aria-hidden="true" />
+                Marcar
               </button>
             }
             @if (p.spot) {
@@ -3124,7 +3136,71 @@ export class ReviewReader implements Room {
   protected readonly voz = inject(Voz);
   protected readonly fita = viewChild<VozFita>('vozFita');
   private readonly nameEl = viewChild<ElementRef<HTMLElement>>('nomeFicha');
-  private readonly textoLido = viewChild<ElementRef<HTMLElement>>('textoFicha');
+  protected readonly textoLido = viewChild<ElementRef<HTMLElement>>('textoFicha');
+
+  // ===== Os marca-páginas (PLANO-MARCA-PAGINAS.md, ui/marca-paginas.ts) =====
+  private readonly fitas = viewChild<MarcaPaginas>('fitas');
+  protected readonly MarcaIcon = ICON.marcaPagina;
+  /**
+   * Quem lê marca: na sua anotação de texto (e na compartilhada, a privada até quem só lê), nunca na de outra pessoa
+   * (a visita, o link) nem no canvas.
+   */
+  protected readonly podeMarcar = computed(() => {
+    const r = this.review();
+    return !!r && isNote(r) && !isCanvas(r) && this.owner() === null && this.solta() === null && !this.dictionary();
+  });
+  /** A camada das fitas: quando há fita à mostra ou quem lê pode marcar. */
+  protected readonly comFitas = computed(() => this.podeMarcar() || !!this.review()?.bookmarks?.length);
+
+  /** Uma fita mudou: grava na versão de agora da anotação (a nuvem pode ter trazido outra com a leitura aberta). */
+  protected mudaFita(c: BookmarkChange): void {
+    const shown = this.review();
+    const r = shown && (this.store.get(shown.id) ?? shown);
+    if (!r || !this.podeMarcar()) return;
+    // a pública só de quem pode (ver podePublicar): a de quem só lê fica dele
+    if ('put' in c && c.put.public && !this.podePublicar()) {
+      const { public: _p, ...own } = c.put;
+      c = { put: own };
+    }
+    const list = r.bookmarks ?? [];
+    let next: Bookmark[];
+    if ('remove' in c) next = list.filter((b) => b.id !== c.remove);
+    else next = list.some((b) => b.id === c.put.id) ? list.map((b) => (b.id === c.put.id ? c.put : b)) : [...list, c.put];
+    const { bookmarks: _b, ...rest } = r;
+    // a hora de agora: a sincronização (e o lugar da compartilhada) só vê como nova a anotação com hora nova
+    const updated: Review = { ...rest, ...(next.length ? { bookmarks: next } : {}), updatedAt: new Date().toISOString() };
+    this.store.update(updated);
+    this.review.set(this.store.get(r.id) ?? updated);
+    this.said.set('remove' in c ? 'Marca-página tirado.' : list.some((b) => b.id === c.put.id) ? 'Marca-página mudado.' : 'Linha marcada.');
+  }
+
+  /**
+   * A fita à mostra de quem vê a anotação: só quem escreve nela (a de quem só lê guarda as fitas dele no lugar dele, e
+   * a pública iria para o conteúdo, que ele não grava) e numa que outras pessoas veem (a compartilhada, ou a sua que
+   * não é privada; na privada, "quem vê" é só você).
+   */
+  protected readonly podePublicar = computed(() => {
+    const r = this.review();
+    return !!r && this.podeMarcar() && this.writable() && (!!this.sharedEntry() || !isPrivate(r));
+  });
+
+  /** O remendo "Marcar" do trecho selecionado: a linha onde ele começa ganha a fita (já marcada, abre o bilhete dela). */
+  protected marcaSelecao(): void {
+    const sel = getSelection();
+    const root = this.textoLido()?.nativeElement;
+    const fitas = this.fitas();
+    if (!sel?.rangeCount || !root || !fitas) return;
+    const start = sel.getRangeAt(0).startContainer;
+    const el = (start instanceof Element ? start : start.parentElement)?.closest<HTMLElement>('[data-l]');
+    if (!el || !root.contains(el)) return;
+    const line = Number(el.dataset['l']);
+    if (!Number.isFinite(line)) return;
+    sel.removeAllRanges();
+    this.picked.set(null);
+    const there = fitas.at(line);
+    if (there) fitas.abre(there.id);
+    else fitas.add(line);
+  }
   private readonly textoNoLugar = viewChild<ElementRef<HTMLElement>>('textoNoLugar');
   /** O Visual no lugar do texto: a régua dele vai para o pé (`regua()`). */
   protected readonly editorNoLugar = viewChild<RichEditor>('editorNoLugar');
@@ -3306,6 +3382,8 @@ export class ReviewReader implements Room {
       const shared = this.sharedHere();
       return [
         { id: 'fixar', label: pinned ? 'Desafixar' : 'Fixar no topo', icon: pinned ? this.UnpinIcon : this.PinIcon },
+        // o marca-página sem mouse nem seleção (o teclado, o leitor de tela): a primeira linha à vista
+        ...(this.podeMarcar() && this.lendo() && !this.masked() ? [{ id: 'marcar', label: 'Marcar onde estou', icon: this.MarcaIcon, hint: 'Um marca-página na primeira linha à vista' }] : []),
         // quem só lê não abre o editor: o grupo, o assunto e as tags (que são de cada um) mudam numa folha
         ...(this.writable() ? [] : [{ id: 'organizar', label: 'Grupo e tags', icon: this.GroupIcon, dialog: true }]),
         // dividir com outras pessoas (ou ver quem está, para quem não gere a anotação)
@@ -3376,6 +3454,7 @@ export class ReviewReader implements Room {
     const r = this.review();
     if (!r) return;
     if (id === 'fixar') this.togglePin();
+    else if (id === 'marcar') this.fitas()?.marcaNoAlto();
     else if (id === 'compartilhar') this.openShare();
     else if (id === 'link') this.linkOpen.set(true);
     else if (id === 'organizar') this.organizeOpen.set(true);
@@ -3996,7 +4075,9 @@ export class ReviewReader implements Room {
     // o dicionário vale em toda leitura com o texto à mostra (marcar como aprendida é do leitor, não da ficha), e só
     // para um trecho do tamanho de uma palavra: selecionar um parágrafo não baixa o dicionário
     const dictionary = this.lendo() && !this.masked() && (document.getSelection()?.toString().trim().length ?? 99) <= 40;
-    if (!quote && !this.canRefer() && !dictionary) return null;
+    // o "Marcar" (o marca-página da linha do trecho) vale para quem marca, lendo
+    const mark = this.podeMarcar() && this.lendo() && !this.masked();
+    if (!quote && !this.canRefer() && !dictionary && !mark) return null;
     const sel = document.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
     const range = sel.getRangeAt(0);
@@ -4029,11 +4110,11 @@ export class ReviewReader implements Room {
     const find = this.findWords();
     if (dictionary && !find) this.loadDictionary();
     const words = dictionary && find ? find(text) : [];
-    if (!quote && !spot && !words.length) return null;
+    if (!quote && !spot && !words.length && !mark) return null;
     const box = pair.getBoundingClientRect();
     const article = zone.closest('.ficha')?.getBoundingClientRect() ?? box;
     // a largura dos remendos à mostra (medida de novo depois de desenhar, ver `fitPatches`)
-    const widths = [quote ? 104 : 0, spot ? 136 : 0, words.length ? 170 : 0, this.toLearn(words) ? 140 : 0].filter(Boolean);
+    const widths = [quote ? 104 : 0, mark ? 118 : 0, spot ? 136 : 0, words.length ? 170 : 0, this.toLearn(words) ? 140 : 0].filter(Boolean);
     const width = widths.reduce((a, b) => a + b, 0) + Math.max(widths.length - 1, 0) * 8;
     const left = Math.max(Math.min(last.right - box.left - 44, article.right - box.left - width), 8);
     return { text, left, top: top - box.top, quote, spot, words };

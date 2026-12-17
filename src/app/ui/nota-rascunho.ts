@@ -592,6 +592,7 @@ export class NotaRascunho {
     const now = new Date().toISOString();
     const prev = this.editing();
     const doneNow = this.liveShared() ?? prev;
+    const marks = prev ? (this.store.get(prev.id) ?? prev).bookmarks : undefined;
     const note: Review = {
       ...this.look(),
       game: { name, coverUrl: this.game()?.coverUrl ?? null, source: 'manual' },
@@ -616,6 +617,9 @@ export class NotaRascunho {
       // o de quando se começou: a marca (ou o "todos finalizaram") que chegou no meio não sai ao salvar
       ...(doneNow?.doneAt ? { doneAt: doneNow.doneAt } : {}),
       ...(doneNow?.doneBy ? { doneBy: doneNow.doneBy } : {}),
+      // os marca-páginas não se mexem escrevendo: os de agora (os que chegaram no meio também) vão junto, e a loja os
+      // leva para onde as linhas deles foram no texto novo (ver `ReviewStore.update`)
+      ...(marks?.length ? { bookmarks: marks } : {}),
       createdAt: prev?.createdAt ?? now,
       updatedAt: now,
     };

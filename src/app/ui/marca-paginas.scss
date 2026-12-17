@@ -1,0 +1,341 @@
+/* Os marca-páginas da leitura (ui/marca-paginas.ts, PLANO-MARCA-PAGINAS.md), na mão limpa (DESIGN.md, "Silhouettes, not
+   textures"): a silhueta da fita de livro (a ponta em V virada para o texto, os cantos de fora redondos) numa cor lisa, a
+   forte do card da mesma cor ([data-jeito], styles.scss), com uma luz de cima e a sombra curta de uma camada sobre a
+   folha. Sem cetim, sem brilho, sem dobra. As de fora da vista são a mesma fita em pé, pendurada no alto da folha (ou
+   subindo do pé), presas na beirada e não numa linha. */
+
+@use 'janela-limpa' as jl;
+@use 'mao-limpa' as limpa;
+
+:host {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 2;
+  /* o tamanho da fita, a ponta e o canto */
+  --fita-l: 28px;
+  --fita-a: 14px;
+  --fita-ponta: 5px;
+  --fita-canto: 3px;
+}
+
+.fita {
+  position: absolute;
+  left: 0;
+  width: var(--fita-l);
+  height: var(--fita-a);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  translate: 0 -50%;
+  transform-origin: left center;
+  cursor: pointer;
+  /* a sombra de uma camada sobre a folha: curta e macia */
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.18));
+  transition:
+    scale var(--t-ui) var(--ease-ui),
+    translate var(--t-ui) var(--ease-ui);
+  -webkit-tap-highlight-color: transparent;
+
+  /* o alvo do dedo e do mouse é maior que a fita: a margem toda em volta dela */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -6px -10px -6px 0;
+  }
+
+  &:hover {
+    scale: 1.06;
+    translate: 3px -50%;
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus, var(--ink));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* a fita: a cor lisa com a luz de cima, a ponta em V e os cantos de fora redondos */
+.cetim {
+  /* a forte do card puxada 30% para a tinta dele: o tom da fita do nome da nota, que se lê no creme */
+  --cor: color-mix(in oklab, var(--c-forte), var(--c-tinta-forte) 30%);
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 88%, white), var(--cor) 60%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--fita-ponta)) 50%, 100% 100%, 0 100%);
+}
+
+@supports (clip-path: shape(from 0 0, line to 1px 1px)) {
+  .cetim {
+    clip-path: shape(
+      from 0 0,
+      hline to calc(100% - var(--fita-canto)),
+      curve to 100% var(--fita-canto) with 100% 0,
+      line to calc(100% - var(--fita-ponta)) 50%,
+      line to 100% calc(100% - var(--fita-canto)),
+      curve to calc(100% - var(--fita-canto)) 100% with 100% 100%,
+      hline to 0,
+      close
+    );
+  }
+}
+
+/* na leitura escura, a tinta clara do mesmo matiz (a do card escuro) */
+:host-context(.leitura-escura) .cetim {
+  --cor: var(--c-escuro-tinta);
+}
+
+/* a que acabou de entrar sai de trás da beirada */
+.fita.nova {
+  animation: fita-entra 220ms var(--ease-ui);
+}
+
+@keyframes fita-entra {
+  from {
+    scale: 0.2 1;
+  }
+}
+
+/* a fantasma: o convite na linha sob o mouse, a fita só em tinta a 14%; com o mouse nela, a fita de verdade, na cor que
+   vai ter */
+.fantasma {
+  filter: none;
+  animation: fantasma-aparece 140ms var(--ease-ui);
+
+  .cetim {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+
+  &:hover {
+    filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.18));
+
+    .cetim {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 88%, white), var(--cor) 60%);
+    }
+  }
+}
+
+@keyframes fantasma-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ===== As de fora da vista: a fita em pé, pendurada no alto da folha (a de cima) ou subindo do pé (a de baixo), na
+   beirada, com a ponta em V para dentro da folha ===== */
+.fita.longe {
+  left: 10px;
+  top: var(--rolagem, 0px);
+  width: var(--fita-a);
+  height: 22px;
+  translate: 0 0;
+  transform-origin: center top;
+
+  .cetim {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--fita-ponta)), 0 100%);
+  }
+
+  &::before {
+    inset: 0 -8px -10px;
+  }
+
+  &:hover {
+    scale: 1.06;
+    translate: 0 3px;
+  }
+
+  &:not(.acima) {
+    top: calc(var(--rolagem, 0px) + var(--vista-h, 0px) - 22px);
+    transform-origin: center bottom;
+
+    .cetim {
+      clip-path: polygon(0 var(--fita-ponta), 50% 0, 100% var(--fita-ponta), 100% 100%, 0 100%);
+    }
+
+    &::before {
+      inset: -10px -8px 0;
+    }
+
+    &:hover {
+      translate: 0 -3px;
+    }
+  }
+}
+
+@supports (clip-path: shape(from 0 0, line to 1px 1px)) {
+  .fita.longe .cetim {
+    clip-path: shape(
+      from 0 0,
+      hline to 100%,
+      vline to calc(100% - var(--fita-canto)),
+      curve to calc(100% - var(--fita-canto)) 100% with 100% 100%,
+      line to 50% calc(100% - var(--fita-ponta)),
+      line to var(--fita-canto) 100%,
+      curve to 0 calc(100% - var(--fita-canto)) with 0 100%,
+      close
+    );
+  }
+
+  .fita.longe:not(.acima) .cetim {
+    clip-path: shape(
+      from 0 100%,
+      hline to 100%,
+      vline to var(--fita-canto),
+      curve to calc(100% - var(--fita-canto)) 0 with 100% 0,
+      line to 50% var(--fita-ponta),
+      line to var(--fita-canto) 0,
+      curve to 0 var(--fita-canto) with 0 0,
+      close
+    );
+  }
+}
+
+/* no celular, a margem é estreita: a fita só aparece na beirada */
+@media (max-width: 560px) {
+  :host {
+    --fita-l: 16px;
+    --fita-a: 13px;
+    --fita-ponta: 4px;
+  }
+
+  .fita.longe {
+    left: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fita,
+  .fita.nova,
+  .fantasma {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ===== O bilhete da fita: a janela da mão limpa (ui/_janela-limpa.scss), ao lado da fita, por cima do texto =====
+   As cores são fitas pequenas (a mesma peça), quem vê são os segmentos quietos e o pé tem o Apagar e o Pronto. */
+.bilhete {
+  @include jl.janela;
+  position: absolute;
+  left: calc(var(--fita-l) + 10px);
+  width: min(332px, calc(100vw - var(--fita-l) - 44px));
+  max-height: none;
+  translate: 0 -22px;
+  padding: 12px 12px 0;
+  gap: 10px;
+  animation: bilhete-chega 160ms var(--ease-ui);
+
+  .pe {
+    @include jl.pe;
+    @include jl.fio-do-pe;
+    justify-content: space-between;
+    min-height: 0;
+    margin: 2px -12px 0;
+    padding: 8px 10px;
+  }
+
+  .botao {
+    @include jl.botao;
+
+    lucide-icon {
+      display: inline-flex;
+    }
+  }
+}
+
+:host-context(.leitura-escura) .bilhete {
+  @include jl.escura;
+}
+
+@keyframes bilhete-chega {
+  from {
+    opacity: 0;
+    translate: -4px -22px;
+  }
+}
+
+/* as cores: uma fileira de fitas pequenas; a escolhida, maior e com o fio de tinta embaixo */
+.cores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 2px;
+}
+
+.cor {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--t-ui) var(--ease-ui);
+
+  .cetim {
+    width: 22px;
+    height: 11px;
+    --fita-ponta: 4px;
+    filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.18));
+    transition: scale var(--t-ui) var(--ease-ui);
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+
+    .cetim {
+      scale: 1.06;
+    }
+  }
+
+  &[aria-checked='true'] {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus, var(--ink));
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.campo {
+  @include limpa.campo;
+  padding-left: 12px;
+}
+
+.quem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.segmento {
+  @include limpa.segmento;
+}
+
+.so-le {
+  margin: 0 0 12px;
+  font: 500 0.98rem/1.4 var(--f-ui);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bilhete {
+    animation: none;
+  }
+}
+

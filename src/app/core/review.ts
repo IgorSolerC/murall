@@ -9,6 +9,7 @@ import { cleanLabel, fold, nameKey, slugOf } from './text';
 import { PASTA_ID_RE } from '../../../contrato/api-v1/notas';
 import { localImageId } from './images';
 import { localDay, longDayFmt, longMonthFmt, parseDay, todayISO } from './dates';
+import { Bookmark, sanitizeBookmarks } from './bookmarks';
 
 export type { Kind } from './kinds';
 export { fold } from './text';
@@ -427,6 +428,12 @@ export interface Review {
    * o campo fora, mas guarda o id, e o site novo o põe de volta. O texto do canvas fica vazio: o corpo é o quadro.
    */
   canvas?: string;
+  /**
+   * Só nas anotações de texto: os marca-páginas (as fitas na margem da leitura, ver core/bookmarks.ts). As sem
+   * `public` são só de quem marcou: não vão para o mural público e, numa compartilhada, moram no lugar de cada um
+   * (`Personal.bookmarks`), nunca no conteúdo que os outros recebem.
+   */
+  bookmarks?: Bookmark[];
   /**
    * Quando uma ficha que era privada (ou só visível) passou a ser publicada (ISO). Para quem segue, ela é nova a partir
    * daí, não de quando foi escrita (ver core/cloud-sync.ts). Sem o campo, vale `createdAt`.
@@ -1451,6 +1458,8 @@ export function sanitizeNote(r: Record<string, any>, game: PickedGame): Review {
     ...optional('sharedBy', sanitizeSharedBy(r['sharedBy'])),
     // o canvas sai do id (ver core/canvas-id.ts), também quando um site antigo jogou o campo fora
     ...optional('canvas', boardIdOfNote(base.id) ?? undefined),
+    // (o canvas não tem linhas para marcar)
+    ...optional('bookmarks', boardIdOfNote(base.id) ? undefined : sanitizeBookmarks(r['bookmarks'])),
     createdAt,
     updatedAt: isoOr(r['updatedAt'], createdAt),
   };

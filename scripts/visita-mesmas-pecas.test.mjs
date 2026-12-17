@@ -20,6 +20,12 @@ const app = join(root, 'src/app');
  */
 const PECAS = [
   {
+    peca: 'src/app/ui/marca-paginas.ts',
+    usa: 'app-marca-paginas',
+    marcas: [/class="fita fantasma"/, /class="bilhete" role="dialog"/],
+    o: 'os marca-páginas da leitura (PLANO-MARCA-PAGINAS.md): as fitas na margem e o bilhete de cada uma, as públicas também na visita',
+  },
+  {
     peca: 'src/app/ui/dictionary-view.html',
     usa: 'app-dictionary-view',
     marcas: [/class="dic-topo"/, /class="verbete" app-word-entry/],
@@ -128,11 +134,12 @@ const VISITA = [
   // a ficha aberta (a mesma do dono, na visita) traz a fita da voz
   // e o "+" que abre outra anotação ao lado, com o seletor de sempre (as anotações que a pessoa publicou)
   // e os Detalhes da anotação, na folha ao lado (PLANO-LEITURA-UNIFICADA.md)
-  { molde: 'src/app/ui/review-reader.ts', pecas: ['app-voz-fita', 'app-card-picker', 'app-review-reader', 'app-reader-details'] },
+  { molde: 'src/app/ui/review-reader.ts', pecas: ['app-voz-fita', 'app-card-picker', 'app-review-reader', 'app-reader-details', 'app-marca-paginas'] },
 ];
 
 /** As peças que a visita monta e que só leem: nada delas pode importar o que escreve. */
 const SO_LEEM = [
+  'src/app/ui/marca-paginas.ts',
   'src/app/ui/visit-study.ts',
   'src/app/ui/study-card-wall.ts',
   'src/app/ui/study-piles.ts',

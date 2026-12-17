@@ -2,6 +2,7 @@ import { BUILD } from './build';
 import { canonicalJson } from './canonical-json';
 import { mergeJson } from './merge-json';
 import { mergeText } from './merge3';
+import { mergeBookmarks } from './bookmarks';
 import { Review, sanitizeReview } from './review';
 import { CONFLICT_PART_LABEL, ConflictPart, mergeTagSets } from './shared-notes';
 
@@ -46,7 +47,7 @@ const GROUPED = new Set(GROUPS.flatMap((g) => g.keys));
 /** Os campos da aparência da ficha (o papel, a estampa, o rabisco…), para comparar duas versões. */
 export const LOOK_KEYS: readonly string[] = GROUPS.filter((g) => g.part === 'aparencia').flatMap((g) => g.keys);
 /** Os campos tratados à parte; o resto vai por `mergeJson`, campo a campo. */
-const SPECIAL = new Set(['id', 'kind', 'text', 'tags', 'doneAt', 'createdAt', 'updatedAt', ...GROUPED]);
+const SPECIAL = new Set(['id', 'kind', 'text', 'tags', 'doneAt', 'bookmarks', 'createdAt', 'updatedAt', ...GROUPED]);
 
 const SCORE_FIELDS = new Set(['scores', 'weights', 'bonuses', 'finalOverride', 'verdict']);
 
@@ -107,6 +108,10 @@ export function mergeFicha(o: Review, a: Review, b: Review): FichaMerge {
     Object.assign(left, same(ga, go) ? gb : ga);
     Object.assign(right, clash || same(ga, go) ? gb : ga);
   }
+
+  // os marca-páginas: fita a fita, nunca briga (ver core/bookmarks.ts)
+  const bookmarks = mergeBookmarks(O['bookmarks'], A['bookmarks'], B['bookmarks']);
+  if (bookmarks.length) set('bookmarks', bookmarks);
 
   // o resto (o item, as notas, a categoria, as tags, a data…), campo a campo
   for (const key of new Set([...Object.keys(O), ...Object.keys(A), ...Object.keys(B)])) {

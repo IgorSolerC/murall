@@ -476,7 +476,7 @@ describe('A ficha aberta, arrumada para ler (ReviewReader)', () => {
     expect(qa('.foot .actions button').map(words)).toEqual(['Finalizar', 'Editar']);
     const items = await openMore();
     // (sem os Detalhes do editor de sempre: o nome, o grupo, a pasta e as tags se escrevem na linha da cabeça, no Editar)
-    expect(items.map(words)).toEqual(['Fixar no topo', 'Compartilhar', 'Link da anotação', 'Salvar como PDF', 'Apagar anotação']);
+    expect(items.map(words)).toEqual(['Fixar no topo', 'Marcar onde estou', 'Compartilhar', 'Link da anotação', 'Salvar como PDF', 'Apagar anotação']);
     expect(items[2].getAttribute('aria-haspopup')).toBe('dialog');
 
     items[0].click();

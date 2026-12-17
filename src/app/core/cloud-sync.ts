@@ -1,4 +1,5 @@
 import { SyncSoon } from './sync-soon';
+import { Bookmark, publicBookmarks } from './bookmarks';
 import { ApplicationRef, DestroyRef, Injectable, InjectionToken, computed, effect, inject, signal, untracked } from '@angular/core';
 import { folderTree, publicFolders, withLiveFolder } from './folders';
 import { gzip, readBackupFile } from './backup-file';
@@ -358,10 +359,21 @@ export function publicCategoryLooks(looks: CategoryLooks, notes: readonly unknow
  * (`hidden`: os ids, ou quem diz se um id está fora) perdem o título (ver `hideCardTitles`).
  */
 export function shownCard<T>(card: T, hidden: ReadonlySet<string> | ((id: string) => boolean)): T {
-  const text = (card as { text?: unknown } | null)?.text;
-  if (typeof text !== 'string') return card;
+  const shown = withPublicBookmarks(card);
+  const text = (shown as { text?: unknown } | null)?.text;
+  if (typeof text !== 'string') return shown;
   const next = hideCardTitles(text, hidden);
-  return next === text ? card : { ...card, text: next };
+  return next === text ? shown : { ...shown, text: next };
+}
+
+/** A ficha só com os marca-páginas públicos (os outros são só de quem marcou, ver core/bookmarks.ts). */
+function withPublicBookmarks<T>(card: T): T {
+  const marks = (card as { bookmarks?: unknown } | null)?.bookmarks;
+  if (!Array.isArray(marks)) return card;
+  const pub = publicBookmarks(marks as Bookmark[]);
+  if (pub.length === marks.length) return card;
+  const { bookmarks: _b, ...rest } = card as T & { bookmarks?: unknown };
+  return (pub.length ? { ...rest, bookmarks: pub } : rest) as T;
 }
 
 /**

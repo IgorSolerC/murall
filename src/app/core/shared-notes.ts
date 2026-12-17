@@ -4,6 +4,7 @@ import { isFolderId } from './folders';
 import { normalizeCode } from './cloud-murals';
 import { isEmoji } from './emoji';
 import { mergeText } from './merge3';
+import { Bookmark, mergeBookmarks, privateBookmarks, publicBookmarks, sanitizeBookmarks } from './bookmarks';
 import { labelKey } from './text';
 import { cleanCategory, cleanSubject, sanitizeTags } from './note-labels';
 import { NOTE_RANKS, NoteRank, Review, STOCKS, Stock, isNote, sanitizeReview, storedNote } from './review';
@@ -148,6 +149,11 @@ export interface Personal {
   folder?: string;
   tags?: string[];
   /**
+   * Os marca-páginas só desta pessoa (os sem `public`, ver core/bookmarks.ts): nunca vão no conteúdo, que os outros
+   * recebem. Valem em toda compartilhada, de grupo ou não, e também para quem só lê.
+   */
+  bookmarks?: Bookmark[];
+  /**
    * O grupo, o assunto e as tags já são desta pessoa (sem eles, "Sem grupo" e nenhuma tag). Sem a marca,
    * o lugar foi guardado antes deles serem de cada um (build 463): só a fixada vale, e eles vêm da
    * anotação como ela estava (`legacyOrg`).
@@ -156,7 +162,7 @@ export interface Personal {
 }
 
 /** O que cada um organiza do seu jeito, e o lugar inteiro. */
-const PERSONAL_KEYS = ['noteRank', 'category', 'subject', 'folder', 'tags', 'org'] as const;
+const PERSONAL_KEYS = ['noteRank', 'category', 'subject', 'folder', 'tags', 'bookmarks', 'org'] as const;
 
 /**
  * Sem o que é de cada um. Numa anotação de grupo compartilhado (`inGroup`), as tags e a pasta são do grupo
@@ -164,13 +170,16 @@ const PERSONAL_KEYS = ['noteRank', 'category', 'subject', 'folder', 'tags', 'org
  * de cada um só a fixada (e o grupo, que é o próprio grupo).
  */
 function withoutPersonal(r: Review, inGroup = false): Review {
-  // (o "finalizada para mim" também é de cada um: sai do `doneBy` pelo código de quem vê, ver `Review.doneMine`)
+  // (o "finalizada para mim" também é de cada um: sai do `doneBy` pelo código de quem vê, ver `Review.doneMine`; dos
+  // marca-páginas, só os públicos ficam no conteúdo)
+  const pub = publicBookmarks(r.bookmarks);
+  const marks = pub.length ? { bookmarks: pub } : {};
   if (inGroup) {
-    const { noteRank: _r, category: _c, subject: _s, doneMine: _m, ...kept } = r;
-    return kept as Review;
+    const { noteRank: _r, category: _c, subject: _s, doneMine: _m, bookmarks: _b, ...kept } = r;
+    return { ...kept, ...marks } as Review;
   }
-  const { noteRank: _r, category: _c, subject: _s, folder: _f, tags: _t, doneMine: _m, ...rest } = r;
-  return rest as Review;
+  const { noteRank: _r, category: _c, subject: _s, folder: _f, tags: _t, doneMine: _m, bookmarks: _b, ...rest } = r;
+  return { ...rest, ...marks } as Review;
 }
 
 /** O que da anotação vai para a nuvem: tudo, menos o que é de cada um (o lugar e o grupo, o assunto e as tags). */
@@ -190,10 +199,12 @@ export function orgOf(r: Pick<Review, 'category' | 'subject' | 'folder' | 'tags'
   };
 }
 
-export function personalOf(r: Pick<Review, 'noteRank' | 'category' | 'subject' | 'folder' | 'tags'>, inGroup = false): Personal {
-  // (numa de grupo, o grupo, a pasta e as tags são do grupo: de cada um, só a fixada)
-  if (inGroup) return { ...(r.noteRank ? { noteRank: r.noteRank } : {}), org: true };
-  return { ...(r.noteRank ? { noteRank: r.noteRank } : {}), ...orgOf(r) };
+export function personalOf(r: Pick<Review, 'noteRank' | 'category' | 'subject' | 'folder' | 'tags' | 'bookmarks'>, inGroup = false): Personal {
+  const own = privateBookmarks(r.bookmarks);
+  const marks = own.length ? { bookmarks: own } : {};
+  // (numa de grupo, o grupo, a pasta e as tags são do grupo: de cada um, só a fixada e os marca-páginas)
+  if (inGroup) return { ...(r.noteRank ? { noteRank: r.noteRank } : {}), ...marks, org: true };
+  return { ...(r.noteRank ? { noteRank: r.noteRank } : {}), ...marks, ...orgOf(r) };
 }
 
 /** Onde a anotação chega no mural de quem a recebe: sem grupo (ela aparece na aba Compartilhadas). */
@@ -229,9 +240,14 @@ export function legacyOrg(p: Personal, from: Personal): Personal {
 
 /** A anotação do mural: o conteúdo compartilhado com o lugar e o grupo dela no mural de quem vê. */
 export function withPersonal(content: Review, personal: Personal, inGroup = false): Review {
-  const { org: _o, ...mine } = personal;
-  if (inGroup) return { ...withoutPersonal(content, true), ...(mine.noteRank ? { noteRank: mine.noteRank } : {}) };
-  return { ...withoutPersonal(content), ...mine };
+  const { org: _o, bookmarks: own, ...mine } = personal;
+  const bare = withoutPersonal(content, inGroup);
+  // os marca-páginas: os públicos do conteúdo e os seus (os privados não vêm do conteúdo, só do seu lugar)
+  const all = [...(bare.bookmarks ?? []), ...privateBookmarks(own)];
+  const marks = all.length ? { bookmarks: all } : {};
+  const { bookmarks: _b, ...rest } = bare;
+  if (inGroup) return { ...rest, ...(mine.noteRank ? { noteRank: mine.noteRank } : {}), ...marks } as Review;
+  return { ...rest, ...mine, ...marks } as Review;
 }
 
 /** Os dois lugares dizem a mesma coisa? */
@@ -420,7 +436,7 @@ export const LOOK_GROUPS: readonly (readonly string[])[] = [
 ];
 const AUDIENCE = ['private', 'quiet', 'publishedAt'] as const;
 /** Os campos que a junção trata um a um; o resto (um campo novo de um site mais novo) vai como um todo. */
-const HANDLED = new Set<string>(['id', 'kind', 'game', 'text', 'tags', 'category', 'subject', 'folder', 'doneAt', 'doneBy', 'completedAt', 'createdAt', 'updatedAt', ...AUDIENCE, ...LOOK_GROUPS.flat()]);
+const HANDLED = new Set<string>(['id', 'kind', 'game', 'text', 'tags', 'category', 'subject', 'folder', 'doneAt', 'doneBy', 'bookmarks', 'completedAt', 'createdAt', 'updatedAt', ...AUDIENCE, ...LOOK_GROUPS.flat()]);
 
 type Obj = Record<string, unknown>;
 const pick = (o: Obj, keys: readonly string[]): Obj => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
@@ -492,6 +508,9 @@ export function mergeNote(o: Review, a: Review, b: Review, inGroup = false): Not
   // quem finalizou só para si: pessoa a pessoa, nunca briga
   const doneBy = mergeDoneBy(O['doneBy'], A['doneBy'], B['doneBy']);
   if (Object.keys(doneBy).length) set('doneBy', doneBy);
+  // os marca-páginas públicos: fita a fita, nunca briga (ver core/bookmarks.ts)
+  const bookmarks = mergeBookmarks(O['bookmarks'], A['bookmarks'], B['bookmarks']);
+  if (bookmarks.length) set('bookmarks', bookmarks);
 
   const [dateA, dateB] = atomic('data', O['completedAt'] ?? null, A['completedAt'] ?? null, B['completedAt'] ?? null);
   set('completedAt', dateA, dateB);
@@ -519,7 +538,8 @@ export function sanitizePersonal(raw: unknown): Personal {
   const p = (raw ?? {}) as Record<string, unknown>;
   const rank = NOTE_RANKS.find((r) => r === p['noteRank']);
   // a sub-nota de antes não existe mais: o lugar dela vira comum
-  const out: Personal = rank ? { noteRank: rank } : {};
+  const marks = privateBookmarks(sanitizeBookmarks(p['bookmarks']));
+  const out: Personal = { ...(rank ? { noteRank: rank } : {}), ...(marks.length ? { bookmarks: marks } : {}) };
   if (p['org'] !== true) return out;
   const category = typeof p['category'] === 'string' ? cleanCategory(p['category']) : '';
   const subject = typeof p['subject'] === 'string' ? cleanSubject(p['subject']) : '';
