@@ -26,7 +26,7 @@ import { PublicDeckNudge } from '../ui/public-deck-nudge';
 import { nameCollator } from '../core/text';
 import { pinningFor } from '../core/wall-physics';
 import { ICON, ICON_CHOICE, IconModule } from '../ui/icons';
-import { Pin } from '../ui/pin';
+import { EmptyState } from '../ui/empty-state';
 import { SearchStrip } from '../ui/search-strip';
 import { SectionHead } from '../ui/section-head';
 import { StudyCardWall, WallCard } from '../ui/study-card-wall';
@@ -143,7 +143,7 @@ function tiltOf(id: string): number {
  */
 @Component({
   selector: 'app-study-page',
-  imports: [PickMenu, BulkEditSheet, SelectionTray, CardPicker, ContextMenu, IconModule, NgTemplateOutlet, Pin, RouterLink, SearchStrip, SectionHead, StudyCardWall, StudyDeckSheet, StudyGroupTabs, StudyPiles, StudyDrillPicker, StudySession, MuralConfig, TabMore, PageTitle, SectionSwitch],
+  imports: [PickMenu, BulkEditSheet, SelectionTray, CardPicker, ContextMenu, EmptyState, IconModule, NgTemplateOutlet, RouterLink, SearchStrip, SectionHead, StudyCardWall, StudyDeckSheet, StudyGroupTabs, StudyPiles, StudyDrillPicker, StudySession, MuralConfig, TabMore, PageTitle, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './study-page.html',
   styleUrl: './study-page.scss',
@@ -163,6 +163,7 @@ export class StudyPage {
   private readonly removal = inject(RemoveAsking);
 
   protected readonly AddIcon = ICON.adicionar;
+  protected readonly NotesIcon = ICON.anotacoes;
   protected readonly EditIcon = ICON.editar;
   protected readonly PlayIcon = ICON.estudar;
   protected readonly PauseIcon = ICON.pausa;

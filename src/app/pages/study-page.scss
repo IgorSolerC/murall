@@ -1,4 +1,3 @@
-@use '../ui/paper-kit' as kit;
 @use '../ui/study-tira';
 @use '../ui/mao-limpa' as limpa;
 
@@ -6,139 +5,19 @@
   display: block;
 }
 
-/* ===== A primeira vez: a cartolina verde e três cartas a giz ao lado (como o primeiro quadro do Kanban) ===== */
-.primeiro {
-  display: grid;
-  gap: 34px;
-  /* longe das abas: o alfinete da cartolina não pode cair sobre elas */
+/* ===== A primeira vez (ui/empty-state.ts): longe das abas, para a tachinha não cair sobre elas; ao lado, três
+   cartas a giz, em pé como as cartas ===== */
+app-empty-state.primeiro {
   margin-top: 40px;
-  align-items: start;
-  max-width: 1080px;
-
-  @media (min-width: 900px) {
-    grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
-  }
 }
 
-.primeiro-ficha {
-  position: relative;
-  padding: 30px 26px 26px;
-  color: var(--ink);
-  box-shadow: var(--shadow-card);
-  rotate: -0.8deg;
+.vagas-cartas {
+  align-items: flex-start;
 
-  .pin {
-    position: absolute;
-    top: -11px;
-    left: calc(50% - 13px);
-  }
-
-  h2 {
-    margin: 0;
-    font-family: var(--f-marker);
-    font-weight: 400;
-    font-size: 2rem;
-    line-height: 1.05;
-    text-wrap: balance;
-  }
-
-  p {
-    margin: 12px 0 0;
-    font-family: var(--f-hand);
-    font-size: 1.12rem;
-    line-height: 1.45;
-    max-width: 52ch;
-  }
-}
-
-.primeiro-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
-
-  .btn-ink {
-    flex: none;
-  }
-}
-
-.primeiro-nome {
-  @include kit.campo;
-  flex: 1 1 220px;
-}
-
-/* as cartas que ainda não existem: contornos a giz na parede, em pé como as cartas */
-.vagas {
-  display: flex;
-  gap: 22px;
-  margin: 0;
-  padding: 10px 0 0;
-  list-style: none;
-}
-
-.vaga {
-  flex: 0 1 172px;
-  min-width: 96px;
-  aspect-ratio: 5 / 7;
-  display: grid;
-  place-items: center;
-  padding: 14px;
-  border: 2px dashed rgb(243 239 230 / 0.32);
-  border-radius: 9px;
-  rotate: -1.2deg;
-
-  &:nth-child(2) {
-    rotate: 0.8deg;
-  }
-
-  &:nth-child(3) {
-    rotate: -0.4deg;
-  }
-}
-
-.vaga-txt {
-  max-width: 22ch;
-  font-family: var(--f-hand);
-  font-size: 1.05rem;
-  line-height: 1.3;
-  text-align: center;
-  color: var(--wall-ink-2);
-}
-
-.vagas.vazio {
-  margin-top: 26px;
-
-  .vaga {
-    flex-basis: 200px;
-  }
-}
-
-/* o grupo do primeiro baralho de todos, ao lado do nome (a lista do aparelho, no campo de sempre) */
-.primeiro-grupo {
-  @include kit.campo;
-  flex: 0 1 240px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  .primeiro-pre {
-    flex: none;
-    font-family: var(--f-label);
-    font-weight: 800;
-    font-size: 0.82rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-2);
-  }
-
-  select {
-    flex: 1 1 auto;
-    min-width: 0;
-    width: 100%;
-    border: 0;
-    background: transparent;
-    font: inherit;
-    color: inherit;
+  .vazio-vaga {
+    flex: 0 1 172px;
+    aspect-ratio: 5 / 7;
+    max-height: 100%;
   }
 }
 
@@ -373,13 +252,6 @@
     flex-basis: 100%;
     max-width: none;
   }
-}
-
-.nada {
-  margin: 28px 4px;
-  font-family: var(--f-hand);
-  font-size: 1.15rem;
-  color: var(--wall-ink-2);
 }
 
 .trilha-nome .nome-publico {

@@ -2,47 +2,31 @@
 <h1 class="sr-only">Kanban{{ category() ? ": " + category()!.label : "" }}</h1>
 
 @if (!categories().length) {
-  <!-- nenhuma categoria ainda: a cartolina explica de onde vêm os quadros, com as três colunas desenhadas ao lado -->
-  <section class="primeiro" aria-labelledby="primeiro-titulo">
-    <div
-      class="primeiro-ficha cartolina"
-      data-cor="verde"
-      style="--stock: var(--stock-verde)"
-    >
-      <app-pin class="pin" />
-      <h2 id="primeiro-titulo">Cada grupo tem o seu quadro</h2>
-      <p>
-        O quadro do <em>Trabalho</em> só tem anotações do Trabalho; o dos
-        <em>Estudos</em>, só dos Estudos. Cada um com colunas de etapas, como
-        <em>A fazer</em>, <em>Fazendo</em> e <em>Feito</em>. Escreva uma
-        anotação com grupo e o quadro dele aparece aqui.
-      </p>
-      <div class="primeiro-form">
-        <button type="button" class="btn-ink" (click)="firstNote()">
-          <lucide-icon
-            [img]="NewNoteIcon"
-            [size]="18"
-            aria-hidden="true"
-          />
-          Escrever uma anotação
-        </button>
-      </div>
+  <!-- nenhuma categoria ainda: o cartão do mural vazio (ui/empty-state.ts) explica de onde vêm os quadros, com as três
+       colunas desenhadas ao lado, cada uma já com a etiqueta -->
+  <app-empty-state titulo="Cada grupo tem o seu quadro">
+    <p>
+      O quadro do <em>Trabalho</em> só tem anotações do Trabalho; o dos <em>Estudos</em>, só dos Estudos. Cada um com
+      colunas de etapas, como <em>A fazer</em>, <em>Fazendo</em> e <em>Feito</em>. Escreva uma anotação com grupo e o
+      quadro dele aparece aqui.
+    </p>
+    <div vazio-acoes>
+      <button type="button" class="principal" (click)="firstNote()">
+        <lucide-icon [img]="NewNoteIcon" [size]="16" aria-hidden="true" />
+        Escrever uma anotação
+      </button>
     </div>
-    <ol class="primeiro-vagas" aria-hidden="true">
+    <ol class="vagas-colunas" vazio-vagas aria-hidden="true">
       @for (v of firstColumns; track v.name) {
-        <li class="vaga-coluna">
+        <li class="vazio-vaga">
           <span class="vaga-etiqueta" [attr.data-cor]="v.color">
-            <lucide-icon
-              [img]="iconOf[v.icon]"
-              [size]="16"
-              aria-hidden="true"
-            />
+            <lucide-icon [img]="iconOf[v.icon]" [size]="16" aria-hidden="true" />
             {{ v.name }}
           </span>
         </li>
       }
     </ol>
-  </section>
+  </app-empty-state>
 } @else if (board(); as b) {
   <!-- os quadros: um por categoria, nas mesmas divisórias de manilha das abas do mural, com o ícone e a
        cor dela, na mesma ordem; os grupos escondidos nas configurações do mural (e os que não cabem)

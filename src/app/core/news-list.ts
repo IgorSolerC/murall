@@ -27,13 +27,14 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-17-vazios-mural',
+    id: '2026-12-17-vazios-kanban-flashcards',
     version: '1.68.1',
     kind: 'ajustes',
     date: '2026-12-17',
     title: 'Murais vazios num desenho só',
     melhorias: [
       'O mural vazio das Anotações e das Análises ganhou o desenho novo do site: o título à caneta, como o nome das fichas, o texto em letra comum e os botões iguais aos da anotação aberta.',
+      'O Kanban sem quadro e os Flashcards sem baralho seguem o mesmo desenho, com os campos lisos; o baralho vazio ganhou os botões Novo flashcard e Trazer anotações ali mesmo.',
     ],
   },
   {

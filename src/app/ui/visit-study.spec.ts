@@ -347,9 +347,9 @@ describe('Os Estudos de quem se visita (VisitStudy)', () => {
 
   it('um baralho ou grupo que não está mais à mostra diz isso', async () => {
     const { el } = await render(marina(), studyGroupId('Japonês'), 'dsumiu');
-    expect(text(el.querySelector('.nada'))).toContain('Esse baralho não está mais à mostra');
+    expect(text(el.querySelector('app-empty-state h2'))).toContain('Esse baralho não está mais à mostra');
     const { el: elGroup } = await render(marina(), studyGroupId('Sumiu'));
-    expect(text(elGroup.querySelector('.nada'))).toContain('Esse grupo não está mais à mostra');
+    expect(text(elGroup.querySelector('app-empty-state h2'))).toContain('Esse grupo não está mais à mostra');
   });
 
   it('sem baralhos públicos mostra estado vazio claro', async () => {

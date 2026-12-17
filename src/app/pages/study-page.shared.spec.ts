@@ -105,7 +105,7 @@ describe('os Flashcards de um grupo compartilhado na tela', () => {
     setup(groupWith({ write: false, manage: false }, false));
     await router.navigateByUrl(studyPath(GROUP));
     await settle();
-    expect(text($('#primeiro-titulo'))).toBe('Trabalho ainda não tem baralho');
+    expect(text($('app-empty-state h2'))).toBe('Trabalho ainda não tem baralho');
     expect($('.primeiro-form')).toBeNull();
   });
 

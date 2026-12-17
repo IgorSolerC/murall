@@ -11,6 +11,7 @@ import { STUDY_SOURCE, StudySource, colleagueStudySource } from '../core/study-s
 import { readText, writeText } from '../core/storage';
 import { nameCollator } from '../core/text';
 import { pinningFor } from '../core/wall-physics';
+import { EmptyState } from './empty-state';
 import { ContextMenu, ContextMenuTrigger, MenuItem, MenuSections } from './context-menu';
 import { ICON, IconModule } from './icons';
 import { SearchStrip } from './search-strip';
@@ -85,7 +86,7 @@ function tiltOf(id: string): number {
  */
 @Component({
   selector: 'app-visit-study',
-  imports: [PickMenu, ContextMenu, IconModule, RouterLink, SearchStrip, SectionHead, StudyCardWall, StudyCopySheet, StudyGroupTabs, StudyPiles],
+  imports: [EmptyState, PickMenu, ContextMenu, IconModule, RouterLink, SearchStrip, SectionHead, StudyCardWall, StudyCopySheet, StudyGroupTabs, StudyPiles],
   // as peças dos Flashcards (o verso, a maximizada) leem as cartas dela, não as suas
   providers: [{ provide: STUDY_SOURCE, useExisting: forwardRef(() => VisitStudy) }],
   changeDetection: ChangeDetectionStrategy.OnPush,

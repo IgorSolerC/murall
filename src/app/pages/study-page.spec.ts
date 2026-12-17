@@ -17,6 +17,7 @@ import { setEverythingNear } from '../ui/near-screen';
 import { StudyPage } from './study-page';
 import { newGroupIn } from '../testing/new-group';
 import { pick } from '../testing/pick';
+import { expectVazioPadrao } from '../testing/vazio.spec';
 
 /** A página dos Estudos: a primeira vez, as abas, as pilhas de Tudo, a parede do baralho e a folha. */
 
@@ -99,7 +100,9 @@ describe('página dos Estudos', () => {
 
   it('sem baralho: a cartolina da primeira vez cria o primeiro com o nome escrito e abre nele', async () => {
     await go('/anotacoes/estudos');
-    expect(text($('#primeiro-titulo'))).toBe('Monte o seu primeiro baralho');
+    expect(text($('app-empty-state h2'))).toBe('Monte o seu primeiro baralho');
+    expectVazioPadrao(document);
+    expect(getComputedStyle($('.primeiro-form .vazio-campo')!).borderRadius).withContext('o campo liso').toBe('10px');
     // sem baralho não há barra, mas as seções continuam, na linha do nome: dá para voltar ao Mural e ao Kanban
     // (o dono, 08/dez: "não consigo voltar para as outras abas de anotações")
     expect($('.pasta')).toBeNull();
@@ -123,8 +126,8 @@ describe('página dos Estudos', () => {
     TestBed.inject(ReviewStore).reviews.update((list) => [...list, { ...note('ntrab', 'Reunião'), category: 'Trabalho' }]);
     seed();
     await go(studyPath(studyGroupId('Trabalho')));
-    expect(text($('#primeiro-titulo'))).toBe('Monte o primeiro baralho de Trabalho');
-    expect(text($('.primeiro-ficha p'))).toContain('Trabalho já tem 1 anotação.');
+    expect(text($('app-empty-state h2'))).toBe('Monte o primeiro baralho de Trabalho');
+    expect(text($('app-empty-state .vazio-texto p'))).toContain('Trabalho já tem 1 anotação.');
     expect($('.primeiro-grupo')).toBeNull();
     // a pasta do grupo continua, com a engrenagem, e diz que ainda não tem baralho
     expect(text($('.em-dia'))).toBe('Nenhum baralho em Trabalho ainda.');
@@ -1020,7 +1023,7 @@ describe('página dos Estudos', () => {
     await pick(document, 'Nível', 'desconhecida', settle);
     expect(titles()).toEqual(['月', 'Fogo']);
     await pick(document, 'Nível', 'dominada', settle);
-    expect(text($('.nada'))).toBe('Nenhum flashcard com esse filtro.');
+    expect(text($('app-empty-state[data-tom="nada"] h2'))).toBe('Nenhum flashcard com esse filtro');
     await pick(document, 'Nível', '', settle);
     await pick(document, 'Ordenar por', 'nome', settle);
     expect(titles()).toEqual(['Fogo', '日', '月']);
@@ -1029,7 +1032,8 @@ describe('página dos Estudos', () => {
   it('o baralho vazio diz que não tem cartas, sem a busca', async () => {
     const { vazio } = seed();
     await go(deckUrl(vazio));
-    expect(text($('.vaga-txt'))).toBe('Nenhum flashcard neste baralho ainda. Escreva um Novo flashcard, ou traga anotações que você já tem.');
+    expect(text($('app-empty-state h2'))).toBe('Nenhum flashcard neste baralho ainda');
+    expect([...document.querySelectorAll('app-empty-state .vazio-acoes button')].map((b) => text(b))).toEqual(['Novo flashcard', 'Trazer anotações']);
     expect($('#busca-cartas')).toBeNull();
     expect(text($('.em-dia'))).toBe('Nenhum flashcard neste baralho ainda.');
   });

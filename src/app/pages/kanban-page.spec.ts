@@ -24,6 +24,7 @@ import { NEAR_TUNING, setEverythingNear } from '../ui/near-screen';
 import { Toasts } from '../ui/toast';
 import { KanbanPage } from './kanban-page';
 import { newGroupIn } from '../testing/new-group';
+import { expectVazioPadrao } from '../testing/vazio.spec';
 
 /** A página do Kanban: um quadro por categoria, as colunas com as anotações, mover pelo teclado, o filtro das tags e as folhas. */
 
@@ -177,14 +178,17 @@ describe('página do Kanban', () => {
   it('sem nenhuma categoria: a cartolina diz que cada categoria tem o seu quadro, sem aba nenhuma', async () => {
     store.reviews.set([note('nsolta01', 'Sem categoria')]);
     await go('/anotacoes/kanban');
-    expect(host.querySelector('.primeiro h2')?.textContent).toContain('Cada grupo tem o seu quadro');
-    expect(host.querySelector('.primeiro .btn-ink')?.textContent).toContain('Escrever uma anotação');
+    const vazio = expectVazioPadrao(host);
+    expect(vazio.querySelector('h2')?.textContent).toContain('Cada grupo tem o seu quadro');
+    expect(vazio.querySelector('.principal')?.textContent).toContain('Escrever uma anotação');
     expect(host.querySelector('.abas-quadros')).toBeNull();
-    expect(host.querySelector('.primeiro-campo')).toBeNull();
-    // as colunas que o quadro vai ter, a giz, no contorno reto da prancheta, com a etiqueta reta
-    const vaga = host.querySelector<HTMLElement>('.primeiro-vagas .vaga-coluna')!;
-    expect(getComputedStyle(vaga).borderTopLeftRadius).toBe('12px');
+    // as colunas que o quadro vai ter, a giz, retas, da mais cheia à mais vazia, com a etiqueta reta
+    const vagas = [...vazio.querySelectorAll<HTMLElement>('.vagas-colunas .vazio-vaga')];
+    expect(vagas.length).toBe(3);
+    const vaga = vagas[0];
+    expect(getComputedStyle(vaga).borderTopStyle).toBe('dashed');
     expect(getComputedStyle(vaga).rotate).toBe('none');
+    if (innerWidth >= 900) expect(vagas[2].offsetHeight).toBeLessThan(vagas[0].offsetHeight);
     expect(getComputedStyle(vaga.querySelector('.vaga-etiqueta')!).rotate).toBe('none');
   });
 

@@ -64,16 +64,16 @@
 </div>
 
 @if (lost()) {
-  <p class="nada">{{ deckId() ? "Esse baralho não está mais à mostra." : "Esse grupo não está mais à mostra." }} Os outros estão nas abas aqui em cima.</p>
+  <app-empty-state [titulo]="deckId() ? 'Esse baralho não está mais à mostra' : 'Esse grupo não está mais à mostra'" tom="nada">
+    <p>Os outros estão nas abas aqui em cima.</p>
+  </app-empty-state>
 } @else if (deck(); as d) {
   @if (!d.cards.length) {
-    <div class="vagas vazio">
-      <div class="vaga">
-        <span class="vaga-txt">Nenhum flashcard público neste baralho ainda.</span>
-      </div>
-    </div>
+    <app-empty-state titulo="Nenhum flashcard público neste baralho ainda">
+      <p>Quando houver, eles aparecem aqui para você virar e ler.</p>
+    </app-empty-state>
   } @else if (!cards().length) {
-    <p class="nada">Nenhum flashcard com esse filtro.</p>
+    <app-empty-state titulo="Nenhum flashcard com esse filtro" tom="nada" [anuncia]="true" />
   } @else {
     <!-- a parede das cartas, a mesma dos seus Flashcards (ui/study-card-wall.ts): tocar vira; sem o editar -->
     <app-study-card-wall [deck]="d.deck" [cards]="cards()" [small]="cardSize() === 'pequenas'" (read)="open($event)" />

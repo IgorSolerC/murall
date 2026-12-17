@@ -49,7 +49,7 @@ import { dragGroup, dragPile, scopeOf } from '../ui/drag-pile';
 import { RemoveAsking } from '../ui/remove-asking';
 import { GroupMenu, backFromList } from '../ui/group-menu';
 import { PageWall } from '../ui/page-wall';
-import { Pin } from '../ui/pin';
+import { EmptyState } from '../ui/empty-state';
 import { SearchStrip } from '../ui/search-strip';
 import { FilterCard, SubjectOption, activeFilters, removeActive } from '../ui/filter-card';
 import { FilterChip, FilterTags } from '../ui/filter-sheet';
@@ -150,7 +150,7 @@ interface BoardTab {
  */
 @Component({
   selector: 'app-kanban-page',
-  imports: [AccessTag, BulkEditSheet, KanbanColumnHead, SelectionTray, CardPicker, CategoryLabel, ColumnWheel, ContextMenu, TabMore, KanbanColumnSheet, KanbanNote, KanbanPeopleSheet, IconModule, MuralConfig, NearScreen, NoteMenu, PageWall, Pin, RouterLink, SearchStrip, FilterCard, FilterTags, PageTitle, SectionSwitch],
+  imports: [AccessTag, BulkEditSheet, KanbanColumnHead, SelectionTray, CardPicker, CategoryLabel, ColumnWheel, ContextMenu, EmptyState, TabMore, KanbanColumnSheet, KanbanNote, KanbanPeopleSheet, IconModule, MuralConfig, NearScreen, NoteMenu, PageWall, RouterLink, SearchStrip, FilterCard, FilterTags, PageTitle, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kanban-page.html',
   styleUrl: './kanban-page.scss',

@@ -7,17 +7,17 @@
   <app-study-group-tabs [tabs]="tabs()" [active]="group()?.id ?? null" [path]="studyPath" [ordered]="tabsOrdered()" [hidden]="tabsHidden()" create="Novo grupo" [taken]="groupNamed" (chosen)="openGroup($event)" (created)="createGroup($event)" />
 </app-page-title>
 
-<!-- a cartolina do primeiro baralho: de um grupo (o nome só), ou de todos (o nome e o grupo) -->
+<!-- o primeiro baralho, no cartão do mural vazio (ui/empty-state.ts): de um grupo (o nome só), ou de todos (o nome e o
+     grupo), com três cartas a giz ao lado -->
 <ng-template #primeiro let-g>
-  <section class="primeiro" aria-labelledby="primeiro-titulo">
-    <div class="primeiro-ficha cartolina" data-cor="verde" style="--stock: var(--stock-verde)">
-      <app-pin class="pin" />
-      @if (g && study.readOnlyGroup(g.label)) {
-        <!-- o grupo compartilhado em que você só lê: os baralhos são de quem edita (PLANO-FLASHCARDS-GRUPO.md, D3) -->
-        <h2 id="primeiro-titulo">{{ g.label }} ainda não tem baralho</h2>
-        <p>Você só lê este grupo. Quando alguém que edita montar um baralho nele, ele aparece aqui para você estudar, com o seu progresso.</p>
-      } @else {
-      <h2 id="primeiro-titulo">{{ g ? "Monte o primeiro baralho de " + g.label : "Monte o seu primeiro baralho" }}</h2>
+  @if (g && study.readOnlyGroup(g.label)) {
+    <!-- o grupo compartilhado em que você só lê: os baralhos são de quem edita (PLANO-FLASHCARDS-GRUPO.md, D3) -->
+    <app-empty-state class="primeiro" [titulo]="g.label + ' ainda não tem baralho'">
+      <p>Você só lê este grupo. Quando alguém que edita montar um baralho nele, ele aparece aqui para você estudar, com o seu progresso.</p>
+      <ng-container ngProjectAs="[vazio-vagas]"><ng-container *ngTemplateOutlet="vagasCartas" /></ng-container>
+    </app-empty-state>
+  } @else {
+    <app-empty-state class="primeiro" [titulo]="g ? 'Monte o primeiro baralho de ' + g.label : 'Monte o seu primeiro baralho'">
       @if (g) {
         <p>
           @if (g.notes) {
@@ -33,15 +33,15 @@
           inteira, com a resposta. Os flashcards vêm das anotações do grupo escolhido.
         </p>
       }
-      <form class="primeiro-form" (submit)="$event.preventDefault(); createFirst(g ? g.label : firstGroupValue())">
-        <label class="campo primeiro-nome">
+      <form class="primeiro-form" vazio-acoes (submit)="$event.preventDefault(); createFirst(g ? g.label : firstGroupValue())">
+        <label class="vazio-campo primeiro-nome">
           <span class="sr-only">Nome do baralho</span>
           <input type="text" autocomplete="off" placeholder="Nome do baralho" [maxLength]="nameMax" [value]="firstName()" (input)="firstName.set($any($event.target).value)" />
         </label>
         @if (!g) {
           <!-- sem grupo aberto: o grupo do baralho (cada baralho é de um grupo das anotações) -->
-          <label class="campo primeiro-grupo">
-            <span class="primeiro-pre">Grupo</span>
+          <label class="vazio-campo primeiro-grupo">
+            <span class="vazio-campo-nome">Grupo</span>
             <select [value]="firstGroupValue()" (change)="firstGroup.set($any($event.target).value)">
               @for (l of firstGroups(); track l) {
                 <option [value]="l" [selected]="l === firstGroupValue()">{{ l }}</option>
@@ -49,16 +49,20 @@
             </select>
           </label>
         }
-        <button type="submit" class="btn-ink" [disabled]="!firstName().trim()">Criar o baralho</button>
+        <button type="submit" class="principal" [disabled]="!firstName().trim()">Criar o baralho</button>
       </form>
-      }
-    </div>
-    <ol class="vagas" aria-hidden="true">
-      <li class="vaga"></li>
-      <li class="vaga"></li>
-      <li class="vaga"></li>
-    </ol>
-  </section>
+      <ng-container ngProjectAs="[vazio-vagas]"><ng-container *ngTemplateOutlet="vagasCartas" /></ng-container>
+    </app-empty-state>
+  }
+</ng-template>
+
+<!-- as cartas que ainda não existem: contornos a giz na parede, em pé como as cartas -->
+<ng-template #vagasCartas>
+  <ol class="vagas-cartas" vazio-vagas aria-hidden="true">
+    <li class="vazio-vaga"></li>
+    <li class="vazio-vaga"></li>
+    <li class="vazio-vaga"></li>
+  </ol>
 </ng-template>
 
 @if (!decks().length && !group()) {
@@ -228,14 +232,29 @@
 
   @if (deck(); as d) {
     @if (!deckSize()) {
-      <!-- o baralho vazio: uma carta desenhada a giz, dizendo como pôr a primeira -->
-      <div class="vagas vazio">
-        <div class="vaga">
-          <span class="vaga-txt">Nenhum flashcard neste baralho ainda. Escreva um Novo flashcard, ou traga anotações que você já tem.</span>
-        </div>
-      </div>
+      <!-- o baralho vazio: o cartão do mural vazio, com os dois jeitos de pôr a primeira carta (os do Novo da barra) -->
+      <app-empty-state titulo="Nenhum flashcard neste baralho ainda">
+        <!-- (um @if por encaixe: um bloco com duas raízes não se projeta pelo seletor) -->
+        @if (deckReadOnly()) {
+          <p>Quando alguém que edita o grupo pôr um flashcard aqui, ele aparece para você estudar.</p>
+        } @else {
+          <p>Escreva um flashcard novo, ou traga anotações do grupo que você já tem.</p>
+        }
+        @if (!deckReadOnly()) {
+          <div vazio-acoes>
+            <button type="button" class="principal" (click)="newCard(d.id)">
+              <lucide-icon [img]="AddIcon" [size]="16" aria-hidden="true" />
+              Novo flashcard
+            </button>
+            <button type="button" (click)="picking.set(true)">
+              <lucide-icon [img]="NotesIcon" [size]="16" aria-hidden="true" />
+              Trazer anotações
+            </button>
+          </div>
+        }
+      </app-empty-state>
     } @else if (!cards().length) {
-      <p class="nada">Nenhum flashcard com esse filtro.</p>
+      <app-empty-state titulo="Nenhum flashcard com esse filtro" tom="nada" [anuncia]="true" />
     } @else {
       <!-- a parede das cartas, a mesma de quem visita o seu mural (ui/study-card-wall.ts): tocar vira a carta ali
            mesmo; a etiqueta de tinta maximiza, lê a anotação e edita -->

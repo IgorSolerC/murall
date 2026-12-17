@@ -11,84 +11,21 @@
   margin-bottom: calc(-1 * var(--pe-pagina, 0px));
 }
 
-/* ===== Nenhum quadro: a cartolina verde para montar o primeiro, e as três colunas a giz ao lado ===== */
-.primeiro {
-  display: grid;
-  gap: 34px;
-  align-items: start;
-  max-width: 1080px;
+/* ===== Nenhum quadro: o cartão do mural vazio (ui/empty-state.ts) e, ao lado, as três colunas a giz, cada uma
+   com a etiqueta já colada (a letra do nome das colunas de verdade), da mais cheia à mais vazia ===== */
+.vagas-colunas {
+  align-items: flex-start;
 
-  @media (min-width: 900px) {
-    grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
-  }
-}
+  .vazio-vaga {
+    height: 100%;
+    padding: 14px 10px;
 
-.primeiro-ficha {
-  position: relative;
-  padding: 30px 26px 26px;
-  color: var(--ink);
-  box-shadow: var(--shadow-card);
-  rotate: -0.8deg;
-
-  .pin {
-    position: absolute;
-    top: -11px;
-    left: calc(50% - 13px);
-  }
-
-  h2 {
-    font-family: var(--f-marker);
-    font-weight: 400;
-    font-size: 2rem;
-    line-height: 1.05;
-    text-wrap: balance;
-  }
-
-  p {
-    margin-top: 12px;
-    max-width: 52ch;
-    font-family: var(--f-hand);
-    font-size: 1.12rem;
-    line-height: 1.4;
-  }
-}
-
-.primeiro-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
-
-  .btn-ink {
-    flex: none;
-  }
-}
-
-/* as colunas que o quadro vai ter, desenhadas a giz na parede no contorno da prancheta (reta, de cantos
-   redondos), cada uma com a etiqueta já colada */
-.primeiro-vagas {
-  display: flex;
-  gap: 18px;
-  margin: 0;
-  padding: 10px 0 0;
-  list-style: none;
-  overflow: hidden;
-}
-
-.vaga-coluna {
-  flex: 1 1 0;
-  min-width: 120px;
-  max-width: 220px;
-  height: 260px;
-  padding: 16px 10px;
-  border: 2px dashed rgb(243 239 230 / 0.32);
-  border-radius: 12px;
-
-  &:nth-child(2) {
-    height: 210px;
-  }
-  &:nth-child(3) {
-    height: 160px;
+    &:nth-child(2) {
+      height: 80%;
+    }
+    &:nth-child(3) {
+      height: 60%;
+    }
   }
 }
 
@@ -98,12 +35,16 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
   padding: 9px 13px 8px 12px;
-  font-family: var(--f-marker);
-  font-size: 1rem;
+  font-family: var(--f-kanban-coluna);
+  font-weight: var(--w-kanban-coluna);
+  font-size: calc(1.05rem * var(--e-kanban-coluna));
+  line-height: 1.05;
 
   lucide-icon {
     display: inline-flex;
+    flex: none;
     color: var(--col-cor);
   }
 }
@@ -871,10 +812,6 @@ $folga-sombra: 30px;
 
   .coluna {
     scroll-snap-align: start;
-  }
-
-  .primeiro-ficha {
-    padding: 26px 18px 20px;
   }
 }
 
