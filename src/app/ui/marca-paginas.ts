@@ -14,10 +14,11 @@ interface Placed {
   line: number;
 }
 
-/** A fita fantasma: a linha sob o mouse e onde ela fica. */
+/** A fita fantasma: a linha sob o mouse (ou a da margem tocada, `toque`) e onde ela fica. */
 interface Ghost {
   line: number;
   top: number;
+  toque?: true;
 }
 
 /** O papel dos cards de cada cor (o `data-jeito` que dá a tinta da fita, styles.scss). */
@@ -76,7 +77,7 @@ const shortLine = (s: string) => (s.length > 60 ? `${s.slice(0, 57).trimEnd()}�
       </button>
     }
     @if (ghost(); as g) {
-      <button type="button" class="fita fantasma" tabindex="-1" aria-hidden="true" [attr.data-jeito]="paperOf({ color: nextColor() })" [style.top.px]="g.top" title="Marcar esta linha" (click)="add(g.line)">
+      <button type="button" class="fita fantasma" [class.convite]="g.toque" tabindex="-1" aria-hidden="true" [attr.data-jeito]="paperOf({ color: nextColor() })" [style.top.px]="g.top" title="Marcar esta linha" (click)="add(g.line)">
         <span class="cetim"></span>
       </button>
     }
@@ -243,6 +244,20 @@ export class MarcaPaginas {
         frame = 0;
         this.ghost.set(null);
       };
+      // tocar na margem esquerda, ao lado de uma linha (no celular não há o mouse que mostra a fantasma): o primeiro toque
+      // mostra a fita de convite, o segundo na mesma linha marca. Só no vão em volta do texto, nunca no texto, numa
+      // tarefa, num link ou noutra peça da folha (o sumário, a capa)
+      const toque = (e: MouseEvent) => {
+        const alvo = e.target as HTMLElement | null;
+        if (!alvo || this.host.contains(alvo)) return;
+        const root = this.lines();
+        const naMargem = !!root && alvo !== root && alvo.contains(root) && e.clientX < root.getBoundingClientRect().left;
+        // (o arrasto que seleciona um trecho e solta na margem não é um toque: a seleção fica, nada marca)
+        if (naMargem && this.canMark() && getSelection()?.isCollapsed !== false) return this.tocaMargem(e.clientY);
+        // um toque fora: o convite de um toque some (o do mouse volta no próximo movimento)
+        if (this.ghost()?.toque) this.ghost.set(null);
+      };
+      body.addEventListener('click', toque);
       body.addEventListener('pointermove', move, { passive: true });
       body.addEventListener('pointerleave', leave);
       destroy.onDestroy(() => {
@@ -252,6 +267,8 @@ export class MarcaPaginas {
         palco.removeEventListener('animationend', assentou);
         palco.removeEventListener('transitionend', assentou);
         cancelAnimationFrame(frame);
+        clearTimeout(this.convite);
+        body.removeEventListener('click', toque);
         body.removeEventListener('pointermove', move);
         body.removeEventListener('pointerleave', leave);
         body.removeEventListener('scroll', scroll);
@@ -501,12 +518,39 @@ export class MarcaPaginas {
     this.olha(f.body);
   }
 
-  /** A linha do texto na altura `y` da tela (o mouse pode estar na margem): a mais de dentro. */
+  /** A fantasma na linha sob o mouse, na altura `y` da tela. */
   private hoverAt(y: number): void {
     const f = this.frame();
     if (!f) return;
+    const at = this.lineAt(y, f);
+    if (!at) return this.ghost.set(null);
+    this.hoverLine(at.line, f, at.el);
+  }
+
+  /**
+   * O toque na margem na altura `y`: na linha marcada, abre o bilhete; na linha do convite (o segundo toque, ou o clique
+   * com a fantasma do mouse já nela), marca; senão, mostra o convite, que some sozinho se ninguém tocar de novo.
+   */
+  private tocaMargem(y: number): void {
+    const f = this.frame();
+    const at = f && this.lineAt(y, f);
+    if (!f || !at) return this.ghost.set(null);
+    const there = this.at(at.line);
+    if (there) return this.abre(there.id);
+    clearTimeout(this.convite);
+    if (this.ghost()?.line === at.line) return this.add(at.line);
+    this.hoverLine(at.line, f, at.el);
+    const g = this.ghost();
+    if (!g) return;
+    this.ghost.set({ ...g, toque: true });
+    this.convite = setTimeout(() => this.ghost()?.toque && this.ghost.set(null), 4000);
+  }
+  private convite: ReturnType<typeof setTimeout> | undefined;
+
+  /** A linha do texto na altura `y` da tela (o mouse ou o dedo podem estar na margem): a mais de dentro. */
+  private lineAt(y: number, f: { root: HTMLElement }): { line: number; el: HTMLElement } | null {
     const box = f.root.getBoundingClientRect();
-    if (y < box.top || y > box.bottom) return this.ghost.set(null);
+    if (y < box.top || y > box.bottom) return null;
     let el: HTMLElement | null = null;
     // o mouse pode estar na margem, ou no recuo de uma lista: procura a linha em alguns pontos da largura do texto
     for (const x of [box.left + 12, box.left + 48, box.left + box.width / 3]) {
@@ -516,11 +560,10 @@ export class MarcaPaginas {
     }
     const line = Number(el?.dataset['l']);
     // no vão entre dois blocos (o ar de um título, de um widget), nenhuma linha: a fantasma some
-    if (!el || !Number.isFinite(line)) return this.ghost.set(null);
-    this.hoverLine(line, f, el);
+    return el && Number.isFinite(line) ? { line, el } : null;
   }
 
-  /** A fantasma na linha `line` (`el`, o elemento dela; sem ele, procura nas linhas: só o `measure`, não o mouse). */
+  /** A fantasma na linha `line` (`el`, o elemento dela, que quem chama já achou; sem ele, nenhuma fantasma). */
   private hoverLine(line: number, f: { body: HTMLElement; top: number; scale: number }, el: HTMLElement | null): void {
     // a linha já marcada: a fita dela já está lá
     if (!el || this.placed().some((p) => p.line === line)) return this.ghost.set(null);

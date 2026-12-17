@@ -27,15 +27,18 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-16-marca-paginas-teclado',
+    id: '2026-12-16-marca-paginas-margem',
     version: '1.67.1',
     kind: 'ajustes',
     date: '2026-12-16',
-    title: 'Marca-páginas: a nota escrita não se perde e o teclado anda na ordem do texto',
+    title: 'Marca-páginas: tocar na margem marca, também no celular; e a nota escrita não se perde',
     correcoes: [
       'No bilhete do marca-página, a nota escrita fica guardada ao ir para outra fita ou sair do campo, e o Apagar leva o foco para a fita vizinha (ou para o título), sem perder o lugar. Pelo teclado e pelo leitor de tela, as fitas seguem a ordem do texto.',
     ],
-    melhorias: ['Passar o mouse pela margem de uma anotação muito comprida ficou mais leve.'],
+    melhorias: [
+      'Tocar na margem esquerda, ao lado de uma linha, mostra a fita meio apagada dela, e um segundo toque marca (com o mouse, a fita já aparece ao passar, e um clique marca); na linha já marcada, o toque abre o bilhete. Tocar no texto, numa tarefa ou num link não marca nada.',
+      'Passar o mouse pela margem de uma anotação muito comprida ficou mais leve.',
+    ],
   },
   {
     id: '2026-12-16-marca-paginas',

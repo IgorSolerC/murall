@@ -323,6 +323,81 @@ describe('Os marca-páginas na leitura (ReviewReader, PLANO-MARCA-PAGINAS.md)', 
     expect(document.activeElement?.getAttribute('data-fita')).toBe(b.id);
   });
 
+  it('tocar na margem ao lado de uma linha mostra o convite, e o segundo toque marca; tocar no texto não marca', async () => {
+    localStorage.setItem(KEY, JSON.stringify([nota({ bookmarks: undefined })]));
+    monta();
+    const store = TestBed.inject(ReviewStore);
+    reader.open(store.get('nota-marcada-01')!);
+    await settle();
+    await aVista(linha(4));
+    const body = dialog().querySelector<HTMLElement>('.body')!;
+    const texto = dialog().querySelector<HTMLElement>('.text')!;
+    const toca = async (x: number, alvo: HTMLElement = body) => {
+      const r = linha(4).getBoundingClientRect();
+      alvo.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: r.top + 6 }));
+      await settle();
+    };
+    const margem = texto.getBoundingClientRect().left - 6;
+    // no texto: nada
+    await toca(linha(4).getBoundingClientRect().left + 20, linha(4));
+    expect(dialog().querySelector('app-marca-paginas .fantasma')).toBeNull();
+    // o primeiro toque na margem: só o convite, nada gravado
+    await toca(margem);
+    expect(dialog().querySelector('app-marca-paginas .fantasma.convite')).withContext('o convite').toBeTruthy();
+    expect(store.get('nota-marcada-01')!.bookmarks).withContext('ainda nada').toBeUndefined();
+    // o segundo, na mesma linha: marca
+    await toca(margem);
+    const [b] = store.get('nota-marcada-01')!.bookmarks!;
+    expect(b.line).toBe(4);
+    expect(fitas().length).toBe(1);
+    // na linha já marcada, o toque na margem abre o bilhete
+    await toca(margem);
+    expect(dialog().querySelector('app-marca-paginas .bilhete')).withContext('o bilhete').toBeTruthy();
+  });
+
+  it('um toque fora da margem tira o convite', async () => {
+    localStorage.setItem(KEY, JSON.stringify([nota({ bookmarks: undefined })]));
+    monta();
+    reader.open(TestBed.inject(ReviewStore).get('nota-marcada-01')!);
+    await settle();
+    await aVista(linha(2));
+    const body = dialog().querySelector<HTMLElement>('.body')!;
+    const y = linha(2).getBoundingClientRect().top + 6;
+    body.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: dialog().querySelector('.text')!.getBoundingClientRect().left - 6, clientY: y }));
+    await settle();
+    expect(dialog().querySelector('app-marca-paginas .fantasma.convite')).toBeTruthy();
+    linha(5).dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: linha(5).getBoundingClientRect().left + 20, clientY: linha(5).getBoundingClientRect().top + 6 }));
+    await settle();
+    expect(dialog().querySelector('app-marca-paginas .fantasma')).toBeNull();
+    expect(TestBed.inject(ReviewStore).get('nota-marcada-01')!.bookmarks).toBeUndefined();
+  });
+
+  it('selecionar um trecho e soltar o mouse na margem não marca', async () => {
+    localStorage.setItem(KEY, JSON.stringify([nota({ bookmarks: undefined })]));
+    monta();
+    reader.open(TestBed.inject(ReviewStore).get('nota-marcada-01')!);
+    await settle();
+    await aVista(linha(3));
+    seleciona(linha(3));
+    const body = dialog().querySelector<HTMLElement>('.body')!;
+    const x = dialog().querySelector('.text')!.getBoundingClientRect().left - 6;
+    const y = linha(3).getBoundingClientRect().top + 6;
+    for (let i = 0; i < 2; i++) body.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
+    await settle();
+    expect(TestBed.inject(ReviewStore).get('nota-marcada-01')!.bookmarks).toBeUndefined();
+  });
+
+  it('quem visita toca na margem e nada acontece', async () => {
+    monta();
+    reader.open(nota(), 'amiga');
+    await settle();
+    await aVista(linha(5));
+    const body = dialog().querySelector<HTMLElement>('.body')!;
+    body.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: dialog().querySelector('.text')!.getBoundingClientRect().left - 6, clientY: linha(5).getBoundingClientRect().top + 6 }));
+    await settle();
+    expect(dialog().querySelector('app-marca-paginas .fantasma')).toBeNull();
+  });
+
   it('quem visita não tem o "Marcar onde estou"', async () => {
     monta();
     reader.open(nota(), 'amiga');

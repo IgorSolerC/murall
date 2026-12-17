@@ -111,13 +111,20 @@
     background: color-mix(in srgb, var(--ink) 14%, transparent);
   }
 
-  &:hover {
+  /* o convite do toque na margem (no celular não há o mouse): a fita como sob o mouse, para o segundo toque marcar */
+  &:hover,
+  &.convite {
     filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.18));
 
     .cetim {
       background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 88%, white), var(--cor) 60%);
     }
   }
+}
+
+/* o convite ainda não é a fita: meio apagado, até o segundo toque */
+.fantasma.convite {
+  opacity: 0.6;
 }
 
 @keyframes fantasma-aparece {

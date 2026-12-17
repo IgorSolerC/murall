@@ -93,3 +93,9 @@ tempo pode cair uma linha ao lado (o rebase acha pela linha e pelo texto).
 fita pelo teclado, o foco que caía no nada depois de Apagar, as fitas na ordem de criação para o Tab, o hover que
 remontava todas as linhas a cada quadro e a medida a cada transição da janela; tudo consertado. Ficam para o dono
 decidir: tocar na margem marcar também no celular, e o alvo de toque da fita no celular.
+
+**Tocar na margem (16/dez, BUILD 1419, pedido do dono):** tocar na margem esquerda ao lado de uma linha marca, também
+no celular, em dois toques: o primeiro mostra o convite (a fantasma meio apagada, que some em 4 s), o segundo na mesma
+linha marca; com o mouse a fantasma já aparece ao passar, e um clique marca. Na linha marcada, abre o bilhete. Só vale o
+vão em volta do texto (o alvo contém o texto e o toque fica à esquerda dele): nada no texto, numa tarefa, num link, no
+sumário ou na capa, e nada quando o toque solta uma seleção.
