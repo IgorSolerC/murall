@@ -156,39 +156,44 @@
   }
 }
 
-/* quem está alocado (PLANO-ALOCAR-PESSOAS.md): os rostos redondos lado a lado, nunca um sobre o outro, na pílula creme
-   das tags (o desenho do dono); sem "+N": com muitas, a pílula cresce e a fileira quebra a linha */
+/* quem está alocado (PLANO-ALOCAR-PESSOAS.md): os rostos redondos soltos no card, sem nada em volta (pedido do dono em
+   17/dez), lado a lado com o mesmo vão das tags, nunca um sobre o outro; sem "+N": com muitas, a fileira quebra a linha */
 .pessoas {
-  @extend %pilula-creme;
-  gap: 3px;
-  height: 22px;
-  padding: 0 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
   border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  color: inherit;
 }
 
 button.pessoas {
   cursor: pointer;
-  transition: box-shadow var(--t-ui) var(--ease-ui);
+
+  .rosto {
+    transition:
+      box-shadow var(--t-ui) var(--ease-ui),
+      scale var(--t-ui) var(--ease-ui);
+  }
 
   @media (hover: hover) {
-    &:hover {
-      box-shadow: 0 0 0 1.5px rgb(21 21 21 / 0.42);
+    &:hover .rosto {
+      scale: 1.06;
+      box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12), 0 0 0 1.5px rgb(21 21 21 / 0.42);
     }
   }
 
   &:focus-visible {
     outline: 2.5px solid var(--focus, var(--hi));
-    outline-offset: 1px;
+    outline-offset: 2px;
   }
 }
 
 .rosto {
-  --foto: 18px;
-}
-
-/* depois dos rostos, as tags com o mesmo respiro que depois das dependências */
-.fileira > .pessoas + .sr-only + .etq {
-  margin-left: 6px;
+  --foto: 20px;
 }
 
 /* ===== As ações da anotação no quadro: as etiquetas de tinta do Fixar e do Finalizar =====
@@ -363,10 +368,10 @@ button.pessoas {
   opacity: 0.86;
 }
 
-/* quem está alocado, na ponta da tira: os mesmos rostos, lado a lado, sem a pílula (a tira já é o papel deles) */
+/* quem está alocado, na ponta da tira: os mesmos rostos soltos, com o vão das tags */
 .selos .rostos {
   display: inline-flex;
-  gap: 3px;
+  gap: 8px;
 }
 
 /* a importância: só os tracinhos, na tinta da tira */

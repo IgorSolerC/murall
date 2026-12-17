@@ -820,14 +820,20 @@ describe('página do Kanban', () => {
       linhas[0].querySelector('input')!.click();
       await settle();
       expect(kanban.boardFor('Trabalho').cards.find((c) => c.note === 'nlogin01')?.people).toEqual([ANA.codigo, EU.codigo]);
-      // os rostos na pílula, redondos, lado a lado, sem um sobre o outro
+      // os rostos soltos no card (nada em volta, pedido do dono em 17/dez), redondos, lado a lado, com o vão das tags
       const pilula = ficha('nlogin01').querySelector<HTMLButtonElement>('.pe button.pessoas')!;
       expect(pilula.getAttribute('aria-label')).toBe('Alocadas: Ana e você. Mudar');
+      expect(getComputedStyle(pilula).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      expect(getComputedStyle(pilula).boxShadow).toBe('none');
       const rostos = [...pilula.querySelectorAll<HTMLElement>('app-person-photo')];
       expect(rostos.length).toBe(2);
       expect(getComputedStyle(rostos[0]).borderRadius).toBe('50%');
       expect(getComputedStyle(rostos[0]).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
-      expect(rostos[1].getBoundingClientRect().left).toBeGreaterThanOrEqual(rostos[0].getBoundingClientRect().right);
+      const vao = (a: Element, b: Element) => Math.round(b.getBoundingClientRect().left - a.getBoundingClientRect().right);
+      const vaoDasTags = parseFloat(getComputedStyle(ficha('nlogin01').querySelector('.pe')!).columnGap);
+      expect(vao(rostos[0], rostos[1])).toBe(vaoDasTags);
+      const etq = ficha('nlogin01').querySelector('.pe .etq');
+      if (etq) expect(vao(pilula, etq)).withContext('dos rostos para a tag, o vão das tags').toBe(vaoDasTags);
       // desmarcar tira só aquela pessoa
       [...dialog.querySelectorAll<HTMLElement>('.pessoa')][1].querySelector('input')!.click();
       await settle();

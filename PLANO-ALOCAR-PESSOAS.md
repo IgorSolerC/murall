@@ -4,15 +4,16 @@ Pedido do dono em 16/dez/2026 (cartão "Possibilidade de se alocar num card kanb
 de um grupo compartilhado, um botão de pessoa nas etiquetas de hover do card abre a escolha de quem está alocado
 (várias pessoas no mesmo card); na aba Kanban do editor maximizado, "Alocar usuários" abre a mesma escolha. No card, os
 rostos redondos de quem está alocado, no fundo da cor do perfil de cada um, sem um sobre o outro (o desenho do dono:
-uma pílula creme com os rostos, antes das tags).
+uma pílula creme com os rostos, antes das tags; em 17/dez, depois de ver no ar, ele pediu os rostos soltos, sem pílula,
+com o vão das tags entre eles).
 
 ## O desenho (Impeccable, shape)
 
 - **Quem usa:** o dono e as pessoas de um grupo compartilhado, no quadro do grupo, combinando quem faz o quê. Modo
   Operate: escolher rápido, ver numa olhada.
 - **O card (a mão do ofício, PLANO-KANBAN-CARD-LIMPO.md, versão A):** a fileira do pé abre pela importância; logo
-  depois vêm as pessoas, numa pílula creme `#f7f4ec` (a mesma das tags) com os rostos de 18px lado a lado, 3px entre
-  eles, nunca sobrepostos e sem "+N" (regra do dono). O rosto é a foto do perfil num círculo liso, no papel do perfil
+  depois vêm as pessoas, os rostos de 20px soltos no card (sem nada em volta), lado a lado com o vão das tags (8px),
+  nunca sobrepostos e sem "+N" (regra do dono). O rosto é a foto do perfil num círculo liso, no papel do perfil
   (`PersonPhoto` redonda: sem a borda de papel fotográfico, sem giro, sem fibra). Na tira do "Só os títulos", os
   mesmos rostos na ponta, antes do selo das dependências. Tocar na pílula abre a escolha (como tocar na importância
   abre os ajustes). O leitor de tela ouve "Alocadas: Ana e Bia".

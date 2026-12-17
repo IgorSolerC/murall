@@ -143,7 +143,7 @@ export class KanbanReviewCard extends ReviewCard {
             @if (tags().length || hasDeps() || assigned().length) {
               <div class="fileira">
                 @if (assigned().length) {
-                  <!-- quem está alocado: os rostos redondos numa pílula creme, lado a lado (PLANO-ALOCAR-PESSOAS.md);
+                  <!-- quem está alocado: os rostos redondos soltos, lado a lado (PLANO-ALOCAR-PESSOAS.md);
                        tocar muda quem está, para quem pode -->
                   @if (canAssign() && !still()) {
                     <button type="button" class="pessoas" [title]="'Alocadas: ' + assignedLine()" [attr.aria-label]="'Alocadas: ' + assignedLine() + '. Mudar'" aria-haspopup="dialog" (click)="assign.emit()">
