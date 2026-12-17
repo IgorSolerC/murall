@@ -27,6 +27,17 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-16-marca-paginas-teclado',
+    version: '1.67.1',
+    kind: 'ajustes',
+    date: '2026-12-16',
+    title: 'Marca-páginas: a nota escrita não se perde e o teclado anda na ordem do texto',
+    correcoes: [
+      'No bilhete do marca-página, a nota escrita fica guardada ao ir para outra fita ou sair do campo, e o Apagar leva o foco para a fita vizinha (ou para o título), sem perder o lugar. Pelo teclado e pelo leitor de tela, as fitas seguem a ordem do texto.',
+    ],
+    melhorias: ['Passar o mouse pela margem de uma anotação muito comprida ficou mais leve.'],
+  },
+  {
     id: '2026-12-16-marca-paginas',
     version: '1.67.0',
     kind: 'funcionalidade',

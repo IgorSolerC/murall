@@ -199,6 +199,61 @@ describe('Os marca-páginas na leitura (ReviewReader, PLANO-MARCA-PAGINAS.md)', 
     expect(fitas().length).toBe(0);
   });
 
+  // (a crítica do fim: o teclado não perde a nota nem o foco, e anda pelas fitas na ordem do texto)
+  const duas = () =>
+    nota({
+      bookmarks: [
+        { id: 'bmarca000005', line: 5, text: paras[4], at: T },
+        { id: 'bmarca000002', line: 2, text: paras[1], at: T },
+      ],
+    });
+
+  it('as fitas seguem a ordem do texto (o Tab e o leitor de tela), não a em que foram criadas', async () => {
+    localStorage.setItem(KEY, JSON.stringify([duas()]));
+    monta();
+    reader.open(TestBed.inject(ReviewStore).get('nota-marcada-01')!);
+    await settle();
+    expect(fitas().map((f) => f.getAttribute('data-fita'))).toEqual(['bmarca000002', 'bmarca000005']);
+  });
+
+  it('ir para outra fita com o bilhete aberto guarda a nota escrita na de antes', async () => {
+    localStorage.setItem(KEY, JSON.stringify([duas()]));
+    monta();
+    const store = TestBed.inject(ReviewStore);
+    reader.open(store.get('nota-marcada-01')!);
+    await settle();
+    fitas()[0].click();
+    await settle();
+    dialog().querySelector<HTMLInputElement>('.bilhete input')!.value = 'Escrita e largada';
+    // (o Enter numa fita é o clique dela; o clique do mouse fora fecharia antes, pela captura)
+    fitas()[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+    expect(store.get('nota-marcada-01')!.bookmarks!.find((b) => b.id === 'bmarca000002')!.note).toBe('Escrita e largada');
+    expect(dialog().querySelector('.bilhete')).withContext('o bilhete da outra abriu').toBeTruthy();
+  });
+
+  it('o Apagar pelo teclado põe o foco na fita vizinha, e a última devolve o foco ao título', async () => {
+    localStorage.setItem(KEY, JSON.stringify([duas()]));
+    monta();
+    const store = TestBed.inject(ReviewStore);
+    reader.open(store.get('nota-marcada-01')!);
+    await settle();
+    for (const [sobra, foco] of [
+      [1, 'bmarca000005'],
+      [0, null],
+    ] as const) {
+      fitas()[0].click();
+      await settle();
+      const apagar = dialog().querySelector<HTMLButtonElement>('.bilhete .perigo')!;
+      apagar.focus();
+      apagar.click();
+      await settle();
+      expect(store.get('nota-marcada-01')!.bookmarks?.length ?? 0).toBe(sobra);
+      if (foco) expect(document.activeElement?.getAttribute('data-fita')).toBe(foco);
+      else expect(document.activeElement?.matches('h2.title')).withContext('o título da leitura').toBeTrue();
+    }
+  });
+
   it('na anotação privada, a fita não oferece "quem vê": só você vê', async () => {
     localStorage.setItem(KEY, JSON.stringify([nota({ private: true } as Partial<Review>)]));
     monta();

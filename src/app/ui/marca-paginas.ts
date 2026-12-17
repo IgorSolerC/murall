@@ -24,6 +24,9 @@ interface Ghost {
 const PAPER_OF = new Map(CALLOUT_PAPERS.map((c) => [c.word, c.paper]));
 const NAME_OF = new Map(CALLOUT_PAPERS.map((c) => [c.word, c.name]));
 
+/** O fim de uma transição destas só repinta: nenhuma linha muda de lugar, não precisa medir de novo. */
+const SO_PINTA = new Set(['color', 'background-color', 'border-color', 'outline-color', 'box-shadow', 'opacity', 'fill', 'stroke', 'text-decoration-color', 'filter']);
+
 /** As linhas lidas numa linha só, para o nome da fita no leitor de tela. */
 const shortLine = (s: string) => (s.length > 60 ? `${s.slice(0, 57).trimEnd()}…` : s);
 
@@ -99,7 +102,7 @@ const shortLine = (s: string) => (s.length > 60 ? `${s.slice(0, 57).trimEnd()}�
             }
           </div>
           <label class="campo">
-            <input #nota type="text" [maxLength]="NOTE_MAX" [value]="p.b.note ?? ''" placeholder="Uma nota curta (opcional)" aria-label="Nota do marca-página" (keydown.enter)="fecha(true)" />
+            <input #nota type="text" [maxLength]="NOTE_MAX" [value]="p.b.note ?? ''" placeholder="Uma nota curta (opcional)" aria-label="Nota do marca-página" (keydown.enter)="fecha(true)" (change)="aberto() && muda(p.b, {})" />
           </label>
           @if (canPublic()) {
             <div class="quem" role="radiogroup" aria-label="Quem vê a fita">
@@ -212,7 +215,9 @@ export class MarcaPaginas {
       // no fim dele nada muda de tamanho. O fim de uma animação na leitura mede de novo (uma vez por quadro)
       const palco: HTMLElement = body.closest('dialog') ?? body;
       let fim = 0;
-      const assentou = () => {
+      const assentou = (e: Event) => {
+        // as da própria camada (a fantasma, a fita que cresce) e as que só pintam (a cor de um botão) não mexem nas linhas
+        if (this.host.contains(e.target as Node) || (e instanceof TransitionEvent && SO_PINTA.has(e.propertyName))) return;
         if (!fim) fim = requestAnimationFrame(() => ((fim = 0), this.measure()));
       };
       palco.addEventListener('animationend', assentou);
@@ -292,7 +297,8 @@ export class MarcaPaginas {
   /** Abre o bilhete da fita `id` (tocar de novo na mesma fecha). */
   abre(id: string): void {
     if (this.aberto() === id) return this.fecha(true);
-    this.fecha(false);
+    // trocar de fita (pelo teclado, o Tab até outra) guarda a nota escrita na de antes
+    this.fecha(true);
     this.aberto.set(id);
     this.ghost.set(null);
     afterNextRender(
@@ -324,6 +330,7 @@ export class MarcaPaginas {
     this.solta = () => undefined;
     const voltar = this.caixa()?.nativeElement.contains(document.activeElement);
     this.aberto.set(null);
+    this.enviada = null;
     if (voltar) this.host.querySelector<HTMLElement>(`[data-fita="${id}"]`)?.focus({ preventScroll: true });
   }
   private solta: () => void = () => undefined;
@@ -334,14 +341,33 @@ export class MarcaPaginas {
     const draft = { ...b, ...(typed !== undefined ? { note: typed } : {}), ...('color' in patch ? { color: patch.color } : {}), ...('public' in patch ? { public: patch.public || undefined } : {}) };
     const [clean] = sanitizeBookmarks([draft]) ?? [];
     if (!clean) return;
-    const same = clean.note === b.note && bookmarkColor(clean) === bookmarkColor(b) && !!clean.public === !!b.public;
+    // a última que saiu desta fita (o campo guarda ao sair dele, e o Pronto logo depois: a fita da entrada ainda é a de antes)
+    const base = this.enviada?.id === b.id ? this.enviada : b;
+    const same = clean.note === base.note && bookmarkColor(clean) === bookmarkColor(base) && !!clean.public === !!base.public;
     if (same) return;
+    this.enviada = clean;
     this.changed.emit({ put: { ...clean, at: new Date().toISOString() } });
   }
+  private enviada: Bookmark | null = null;
 
   protected apaga(b: Bookmark): void {
+    // o foco estava no bilhete: vai para a fita vizinha (a de baixo, senão a de cima), ou para o texto, e não cai no nada
+    const tinha = !!this.caixa()?.nativeElement.contains(document.activeElement);
+    const lista = this.placed();
+    const i = lista.findIndex((p) => p.b.id === b.id);
+    const vizinha = lista[i + 1] ?? lista[i - 1];
     this.fecha(false);
     this.changed.emit({ remove: b.id });
+    if (!tinha) return;
+    if (vizinha) {
+      this.focar = vizinha.b.id;
+      return this.measure();
+    }
+    // a última: o foco vai para o título desta leitura (o mesmo lugar onde ela começa; lado a lado, a mais perto)
+    for (let n = this.host.parentElement; n; n = n.parentElement) {
+      const titulo = n.querySelector<HTMLElement>('h2.title[tabindex="-1"]');
+      if (titulo) return titulo.focus({ preventScroll: true });
+    }
   }
 
   /** Esc fecha o bilhete (e só ele: a leitura fica aberta); as setas andam pelas cores. */
@@ -461,6 +487,8 @@ export class MarcaPaginas {
       taken.add(at);
       out.push({ b, top: at, line });
     }
+    // na ordem do texto (o Tab e o leitor de tela andam por ela), não na em que foram criadas
+    out.sort((a, z) => a.top - z.top);
     const before = this.placed();
     if (before.length !== out.length || before.some((p, i) => p.b !== out[i].b || p.top !== out[i].top || p.line !== out[i].line)) this.placed.set(out);
     const focar = this.focar;
@@ -469,7 +497,7 @@ export class MarcaPaginas {
       afterNextRender(() => this.host.querySelector<HTMLElement>(`.fita[data-fita="${focar}"]`)?.focus({ preventScroll: true }), { injector: this.injector });
     }
     const g = this.ghost();
-    if (g) this.hoverLine(g.line, f, lines);
+    if (g) this.hoverLine(g.line, f, elementFor(lines, g.line));
     this.olha(f.body);
   }
 
@@ -489,10 +517,11 @@ export class MarcaPaginas {
     const line = Number(el?.dataset['l']);
     // no vão entre dois blocos (o ar de um título, de um widget), nenhuma linha: a fantasma some
     if (!el || !Number.isFinite(line)) return this.ghost.set(null);
-    this.hoverLine(line, f, lineElements(f.root), el);
+    this.hoverLine(line, f, el);
   }
 
-  private hoverLine(line: number, f: { body: HTMLElement; top: number; scale: number }, lines: ReturnType<typeof lineElements>, el = elementFor(lines, line)): void {
+  /** A fantasma na linha `line` (`el`, o elemento dela; sem ele, procura nas linhas: só o `measure`, não o mouse). */
+  private hoverLine(line: number, f: { body: HTMLElement; top: number; scale: number }, el: HTMLElement | null): void {
     // a linha já marcada: a fita dela já está lá
     if (!el || this.placed().some((p) => p.line === line)) return this.ghost.set(null);
     const top = Math.round(this.middleOf(el, f) * 2) / 2;

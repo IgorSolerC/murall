@@ -88,3 +88,8 @@ interface Bookmark {
 **Feito em 16/dez/2026 (BUILD 1417, Novidades 1.67.0):** as cinco rodadas, a fita refeita na mão limpa a pedido do dono e
 o "Marcar onde estou" (da revisão high). Fica de fora, aceito: a fita numa linha reescrita nos dois aparelhos ao mesmo
 tempo pode cair uma linha ao lado (o rebase acha pela linha e pelo texto).
+
+**Crítica do fim (16/dez, BUILD 1418):** a crítica do Impeccable (28/40) achou a nota digitada que se perdia ao trocar de
+fita pelo teclado, o foco que caía no nada depois de Apagar, as fitas na ordem de criação para o Tab, o hover que
+remontava todas as linhas a cada quadro e a medida a cada transição da janela; tudo consertado. Ficam para o dono
+decidir: tocar na margem marcar também no celular, e o alvo de toque da fita no celular.
