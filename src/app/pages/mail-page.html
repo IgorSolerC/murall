@@ -77,19 +77,23 @@
               }
             </ol>
           } @else {
-            <!-- nada chegou: um bilhete na parede, com o primeiro passo quando ainda não se segue ninguém -->
-            <section class="bilhete" aria-labelledby="vazio-titulo">
-              <h2 id="vazio-titulo">Nada por aqui ainda</h2>
+            <!-- nada chegou: o cartão do mural vazio (ui/empty-state.ts), com o primeiro passo quando ainda não se segue
+                 ninguém (um @if por encaixe: um bloco com duas raízes não se projeta pelo seletor) -->
+            <app-empty-state titulo="Nada por aqui ainda">
               @if (followingCount()) {
                 <p>Quando quem você segue avaliar {{ onlyKind() ? 'algo deste mural' : 'algo' }}, a ficha aparece aqui. Ficam os últimos 30 dias.</p>
               } @else {
                 <p>Siga alguém pelo código e, quando essa pessoa avaliar algo, a ficha aparece aqui.</p>
-                <button type="button" class="btn-ink" (click)="goFollow()">
-                  <lucide-icon [img]="FollowIcon" [size]="19" aria-hidden="true" />
-                  Seguir alguém
-                </button>
               }
-            </section>
+              @if (!followingCount()) {
+                <div vazio-acoes>
+                  <button type="button" class="principal" (click)="goFollow()">
+                    <lucide-icon [img]="FollowIcon" [size]="16" aria-hidden="true" />
+                    Seguir alguém
+                  </button>
+                </div>
+              }
+            </app-empty-state>
           }
         </div>
 

@@ -13,6 +13,7 @@ import { FolderCard } from '../ui/folder-card';
 import { FolderMoveSheet } from '../ui/folder-move-sheet';
 import { FolderPath } from '../ui/folder-path';
 import { Pin } from '../ui/pin';
+import { EmptyState } from '../ui/empty-state';
 import { WallDrag, WallDragItem, WallDrop, grabOf } from './wall-drag';
 import { ICON, IconModule } from '../ui/icons';
 import { collage, placeFor, shelfColumns } from '../core/clipping';
@@ -86,7 +87,7 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
  */
 @Component({
   selector: 'app-wishlist-page',
-  imports: [PickMenu, ContextMenu, Pin, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, SearchHighlight, SearchStrip, SelectionTray, WishActions, WishClip, WishCover, WishNote, WishTags, SectionSwitch],
+  imports: [PickMenu, ContextMenu, EmptyState, Pin, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, SearchHighlight, SearchStrip, SelectionTray, WishActions, WishClip, WishCover, WishNote, WishTags, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'onEscape()', '[class.com-sorteio]': 'winner()', '[class.com-tira]': 'marking()' },
   template: `
@@ -371,19 +372,19 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
       }
 
     } @else {
-      <!-- um cupom de catálogo, com a linha de recortar em volta -->
-      <section class="vazio" aria-labelledby="desejos-vazio">
-        <lucide-icon class="tesoura" [img]="CutIcon" [size]="26" aria-hidden="true" />
-        <h2 id="desejos-vazio">{{ g(mural.profile(), 'Nenhum', 'Nenhuma') }} {{ mural.profile().singular }} na wishlist</h2>
+      <!-- a wishlist vazia: o cartão do mural vazio (ui/empty-state.ts) -->
+      <app-empty-state [titulo]="g(mural.profile(), 'Nenhum', 'Nenhuma') + ' ' + mural.profile().singular + ' na wishlist'">
         <p>
           Viu um trailer, ganhou uma indicação? Recorte aqui o que você quer {{ mural.profile().verb }}: fica só o nome e a
           capa, até a hora de resenhar.
         </p>
-        <button type="button" class="btn-ink" (click)="desk.newWish()" aria-keyshortcuts="n">
-          <lucide-icon [img]="CutIcon" [size]="19" aria-hidden="true" />
-          Adicionar {{ g(mural.profile(), 'um', 'uma') }} {{ mural.profile().singular }}
-        </button>
-      </section>
+        <div vazio-acoes>
+          <button type="button" class="principal" (click)="desk.newWish()" aria-keyshortcuts="n">
+            <lucide-icon [img]="CutIcon" [size]="16" aria-hidden="true" />
+            Adicionar {{ g(mural.profile(), 'um', 'uma') }} {{ mural.profile().singular }}
+          </button>
+        </div>
+      </app-empty-state>
     }
 
     <!-- marcando: a tira no pé da tela, com o que fazer com os marcados (PLANO-MARCAR-PASTAS.md, rodada 5) -->
@@ -715,46 +716,6 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
       }
     }
 
-    /* vazio: um cupom grande, com a linha de recortar em volta */
-    .vazio {
-      position: relative;
-      max-width: 540px;
-      padding: 38px 34px 30px;
-      rotate: -0.8deg;
-      background: #fdfcf9;
-      color: var(--ink);
-      filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)) drop-shadow(0 10px 12px rgb(0 0 0 / 0.45));
-    }
-    .vazio::before {
-      content: '';
-      position: absolute;
-      inset: 8px;
-      border: 2px dashed rgb(21 21 21 / 0.45);
-      pointer-events: none;
-    }
-    .vazio .tesoura {
-      position: absolute;
-      top: -4px;
-      left: 30px;
-      display: inline-flex;
-      padding: 0 4px;
-      background: #fdfcf9;
-    }
-    .vazio h2 {
-      font-family: var(--f-didone);
-      font-size: 2rem;
-      line-height: 1.02;
-      color: var(--red-deep);
-      text-wrap: balance;
-    }
-    .vazio p {
-      margin: 12px 0 22px;
-      max-width: 44ch;
-      font-family: var(--f-hand);
-      font-size: 1.15rem;
-      line-height: 1.45;
-    }
-
     @media (max-width: 559px) {
       .recortes {
         column-gap: 18px;
@@ -762,9 +723,6 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
       .grade {
         grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
         gap: 20px 12px;
-      }
-      .vazio {
-        padding: 34px 22px 26px;
       }
       :host(.com-sorteio) {
         padding-bottom: 210px;
@@ -1285,7 +1243,7 @@ export class WishlistPage {
   /** Tira da wishlist (com o Desfazer); o foco vai para o recorte vizinho, ou para o "Adicionar" da wishlist vazia. */
   private remove(id: string): void {
     if (this.drawn() === id) this.drawn.set(null);
-    focusAfterRemoval(this.host, this.visible().map((w) => w.id), id, (n) => `[data-ficha="${CSS.escape(n)}"] .hit`, '.vazio .btn-ink, #busca-desejos');
+    focusAfterRemoval(this.host, this.visible().map((w) => w.id), id, (n) => `[data-ficha="${CSS.escape(n)}"] .hit`, 'app-empty-state .principal, #busca-desejos');
     this.desk.removeWish(id);
   }
 

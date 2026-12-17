@@ -655,44 +655,6 @@
   color: var(--ink-2);
 }
 
-/* ===== O bilhete do Feed vazio: papel creme preso com fita, na largura de um post ===== */
-.bilhete {
-  @include kit.folha;
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  padding: 30px 26px 26px;
-  rotate: -0.5deg;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: -11px;
-    left: calc(50% - 42px);
-    width: 84px;
-    height: 24px;
-    background: var(--tape, rgb(222 205 160 / 0.86));
-    rotate: -2.5deg;
-    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
-  }
-
-  h2 {
-    font-family: var(--f-marker);
-    font-weight: 400;
-    font-size: 1.6rem;
-    line-height: 1.05;
-  }
-
-  p {
-    max-width: 44ch;
-    line-height: 1.5;
-  }
-
-  .btn-ink {
-    margin-top: 8px;
-  }
-}
-
 /* ===== Folha estreita: cada linha empilha ===== */
 @container folha (max-width: 540px) {
   .linha {

@@ -124,9 +124,8 @@
   <app-spending-quick class="anotar" />
 
   @if (blank()) {
-    <!-- a primeira vez: como escrever na linha, numa nota à mão -->
-    <aside class="comeco" aria-label="Como anotar">
-      <p class="comeco-titulo">Escreva como se fala</p>
+    <!-- a primeira vez: como escrever na linha, no cartão do mural vazio (ui/empty-state.ts) -->
+    <app-empty-state class="comeco" titulo="Escreva como se fala">
       <ul>
         <li><b>ifood 44,90</b> um gasto de hoje</li>
         <li><b>violão 10x 139,90</b> parcelado, cada mês a sua parcela</li>
@@ -137,7 +136,7 @@
         <li><b>jantar 600 &#64;bruna &#64;biel</b> com quem foi: cada um conta a sua parte</li>
       </ul>
       <p class="comeco-pe">O saldo, para onde foi e o mês a mês aparecem com os primeiros lançamentos. As categorias se ajustam depois, e o que você lançar uma vez vira sugestão.</p>
-    </aside>
+    </app-empty-state>
   } @else if (overview()) {
     <!-- vários meses: as peças numa colagem (ui/collage.ts), como as fichas inteiras das anotações: as
          colunas e a tabela largas, o resto da largura de uma coluna, cada uma caindo embaixo da que

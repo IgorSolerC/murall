@@ -48,8 +48,7 @@ app-pixel-tile[data-alvo] {
 .mostra[data-alvo],
 .grade[data-alvo],
 .pastas[data-alvo],
-.no-results[data-alvo],
-.vazio[data-alvo] {
+.no-results[data-alvo] {
   @include arrasto.alvo;
 }
 
@@ -115,62 +114,6 @@ app-pixel-tile[data-marcada] {
   min-width: 0;
 }
 
-/* ===== Vazio: uma folha de papel milimetrado pregada, com um coração de pixel ===== */
-.vazio {
-  position: relative;
-  max-width: 540px;
-  padding: 40px 34px 30px;
-  rotate: -0.8deg;
-  background:
-    linear-gradient(rgb(60 140 120 / 0.24) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(90deg, rgb(60 140 120 / 0.24) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(rgb(60 140 120 / 0.1) 1px, transparent 1px) 0 0 / 4px 4px,
-    linear-gradient(90deg, rgb(60 140 120 / 0.1) 1px, transparent 1px) 0 0 / 4px 4px,
-    #f7f4ea;
-  color: var(--ink);
-  box-shadow: var(--shadow-card);
-
-  .pin {
-    position: absolute;
-    top: -12px;
-    left: calc(50% - 13px);
-  }
-
-  h2 {
-    font-family: var(--f-marker);
-    font-weight: 400;
-    font-size: 2rem;
-    line-height: 1.05;
-    text-wrap: balance;
-  }
-
-  p {
-    margin: 12px 0 22px;
-    max-width: 44ch;
-    font-family: var(--f-hand);
-    font-size: 1.15rem;
-    line-height: 1.45;
-    text-wrap: pretty;
-  }
-}
-.acoes-convite {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-}
-.vazio-desenho {
-  display: block;
-  width: 64px;
-  margin-bottom: 14px;
-
-  svg {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-}
-
 @media (max-width: 559px) {
   .mostra {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -179,9 +122,6 @@ app-pixel-tile[data-marcada] {
   .grade {
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     gap: 22px 12px;
-  }
-  .vazio {
-    padding: 36px 22px 26px;
   }
 }
 

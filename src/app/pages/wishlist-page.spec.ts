@@ -10,6 +10,7 @@ import { WISHLIST_PREFS_KEY } from '../core/wishlist-view';
 import { Toasts } from '../ui/toast';
 import { expectEtiquetaPadrao } from '../testing/etiqueta-acoes.spec';
 import { pick } from '../testing/pick';
+import { expectVazioPadrao } from '../testing/vazio.spec';
 import { WishlistPage } from './wishlist-page';
 
 /** A pasta da Wishlist (PLANO-WISHLIST.md, rodada 2): Filtrar, a ordem, a vista e as tags no recorte e na capa. */
@@ -59,6 +60,14 @@ describe('a pasta da Wishlist', () => {
   afterEach(() => {
     host?.remove();
     localStorage.clear();
+  });
+
+  it('sem nada: o cartão do mural vazio no padrão, com o Adicionar como principal', async () => {
+    store.removeWishes(['w1', 'w2', 'w3']);
+    await mount();
+    const vazio = expectVazioPadrao(host);
+    expect(vazio.querySelector('h2')!.textContent).toBe('Nenhum jogo na wishlist');
+    expect(vazio.querySelector('.principal')!.textContent!.trim()).toBe('Adicionar um jogo');
   });
 
   it('a ordem de sempre: MUST PLAY na frente, depois os que entraram há pouco, LATER no fim', async () => {

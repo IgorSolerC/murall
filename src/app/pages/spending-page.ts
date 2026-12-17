@@ -58,6 +58,7 @@ import { SpendingSavedLine } from '../ui/spending-saved-line';
 import { SpendingSummary } from '../ui/spending-summary';
 import { SpendingTape } from '../ui/spending-tape';
 import { PageTitle } from '../ui/page-title';
+import { EmptyState } from '../ui/empty-state';
 
 /** "Sem os fixos" fica lembrado neste aparelho. */
 const NO_FIXED_KEY = 'meu-mural:gastos-sem-fixos:v1';
@@ -104,6 +105,7 @@ const VIEWS = [
   selector: 'app-spending-page',
   imports: [
     Collage,
+    EmptyState,
     FilterTags,
     IconModule,
     SpendingBreakdown,

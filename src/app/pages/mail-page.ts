@@ -38,6 +38,7 @@ import { NoticeList } from '../ui/notice-list';
 import { PersonFace, PersonPhoto } from '../ui/person-photo';
 import { PineBoard } from '../ui/pine-board';
 import { failedText, FollowToasts } from '../ui/follow-toasts';
+import { EmptyState } from '../ui/empty-state';
 
 /** A aba Feed guarda o id 'chegou' (o nome de antes): o endereço e o que já está guardado não mudam. */
 type Tab = 'chegou' | 'avisos' | 'pessoas';
@@ -71,7 +72,7 @@ const BOARD_FACES = 8;
  */
 @Component({
   selector: 'app-mail-page',
-  imports: [Busy, ContextMenu, FeedPost, IconModule, NoticeList, PersonPhoto, Pin, PineBoard, ReviewReader, RouterLink],
+  imports: [Busy, ContextMenu, EmptyState, FeedPost, IconModule, NoticeList, PersonPhoto, Pin, PineBoard, ReviewReader, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mail-page.html',
   styleUrl: './mail-page.scss',

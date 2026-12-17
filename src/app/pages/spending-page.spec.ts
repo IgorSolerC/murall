@@ -8,6 +8,7 @@ import { Entry, monthOfDay, shiftMonth } from '../core/spending';
 import { periodLabel } from '../core/spending-period';
 import { SPENDING_KEY, SpendingStore } from '../core/spending-store';
 import { SpendingPage } from './spending-page';
+import { expectVazioPadrao } from '../testing/vazio.spec';
 
 const PRESET_KEY = 'meu-mural:gastos-periodo:v1';
 const norm = (t: string | null | undefined) => (t ?? '').replace(/\s+/g, ' ').trim();
@@ -43,6 +44,16 @@ describe('Gastos: a página e a Visão geral', () => {
   });
   afterEach(() => {
     for (const k of [SPENDING_KEY, PRESET_KEY]) localStorage.removeItem(k);
+  });
+
+  it('sem lançamento nenhum: o como escrever é o cartão do mural vazio, ao lado da linha de anotar', async () => {
+    const store = TestBed.inject(SpendingStore);
+    for (const k of [0, 3, 8, 14]) store.remove(`gasto${k}`);
+    await open('/gastos');
+    const vazio = expectVazioPadrao(el());
+    expect(norm(vazio.querySelector('h2')!.textContent)).toBe('Escreva como se fala');
+    expect(vazio.querySelectorAll('.vazio-texto li').length).toBe(7);
+    expect(getComputedStyle(vazio.querySelector('.vazio-texto li b')!).fontFamily).toContain('Barlow');
   });
 
   it('duas abas: Mês e Visão geral, que abre nos últimos seis meses e fica como estava ao voltar', async () => {

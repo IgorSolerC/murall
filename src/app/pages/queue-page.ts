@@ -8,6 +8,7 @@ import { pageHeight } from '../core/notebook';
 import { fold } from '../core/review';
 import { ViewTransitions } from '../core/view-transitions';
 import { ContextMenu, ContextMenuTrigger, MenuSections } from '../ui/context-menu';
+import { EmptyState } from '../ui/empty-state';
 import { DraftCard } from '../ui/draft-card';
 import { focusAfterRemoval } from '../ui/focus';
 import { SearchHighlight } from '../ui/search-highlight';
@@ -24,7 +25,7 @@ import { PickMenu } from '../ui/pick-menu';
  */
 @Component({
   selector: 'app-queue-page',
-  imports: [PickMenu, ContextMenu, DraftCard, IconModule, SearchHighlight, SearchStrip, SectionSwitch],
+  imports: [PickMenu, ContextMenu, DraftCard, EmptyState, IconModule, SearchHighlight, SearchStrip, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- o nome e a contagem estão no índice embaixo do topo (ui/area-bar.ts) -->
@@ -79,17 +80,19 @@ import { PickMenu } from '../ui/pick-menu';
         }
       </div>
     } @else {
-      <section class="empty" aria-labelledby="fila-vazia">
-        <h2 id="fila-vazia">{{ g(mural.profile(), 'Nenhum', 'Nenhuma') }} {{ mural.profile().singular }} na fila</h2>
+      <!-- a fila vazia: o cartão do mural vazio (ui/empty-state.ts) -->
+      <app-empty-state [titulo]="g(mural.profile(), 'Nenhum', 'Nenhuma') + ' ' + mural.profile().singular + ' na fila'">
         <p>
           {{ mural.profile().finished }} Guarde aqui só o nome e a capa, e escreva a resenha quando der. Na hora de pregar,
           <strong>Salvar pra depois</strong> também manda para cá.
         </p>
-        <button type="button" class="btn-ink" (click)="desk.newDraft()" aria-keyshortcuts="n">
-          <lucide-icon [img]="NoteIcon" [size]="18" aria-hidden="true" />
-          Guardar {{ g(mural.profile(), 'um', 'uma') }} {{ mural.profile().singular }}
-        </button>
-      </section>
+        <div vazio-acoes>
+          <button type="button" class="principal" (click)="desk.newDraft()" aria-keyshortcuts="n">
+            <lucide-icon [img]="NoteIcon" [size]="16" aria-hidden="true" />
+            Guardar {{ g(mural.profile(), 'um', 'uma') }} {{ mural.profile().singular }}
+          </button>
+        </div>
+      </app-empty-state>
     }
 
     <!-- o botão direito (o dedo segurado, Shift+F10) numa folha: terminar a resenha ou tirar da fila -->
@@ -131,44 +134,9 @@ import { PickMenu } from '../ui/pick-menu';
       }
     }
 
-    /* folha de caderno solta na parede, explicando a fila */
-    .empty {
-      position: relative;
-      max-width: 520px;
-      padding: 34px 30px 28px 44px;
-      rotate: -1deg;
-      color: #2e3036;
-      background:
-        linear-gradient(90deg, transparent 26px, rgb(230 46 45 / 0.5) 26px 27.5px, transparent 0),
-        repeating-linear-gradient(to bottom, transparent 0 26px, rgb(70 120 200 / 0.28) 26px 27.5px, transparent 27.5px 28px),
-        #fbfaf3;
-      filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)) drop-shadow(0 10px 12px rgb(0 0 0 / 0.45));
-    }
-    .empty h2 {
-      font-family: var(--f-marker);
-      font-weight: 400;
-      font-size: 1.6rem;
-      line-height: 1.1;
-      color: var(--ink);
-    }
-    .empty p {
-      margin: 10px 0 20px;
-      max-width: 44ch;
-      font-family: var(--f-hand);
-      font-size: 1.15rem;
-      line-height: 28px;
-    }
-    .empty strong {
-      font-weight: 700;
-      color: var(--ink);
-    }
-
     @media (max-width: 559px) {
       .sheets {
         column-gap: 18px;
-      }
-      .empty {
-        padding: 30px 20px 24px 40px;
       }
     }
   `,
@@ -244,7 +212,7 @@ export class QueuePage {
 
   /** Tira da fila (com o Desfazer); o foco vai para a folha vizinha, ou para o "Guardar" da fila vazia. */
   private remove(id: string): void {
-    focusAfterRemoval(this.host, this.visible().map((d) => d.id), id, (n) => `app-draft-card[data-ficha="${CSS.escape(n)}"] .hit`, '.empty .btn-ink, #busca-fila');
+    focusAfterRemoval(this.host, this.visible().map((d) => d.id), id, (n) => `app-draft-card[data-ficha="${CSS.escape(n)}"] .hit`, 'app-empty-state .principal, #busca-fila');
     this.desk.removeDraft(id);
   }
 

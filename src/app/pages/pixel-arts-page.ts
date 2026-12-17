@@ -69,6 +69,7 @@ import { Confirm } from '../ui/confirm';
 /** O que a galeria tem, no singular e no plural (as contas das marcadas). */
 const PIXEL_WORDS = ['pixel art', 'pixel arts'] as const;
 import { Pin } from '../ui/pin';
+import { EmptyState } from '../ui/empty-state';
 import { PixelBulkTags, PixelTagsChange } from '../ui/pixel-bulk-tags';
 import { PixelImportSheet } from '../ui/pixel-import-sheet';
 import { SelectionTray, TrayAction } from '../ui/selection-tray';
@@ -194,7 +195,7 @@ export function droppedText(made: readonly Pick<PixelPiece, 'title'>[], where: s
  */
 @Component({
   selector: 'app-pixel-arts-page',
-  imports: [PickMenu, NgTemplateOutlet, PixelDraftTile, ContextMenu, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, Pin, PixelBulkTags, PixelDownloadSheet, PixelDropSheet, PixelImportSheet, LeftSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
+  imports: [PickMenu, NgTemplateOutlet, PixelDraftTile, ContextMenu, EmptyState, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, Pin, PixelBulkTags, PixelDownloadSheet, PixelDropSheet, PixelImportSheet, LeftSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.com-tira]': 'marking()' },
   templateUrl: './pixel-arts-page.html',
@@ -211,6 +212,7 @@ export class PixelArtsPage {
 
   protected readonly AddIcon = ICON.pixelArt;
   protected readonly ImageIcon = ICON.imagem;
+  protected readonly NotesIcon = ICON.anotacoes;
   protected readonly FilterIcon = ICON.filtrar;
   protected readonly MarkIcon = ICON.marcado;
   protected readonly DescIcon = ICON.ordenarDecrescente;
@@ -904,8 +906,8 @@ export class PixelArtsPage {
       // (as folhas da página por cima; uma modal de fora já deixa a página inerte, e nada chega aqui; com a fila
       // andando, a leva nova entra no fim dela)
       on: () => !this.studio() && !host.querySelector('dialog[open]'),
-      wall: () => host.querySelector<HTMLElement>('.mostra, .grade, .vazio'),
-      scope: () => host.querySelector('.mostra, .grade, .vazio'),
+      wall: () => host.querySelector<HTMLElement>('.mostra, .grade, app-empty-state .vazio-cartao'),
+      scope: () => host.querySelector('.mostra, .grade, app-empty-state'),
       openFolder: () => this.openFolder(),
       folderName: (id) => this.folderTree().live(id)?.name ?? null,
       rootName: 'a galeria',
@@ -1578,7 +1580,7 @@ export class PixelArtsPage {
     // (apagada noutro aparelho enquanto a pergunta estava aberta: nada a fazer)
     const p = this.gallery.get(id);
     if (!p) return;
-    focusAfterRemoval(this.host, this.visible().map((x) => x.id), id, (n) => `[data-ficha="${CSS.escape(n)}"] .hit`, '.vazio .btn-ink, #busca-pixel');
+    focusAfterRemoval(this.host, this.visible().map((x) => x.id), id, (n) => `[data-ficha="${CSS.escape(n)}"] .hit`, 'app-empty-state .principal, #busca-pixel');
     this.transitions.run(() => {
       const gone = this.gallery.remove([id]);
       this.toasts.show(`“${pieceTitle(p)}” saiu da galeria`, { label: 'Desfazer', run: () => this.transitions.run(() => this.gallery.restore(gone)) });

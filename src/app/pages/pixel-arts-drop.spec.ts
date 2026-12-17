@@ -693,7 +693,7 @@ describe('soltar imagens do computador na galeria de pixel arts', () => {
     await mount();
     const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
     const clicked = spyOn(input, 'click');
-    const button = [...host.querySelectorAll<HTMLButtonElement>('.vazio button')].find((b) => b.textContent!.includes('Trazer do computador'))!;
+    const button = [...host.querySelectorAll<HTMLButtonElement>('app-empty-state button')].find((b) => b.textContent!.includes('Trazer do computador'))!;
     button.click();
     expect(clicked).toHaveBeenCalled();
     const data = new DataTransfer();

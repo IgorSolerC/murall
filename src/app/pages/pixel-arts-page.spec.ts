@@ -12,6 +12,7 @@ import { Review } from '../core/review';
 import { expectEtiquetaPadrao } from '../testing/etiqueta-acoes.spec';
 import { PixelArtsPage } from './pixel-arts-page';
 import { DRAFTS_DB, PixelDraft, PixelDrafts } from '../core/pixel-drafts';
+import { expectVazioPadrao } from '../testing/vazio.spec';
 
 /** A galeria de pixel arts (PLANO-PIXEL-ARTS.md, rodada 2): a Mostra, a Grade, a busca, os filtros e a ficha. */
 
@@ -216,7 +217,7 @@ describe('a galeria de pixel arts', () => {
   it('sem nenhuma obra: o convite, e o botão abre a ficha nova', async () => {
     gallery.state.set({ pieces: [], removed: {} });
     await mount();
-    expect(host.querySelector('.vazio h2')!.textContent).toContain('Nenhuma pixel art');
+    expect(expectVazioPadrao(host).querySelector('h2')!.textContent).toContain('Nenhuma pixel art');
     button('Nova pixel art').click();
     await settle();
     expect(host.querySelector<HTMLDialogElement>('dialog.obra')!.open).toBeTrue();
@@ -505,7 +506,7 @@ describe('a galeria de pixel arts', () => {
       await mount();
       await idle();
       expect(tiles()).toEqual(['rgal0013']);
-      expect(host.querySelector('section.vazio')).not.toBeNull();
+      expect(host.querySelector('app-empty-state')).not.toBeNull();
     });
 
     it('continuar o rascunho de uma obra abre o ateliê dela com o desenho do rascunho, sem perguntar', async () => {

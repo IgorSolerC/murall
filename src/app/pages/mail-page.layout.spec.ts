@@ -1,4 +1,4 @@
-import { Component, computed, provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, WritableSignal, computed, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Cloud } from '../core/cloud-config';
@@ -14,6 +14,7 @@ import { SHARED_AUTO } from '../core/shared-store';
 import { Confirm } from '../ui/confirm';
 import { ReviewReader } from '../ui/review-reader';
 import { MailPage } from './mail-page';
+import { expectVazioPadrao } from '../testing/vazio.spec';
 
 /**
  * Amigos desenhada de verdade, em todas as larguras que a página pode ter: de um celular de 320px
@@ -84,6 +85,8 @@ describe('Amigos em todas as larguras', () => {
   let fixture: ComponentFixture<MailPage>;
   let host: HTMLElement;
   let still: HTMLStyleElement;
+  let items: WritableSignal<FeedItem[]>;
+  let people: WritableSignal<People | null>;
   const loaded: FontFace[] = [];
 
   beforeAll(async () => {
@@ -112,8 +115,8 @@ describe('Amigos em todas as larguras', () => {
 
   beforeEach(async () => {
     localStorage.clear();
-    const items = signal<FeedItem[]>(FEED);
-    const people = signal<People | null>(PEOPLE);
+    items = signal<FeedItem[]>(FEED);
+    people = signal<People | null>(PEOPLE);
     const follow = {
       available: signal(true),
       offline: signal(false),
@@ -205,6 +208,17 @@ describe('Amigos em todas as larguras', () => {
 
   it('as letras do site carregaram (sem elas, as larguras seriam outras)', () => {
     expect(loaded.map((f) => f.status)).toEqual(['loaded', 'loaded', 'loaded']);
+  });
+
+  it('Feed vazio, sem seguir ninguém: o cartão do mural vazio no padrão, com o Seguir alguém', async () => {
+    items.set([]);
+    people.set({ ...PEOPLE, seguindo: [] });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const vazio = expectVazioPadrao(host);
+    expect(vazio.querySelector('h2')!.textContent).toBe('Nada por aqui ainda');
+    expect(vazio.querySelector('.principal')!.textContent).toContain('Seguir alguém');
   });
 
   it('Feed: os posts numa coluna e o quadro de avisos ao lado só quando cabe', () => {

@@ -207,7 +207,7 @@ describe('as pastas da galeria de pixel arts', () => {
     gallery.state.set({ pieces: [], removed: {} });
     await mount();
     expect(cards()).toEqual(['Bichos', 'Jogos']);
-    expect(host.querySelector('.vazio')).toBeNull();
+    expect(host.querySelector('app-empty-state:not([data-tom="nada"])')).toBeNull();
   });
 
   it('mudar a pasta pela ficha: o aviso diz para onde foi', async () => {
