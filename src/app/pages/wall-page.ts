@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ICON, IconModule } from '../ui/icons';
 import { canvasPath, reviewPath } from '../core/areas';
@@ -18,7 +19,7 @@ import { SideBySide } from '../core/side-by-side';
 import { WallView } from '../core/wall-view';
 import { SelectionFlow } from '../ui/selection-flow';
 import { BulkEditSheet } from '../ui/bulk-edit-sheet';
-import { Pin } from '../ui/pin';
+import { EmptyState } from '../ui/empty-state';
 import { customizeMarkedAction } from '../ui/note-selection';
 import { SelectionTray, TrayAction } from '../ui/selection-tray';
 import { WallToolbar } from '../ui/wall-toolbar';
@@ -33,7 +34,7 @@ import { WallMotion } from '../core/wall-motion';
 /** O mural: só a busca, os filtros e as fichas. Todo o resto mora nas outras abas. */
 @Component({
   selector: 'app-wall-page',
-  imports: [BulkEditSheet, IconModule, Pin, RouterLink, SelectionTray, WallBoard, WallToolbar],
+  imports: [BulkEditSheet, EmptyState, IconModule, NgTemplateOutlet, RouterLink, SelectionTray, WallBoard, WallToolbar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wall-page.html',
   styleUrl: './wall-page.scss',
@@ -63,6 +64,7 @@ export class WallPage {
   );
 
   protected readonly PlusIcon = ICON.adicionar;
+  protected readonly BackupIcon = ICON.enviar;
   /** O mural de anotações: o vazio fala de anotação, não de resenha. */
   protected readonly notes = computed(() => isNotes(this.mural.kind()));
   protected readonly ghosts = [0, 1, 2];
@@ -150,7 +152,7 @@ export class WallPage {
       host,
       // (as folhas da página por cima; uma modal de fora já deixa a página inerte, e nada chega aqui)
       on: () => this.notes() && !host.querySelector('dialog[open]'),
-      wall: () => host.querySelector<HTMLElement>('app-wall-board .wall, app-wall-board .no-results, .empty-card'),
+      wall: () => host.querySelector<HTMLElement>('app-wall-board .wall, app-wall-board .no-results, app-empty-state .vazio-cartao'),
       scope: () => host.querySelector(':scope > h1'),
       openFolder: () => this.view.newNoteSubject(),
       folderName: (id) => (this.view.folders().live(id) ? this.placeOf(id, null).where : null),

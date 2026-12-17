@@ -1,0 +1,180 @@
+@use 'botoes-do-pe' as pe;
+@use 'mao-limpa' as limpa;
+@use 'arrasto';
+
+/* ===== O cartão do mural vazio (ui/empty-state.ts, PLANO-VAZIOS.md) =====
+   Sem encapsulamento: tudo começa em `app-empty-state`, para vestir o texto, os botões e as vagas que a página põe.
+   A cartolina é a das fichas de hoje (o canto de 14px, a sombra delas, a fibra só do papel Cartolina), pregada com
+   uma tachinha só e de leve torta; dentro dela, a mão limpa: o título à caneta como o nome de uma ficha, o texto em
+   Barlow e os botões na voz do pé da leitura. Nada de pincel, de Kalam ou de botão amarelo. */
+
+app-empty-state {
+  display: grid;
+  gap: 34px 36px;
+  align-items: start;
+  padding-top: 12px;
+
+  /* com as vagas: o cartão e, ao lado, onde as próximas vão ficar */
+  &:has(> [vazio-vagas]) {
+    @media (min-width: 900px) {
+      grid-template-columns: minmax(0, 540px) minmax(0, 1fr);
+    }
+  }
+
+  /* o "nada aqui": só o cartão, no meio da parede */
+  &[data-tom='nada'] {
+    justify-items: center;
+  }
+}
+
+app-empty-state .vazio-cartao {
+  --stock: var(--stock-verde);
+  width: 100%;
+  max-width: 540px;
+  min-width: 0;
+  padding: 30px 28px 26px;
+  rotate: -1deg;
+  box-shadow: var(--shadow-card);
+
+  .pin {
+    top: -10px;
+    left: calc(50% - 13px);
+  }
+
+  /* soltar arquivos em cima (o mural vazio, pages/wall-file-drop.ts): o contorno aceso, no canto da cartolina */
+  &[data-alvo] {
+    @include arrasto.alvo;
+    border-radius: var(--raio-cartolina);
+  }
+}
+
+app-empty-state[data-tom='nada'] .vazio-cartao {
+  --stock: var(--stock-laranja);
+  max-width: 460px;
+  rotate: 1deg;
+}
+
+/* o nome do que falta, como o nome de uma ficha (Caveat 700, o título das cartolinas) */
+app-empty-state .vazio-titulo {
+  margin: 0;
+  font: 700 2.1rem / 1.04 var(--f-caneta);
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* o texto: Barlow, a tinta a 82% (a frase segunda da leitura passa no verde e no laranja) */
+app-empty-state .vazio-texto {
+  max-width: 50ch;
+  margin-top: 10px;
+  color: color-mix(in srgb, var(--ink) 84%, transparent);
+  font: 400 1rem / 1.5 var(--f-ui);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+
+  &:empty {
+    display: none;
+  }
+
+  > * + * {
+    margin-top: 8px;
+  }
+
+  :is(strong, b) {
+    color: var(--ink);
+    font-weight: 700;
+  }
+}
+
+/* os botões: a voz do pé da leitura; um principal (a tinta no fundo leve dela), os outros quietos */
+app-empty-state .vazio-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+
+  &:empty {
+    display: none;
+  }
+
+  /* quem põe os botões embrulha num elemento só (o [vazio-acoes]) */
+  > * {
+    display: contents;
+  }
+
+  :is(button, a):not(.vazio-campo *) {
+    @include pe.botao;
+  }
+
+  :is(button, a):not(.principal, .vazio-campo *) {
+    @include pe.quieto;
+  }
+
+  :is(button, a).principal {
+    @include pe.principal;
+  }
+}
+
+/* um campo no cartão (o nome do primeiro baralho): o campo liso das barras, na tinta da cartolina */
+app-empty-state .vazio-campo {
+  @include limpa.campo;
+  flex: 1 1 200px;
+  max-width: 320px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+
+  &:hover {
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+
+  select {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    border: 0;
+    background: transparent;
+    outline: none;
+    color: var(--ink);
+    font: 500 1rem var(--f-ui);
+    cursor: pointer;
+  }
+
+  /* o nome curto antes do valor ("Grupo") */
+  .vazio-campo-nome {
+    flex: none;
+    color: color-mix(in srgb, var(--ink) 70%, transparent);
+    font: 700 0.72rem / 1 var(--f-label);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+}
+
+/* as vagas: onde as próximas vão ficar, a giz na parede, cada página na forma das suas (a ficha, a carta, a coluna) */
+app-empty-state [vazio-vagas] {
+  display: flex;
+  /* da altura do cartão: a fileira em que as próximas vão entrar */
+  align-self: stretch;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+
+  @media (max-width: 899px) {
+    display: none;
+  }
+}
+
+app-empty-state .vazio-vaga {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 260px;
+  border: 2px dashed rgb(243 239 230 / 0.18);
+  border-radius: var(--raio-cartolina);
+}
+
+@media (max-width: 559px) {
+  app-empty-state .vazio-cartao {
+    padding: 28px 20px 22px;
+  }
+}

@@ -17,6 +17,7 @@ import { WallView } from '../core/wall-view';
 import { Confirm } from '../ui/confirm';
 import { Toasts } from '../ui/toast';
 import { WallPage } from './wall-page';
+import { expectVazioPadrao } from '../testing/vazio.spec';
 
 /** Soltar .txt e .md do computador no mural de anotações (PLANO-SOLTAR-NOTAS.md). */
 describe('soltar textos do computador no mural de anotações', () => {
@@ -127,8 +128,10 @@ describe('soltar textos do computador no mural de anotações', () => {
     el.remove();
     TestBed.resetTestingModule();
     await mount({ notes: [], tab: '' });
-    const card = el.querySelector('.empty-card')!;
+    const card = el.querySelector('app-empty-state .vazio-cartao')!;
+    expectVazioPadrao(el);
     expect(card.textContent).toContain('Trazer .txt ou .md');
+    expect(card.querySelector('.principal')!.textContent).toContain('Pregar a primeira anotação');
     drag('dragover', card, [txt('a.txt')]);
     expect(tip()).toBe('Pregar o texto no mural');
     drag('drop', card, [txt('a.txt')]);

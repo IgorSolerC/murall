@@ -27,6 +27,16 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-17-vazios-mural',
+    version: '1.68.1',
+    kind: 'ajustes',
+    date: '2026-12-17',
+    title: 'Murais vazios num desenho só',
+    melhorias: [
+      'O mural vazio das Anotações e das Análises ganhou o desenho novo do site: o título à caneta, como o nome das fichas, o texto em letra comum e os botões iguais aos da anotação aberta.',
+    ],
+  },
+  {
     id: '2026-12-17-alocar-usuarios',
     version: '1.68.0',
     kind: 'funcionalidade',

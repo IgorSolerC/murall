@@ -15,113 +15,11 @@
   margin-bottom: 44px;
 }
 
-/* ===== Mural vazio ===== */
-.empty {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
-  gap: 48px 36px;
-  align-items: start;
-  padding-top: 12px;
-}
-
-.empty-card {
-  --stock: var(--stock-verde);
-  grid-column: span 2;
-  position: relative;
-  padding: 34px 30px 28px;
-  rotate: -1.5deg;
-  box-shadow: var(--shadow-card);
-
-  .pin {
-    top: -10px;
-    left: calc(50% - 13px);
-  }
-
-  h2 {
-    font-family: var(--f-marker);
-    font-weight: 400;
-    font-size: 2rem;
-    line-height: 1.05;
-  }
-
-  p {
-    margin-top: 10px;
-    max-width: 44ch;
-    font-family: var(--f-hand);
-    font-size: 1.2rem;
-    line-height: 1.45;
-  }
-}
-
-.empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 18px;
-  margin-top: 22px;
-}
-
-.link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 6px 4px;
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-
-/* marcas na parede de onde as próximas fichas vão ficar */
-.ghost {
-  position: relative;
-  aspect-ratio: 3 / 4.4;
-  max-width: 300px;
-  border-radius: var(--raio-cartolina);
-  border: 2px dashed rgb(241 241 236 / 0.14);
-
-  &:nth-of-type(odd) {
-    rotate: 2deg;
-  }
-
-  &:nth-of-type(even) {
-    rotate: -1.5deg;
-  }
-
-  .hole {
-    position: absolute;
-    top: 8px;
-    left: calc(50% - 3px);
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #000;
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.12);
-  }
-}
-
 @media (max-width: 720px) {
   .toolbar {
     margin-bottom: 34px;
   }
-
-  .empty-card {
-    grid-column: 1 / -1;
-  }
 }
 
-/* No celular, um fantasma só: o primeiro. (Não nth-of-type: o cartão do mural vazio também é um div e
-   contava como o primeiro, e os três sumiam.) */
-@media (max-width: 559px) {
-  .ghost ~ .ghost {
-    display: none;
-  }
-}
-
-/* ===== Soltar .txt e .md do computador (pages/wall-file-drop.ts): a etiqueta, e o mural vazio aceso ===== */
+/* ===== Soltar .txt e .md do computador (pages/wall-file-drop.ts): a etiqueta (o mural vazio acende na peça) ===== */
 @include arrasto.fantasma;
-
-.empty-card[data-alvo] {
-  @include arrasto.alvo;
-}

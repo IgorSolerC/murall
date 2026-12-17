@@ -1,44 +1,44 @@
 <h1 class="sr-only">Mural</h1>
 
+<!-- no mural vazio, ao lado do cartão: onde as primeiras fichas vão ficar -->
+<ng-template #vagas>
+  <ol vazio-vagas aria-hidden="true">
+    @for (g of ghosts; track g) {
+      <li class="vazio-vaga"></li>
+    }
+  </ol>
+</ng-template>
+
 @if (!mural.wallCount() && cloud.firstDownload()) {
-  <section class="empty" aria-labelledby="chegando-titulo">
-    <div class="empty-card cartolina">
-      <app-pin class="pin" />
-      <h2 id="chegando-titulo">Trazendo o seu mural</h2>
-      <p>É a primeira vez neste aparelho: o que está na sua conta aparece aqui num instante.</p>
-    </div>
-    @for (g of ghosts; track g) {
-      <div class="ghost" aria-hidden="true"><span class="hole"></span></div>
-    }
-  </section>
+  <app-empty-state titulo="Trazendo o seu mural">
+    <p>É a primeira vez neste aparelho: o que está na sua conta aparece aqui num instante.</p>
+    <ng-container ngProjectAs="[vazio-vagas]"><ng-container *ngTemplateOutlet="vagas" /></ng-container>
+  </app-empty-state>
 } @else if (!mural.wallCount()) {
-  <section class="empty" aria-labelledby="vazio-titulo">
-    <div class="empty-card cartolina">
-      <app-pin class="pin" />
-      <h2 id="vazio-titulo">Seu mural está vazio</h2>
-      @if (notes()) {
-        <p>Um canto para listas, tarefas e ideias, cada uma numa cartolina. Começa privada; publique se quiser. Se já tem textos em .txt ou .md, traga (no computador, é só soltar aqui).</p>
-      } @else {
-        <p>Todo mural começou com uma parede vazia. Pregue a resenha {{ mural.profile().lastOne }}.</p>
-      }
-      <div class="empty-actions">
-        <button type="button" class="btn-ink" (click)="desk.newReview()">
-          <lucide-icon [img]="PlusIcon" [size]="20" aria-hidden="true" />
-          {{ notes() ? 'Pregar a primeira anotação' : 'Pregar a primeira resenha' }}
-        </button>
-        @if (notes()) {
-          <button type="button" class="btn-quiet" (click)="pickTexts()">
-            <lucide-icon [img]="TextIcon" [size]="18" aria-hidden="true" />
-            Trazer .txt ou .md
-          </button>
-        }
-        <a class="link" routerLink="/ajustes" [queryParams]="{ aba: 'backup' }">Tenho um backup</a>
-      </div>
-    </div>
-    @for (g of ghosts; track g) {
-      <div class="ghost" aria-hidden="true"><span class="hole"></span></div>
+  <app-empty-state titulo="Seu mural está vazio">
+    @if (notes()) {
+      <p>Um canto para listas, tarefas e ideias, cada uma numa cartolina. Começa privada; publique se quiser. Se já tem textos em .txt ou .md, traga: no computador, é só soltar aqui.</p>
+    } @else {
+      <p>Todo mural começou com uma parede vazia. Pregue a resenha {{ mural.profile().lastOne }}.</p>
     }
-  </section>
+    <div vazio-acoes>
+      <button type="button" class="principal" (click)="desk.newReview()">
+        <lucide-icon [img]="PlusIcon" [size]="16" aria-hidden="true" />
+        {{ notes() ? 'Pregar a primeira anotação' : 'Pregar a primeira resenha' }}
+      </button>
+      @if (notes()) {
+        <button type="button" (click)="pickTexts()">
+          <lucide-icon [img]="TextIcon" [size]="16" aria-hidden="true" />
+          Trazer .txt ou .md
+        </button>
+      }
+      <a routerLink="/ajustes" [queryParams]="{ aba: 'backup' }">
+        <lucide-icon [img]="BackupIcon" [size]="16" aria-hidden="true" />
+        Tenho um backup
+      </a>
+    </div>
+    <ng-container ngProjectAs="[vazio-vagas]"><ng-container *ngTemplateOutlet="vagas" /></ng-container>
+  </app-empty-state>
 } @else {
   <app-wall-toolbar class="toolbar" />
   <app-wall-board [access]="access()" [folderActions]="folders" [bulkEdit]="flow.open" (opened)="desk.openReview($event)" (create)="desk.newReview()" (createCanvas)="newCanvas()" (bringTexts)="pickTexts($event)" />
