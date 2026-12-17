@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CloudAccount, CloudError } from './cloud-account';
 import { KanbanStore } from './kanban-store';
-import { placeCard, sanitizeBoard } from './kanban';
+import { placeCard, sanitizeBoard, togglePerson } from './kanban';
 import { mergeNote, mergeTagSets, sharedContent } from './shared-notes';
 import { Cloud } from './cloud-config';
 import { DATA_KEYS } from './local-data';
@@ -556,6 +556,38 @@ describe('grupos compartilhados: o Kanban do grupo (rodada 4)', () => {
     await groups.pushAll();
     expect(puts).toBe(3);
     expect((server.dados['kanban'] as { cards: { note: string }[] }).cards.map((c) => c.note).sort()).toEqual(['n-dela01', 'n-dois01', 'n-um0001']);
+  });
+
+  it('duas pessoas se alocando no mesmo card ao mesmo tempo: as duas ficam alocadas (PLANO-ALOCAR-PESSOAS.md)', async () => {
+    const { groups, kanban } = setup();
+    await groups.sync();
+    const board = kanban.boardFor('Trabalho');
+    kanban.update(board.id, (b, at) => placeCard(b, 'n-um0001', b.columns[0]!.id, at));
+    await groups.pushAll();
+    // a Ana se alocou enquanto isso (rev 3 na nuvem), e eu me aloco aqui
+    const dela = togglePerson(sanitizeBoard({ ...(server.dados['kanban'] as object), category: 'Trabalho' })!, 'n-um0001', ANA.codigo, true, new Date(Date.now() + 1000).toISOString());
+    server = { ...server, rev: server.rev + 1, dados: { ...server.dados, kanban: dela } };
+    kanban.update(board.id, (b, at) => togglePerson(b, 'n-um0001', EU.codigo, true, at));
+    await groups.pushAll();
+    const card = (server.dados['kanban'] as { cards: { note: string; people?: string[] }[] }).cards[0];
+    expect(card.people?.slice().sort()).toEqual([ANA.codigo, EU.codigo].sort());
+  });
+
+  it('a junção numa aba velha não apaga o campo novo que a outra pessoa pôs no cartão (a junção de um 409)', async () => {
+    const { groups, kanban } = setup();
+    await groups.sync();
+    const board = kanban.boardFor('Trabalho');
+    const col = board.columns[0]!.id;
+    kanban.update(board.id, (b, at) => placeCard(b, 'n-um0001', col, at));
+    await groups.pushAll();
+    // outra pessoa, numa build mais nova, pôs um campo no cartão enquanto eu mexia aqui
+    const k = server.dados['kanban'] as { cards: Record<string, unknown>[] } & Record<string, unknown>;
+    server = { ...server, rev: server.rev + 1, dados: { ...server.dados, kanban: { ...k, cards: k.cards.map((c) => ({ ...c, selo: 'urgente' })) } } };
+    kanban.update(board.id, (b, at) => placeCard(b, 'n-dois001', col, at));
+    await groups.pushAll();
+    const out = server.dados['kanban'] as { cards: { note: string; selo?: string }[] };
+    expect(out.cards.map((c) => c.note).sort()).toEqual(['n-dois001', 'n-um0001']);
+    expect(out.cards.find((c) => c.note === 'n-um0001')?.selo).toBe('urgente');
   });
 
   it('a mexida que não chegou a subir (a aba fechou) continua esperando, e sobe ao abrir de novo', async () => {

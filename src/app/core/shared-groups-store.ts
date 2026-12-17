@@ -826,9 +826,14 @@ export class SharedGroupsStore {
    * a mesma junção de dois aparelhos), o resto o mudado por último (só o dono e os gestores mudam o nome).
    */
   private joined(o: SharedGroup['dados'], theirs: SharedGroup['dados'], mine: SharedGroup['dados'], manage = true): SharedGroup['dados'] {
-    const board = (d: SharedGroup['dados']) => (d['kanban'] ? sanitizeBoard({ ...(d['kanban'] as Record<string, unknown>), category: d.nome }) : null);
+    const read = (raw: unknown, nome: string) => sanitizeBoard({ ...(raw as Record<string, unknown>), category: nome });
+    const board = (d: SharedGroup['dados']) => (d['kanban'] ? read(d['kanban'], d.nome) : null);
     const [bo, bt, bm] = [board(o), board(theirs), board(mine)];
-    const kanban = bt && bm ? mergeBoards(bo ?? bt, bt, bm) : (bm ?? bt);
+    const merged = bt && bm ? mergeBoards(bo ?? bt, bt, bm) : (bm ?? bt);
+    // o que esta build não conhece no quadro da nuvem (um campo novo nos cartões, como as pessoas alocadas para a build
+    // de antes delas) volta: uma aba velha juntando não o apaga para todos (ver core/keep-unknown.ts). Só o de lá: o
+    // daqui é uma cópia mais velha, e devolvê-lo desfaria o que a build nova tirou
+    const kanban = merged && keepPart(theirs['kanban'], merged, (raw) => read(raw, theirs.nome));
     // as pastas, pasta a pasta (duas pessoas criando ou renomeando pastas ao mesmo tempo: as duas mexidas ficam)
     const list = (d: SharedGroup['dados']) => (Array.isArray(d['pastas']) ? (d['pastas'] as GroupDocFolder[]) : null);
     const [po, pt, pm] = [list(o), list(theirs), list(mine)];

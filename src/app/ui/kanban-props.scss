@@ -251,3 +251,31 @@
     background: rgb(255 129 115 / 0.12);
   }
 }
+
+/* ===== Alocadas (PLANO-ALOCAR-PESSOAS.md): a lista das dependências, com o rosto redondo na frente ===== */
+.alocadas {
+  @extend .deps;
+}
+
+.alocada {
+  @extend .dep;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 12px;
+}
+
+.rosto {
+  --foto: 28px;
+}
+
+.alocada .dep-onde {
+  font-family: var(--f-ui);
+  font-weight: 500;
+  font-size: 0.86rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ninguem {
+  margin: 0;
+  color: color-mix(in srgb, var(--ink) 66%, transparent);
+}

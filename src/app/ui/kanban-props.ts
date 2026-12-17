@@ -5,6 +5,9 @@ import { KanbanDeps } from '../core/kanban-deps';
 import { NOTES } from '../core/kinds';
 import { IMPORTANCE_LEVEL, IMPORTANCE_STEPS } from './kanban-icons';
 import { CardPicker } from './card-picker';
+import { BoardTeam, assignedOf } from '../core/board-people';
+import { KanbanPeopleSheet } from './kanban-people-sheet';
+import { PersonPhoto } from './person-photo';
 import { roveRadios } from './focus';
 
 let uid = 0;
@@ -23,7 +26,7 @@ const SCALE: readonly Importance[] = [...IMPORTANCES].reverse();
  */
 @Component({
   selector: 'app-kanban-props',
-  imports: [IconModule, CardPicker],
+  imports: [IconModule, CardPicker, KanbanPeopleSheet, PersonPhoto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kanban-props.html',
   styleUrl: './kanban-props.scss',
@@ -49,6 +52,12 @@ export class KanbanProps {
   /** O status: muda quando a pessoa termina de escrever (Enter, sair do campo). */
   readonly status = model('');
   readonly deps = model<readonly string[]>([]);
+  /** Quem está alocado (os códigos das contas, ver `KanbanCard.people`). */
+  readonly people = model<readonly string[]>([]);
+  /** As pessoas do grupo compartilhado do quadro; null num quadro só seu (a parte Alocadas nem aparece). */
+  readonly team = input<BoardTeam | null>(null);
+  /** A cor da anotação, no fio da janela de alocar. */
+  readonly stock = input('branco');
   /** Também no mural (`true`) ou só no Kanban (ver `KanbanCard.wall`). */
   readonly wall = model(true);
   /** Sem grupo: levar até ele. */
@@ -60,6 +69,7 @@ export class KanbanProps {
   protected readonly CloseIcon = ICON.fechar;
   protected readonly PlusIcon = ICON.adicionar;
   protected readonly LeaveIcon = ICON.apagar;
+  protected readonly PersonIcon = ICON.pessoa;
   protected readonly DepsIcon = ICON.dependencias;
   protected readonly iconOf = ICON_CHOICE;
   protected readonly scale = SCALE;
@@ -71,6 +81,10 @@ export class KanbanProps {
   protected readonly notesKind = NOTES;
   protected readonly rove = roveRadios;
   protected readonly picking = signal(false);
+  /** A janela de alocar usuários aberta. */
+  protected readonly allocating = signal(false);
+  /** Quem está alocado e ainda está no grupo. */
+  protected readonly assigned = computed(() => assignedOf(this.team(), this.people()));
   /** O status sendo escrito: o de fora, até a pessoa mexer (e de novo quando o de fora muda). O palco mostra este. */
   readonly draft = linkedSignal(() => this.status());
 
@@ -137,6 +151,12 @@ export class KanbanProps {
 
   protected addDep(id: string): void {
     if (!this.deps().includes(id) && this.kanbanDeps.canAdd(this.noteId(), id)) this.deps.set([...this.deps(), id]);
+  }
+
+  /** Põe ou tira uma pessoa do rascunho (vale ao salvar, como as dependências). */
+  protected togglePerson(code: string, on: boolean): void {
+    const now = this.people().filter((p) => p !== code);
+    this.people.set(on ? [...now, code] : now);
   }
 
   protected removeDep(id: string): void {

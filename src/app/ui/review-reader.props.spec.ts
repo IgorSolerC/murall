@@ -5,7 +5,9 @@ import { provideRouter } from '@angular/router';
 import { Cloud } from '../core/cloud-config';
 import { CloudAccount } from '../core/cloud-account';
 import { LocalData } from '../core/local-data';
-import { KanbanBoard, boardIdFor } from '../core/kanban';
+import { KanbanBoard, boardIdFor, togglePerson } from '../core/kanban';
+import { KanbanPeople } from '../core/kanban-people';
+import { BoardPerson, BoardTeam } from '../core/board-people';
 import { KanbanStore } from '../core/kanban-store';
 import { NoteFolders } from '../core/note-folders';
 import { Review, sanitizeReview } from '../core/review';
@@ -611,6 +613,38 @@ describe('A linha das etiquetas, o Kanban e a cartolina na escrita da leitura (R
       await settle();
       await salva();
       expect(cardOf().deps).toBeUndefined();
+    });
+
+    it('alocar usuários (PLANO-ALOCAR-PESSOAS.md): a mesma janela do card; vale ao salvar, só quem mudou aqui', async () => {
+      const EU: BoardPerson = { codigo: 'EEEE-0000', nome: 'Igor', foto: null, papel: 'dono', role: 'Você', eu: true };
+      const ANA: BoardPerson = { codigo: 'AAAA-1111', nome: 'Ana', foto: { emoji: '🐱', cor: 'rosa' }, papel: 'editor', role: 'Editor', eu: false };
+      const team: BoardTeam = { people: [EU, ANA], byCode: new Map([EU, ANA].map((x) => [x.codigo, x])), canAssign: true };
+      spyOn(TestBed.inject(KanbanPeople), 'of').and.callFake((id) => (id === TRAB ? team : null));
+      onBoard();
+      let p = await escreveNoKanban('nabre001');
+      const props = () => p.querySelector<HTMLElement>('app-kanban-props')!;
+      expect(props().textContent).toContain('Alocadas');
+      props().querySelector<HTMLButtonElement>('.por-pessoa')!.click();
+      await settle();
+      const sheet = props().querySelector<HTMLDialogElement>('app-kanban-people-sheet dialog')!;
+      expect(sheet.open).toBeTrue();
+      expect(sheet.querySelector('.titulo')!.textContent).toContain('Alocar usuários');
+      sheet.querySelector<HTMLInputElement>('.pessoa[data-pessoa="AAAA-1111"] input')!.click();
+      sheet.querySelector<HTMLButtonElement>('.pe .principal')!.click();
+      await settle();
+      expect([...props().querySelectorAll('.alocada .dep-nome')].map((n) => n.textContent)).toEqual(['Ana']);
+      // a prévia já mostra o rosto; o quadro só muda ao salvar
+      expect(p.querySelectorAll('app-kanban-preview .pessoas app-person-photo').length).toBe(1);
+      expect(cardOf().people).toBeUndefined();
+      await salva();
+      expect(cardOf().people).toEqual([ANA.codigo]);
+      // outra pessoa me alocou nesse meio-tempo; aqui eu tiro a Ana: as duas mudanças ficam
+      p = await escreveNoKanban('nabre001');
+      kanban.update(TRAB, (b, at) => togglePerson(b, 'nabre001', EU.codigo, true, at));
+      p.querySelector<HTMLButtonElement>('app-kanban-props .alocada .tirar')!.click();
+      await settle();
+      await salva();
+      expect(cardOf().people).toEqual([EU.codigo]);
     });
 
     it('ir para Feito com dependência aberta: "Esperar" deixa na coluna e guarda o resto; o sim leva', async () => {

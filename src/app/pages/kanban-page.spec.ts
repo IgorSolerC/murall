@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, provideRouter } from '@angular/router';
 import { KanbanBoard, boardIdFor, cardsIn } from '../core/kanban';
 import { KanbanStore } from '../core/kanban-store';
+import { KanbanPeople } from '../core/kanban-people';
+import { BoardPerson, BoardTeam } from '../core/board-people';
 import { Desk } from '../core/desk';
 import { Review, isDone, sanitizeReview } from '../core/review';
 import { ProfileStore } from '../core/profile-store';
@@ -779,6 +781,79 @@ describe('página do Kanban', () => {
     host.querySelector<HTMLButtonElement>('.pasta button[aria-label="Só os títulos"]')!.click();
     await settle();
     expect(seta('nsync001')!.getAttribute('aria-label')).toBe('Levar Sincronizar quadros para Fazendo');
+  });
+
+  describe('alocar usuários (PLANO-ALOCAR-PESSOAS.md)', () => {
+    const EU: BoardPerson = { codigo: 'EEEE-0000', nome: 'Igor', foto: { emoji: '🐸', cor: 'verde' }, papel: 'dono', role: 'Você', eu: true };
+    const ANA: BoardPerson = { codigo: 'AAAA-1111', nome: 'Ana', foto: { emoji: '🐱', cor: 'rosa' }, papel: 'editor', role: 'Editor', eu: false };
+    const team = (canAssign: boolean): BoardTeam => ({ people: [EU, ANA], byCode: new Map([EU, ANA].map((p) => [p.codigo, p])), canAssign });
+    /** O quadro do Trabalho como se fosse de um grupo compartilhado com a Ana. */
+    const shared = (canAssign = true) => spyOn(TestBed.inject(KanbanPeople), 'of').and.callFake((id) => (id === TRAB ? team(canAssign) : null));
+    const ficha = (id: string) => host.querySelector<HTMLElement>(`[data-nota="${id}"]`)!;
+
+    it('num quadro só seu não há botão de pessoa nem rostos', async () => {
+      const b = board();
+      b.cards[0] = { ...b.cards[0], people: [ANA.codigo] };
+      kanban.state.set(state(b));
+      await go(TRAB_URL);
+      expect(ficha('nlogin01').querySelector('.acoes .alocar')).toBeNull();
+      expect(ficha('nlogin01').querySelector('.pessoas')).toBeNull();
+    });
+
+    it('o botão de pessoa é mais uma etiqueta do padrão; a janela aloca e tira, uma pessoa por vez, e os rostos aparecem', async () => {
+      shared();
+      kanban.state.set(state(board()));
+      await go(TRAB_URL);
+      expectEtiquetaPadrao(ficha('nlogin01').querySelector<HTMLElement>('.acoes')!);
+      const botoes = [...ficha('nlogin01').querySelectorAll('.acoes button')].map((b) => b.className.split(' ')[0]);
+      expect(botoes).toEqual(['alocar', 'mexer', 'avancar']);
+      ficha('nlogin01').querySelector<HTMLButtonElement>('.acoes .alocar')!.click();
+      await settle();
+      const dialog = host.querySelector<HTMLDialogElement>('app-kanban-people-sheet dialog')!;
+      expect(dialog.open).toBeTrue();
+      expect(dialog.querySelector('.titulo')!.textContent).toContain('Alocar usuários');
+      expect(dialog.querySelector('.sub')!.textContent).toContain('Corrigir o login');
+      const linhas = [...dialog.querySelectorAll<HTMLElement>('.pessoa')];
+      expect(linhas.map((l) => l.querySelector('.nome')!.textContent)).toEqual(['Igor', 'Ana']);
+      expect(linhas.map((l) => l.querySelector('.funcao')!.textContent)).toEqual(['Você', 'Editor']);
+      linhas[1].querySelector('input')!.click();
+      linhas[0].querySelector('input')!.click();
+      await settle();
+      expect(kanban.boardFor('Trabalho').cards.find((c) => c.note === 'nlogin01')?.people).toEqual([ANA.codigo, EU.codigo]);
+      // os rostos na pílula, redondos, lado a lado, sem um sobre o outro
+      const pilula = ficha('nlogin01').querySelector<HTMLButtonElement>('.pe button.pessoas')!;
+      expect(pilula.getAttribute('aria-label')).toBe('Alocadas: Ana e você. Mudar');
+      const rostos = [...pilula.querySelectorAll<HTMLElement>('app-person-photo')];
+      expect(rostos.length).toBe(2);
+      expect(getComputedStyle(rostos[0]).borderRadius).toBe('50%');
+      expect(getComputedStyle(rostos[0]).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+      expect(rostos[1].getBoundingClientRect().left).toBeGreaterThanOrEqual(rostos[0].getBoundingClientRect().right);
+      // desmarcar tira só aquela pessoa
+      [...dialog.querySelectorAll<HTMLElement>('.pessoa')][1].querySelector('input')!.click();
+      await settle();
+      expect(kanban.boardFor('Trabalho').cards.find((c) => c.note === 'nlogin01')?.people).toEqual([EU.codigo]);
+      dialog.querySelector<HTMLButtonElement>('.pe .principal')!.click();
+      await settle();
+      expect(host.querySelector('app-kanban-people-sheet')).toBeNull();
+      // na tira do "Só os títulos", os mesmos rostos na ponta
+      host.querySelector<HTMLButtonElement>('.pasta button[aria-label="Só os títulos"]')!.click();
+      await settle();
+      expect(ficha('nlogin01').querySelectorAll('.selos .rostos app-person-photo').length).toBe(1);
+      expect(ficha('nlogin01').querySelector('.tira-nome')!.getAttribute('aria-label')).toContain('alocadas você');
+    });
+
+    it('quem só lê vê os rostos, sem o botão de pessoa e sem tocar na pílula; quem saiu do grupo não aparece', async () => {
+      shared(false);
+      const b = board();
+      b.cards[0] = { ...b.cards[0], people: ['SS11-0000', ANA.codigo] };
+      kanban.state.set(state(b));
+      await go(TRAB_URL);
+      expect(ficha('nlogin01').querySelector('.acoes .alocar')).toBeNull();
+      const pilula = ficha('nlogin01').querySelector<HTMLElement>('.pe .pessoas')!;
+      expect(pilula.tagName).toBe('SPAN');
+      expect(pilula.querySelectorAll('app-person-photo').length).toBe(1);
+      expect(pilula.textContent).toContain('Alocadas: Ana');
+    });
   });
 
   describe('dependências', () => {

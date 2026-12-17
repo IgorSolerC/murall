@@ -6,10 +6,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { ICON, IconModule } from './icons';
 import { IMPORTANCE_LABEL, KanbanCard } from '../core/kanban';
 import { KanbanDeps } from '../core/kanban-deps';
+import { BoardTeam, assignedOf, peopleLine } from '../core/board-people';
 import { Review } from '../core/review';
 import { Settings } from '../core/settings';
 import { pinningFor } from '../core/wall-physics';
 import { KanbanDepsBadge } from './kanban-deps';
+import { PersonPhoto } from './person-photo';
 import { IMPORTANCE_LEVEL, IMPORTANCE_STEPS } from './kanban-icons';
 import { CARD_IMPORTS, CARD_STYLES, CARD_TEMPLATE, ReviewCard } from './review-card';
 
@@ -74,7 +76,7 @@ export class KanbanReviewCard extends ReviewCard {
  */
 @Component({
   selector: 'app-kanban-note',
-  imports: [KanbanReviewCard, KanbanDepsBadge, IconModule, NgTemplateOutlet],
+  imports: [KanbanReviewCard, KanbanDepsBadge, IconModule, NgTemplateOutlet, PersonPhoto],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-ficha]': 'review().id', '[class.titulo]': 'dense()' },
   template: `
@@ -93,9 +95,14 @@ export class KanbanReviewCard extends ReviewCard {
             <lucide-icon [img]="NoTextIcon" [size]="15" aria-hidden="true" />
           </span>
         }
-        @if (card().importance || hasDeps()) {
-          <!-- na ponta, como no pé da ficha: o selo das dependências e os tracinhos da importância -->
+        @if (card().importance || hasDeps() || assigned().length) {
+          <!-- na ponta, como no pé da ficha: os rostos de quem está alocado, o selo das dependências e os tracinhos da importância -->
           <span class="selos">
+            @if (assigned().length) {
+              <span class="rostos" aria-hidden="true" [title]="'Alocadas: ' + assignedLine()">
+                <ng-container [ngTemplateOutlet]="faces" />
+              </span>
+            }
             @if (hasDeps()) {
               <app-kanban-deps class="dependencias" [noteId]="review().id" [owner]="review().game.name" [deps]="card().deps!" [mini]="true" (opened)="opened.emit($event)" (edit)="details.emit()" />
             }
@@ -118,7 +125,7 @@ export class KanbanReviewCard extends ReviewCard {
       <app-review-card [review]="review()" [compact]="true" [preview]="true" [checkable]="true" [looks]="looks()" (opened)="opened.emit(review().id)">
         <!-- o pé, dentro da ficha (PLANO-KANBAN-CARD-LIMPO.md): a observação entre aspas e, numa fileira que começa
              sempre pela importância (os tracinhos e o nome), as dependências e as tags em pílulas creme com o ponto da cor -->
-        @if (card().status || tags().length || card().importance || hasDeps()) {
+        @if (card().status || tags().length || card().importance || hasDeps() || assigned().length) {
           <div class="pe">
             @if (card().status; as st) {
               <button type="button" class="status" [title]="st" [attr.aria-label]="'Observação: ' + st + '. Mudar'" (click)="details.emit()">“{{ st }}”</button>
@@ -133,8 +140,22 @@ export class KanbanReviewCard extends ReviewCard {
                 <span class="imp-nome" aria-hidden="true">{{ label[imp] }}</span>
               </button>
             }
-            @if (tags().length || hasDeps()) {
+            @if (tags().length || hasDeps() || assigned().length) {
               <div class="fileira">
+                @if (assigned().length) {
+                  <!-- quem está alocado: os rostos redondos numa pílula creme, lado a lado (PLANO-ALOCAR-PESSOAS.md);
+                       tocar muda quem está, para quem pode -->
+                  @if (canAssign() && !still()) {
+                    <button type="button" class="pessoas" [title]="'Alocadas: ' + assignedLine()" [attr.aria-label]="'Alocadas: ' + assignedLine() + '. Mudar'" aria-haspopup="dialog" (click)="assign.emit()">
+                      <ng-container [ngTemplateOutlet]="faces" />
+                    </button>
+                  } @else {
+                    <span class="pessoas" [title]="'Alocadas: ' + assignedLine()">
+                      <span class="sr-only">Alocadas: {{ assignedLine() }}</span>
+                      <ng-container [ngTemplateOutlet]="faces" />
+                    </span>
+                  }
+                }
                 @if (hasDeps()) {
                   <app-kanban-deps class="dependencias" [noteId]="review().id" [owner]="review().game.name" [deps]="card().deps!" (opened)="opened.emit($event)" (edit)="details.emit()" />
                 }
@@ -154,9 +175,20 @@ export class KanbanReviewCard extends ReviewCard {
         <ng-container [ngTemplateOutlet]="adjust" />
       }
     }
+    <ng-template #faces>
+      @for (p of assigned(); track p.codigo) {
+        <app-person-photo class="rosto" [round]="true" [code]="p.codigo" [name]="p.nome" [face]="p.foto" />
+      }
+    </ng-template>
     <ng-template #adjust>
-      <!-- as ações da anotação, as etiquetas de tinta de todo card (ui/_etiqueta-acoes.scss): os ajustes e, fora da última coluna, a seta que a leva para a próxima -->
+      <!-- as ações da anotação, as etiquetas de tinta de todo card (ui/_etiqueta-acoes.scss): num quadro compartilhado,
+           alocar usuários; os ajustes e, fora da última coluna, a seta que a leva para a próxima -->
       <div class="acoes">
+        @if (canAssign()) {
+          <button type="button" class="alocar" [attr.aria-label]="'Alocar usuários em ' + review().game.name" title="Alocar usuários" aria-haspopup="dialog" (click)="assign.emit()">
+            <lucide-icon [img]="PersonIcon" [size]="16" aria-hidden="true" />
+          </button>
+        }
         <button type="button" class="mexer" [attr.aria-label]="'Ajustes de ' + review().game.name + ' no quadro'" title="Ajustes no quadro" aria-haspopup="dialog" (click)="details.emit()">
           <lucide-icon [img]="AdjustIcon" [size]="16" aria-hidden="true" />
         </button>
@@ -183,8 +215,21 @@ export class KanbanNote {
   readonly details = output<void>();
   /** A seta: levar a anotação para a coluna seguinte. */
   readonly advanced = output<void>();
+  /**
+   * As pessoas do grupo compartilhado do quadro (ver `KanbanPeople`), a mesma lista para todas as fichas; null num quadro
+   * só seu e na visita (quem visita não vê as pessoas do grupo).
+   */
+  readonly team = input<BoardTeam | null>(null);
+  /** Alocar usuários: o botão de pessoa das etiquetas, ou tocar nos rostos. */
+  readonly assign = output<void>();
 
   protected readonly AdjustIcon = ICON.ajustar;
+  protected readonly PersonIcon = ICON.pessoa;
+  /** Quem está alocado e ainda está no grupo, na ordem em que foi alocado. */
+  protected readonly assigned = computed(() => assignedOf(this.team(), this.card().people));
+  protected readonly assignedLine = computed(() => peopleLine(this.assigned()));
+  /** Pode alocar: quadro de um grupo compartilhado com mais alguém, em que você escreve. */
+  protected readonly canAssign = computed(() => !!this.team()?.canAssign);
   protected readonly NextIcon = ICON.proximo;
   protected readonly NoTextIcon = ICON.escrever;
   /** Com dependências guardadas: o selo com a conta (as apagadas não contam). */
@@ -209,6 +254,6 @@ export class KanbanNote {
   protected readonly spoken = computed(() => {
     const r = this.review();
     const { importance: imp, status } = this.card();
-    return [r.game.name, this.folderName() ? `pasta ${this.folderName()}` : '', imp ? `importância ${IMPORTANCE_LABEL[imp].toLowerCase()}` : '', status ? `observação ${status}` : '', this.noText() ? 'sem descrição' : '', r.doneAt ? 'finalizada' : ''].filter(Boolean).join(', ');
+    return [r.game.name, this.folderName() ? `pasta ${this.folderName()}` : '', imp ? `importância ${IMPORTANCE_LABEL[imp].toLowerCase()}` : '', this.assigned().length ? `alocadas ${this.assignedLine()}` : '', status ? `observação ${status}` : '', this.noText() ? 'sem descrição' : '', r.doneAt ? 'finalizada' : ''].filter(Boolean).join(', ');
   });
 }

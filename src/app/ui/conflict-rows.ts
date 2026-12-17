@@ -749,7 +749,8 @@ export function boardRows(a: KanbanBoard, b: KanbanBoard, names: RowNames = NO_N
   const byB = new Map(b.cards.map((c) => [c.note, c]));
   const strip = (c: KanbanCard | undefined) => {
     if (!c) return null;
-    const { at: _at, dress: _dress, ...rest } = c;
+    // (as pessoas alocadas só existem num quadro de grupo compartilhado, que se junta sozinho: aqui não aparecem)
+    const { at: _at, dress: _dress, people: _people, ...rest } = c;
     return rest;
   };
   for (const id of [...new Set([...byA.keys(), ...byB.keys()])]) {

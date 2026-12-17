@@ -11,7 +11,9 @@ import { map } from 'rxjs';
 import { kanbanPath } from '../core/areas';
 import { CategoryLook, categoryColorHex, tagColorHex } from '../core/category-looks';
 import { Desk } from '../core/desk';
-import { DENSE_KEY, KANBAN_LAST_KEY, KanbanBoard, KanbanCard, KanbanColumn, MAX_COLUMNS, addColumn, belongs, boardIdFor, cardsIn, defaultColumns, moveColumn, nextStop, readDense, resetBoard } from '../core/kanban';
+import { DENSE_KEY, KANBAN_LAST_KEY, KanbanBoard, KanbanCard, KanbanColumn, MAX_COLUMNS, addColumn, belongs, boardIdFor, cardsIn, defaultColumns, moveColumn, nextStop, readDense, resetBoard, togglePerson } from '../core/kanban';
+import { KanbanPeople } from '../core/kanban-people';
+import { pinningFor } from '../core/wall-physics';
 import { KanbanActions } from '../core/kanban-actions';
 import { KanbanDresser } from '../core/kanban-dresser';
 import { sortCards, sortComparator, sortSentence, sortShort, tieRange } from '../core/kanban-sort';
@@ -28,6 +30,7 @@ import { NO_TAG_OUTS, TagOuts, excludeTag, hiddenByTags, outByDefault, outTags, 
 import { CardPicker } from '../ui/card-picker';
 import { CategoryLabel } from '../ui/category-label';
 import { KanbanColumnSheet } from '../ui/kanban-column-sheet';
+import { KanbanPeopleSheet } from '../ui/kanban-people-sheet';
 import { ColumnWheel } from '../ui/column-wheel';
 import { KanbanNote } from '../ui/kanban-note';
 import { NearPool, NearScreen } from '../ui/near-screen';
@@ -147,7 +150,7 @@ interface BoardTab {
  */
 @Component({
   selector: 'app-kanban-page',
-  imports: [AccessTag, BulkEditSheet, KanbanColumnHead, SelectionTray, CardPicker, CategoryLabel, ColumnWheel, ContextMenu, TabMore, KanbanColumnSheet, KanbanNote, IconModule, MuralConfig, NearScreen, NoteMenu, PageWall, Pin, RouterLink, SearchStrip, FilterCard, FilterTags, PageTitle, SectionSwitch],
+  imports: [AccessTag, BulkEditSheet, KanbanColumnHead, SelectionTray, CardPicker, CategoryLabel, ColumnWheel, ContextMenu, TabMore, KanbanColumnSheet, KanbanNote, KanbanPeopleSheet, IconModule, MuralConfig, NearScreen, NoteMenu, PageWall, Pin, RouterLink, SearchStrip, FilterCard, FilterTags, PageTitle, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './kanban-page.html',
   styleUrl: './kanban-page.scss',
@@ -330,6 +333,34 @@ export class KanbanPage {
     const b = this.board();
     return b ? (this.kanban.labelOf(b) ?? b.category) : null;
   });
+
+  private readonly peopleOfBoard = inject(KanbanPeople);
+  /**
+   * As pessoas do grupo compartilhado do quadro (PLANO-ALOCAR-PESSOAS.md), uma lista só para todas as fichas; null num
+   * quadro só seu ou num grupo sem mais ninguém.
+   */
+  protected readonly team = computed(() => this.peopleOfBoard.of(this.board()?.id));
+  /** A anotação com a janela de alocar usuários aberta. */
+  protected readonly allocating = signal<string | null>(null);
+
+  protected peopleOf(id: string): readonly string[] {
+    return this.board()?.cards.find((c) => c.note === id)?.people ?? [];
+  }
+
+  protected noteName(id: string): string {
+    return this.kanban.notesById().get(id)?.game.name ?? '';
+  }
+
+  protected noteStock(id: string): string {
+    const n = this.kanban.notesById().get(id);
+    return n ? pinningFor(n.id, n.stock).stock : 'branco';
+  }
+
+  /** Põe ou tira uma pessoa, a partir do quadro de agora: não desfaz quem outra pessoa do grupo alocou nesse meio-tempo. */
+  protected togglePerson(id: string, code: string, on: boolean): void {
+    const b = this.board();
+    if (b && this.team()?.canAssign) this.kanban.update(b.id, (board, at) => togglePerson(board, id, code, on, at));
+  }
 
   /** O quadro é de um grupo compartilhado em que você só lê. */
   protected readonly readOnly = computed(() => {
@@ -695,6 +726,7 @@ export class KanbanPage {
       next: nextStop(b.columns, card.column)?.name ?? null,
       advance: () => this.advance(id, card.column),
       details: () => this.adjust(id),
+      ...(this.team()?.canAssign ? { people: () => this.allocating.set(id) } : {}),
     };
   }
 

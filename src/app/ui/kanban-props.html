@@ -109,6 +109,40 @@
       </span>
     </section>
 
+    <!-- quem está alocado (PLANO-ALOCAR-PESSOAS.md): só num quadro de grupo compartilhado com mais alguém. A lista, como
+         a das dependências, e o "Alocar usuários", que abre a mesma janela do botão de pessoa do card -->
+    @if (team(); as t) {
+      <section class="bloco" [attr.aria-labelledby]="id + '-pessoas'">
+        <h3 class="nome" [id]="id + '-pessoas'">Alocadas</h3>
+        @if (assigned().length) {
+          <ul class="alocadas" [attr.aria-labelledby]="id + '-pessoas'">
+            @for (p of assigned(); track p.codigo) {
+              <li class="alocada" [attr.data-pessoa]="p.codigo">
+                <app-person-photo class="rosto" [round]="true" [code]="p.codigo" [name]="p.nome" [face]="p.foto" />
+                <span class="dep-texto">
+                  <span class="dep-nome">{{ p.nome }}</span>
+                  <span class="dep-onde">{{ p.role }}</span>
+                </span>
+                @if (t.canAssign && !readOnly()) {
+                  <button type="button" class="tirar" [attr.aria-label]="'Tirar ' + (p.eu ? 'você' : p.nome) + ' da tarefa'" title="Tirar" (click)="togglePerson(p.codigo, false)">
+                    <lucide-icon [img]="CloseIcon" [size]="15" aria-hidden="true" />
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        } @else if (!t.canAssign || readOnly()) {
+          <p class="ninguem">Ninguém alocado.</p>
+        }
+        @if (t.canAssign && !readOnly()) {
+          <button type="button" class="acao por-pessoa" aria-haspopup="dialog" (click)="allocating.set(true)">
+            <lucide-icon [img]="PersonIcon" [size]="16" aria-hidden="true" />
+            Alocar usuários
+          </button>
+        }
+      </section>
+    }
+
     <!-- as que precisam estar finalizadas antes: uma lista curta e o botão de pôr outra -->
     <section class="bloco" [attr.aria-labelledby]="id + '-deps'">
       <h3 class="nome" [id]="id + '-deps'">Depende de</h3>
@@ -156,6 +190,12 @@
       </button>
     </div>
   </div>
+}
+
+@if (allocating()) {
+  @if (team(); as t) {
+    <app-kanban-people-sheet [note]="title()" [stock]="stock()" [people]="t.people" [chosen]="people()" (toggled)="togglePerson($event.code, $event.on)" (closed)="allocating.set(false)" />
+  }
 }
 
 <app-card-picker

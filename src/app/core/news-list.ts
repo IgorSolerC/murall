@@ -27,6 +27,21 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-17-alocar-usuarios',
+    version: '1.68.0',
+    kind: 'funcionalidade',
+    date: '2026-12-17',
+    title: 'Alocar pessoas nas tarefas do Kanban compartilhado',
+    notice: 'Novo: no Kanban de um grupo compartilhado, aloque as pessoas do grupo em cada tarefa.',
+    until: '2026-12-31',
+    items: [
+      'No Kanban de um grupo compartilhado, o botão de pessoa, que aparece ao passar o mouse num card, abre a janela Alocar usuários: marque uma ou mais pessoas do grupo (com busca quando o grupo é grande).',
+      'Quem está alocado aparece no pé do card, com a foto redonda de cada um lado a lado, antes da tag; tocar nas fotos abre a mesma janela.',
+      'Editando a anotação, a aba Kanban mostra as pessoas alocadas e tem o Alocar usuários; vale ao salvar, como as dependências.',
+      'Duas pessoas alocando ao mesmo tempo não se desfazem: cada uma põe e tira só quem ela mexeu. Quem só lê o grupo vê quem está alocado, sem mudar.',
+    ],
+  },
+  {
     id: '2026-12-16-marca-paginas-margem',
     version: '1.67.1',
     kind: 'ajustes',

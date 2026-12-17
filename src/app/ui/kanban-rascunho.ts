@@ -2,7 +2,8 @@ import { Signal, computed, inject, linkedSignal, signal } from '@angular/core';
 import { KanbanStore } from '../core/kanban-store';
 import { KanbanActions } from '../core/kanban-actions';
 import { KanbanDeps } from '../core/kanban-deps';
-import { Importance, KanbanBoard, cleanStatus, setImportance, setStatus } from '../core/kanban';
+import { KanbanPeople } from '../core/kanban-people';
+import { Importance, KanbanBoard, cleanStatus, setImportance, setStatus, togglePerson } from '../core/kanban';
 import type { KanbanPlace } from './kanban-preview';
 
 /** De quem é o lugar no quadro: a anotação que se escreve (o rascunho dela, ver ui/nota-rascunho.ts). */
@@ -29,6 +30,7 @@ export class KanbanRascunho {
   private readonly kanban = inject(KanbanStore);
   private readonly actions = inject(KanbanActions);
   private readonly kanbanDeps = inject(KanbanDeps);
+  private readonly kanbanPeople = inject(KanbanPeople);
 
   constructor(private readonly nota: KanbanDaNota) {}
 
@@ -38,13 +40,17 @@ export class KanbanRascunho {
     return c ? this.kanban.boardFor(c) : null;
   });
 
-  /** A etapa (a coluna), a importância, o status e as dependências escolhidos: valem ao salvar (ver `apply`). */
+  /** As pessoas do grupo compartilhado do quadro, para alocar (PLANO-ALOCAR-PESSOAS.md); null num quadro só seu. */
+  readonly team = computed(() => this.kanbanPeople.of(this.board()?.id));
+
+  /** A etapa (a coluna), a importância, o status, as dependências e as pessoas escolhidos: valem ao salvar (ver `apply`). */
   readonly column = signal<string | null>(null);
   readonly importance = signal<Importance | null>(null);
   readonly status = signal('');
   readonly deps = signal<readonly string[]>([]);
+  readonly people = signal<readonly string[]>([]);
   /** O lugar como estava ao começar (ou ao trocar de grupo): salvar só grava o que mudou aqui. */
-  private start: { column: string | null; importance: Importance | null; status: string; deps: readonly string[] } = { column: null, importance: null, status: '', deps: [] };
+  private start: { column: string | null; importance: Importance | null; status: string; deps: readonly string[]; people: readonly string[] } = { column: null, importance: null, status: '', deps: [], people: [] };
   /** Também no mural (`true`) ou só no Kanban, escolhido aqui; null: o que já vale (o da anotação, ou o do grupo). */
   private readonly wallChoice = signal<boolean | null>(null);
   /** Também no mural ou só no Kanban: o escolhido, senão o da anotação no quadro, senão o do grupo de agora. */
@@ -94,12 +100,13 @@ export class KanbanRascunho {
       importance: this.importance(),
       status: cleanStatus(draft ?? this.status()),
       deps: this.deps(),
+      people: this.people(),
     };
   }
 
   /** O que está escolhido, para quem escreve saber se algo mudou. */
   snapshot(): string {
-    return JSON.stringify([this.column(), this.importance(), cleanStatus(this.status()), this.deps(), this.wallChoice()]);
+    return JSON.stringify([this.column(), this.importance(), cleanStatus(this.status()), this.deps(), this.people(), this.wallChoice()]);
   }
 
   /** O lugar como está no quadro do grupo de agora (ou o pedido pela coluna de onde a nova veio). */
@@ -114,8 +121,9 @@ export class KanbanRascunho {
     this.importance.set(card?.importance ?? null);
     this.status.set(card?.status ?? '');
     this.deps.set(card?.deps ?? []);
+    this.people.set(card?.people ?? []);
     this.wallChoice.set(null);
-    this.start = { column: card?.column ?? null, importance: card?.importance ?? null, status: cleanStatus(card?.status ?? ''), deps: card?.deps ?? [] };
+    this.start = { column: card?.column ?? null, importance: card?.importance ?? null, status: cleanStatus(card?.status ?? ''), deps: card?.deps ?? [], people: card?.people ?? [] };
     this.from.set(card?.column ?? null);
     // serve a outra anotação agora: a última coluna é a dela, não a da anterior
     this.lastColumn.set(column);
@@ -131,11 +139,13 @@ export class KanbanRascunho {
     const column = this.column();
     const status = cleanStatus(this.status());
     const deps = this.deps();
+    // as pessoas só num quadro em que você aloca; e, salvando, só quem foi posto ou tirado aqui (ver `apply`)
+    const people = this.team()?.canAssign ? this.people() : this.start.people;
     const wall = this.wallChoice();
     if (isNew) {
       // a escolha igual à do grupo não é guardada: a anotação segue o grupo
       const own = wall !== null && wall === this.kanban.groupKanbanOnly(this.nota.noteCategory()) ? { wall } : {};
-      this.kanban.pending.set(b && column ? { board: b.id, column, importance: this.importance(), status, deps: [...deps], ...own } : null);
+      this.kanban.pending.set(b && column ? { board: b.id, column, importance: this.importance(), status, deps: [...deps], ...(people.length ? { people: [...people] } : {}), ...own } : null);
       return;
     }
     if (!b) return;
@@ -151,7 +161,14 @@ export class KanbanRascunho {
         const now = board.cards.find((c) => c.note === id);
         if (!now) return board;
         const ranked = importance !== start.importance && now.importance !== importance ? setImportance(board, id, importance, at) : board;
-        return status !== start.status ? setStatus(ranked, id, status, at) : ranked;
+        const told = status !== start.status ? setStatus(ranked, id, status, at) : ranked;
+        // as pessoas, uma a uma: quem foi posto ou tirado aqui, sem desfazer quem outra pessoa do grupo alocou nesse meio-tempo
+        const before = new Set(start.people);
+        const after = new Set(people);
+        let placed = told;
+        for (const p of people) if (!before.has(p)) placed = togglePerson(placed, id, p, true, at);
+        for (const p of start.people) if (!after.has(p)) placed = togglePerson(placed, id, p, false, at);
+        return placed;
       });
       // a que acabou de entrar no quadro ganha as dependências agora (antes, não tinha onde guardar)
       if (deps.join() !== start.deps.join() && deps.join() !== this.kanbanDeps.idsOf(id).join()) this.kanbanDeps.set(id, deps);

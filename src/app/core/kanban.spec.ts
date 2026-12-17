@@ -28,6 +28,7 @@ import {
   setImportance,
   updateColumn,
 } from './kanban';
+import { mergeBoards, mergePeople, setPeople, togglePerson } from './kanban';
 import { KanbanActions } from './kanban-actions';
 import { KANBAN_KEY, KanbanStore } from './kanban-store';
 import { Review, isDone, sanitizeReview } from './review';
@@ -716,5 +717,61 @@ describe('Kanban', () => {
       expect(TestBed.inject(Settings).tagColor('urgente')).toBe('laranja');
       expect(kanban.state().removed['qvelho']).toBeTruthy();
     });
+  });
+});
+
+/** As pessoas alocadas numa anotação do quadro (PLANO-ALOCAR-PESSOAS.md). */
+describe('Kanban: as pessoas alocadas', () => {
+  const ANA = 'AAAA-1111';
+  const BIA = 'BBBB-2222';
+  const EU = 'EEEE-0000';
+  const T0 = '2026-12-17T10:00:00.000Z';
+  const T1 = '2026-12-17T10:01:00.000Z';
+  const T2 = '2026-12-17T10:02:00.000Z';
+  const base = (): KanbanBoard => {
+    const b = freshBoard('Trabalho');
+    return placeCard(b, 'n-um0001', b.columns[0]!.id, T0);
+  };
+  const people = (b: KanbanBoard) => b.cards.find((c) => c.note === 'n-um0001')?.people;
+
+  it('guarda só códigos de conta, sem repetir, e some quando fica vazia', () => {
+    const b = base();
+    const raw = { ...b, cards: [{ ...b.cards[0], people: [ANA, 'nada', ANA, 7, BIA] }] };
+    expect(people(sanitizeBoard(raw)!)).toEqual([ANA, BIA]);
+    const on = setPeople(b, 'n-um0001', [BIA, ANA], T1);
+    expect(people(on)).toEqual([BIA, ANA]);
+    expect(on.cards[0].at).toBe(T1);
+    expect(setPeople(on, 'n-um0001', [BIA, ANA], T2)).toBe(on);
+    expect('people' in setPeople(on, 'n-um0001', [], T2).cards[0]).toBeFalse();
+    expect(setPeople(b, 'fora0001', [ANA], T1)).toBe(b);
+  });
+
+  it('pôr e tirar uma pessoa não mexe nas outras', () => {
+    let b = togglePerson(base(), 'n-um0001', ANA, true, T1);
+    b = togglePerson(b, 'n-um0001', BIA, true, T1);
+    expect(people(b)).toEqual([ANA, BIA]);
+    b = togglePerson(b, 'n-um0001', ANA, false, T2);
+    expect(people(b)).toEqual([BIA]);
+  });
+
+  it('a junção é pessoa a pessoa: quem um lado pôs fica, quem um lado tirou sai', () => {
+    expect(mergePeople([ANA], [ANA, BIA], [ANA, EU])).toEqual([ANA, BIA, EU]);
+    expect(mergePeople([ANA, BIA], [BIA], [ANA, BIA, EU])).toEqual([BIA, EU]);
+    expect(mergePeople(undefined, undefined, [EU])).toEqual([EU]);
+    expect(mergePeople([ANA], [], [ANA])).toEqual([]);
+  });
+
+  it('duas pessoas se alocando no mesmo card ao mesmo tempo: as duas ficam (o quadro da junção)', () => {
+    const o = base();
+    const a = togglePerson(o, 'n-um0001', EU, true, T1);
+    const b = setImportance(togglePerson(o, 'n-um0001', ANA, true, T2), 'n-um0001', 'critico', T2);
+    const m = mergeBoards(o, a, b);
+    expect(people(m)).toEqual([EU, ANA]);
+    expect(m.cards[0].importance).toBe('critico');
+    // e a que tirou alguém enquanto a outra se pôs
+    const o2 = setPeople(o, 'n-um0001', [ANA], T0);
+    const tirou = togglePerson(o2, 'n-um0001', ANA, false, T2);
+    const pos = togglePerson(o2, 'n-um0001', BIA, true, T1);
+    expect(people(mergeBoards(o2, tirou, pos))).toEqual([BIA]);
   });
 });

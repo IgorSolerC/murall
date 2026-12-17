@@ -363,6 +363,8 @@
                         (opened)="read($event)"
                         (details)="adjust(it.card.note)"
                         (advanced)="advance(it.card.note, v.col.id)"
+                        [team]="team()"
+                        (assign)="allocating.set(it.card.note)"
                       />
                     } @else {
                       <div
@@ -536,6 +538,20 @@
     [emptyText]="pickerEmpty()"
     (picked)="placePicked($event)"
   />
+
+  <!-- alocar usuários numa anotação (PLANO-ALOCAR-PESSOAS.md): cada toque grava só a pessoa tocada -->
+  @if (allocating(); as id) {
+    @if (team(); as t) {
+      <app-kanban-people-sheet
+        [note]="noteName(id)"
+        [stock]="noteStock(id)"
+        [people]="t.people"
+        [chosen]="peopleOf(id)"
+        (toggled)="togglePerson(id, $event.code, $event.on)"
+        (closed)="allocating.set(null)"
+      />
+    }
+  }
 
   @if (columnSheet(); as c) {
     <app-kanban-column-sheet

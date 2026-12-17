@@ -61,7 +61,7 @@ import { SpendingStore } from './core/spending-store';
 import { PixelGallery } from './core/pixel-gallery-store';
 import { PixelUpgrade } from './core/pixel-upgrade';
 import { KanbanDresser } from './core/kanban-dresser';
-import { doneChange, placeCard, setDeps, setImportance, setStatus, setWall } from './core/kanban';
+import { doneChange, placeCard, setDeps, setImportance, setPeople, setStatus, setWall } from './core/kanban';
 import { NoteDone } from './core/note-done';
 import { TRY_AGAIN } from './ui/follow-toasts';
 import { FichaLinks, isFichaPath } from './core/ficha-link';
@@ -673,7 +673,9 @@ export class App {
       // a importância e o status escolhidos na parte Quadro do editor
       const ranked = spot.importance ? setImportance(placed, id, spot.importance, at) : placed;
       const told = spot.status ? setStatus(ranked, id, spot.status, at) : ranked;
-      const linked = spot.deps?.length ? setDeps(told, id, spot.deps, at) : told;
+      const deps = spot.deps?.length ? setDeps(told, id, spot.deps, at) : told;
+      // quem foi alocado no editor (PLANO-ALOCAR-PESSOAS.md)
+      const linked = spot.people?.length ? setPeople(deps, id, spot.people, at) : deps;
       // também no mural ou só no Kanban, escolhido no editor (sem escolha: o do grupo)
       return spot.wall === undefined ? linked : setWall(linked, id, spot.wall, at);
     });

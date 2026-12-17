@@ -121,16 +121,20 @@
 
 /* as tags: pílulas de papel creme com o ponto da cor que o dono deu a cada uma; o creme é o mesmo em toda cartolina,
    então a cor aparece até na tag da cor da ficha; sem cor, o ponto cinza */
-.etq {
+%pilula-creme {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
   height: 20px;
-  padding: 0 7px 0 6px;
   border-radius: 999px;
   background: #f7f4ec;
   color: #151515;
   box-shadow: 0 0 0 1px rgb(21 21 21 / 0.08);
+}
+
+.etq {
+  @extend %pilula-creme;
+  gap: 5px;
+  padding: 0 7px 0 6px;
   font-family: var(--f-label);
   font-weight: 700;
   font-size: 0.7rem;
@@ -152,6 +156,41 @@
   }
 }
 
+/* quem está alocado (PLANO-ALOCAR-PESSOAS.md): os rostos redondos lado a lado, nunca um sobre o outro, na pílula creme
+   das tags (o desenho do dono); sem "+N": com muitas, a pílula cresce e a fileira quebra a linha */
+.pessoas {
+  @extend %pilula-creme;
+  gap: 3px;
+  height: 22px;
+  padding: 0 3px;
+  border: 0;
+}
+
+button.pessoas {
+  cursor: pointer;
+  transition: box-shadow var(--t-ui) var(--ease-ui);
+
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: 0 0 0 1.5px rgb(21 21 21 / 0.42);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--focus, var(--hi));
+    outline-offset: 1px;
+  }
+}
+
+.rosto {
+  --foto: 18px;
+}
+
+/* depois dos rostos, as tags com o mesmo respiro que depois das dependências */
+.fileira > .pessoas + .sr-only + .etq {
+  margin-left: 6px;
+}
+
 /* ===== As ações da anotação no quadro: as etiquetas de tinta do Fixar e do Finalizar =====
    O desenho e as reações moram em ui/_etiqueta-acoes.scss. Presas na beirada de cima da ficha, metade
    para fora (não cobrem o nome): os ajustes e, fora da última coluna, a seta para a coluna seguinte
@@ -168,9 +207,14 @@
   }
 }
 
+.alocar,
 .mexer,
 .avancar {
   @include et.botao;
+}
+
+.alocar {
+  @include et.cor-na-mao(var(--etiqueta-azul));
 }
 
 .mexer {
@@ -183,13 +227,13 @@
 
 /* com o mouse em cima, ou com o teclado num dos botões dela. O foco que volta para a ficha (ao fechar
    a leitura, ou depois da seta) não mostra a etiqueta: ela só aparecia sem a mão estar lá */
-:host(:hover) .acoes :is(.mexer, .avancar),
-.acoes:has(:focus-visible) :is(.mexer, .avancar) {
+:host(:hover) .acoes :is(.alocar, .mexer, .avancar),
+.acoes:has(:focus-visible) :is(.alocar, .mexer, .avancar) {
   @include et.mostra;
 }
 
 /* arrastando, ninguém mostra as ações (nem a cópia que segue o ponteiro) */
-:host-context(.kanban-arrastando) .acoes :is(.mexer, .avancar) {
+:host-context(.kanban-arrastando) .acoes :is(.alocar, .mexer, .avancar) {
   opacity: 0;
   pointer-events: none;
 }
@@ -319,6 +363,12 @@
   opacity: 0.86;
 }
 
+/* quem está alocado, na ponta da tira: os mesmos rostos, lado a lado, sem a pílula (a tira já é o papel deles) */
+.selos .rostos {
+  display: inline-flex;
+  gap: 3px;
+}
+
 /* a importância: só os tracinhos, na tinta da tira */
 .imp-mini {
   display: inline-flex;
@@ -348,6 +398,7 @@
     rotate: none;
     opacity: 0.6;
 
+    .alocar,
     .mexer,
     .avancar {
       width: 30px;

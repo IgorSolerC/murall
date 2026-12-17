@@ -41,6 +41,8 @@ export interface KanbanSpot {
   status?: string;
   /** As dependências escolhidas no editor (ver `KanbanCard.deps`). */
   deps?: string[];
+  /** Quem está alocado, escolhido no editor (ver `KanbanCard.people`). */
+  people?: string[];
   /** Também no mural, ou só no Kanban, escolhido no editor (sem o campo: o do grupo; ver `KanbanCard.wall`). */
   wall?: boolean;
 }

@@ -13,6 +13,8 @@ export interface PersonFace {
  * com a borda branca do papel fotográfico, meio torta (sempre do mesmo jeito para a mesma pessoa).
  * Sem foto, a inicial a pincel numa cartolina sorteada pelo código. É enfeite: quem usa escreve o
  * nome ao lado. O tamanho vem de `--foto` (42px).
+ * Redonda (`round`): o rosto das pessoas alocadas no Kanban (PLANO-ALOCAR-PESSOAS.md), o emoji num círculo liso do
+ * papel do perfil, sem a borda do papel fotográfico, sem giro e sem fibra.
  */
 @Component({
   selector: 'app-person-photo',
@@ -22,7 +24,8 @@ export interface PersonFace {
     'aria-hidden': 'true',
     '[attr.data-cor]': 'stock()',
     '[style.--stock]': "'var(--stock-' + stock() + ')'",
-    '[style.rotate.deg]': 'tilt()',
+    '[class.redonda]': 'round()',
+    '[style.rotate.deg]': 'round() ? null : tilt()',
   },
   template: `
     @if (face(); as f) {
@@ -46,6 +49,18 @@ export interface PersonFace {
         0 4px 7px -2px rgb(0 0 0 / 0.5);
     }
 
+    /* o rosto redondo: liso, reto, o papel do perfil até a beirada e um fio de tinta só para separar do papel creme */
+    :host(.redonda) {
+      border: 0;
+      border-radius: 50%;
+      background-image: none;
+      box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+    }
+
+    :host(.redonda) .pf-emoji {
+      font-size: calc(var(--lado) * 0.58);
+    }
+
     .pf-emoji {
       font-size: calc(var(--lado) * 0.5);
       line-height: 1;
@@ -64,6 +79,8 @@ export class PersonPhoto {
   readonly code = input.required<string>();
   readonly name = input.required<string>();
   readonly face = input<PersonFace | null | undefined>(null);
+  /** O rosto redondo e liso, em vez da foto revelada. */
+  readonly round = input(false);
 
   protected readonly stock = computed(() => this.face()?.cor ?? initialStock(this.code()));
   protected readonly initial = computed(() => ([...this.name().trim()][0] ?? '?').toLocaleUpperCase('pt-BR'));

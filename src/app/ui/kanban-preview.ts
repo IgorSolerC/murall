@@ -3,6 +3,7 @@ import { withLook } from '../core/card-look';
 import { FRESH_AT, Importance, KanbanBoard, KanbanCard, belongs, cardsIn, readDense } from '../core/kanban';
 import { Review } from '../core/review';
 import { ReviewStore } from '../core/review-store';
+import { KanbanPeople } from '../core/kanban-people';
 
 import { KanbanNote } from './kanban-note';
 import { KanbanColumnHead } from './kanban-column-head';
@@ -14,6 +15,8 @@ export interface KanbanPlace {
   importance: Importance | null;
   status: string;
   deps: readonly string[];
+  /** Quem está alocado (ver `KanbanCard.people`). */
+  people: readonly string[];
 }
 
 /**
@@ -36,12 +39,12 @@ export interface KanbanPlace {
         <!-- a mesma etiqueta da coluna do quadro (a peça do quadro e da visita) -->
         <app-kanban-column-head [col]="col" [total]="total()" [ids]="false" />
         <ol class="fichas">
-          <li><app-kanban-note [review]="dressed()" [card]="card()" [dense]="dense()" [still]="true" /></li>
+          <li><app-kanban-note [review]="dressed()" [card]="card()" [dense]="dense()" [still]="true" [team]="team()" /></li>
         </ol>
       </section>
     } @else {
       <div class="sozinha" inert>
-        <app-kanban-note [review]="dressed()" [card]="card()" [dense]="dense()" [still]="true" />
+        <app-kanban-note [review]="dressed()" [card]="card()" [dense]="dense()" [still]="true" [team]="team()" />
       </div>
     }
   `,
@@ -60,6 +63,10 @@ export class KanbanPreview {
   /** A coluna onde entraria, ainda não sendo tarefa (a pedida pela coluna de onde a nova veio, ou a primeira). */
   readonly firstColumn = input<string | null>(null);
 
+
+  /** As pessoas do grupo compartilhado do quadro: a ficha mostra os rostos de quem está alocado agora. */
+  private readonly people = inject(KanbanPeople);
+  protected readonly team = computed(() => this.people.of(this.board()?.id));
 
   /** É (ou vai ser, ao salvar) tarefa no quadro. */
   protected readonly on = computed(() => this.place().column !== null);
@@ -86,7 +93,7 @@ export class KanbanPreview {
 
   protected readonly card = computed<KanbanCard>(() => {
     const p = this.place();
-    return { note: this.note().id, column: this.column()?.id ?? '', importance: p.importance, status: p.status, ...(p.deps.length ? { deps: [...p.deps] } : {}), at: FRESH_AT };
+    return { note: this.note().id, column: this.column()?.id ?? '', importance: p.importance, status: p.status, ...(p.deps.length ? { deps: [...p.deps] } : {}), ...(p.people.length ? { people: [...p.people] } : {}), at: FRESH_AT };
   });
 
   /** Quantas a coluna tem, contando esta (só as que estão no quadro de verdade, as do grupo dele, como na página). */

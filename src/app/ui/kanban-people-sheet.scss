@@ -1,0 +1,112 @@
+@use 'janela-limpa' as jl;
+@use 'mao-limpa' as limpa;
+
+/* Alocar usuários (ui/kanban-people-sheet.ts): a janela da mão limpa, com uma linha por pessoa do grupo. Cada linha é a
+   caixinha da mão limpa esticada na largura toda: o quadradinho, o rosto redondo, o nome e o papel embaixo. */
+:host {
+  display: contents;
+}
+
+dialog.alocar {
+  @include jl.folha(440px);
+}
+
+.janela {
+  @include jl.janela;
+}
+
+.topo {
+  @include jl.topo;
+  padding-block: 12px;
+}
+
+.cabeca {
+  min-width: 0;
+}
+
+.titulo {
+  @include jl.titulo;
+}
+
+.sub {
+  @include jl.sub;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fecha {
+  @include jl.fecha;
+}
+
+.corpo {
+  @include jl.corpo;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.busca {
+  @include limpa.campo;
+  margin-bottom: 8px;
+}
+
+.pessoas {
+  display: grid;
+  gap: 2px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+/* a caixinha de marcar, na largura toda: o toque pega a linha inteira */
+.pessoa {
+  @include jl.caixinha;
+  grid-template-columns: 18px 32px minmax(0, 1fr);
+  gap: 12px;
+  width: auto;
+  min-height: 52px;
+  margin: 0;
+  padding: 8px 12px 8px 10px;
+  color: var(--ink);
+
+  &:has(input:checked) {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+}
+
+.rosto {
+  --foto: 32px;
+}
+
+.quem {
+  display: grid;
+  min-width: 0;
+}
+
+.nome {
+  overflow: hidden;
+  font: 600 1rem/1.25 var(--f-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.funcao {
+  color: color-mix(in srgb, var(--ink) 66%, transparent);
+  font: 500 0.86rem/1.25 var(--f-ui);
+}
+
+.ninguem {
+  padding: 14px 10px;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+  font: 500 0.95rem/1.4 var(--f-ui);
+}
+
+.pe {
+  @include jl.pe;
+  @include jl.fio-do-pe;
+}
+
+.botao {
+  @include jl.botao;
+}

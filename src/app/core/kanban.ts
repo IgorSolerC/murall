@@ -120,6 +120,12 @@ export interface KanbanCard {
    */
   status?: string;
   /**
+   * Quem está alocado na anotação (PLANO-ALOCAR-PESSOAS.md): os códigos das contas (`K7QF-M2XA`) das pessoas do grupo
+   * compartilhado do quadro, na ordem em que foram postas. Só aparece num quadro de grupo compartilhado; quem saiu do
+   * grupo fica guardado, mas não aparece. Na junção, pessoa a pessoa (ver `mergePeople`).
+   */
+  people?: string[];
+  /**
    * Onde mais a anotação aparece: `false`, só no Kanban (fora do mural de anotações); `true`, também
    * no mural, mesmo com o grupo pedindo "só no Kanban". Sem o campo, segue o grupo (ver
    * `CategoryPrefs.kanbanOnly` e `onWall`). Saindo do quadro, a anotação volta para o mural: nunca fica
@@ -183,6 +189,8 @@ export const MAX_COLUMNS = 20;
 export const MAX_CARDS = 1000;
 /** Quantas dependências uma anotação pode ter. */
 export const MAX_DEPS = 30;
+/** Quantas pessoas cabem numa anotação: o dono do grupo e os 60 membros. */
+export const MAX_PEOPLE = 61;
 export const NAME_MAX = 40;
 /** O tamanho do status de uma anotação no quadro: curto, um adendo ao lado da importância. */
 export const STATUS_MAX = 28;
@@ -319,6 +327,15 @@ function sanitizeDeps(raw: unknown, note: string): string[] {
   return [...new Set(asList(raw).map(cleanId))].filter((d) => d && d !== note).slice(0, MAX_DEPS);
 }
 
+/** O código de uma conta, como a nuvem escreve (`K7QF-M2XA`), ou '' (o mesmo alfabeto de `normalizeCode`). */
+const PERSON_RE = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
+const cleanPerson = (v: unknown): string => (typeof v === 'string' && PERSON_RE.test(v) ? v : '');
+
+/** As pessoas alocadas guardadas numa anotação: códigos de conta, sem repetir, na ordem. */
+function sanitizePeople(raw: unknown): string[] {
+  return [...new Set(asList(raw).map(cleanPerson))].filter(Boolean).slice(0, MAX_PEOPLE);
+}
+
 /** As anotações guardadas de um quadro (com o que veio delas): só as de coluna que existe, uma vez cada. */
 function sanitizeCards(raw: unknown, columns: readonly KanbanColumn[]): { card: KanbanCard; raw: Record<string, unknown> }[] {
   const out: { card: KanbanCard; raw: Record<string, unknown> }[] = [];
@@ -330,6 +347,7 @@ function sanitizeCards(raw: unknown, columns: readonly KanbanColumn[]): { card: 
     const dress = sanitizeDress(cr['dress'], columns);
     const deps = sanitizeDeps(cr['deps'], note);
     const status = cleanStatus(cr['status']);
+    const people = sanitizePeople(cr['people']);
     out.push({
       card: {
         note,
@@ -339,6 +357,7 @@ function sanitizeCards(raw: unknown, columns: readonly KanbanColumn[]): { card: 
         ...(typeof cr['wall'] === 'boolean' ? { wall: cr['wall'] } : {}),
         ...(dress ? { dress } : {}),
         ...(deps.length ? { deps } : {}),
+        ...(people.length ? { people } : {}),
         ...(isIso(cr['at']) ? { at: cr['at'] } : {}),
       },
       raw: cr,
@@ -575,6 +594,12 @@ export function mergeBoards(o: KanbanBoard, a: KanbanBoard, b: KanbanBoard): Kan
       const tx = x.at ?? '';
       const ty = y.at ?? '';
       card = mergeFields(z, x, y, tx !== ty ? tx > ty : preferA);
+      // as pessoas, uma a uma: duas pessoas se alocando ao mesmo tempo ficam as duas
+      const people = mergePeople(z?.people, x.people, y.people);
+      if (canonicalJson(people) !== canonicalJson(card.people ?? [])) {
+        const { people: _, ...plain } = card;
+        card = people.length ? { ...plain, people } : plain;
+      }
       const at = tx > ty ? x.at : y.at;
       if (at) card = { ...card, at };
     } else {
@@ -601,6 +626,18 @@ export function mergeBoards(o: KanbanBoard, a: KanbanBoard, b: KanbanBoard): Kan
     columns,
   ).map((c) => c.card);
   return { id: a.id, category: a.category, at, columns, cards };
+}
+
+/**
+ * As pessoas alocadas de dois lados juntas, a partir da base `o`: fica quem está nos dois, e quem um lado pôs depois
+ * da base; sai quem um lado tirou. A ordem é a de `a`, com as que só `b` pôs no fim.
+ */
+export function mergePeople(o: readonly string[] | undefined, a: readonly string[] | undefined, b: readonly string[] | undefined): string[] {
+  const base = new Set(o ?? []);
+  const sa = new Set(a ?? []);
+  const sb = new Set(b ?? []);
+  const keep = (p: string) => (sa.has(p) && sb.has(p)) || (!base.has(p) && (sa.has(p) || sb.has(p)));
+  return [...new Set([...(a ?? []), ...(b ?? [])])].filter(keep).slice(0, MAX_PEOPLE);
 }
 
 const sameCard = (x: KanbanCard, y: KanbanCard) => canonicalJson(x) === canonicalJson(y);
@@ -824,6 +861,35 @@ export function setDeps(b: KanbanBoard, note: string, deps: readonly string[], a
     },
     at,
   );
+}
+
+/**
+ * As pessoas alocadas na anotação passam a ser `people` (na ordem dada; vazia: ninguém). Quem chama (o toque numa
+ * pessoa, o editor ao salvar) muda só quem tocou, a partir do que está no quadro agora (ver `togglePerson`): assim não
+ * desfaz o que outra pessoa do grupo mudou nesse meio-tempo.
+ */
+export function setPeople(b: KanbanBoard, note: string, people: readonly string[], at: string): KanbanBoard {
+  const card = b.cards.find((c) => c.note === note);
+  if (!card) return b;
+  const next = sanitizePeople(people);
+  if (canonicalJson(next) === canonicalJson(card.people ?? [])) return b;
+  return touch(
+    b,
+    {
+      cards: b.cards.map((c) => {
+        if (c.note !== note) return c;
+        const { people: _, ...plain } = c;
+        return { ...plain, ...(next.length ? { people: next } : {}), at };
+      }),
+    },
+    at,
+  );
+}
+
+/** Põe (`on`) ou tira uma pessoa da anotação, sem mexer nas outras alocadas. */
+export function togglePerson(b: KanbanBoard, note: string, person: string, on: boolean, at: string): KanbanBoard {
+  const now = b.cards.find((c) => c.note === note)?.people ?? [];
+  return setPeople(b, note, on ? [...now.filter((p) => p !== person), person] : now.filter((p) => p !== person), at);
 }
 
 /**

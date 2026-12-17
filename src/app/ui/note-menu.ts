@@ -34,6 +34,8 @@ export interface NoteMenuBoard {
   advance: () => void;
   /** O editor da anotação, na aba Kanban (etapa, importância, observação, dependências). */
   details: () => void;
+  /** Alocar usuários (só num quadro de grupo compartilhado com mais alguém, para quem escreve nele). */
+  people?: () => void;
 }
 
 /** Onde o menu abre e para onde o foco volta. */
@@ -174,6 +176,7 @@ export class NoteMenu {
         const done = isDone(r);
         act.push({ id: 'finalizar', label: done ? 'Reabrir' : 'Finalizar', icon: done ? ICON.recomecar : ICON.pronto, run: () => this.noteDone.finishAsking(id, !done) });
       }
+      if (a.board?.people) act.push({ id: 'alocar', label: 'Alocar usuários', icon: ICON.pessoa, dialog: true, hint: 'Quem do grupo está nesta tarefa', run: a.board.people });
       if (a.board?.next) act.push({ id: 'avancar', label: `Levar para ${a.board.next}`, icon: ICON.proximo, run: a.board.advance });
       if (a.board) {
         act.push({ id: 'quadro', label: 'Ajustes no quadro', icon: ICON.ajustar, dialog: true, hint: 'A etapa, a importância, a observação e as dependências, na aba Kanban', run: a.board.details });
