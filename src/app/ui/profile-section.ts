@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { FolderTree } from '../core/folders';
+import { SectionHead } from './section-head';
 import { RouterLink } from '@angular/router';
 import { ICON, IconModule } from './icons';
 import { profileOf } from '../core/kinds';
@@ -18,7 +19,7 @@ import { ReviewCard } from './review-card';
  */
 @Component({
   selector: 'app-profile-section',
-  imports: [IconModule, MiniPolaroid, ReviewCard, RouterLink],
+  imports: [IconModule, MiniPolaroid, ReviewCard, RouterLink, SectionHead],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-section.html',
   styleUrl: './profile-section.scss',

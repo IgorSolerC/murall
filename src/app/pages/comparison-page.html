@@ -1,6 +1,5 @@
-<header class="topo">
-  <h1 class="tape-label big">Comparar murais</h1>
-</header>
+<!-- o nome da página fica na linha do nome, na parede (ui/page-title.ts); aqui, só para o leitor de tela -->
+<h1 class="sr-only">Comparar murais</h1>
 
 @if (!follow.available()) {
   <!-- só com conta: o mural de alguém vem pela nuvem, pelo código ou pela lista de amigos -->
@@ -69,7 +68,7 @@
         />
 
         <section id="fichas" class="fichas" aria-labelledby="fichas-titulo">
-          <h2 id="fichas-titulo" class="tape-label">As fichas</h2>
+          <app-section-head class="fichas-cab" label="As fichas" [level]="2" headingId="fichas-titulo" />
 
           <!-- a pasta, como a das anotações: as divisórias em cima trocam a lista; no corpo, a busca e
                os controles em tinta e, depois do picote, o que a busca achou -->

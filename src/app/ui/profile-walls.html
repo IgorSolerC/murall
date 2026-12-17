@@ -1,7 +1,6 @@
 <section class="bloco murais" aria-labelledby="murais-titulo">
   <header class="cabeca">
-    <h2 id="murais-titulo" class="tape-label">{{ own() ? 'Os seus murais' : 'Os murais de ' + name() }}</h2>
-    <span class="risco" aria-hidden="true"></span>
+    <app-section-head [label]="own() ? 'Os seus murais' : 'Os murais de ' + name()" [level]="2" headingId="murais-titulo" />
     @if (editable()) {
       <a class="giz arrumar" routerLink="/perfil/editar" aria-label="Arrumar os murais em Editar o perfil">
         <lucide-icon [img]="EditIcon" [size]="15" aria-hidden="true" />

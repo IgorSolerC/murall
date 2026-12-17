@@ -13,22 +13,9 @@
   padding-bottom: 56px;
 }
 
+/* o nome da prateleira a giz, a cabeça das seções da parede (ui/section-head.ts) */
 .mao-cab {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
   margin-bottom: 14px;
-
-  .tape-label {
-    margin: 0;
-  }
-}
-
-.mao-nota {
-  color: var(--wall-ink-2);
-  font-family: var(--f-hand);
-  font-size: 1.05rem;
 }
 
 .coisa {

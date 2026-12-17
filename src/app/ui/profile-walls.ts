@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { SectionHead } from './section-head';
 import { RouterLink } from '@angular/router';
 import { ICON, IconModule } from './icons';
 import { KINDS, Kind, countOf, profileOf } from '../core/kinds';
@@ -26,7 +27,7 @@ const WALL_COLOR: Record<Kind, string> = {
  */
 @Component({
   selector: 'app-profile-walls',
-  imports: [CoverSleeve, IconModule, MiniCartolina, RouterLink],
+  imports: [CoverSleeve, IconModule, MiniCartolina, RouterLink, SectionHead],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-walls.html',
   styleUrl: './profile-walls.scss',

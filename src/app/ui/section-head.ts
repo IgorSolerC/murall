@@ -40,7 +40,9 @@ import { ICON, IconModule } from './icons';
 
     <ng-template #dentro>
       <span class="nome">{{ label() }}</span>
-      <span class="n" aria-hidden="true">{{ count() }}</span>
+      @if (count() !== null) {
+        <span class="n" aria-hidden="true">{{ count() }}</span>
+      }
       @if (detail()) {
         <span class="detalhe" aria-hidden="true">{{ detail() }}</span>
       }
@@ -55,8 +57,8 @@ import { ICON, IconModule } from './icons';
 export class SectionHead {
   /** O nome da seção ("Outubro de 2026", "Fixadas", "#trabalho"). */
   readonly label = input.required<string>();
-  /** Quantas fichas (ou baralhos) a seção tem. */
-  readonly count = input.required<number>();
+  /** Quantas fichas (ou baralhos) a seção tem; sem número (`null`), a seção que não conta nada ("Sempre à mão"). */
+  readonly count = input<number | null>(null);
   /** O que vem depois do número, menor: "média 8,4", "1 rejogada". Vazio, nada. */
   readonly detail = input('');
   /** O resumo inteiro, para o leitor de tela e a dica ("3 jogos · média 8,4"). */

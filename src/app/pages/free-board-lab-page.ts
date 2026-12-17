@@ -27,8 +27,8 @@ import { LabImages, bigBoard, mansionBoard } from './free-board-lab-data';
         <p class="desenhando">Desenhando os cômodos…</p>
       }
       <nav class="troca" aria-label="Quadros do laboratório">
-        <a class="tape-label" routerLink="." [queryParams]="{}" [attr.aria-current]="big() ? null : 'page'">Mansão</a>
-        <a class="tape-label" routerLink="." [queryParams]="{ quadro: 'grande' }" [attr.aria-current]="big() ? 'page' : null">2.000 peças</a>
+        <a class="btn-quiet" routerLink="." [queryParams]="{}" [attr.aria-current]="big() ? null : 'page'">Mansão</a>
+        <a class="btn-quiet" routerLink="." [queryParams]="{ quadro: 'grande' }" [attr.aria-current]="big() ? 'page' : null">2.000 peças</a>
       </nav>
     </div>
   `,

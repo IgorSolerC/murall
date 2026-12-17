@@ -1,6 +1,7 @@
 import { reviewPath } from '../core/areas';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { Router } from '@angular/router';
+import { SectionHead } from '../ui/section-head';
 import { ICON, IconModule } from '../ui/icons';
 import { Desk } from '../core/desk';
 import { countOf, g } from '../core/kinds';
@@ -65,7 +66,7 @@ interface Row {
  */
 @Component({
   selector: 'app-side-by-side-page',
-  imports: [BonusSticker, CoverSleeve, IconModule, PenMark, ReviewCard, Skulls, StatusLabel, VerdictStamp],
+  imports: [BonusSticker, CoverSleeve, IconModule, PenMark, ReviewCard, SectionHead, Skulls, StatusLabel, VerdictStamp],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './side-by-side-page.html',
   styleUrl: './side-by-side-page.scss',

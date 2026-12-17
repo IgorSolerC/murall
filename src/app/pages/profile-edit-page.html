@@ -1,5 +1,6 @@
 <header class="cabeca">
-  <h1 class="tape-label big">Seu perfil</h1>
+  <!-- o nome da página fica na linha do nome, na parede (ui/page-title.ts); aqui, só para o leitor de tela -->
+  <h1 class="sr-only">Seu perfil</h1>
   <p class="resumo">Vale na hora{{ shared() ? ' e vai junto com a sua conta' : '' }}</p>
   <a class="btn-quiet voltar" routerLink="/perfil">
     <lucide-icon [img]="BackIcon" [size]="18" aria-hidden="true" />

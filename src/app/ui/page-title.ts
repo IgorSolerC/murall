@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { CALENDAR_PATH, DICTIONARY_PATH, PIXEL_ARTS_PATH, SPENDING_PATH, areaOf, isVisitPath, pathOf } from '../core/areas';
+import { CALENDAR_PATH, DICTIONARY_PATH, LOOSE_PAGES, PIXEL_ARTS_PATH, SPENDING_PATH, areaOf, isVisitPath, pathOf } from '../core/areas';
 import { PARTES_DO_SITE, PARTE_OUTROS } from '../../../shared/topo-do-murall';
 import { ICON, IconModule } from './icons';
 import { SectionSwitch } from './section-switch';
@@ -57,6 +57,8 @@ const NOME_DE_OUTROS: Record<string, string> = {
     }
   `,
   styles: `
+    @use 'titulo-na-parede' as parede;
+
     :host {
       display: flex;
       flex-wrap: wrap;
@@ -76,27 +78,15 @@ const NOME_DE_OUTROS: Record<string, string> = {
       --capsulas-pe: 12px;
     }
 
+    /* o nome à caneta com o fio da cor da parte (a da etiqueta dela no varal): ui/_titulo-na-parede.scss */
     .nome-da-parte {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
+      @include parede.letra;
+      @include parede.com-fio;
       flex: none;
       /* as cápsulas longe do nome: 36px entre os dois, o dobro de antes (o dono, 08/dez: "o título
          da página é muito colado com as opções") */
       margin: 0 18px 0 0;
-      color: var(--wall-ink);
-      font: 700 2.15rem/1 var(--f-caneta);
       white-space: nowrap;
-
-      /* o fio da cor da parte (a da etiqueta dela no varal) */
-      &::before {
-        content: '';
-        flex: none;
-        width: 4px;
-        height: 1.05em;
-        border-radius: 2px;
-        background: var(--cor, var(--hi));
-      }
     }
 
     /* a volta para Outros: a giz, a seta recua um pouco ao passar */
@@ -144,9 +134,6 @@ const NOME_DE_OUTROS: Record<string, string> = {
            computador (6 aqui e os 6 do pé) */
         --capsulas-pe: 6px;
       }
-      .nome-da-parte {
-        font-size: 1.8rem;
-      }
       .volta-da-parte {
         margin-left: auto;
       }
@@ -183,14 +170,14 @@ export class PageTitle implements OnInit, OnDestroy {
   /** Uma página de dentro de Outros (não a própria página de Outros): o nome dela, com a volta. */
   protected readonly back = computed(() => this.area() === 'extras' && this.path() !== '/extras');
 
-  /** O nome: o da parte (Anotações, Análises), o da página de Outros, ou "Amigos". */
+  /** O nome: o da parte (Anotações, Análises), o da página de Outros, ou o de uma página de parte nenhuma. */
   protected readonly name = computed<string | null>(() => {
     const path = this.path();
     const area = this.area();
     if (area === 'extras' && path !== '/extras') return NOME_DE_OUTROS[path] ?? this.routeTitle() ?? PARTE_OUTROS.label;
     if (area) return PARTES_DO_SITE.find((p) => p.area === area)?.label ?? null;
-    if (path === '/amigos') return 'Amigos';
-    return null;
+    // as páginas de parte nenhuma (Amigos, Ajustes, Novidades, Seu perfil): o nome delas, sem a volta
+    return LOOSE_PAGES[path] ?? null;
   });
 
   /** A cor do fio: a da parte no topo (as páginas de Outros têm a delas). */

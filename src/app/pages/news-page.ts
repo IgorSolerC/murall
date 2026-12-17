@@ -33,7 +33,8 @@ const TILTS = [-0.4, 0.3, -0.2, 0.45, -0.3, 0.2];
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="cabeca">
-      <h1 class="tape-label big">Novidades</h1>
+      <!-- o nome da página fica na linha do nome, na parede (ui/page-title.ts) -->
+      <h1 class="sr-only">Novidades</h1>
       <p class="resumo">Versão {{ version }}</p>
     </header>
 

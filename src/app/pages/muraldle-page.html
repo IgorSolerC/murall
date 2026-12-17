@@ -1,5 +1,6 @@
 <header class="placar-linha topo">
-  <h1 class="tape-label big" id="placar" tabindex="-1">Muraldle</h1>
+  <!-- o nome fica na linha do nome, na parede (ui/page-title.ts); o h1 é o alvo do foco ao recomeçar -->
+  <h1 class="sr-only" id="placar" tabindex="-1">Muraldle</h1>
   <p class="contagem">
     @if (mode() === 'dia') {
       Adivinhe a ficha do dia {{ owner().mine ? 'do seu mural' : 'do mural de ' + owner().name }}.

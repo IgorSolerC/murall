@@ -1,5 +1,6 @@
 <header class="topo">
-  <h1 class="tape-label big">Estatísticas</h1>
+  <!-- o nome da página fica na linha do nome, na parede (ui/page-title.ts); aqui, só para o leitor de tela -->
+  <h1 class="sr-only">Estatísticas</h1>
   @if (all().length) {
     <p class="intro">
       O {{ whose() }} de {{ profile().plural }} em números: {{ intro() }}

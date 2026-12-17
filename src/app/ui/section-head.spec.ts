@@ -26,7 +26,7 @@ import { SectionHead } from './section-head';
 class Host {
   readonly width = signal(400);
   readonly label = signal('Outubro de 2026');
-  readonly count = signal(3);
+  readonly count = signal<number | null>(3);
   readonly detail = signal('média 9,1');
   readonly foldable = signal(true);
   readonly open = signal(true);
@@ -60,6 +60,14 @@ describe('SectionHead', () => {
     // o leitor de tela ouve o resumo inteiro, não "3" e "média 9,1" soltos
     expect(el.querySelector('.n')!.getAttribute('aria-hidden')).toBe('true');
     expect(el.querySelector('.sr-only')!.textContent).toContain('3 jogos · média 9,1');
+  });
+
+  it('sem número (a parte que não conta fichas, como o "Sempre à mão"): o nome, o detalhe e o fio, na mesma linha', async () => {
+    const { el, line } = await head((h) => h.count.set(null));
+    expect(el.querySelector('.n')).toBeNull();
+    expect(el.querySelector('.nome')!.textContent).toBe('Outubro de 2026');
+    expect(el.querySelector('.detalhe')!.textContent).toBe('média 9,1');
+    expect(line.getBoundingClientRect().height).toBe(30);
   });
 
   it('o nome comprido numa seção estreita não quebra a linha nem alarga a seção: ganha reticências', async () => {

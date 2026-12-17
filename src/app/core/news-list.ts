@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-17-vazios-nada-aqui',
+    id: '2026-12-17-vazios-e-titulos',
     version: '1.68.1',
     kind: 'ajustes',
     date: '2026-12-17',
@@ -37,6 +37,7 @@ export const NEWS: NewsEntry[] = [
       'O Kanban sem quadro e os Flashcards sem baralho seguem o mesmo desenho, com os campos lisos; o baralho vazio ganhou os botões Novo flashcard e Trazer anotações ali mesmo.',
       'A Wishlist, o Pra depois, as Pixel arts, os Gastos e o Feed dos Amigos vazios também: o mesmo cartão, com o primeiro passo em destaque.',
       'A busca sem resultado, a pasta e o grupo vazios, o Tudo finalizado, as Estatísticas e o Ranking sem fichas e o mural de quem você visita também: o cartão laranja quando a busca não acha, com o caminho de volta em destaque.',
+      'Os títulos em fita-crepe saíram: o nome de cada página fica só na linha de cima, com o fio de cor (agora também em Ajustes, Novidades, Seu perfil e Amigos), e as partes de uma página, como Sempre à mão e As fichas, levam o nome a giz das seções do mural.',
     ],
   },
   {

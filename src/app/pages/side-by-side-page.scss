@@ -74,6 +74,13 @@
   gap: 12px 18px;
   margin-bottom: 34px;
   padding-left: 4px;
+
+  /* o nome a giz, a cabeça das seções da parede (ui/section-head.ts): o fio vai até os botões */
+  app-section-head {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
 }
 
 /* uma fileira só, sem seções */

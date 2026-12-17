@@ -1,11 +1,8 @@
 @let s = section();
 <section class="bloco secao" [class.no-quadro]="s.frame === 'quadro'" [attr.aria-label]="s.title || 'Seção sem nome'">
   <header class="cabeca">
-    <h2 class="tape-label">{{ s.title || 'Seção sem nome' }}</h2>
-    @if (s.note) {
-      <p class="secao-nota">{{ s.note }}</p>
-    }
-    <span class="risco" aria-hidden="true"></span>
+    <!-- o nome da seção a giz, com a linha da pessoa e o fio até o Arrumar: a cabeça das seções da parede -->
+    <app-section-head [label]="s.title || 'Seção sem nome'" [detail]="s.note || ''" [summary]="s.note || ''" [level]="2" />
     @if (editable()) {
       <a class="giz arrumar" routerLink="/perfil/editar" [attr.aria-label]="'Arrumar a seção ' + (s.title || 'sem nome') + ' em Editar o perfil'">
         <lucide-icon [img]="EditIcon" [size]="15" aria-hidden="true" />

@@ -1,7 +1,8 @@
 @let v = view();
 
 <header class="topo">
-  <h1 class="tape-label big">Uso das APIs</h1>
+  <!-- o nome da página fica na linha do nome, na parede (ui/page-title.ts); aqui, só para o leitor de tela -->
+  <h1 class="sr-only">Uso das APIs</h1>
   <p class="intro" aria-live="polite">
     @if (loading() && v) {
       Atualizando…

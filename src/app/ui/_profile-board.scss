@@ -1,5 +1,5 @@
 /* O que as partes do perfil (as pastas dos murais e as seções) têm em comum: o bloco que se arruma
-   pela própria largura, o giz na parede e o cabeçalho com a fita, a linha da pessoa, o risco e o
+   pela própria largura, o giz na parede e o cabeçalho com o nome a giz (a cabeça das seções da parede) e o
    "Arrumar". Quem inclui é o componente de cada parte (ver ui/profile-walls e ui/profile-section). */
 @mixin bloco {
   .bloco {
@@ -25,42 +25,19 @@
     text-shadow: var(--chalk-shadow);
   }
 
-  /* ===== O cabeçalho de cada parte (os murais e as seções), como o das redes: o título numa linha
-     só com a ação na ponta. O título é uma fita-crepe pequena, a linha da pessoa vai a giz ao lado,
-     e um risco tracejado leva até o "Arrumar" (só no seu) ===== */
+  /* ===== O cabeçalho de cada parte (os murais e as seções), como o das redes: o nome a giz numa linha só, a cabeça
+     das seções da parede (ui/section-head.ts: o nome, a linha da pessoa e o fio), com a ação na ponta (só no seu) ===== */
   .cabeca {
     display: flex;
     align-items: center;
     gap: 8px 16px;
     margin-bottom: 24px;
 
-    .tape-label {
-      flex: 0 1 auto;
+    app-section-head {
+      flex: 1 1 auto;
+      width: auto;
       min-width: 0;
-      margin: 0;
-      padding: 6px 16px 4px;
-      font-size: 1.24rem;
-      overflow-wrap: anywhere;
     }
-  }
-
-  /* a linha da pessoa, escrita a giz na parede ao lado da fita */
-  .secao-nota {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 56ch;
-    font-family: var(--f-hand);
-    font-size: 1.12rem;
-    line-height: 1.25;
-    color: var(--wall-ink);
-    rotate: -1deg;
-    text-shadow: var(--chalk-shadow);
-  }
-
-  .risco {
-    flex: 1 1 40px;
-    min-width: 40px;
-    border-top: 2px dashed rgb(243 239 230 / 0.22);
   }
 
   .arrumar {
@@ -84,20 +61,6 @@
     &:focus-visible {
       outline: 3px solid var(--hi);
       outline-offset: 2px;
-    }
-  }
-
-  /* estreito: a linha da pessoa desce para baixo da fita, e o risco some */
-  @container bloco (max-width: 559px) {
-    .cabeca {
-      flex-wrap: wrap;
-    }
-    .secao-nota {
-      order: 5;
-      flex-basis: 100%;
-    }
-    .risco {
-      visibility: hidden;
     }
   }
 }

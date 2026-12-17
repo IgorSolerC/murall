@@ -144,6 +144,17 @@ export function pathOf(url: string): string {
 /** As páginas de Outros (`/extras`): o Ranking e o Comparar já eram abas e moram lá dentro. */
 const EXTRAS = ['/extras', '/ranking', '/comparar'];
 
+/**
+ * As páginas que não são de parte nenhuma, com o nome que a linha do nome (ui/page-title.ts) põe na parede: o mesmo
+ * título das partes (a caneta e o fio de cor), no lugar da fita-crepe de antes (o cartão "Remover títulos de durex").
+ */
+export const LOOSE_PAGES: Readonly<Record<string, string>> = {
+  '/amigos': 'Amigos',
+  '/ajustes': 'Ajustes',
+  '/novidades': 'Novidades',
+  '/perfil/editar': 'Seu perfil',
+};
+
 /** O Uso das APIs (só a conta de admin): mora em Extras, mas não depende de mural nenhum. */
 export const API_USAGE_PATH = '/extras/uso-das-apis';
 

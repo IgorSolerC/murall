@@ -24,6 +24,7 @@ import { PomodoroStore } from '../core/pomodoro-store';
 import { originalsOf } from '../core/review';
 import { brlShort, monthOfDay, rowsIn, totals } from '../core/spending';
 import { SpendingStore } from '../core/spending-store';
+import { SectionHead } from '../ui/section-head';
 import { ICON, IconModule } from '../ui/icons';
 import { KindTabs } from '../ui/kind-tabs';
 import { PlasticLetters } from '../ui/plastic-letters';
@@ -90,7 +91,7 @@ const vezes = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : 
  */
 @Component({
   selector: 'app-extras-page',
-  imports: [CashBook, CrtMonitor, DeskCalendar, IconModule, JapaneseDictionary, KindTabs, PlasticLetters, PomodoroDial, RouterLink, Shelf, SteelSafe],
+  imports: [CashBook, CrtMonitor, DeskCalendar, IconModule, JapaneseDictionary, KindTabs, PlasticLetters, PomodoroDial, RouterLink, SectionHead, Shelf, SteelSafe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './extras-page.html',
   styleUrl: './extras-page.scss',

@@ -199,11 +199,27 @@ describe('a linha do nome embaixo do topo (PLANO-HEADER.md, rodada 2)', () => {
     expect(capsules().length).toBe(0);
   });
 
-  it('no Perfil, nos Ajustes, em Amigos e na visita não aparece', async () => {
-    for (const url of ['/perfil', '/ajustes', '/novidades', '/amigos', '/comparar/mural']) {
+  it('no Perfil e na visita não aparece', async () => {
+    for (const url of ['/perfil', '/comparar/mural']) {
       await go(url);
       expect(name()).withContext(url).toBeNull();
       expect(getComputedStyle(host).display).withContext(url).toBe('none');
+    }
+  });
+
+  it('nas páginas de parte nenhuma, o nome na parede no lugar da fita-crepe: sem volta, sem cápsulas e sem seções', async () => {
+    const nomes: Record<string, string> = { '/ajustes': 'Ajustes', '/novidades': 'Novidades', '/perfil/editar': 'Seu perfil', '/amigos': 'Amigos' };
+    for (const [url, nome] of Object.entries(nomes)) {
+      await go(url);
+      expect(name()).withContext(url).toBe(nome);
+      expect(getComputedStyle(host).display).withContext(url).not.toBe('none');
+      // a caneta com o fio de cor, como o das partes (ui/_titulo-na-parede.scss)
+      const el = host.querySelector<HTMLElement>('.nome-da-parte')!;
+      expect(getComputedStyle(el).fontFamily).withContext(url).toContain('Caveat');
+      expect(getComputedStyle(el, '::before').width).withContext(url).toBe('4px');
+      expect(back()).withContext(url).toBeNull();
+      expect(capsules().length).withContext(url).toBe(0);
+      expect(sections().length).withContext(url).toBe(0);
     }
   });
 

@@ -141,7 +141,7 @@ describe('só no Kanban, nas telas', () => {
     const el: HTMLElement = f.nativeElement;
     expect(el.querySelector('h2')!.textContent!.trim()).toBe('Tudo no Kanban');
     expect(el.textContent).toContain('As 2 anotações de Trabalho estão só no Kanban.');
-    expect(el.querySelector('a.btn-ink')!.getAttribute('href')).toBe(`/anotacoes/kanban/${TRAB}`);
+    expect(el.querySelector('app-empty-state a.principal')!.getAttribute('href')).toBe(`/anotacoes/kanban/${TRAB}`);
     [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes('Mostrar aqui'))!.click();
     await f.whenStable();
     expect(TestBed.inject(WallView).visible().map((r) => r.id).sort()).toEqual(['ntarefa1', 'ntarefa2']);

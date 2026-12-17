@@ -1,0 +1,29 @@
+// O título escrito direto na parede (o cartão "Remover títulos de durex antigos"): o nome à caneta (Caveat 700, o
+// nome das fichas) na tinta da parede, sem fita-crepe. A linha do nome (ui/page-title.ts) o usa com o fio de 4px da
+// cor da parte à esquerda; o placar dos jogos e o "Lado a lado", sem o fio (não são o nome da página).
+
+@mixin letra {
+  margin: 0;
+  color: var(--wall-ink);
+  font: 700 2.15rem/1 var(--f-caneta);
+
+  @media (max-width: 720px) {
+    font-size: 1.8rem;
+  }
+}
+
+/* o fio da cor da parte, antes do nome: `--cor`, ou o realce */
+@mixin com-fio {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 4px;
+    height: 1.05em;
+    border-radius: 2px;
+    background: var(--cor, var(--hi));
+  }
+}

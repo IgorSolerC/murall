@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SectionHead } from '../ui/section-head';
 import { ICON, IconModule } from '../ui/icons';
 import { ColleagueStore } from '../core/colleague-store';
 import { Cloud } from '../core/cloud-config';
@@ -103,6 +104,7 @@ const byName = (a: Review, b: Review) => nameCollator.compare(a.game.name, b.gam
     ReviewReader,
     RouterLink,
     SearchStrip,
+    SectionHead,
     Skulls,
     StatusLabel,
     VerdictStamp,

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { areaOf, isVisitPath, muralFree, pathOf } from '../core/areas';
+import { LOOSE_PAGES, areaOf, isVisitPath, muralFree, pathOf } from '../core/areas';
 import { KINDS, Kind, SCORED_KINDS } from '../core/kinds';
 import { Settings } from '../core/settings';
 import { KindTabs } from './kind-tabs';
@@ -73,14 +73,16 @@ export class AreaBar {
   });
 
   /**
-   * Aparece nas três partes (fora da visita) e em Amigos com um mural por vez; não aparece quando a página pôs a
-   * linha do nome nela mesma.
+   * Aparece nas três partes (fora da visita) e nas páginas de parte nenhuma (Amigos, Ajustes, Novidades, Seu perfil);
+   * não aparece quando a página pôs a linha do nome nela mesma.
    */
   protected readonly shown = computed(() => {
     if (this.dock.inPage() > 0) return false;
     const area = this.area();
     if (area === 'anotacoes' || area === 'analises') return true;
     if (this.inExtras()) return true;
+    // as páginas de parte nenhuma também têm o nome na parede (era a fita-crepe dentro delas)
+    if (LOOSE_PAGES[this.path()]) return true;
     return !!this.picker();
   });
 }

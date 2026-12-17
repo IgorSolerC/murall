@@ -1,7 +1,7 @@
 <!-- Sem nada marcado não há página: o efeito em side-by-side-page.ts volta para o mural, já no modo de marcar -->
 @if (side.count()) {
   <header class="cabeca">
-    <h1 class="tape-label big" id="lado-titulo">Lado a lado</h1>
+    <h1 class="titulo-na-parede" id="lado-titulo">Lado a lado</h1>
     <p class="resumo">{{ summary() }}</p>
     <div class="cabeca-acoes">
       <button type="button" class="btn-quiet" (click)="pickMore()">
@@ -198,7 +198,7 @@
 
   <section class="fichas-sec" aria-labelledby="fichas-titulo">
     <div class="fichas-cabeca">
-      <h2 class="tape-label" id="fichas-titulo">{{ side.count() === 1 ? 'A ficha' : 'As fichas' }}</h2>
+      <app-section-head [label]="side.count() === 1 ? 'A ficha' : 'As fichas'" [count]="side.count()" [level]="2" headingId="fichas-titulo" />
       <div class="group density" role="group" aria-label="Tipo de ficha">
         <button
           type="button"

@@ -74,7 +74,8 @@ describe('a página de Extras', () => {
 
   it('tem a prateleira com o Pomodoro e as Pixel arts, e os letreiros Jogar e Números com as seis linhas', async () => {
     const t = await open({ signedIn: false });
-    expect(t.host.querySelector('#extras-mao')?.textContent?.trim()).toBe('Sempre à mão');
+    // o nome a giz, a cabeça das seções da parede (sem a fita-crepe de antes)
+    expect(t.host.querySelector('#extras-mao .nome')?.textContent?.trim()).toBe('Sempre à mão');
     expect(t.linha('/extras/pomodoro')).not.toBeNull();
     expect(t.linha('/extras/pixel-arts')).not.toBeNull();
     expect(t.boards()).toEqual(['Jogar', 'Números']);
