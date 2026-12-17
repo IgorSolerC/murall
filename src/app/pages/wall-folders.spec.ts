@@ -1,4 +1,4 @@
-import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, WritableSignal, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
@@ -12,6 +12,7 @@ import { VisitView } from '../core/visit-view';
 import { WallState } from '../core/wall-view';
 import { WallToolbar } from '../ui/wall-toolbar';
 import { WallAccess, WallBoard } from './wall-board';
+import { expectVazioPadrao } from '../testing/vazio.spec';
 
 /**
  * As pastas na parede e o caminho na barra (PLANO-PASTAS.md, rodada 2), montados como na visita: a mesma
@@ -187,11 +188,34 @@ describe('as pastas na parede de quem você visita', () => {
     expect(folderButton('Vazia').querySelector('.pendentes')).toBeNull();
   });
 
+  it('o grupo com tudo finalizado: o cartão verde no meio, com a fita da finalizada e, na visita, só o Mostrar finalizadas', async () => {
+    const store = TestBed.inject(ColleagueStore) as unknown as { selected: WritableSignal<Colleague | null> };
+    store.selected.set({ ...MARINA, reviews: MARINA.reviews.map((r) => (r.category === 'Trabalho' ? { ...r, doneAt: '2026-10-02' } : r)) });
+    // (outra pessoa aberta volta à primeira aba: a escolha vem depois)
+    await settle();
+    visit.setNoteTab('c:trabalho');
+    await settle();
+    const card = el.querySelector<HTMLElement>('app-empty-state.tudo-feito')!;
+    expect(card.querySelector('h2')!.textContent).toBe('Tudo finalizado');
+    expect(card.dataset['tom']).toBe('feito');
+    expect(card.querySelector('.vazio-cartao')!.getAttribute('data-cor')).toBe('verde');
+    // a fita presa na quina de baixo do cartão, sem cobrir o botão
+    const fita = card.querySelector<HTMLElement>('.carimbo-geral')!.getBoundingClientRect();
+    const papel = card.querySelector<HTMLElement>('.vazio-cartao')!.getBoundingClientRect();
+    expect(Math.abs(fita.right - papel.right)).toBeLessThan(12);
+    const botoes = [...card.querySelectorAll<HTMLButtonElement>('.vazio-acoes button')];
+    expect(botoes.map((b) => b.textContent!.trim())).toEqual(['Mostrar finalizadas']);
+    expect(botoes[0]!.classList).toContain('principal');
+    // (a fita é atravessada: a caixa dela sobe alto; o que conta é o botão ficar à esquerda da quina)
+    expect(botoes[0]!.getBoundingClientRect().right).toBeLessThanOrEqual(fita.left + 8);
+  });
+
   it('a pasta vazia diz que está vazia; na visita, sem o botão de escrever', async () => {
     folderButton('Vazia').click();
     await settle();
     expect(el.querySelector('.pasta-vazia h2')!.textContent).toContain('Vazia está vazia');
-    expect(el.querySelector('.pasta-vazia .btn-ink')).toBeNull();
+    expect(el.querySelector('.pasta-vazia .principal')).toBeNull();
+    expectVazioPadrao(el.querySelector('.pasta-vazia')!, 'nada');
   });
 
   it('procurando dentro da pasta: a barra diz onde, e "Procurar em todo o grupo" volta à raiz', async () => {

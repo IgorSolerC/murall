@@ -12,7 +12,6 @@ import { FolderAsking, WISH_UNITS } from '../ui/folder-asking';
 import { FolderCard } from '../ui/folder-card';
 import { FolderMoveSheet } from '../ui/folder-move-sheet';
 import { FolderPath } from '../ui/folder-path';
-import { Pin } from '../ui/pin';
 import { EmptyState } from '../ui/empty-state';
 import { WallDrag, WallDragItem, WallDrop, grabOf } from './wall-drag';
 import { ICON, IconModule } from '../ui/icons';
@@ -87,7 +86,7 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
  */
 @Component({
   selector: 'app-wishlist-page',
-  imports: [PickMenu, ContextMenu, EmptyState, Pin, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, SearchHighlight, SearchStrip, SelectionTray, WishActions, WishClip, WishCover, WishNote, WishTags, SectionSwitch],
+  imports: [PickMenu, ContextMenu, EmptyState, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, SearchHighlight, SearchStrip, SelectionTray, WishActions, WishClip, WishCover, WishNote, WishTags, SectionSwitch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'onEscape()', '[class.com-sorteio]': 'winner()', '[class.com-tira]': 'marking()' },
   template: `
@@ -281,28 +280,24 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
       }
 
       @if (filtering() && !visible().length) {
-        <!-- a busca e os filtros não acharam nada: o cartão das Anotações -->
-        <section class="no-results cartolina" aria-live="polite">
-          <app-pin class="pin" color="#f4f4f0" />
-          <h2>{{ openFolder() ? 'Nada nesta pasta com esse filtro' : 'Nada na wishlist com esse filtro' }}</h2>
+        <!-- a busca e os filtros não acharam nada: o cartão do "nada aqui" (ui/empty-state.ts) -->
+        <app-empty-state class="no-results" tom="nada" [anuncia]="true" [titulo]="openFolder() ? 'Nada nesta pasta com esse filtro' : 'Nada na wishlist com esse filtro'">
           <p>{{ noneText() }}</p>
-          <div class="acoes-vazio">
-            <button type="button" class="btn-quiet" (click)="clear()">Limpar a busca e os filtros</button>
+          <div vazio-acoes>
+            <button type="button" class="principal" (click)="clear()">Limpar a busca e os filtros</button>
           </div>
-        </section>
+        </app-empty-state>
       } @else if (folderEmpty()) {
-        <!-- a pasta aberta não tem nada: o cartão da pasta vazia das Anotações -->
-        <section class="no-results cartolina pasta-vazia" aria-live="polite">
-          <app-pin class="pin" color="#f4f4f0" />
-          <h2>{{ folderPath().at(-1)?.name }} está vazia</h2>
+        <!-- a pasta aberta não tem nada: o cartão da pasta vazia -->
+        <app-empty-state class="no-results pasta-vazia" tom="nada" [anuncia]="true" [titulo]="(folderPath().at(-1)?.name ?? '') + ' está vazia'">
           <p>Nenhum recorte nesta pasta ainda. O que você recortar aqui já nasce nela, e dá para arrastar um até o nome dela no caminho.</p>
-          <div class="acoes-vazio">
-            <button type="button" class="btn-ink" (click)="desk.newWish()">
-              <lucide-icon [img]="CutIcon" [size]="19" aria-hidden="true" />
+          <div vazio-acoes>
+            <button type="button" class="principal" (click)="desk.newWish()">
+              <lucide-icon [img]="CutIcon" [size]="16" aria-hidden="true" />
               Adicionar {{ g(mural.profile(), 'um', 'uma') }} {{ mural.profile().singular }}
             </button>
           </div>
-        </section>
+        </app-empty-state>
       }
 
       @if (shownView() === 'grade') {
@@ -435,7 +430,6 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
     @use '../ui/pastas-parede' as pastas;
     @use '../ui/arrasto';
     @use '../ui/caderno';
-    @use '../ui/sem-resultados' as sem;
     @use '../ui/marcada' as marca;
 
     :host {
@@ -473,8 +467,7 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
     /* o vão da pasta aberta (soltar ali guarda nela): o mesmo tracejado, em volta da parede */
     .recortes[data-alvo],
     .grade[data-alvo],
-    .pastas[data-alvo],
-    .no-results[data-alvo] {
+    .pastas[data-alvo] {
       outline: 2.5px dashed var(--hi);
       outline-offset: 10px;
       border-radius: 4px;
@@ -493,18 +486,6 @@ const WISH_WORDS = ['recorte', 'recortes'] as const;
     app-filter-card.cartela {
       margin-top: -22px;
       margin-bottom: 44px;
-    }
-
-    /* o cartão de quando não há nada à mostra: o das Anotações (ui/_sem-resultados.scss) */
-    @include sem.cartao;
-    .acoes-vazio {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px 18px;
-    }
-    .pasta-vazia h2 {
-      overflow-wrap: anywhere;
     }
 
     /* ===== A colagem: colunas, cada recorte de uma largura e um tanto fora do prumo ===== */
@@ -1038,7 +1019,7 @@ export class WishlistPage {
         else wishTrigger.openAt(grab.id, x, y, box);
       },
       scope: () => host.querySelector('.recortes, .grade, .pastas'),
-      gap: '.recortes, .grade, .pastas, .no-results',
+      gap: '.recortes, .grade, .pastas, app-empty-state.no-results .vazio-cartao',
       pieces: {
         selector: '.desejo[data-ficha], app-wish-cover[data-ficha]',
         idOf: (el) => el.getAttribute('data-ficha'),

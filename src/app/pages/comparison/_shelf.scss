@@ -1,6 +1,6 @@
 @use "../../ui/divisorias" as div;
 
-/* Peças que a comparação e o mural do colega dividem: atalhos de mural e a cartolina de vazio. */
+/* Peças que a comparação e o mural do colega dividem: atalhos de mural e a frase do nada. */
 
 /* ===== Os murais para comparar: orelhas de pasta em pé na tira de manilha (ver _divisorias.scss) ===== */
 .murais {
@@ -13,39 +13,7 @@
   padding: 6px 12px 0;
 }
 
-/* ===== Nada por aqui: a cartolina verde de sempre ===== */
-.vazio {
-  --stock: var(--stock-verde);
-  max-width: 560px;
-  padding: 30px 30px 32px;
-  box-shadow: var(--shadow-card);
-  rotate: 0.5deg;
-}
-
-.vazio h2 {
-  font-family: var(--f-marker);
-  font-weight: 400;
-  font-size: 1.7rem;
-  line-height: 1.1;
-}
-
-.vazio p {
-  margin-top: 12px;
-  font-family: var(--f-hand);
-  font-size: 1.15rem;
-  line-height: 1.45;
-}
-
-.fita-vazio {
-  position: absolute;
-  top: -11px;
-  left: calc(50% - 50px);
-  width: 100px;
-  height: 24px;
-  background: var(--paper-grain), rgb(222 205 160 / 0.88);
-  rotate: -3deg;
-}
-
+/* ===== A frase de quando a busca da comparação não acha nada (o mural vazio é ui/empty-state.ts) ===== */
 .nada {
   display: grid;
   justify-items: start;

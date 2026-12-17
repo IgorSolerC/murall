@@ -1,13 +1,15 @@
 @if (!mural.count()) {
-  <section class="receipt solo" aria-labelledby="ranking-titulo">
-    <h1 id="ranking-titulo">Ranking</h1>
-    <p class="r-meta">Impresso em {{ today }}</p>
-    <p class="empty">{{ emptyText() }}</p>
-    <button type="button" class="btn-ink" (click)="desk.newReview()">
-      <lucide-icon [img]="PlusIcon" [size]="20" aria-hidden="true" />
-      Nova resenha
-    </button>
-  </section>
+  <!-- sem fichas: o cartão do mural vazio (ui/empty-state.ts); o nome da página fica para o leitor de tela -->
+  <h1 class="sr-only">Ranking</h1>
+  <app-empty-state titulo="Nada pra ranquear ainda">
+    <p>{{ emptyText() }}</p>
+    <div vazio-acoes>
+      <button type="button" class="principal" (click)="desk.newReview()">
+        <lucide-icon [img]="PlusIcon" [size]="16" aria-hidden="true" />
+        Nova resenha
+      </button>
+    </div>
+  </app-empty-state>
 } @else {
   <div class="rail">
     <div class="plates" role="group" aria-label="Ranquear por">

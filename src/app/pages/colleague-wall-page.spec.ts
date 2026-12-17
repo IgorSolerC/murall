@@ -19,6 +19,7 @@ import { Follow } from '../core/follow';
 import { FollowToasts } from '../ui/follow-toasts';
 import { ColleagueWallPage } from './colleague-wall-page';
 import { WallBoard } from './wall-board';
+import { expectVazioPadrao } from '../testing/vazio.spec';
 
 /**
  * O mural de outra pessoa: a ficha da dona com uma orelha por mural dela (a aberta é o mural de
@@ -164,7 +165,9 @@ describe('O mural de outra pessoa (ColleagueWallPage)', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(ears(el).map(earText)).toEqual(['Jogos, 2', 'Livros, 1', 'Filmes, 0', 'Anotações, 1']);
-    expect(el.querySelector('.vazio')!.textContent).toContain('Toque numa das orelhas da ficha acima');
+    expect(el.querySelector('app-empty-state')!.textContent).toContain('Toque numa das orelhas da ficha acima');
+    // o cartão do "nada aqui", o mesmo do dono (ui/empty-state.ts)
+    expectVazioPadrao(el, 'nada');
   });
 
   it('a ficha da dona: o título com o nome, a linha do perfil, o resumo e o caminho para o perfil', async () => {
@@ -287,7 +290,9 @@ describe('O mural de outra pessoa (ColleagueWallPage)', () => {
     await settle();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.dona')).toBeNull();
-    expect(el.querySelector('.vazio h2')!.textContent).toContain('Nenhum mural aberto');
+    expect(el.querySelector('app-empty-state h2')!.textContent).toContain('Nenhum mural aberto');
+    expectVazioPadrao(el);
+    expect(el.querySelector('app-empty-state a.principal')!.getAttribute('href')).toContain('/comparar');
   });
 
   it('no Kanban da visita, entra na orelha Anotações e tocar em outra orelha volta para o mural dela', async () => {

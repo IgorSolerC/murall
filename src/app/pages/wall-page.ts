@@ -152,7 +152,7 @@ export class WallPage {
       host,
       // (as folhas da página por cima; uma modal de fora já deixa a página inerte, e nada chega aqui)
       on: () => this.notes() && !host.querySelector('dialog[open]'),
-      wall: () => host.querySelector<HTMLElement>('app-wall-board .wall, app-wall-board .no-results, app-empty-state .vazio-cartao'),
+      wall: () => host.querySelector<HTMLElement>('app-wall-board .wall, app-empty-state .vazio-cartao'),
       scope: () => host.querySelector(':scope > h1'),
       openFolder: () => this.view.newNoteSubject(),
       folderName: (id) => (this.view.folders().live(id) ? this.placeOf(id, null).where : null),

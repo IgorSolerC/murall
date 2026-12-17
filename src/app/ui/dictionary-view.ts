@@ -33,7 +33,7 @@ import { FacetFilters } from './facet-filters';
 import { FilterChip, FilterTags } from './filter-sheet';
 import { ICON, IconModule } from './icons';
 import { loadKleeOne } from './font-sheet';
-import { Pin } from './pin';
+import { EmptyState } from './empty-state';
 import { SearchHighlight } from './search-highlight';
 import { SearchStrip } from './search-strip';
 import { SectionHead } from './section-head';
@@ -131,7 +131,7 @@ function rowGuessOf(w: Word): number {
  */
 @Component({
   selector: 'app-dictionary-view',
-  imports: [PickMenu, FacetFilters, FilterTags, IconModule, NearScreen, Pin, SearchHighlight, SearchStrip, SectionHead, ThumbIndex, WordBoard, WordConjugations, WordDrill, WordDrillSetup, WordEntry, WordSeals, WordVoice],
+  imports: [PickMenu, FacetFilters, FilterTags, IconModule, NearScreen, EmptyState, SearchHighlight, SearchStrip, SectionHead, ThumbIndex, WordBoard, WordConjugations, WordDrill, WordDrillSetup, WordEntry, WordSeals, WordVoice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dictionary-view.html',
   styleUrl: './dictionary-view.scss',

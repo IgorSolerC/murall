@@ -180,32 +180,33 @@
   }
 
   @if (filtering() && !visible().length) {
-    <!-- a busca e os filtros não acharam nada: o cartão das Anotações -->
-    <section class="no-results cartolina" aria-live="polite">
-      <app-pin class="pin" color="#f4f4f0" />
-      <h2>{{ onlySearch() ? 'Nada com “' + filter().query.trim() + '”' : openFolder() ? 'Nada nesta pasta com esse filtro' : 'Nada na galeria com esse filtro' }}</h2>
+    <!-- a busca e os filtros não acharam nada: o cartão do "nada aqui" (ui/empty-state.ts) -->
+    <app-empty-state
+      class="no-results"
+      tom="nada"
+      [anuncia]="true"
+      [titulo]="onlySearch() ? 'Nada com “' + filter().query.trim() + '”' : openFolder() ? 'Nada nesta pasta com esse filtro' : 'Nada na galeria com esse filtro'"
+    >
       <p>{{ noneText() }}</p>
-      <div class="acoes-vazio">
-        <button type="button" class="btn-quiet" (click)="clear()">Limpar a busca e os filtros</button>
+      <div vazio-acoes>
+        <button type="button" class="principal" (click)="clear()">Limpar a busca e os filtros</button>
       </div>
-    </section>
+    </app-empty-state>
   } @else if (folderEmpty()) {
-    <!-- a pasta aberta não tem nada: o cartão da pasta vazia das Anotações -->
-    <section class="no-results cartolina pasta-vazia" aria-live="polite">
-      <app-pin class="pin" color="#f4f4f0" />
-      <h2>{{ folderPath().at(-1)?.name }} está vazia</h2>
+    <!-- a pasta aberta não tem nada: o cartão da pasta vazia -->
+    <app-empty-state class="no-results pasta-vazia" tom="nada" [anuncia]="true" [titulo]="(folderPath().at(-1)?.name ?? '') + ' está vazia'">
       <p>Nenhuma pixel art nesta pasta ainda. A que você desenhar aqui já nasce nela; dá para arrastar uma até o nome dela no caminho, ou soltar aqui imagens do computador.</p>
-      <div class="acoes-vazio">
-        <button type="button" class="btn-ink" (click)="add()">
-          <lucide-icon [img]="AddIcon" [size]="19" aria-hidden="true" />
+      <div vazio-acoes>
+        <button type="button" class="principal" (click)="add()">
+          <lucide-icon [img]="AddIcon" [size]="16" aria-hidden="true" />
           Nova pixel art
         </button>
-        <button type="button" class="btn-quiet" (click)="pickFiles()">
-          <lucide-icon [img]="ImageIcon" [size]="18" aria-hidden="true" />
+        <button type="button" (click)="pickFiles()">
+          <lucide-icon [img]="ImageIcon" [size]="16" aria-hidden="true" />
           Trazer do computador
         </button>
       </div>
-    </section>
+    </app-empty-state>
   }
 
   @if (shownView() === 'grade') {

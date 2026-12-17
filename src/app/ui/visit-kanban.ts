@@ -6,6 +6,7 @@ import { KanbanCard, KanbanColumn, cardsIn, freshBoard } from '../core/kanban';
 import { Review } from '../core/review';
 import { groupKey, studyGroupId } from '../core/study';
 import { VisitGroups } from '../core/visit-groups';
+import { EmptyState } from './empty-state';
 import { KanbanColumnHead } from './kanban-column-head';
 import { KanbanNote } from './kanban-note';
 import { StudyGroupTabs, StudyTab } from './study-group-tabs';
@@ -18,7 +19,7 @@ import { StudyGroupTabs, StudyTab } from './study-group-tabs';
  */
 @Component({
   selector: 'app-visit-kanban',
-  imports: [KanbanColumnHead, KanbanNote, RouterLink, StudyGroupTabs],
+  imports: [EmptyState, KanbanColumnHead, KanbanNote, RouterLink, StudyGroupTabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-study-group-tabs [label]="'Grupos públicos de ' + name()" [tabs]="tabs()" [active]="group()?.id ?? null" [path]="groupPath" />
@@ -46,12 +47,13 @@ import { StudyGroupTabs, StudyTab } from './study-group-tabs';
         </div>
       </div>
     } @else {
-      <section class="vazio cartolina" aria-labelledby="kb-vazio-titulo">
-        <span class="fita-vazio" aria-hidden="true"></span>
-        <h2 id="kb-vazio-titulo">{{ name() }} não tem grupos públicos</h2>
+      <!-- o cartão do mural vazio (ui/empty-state.ts), o mesmo do Kanban do dono -->
+      <app-empty-state tom="nada" [titulo]="name() + ' não tem grupos públicos'">
         <p>Os Kanbans de {{ name() }} ficam só com quem está neles. As anotações públicas estão no mural.</p>
-        <a class="btn-ink" routerLink="/comparar/mural">Ver o mural</a>
-      </section>
+        <div vazio-acoes>
+          <a class="principal" routerLink="/comparar/mural">Ver o mural</a>
+        </div>
+      </app-empty-state>
     }
   `,
   styleUrl: '../pages/kanban-page.scss',

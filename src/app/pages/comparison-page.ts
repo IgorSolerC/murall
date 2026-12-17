@@ -48,6 +48,7 @@ import { Caderno, OpenRequest } from './comparison/caderno';
 import { Dupla, DuplaWall, PickPerson } from './comparison/dupla';
 import { KIND_ICON } from '../ui/kind-tabs';
 import { PersonFace } from '../ui/person-photo';
+import { EmptyState } from '../ui/empty-state';
 import { Pin } from '../ui/pin';
 import { nameCollator } from '../core/text';
 import { reducedMotion } from '../core/motion';
@@ -94,6 +95,7 @@ const byName = (a: Review, b: Review) => nameCollator.compare(a.game.name, b.gam
     BonusSticker,
     Caderno,
     Dupla,
+    EmptyState,
     IconModule,
     NgTemplateOutlet,
     Pin,

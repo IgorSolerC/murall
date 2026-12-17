@@ -57,6 +57,8 @@ describe('o Kanban de um grupo público na visita (ui/visit-kanban.ts)', () => {
 
   it('sem grupo público: diz que os Kanbans ficam com quem está neles', () => {
     const f = render([]);
-    expect((f.nativeElement as HTMLElement).textContent).toContain('Ana não tem grupos públicos');
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('app-empty-state h2')!.textContent).toBe('Ana não tem grupos públicos');
+    expect(el.querySelector('app-empty-state[data-tom="nada"] a.principal')!.textContent!.trim()).toBe('Ver o mural');
   });
 });

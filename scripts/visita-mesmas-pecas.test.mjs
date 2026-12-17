@@ -20,6 +20,12 @@ const app = join(root, 'src/app');
  */
 const PECAS = [
   {
+    peca: 'src/app/ui/empty-state.ts',
+    usa: 'app-empty-state',
+    marcas: [/class="vazio-cartao/, /class="vazio-titulo"/],
+    o: 'o cartão do mural vazio e do "nada aqui" (PLANO-VAZIOS.md), o mesmo no seu Murall e na visita',
+  },
+  {
     peca: 'src/app/ui/marca-paginas.ts',
     usa: 'app-marca-paginas',
     marcas: [/class="fita fantasma"/, /class="bilhete" role="dialog"/],
@@ -125,10 +131,10 @@ const PECAS = [
 
 /** Os moldes da visita e as peças que precisam aparecer neles. */
 const VISITA = [
-  { molde: 'src/app/ui/visit-study.html', pecas: ['app-study-card-wall', 'app-study-piles', 'app-study-group-tabs', 'app-section-head'] },
-  { molde: 'src/app/pages/colleague-wall-page.html', pecas: ['app-wall-board', 'app-wall-toolbar', 'app-review-reader', 'app-visit-study', 'app-visit-canvas'] },
+  { molde: 'src/app/ui/visit-study.html', pecas: ['app-study-card-wall', 'app-study-piles', 'app-study-group-tabs', 'app-section-head', 'app-empty-state'] },
+  { molde: 'src/app/pages/colleague-wall-page.html', pecas: ['app-wall-board', 'app-wall-toolbar', 'app-review-reader', 'app-visit-study', 'app-visit-canvas', 'app-empty-state'] },
   { molde: 'src/app/ui/visit-canvas.ts', pecas: ['app-free-board', 'app-free-board-top'] },
-  { molde: 'src/app/ui/visit-kanban.ts', pecas: ['app-study-group-tabs', 'app-kanban-column-head', 'app-kanban-note'] },
+  { molde: 'src/app/ui/visit-kanban.ts', pecas: ['app-study-group-tabs', 'app-kanban-column-head', 'app-kanban-note', 'app-empty-state'] },
   // a ficha da parede (a mesma do dono, na visita, pelo pool do mural) desenha o canvas pela peça
   { molde: 'src/app/ui/review-card.ts', pecas: ['app-canvas-card'] },
   // a ficha aberta (a mesma do dono, na visita) traz a fita da voz
@@ -139,6 +145,7 @@ const VISITA = [
 
 /** As peças que a visita monta e que só leem: nada delas pode importar o que escreve. */
 const SO_LEEM = [
+  'src/app/ui/empty-state.ts',
   'src/app/ui/marca-paginas.ts',
   'src/app/ui/visit-study.ts',
   'src/app/ui/study-card-wall.ts',

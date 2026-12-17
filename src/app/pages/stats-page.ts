@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { EmptyState } from '../ui/empty-state';
 import { ICON, IconModule } from '../ui/icons';
 import { Desk } from '../core/desk';
 import { getRecord, recordKey } from '../core/game-records';
@@ -86,6 +87,7 @@ const KPI_STOCKS = [
     Colunas,
     CoverSleeve,
     Dispersao,
+    EmptyState,
     Folhinha,
     Linha,
     ListaRank,

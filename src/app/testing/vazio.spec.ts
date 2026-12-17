@@ -3,7 +3,7 @@
  * teste, que o cartão é a peça e não um desenho à mão. O título à caneta, o texto em Barlow, os botões na voz do pé
  * da leitura (um principal no fundo leve da tinta, os outros quietos), nada de pincel, Kalam ou botão amarelo.
  */
-export function expectVazioPadrao(host: ParentNode, tom: 'comeco' | 'nada' = 'comeco'): HTMLElement {
+export function expectVazioPadrao(host: ParentNode, tom: 'comeco' | 'nada' | 'feito' = 'comeco'): HTMLElement {
   const peca = host instanceof HTMLElement && host.matches('app-empty-state') ? host : host.querySelector<HTMLElement>('app-empty-state')!;
   expect(peca).withContext('o cartão é a peça app-empty-state').not.toBeNull();
   expect(peca.dataset['tom']).toBe(tom);

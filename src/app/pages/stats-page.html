@@ -12,21 +12,24 @@
 
 @if (!all().length) {
   <!-- ===== Nada pra contar ===== -->
-  <section class="peca folha solo" aria-labelledby="vazio-titulo">
-    <h2 id="vazio-titulo" class="titulo">Nada pra contar ainda</h2>
+  <!-- o cartão do mural vazio (ui/empty-state.ts); um @if por encaixe (um bloco com duas raízes não se projeta) -->
+  <app-empty-state titulo="Nada pra contar ainda" [tom]="mine() ? 'comeco' : 'nada'">
     @if (mine()) {
-      <p class="vazio-txt">
-        Pregue {{ g(profile(), 'uns', 'umas') }} {{ profile().plural }} e esta página se enche de gráfico, recorde e mania sua.
-      </p>
-      <button type="button" class="btn-ink" (click)="desk.newReview()">
-        <lucide-icon [img]="PlusIcon" [size]="20" aria-hidden="true" />
-        Nova resenha
-      </button>
+      <p>Pregue {{ g(profile(), 'uns', 'umas') }} {{ profile().plural }} e esta página se enche de gráfico, recorde e mania sua.</p>
     } @else {
-      <p class="vazio-txt">{{ player().name }} não tem {{ profile().plural }} no mural. Troque de mural na etiqueta lá em cima ou volte para o seu.</p>
-      <button type="button" class="btn-ink" (click)="players.select('eu')">Ver o meu</button>
+      <p>{{ player().name }} não tem {{ profile().plural }} no mural. Troque de mural na etiqueta lá em cima ou volte para o seu.</p>
     }
-  </section>
+    <div vazio-acoes>
+      @if (mine()) {
+        <button type="button" class="principal" (click)="desk.newReview()">
+          <lucide-icon [img]="PlusIcon" [size]="16" aria-hidden="true" />
+          Nova resenha
+        </button>
+      } @else {
+        <button type="button" class="principal" (click)="players.select('eu')">Ver o meu</button>
+      }
+    </div>
+  </app-empty-state>
 } @else {
   <!-- ===== De quem, de quando e as abas, em pé na régua ===== -->
   <div class="prateleira estat-prateleira">

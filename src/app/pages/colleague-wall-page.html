@@ -114,19 +114,18 @@
         <app-visit-study [colleague]="c" [groupId]="studyGroup()" [deckId]="studyDeck()" (opened)="openCard($event)" />
       }
     } @else {
-      <section class="vazio cartolina" aria-labelledby="vazio-titulo">
-        <span class="fita-vazio" aria-hidden="true"></span>
-        <h2 id="vazio-titulo">{{ c.name }} não tem baralhos públicos</h2>
+      <!-- o cartão do mural vazio (ui/empty-state.ts), o mesmo do dono -->
+      <app-empty-state tom="nada" [titulo]="c.name + ' não tem baralhos públicos'">
         <p>Os Flashcards de {{ c.name }} ficam só com {{ c.name }}. As anotações públicas estão no mural.</p>
-        <a class="btn-ink" routerLink="/comparar/mural">Ver o mural</a>
-      </section>
+        <div vazio-acoes>
+          <a class="principal" routerLink="/comparar/mural">Ver o mural</a>
+        </div>
+      </app-empty-state>
     }
   } @else if (!visit.wall().length) {
-    <section class="vazio cartolina" aria-labelledby="vazio-titulo">
-      <span class="fita-vazio" aria-hidden="true"></span>
-      <h2 id="vazio-titulo">{{ c.name }} não tem {{ profile().plural }} no mural</h2>
+    <app-empty-state tom="nada" [titulo]="c.name + ' não tem ' + profile().plural + ' no mural'">
       <p>As fichas de {{ c.name }} estão em outros murais.{{ walls().length > 1 ? ' Toque numa das orelhas da ficha acima.' : '' }}</p>
-    </section>
+    </app-empty-state>
   } @else {
     <!-- a mesma régua e a mesma parede do seu mural, sobre as fichas da pessoa -->
     <app-wall-toolbar class="toolbar" />
@@ -139,12 +138,12 @@
     }
   }
 } @else {
-  <section class="vazio cartolina" aria-labelledby="vazio-titulo">
-    <span class="fita-vazio" aria-hidden="true"></span>
-    <h2 id="vazio-titulo">Nenhum mural aberto</h2>
+  <app-empty-state titulo="Nenhum mural aberto">
     <p>Abra o mural de um amigo em Amigos ou em Comparar, e ele aparece aqui.</p>
-    <a class="btn-ink" routerLink="/comparar">Ir para Comparar</a>
-  </section>
+    <div vazio-acoes>
+      <a class="principal" routerLink="/comparar">Ir para Comparar</a>
+    </div>
+  </app-empty-state>
 }
 
 <app-review-reader (revealedChange)="visit.revealOne($event)" />

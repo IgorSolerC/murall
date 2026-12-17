@@ -1,5 +1,4 @@
 @use 'paper-kit' as kit;
-@use 'sem-resultados' as sem;
 @use '../../../shared/eucatex';
 
 /* O Dicionário Japonês (PLANO-DICIONARIO.md): a pasta da Wishlist e das Pixel arts em cima e, embaixo, a página
@@ -72,12 +71,6 @@
 app-facet-filters.cartela {
   margin-top: -14px;
   margin-bottom: 28px;
-}
-
-@include sem.cartao;
-.acoes-vazio {
-  display: flex;
-  justify-content: center;
 }
 
 /* ===== Os Verbetes: a página do dicionário ===== */

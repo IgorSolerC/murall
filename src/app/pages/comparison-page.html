@@ -45,9 +45,8 @@
 
     @if (colleague(); as c) {
       @if (nothingHere()) {
-        <section class="vazio cartolina" aria-labelledby="vazio-titulo">
-          <span class="fita-vazio" aria-hidden="true"></span>
-          <h2 id="vazio-titulo">{{ g(profile(), 'Nenhum', 'Nenhuma') }} {{ profile().singular }} por aqui</h2>
+        <!-- o cartão do "nada aqui" (ui/empty-state.ts) -->
+        <app-empty-state tom="nada" [titulo]="g(profile(), 'Nenhum', 'Nenhuma') + ' ' + profile().singular + ' por aqui'">
           <p>
             Nem você nem {{ c.name }} têm {{ profile().plural }} no mural. Troque de mural na etiqueta lá em cima
             @if (otherWalls().length) {
@@ -55,7 +54,7 @@
             }
             para comparar.
           </p>
-        </section>
+        </app-empty-state>
       } @else {
         <app-caderno
           [you]="you()"

@@ -1,7 +1,6 @@
 @use '../ui/a11y';
 @use '../ui/arrasto';
 @use '../ui/pastas-parede' as pastas;
-@use '../ui/sem-resultados' as sem;
 
 :host {
   display: block;
@@ -285,34 +284,13 @@
   }
 }
 
-/* ===== Sem resultados ===== */
-@include sem.cartao;
-
-/* "Tudo finalizado": o cartão leva a fita da finalizada atravessada na quina de baixo */
-.tudo-feito {
-  --stock: var(--stock-verde);
-  /* os botões ficam acima da fita: com o pé de sempre, ela cobria o fim do "Mostrar finalizadas" */
-  padding-bottom: 58px;
-}
+/* ===== Nada à mostra: o cartão do "nada aqui" (ui/empty-state.ts); no "Tudo finalizado", a fita da finalizada
+   atravessada na quina de baixo (o pé do cartão fica livre para ela) ===== */
 .carimbo-geral {
   position: absolute;
   right: 0;
   bottom: 0;
   pointer-events: none;
-}
-
-/* "Tudo finalizado": pregar uma nova ou ver as que já foram */
-.acoes-vazio {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 10px 18px;
-}
-
-/* "Abrir o quadro" é um link com cara de botão: sem o sublinhado dos links */
-.acoes-vazio a.btn-ink {
-  text-decoration: none;
 }
 
 @media (max-width: 559px) {
@@ -502,9 +480,6 @@
    celular), esticadas até a beirada. */
 @include pastas.na-parede;
 
-.pasta-vazia h2 {
-  overflow-wrap: anywhere;
-}
 
 /* ===== Arrastar para organizar as pastas (ver wall-drag.ts): a cópia e a etiqueta, em ui/_arrasto.scss ===== */
 @include arrasto.fantasma;
@@ -515,10 +490,6 @@
 
 /* a parede (ou o cartaz) em que se vai soltar textos do computador (pages/wall-file-drop.ts) */
 .wall[data-alvo],
-.no-results[data-alvo] {
-  @include arrasto.alvo;
-}
-
 /* a ficha alvo (soltar ali cria a pasta com as duas): o tracejado das marcadas, em marca-texto */
 .lugar[data-alvo] > app-review-card:not([data-veu])::before {
   inset: -8px;

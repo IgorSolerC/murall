@@ -916,20 +916,6 @@
   color: var(--wall-ink-2);
 }
 
-/* ===== Sem fichas ===== */
-.solo {
-  max-width: 520px;
-  rotate: -0.8deg;
-
-  .vazio-txt {
-    margin: 16px 0 20px;
-    font-family: var(--f-hand);
-    font-size: 1.2rem;
-    line-height: 1.45;
-    max-width: 40ch;
-  }
-}
-
 /* ===== Telas menores ===== */
 @media (max-width: 1180px) {
   .w4,

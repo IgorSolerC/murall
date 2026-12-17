@@ -5,6 +5,7 @@ import { map } from 'rxjs';
 import { visitCanvasPath, visitKanbanPath, visitStudyPath } from '../core/areas';
 import { boardIdOfNote } from '../core/canvas-id';
 import { VisitKanban } from '../ui/visit-kanban';
+import { EmptyState } from '../ui/empty-state';
 import { VisitBoards } from '../core/visit-boards';
 import { ICON, IconModule } from '../ui/icons';
 import { CloudAccount } from '../core/cloud-account';
@@ -46,7 +47,7 @@ const NO_PICKS: ReadonlyMap<string, number> = new Map();
  */
 @Component({
   selector: 'app-colleague-wall-page',
-  imports: [Busy, IconModule, PersonPhoto, ReviewReader, RouterLink, VisitCanvasView, VisitKanban, VisitStudy, WallBoard, WallToolbar],
+  imports: [Busy, EmptyState, IconModule, PersonPhoto, ReviewReader, RouterLink, VisitCanvasView, VisitKanban, VisitStudy, WallBoard, WallToolbar],
   providers: [VisitView, { provide: WallState, useExisting: VisitView }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './colleague-wall-page.html',

@@ -68,7 +68,6 @@ import { Confirm } from '../ui/confirm';
 
 /** O que a galeria tem, no singular e no plural (as contas das marcadas). */
 const PIXEL_WORDS = ['pixel art', 'pixel arts'] as const;
-import { Pin } from '../ui/pin';
 import { EmptyState } from '../ui/empty-state';
 import { PixelBulkTags, PixelTagsChange } from '../ui/pixel-bulk-tags';
 import { PixelImportSheet } from '../ui/pixel-import-sheet';
@@ -195,7 +194,7 @@ export function droppedText(made: readonly Pick<PixelPiece, 'title'>[], where: s
  */
 @Component({
   selector: 'app-pixel-arts-page',
-  imports: [PickMenu, NgTemplateOutlet, PixelDraftTile, ContextMenu, EmptyState, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, Pin, PixelBulkTags, PixelDownloadSheet, PixelDropSheet, PixelImportSheet, LeftSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
+  imports: [PickMenu, NgTemplateOutlet, PixelDraftTile, ContextMenu, EmptyState, FilterCard, FilterTags, FolderCard, FolderMoveSheet, FolderSheet, FolderPath, IconModule, PixelBulkTags, PixelDownloadSheet, PixelDropSheet, PixelImportSheet, LeftSheet, SelectionTray, PixelPieceCard, PixelSheet, PixelStudio, PixelTile, SearchHighlight, SearchStrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.com-tira]': 'marking()' },
   templateUrl: './pixel-arts-page.html',
@@ -888,7 +887,7 @@ export class PixelArtsPage {
         else pieceTrigger.openAt(grab.id, x, y, box);
       },
       scope: () => host.querySelector('.mostra, .grade, .pastas'),
-      gap: '.mostra, .grade, .pastas, .no-results',
+      gap: '.mostra, .grade, .pastas, app-empty-state.no-results .vazio-cartao',
       pieces: {
         selector: 'app-pixel-piece[data-ficha], app-pixel-tile[data-ficha]',
         idOf: (el) => el.getAttribute('data-ficha'),

@@ -108,15 +108,13 @@
      rola pelo teclado, e as palavras perto dela se montam e entram no Tab -->
 <div #rolo class="dic-rolo" [attr.tabindex]="local() ? 0 : null" [attr.role]="local() ? 'region' : null" [attr.aria-label]="local() ? 'Palavras do dicionário' : null" (scroll)="onRoloScroll()">
 @if (!shown().length) {
-  <!-- a busca e os filtros não acharam nada: o cartão das Anotações -->
-  <section class="no-results cartolina" aria-live="polite">
-    <app-pin class="pin" color="#f4f4f0" />
-    <h2>{{ noneTitle() }}</h2>
+  <!-- a busca e os filtros não acharam nada: o cartão do "nada aqui" (ui/empty-state.ts) -->
+  <app-empty-state class="no-results" tom="nada" [anuncia]="true" [titulo]="noneTitle()">
     <p>{{ noneText() }}</p>
-    <div class="acoes-vazio">
-      <button type="button" class="btn-quiet" (click)="clearAll()">Limpar a busca e os filtros</button>
+    <div vazio-acoes>
+      <button type="button" class="principal" (click)="clearAll()">Limpar a busca e os filtros</button>
     </div>
-  </section>
+  </app-empty-state>
 } @else if (state().view === 'tabela') {
   <!-- a Tabela: o livro-razão com todas as colunas; a cabeça ordena -->
   <div class="razao" tabindex="0" role="region" aria-label="Tabela das palavras" [appRealceBusca]="searched()" realceEm="td:not(.linha-vaga), tbody th">

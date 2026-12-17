@@ -21,6 +21,7 @@ import {
 import { ViewTransitions } from '../core/view-transitions';
 import { BonusSticker } from '../ui/bonus';
 import { CoverSleeve } from '../ui/cover-sleeve';
+import { EmptyState } from '../ui/empty-state';
 import { ONE_DECIMAL as avgFmt } from '../core/review';
 import { nameCollator } from '../core/text';
 
@@ -38,7 +39,7 @@ const printed = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-dig
  */
 @Component({
   selector: 'app-ranking-page',
-  imports: [BonusSticker, CoverSleeve, IconModule],
+  imports: [BonusSticker, CoverSleeve, EmptyState, IconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ranking-page.html',
   styleUrl: './ranking-page.scss',
@@ -72,7 +73,7 @@ export class RankingPage {
   protected readonly revisitsLabel = computed(() => cap(this.mural.profile().revisit.many));
   protected readonly emptyText = computed(() => {
     const p = this.mural.profile();
-    return `Nada pra ranquear ainda. Pregue ${g(p, 'uns', 'umas')} ${p.plural} e a lista sai com o seu top.`;
+    return `Pregue ${g(p, 'uns', 'umas')} ${p.plural} e a lista sai com o seu top.`;
   });
 
   /** Empate divide a posição (1º, 2º, 2º, 4º); no empate, a média decide a ordem. */

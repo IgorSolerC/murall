@@ -21,14 +21,15 @@ app-empty-state {
     }
   }
 
-  /* o "nada aqui": só o cartão, no meio da parede */
-  &[data-tom='nada'] {
+  /* o "nada aqui" e o "tudo finalizado": só o cartão, no meio da parede */
+  &:is([data-tom='nada'], [data-tom='feito']) {
     justify-items: center;
   }
 }
 
 app-empty-state .vazio-cartao {
   --stock: var(--stock-verde);
+  position: relative;
   width: 100%;
   max-width: 540px;
   min-width: 0;
@@ -48,10 +49,18 @@ app-empty-state .vazio-cartao {
   }
 }
 
-app-empty-state[data-tom='nada'] .vazio-cartao {
-  --stock: var(--stock-laranja);
+app-empty-state:is([data-tom='nada'], [data-tom='feito']) .vazio-cartao {
   max-width: 460px;
   rotate: 1deg;
+}
+
+app-empty-state[data-tom='nada'] .vazio-cartao {
+  --stock: var(--stock-laranja);
+}
+
+/* o pé livre: a fita da finalizada (quem usa a põe no texto, presa na quina de baixo) não cobre os botões */
+app-empty-state[data-tom='feito'] .vazio-cartao {
+  padding-bottom: 58px;
 }
 
 /* o nome do que falta, como o nome de uma ficha (Caveat 700, o título das cartolinas) */

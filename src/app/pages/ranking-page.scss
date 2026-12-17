@@ -49,8 +49,7 @@
 
 /* a sombra de papel recortado vem do embrulho: a máscara cortaria um box-shadow */
 .main,
-.totals,
-.solo {
+.totals {
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35)) drop-shadow(0 14px 16px rgb(0 0 0 / 0.5));
 }
 
@@ -350,20 +349,6 @@ h1 {
     font-size: 2.2rem;
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
-  }
-}
-
-/* ===== Sem resenhas ===== */
-.solo {
-  max-width: 520px;
-  rotate: -0.8deg;
-
-  .empty {
-    margin: 16px 0 20px;
-    font-family: var(--f-hand);
-    font-size: 1.2rem;
-    line-height: 1.45;
-    max-width: 40ch;
   }
 }
 

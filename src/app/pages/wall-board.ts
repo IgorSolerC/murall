@@ -17,6 +17,7 @@ import { type Review, doneDate, isDone, isNote } from '../core/review';
 import { plural } from '../core/text';
 import { FolderCard } from '../ui/folder-card';
 import { DoneStamp } from '../ui/done-stamp';
+import { EmptyState } from '../ui/empty-state';
 import { NoteIndex } from '../ui/note-index';
 import { NoteMenu, NoteMenuTrigger, WALL_NOTES, wallNoteId } from '../ui/note-menu';
 import { ContextMenu, ContextMenuTrigger, MenuItem, MenuSections } from '../ui/context-menu';
@@ -28,7 +29,6 @@ import { FolderMoveSheet } from '../ui/folder-move-sheet';
 import { FolderSheet, FolderSheetView } from '../ui/folder-sheet';
 import { lookKey } from '../core/category-looks';
 import { NoteSelection, copyMarkedItem, customizeMarkedItem } from '../ui/note-selection';
-import { Pin } from '../ui/pin';
 import { SearchHighlight } from '../ui/search-highlight';
 import { SectionHead } from '../ui/section-head';
 import { WallCardPool, WallCardProps, WallCards, copyKey } from './wall-cards';
@@ -75,7 +75,7 @@ const NOTE_VIEWS: readonly FolderSheetView[] = [
 
 @Component({
   selector: 'app-wall-board',
-  imports: [ContextMenu, DoneStamp, FolderCard, FolderMoveSheet, FolderSheet, IconModule, NoteIndex, NoteMenu, Pin, RouterLink, SearchHighlight, SectionHead, WallCards],
+  imports: [ContextMenu, DoneStamp, EmptyState, FolderCard, FolderMoveSheet, FolderSheet, IconModule, NoteIndex, NoteMenu, RouterLink, SearchHighlight, SectionHead, WallCards],
   providers: [WallCardPool],
   host: { '(keydown)': 'onKey($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,

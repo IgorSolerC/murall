@@ -36,7 +36,7 @@ let ids = 0;
       [attr.aria-labelledby]="id"
       [attr.aria-live]="anuncia() ? 'polite' : null"
     >
-      <app-pin class="pin" [color]="tom() === 'nada' ? '#f4f4f0' : '#e62e2d'" />
+      <app-pin class="pin" [color]="tom() === 'comeco' ? '#e62e2d' : '#f4f4f0'" />
       <h2 class="vazio-titulo" [id]="id">{{ titulo() }}</h2>
       <div class="vazio-texto"><ng-content /></div>
       <div class="vazio-acoes"><ng-content select="[vazio-acoes]" /></div>
@@ -48,8 +48,11 @@ let ids = 0;
 export class EmptyState {
   /** O que falta, em poucas palavras ("Seu mural está vazio", "Nada com “x”"). */
   readonly titulo = input.required<string>();
-  /** `comeco`: o primeiro uso, na cartolina verde; `nada`: a busca, o filtro ou a pasta sem nada, na laranja. */
-  readonly tom = input<'comeco' | 'nada'>('comeco');
+  /**
+   * `comeco`: o primeiro uso, na cartolina verde; `nada`: a busca, o filtro ou a pasta sem nada, na laranja, no meio
+   * da parede; `feito`: o "tudo finalizado", que não é falta (verde, no meio, com o pé livre para a fita da finalizada).
+   */
+  readonly tom = input<'comeco' | 'nada' | 'feito'>('comeco');
   /** O leitor de tela diz o cartão quando ele aparece (a busca que esvaziou o mural). */
   readonly anuncia = input(false);
 
