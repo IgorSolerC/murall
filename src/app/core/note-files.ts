@@ -11,7 +11,7 @@ import { nameKey } from './text';
 /** O `accept` do seletor de arquivos. */
 export const NOTE_FILE_ACCEPT = '.txt,.md,.markdown,text/plain,text/markdown';
 /** O maior texto que vem (em várias anotações): mais que isso é um arquivo de dados, e não algo para ler no mural. */
-export const NOTE_FILE_MAX = 10 * TEXT_MAX;
+export const NOTE_FILE_MAX = 3 * TEXT_MAX;
 /** O título de uma anotação vai até aqui (o mesmo do editor). */
 const TITLE_MAX = 200;
 

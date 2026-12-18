@@ -2167,6 +2167,6 @@ describe('versão do formato (SYNC_SCHEMA)', () => {
     const source = [sanitizeReview, sanitizeNote, sanitizeDraft, sanitizeWish].map((f) => f.toString().replace(/\s+/g, '')).join('|');
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
     const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-    expect({ schema: SYNC_SCHEMA, hex }).toEqual({ schema: 69, hex: 'cbb1f4938db847ff0b4dd1bd696ae8387886985df71df9a7fd7891c645ac237c' });
+    expect({ schema: SYNC_SCHEMA, hex }).toEqual({ schema: 70, hex: 'cbb1f4938db847ff0b4dd1bd696ae8387886985df71df9a7fd7891c645ac237c' });
   });
 });

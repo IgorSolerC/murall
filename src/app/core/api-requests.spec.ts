@@ -22,12 +22,16 @@ import {
   type ApplyContext,
 } from './api-requests';
 import type { NotaV1 } from '../../../contrato/api-v1/notas';
+import { TEXTO_DA_FICHA_MAX } from '../../../contrato/api-v1/murais';
+import { TEXTO_MAX } from '../../../contrato/api-v1/operacoes';
 import { CloudAccount, CloudError } from './cloud-account';
 import { LocalData } from './local-data';
-import { Review, sanitizeReview } from './review';
+import { Review, TEXT_MAX, sanitizeReview } from './review';
 import { ReviewStore } from './review-store';
 import { ApiReach } from './api-reach';
 import { SpendingStore } from './spending-store';
+import { deleteDatabase } from './erase-save';
+import { BOARDS_DB } from './free-board-store';
 import { boardIdFor } from './kanban';
 import { KanbanStore } from './kanban-store';
 
@@ -305,11 +309,16 @@ describe('os pedidos da API: aplicar nas Anotações', () => {
     expect(fits({ ...item, antes: { small: true } })).withContext('o que cabe vai como está').toEqual({ ...item, antes: { small: true } });
   });
 
-  it('acrescentar no fim e no começo; passar de 20 mil letras falha', () => {
+  it('o teto do texto é o mesmo no site e no contrato da API (senão uma nota comprida travaria o espelho)', () => {
+    expect(TEXTO_MAX).toBe(TEXT_MAX);
+    expect(TEXTO_DA_FICHA_MAX).toBe(TEXT_MAX);
+  });
+
+  it('acrescentar no fim e no começo; passar do teto de letras falha', () => {
     apply('nota.acrescentar', 'r0002', { texto: 'Depois' });
     apply('nota.acrescentar', 'r0002', { texto: 'Antes', onde: 'inicio' });
     expect(store.get('r0002')!.text).toBe('Antes\nVer [[Reunião]]\nDepois');
-    const big = apply('nota.acrescentar', 'r0002', { texto: 'x'.repeat(19_990) });
+    const big = apply('nota.acrescentar', 'r0002', { texto: 'x'.repeat(TEXTO_MAX - 10) });
     expect(big.estado).toBe('falhou');
   });
 
@@ -478,6 +487,19 @@ describe('os pedidos da API: o serviço (ApiRequests)', () => {
     expect(concluded.map((i) => i.id)).toEqual(['pd_a']);
   });
 
+  it('a nota comprida que um pedido muda não cabe no Desfazer: a de antes vai para Versões guardadas', async () => {
+    const { s, store } = setup();
+    const long = 'linha\n'.repeat(20_000) + 'fim';
+    store.add(note('rlonga', 'Livro', { text: long }));
+    open = [req('pd_a', 'nota.acrescentar', 'rlonga', { texto: 'mais' }), req('pd_b', 'nota.acrescentar', 'r0001', { texto: 'mais' })];
+    s.noteHeads(heads(2));
+    await s.applyOpen('aparelho1');
+    expect(store.get('rlonga')!.text).toBe(long + '\nmais');
+    expect(store.versions().map((v) => [v.ficha.id, v.motivo, v.ficha.text === long])).withContext('a curta tem o Desfazer, não precisa').toEqual([['rlonga', 'api', true]]);
+    await s.conclude();
+    expect(concluded.map((c) => c.antes === null)).toEqual([true, false]);
+  });
+
   it('os pedidos dos Gastos também: o lançamento entra no livro e o resultado diz como ficou', async () => {
     const { s } = setup();
     open = [req('pd_g', 'gasto.lancar', 'rg0001', { titulo: 'Padaria', centavos: 1850, envelope: 'comida' })];
@@ -629,6 +651,9 @@ describe('os pedidos da API: o serviço (ApiRequests)', () => {
     await s.conclude();
     const sent = calls.find((c) => c.path === '/v1/eu/pedidos/concluir')!.body.itens;
     expect(sent.map((i: { id: string; estado: string }) => [i.id, i.estado])).toEqual([['pd_ql1', 'aplicado']]);
+    // o quadro criado não fica para o teste seguinte (o mural vazio de outro spec ganhava a nota dele)
+    TestBed.resetTestingModule();
+    await deleteDatabase(BOARDS_DB);
   });
 });
 

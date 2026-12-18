@@ -24,7 +24,7 @@ import { todayIn } from '../domain/mirror';
 import { assertRoom, createRequest, randomBase36, readIdem, requestOut } from '../domain/requests';
 import { HttpError } from '../errors';
 import { Deps } from '../ports';
-import { readJson } from '../routes/http';
+import { MAX_TEXT_JSON_CHARS, readJson } from '../routes/http';
 import { arrivingItems, currentItem, currentReview, reviewContext, wishFolderIndex } from './murals-read';
 import { desejoDoEspelho, type DesejoNoEspelhoV1 } from '../../../contrato/api-v1/murais';
 import { mirrorState } from './routes';
@@ -187,7 +187,7 @@ export function muralsWriteRoutes(app: Hono, deps: Deps): void {
     const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_MURAL['ficha.criar']);
     const idem = readIdem(c.req.header('Idempotency-Key'));
-    const r = conferirOpMural('ficha.criar', await readJson(c, 64_000));
+    const r = conferirOpMural('ficha.criar', await readJson(c, MAX_TEXT_JSON_CHARS));
     if (!r.ok) throw new HttpError(400, 'pedido-invalido', `${r.erro} (campo ${r.campo})`);
     const d = r.dados as CriarFichaV1;
     const perfil = await checkReview(me, d.mural, d);
@@ -202,7 +202,7 @@ export function muralsWriteRoutes(app: Hono, deps: Deps): void {
     const me = await authenticateKey(deps, c.req.header('Authorization'), c.req.raw);
     requireScope(me, ESCOPO_DA_OP_MURAL['ficha.editar']);
     const idem = readIdem(c.req.header('Idempotency-Key'));
-    const r = conferirOpMural('ficha.editar', await readJson(c, 64_000));
+    const r = conferirOpMural('ficha.editar', await readJson(c, MAX_TEXT_JSON_CHARS));
     if (!r.ok) throw new HttpError(400, 'pedido-invalido', `${r.erro} (campo ${r.campo})`);
     const d = r.dados as EditarFichaV1;
     const cur = await currentReview(deps, me.key.userId, c.req.param('id'));

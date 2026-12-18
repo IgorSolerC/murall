@@ -890,6 +890,7 @@ export class ApiRequests {
       for (const [k, req] of list.entries()) {
         const stamps: RequestStamps = new Map(items.filter((i) => i.carimbo).map((i) => [`${i.alvo}@${i.carimbo}`, i.desde ?? null]));
         const now = new Date().toISOString();
+        const before = this.store.get(req.alvo);
         const out = isBoardOp(req.op)
           ? await applyBoardRequest(this.freeBoards, req, {
               noteTitle: (id) => (this.ownNote(id) ? this.store.get(id)!.game.name : undefined),
@@ -929,6 +930,9 @@ export class ApiRequests {
                     folders: () => this.folders.tree(),
                   })
                 : applySpendingRequest(this.spending, req, { now, today: todayISO(), stamps });
+        // a nota (ou a ficha) comprida de antes não cabe no pedido (ver `fits`), que fica sem Desfazer: ela vai para
+        // Versões guardadas, como a apagada já vai
+        if (before && out.estado === 'aplicado' && req.op !== 'nota.apagar' && overMax(out.antes)) this.store.keepVersions([before], 'api', false);
         items = [...items, fits({ id: req.id, op: req.op, alvo: req.alvo, chave: req.chave.nome, chaveId: req.chave.id, ...out })];
         unsaved++;
         // guardados junto com o que aplicaram, antes de qualquer espera: uma aba que fecha no meio não aplica de novo

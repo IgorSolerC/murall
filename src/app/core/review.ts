@@ -1156,7 +1156,7 @@ function clampScore(v: unknown): number | null {
 }
 
 /** O texto de uma ficha vai até aqui (o editor conta e não deixa passar; um texto maior é cortado ao ler). */
-export const TEXT_MAX = 20_000;
+export const TEXT_MAX = 200_000;
 /** O nome de uma ficha vai até aqui (um maior é cortado ao ler). */
 export const NAME_MAX = 200;
 

@@ -170,5 +170,7 @@
  * 68: a anotação pode ser de um dia que ainda vem. Um site da 67 traria a data para hoje ao ler e enviaria assim.
  * 69: quem finalizou só para si (`doneBy` nas anotações compartilhadas; PLANO-FINALIZAR-PARA-MIM.md). Um site da 68
  *     limparia a anotação sem as marcas, e elas sumiriam para todos.
+ * 70: o texto de uma ficha ou anotação vai até 200 mil caracteres (`TEXT_MAX`; eram 20 mil). Um site da 69 corta o
+ *     texto ao ler: marcar uma tarefa numa anotação longa gravaria só o começo dela.
  */
-export const SYNC_SCHEMA = 69;
+export const SYNC_SCHEMA = 70;

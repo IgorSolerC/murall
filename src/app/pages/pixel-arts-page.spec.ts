@@ -378,7 +378,7 @@ describe('a galeria de pixel arts', () => {
     expect(TestBed.inject(Toasts).current()?.text).toBe('Copiei a pixel art como widget: cole numa anotação.');
   });
 
-  it('a obra grande demais para uma anotação vai copiada, e o aviso diz que ela não cabe numa', async () => {
+  it('a maior obra (256 × 256, bem picada) cabe numa anotação', async () => {
     spyOn(navigator.clipboard, 'writeText').and.callFake(async () => {});
     await mount();
     const CH = '123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -388,7 +388,7 @@ describe('a galeria de pixel arts', () => {
     await rightClick(host.querySelector(`[data-ficha="${big.id}"] .hit`)!);
     option('Copiar como widget').click();
     await settle();
-    expect(TestBed.inject(Toasts).current()?.text).toContain('passa do tamanho de uma anotação');
+    expect(TestBed.inject(Toasts).current()?.text).toBe('Copiei a pixel art como widget: cole numa anotação.');
   });
 
   it('o nada vai até o fim da página, abaixo da busca; a pasta da busca fica com o do navegador', async () => {

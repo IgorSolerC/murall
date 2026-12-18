@@ -3,7 +3,7 @@ import { ARGUMENTOS_DE_FORA, FERRAMENTAS, alcanca, type Ferramenta } from '../..
 import { INSTRUCOES, guia } from '../../../contrato/api-v1/guia';
 import { KeyCaller, attachKeyCaller, authenticateKey } from '../domain/api-key';
 import { HttpError } from '../errors';
-import { readText } from '../routes/http';
+import { MAX_TEXT_JSON_CHARS, readText } from '../routes/http';
 import { resourceMetadataUrl } from './oauth';
 import { Deps } from '../ports';
 
@@ -17,8 +17,8 @@ import { Deps } from '../ports';
 /** As versões do protocolo que este servidor fala, da mais nova para a mais velha. */
 export const PROTOCOLOS = ['2025-06-18', '2025-03-26', '2024-11-05'] as const;
 
-/** O corpo de um pedido ao MCP: o lote dos Gastos (256 mil letras) e o envelope do JSON-RPC. */
-const MCP_MAX_CHARS = 300_000;
+/** O corpo de um pedido ao MCP: a nota com o texto no teto (mais que o lote dos Gastos) e o envelope do JSON-RPC. */
+const MCP_MAX_CHARS = MAX_TEXT_JSON_CHARS + 44_000;
 
 /** O recurso do guia. */
 const GUIA_URI = 'murall://guia';
@@ -178,7 +178,7 @@ export function mcpRoutes(app: Hono, deps: Deps): void {
       throw error;
     }
     let msg: { jsonrpc?: unknown; id?: Id; method?: unknown; params?: Record<string, unknown> };
-    // o maior pedido de uma ferramenta (um lote dos Gastos) cabe folgado; um corpo gigante nem é lido inteiro
+    // o maior pedido de uma ferramenta (uma nota com o texto no teto) cabe folgado; um corpo gigante nem é lido inteiro
     let text: string;
     try {
       text = await readText(c, MCP_MAX_CHARS);

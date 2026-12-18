@@ -74,7 +74,7 @@ const rotulo = (o: string): Esquema => ({ type: ['string', 'null'], maxLength: 3
 /** Os campos de uma nota que se escrevem (a forma que `conferirOp` confere de novo). */
 const CAMPOS: Record<string, Esquema> = {
   titulo: { type: 'string', minLength: 1, maxLength: 200, description: 'O título da nota.' },
-  texto: { type: 'string', maxLength: 20000, description: 'O texto, no markdown do Murall (veja guia_do_murall).' },
+  texto: { type: 'string', maxLength: 200000, description: 'O texto, no markdown do Murall (veja guia_do_murall).' },
   grupo: rotulo('O grupo (use um de ver_contexto; null tira o grupo).'),
   pasta: {
     type: ['string', 'null'],
@@ -1046,7 +1046,7 @@ const CAMPOS_DA_FICHA: Record<string, Esquema> = {
   dificuldade: { type: 'string', enum: ['nenhuma', 'facil', 'media', 'dificil', 'impossivel', 'infernal'], description: 'Só nos murais com dificuldade (jogos, livros).' },
   veredito: { type: ['string', 'null'], enum: ['masterpiece', 'recomendo', 'legalzinho', 'meh', 'chato', null], description: 'O carimbo do veredito (null tira).' },
   quantidade: { type: ['number', 'null'], minimum: 0, maximum: 99999, description: 'Horas jogadas (com fração, em número) ou páginas lidas; só nos murais que anotam.' },
-  texto: { type: 'string', maxLength: 20000, description: 'O texto da resenha, no markdown do Murall.' },
+  texto: { type: 'string', maxLength: 200000, description: 'O texto da resenha, no markdown do Murall.' },
   concluida_em: { type: ['string', 'null'], pattern: '^\\d{4}(-\\d{2}-\\d{2})?$', description: 'O dia em que terminou (AAAA-MM-DD), só o ano, ou null (não lembra). Sem ele, ao criar, hoje.' },
   visibilidade: { type: 'string', enum: ['privada', 'publica'], description: 'Quem vê. Só com a permissão publicar; sem dizer, a ficha nasce privada.' },
   forma: { type: 'string', enum: ['album', 'faixa'], description: 'Só nas músicas: álbum ou música.' },
@@ -1400,7 +1400,7 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
     entrada: obj(
       {
         id: id('onde acrescentar'),
-        texto: { type: 'string', minLength: 1, maxLength: 20000, description: 'O trecho, no markdown do Murall.' },
+        texto: { type: 'string', minLength: 1, maxLength: 200000, description: 'O trecho, no markdown do Murall.' },
         onde: { type: 'string', enum: ['fim', 'inicio'], description: 'Onde (padrão: fim).' },
         chave_idempotencia: idem,
       },

@@ -71,6 +71,7 @@ import {
 } from '../../../contrato/api-v1/murais';
 import { CARTOES_MAX, COLUNAS_MAX, DEPENDENCIAS_MAX, IMPORTANCIAS, NOME_DA_COLUNA_MAX, STATUS_MAX, type QuadroV1 } from '../../../contrato/api-v1/kanban';
 import { CONTEXTO_NOTAS, ESPELHO_POR_ENVIO, PASTA_ID_RE, type ContextoNotasV1, type NotaNoEspelhoV1, type NotaV1, type TipoDoEspelho } from '../../../contrato/api-v1/notas';
+import { TEXTO_MAX } from '../../../contrato/api-v1/operacoes';
 import { HttpError } from '../errors';
 import { Deps } from '../ports';
 
@@ -172,7 +173,7 @@ function checkNota(n: Record<string, unknown>): NotaNoEspelhoV1 | NotaV1 {
   const fields: [string, boolean][] = [
     ['id', isStr(n['id'], 64)],
     ['titulo', isStr(n['titulo'], 200)],
-    ['texto', isStr(n['texto'], 20_000)],
+    ['texto', isStr(n['texto'], TEXTO_MAX)],
     ['grupo', isStrOrNull(n['grupo'], 32)],
     [byId ? 'pasta_id' : 'assunto', byId ? n['pasta_id'] === null || isFolderId(n['pasta_id']) : isStrOrNull(n['assunto'], 32)],
     ['tags', strList(n['tags'], 12, 32)],
@@ -731,7 +732,7 @@ function checkCarta(c: Record<string, unknown>): CartaV1 {
     isStrOrNull(c['subtitulo'], SUBTITULO_MAX * 2) &&
     (c['imagem'] === null || (isStr(c['imagem'], 2_000) && /^(https:\/\/|murall:\/\/imagem\/)/.test(c['imagem']))) &&
     isStr(c['nota_titulo'], 200) &&
-    isStr(c['verso'], 20_000) &&
+    isStr(c['verso'], TEXTO_MAX) &&
     isStrOrNull(c['grupo'], 32) &&
     // vazia: a carta está guardada fora dos baralhos (a anotação mudou de grupo)
     idList(c['baralhos'], BARALHOS_POR_CARTA) &&

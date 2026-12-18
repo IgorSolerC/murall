@@ -1,4 +1,5 @@
 import { Context } from 'hono';
+import { TEXTO_MAX } from '../../../contrato/api-v1/operacoes';
 import { readCappedBytes } from '../domain/bytes';
 import { Session, authenticate } from '../domain/session';
 import { HttpError } from '../errors';
@@ -6,6 +7,11 @@ import { Deps } from '../ports';
 
 /** O maior corpo JSON aceito, em caracteres. */
 const MAX_JSON_CHARS = 16_384;
+/**
+ * O maior corpo JSON de uma nota ou de uma ficha: o texto no teto dele (`TEXTO_MAX`) com as aspas e as quebras de linha
+ * escapadas, e folga para os outros campos.
+ */
+export const MAX_TEXT_JSON_CHARS = 3 * TEXTO_MAX + 40_000;
 const UTF8 = new TextDecoder();
 
 const tooBig = () => new HttpError(413, 'grande-demais', 'O pedido é grande demais.');

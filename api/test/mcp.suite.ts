@@ -1,6 +1,7 @@
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type CryptoKey, type JWK } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FERRAMENTAS, alcanca } from '../../contrato/api-v1/ferramentas';
+import { TEXTO_MAX } from '../../contrato/api-v1/operacoes';
 import { createApp } from '../src/app';
 import { readConfig } from '../src/config';
 import { googleVerifier } from '../src/domain/google';
@@ -191,7 +192,7 @@ export function mcpSuite(label: string, getDb: () => Db) {
 
     it('um corpo gigante nem é lido; ver_pedidos só aceita os estados que existem', async () => {
       const t = await setup(['notas:ler']);
-      const huge = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping', params: { lixo: 'x'.repeat(400_000) } });
+      const huge = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping', params: { lixo: 'x'.repeat(900_000) } });
       const res = await t.call('/mcp', { method: 'POST', headers: { Authorization: `Bearer ${t.secret}`, 'Content-Type': 'application/json' }, body: huge });
       expect(res.status).toBe(413);
       expect((await t.body(res)).error.code).toBe(-32600);
@@ -212,6 +213,18 @@ export function mcpSuite(label: string, getDb: () => Db) {
       // e o que está dentro continua sendo o JSON da nota, igual
       const inside = text.slice(text.indexOf('>\n') + 2, text.lastIndexOf('\n</'));
       expect(JSON.parse(inside)).toEqual({ nota });
+    });
+
+    it('uma nota com o texto no teto entra (as quebras e as aspas escapadas contam no corpo); uma letra a mais, não', async () => {
+      const t = await setup();
+      const texto = 'a' + '\n"'.repeat(TEXTO_MAX / 2 - 1) + 'b';
+      const ok = await t.tool('criar_nota', { titulo: 'Livro', grupo: 'Trabalho', texto });
+      expect(ok.isError ?? false).toBe(false);
+      const row = await t.db.first<{ dados: string }>("SELECT dados FROM api_pedidos WHERE op = 'nota.criar'");
+      expect(JSON.parse(row!.dados).texto).toBe(texto);
+      const over = await t.tool('criar_nota', { titulo: 'Livro', grupo: 'Trabalho', texto: 'x'.repeat(TEXTO_MAX + 1) });
+      expect(over.isError).toBe(true);
+      expect(over.content[0].text).toContain(String(TEXTO_MAX));
     });
 
     it('argumento que não vira cabeçalho ou caminho: erro da ferramenta, nunca um 500', async () => {

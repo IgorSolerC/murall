@@ -31,7 +31,7 @@ export const TEMPLATE_FOLDER_GROUP = 'templates:as-mini-pastas-dos-templates';
 /** Templates demais viram lixo guardado (e o menu deixa de ser um menu): no máximo estes. */
 export const MAX_TEMPLATES = 50;
 export const MAX_TEMPLATE_TITLE = 60;
-/** Metade do texto de uma anotação: um template é um pedaço dela. */
+/** Bem menos que o texto de uma anotação: um template é um pedaço dela. */
 export const MAX_TEMPLATE_TEXT = 10_000;
 
 const ID = /^[a-z0-9]{1,24}$/;

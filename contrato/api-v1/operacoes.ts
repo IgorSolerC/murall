@@ -140,7 +140,7 @@ export interface FinalizarV1 {
 export type DadosDaOp = CriarNotaV1 | EditarNotaV1 | AcrescentarV1 | TarefasV1 | FinalizarV1 | Record<string, never>;
 
 export const TITULO_MAX = 200;
-export const TEXTO_MAX = 20_000;
+export const TEXTO_MAX = 200_000;
 export const ROTULO_MAX = 32;
 export const TAGS_MAX = 12;
 /** O caminho de uma pasta: até 24 níveis (o teto do Murall), em até 900 letras. */

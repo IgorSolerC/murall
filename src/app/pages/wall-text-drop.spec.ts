@@ -6,8 +6,9 @@ import { CloudAccount } from '../core/cloud-account';
 import { LeftOut } from '../core/left-out';
 import { Mural } from '../core/mural';
 import { NoteBulk } from '../core/note-bulk';
+import { NOTE_FILE_MAX } from '../core/note-files';
 import { NoteImport } from '../core/note-import';
-import { Review, sanitizeReview } from '../core/review';
+import { Review, TEXT_MAX, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { Settings } from '../core/settings';
 import { noteFrom, sharedContent } from '../core/shared-notes';
@@ -148,7 +149,7 @@ describe('soltar textos do computador no mural de anotações', () => {
     drag('drop', wall, [png]);
     await settle();
     expect(toast()!.text).toBe('Isso não é um texto: traga um .txt ou .md.');
-    drag('drop', wall, [png, txt('a.txt'), new File([new Uint8Array([1, 0, 2])], 'bin.txt'), new File(['x'.repeat(200_001)], 'log.txt')]);
+    drag('drop', wall, [png, txt('a.txt'), new File([new Uint8Array([1, 0, 2])], 'bin.txt'), new File(['x'.repeat(NOTE_FILE_MAX + 1)], 'log.txt')]);
     await until(() => !!named('a') && toast()?.text.startsWith('“a”') === true);
     expect(toast()!.text).toBe('“a” pregada em Estudos (1 não é .txt nem .md, 1 não abriu e 1 é grande demais).');
     toast()!.also!.run();
@@ -159,7 +160,7 @@ describe('soltar textos do computador no mural de anotações', () => {
 
   it('o arquivo grande vira várias, na ordem', async () => {
     await mount();
-    drag('drop', el.querySelector('.wall')!, [txt('Livro.txt', 'palavra '.repeat(6000))]);
+    drag('drop', el.querySelector('.wall')!, [txt('Livro.txt', 'palavra '.repeat(TEXT_MAX / 8 + 5000))]);
     await until(() => !!toast());
     const parts = store().notes().filter((n) => n.game.name.startsWith('Livro ('));
     expect(parts.length).toBeGreaterThan(1);

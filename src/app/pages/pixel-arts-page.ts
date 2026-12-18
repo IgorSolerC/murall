@@ -87,8 +87,8 @@ import { Toasts } from '../ui/toast';
 import { PickMenu } from '../ui/pick-menu';
 
 /**
- * O fim do aviso de quando o widget copiado passa do tamanho de uma anotação (`TEXT_MAX`): com obras de até
- * 256 × 256, uma bem picada não cabe, e o editor não guardaria a anotação.
+ * O fim do aviso de quando o widget copiado passa do tamanho de uma anotação (`TEXT_MAX`): uma obra de
+ * 256 × 256 bem picada cabe, mas várias copiadas juntas podem não caber, e o editor não guardaria a anotação.
  */
 const TOO_BIG_FOR_NOTE = `, mas passa do tamanho de uma anotação (${TEXT_MAX.toLocaleString('pt-BR')} letras): para pôr numa anotação, baixe o PNG e cole a imagem.`;
 

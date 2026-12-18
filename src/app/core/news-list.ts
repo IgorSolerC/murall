@@ -27,6 +27,16 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-18-texto-de-200-mil',
+    version: '1.68.2',
+    kind: 'ajustes',
+    date: '2026-12-18',
+    title: 'Textos dez vezes maiores',
+    melhorias: [
+      'O texto de uma anotação, de uma resenha ou do verso de um flashcard agora vai até 200.000 caracteres (eram 20.000), também pela API e pelas AIs. Um arquivo .txt ou .md só é dividido em várias anotações quando passa disso.',
+    ],
+  },
+  {
     id: '2026-12-17-vazios-e-titulos',
     version: '1.68.1',
     kind: 'ajustes',

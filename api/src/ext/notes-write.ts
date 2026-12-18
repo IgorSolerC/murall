@@ -12,7 +12,7 @@ import { acharColuna } from '../../../contrato/api-v1/operacoes-kanban';
 import { findBoard } from './kanban-read';
 import { unknownColumn } from './kanban-write';
 import { deckIdsForNewNote } from './study-write';
-import { readJson } from '../routes/http';
+import { MAX_TEXT_JSON_CHARS, readJson } from '../routes/http';
 
 /**
  * Escrever nas Anotações (PLANO-API.md, 7.3 e 7.4): cada rota confere a forma (contrato/api-v1/
@@ -67,7 +67,7 @@ export function notesWriteRoutes(app: Hono, deps: Deps): void {
     const idem = readIdem(c.req.header('Idempotency-Key'));
     const raw =
       op === 'nota.criar' || op === 'nota.editar' || op === 'nota.acrescentar' || op === 'nota.tarefas'
-        ? await readJson(c, 64_000)
+        ? await readJson(c, MAX_TEXT_JSON_CHARS)
         : // o `para` de finalizar e reabrir (sem corpo, para todos, como sempre)
           // (um corpo que não serve, que antes nem se lia, continua valendo como sem corpo)
           op === 'nota.finalizar' || op === 'nota.reabrir'

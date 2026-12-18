@@ -225,7 +225,7 @@ export const CONTEXTO_FICHAS = 'fichas';
 
 export const NOME_MAX = 200;
 export const POR_MAX = 120;
-export const TEXTO_DA_FICHA_MAX = 20_000;
+export const TEXTO_DA_FICHA_MAX = 200_000;
 export const ARTISTA_MAX = 60;
 export const QUANTIDADE_MAX = 99_999;
 

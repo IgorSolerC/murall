@@ -58,12 +58,14 @@ describe('os textos do computador', () => {
 
   it('o que não cabe numa anotação vira várias, cortado num título, e nada se perde', () => {
     const sec = (i: number) => `## Parte ${i}\n\n` + Array.from({ length: 60 }, (_, k) => `linha ${i}.${k} ${'x'.repeat(40)}`).join('\n');
-    const text = Array.from({ length: 12 }, (_, i) => sec(i)).join('\n\n');
+    const text = Array.from({ length: 100 }, (_, i) => sec(i)).join('\n\n');
     const notes = notesOfFile('Livro.md', text);
     expect(notes.length).toBeGreaterThan(1);
     expect(notes.map((n) => n.title)).toEqual(notes.map((_, i) => `Livro (${i + 1} de ${notes.length})`));
     expect(notes.every((n) => n.text.length <= TEXT_MAX)).toBeTrue();
     expect(notes.every((n) => n.text.startsWith('## Parte'))).toBeTrue();
+    // o que coube até o teto vem inteiro, numa anotação só
+    expect(notesOfFile('Livro.md', 'y'.repeat(TEXT_MAX)).length).toBe(1);
     const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
     expect(squash(notes.map((n) => n.text).join('\n'))).toBe(squash(text));
   });

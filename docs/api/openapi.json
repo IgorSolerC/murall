@@ -241,7 +241,7 @@
                   },
                   "texto": {
                     "type": "string",
-                    "maxLength": 20000,
+                    "maxLength": 200000,
                     "description": "O texto, no markdown do Murall (veja guia_do_murall)."
                   },
                   "grupo": {
@@ -767,7 +767,7 @@
                   },
                   "texto": {
                     "type": "string",
-                    "maxLength": 20000,
+                    "maxLength": 200000,
                     "description": "O texto, no markdown do Murall (veja guia_do_murall)."
                   },
                   "grupo": {
@@ -1265,7 +1265,7 @@
                   "texto": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 20000,
+                    "maxLength": 200000,
                     "description": "O trecho, no markdown do Murall."
                   },
                   "onde": {
@@ -5785,7 +5785,7 @@
                   },
                   "texto": {
                     "type": "string",
-                    "maxLength": 20000,
+                    "maxLength": 200000,
                     "description": "O texto da resenha, no markdown do Murall."
                   },
                   "concluida_em": {
@@ -5990,7 +5990,7 @@
                   },
                   "texto": {
                     "type": "string",
-                    "maxLength": 20000,
+                    "maxLength": 200000,
                     "description": "O texto da resenha, no markdown do Murall."
                   },
                   "concluida_em": {

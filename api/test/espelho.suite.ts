@@ -1,6 +1,7 @@
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type CryptoKey, type JWK } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { notaParaOEspelho, type ContextoNotasV1, type NotaV1 } from '../../contrato/api-v1/notas';
+import { TEXTO_MAX } from '../../contrato/api-v1/operacoes';
 import { createApp } from '../src/app';
 import { readConfig } from '../src/config';
 import { cleanup } from '../src/domain/cleanup';
@@ -193,12 +194,22 @@ export function espelhoSuite(label: string, getDb: () => Db) {
       expect(b.mensagem.toLowerCase()).toContain(word);
     });
 
+    it('a nota com o texto no teto entra no espelho e volta inteira', async () => {
+      const t = await setup();
+      const me = await t.login('ana');
+      const secret = await t.newKey(me.token);
+      const rev = await t.push(me.token, 0);
+      const longa = nota('longa', { texto: 'a' + '\n"'.repeat(TEXTO_MAX / 2 - 1) + 'b' });
+      expect((await t.mirror(me.token, { rev, poe: [t.item(longa)] })).status).toBe(200);
+      expect((await t.body(t.ext(secret, '/ext/v1/notas/longa'))).nota.texto).toBe(longa.texto);
+    });
+
     it('a recusa diz os campos fora da forma (só os nomes): da nota e do contexto', async () => {
       const t = await setup();
       const me = await t.login('ana');
       await t.newKey(me.token);
       const rev = await t.push(me.token, 0);
-      const bad = { ...nota('x1'), texto: 'x'.repeat(20_001), capa: 'y'.repeat(2_001) };
+      const bad = { ...nota('x1'), texto: 'x'.repeat(TEXTO_MAX + 1), capa: 'y'.repeat(2_001) };
       const res = await t.mirror(me.token, { rev, poe: [{ tipo: 'nota', id: 'x1', hash: 'ab'.repeat(8), dados: bad }] });
       expect((await t.body(res)).mensagem).toBe('A nota "x1" não tem a forma da v1 (texto, capa).');
       const ctx = { ...CONTEXTO, grupos: [{ nome: 'Japonês', notas: 1, pastas: [{ id: 'nao-e-pasta', nome: 'A', pai: null, notas: 1 }], assuntos: [], tags: [] }] };

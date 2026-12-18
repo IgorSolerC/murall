@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { NoteFolders } from '../core/note-folders';
 import { PIXEL_FOLDER_GROUP, PixelPiece } from '../core/pixel-gallery';
 import { PixelGallery } from '../core/pixel-gallery-store';
+import { TEXT_MAX } from '../core/review';
 import { Settings } from '../core/settings';
 import { Confirm } from '../ui/confirm';
 import { Toasts } from '../ui/toast';
@@ -76,6 +77,20 @@ describe('marcar pastas na galeria de pixel arts', () => {
     await settle();
     expect(page.selection.count()).toBe(2);
     expect(page.selection.folders()).toEqual(['pbich000001']);
+  });
+
+  it('várias obras grandes copiadas juntas passam do tamanho de uma anotação, e o aviso diz', async () => {
+    const CH = '123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const rows = Array.from({ length: 256 }, (_, y) => Array.from({ length: 256 }, (_, x) => CH[(x * 7 + y * 3) % 61]).join('')).join('/');
+    const big = (id: string): PixelPiece => ({ ...piece(id, 'Grande', 'pbich000001'), art: ['256x256', rows, 'completa'] });
+    TestBed.inject(PixelGallery).state.set({ pieces: ['g1', 'g2', 'g3', 'g4'].map(big), removed: {} });
+    await settle();
+    tap(folderButton('pbich000001'));
+    await settle();
+    trayButton('copiar').click();
+    await settle();
+    expect(copied[0].length).toBeGreaterThan(TEXT_MAX);
+    expect(TestBed.inject(Toasts).current()!.text).toContain('passa do tamanho de uma anotação (200.000 letras)');
   });
 
   it('o Copiar leva as de dentro das pastas marcadas', async () => {
