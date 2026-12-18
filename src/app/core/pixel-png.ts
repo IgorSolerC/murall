@@ -1,7 +1,6 @@
 import type { Raster } from './aseprite/compose';
 import { PixelArt, inkIndex, inkOf } from './pixel-art';
 import { PixelPiece } from './pixel-gallery';
-import { slugOf } from './text';
 
 /**
  * A obra como imagem PNG (PLANO-PIXEL-ARTS.md, 3): cada ponto um quadrado inteiro de pixels, sem borrar, o
@@ -16,20 +15,28 @@ export function pngScale(w: number, h: number): number {
   return Math.max(1, Math.ceil(PNG_MIN_SIDE / Math.max(w, h)));
 }
 
-/**
- * O nome do arquivo: o título como pedaço de endereço ("Gato preto" → "gato-preto.png"); sem título, "pixel-art". No
- * tamanho original, o tamanho no nome ("gato-preto-16x16.png"), para não se confundir com o grande.
- */
-export function pngName(p: Pick<PixelPiece, 'title'>, taken: ReadonlySet<string> = new Set(), size?: { w: number; h: number }): string {
-  const base = (slugOf(p.title) || 'pixel-art') + (size ? `-${size.w}x${size.h}` : '');
-  let name = `${base}.png`;
-  for (let n = 2; taken.has(name); n++) name = `${base}-${n}.png`;
-  return name;
+/** Limpa só os caracteres proibidos em nomes de arquivo, preservando exatamente o nome da obra (ex.: "imagem_polaroid"). */
+function exactBase(title: string, ext: string): string {
+  const clean = title
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '')
+    .trim()
+    .replace(/\.+$/, '');
+  const suffix = `.${ext}`.toLowerCase();
+  const base = clean.toLowerCase().endsWith(suffix) ? clean.slice(0, -suffix.length).trim() : clean;
+  return base || 'pixel-art';
 }
 
-/** O nome de um arquivo baixado: o título como pedaço de endereço, sem repetir os de `taken` ("gato-preto.aseprite"). */
+/**
+ * O nome do arquivo PNG: o nome exato da imagem ("imagem_polaroid" → "imagem_polaroid.png"), independente do tamanho
+ * escolhido; sem título, "pixel-art.png". Não repete os de `taken`.
+ */
+export function pngName(p: Pick<PixelPiece, 'title'>, taken: ReadonlySet<string> = new Set(), _size?: { w: number; h: number }): string {
+  return fileName(p.title, 'png', taken);
+}
+
+/** O nome de um arquivo baixado: o nome exato da imagem com a extensão, sem repetir os de `taken`. */
 export function fileName(title: string, ext: string, taken: ReadonlySet<string> = new Set()): string {
-  const base = slugOf(title) || 'pixel-art';
+  const base = exactBase(title, ext);
   let name = `${base}.${ext}`;
   for (let n = 2; taken.has(name); n++) name = `${base}-${n}.${ext}`;
   return name;

@@ -14,9 +14,13 @@ describe('a pixel art em PNG', () => {
     expect([small.width, small.height]).toEqual([16, 8]);
   });
 
-  it('o nome diz o tamanho do original e não repete', () => {
-    expect(pngName(piece)).toBe('gato-preto.png');
-    expect(pngName(piece, new Set(), { w: 16, h: 8 })).toBe('gato-preto-16x8.png');
-    expect(pngName(piece, new Set(['gato-preto-16x8.png']), { w: 16, h: 8 })).toBe('gato-preto-16x8-2.png');
+  it('usa o nome exato da imagem independente do tamanho e não repete', () => {
+    expect(pngName(piece)).toBe('Gato preto.png');
+    expect(pngName(piece, new Set(), { w: 16, h: 8 })).toBe('Gato preto.png');
+    expect(pngName({ title: 'imagem_polaroid' })).toBe('imagem_polaroid.png');
+    expect(pngName({ title: 'imagem_polaroid' }, new Set(), { w: 32, h: 32 })).toBe('imagem_polaroid.png');
+    expect(pngName({ title: 'imagem_polaroid.png' })).toBe('imagem_polaroid.png');
+    expect(pngName({ title: 'imagem_polaroid' }, new Set(['imagem_polaroid.png']), { w: 16, h: 8 })).toBe('imagem_polaroid-2.png');
+    expect(pngName({ title: '' })).toBe('pixel-art.png');
   });
 });

@@ -185,7 +185,7 @@ describe('pixel art: a barra de menus do ateliê', () => {
     pick('Baixar em PNG');
     // o PNG sai do canvas por uma promessa: numa suíte cheia, mais que 100 ms (espera até 2 s)
     for (let i = 0; i < 100 && names.length < 2; i++) await new Promise((r) => setTimeout(r, 20));
-    expect(names.sort()).toEqual(['gato-preto-16x13.png', 'gato-preto.png']);
+    expect(names).toEqual(['Gato preto.png', 'Gato preto.png']);
   });
 
   it('no celular, o Menu junta todos: escolher um nome abre aquele menu', async () => {
