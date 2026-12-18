@@ -14,7 +14,7 @@ import { SHARED_AUTO, SharedEntry, SharedStore } from '../core/shared-store';
 import { KanbanStore } from '../core/kanban-store';
 import { StudyStore } from '../core/study-store';
 import { Confirm, ConfirmOptions } from './confirm';
-import { ReviewReader } from './review-reader';
+import { AQUECE_ATE, ReviewReader } from './review-reader';
 import { Toasts } from './toast';
 
 /**
@@ -508,6 +508,28 @@ describe('O trilho da escrita e a folha ao lado (ReviewReader, PLANO-EDITAR-NA-L
     expect(store.get('semfolha1')!.category).toBe('Viagem');
     expect(study.state().cards.some((c) => c.note === 'semfolha1')).withContext('a carta guardada').toBeTrue();
     expect(q('.foot.escrevendo')).withContext('voltou a ler').toBeNull();
+  });
+
+  it('a nota muito comprida não monta as abas às escondidas (travava a escrita): a aba se monta no clique', async () => {
+    const montada = () => (reader as unknown as { ladoMontado: () => boolean }).ladoMontado();
+    store.add(note('curta1', 'Curta'));
+    store.add(note('comprida1', 'Comprida', { text: 'uma linha de texto\n'.repeat(Math.ceil(AQUECE_ATE / 19) + 1) }));
+    await abre('comprida1');
+    await editar();
+    await wait(900);
+    expect(montada()).withContext('a comprida, sem pedir').toBeFalse();
+    await parte('cartolina');
+    expect(montada()).withContext('a comprida, no clique').toBeTrue();
+    fixture.destroy();
+
+    fixture = TestBed.createComponent(ReviewReader);
+    reader = fixture.componentInstance;
+    el = fixture.nativeElement;
+    document.body.append(el);
+    await abre('curta1');
+    await editar();
+    for (let i = 0; i < 60 && !montada(); i++) await wait(50);
+    expect(montada()).withContext('a curta aquece como sempre').toBeTrue();
   });
 
   it('o nome acima do limite não é salvo pela metade: o Salvar avisa e volta à fita', async () => {

@@ -134,6 +134,8 @@ import { BookmarkChange, MarcaPaginas } from './marca-paginas';
 
 /** O vão entre o trecho selecionado e o remendo "Citar" (e entre o remendo e o rodapé). */
 const PATCH_GAP = 8;
+/** Até este tamanho do texto, as abas da folha ao lado se montam às escondidas logo depois do Editar (ver `agendaAquecimentoLado`). */
+export const AQUECE_ATE = 20_000;
 
 /** As linhas do texto onde se lê (as de dentro de uma lista também), para guardar o trecho no alto da folha. */
 const LINES = ':is(.linha, pre, .widget, .tabela-peca)';
@@ -2266,10 +2268,12 @@ export class ReviewReader implements Room {
   /**
    * Pré-carrega e pré-renderiza Cartolina, Kanban e Flashcards em fatias ociosas (requestIdleCallback / setTimeout)
    * logo após entrar no Editar, usando visibility:hidden (não display:none), para que o 1º clique em qualquer aba
-   * abra sem lagspike.
+   * abra sem lagspike. A nota muito comprida (`AQUECE_ATE`) não aquece: montar as três às escondidas travava a escrita
+   * por segundos, logo nas primeiras letras; nela, a aba se monta no clique.
    */
   private agendaAquecimentoLado(): void {
     this.cancelaAquecimento();
+    if (this.rascunho().length > AQUECE_ATE) return;
     let cancelado = false;
     const timers: number[] = [];
     this.paraAquecimento = () => {

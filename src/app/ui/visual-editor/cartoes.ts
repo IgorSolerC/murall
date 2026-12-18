@@ -8,6 +8,7 @@ import { calloutIcon } from '../callout-looks';
 import { ICON } from '../icons';
 import { schema } from './schema';
 import { levarDesenho } from './ajustes';
+import { domDasLinhas } from './decoracoes-rapidas';
 import { medirDepois } from './medida';
 import { ciclo, desenho, lugarNoPe } from './controles';
 import type { AcaoCartao, EstadoCartao } from './visual-api';
@@ -113,13 +114,18 @@ function quemFica(trs: readonly Transaction[], velho: EditorState, novo: EditorS
         ate: mapa.map(c.fim, 1),
         pilha: [...c.pais.map((p) => p.node.attrs['recuo'] as number), c.node.attrs['recuo'] as number],
       }));
-    if (lugares.length)
+    if (lugares.length) {
+      // os dois em ordem: os lugares que já começaram e ainda cabem a linha, o mais interno em cima
+      const abertos: typeof lugares = [];
+      let k = 0;
       novo.doc.forEach((n, pos) => {
+        while (k < lugares.length && lugares[k].de <= pos) abertos.push(lugares[k++]);
+        while (abertos.length && abertos[abertos.length - 1].ate < pos + n.nodeSize) abertos.pop();
         if (n.type === TOPO || n.type === CRU || pilhaCartao(n.attrs).length) return;
-        let alvo: readonly number[] | null = null;
-        for (const l of lugares) if (pos >= l.de && pos + n.nodeSize <= l.ate) alvo = l.pilha;
+        const alvo = abertos[abertos.length - 1]?.pilha;
         if (alvo) tr.setNodeMarkup(pos, null, { ...n.attrs, ...attrsPilha(alvo) });
       });
+    }
   }
   const pilha: number[] = [];
   tr.doc.forEach((n, pos) => {
@@ -291,12 +297,13 @@ function semTopoDe(topo: PMNode): boolean {
 function medeFalas(view: EditorView): Map<number, number> {
   const sobras = new Map<number, number>();
   if (!view.dom.isConnected) return sobras;
+  const dom = domDasLinhas(view);
   for (const c of cardsDe(view.state.doc)) {
     if (c.ultimo === c.topo || calloutLook(c.node.attrs['tipo']) !== 'fala') continue;
-    const topo = view.nodeDOM(c.pos);
+    const topo = dom(c.pos);
     if (!(topo instanceof HTMLElement)) continue;
     // (a fechada, do tamanho do título: a beirada da direita é a da primeira linha de dentro, escondida)
-    const primeira = topo.classList.contains('vis-dobrado') ? view.nodeDOM(c.pos + c.node.nodeSize) : topo;
+    const primeira = topo.classList.contains('vis-dobrado') ? dom(c.pos + c.node.nodeSize) : topo;
     const base = primeira instanceof HTMLElement ? primeira : topo;
     const r = base.getBoundingClientRect();
     if (!r.width) continue;
@@ -330,7 +337,7 @@ function medeFalas(view: EditorView): Map<number, number> {
     let pos = c.pos + c.node.nodeSize;
     for (let i = c.topo + 1; i <= c.ultimo && cabe; i++) {
       const n = view.state.doc.child(i);
-      const el = view.nodeDOM(pos);
+      const el = dom(pos);
       pos += n.nodeSize;
       if (!n.isTextblock || !(el instanceof HTMLElement)) cabe = false;
       else cabe = linha(el, el);

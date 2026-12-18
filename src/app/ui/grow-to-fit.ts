@@ -98,6 +98,19 @@ export class GrowToFit {
     // sem deixar quebrar a palavra (em nenhum lugar do texto: o título do card tem o "anywhere" dele), a
     // palavra larga demais aparece na medida (no fim, volta o do CSS)
     text.setAttribute(MEASURING, '');
+    const min = Math.min(1, this.appGrowToFitMin());
+    // o comprido passa da altura, e nem no menor tamanho cabe: fica como é, sem medir linha por linha (a nota de
+    // milhares de linhas no verso da carta levava mais de um segundo para chegar a esta mesma resposta)
+    const passa = (zoom: number): boolean => {
+      text.style.setProperty('zoom', String(zoom));
+      return box.offsetHeight > room;
+    };
+    const comprido = passa(1) && (min === 1 || passa(min));
+    text.style.removeProperty('zoom');
+    if (comprido) {
+      text.removeAttribute(MEASURING);
+      return;
+    }
     // as linhas que cabem numa linha só, com a altura de agora: crescendo, cada uma cresce junto, sem quebrar
     const lines = [...text.querySelectorAll<HTMLElement>('.linha')];
     const single = singleLines(lines);
@@ -120,7 +133,6 @@ export class GrowToFit {
       }
       return best;
     };
-    const min = Math.min(1, this.appGrowToFitMin());
     let best = 1;
     // cabe: cresce; não cabe e diminuindo cabe (só onde deixam): diminui; nem assim, fica como é, e rola
     if (fits(1)) best = fits(1 + GROW_STEP) ? search(1 + GROW_STEP, GROW_MAX) : 1;

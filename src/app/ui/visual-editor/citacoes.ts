@@ -1,6 +1,7 @@
 import { Node as PMNode } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
+import { domDasLinhas } from './decoracoes-rapidas';
 import { medirDepois } from './medida';
 import { pilhaCartao } from '../../core/rich-doc';
 import { schema } from './schema';
@@ -57,9 +58,10 @@ function desenhar(doc: PMNode, altos: ReadonlyMap<number, number>): DecorationSe
 function medir(view: EditorView): Map<number, number> {
   const altos = new Map<number, number>();
   if (!view.dom.isConnected) return altos;
+  const dom = domDasLinhas(view);
   for (const linhas of blocos(view.state.doc)) {
-    const a = view.nodeDOM(linhas[0]);
-    const z = view.nodeDOM(linhas[linhas.length - 1]);
+    const a = dom(linhas[0]);
+    const z = dom(linhas[linhas.length - 1]);
     if (!(a instanceof HTMLElement) || !(z instanceof HTMLElement)) continue;
     // na unidade do layout (1/64 de pixel), como a altura do bloco da leitura
     const alto = Math.round((z.getBoundingClientRect().bottom - a.getBoundingClientRect().top) * 64) / 64;

@@ -135,6 +135,21 @@ describe('GrowToFit: a resposta do verso do tamanho do espaço', () => {
     expect($('.texto').style.getPropertyValue('zoom')).toBe('');
   });
 
+  it('o comprido não é medido linha por linha (a nota de milhares de linhas travava a página)', () => {
+    const medidas = spyOn(Element.prototype, 'getBoundingClientRect').and.callThrough();
+    for (const min of [1, 0.75]) {
+      host.h.set(80);
+      host.min.set(min);
+      host.lines.set(Array.from({ length: 60 }, (_, i) => `linha ${i}`));
+      fixture.detectChanges();
+      medidas.calls.reset();
+      host.grow().fit();
+      expect(medidas).withContext(`até ${min}`).not.toHaveBeenCalled();
+      expect($('.texto').style.getPropertyValue('zoom')).toBe('');
+      expect($('.texto').hasAttribute('data-medindo')).toBeFalse();
+    }
+  });
+
   it('depois da conta, nada fica marcado para medir', () => {
     host.title.set('Hiragana');
     host.lines.set(['a']);

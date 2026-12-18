@@ -33,6 +33,7 @@ import { chainCommands } from 'prosemirror-commands';
 import { semQuebras } from './ajustes';
 import { colchetesAntes, eloFim, eloView, faixaDaMarca, linkEm, linkView, linksInteiros, redesenhaLinks } from './links';
 import { porLinha } from './por-linha';
+import { aceleraDecoracoes } from './decoracoes-rapidas';
 import { apagarPeloBeforeinput, enterPeloBeforeinput } from './entrada';
 import { atalhos } from './input-rules';
 import { apagarParaFrente, apagarParaTras, codigo, divisoria, enter, estilo, marca, teclas } from './keymap';
@@ -74,6 +75,9 @@ import { copiaDe, copiar } from './copiar';
  */
 
 const N = schema.nodes;
+
+// a folha de milhares de linhas: as buscas do ProseMirror pelo meio da lista (ver decoracoes-rapidas.ts)
+aceleraDecoracoes();
 const M = schema.marks;
 
 /** A transação que veio de fora (o texto de outra ficha, o limite cortando): não passa pelo limite. */
