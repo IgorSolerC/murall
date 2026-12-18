@@ -218,4 +218,22 @@ describe('as pastas da galeria de pixel arts', () => {
     expect(folders.place([a.id], notes.id).moved).toBe(0);
     expect(gallery.get(a.id)?.folder).toBeUndefined();
   });
+
+  it('paletas importadas ficam salvas na conta, sincronizam e respeitam a remoção na junção', () => {
+    const gallery = TestBed.inject(PixelGallery);
+    const saved = gallery.savePalette({ label: 'Lospec Favorita', colors: ['#111111', '#eeeeee'] });
+    expect(gallery.palettes().map((p) => p.label)).toEqual(['Lospec Favorita']);
+    expect(pixelGalleryToSync(gallery.state())).not.toBeNull();
+
+    // outro aparelho traz outra paleta e remove a primeira (mais nova que a criação)
+    const later = new Date(Date.parse(saved.at) + 5000).toISOString();
+    const remote = sanitizePixelGallery({
+      pieces: [],
+      removed: {},
+      palettes: [{ id: 'pal-remota', label: 'Remota', colors: ['#ff0000', '#00ff00'], createdAt: later, at: later }],
+      removedPalettes: { [saved.id]: later },
+    });
+    gallery.merge(remote);
+    expect(gallery.palettes().map((p) => p.label)).toEqual(['Remota']);
+  });
 });

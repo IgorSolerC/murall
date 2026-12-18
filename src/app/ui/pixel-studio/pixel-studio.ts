@@ -73,14 +73,13 @@ import {
 } from '../../core/pixel-clipboard';
 import { PaletteSheet } from './palette-sheet';
 import {
-  ImportedPalette,
   PALETTE_ACCEPT,
   PaletteImportError,
+  ParsedPalette,
   findImportedPalette,
   parsePaletteFile,
-  readImportedPalettes,
-  saveImportedPalette,
 } from '../../core/pixel-palette-import';
+import { PixelGallery } from '../../core/pixel-gallery-store';
 import { ICON, IconModule } from '../icons';
 import { PixelThumb } from '../pixel-thumb';
 import { ColorMap } from './color-map';
@@ -1051,8 +1050,9 @@ export class PixelStudio {
   ];
   /** A folha das paletas aberta. */
   protected readonly paletteOpen = signal(false);
-  /** As paletas importadas de fora guardadas neste aparelho. */
-  protected readonly importedPalettes = signal<ImportedPalette[]>(readImportedPalettes());
+  /** As paletas importadas da conta (sincronizadas na nuvem, sempre à mão como padrão do sistema). */
+  private readonly gallery = inject(PixelGallery);
+  protected readonly importedPalettes = this.gallery.palettes;
   /** A pastilha sendo arrastada para outro lugar (o número dela). */
   protected readonly dragging = signal<number | null>(null);
   /** O Tamanho da tela (C): os campos e a âncora, enquanto a folha dele está aberta. */
@@ -3440,16 +3440,23 @@ export class PixelStudio {
     if (file) void this.importPaletteFile(file, file.name);
   }
 
-  /** Lê um arquivo de paleta de fora, guarda nas importadas e aplica no ateliê convertendo para as cores mais perto. */
+  /** Lê um arquivo de paleta de fora, guarda na conta (sincroniza) e aplica convertendo para as cores mais perto. */
   async importPaletteFile(file: Blob, name = file instanceof File ? file.name : ''): Promise<void> {
     try {
       const parsed = await parsePaletteFile(file, name);
-      const { item, list } = saveImportedPalette(parsed);
-      this.importedPalettes.set(list);
+      const item = this.gallery.savePalette(parsed);
       this.applyCustomPalette({ label: item.label, colors: item.colors, convert: true });
     } catch (err) {
       this.toasts.show(err instanceof PaletteImportError ? err.message : 'Não foi possível ler essa paleta.');
     }
+  }
+
+  protected saveCustomPalette(parsed: ParsedPalette): void {
+    this.gallery.savePalette(parsed);
+  }
+
+  protected removeCustomPalette(id: string): void {
+    this.gallery.removePalette(id);
   }
 
   /**

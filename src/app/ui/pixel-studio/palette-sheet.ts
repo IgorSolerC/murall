@@ -4,10 +4,9 @@ import {
   ImportedPalette,
   PALETTE_ACCEPT,
   PaletteImportError,
+  ParsedPalette,
   findImportedPalette,
   parsePaletteFile,
-  removeImportedPalette,
-  saveImportedPalette,
 } from '../../core/pixel-palette-import';
 import { convertRows } from '../../core/pixel-tools';
 import { fold } from '../../core/text';
@@ -86,7 +85,7 @@ let uid = 0;
         <div class="body">
           @if (importedFiltered().length) {
             <section class="secao" [attr.aria-labelledby]="ids + '-importadas'">
-              <h3 class="secao-nome" [id]="ids + '-importadas'">Importadas</h3>
+              <h3 class="secao-nome" [id]="ids + '-importadas'">Suas paletas</h3>
               <div class="cartoes">
                 @for (p of importedFiltered(); track p.id) {
                   @let on = activeImportedId() === p.id;
@@ -201,7 +200,8 @@ export class PaletteSheet {
   readonly imported = input<readonly ImportedPalette[]>([]);
   readonly picked = output<{ palette: PaletteName; convert: boolean }>();
   readonly pickedCustom = output<{ label: string; colors: readonly string[]; convert: boolean }>();
-  readonly importedChanged = output<ImportedPalette[]>();
+  readonly savedCustom = output<ParsedPalette>();
+  readonly removedCustom = output<string>();
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -231,7 +231,7 @@ export class PaletteSheet {
   protected readonly inked = computed(() => hasInk(this.rows()));
   protected readonly importedFiltered = computed(() => {
     const q = fold(this.query().trim());
-    return this.imported().filter((p) => !q || fold(`${p.label} importada ${p.colors.length}`).includes(q));
+    return this.imported().filter((p) => !q || fold(`${p.label} suas importada ${p.colors.length}`).includes(q));
   });
   protected readonly sections = computed(() => {
     const q = fold(this.query().trim());
@@ -284,7 +284,7 @@ export class PaletteSheet {
   }
 
   protected removeCustom(id: string): void {
-    this.importedChanged.emit(removeImportedPalette(id));
+    this.removedCustom.emit(id);
   }
 
   protected chooseFile(): void {
@@ -322,26 +322,23 @@ export class PaletteSheet {
     if (this.importing()) return;
     this.importing.set(true);
     this.importError.set(null);
-    let lastItem: ImportedPalette | null = null;
-    let lastList: ImportedPalette[] | null = null;
+    let lastParsed: ParsedPalette | null = null;
     let ok = 0;
     let errMsg: string | null = null;
     try {
       for (const file of files) {
         try {
           const parsed = await parsePaletteFile(file, file.name);
-          const saved = saveImportedPalette(parsed);
-          lastItem = saved.item;
-          lastList = saved.list;
+          this.savedCustom.emit(parsed);
+          lastParsed = parsed;
           ok++;
         } catch (err) {
           errMsg = err instanceof PaletteImportError ? err.message : 'Não foi possível ler essa paleta.';
         }
       }
-      if (lastList) this.importedChanged.emit(lastList);
       if (errMsg) this.importError.set(errMsg);
-      if (ok === 1 && files.length === 1 && lastItem) {
-        this.pickedCustom.emit({ label: lastItem.label, colors: lastItem.colors, convert: true });
+      if (ok === 1 && files.length === 1 && lastParsed) {
+        this.pickedCustom.emit({ label: lastParsed.label, colors: lastParsed.colors, convert: true });
         this.close();
       } else if (ok > 0) {
         this.query.set('');

@@ -1,6 +1,7 @@
 import { PASTA_ID_RE } from '../../../contrato/api-v1/notas';
+import { DOC_INKS } from './aseprite/pixel-doc';
 import { sanitizeTags } from './note-labels';
-import { PixelArt, gridOf, hasInk, readPixelArt, readPixelRef, writePixelArt, writePixelRef } from './pixel-art';
+import { PixelArt, gridOf, hasInk, normalHex, readPixelArt, readPixelRef, writePixelArt, writePixelRef } from './pixel-art';
 import { StoredLayer, flattenStored, plainStack, sanitizeLayers } from './pixel-layers';
 import { WISH_NOTE_MAX, WISH_TAGS_MAX, cleanWishNote } from './review';
 import { WidgetValues, parseWidgetLine, widgetDef, widgetLine } from './widgets';
@@ -83,11 +84,27 @@ export interface PixelPiece {
   at: string;
 }
 
+/** Até quantas paletas importadas ficam salvas na conta. */
+export const PIXEL_PALETTES_MAX = 64;
+
+/** Uma paleta importada pela conta: acompanha a pessoa em todos os aparelhos como se fosse do sistema. */
+export interface SavedPalette {
+  id: string;
+  label: string;
+  colors: string[];
+  createdAt: string;
+  at: string;
+}
+
 export interface PixelGalleryState {
   /** Na ordem de criação (a mesma em todo aparelho: as impressões batem). */
   pieces: PixelPiece[];
   /** As apagadas, pelo id, com a data (a apagada só volta mudada depois dela). */
   removed: Record<string, string>;
+  /** As paletas importadas pela conta (omitido quando vazio, para manter a impressão de antes). */
+  palettes?: SavedPalette[];
+  /** As paletas removidas, pelo id, com a data (a removida só volta se reimportada depois). */
+  removedPalettes?: Record<string, string>;
 }
 
 export const EMPTY_PIXEL_GALLERY: PixelGalleryState = { pieces: [], removed: {} };
@@ -200,8 +217,30 @@ function newer(a: PixelPiece | undefined, b: PixelPiece): boolean {
   return JSON.stringify(b) > JSON.stringify(a);
 }
 
+/** Uma paleta importada como foi guardada (ou veio da nuvem), conferida campo a campo; null se não serve. */
+export function sanitizeSavedPalette(raw: unknown): SavedPalette | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const id = typeof r['id'] === 'string' && ID_RE.test(r['id']) ? r['id'] : null;
+  if (!id || !Array.isArray(r['colors']) || !isStamp(r['at'])) return null;
+  const colors = r['colors']
+    .map((c) => (typeof c === 'string' ? normalHex(c) : null))
+    .filter((c): c is string => !!c)
+    .slice(0, DOC_INKS);
+  if (!colors.length) return null;
+  const label = typeof r['label'] === 'string' ? r['label'].replace(/\s+/g, ' ').trim().slice(0, 48).trim() : '';
+  const createdAt = isStamp(r['createdAt']) ? r['createdAt'] : r['at'];
+  return { id, label: label || 'Paleta importada', colors, createdAt, at: r['at'] };
+}
+
+function newerPalette(a: SavedPalette | undefined, b: SavedPalette): boolean {
+  if (!a || b.at > a.at) return true;
+  if (b.at < a.at) return false;
+  return JSON.stringify(b) > JSON.stringify(a);
+}
+
 /** Na ordem de criação; no empate, pelo id (a mesma ordem em todo aparelho). */
-function byCreation(a: PixelPiece, b: PixelPiece): number {
+function byCreation(a: { createdAt: string; id: string }, b: { createdAt: string; id: string }): number {
   return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
@@ -210,12 +249,24 @@ function byCreation(a: PixelPiece, b: PixelPiece): number {
  * uma): o armazém passa por aqui a cada mudança, com a obra mudada já limpa. O teto (`PIXEL_GALLERY_MAX`) só barra
  * a obra nova: o Desfazer e a junção com outro aparelho nunca jogam fora uma obra que existe.
  */
-export function orderedGallery(pieces: readonly PixelPiece[], removed: Readonly<Record<string, string>>): PixelGalleryState {
+export function orderedGallery(
+  pieces: readonly PixelPiece[],
+  removed: Readonly<Record<string, string>>,
+  palettes: readonly SavedPalette[] = [],
+  removedPalettes: Readonly<Record<string, string>> = {},
+): PixelGalleryState {
   const live = pieces.filter((p) => !(removed[p.id] && removed[p.id] >= p.at));
-  return { pieces: [...live].sort(byCreation), removed: { ...removed } };
+  const livePalettes = palettes.filter((p) => !(removedPalettes[p.id] && removedPalettes[p.id] >= p.at));
+  const cleanRemovedPalettes = { ...removedPalettes };
+  return {
+    pieces: [...live].sort(byCreation),
+    removed: { ...removed },
+    ...(livePalettes.length ? { palettes: [...livePalettes].sort(byCreation) } : {}),
+    ...(Object.keys(cleanRemovedPalettes).length ? { removedPalettes: cleanRemovedPalettes } : {}),
+  };
 }
 
-/** A galeria como foi guardada (ou veio da nuvem), conferida obra a obra. */
+/** A galeria como foi guardada (ou veio da nuvem), conferida obra a obra e paleta a paleta. */
 export function sanitizePixelGallery(raw: unknown): PixelGalleryState {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { pieces: [], removed: {} };
   const r = raw as Record<string, unknown>;
@@ -229,21 +280,34 @@ export function sanitizePixelGallery(raw: unknown): PixelGalleryState {
     const p = sanitizePixelPiece(item);
     if (p && newer(pieces.get(p.id), p)) pieces.set(p.id, p);
   }
-  return orderedGallery([...pieces.values()], removed);
+  const removedPalettes: Record<string, string> = {};
+  if (r['removedPalettes'] && typeof r['removedPalettes'] === 'object' && !Array.isArray(r['removedPalettes'])) {
+    for (const [id, at] of Object.entries(r['removedPalettes'] as Record<string, unknown>)) if (ID_RE.test(id) && isStamp(at)) removedPalettes[id] = at;
+  }
+  const palettes = new Map<string, SavedPalette>();
+  for (const item of Array.isArray(r['palettes']) ? r['palettes'].slice(0, PIXEL_PALETTES_MAX * 4) : []) {
+    const p = sanitizeSavedPalette(item);
+    if (p && newerPalette(palettes.get(p.id), p)) palettes.set(p.id, p);
+  }
+  return orderedGallery([...pieces.values()], removed, [...palettes.values()], removedPalettes);
 }
 
-/** A galeria de outro aparelho juntada à daqui: cada obra na versão mais nova, e a apagada fica apagada. */
+/** A galeria de outro aparelho juntada à daqui: cada obra e paleta na versão mais nova, e a apagada fica apagada. */
 export function mergePixelGallery(here: PixelGalleryState, there: PixelGalleryState): PixelGalleryState {
   const removed: Record<string, string> = { ...here.removed };
   for (const [id, at] of Object.entries(there.removed)) if (!removed[id] || at > removed[id]) removed[id] = at;
   const pieces = new Map<string, PixelPiece>();
   for (const p of [...here.pieces, ...there.pieces]) if (newer(pieces.get(p.id), p)) pieces.set(p.id, p);
-  return orderedGallery([...pieces.values()], removed);
+  const removedPalettes: Record<string, string> = { ...(here.removedPalettes ?? {}) };
+  for (const [id, at] of Object.entries(there.removedPalettes ?? {})) if (!removedPalettes[id] || at > removedPalettes[id]) removedPalettes[id] = at;
+  const palettes = new Map<string, SavedPalette>();
+  for (const p of [...(here.palettes ?? []), ...(there.palettes ?? [])]) if (newerPalette(palettes.get(p.id), p)) palettes.set(p.id, p);
+  return orderedGallery([...pieces.values()], removed, [...palettes.values()], removedPalettes);
 }
 
-/** O que vai para a nuvem: null sem nenhuma obra nem apagada (o mural de antes da galeria fica com a mesma impressão). */
+/** O que vai para a nuvem: null sem nenhuma obra, paleta nem apagada (o mural de antes da galeria fica com a mesma impressão). */
 export function pixelGalleryToSync(state: PixelGalleryState): PixelGalleryState | null {
-  return state.pieces.length || Object.keys(state.removed).length ? state : null;
+  return state.pieces.length || Object.keys(state.removed).length || (state.palettes?.length ?? 0) || Object.keys(state.removedPalettes ?? {}).length ? state : null;
 }
 
 /** O widget da pixel art: o ateliê e a ficha falam pelos valores dele (os mesmos da folha do widget). */

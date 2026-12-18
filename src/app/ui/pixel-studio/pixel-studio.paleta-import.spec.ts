@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PIXEL_CLIP_KEY } from '../../core/pixel-clipboard';
+import { PIXEL_GALLERY_KEY } from '../../core/pixel-gallery-store';
 import { IMPORTED_PALETTES_KEY } from '../../core/pixel-palette-import';
 import { STUDIO_VIEW_KEY } from '../../core/pixel-studio-view';
 import { WidgetValues } from '../../core/widgets';
@@ -28,6 +29,7 @@ describe('pixel art: importar paletas de fora no ateliê', () => {
     localStorage.removeItem(STUDIO_VIEW_KEY);
     localStorage.removeItem(PIXEL_CLIP_KEY);
     localStorage.removeItem(IMPORTED_PALETTES_KEY);
+    localStorage.removeItem(PIXEL_GALLERY_KEY);
   });
 
   afterEach(() => {
@@ -37,6 +39,7 @@ describe('pixel art: importar paletas de fora no ateliê', () => {
     localStorage.removeItem(STUDIO_VIEW_KEY);
     localStorage.removeItem(PIXEL_CLIP_KEY);
     localStorage.removeItem(IMPORTED_PALETTES_KEY);
+    localStorage.removeItem(PIXEL_GALLERY_KEY);
   });
 
   it('o menu Cores oferece Importar paleta… e importar um .gpl converte as cores do desenho para as mais perto e desfaz com Ctrl+Z', async () => {
@@ -85,13 +88,13 @@ describe('pixel art: importar paletas de fora no ateliê', () => {
     expect(sheet).not.toBeNull();
     expect(sheet.querySelector('.importar')).not.toBeNull();
     const titles = [...sheet.querySelectorAll('.secao-nome')].map((e) => e.textContent?.trim());
-    expect(titles[0]).toBe('Importadas');
+    expect(titles[0]).toBe('Suas paletas');
     expect(sheet.querySelector('.cartao.agora .cartao-titulo')?.textContent?.trim()).toBe('claro escuro');
 
     // remove a paleta importada
     (sheet.querySelector('.cartao-tirar') as HTMLButtonElement).click();
     fixture.detectChanges();
     const titlesAfter = [...sheet.querySelectorAll('.secao-nome')].map((e) => e.textContent?.trim());
-    expect(titlesAfter).not.toContain('Importadas');
+    expect(titlesAfter).not.toContain('Suas paletas');
   });
 });

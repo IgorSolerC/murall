@@ -3,7 +3,9 @@ import { localPixelId } from '../../core/images';
 import { srcValues } from '../../core/pixel-gallery';
 import { AseProblem } from '../../core/aseprite/ase-file';
 import { PixelFiles } from '../../core/pixel-files';
-import { DEFAULT_PALETTE, PixelArt, PALETTES, clampSide, gridOf, hasInk, inkCount, paletteWord, parseColors } from '../../core/pixel-art';
+import { DEFAULT_PALETTE, PixelArt, PALETTES, clampSide, drawingInks, gridOf, hasInk, inkCount, paletteWord, parseColors } from '../../core/pixel-art';
+import { PixelGallery } from '../../core/pixel-gallery-store';
+import { findImportedPalette } from '../../core/pixel-palette-import';
 import { StoredLayer } from '../../core/pixel-layers';
 import { WidgetValues } from '../../core/widgets';
 import { ICON, IconModule } from '../icons';
@@ -123,6 +125,7 @@ export class PixelField {
   private readonly rows = computed(() => gridOf(this.src() ? '' : (this.values()['pixels'] ?? ''), this.w(), this.h()));
   protected readonly drawing = computed<Pick<PixelArt, 'w' | 'h' | 'rows' | 'palette' | 'colors' | 'src'>>(() => ({ ...(this.src() ? { src: this.src() } : {}), w: this.w(), h: this.h(), rows: this.rows(), palette: this.palette(), colors: this.colors() }));
   private readonly files = inject(PixelFiles);
+  private readonly gallery = inject(PixelGallery);
   /** O arquivo em que o desenho mora (`murall://pixel/ID`), ou "". */
   private readonly src = computed(() => (localPixelId(this.values()['pixels'] ?? '') ? this.values()['pixels'] : ''));
   protected readonly inked = computed(() => !!this.src() || hasInk(this.rows()));
@@ -135,7 +138,8 @@ export class PixelField {
       return `${v.w} × ${v.h}${colors}${v.layers > 1 ? ` · ${v.layers} camadas` : ''}${v.frames > 1 ? ` · ${v.frames} frames` : ''}`;
     }
     const n = inkCount(this.palette(), this.colors());
-    const label = PALETTES.find((p) => p.value === this.palette())?.label ?? '';
+    const imp = this.palette() === 'propria' ? findImportedPalette(drawingInks(this.palette(), this.colors()).slice(1), this.gallery.palettes()) : null;
+    const label = imp?.label ?? PALETTES.find((p) => p.value === this.palette())?.label ?? '';
     const layers = (this.stack() ?? []).filter((l) => l.rows !== undefined).length;
     return `${this.w()} × ${this.h()} · ${n} ${n === 1 ? 'cor' : 'cores'} · ${label}${layers > 1 ? ` · ${layers} camadas` : ''}`;
   });

@@ -833,7 +833,8 @@
       [imported]="importedPalettes()"
       (picked)="applyPalette($event)"
       (pickedCustom)="applyCustomPalette($event)"
-      (importedChanged)="importedPalettes.set($event)"
+      (savedCustom)="saveCustomPalette($event)"
+      (removedCustom)="removeCustomPalette($event)"
       (closed)="paletteOpen.set(false)"
     />
   }

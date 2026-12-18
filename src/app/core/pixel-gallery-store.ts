@@ -1,7 +1,8 @@
 import { SyncSoon } from './sync-soon';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { PixelFiles } from './pixel-files';
-import { readPixelRef } from './pixel-art';
+import { DOC_INKS } from './aseprite/pixel-doc';
+import { normalHex, readPixelRef } from './pixel-art';
 import {
   PixelGalleryState,
   PixelPatch,
@@ -9,12 +10,15 @@ import {
   PixelSize,
   PIXEL_GALLERY_MAX,
   PIXEL_GALLERY_TEXT_MAX,
+  PIXEL_PALETTES_MAX,
+  SavedPalette,
   mergePixelGallery,
   orderedGallery,
   pieceWeight,
   sanitizePixelGallery,
   withPixelPatch,
 } from './pixel-gallery';
+import { IMPORTED_PALETTES_KEY, readImportedPalettes } from './pixel-palette-import';
 import { stampAfter } from './dates';
 import { newId } from './review';
 import { keepsUnknown, onOtherTab, writeJson } from './storage';
@@ -42,6 +46,8 @@ export class PixelGallery {
   readonly state = signal<PixelGalleryState>(read());
   readonly pieces = computed(() => this.state().pieces);
   readonly count = computed(() => this.pieces().length);
+  /** As paletas importadas da conta (mais recente primeiro), sincronizadas na nuvem. */
+  readonly palettes = computed(() => [...(this.state().palettes ?? [])].reverse());
   /** Quando a galeria mudou aqui (para a sincronização enviar). */
   readonly changedAt = signal(0);
   /** O topo (ou o N) pediu uma obra nova: a página abre a ficha. */
@@ -77,7 +83,7 @@ export class PixelGallery {
       changed = true;
       return next;
     });
-    if (changed) this.set(orderedGallery(pieces, st.removed));
+    if (changed) this.set(orderedGallery(pieces, st.removed, st.palettes, st.removedPalettes));
   }
 
   constructor() {
@@ -89,6 +95,19 @@ export class PixelGallery {
     // numa aba velha, o que outra build pôs e esta não conhece fica (ver core/keep-unknown.ts)
     keepsUnknown(PIXEL_GALLERY_KEY, sanitizePixelGallery);
     inject(DestroyRef).onDestroy(onOtherTab(PIXEL_GALLERY_KEY, (before) => this.state.set(fromOtherTab(PIXEL_GALLERY_KEY, before, this.state(), read, sanitizePixelGallery))));
+    this.migrateLegacyPalettes();
+  }
+
+  /** Traz paletas importadas que ficaram no armazenamento antigo deste aparelho para a conta sincronizada. */
+  private migrateLegacyPalettes(): void {
+    const legacy = readImportedPalettes();
+    if (!legacy.length) return;
+    for (const p of [...legacy].reverse()) this.savePalette({ label: p.label, colors: p.colors });
+    try {
+      localStorage.removeItem(IMPORTED_PALETTES_KEY);
+    } catch {
+      // ignore
+    }
   }
 
   /**
@@ -207,7 +226,7 @@ export class PixelGallery {
     const removed = { ...st.removed };
     // depois da última mudança de cada uma, mesmo vinda de um aparelho com o relógio adiantado: senão ela volta na junção
     for (const p of gone) removed[p.id] = stampAfter(p.at);
-    this.set(orderedGallery(st.pieces.filter((p) => !want.has(p.id)), removed));
+    this.set(orderedGallery(st.pieces.filter((p) => !want.has(p.id)), removed, st.palettes, st.removedPalettes));
     // apagar muitas sobe logo, sem esperar os segundos de costume
     if (gone.length >= 5) this.soon.ask();
     return gone;
@@ -222,7 +241,7 @@ export class PixelGallery {
     const back = new Set(list.map((p) => p.id));
     const pieces = st.pieces.filter((p) => !back.has(p.id));
     for (const p of list) pieces.push({ ...p, at: stampAfter(st.removed[p.id] ?? this.get(p.id)?.at ?? p.at) });
-    this.set(orderedGallery(pieces, removed));
+    this.set(orderedGallery(pieces, removed, st.palettes, st.removedPalettes));
   }
 
   /** A galeria que veio de outro aparelho, juntada à daqui. */
@@ -240,7 +259,39 @@ export class PixelGallery {
       by.set(p.id, { ...p, at: stampAfter(by.get(p.id)?.at ?? removed[p.id]) });
       delete removed[p.id];
     }
-    this.set(orderedGallery([...by.values()], removed));
+    this.set(orderedGallery([...by.values()], removed, st.palettes, st.removedPalettes));
+  }
+
+  /** Guarda uma paleta importada na conta (sincroniza na nuvem e aparece sempre como paleta recomendada). */
+  savePalette(parsed: { label: string; colors: readonly string[] }): SavedPalette {
+    const colors = parsed.colors
+      .map((c) => normalHex(c))
+      .filter((c): c is string => !!c)
+      .slice(0, DOC_INKS);
+    const label = parsed.label.replace(/\s+/g, ' ').trim().slice(0, 48).trim() || 'Paleta importada';
+    const st = this.state();
+    const list = [...(st.palettes ?? [])];
+    const removedPalettes = { ...(st.removedPalettes ?? {}) };
+    const same = list.find((p) => p.label.toLowerCase() === label.toLowerCase() && p.colors.length === colors.length && p.colors.every((c, i) => c === colors[i]));
+    const now = stampAfter(same?.at);
+    const item: SavedPalette = same ? { ...same, label, colors, at: now } : { id: newId(), label, colors, createdAt: now, at: now };
+    delete removedPalettes[item.id];
+    const rest = list.filter((p) => p.id !== item.id);
+    const next = [...rest, item].slice(-PIXEL_PALETTES_MAX);
+    this.set(orderedGallery(st.pieces, st.removed, next, removedPalettes));
+    this.soon.ask();
+    return item;
+  }
+
+  /** Remove uma paleta importada da conta (e dos outros aparelhos na sincronização). */
+  removePalette(id: string): void {
+    const st = this.state();
+    const gone = (st.palettes ?? []).find((p) => p.id === id);
+    if (!gone) return;
+    const removedPalettes = { ...(st.removedPalettes ?? {}), [id]: stampAfter(gone.at) };
+    const next = (st.palettes ?? []).filter((p) => p.id !== id);
+    this.set(orderedGallery(st.pieces, st.removed, next, removedPalettes));
+    this.soon.ask();
   }
 
   private set(state: PixelGalleryState): void {
