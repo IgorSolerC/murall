@@ -331,11 +331,10 @@ describe('o modo Visual do texto', () => {
         const c = controles.getBoundingClientRect();
         const p = pre.getBoundingClientRect();
         expect(getComputedStyle(controles.parentElement!).display).toBe('block');
-        // embaixo do bloco, na cartela dos widgets, a 6px da beirada da esquerda (pedido do dono em 09/dez); a
-        // linguagem impressa fica no canto, como na leitura
-        expect(c.top).toBeLessThan(p.bottom);
-        expect(c.bottom).toBeGreaterThan(p.bottom);
-        expect(c.left - p.left).toBeCloseTo(6, 0);
+        // embaixo do bloco, na barra dos widgets: 6px abaixo dele, sem cobrir a última linha, e a 4px da beirada da
+        // esquerda (o desenho de 16/dez, BUILD 1414); a linguagem impressa fica no canto, como na leitura
+        expect(c.top - p.bottom).toBeCloseTo(6, 0);
+        expect(c.left - p.left).toBeCloseTo(4, 0);
         expect(getComputedStyle(lingua).display).not.toBe('none');
       });
 
@@ -1816,6 +1815,50 @@ describe('o modo Visual do texto', () => {
       const controles = view.dom.querySelector<HTMLElement>('.vis-peca-controles')!;
       const nome = controles.querySelector<HTMLElement>('.vis-passos-nome')!;
       expect(getComputedStyle(nome).color).toBe('rgb(21, 21, 21)');
+      expect(getComputedStyle(controles).backgroundColor).toBe('rgb(255, 253, 248)');
+    });
+
+    it('a barra e as alças: papel e tinta trocam juntos na leitura escura, e a folha clara aberta de dentro dela fica clara', async () => {
+      const CLARA = ['rgb(255, 253, 248)', 'rgb(21, 21, 21)'];
+      const ESCURA = ['rgb(43, 40, 37)', 'rgb(236, 230, 219)'];
+      await make('| a | b |\n| --- | --- |\n| x | y |\n\n```js\nconst a = 1;\n```');
+      const el = fixture.nativeElement as HTMLElement;
+      const leitura = document.createElement('div');
+      const folha = document.createElement('dialog');
+      leitura.append(folha);
+      document.body.append(leitura);
+      /** O papel e a tinta de um botão (o papel é o dele, ou o da barra em volta). */
+      const cores = (dentro: string, papel: string) => {
+        const b = view.dom.querySelector<HTMLElement>(dentro)!;
+        return [getComputedStyle(b.closest(papel)!).backgroundColor, getComputedStyle(b).color];
+      };
+      const confere = (certo: string[], onde: string) => {
+        view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(4))));
+        expect(cores('.vis-alcas .vis-etiqueta', '.vis-etiqueta')).withContext(`a alça da tabela, ${onde}`).toEqual(certo);
+        view.dispatch(view.state.tr.setSelection(TextSelection.atEnd(view.state.doc)));
+        expect(cores('pre.codigo .vis-controles button', '.vis-controles')).withContext(`a barra do código, ${onde}`).toEqual(certo);
+      };
+      // sem a transição das cores, que leria o meio do caminho
+      const parado = document.createElement('style');
+      parado.textContent = '.vis-folha button { transition: none !important }';
+      document.head.append(parado);
+      try {
+        confere(CLARA, 'na folha de sempre');
+        leitura.className = 'leitura-escura';
+        leitura.append(el);
+        confere(ESCURA, 'na leitura escura');
+        folha.className = 'sheet';
+        folha.setAttribute('open', '');
+        folha.append(el);
+        confere(CLARA, 'na folha clara de dentro da leitura escura');
+        // a própria leitura também é um diálogo, e nele a barra continua escura
+        folha.className = 'sheet reader';
+        confere(ESCURA, 'na leitura, que também é um diálogo');
+      } finally {
+        document.body.append(el);
+        leitura.remove();
+        parado.remove();
+      }
     });
   });
 });

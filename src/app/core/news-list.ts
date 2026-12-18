@@ -27,7 +27,7 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
-    id: '2026-12-18-texto-longo-mais-rapido',
+    id: '2026-12-18-barra-do-template',
     version: '1.68.2',
     kind: 'ajustes',
     date: '2026-12-18',
@@ -35,6 +35,9 @@ export const NEWS: NewsEntry[] = [
     melhorias: [
       'O texto de uma anotação, de uma resenha ou do verso de um flashcard agora vai até 200.000 caracteres (eram 20.000), também pela API e pelas AIs. Um arquivo .txt ou .md só é dividido em várias anotações quando passa disso.',
       'Escrever numa anotação muito comprida ficou bem mais rápido no editor Visual, principalmente nas que têm muitas falas, cards, citações e tabelas.',
+    ],
+    correcoes: [
+      'Com a leitura escura ligada, os botões da tabela, do card, do código e dos widgets ficavam ilegíveis ao escrever um template novo: letra escura em fundo escuro. Agora seguem o papel claro da folha.',
     ],
   },
   {

@@ -181,8 +181,16 @@
   }
 }
 
+// A tinta da barra vem sempre com o papel dela, e não da folha em volta: a tinta clara de uma folha no papel claro da
+// barra (ou a escura no grafite) não se lê
+@mixin tinta-da-barra {
+  --ink: var(--controles-tinta, #151515);
+  --ink-2: var(--controles-tinta-2, rgb(21 21 21 / 0.78));
+}
+
 // A barra de edição na mão limpa: reta, cantos de 10px, clara no claro e grafite na leitura escura
 @mixin cartela {
+  @include tinta-da-barra;
   position: sticky;
   bottom: 8px;
   width: fit-content;
@@ -339,6 +347,7 @@
 }
 // as alças ficam soltas na borda da tabela: ganham superfície opaca limpa
 .vis-folha .vis-alcas :is(.vis-etiqueta, .vis-ciclo) {
+  @include tinta-da-barra;
   background: var(--controles-papel, #fffdf8);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ink) 13%, transparent),
@@ -367,8 +376,11 @@
 }
 
 // ===== Na leitura escura =====
-.leitura-escura .vis-folha {
+// (menos nas folhas de papel claro abertas de dentro dela, como a do template: ver o mesmo seletor em src/styles.scss)
+.leitura-escura .vis-folha:not(.leitura-escura dialog:is(.sheet:not(.reader), .atelie) .vis-folha) {
   --controles-papel: #2b2825;
+  --controles-tinta: #ece6db;
+  --controles-tinta-2: rgb(236 230 219 / 0.74);
 
   .vis-peca-controles,
   .vis-lugar-pe > .vis-controles {
