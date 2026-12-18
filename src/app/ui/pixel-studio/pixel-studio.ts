@@ -72,6 +72,15 @@ import {
   sharedClipShot,
 } from '../../core/pixel-clipboard';
 import { PaletteSheet } from './palette-sheet';
+import {
+  ImportedPalette,
+  PALETTE_ACCEPT,
+  PaletteImportError,
+  findImportedPalette,
+  parsePaletteFile,
+  readImportedPalettes,
+  saveImportedPalette,
+} from '../../core/pixel-palette-import';
 import { ICON, IconModule } from '../icons';
 import { PixelThumb } from '../pixel-thumb';
 import { ColorMap } from './color-map';
@@ -262,6 +271,7 @@ export class PixelStudio {
   private readonly board = viewChild.required<ElementRef<SVGSVGElement>>('folha');
   private readonly colorMap = viewChild<ColorMap>('mapa');
   private readonly file = viewChild.required<ElementRef<HTMLInputElement>>('arquivo');
+  private readonly paletteFile = viewChild.required<ElementRef<HTMLInputElement>>('arquivoPaleta');
   private readonly sizeSheet = viewChild<ElementRef<HTMLDialogElement>>('tamanho');
   private readonly gridSheet = viewChild<ElementRef<HTMLDialogElement>>('folhaGrade');
   private readonly keysSheet = viewChild<ElementRef<HTMLDialogElement>>('atalhos');
@@ -307,6 +317,7 @@ export class PixelStudio {
   protected readonly SIDE_MAX = STUDIO_SIDE;
   protected readonly BRUSH_MAX = BRUSH_MAX;
   protected readonly INKS_MAX = DOC_INKS;
+  protected readonly PALETTE_ACCEPT = PALETTE_ACCEPT;
   protected readonly GROUPS_MAX = INK_GROUPS_MAX;
   protected readonly GROUP_NAME_MAX = INK_GROUP_NAME_MAX;
 
@@ -869,7 +880,13 @@ export class PixelStudio {
   private previewBox: { key: string; r: DOMRect } | null = null;
   private readonly preview = viewChild<ElementRef<HTMLElement>>('previa');
   protected readonly rulersOn = computed(() => this.look().reguas);
-  protected readonly paletteLabel = computed(() => PALETTES.find((p) => p.value === this.palette())?.label ?? '');
+  protected readonly paletteLabel = computed(() => {
+    if (this.palette() === 'propria') {
+      const imp = findImportedPalette(drawingInks(this.palette(), this.colors()).slice(1), this.importedPalettes());
+      if (imp) return imp.label;
+    }
+    return PALETTES.find((p) => p.value === this.palette())?.label ?? '';
+  });
 
   // ===== as ferramentas =====
 
@@ -1034,6 +1051,8 @@ export class PixelStudio {
   ];
   /** A folha das paletas aberta. */
   protected readonly paletteOpen = signal(false);
+  /** As paletas importadas de fora guardadas neste aparelho. */
+  protected readonly importedPalettes = signal<ImportedPalette[]>(readImportedPalettes());
   /** A pastilha sendo arrastada para outro lugar (o número dela). */
   protected readonly dragging = signal<number | null>(null);
   /** O Tamanho da tela (C): os campos e a âncora, enquanto a folha dele está aberta. */
@@ -3394,6 +3413,45 @@ export class PixelStudio {
     this.change({ layers, palette: p.palette, colors: {}, groups, ops: this.paletteOp((r) => convertRows(r, from, to)) }, `Paleta ${PALETTES.find((x) => x.value === p.palette)?.label ?? ''}, com as cores mais perto`);
   }
 
+  /** Uma paleta importada de fora: vira a Própria, mantendo os índices ou convertendo para as cores mais perto. */
+  protected applyCustomPalette(p: { label: string; colors: readonly string[]; convert: boolean }): void {
+    if (!p.colors.length) return;
+    const nextColors: Record<number, string> = {};
+    p.colors.forEach((c, i) => (nextColors[i + 1] = c));
+    if (!p.convert) {
+      this.change({ palette: 'propria', colors: nextColors }, `Paleta ${p.label}`);
+      return;
+    }
+    const from = drawingInks(this.palette(), this.colors());
+    const to: (string | null)[] = [null, ...p.colors];
+    const layers = mapDots(this.stackNow(), (r) => convertRows(r, from, to));
+    const groups = this.groupsAfter((r) => convertRows(r, from, to), p.colors.length);
+    this.change({ layers, palette: 'propria', colors: nextColors, groups, ops: this.paletteOp((r) => convertRows(r, from, to)) }, `Paleta ${p.label}, com as cores mais perto`);
+  }
+
+  protected choosePaletteFile(): void {
+    this.paletteFile().nativeElement.click();
+  }
+
+  protected fromPaletteFile(e: Event): void {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) void this.importPaletteFile(file, file.name);
+  }
+
+  /** Lê um arquivo de paleta de fora, guarda nas importadas e aplica no ateliê. */
+  async importPaletteFile(file: Blob, name = file instanceof File ? file.name : ''): Promise<void> {
+    try {
+      const parsed = await parsePaletteFile(file, name);
+      const { item, list } = saveImportedPalette(parsed);
+      this.importedPalettes.set(list);
+      this.applyCustomPalette({ label: item.label, colors: item.colors, convert: false });
+    } catch (err) {
+      this.toasts.show(err instanceof PaletteImportError ? err.message : 'Não foi possível ler essa paleta.');
+    }
+  }
+
   /**
    * Uma mudança na ordem ou no tamanho da paleta: ela vira a própria (todas as cores escritas). A cor do fundo
    * segue a dela para o número novo (a que saiu vira o transparente).
@@ -3625,6 +3683,7 @@ export class PixelStudio {
   protected readonly colorItems = computed<MenuSections>(() => [
     [
       { id: 'paletas', label: 'Trocar a paleta…', icon: ICON.paleta, dialog: true, run: () => this.paletteOpen.set(true) },
+      { id: 'importar-paleta', label: 'Importar paleta…', hint: '.gpl, .hex, .pal, .act, .aseprite ou imagem', icon: ICON.enviar, dialog: true, run: () => this.choosePaletteFile() },
       { id: 'luz', label: 'Ordenar pela luz', icon: ICON.ordenarCrescente, run: () => this.sortPalette('luz') },
       { id: 'tom', label: 'Ordenar pelo tom', icon: ICON.brilho, run: () => this.sortPalette('tom') },
       ...(this.unused().length

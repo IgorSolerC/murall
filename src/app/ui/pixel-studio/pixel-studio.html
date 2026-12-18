@@ -817,13 +817,25 @@
   </ng-template>
 
   <input #arquivo class="arquivo" type="file" accept="image/*,.aseprite,.ase,.pxmurall" tabindex="-1" aria-hidden="true" (change)="fromFile($event)" />
+  <input #arquivoPaleta class="arquivo" type="file" [accept]="PALETTE_ACCEPT" tabindex="-1" aria-hidden="true" (change)="fromPaletteFile($event)" />
   <app-context-menu #menuBarra [caption]="barCaption()" [sections]="barSections()" (closed)="barClosed()" (sideways)="barSide($event)" />
   <app-context-menu #menuCores caption="Cores" [sections]="panelColorItems()" />
   <app-context-menu #menuCamada [caption]="menuLayerName()" [sections]="layerItems()" />
   <app-context-menu #menuLugar [caption]="placing() === 'cores' ? 'Lugar das cores' : 'Lugar das camadas'" [sections]="placeSections()" />
   <app-context-menu #menuGrupo [caption]="menuGroupName()" [sections]="groupItems()" />
   @if (paletteOpen()) {
-    <app-palette-sheet [rows]="flat()" [w]="iw" [h]="ih" [palette]="palette()" [colors]="colors()" (picked)="applyPalette($event)" (closed)="paletteOpen.set(false)" />
+    <app-palette-sheet
+      [rows]="flat()"
+      [w]="iw"
+      [h]="ih"
+      [palette]="palette()"
+      [colors]="colors()"
+      [imported]="importedPalettes()"
+      (picked)="applyPalette($event)"
+      (pickedCustom)="applyCustomPalette($event)"
+      (importedChanged)="importedPalettes.set($event)"
+      (closed)="paletteOpen.set(false)"
+    />
   }
   <p class="sr-only" [id]="ids + '-diz'" aria-live="polite">{{ said() }}</p>
 

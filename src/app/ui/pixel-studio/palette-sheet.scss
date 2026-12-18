@@ -18,6 +18,11 @@ dialog.paletas {
 .ficha {
   position: relative;
   height: 100%;
+
+  &.soltando {
+    outline: 3px dashed var(--ink);
+    outline-offset: -8px;
+  }
 }
 
 .head {
@@ -62,6 +67,32 @@ dialog.paletas {
   display: inline-flex;
   margin-right: 6px;
   color: var(--ink-2);
+}
+
+.importar {
+  @include kit.botao-papel;
+  & {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+}
+
+.erro {
+  margin: 0;
+  padding: 10px 24px;
+  background: color-mix(in srgb, var(--danger, #c0392b) 10%, var(--paper));
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--danger, #c0392b) 40%, transparent);
+  color: var(--danger, #a32a29);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.arquivo {
+  display: none;
 }
 
 .chave {
@@ -110,11 +141,17 @@ dialog.paletas {
   gap: 14px;
 }
 
+.cartao-caixa {
+  position: relative;
+  display: grid;
+}
+
 /* o cartão: papel claro colado rente, o desenho no xadrez, o nome e a fita das cores */
 .cartao {
   position: relative;
   display: grid;
   align-content: start;
+  width: 100%;
   gap: 8px;
   padding: 10px 10px 12px;
   border: 0;
@@ -195,6 +232,48 @@ dialog.paletas {
   font-weight: 800;
   font-size: 1rem;
   letter-spacing: 0.03em;
+}
+
+.cartao-titulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cartao-tirar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: rgb(255 253 248 / 0.88);
+  color: var(--ink-2);
+  box-shadow:
+    0 0 0 1px rgb(21 21 21 / 0.14),
+    0 1px 2px rgb(0 0 0 / 0.16);
+  cursor: pointer;
+  transition:
+    color var(--t-physical) var(--ease-physical),
+    background-color var(--t-physical) var(--ease-physical),
+    scale var(--t-physical) var(--ease-physical);
+
+  &:hover {
+    scale: 1.06;
+    background: #fffdf8;
+    color: var(--danger, #c0392b);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
 }
 
 .cartao-n {

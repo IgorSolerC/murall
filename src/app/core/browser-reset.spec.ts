@@ -25,6 +25,7 @@ import { DRILL_RESULTS_KEY } from './dictionary/drill-results';
 import { WIDGET_ANSWERS_KEY } from './widget-answers-store';
 import { DRAFTS_DB, PixelDrafts, STASH_PREFIX } from './pixel-drafts';
 import { PIXEL_CLIP_KEY } from './pixel-clipboard';
+import { IMPORTED_PALETTES_KEY } from './pixel-palette-import';
 
 function databases(): Promise<string[]> {
   return indexedDB.databases().then((list) => list.map((d) => d.name ?? ''));
@@ -94,6 +95,13 @@ describe('limpar o navegador (sair da conta)', () => {
     signedInBrowser();
     await wipeBrowser();
     expect(localStorage.getItem('meu-mural:atelie:vista:v1')).toBeNull();
+  });
+
+  it('as paletas importadas do ateliê da pixel art saem na limpeza', async () => {
+    signedInBrowser();
+    localStorage.setItem(IMPORTED_PALETTES_KEY, JSON.stringify([{ id: 'imp-1', label: 'Teste', colors: ['#112233'] }]));
+    await wipeBrowser();
+    expect(localStorage.getItem(IMPORTED_PALETTES_KEY)).toBeNull();
   });
 
   it('o pedaço copiado do ateliê da pixel art sai na limpeza', async () => {

@@ -1,5 +1,14 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, input, output, signal, viewChild } from '@angular/core';
 import { PALETTES, Palette, PaletteGroup, PaletteName, drawingInks, hasInk, inkOf, inkPaths, keptColors } from '../../core/pixel-art';
+import {
+  ImportedPalette,
+  PALETTE_ACCEPT,
+  PaletteImportError,
+  findImportedPalette,
+  parsePaletteFile,
+  removeImportedPalette,
+  saveImportedPalette,
+} from '../../core/pixel-palette-import';
 import { convertRows } from '../../core/pixel-tools';
 import { fold } from '../../core/text';
 import { BackdropClose } from '../backdrop-close';
@@ -19,7 +28,9 @@ let uid = 0;
  * A escolha da paleta do ateliê (PLANO-ATELIE.md, feature 5): a folha grande por cima, como a cartela de
  * ícones, com todas as paletas à vista em seções e a busca no alto. Cada uma mostra o desenho da pessoa já
  * pintado nela e as cores dela; com "Manter as cores do desenho", a prévia (e a troca) põe cada cor do
- * desenho na mais perto da paleta nova. Ela só escolhe (`picked`): quem troca é o ateliê.
+ * desenho na mais perto da paleta nova. Também deixa importar paletas de fora (.gpl, .hex, .pal, .act,
+ * .ase, .aseprite ou imagem), que ficam guardadas em "Importadas". Ela só escolhe (`picked` ou `pickedCustom`):
+ * quem troca é o ateliê.
  */
 @Component({
   selector: 'app-palette-sheet',
@@ -27,7 +38,15 @@ let uid = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #dialog class="sheet paletas" [attr.aria-labelledby]="ids + '-titulo'" (close)="closed.emit()" (backdropClose)="close()" (keydown)="$event.stopPropagation()">
-      <div class="ficha cartolina" style="--stock: var(--stock-branco)" data-cor="branco">
+      <div
+        class="ficha cartolina"
+        [class.soltando]="dropping()"
+        style="--stock: var(--stock-branco)"
+        data-cor="branco"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
         <app-pin class="pin" />
         <header class="head">
           <div class="titulos">
@@ -44,6 +63,16 @@ let uid = 0;
             <span class="sr-only">Procurar paleta</span>
             <input #busca type="search" autocomplete="off" placeholder="Procurar: pico, terra, 16…" [value]="query()" (input)="query.set($any($event.target).value)" (keydown.escape)="onEscape($event)" />
           </label>
+          <button
+            type="button"
+            class="importar"
+            [disabled]="importing()"
+            title="Importar paleta de fora (.gpl, .hex, .pal, .act, .ase, .aseprite ou imagem)"
+            (click)="chooseFile()"
+          >
+            <lucide-icon [img]="ImportIcon" [size]="16" aria-hidden="true" />
+            {{ importing() ? 'Importando…' : 'Importar…' }}
+          </button>
           <label class="chave" title="Cada cor do desenho vira a mais perto da paleta nova">
             <button type="button" role="switch" class="interruptor" [attr.aria-checked]="convert()" (click)="convert.set(!convert())">
               <span class="bolinha"></span>
@@ -51,7 +80,68 @@ let uid = 0;
             <span class="chave-nome">Manter as cores do desenho</span>
           </label>
         </div>
+        @if (importError(); as err) {
+          <p class="erro" role="alert">{{ err }}</p>
+        }
         <div class="body">
+          @if (importedFiltered().length) {
+            <section class="secao" [attr.aria-labelledby]="ids + '-importadas'">
+              <h3 class="secao-nome" [id]="ids + '-importadas'">Importadas</h3>
+              <div class="cartoes">
+                @for (p of importedFiltered(); track p.id) {
+                  @let on = activeImportedId() === p.id;
+                  <div class="cartao-caixa">
+                    <button
+                      type="button"
+                      class="cartao"
+                      [class.agora]="on"
+                      [attr.aria-current]="on ? 'true' : null"
+                      [attr.aria-label]="p.label + ', ' + p.colors.length + (p.colors.length === 1 ? ' cor' : ' cores') + (on ? ', a de agora' : '')"
+                      (click)="pickCustom(p)"
+                    >
+                      <span class="cartao-arte" aria-hidden="true">
+                        @if (inked()) {
+                          @let pv = importedPreviews().get(p.id)!;
+                          <svg [attr.viewBox]="'0 0 ' + w() + ' ' + h()" [style.aspect-ratio]="w() + ' / ' + h()" shape-rendering="crispEdges">
+                            @for (path of pv.paths; track path.ink) {
+                              <path [attr.d]="path.d" [attr.fill]="pv.inks[path.ink]" />
+                            }
+                          </svg>
+                        } @else {
+                          <span class="cartao-faixa">
+                            @for (c of p.colors.slice(0, 32); track $index) {
+                              <span [style.background]="c"></span>
+                            }
+                          </span>
+                        }
+                      </span>
+                      <span class="cartao-nome">
+                        <span class="cartao-titulo">{{ p.label }}</span>
+                        <span class="cartao-n">{{ p.colors.length }}</span>
+                        @if (on) {
+                          <span class="cartao-agora">Agora</span>
+                        }
+                      </span>
+                      <span class="cartao-cores" aria-hidden="true">
+                        @for (c of p.colors.slice(0, 64); track $index) {
+                          <span [style.background]="c"></span>
+                        }
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      class="cartao-tirar"
+                      [attr.aria-label]="'Remover paleta ' + p.label"
+                      title="Remover das importadas"
+                      (click)="removeCustom(p.id)"
+                    >
+                      <lucide-icon [img]="RemoveIcon" [size]="14" aria-hidden="true" />
+                    </button>
+                  </div>
+                }
+              </div>
+            </section>
+          }
           @for (g of sections(); track g.value) {
             <section class="secao" [attr.aria-labelledby]="ids + '-' + g.value">
               <h3 class="secao-nome" [id]="ids + '-' + g.value">{{ g.label }}</h3>
@@ -76,7 +166,7 @@ let uid = 0;
                       }
                     </span>
                     <span class="cartao-nome">
-                      {{ p.label }}
+                      <span class="cartao-titulo">{{ p.label }}</span>
                       <span class="cartao-n">{{ p.colors.length }}</span>
                       @if (on) {
                         <span class="cartao-agora">Agora</span>
@@ -91,10 +181,12 @@ let uid = 0;
                 }
               </div>
             </section>
-          } @empty {
+          }
+          @if (!importedFiltered().length && !sections().length) {
             <p class="vazio">Nenhuma paleta com "{{ query() }}".</p>
           }
         </div>
+        <input #arquivo class="arquivo" type="file" [accept]="PALETTE_ACCEPT" multiple tabindex="-1" aria-hidden="true" (change)="fromFiles($event)" />
       </div>
     </dialog>
   `,
@@ -106,20 +198,41 @@ export class PaletteSheet {
   readonly h = input.required<number>();
   readonly palette = input.required<PaletteName>();
   readonly colors = input.required<Readonly<Record<number, string>>>();
+  readonly imported = input<readonly ImportedPalette[]>([]);
   readonly picked = output<{ palette: PaletteName; convert: boolean }>();
+  readonly pickedCustom = output<{ label: string; colors: readonly string[]; convert: boolean }>();
+  readonly importedChanged = output<ImportedPalette[]>();
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly search = viewChild.required<ElementRef<HTMLInputElement>>('busca');
+  private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('arquivo');
   protected readonly ids = 'pal-' + ++uid;
   protected readonly CloseIcon = ICON.fechar;
   protected readonly SearchIcon = ICON.buscar;
+  protected readonly ImportIcon = ICON.enviar;
+  protected readonly RemoveIcon = ICON.apagar;
+  protected readonly PALETTE_ACCEPT = PALETTE_ACCEPT;
   protected readonly query = signal('');
   protected readonly convert = signal(false);
+  protected readonly importing = signal(false);
+  protected readonly importError = signal<string | null>(null);
+  protected readonly dropping = signal(false);
 
   protected readonly current = computed(() => drawingInks(this.palette(), this.colors()).slice(1));
-  protected readonly currentLabel = computed(() => PALETTES.find((p) => p.value === this.palette())?.label ?? '');
+  protected readonly activeImportedId = computed(() => (this.palette() === 'propria' ? findImportedPalette(this.current(), this.imported())?.id ?? null : null));
+  protected readonly currentLabel = computed(() => {
+    if (this.palette() === 'propria') {
+      const imp = findImportedPalette(this.current(), this.imported());
+      if (imp) return imp.label;
+    }
+    return PALETTES.find((p) => p.value === this.palette())?.label ?? '';
+  });
   protected readonly inked = computed(() => hasInk(this.rows()));
+  protected readonly importedFiltered = computed(() => {
+    const q = fold(this.query().trim());
+    return this.imported().filter((p) => !q || fold(`${p.label} importada ${p.colors.length}`).includes(q));
+  });
   protected readonly sections = computed(() => {
     const q = fold(this.query().trim());
     const match = (p: Palette) => !q || fold(`${p.label} ${p.value} ${p.colors.length}`).includes(q);
@@ -134,8 +247,11 @@ export class PaletteSheet {
     });
   }
 
-  /** O desenho pintado em cada paleta (contado uma vez por mudança, não a cada letra da busca). */
+  /** O desenho pintado em cada paleta pronta (contado uma vez por mudança, não a cada letra da busca). */
   protected readonly previews = computed(() => new Map(PALETTES.filter((p) => p.value !== 'propria').map((p) => [p.value, this.preview(p.value)] as const)));
+
+  /** O desenho pintado em cada paleta importada. */
+  protected readonly importedPreviews = computed(() => new Map(this.imported().map((p) => [p.id, this.previewColors(p.colors)] as const)));
 
   /** O desenho pintado na paleta `p`: mantendo os números (as cores acrescentadas continuam) ou as cores. */
   private preview(p: PaletteName): { paths: ReturnType<typeof inkPaths>; inks: (string | null)[] } {
@@ -146,11 +262,92 @@ export class PaletteSheet {
     return { paths: this.paths(), inks: inkOf(p, keptColors(this.palette(), p, this.colors())) };
   }
 
+  /** O desenho pintado numa paleta externa (lista de cores). */
+  private previewColors(list: readonly string[]): { paths: ReturnType<typeof inkPaths>; inks: (string | null)[] } {
+    const inks: (string | null)[] = [null, ...list];
+    if (this.convert()) {
+      return { paths: inkPaths(convertRows(this.rows(), drawingInks(this.palette(), this.colors()), inks), 'pixel'), inks };
+    }
+    return { paths: this.paths(), inks };
+  }
+
   private readonly paths = computed(() => inkPaths(this.rows(), 'pixel'));
 
   protected pick(p: PaletteName): void {
     this.picked.emit({ palette: p, convert: this.convert() });
     this.close();
+  }
+
+  protected pickCustom(p: ImportedPalette): void {
+    this.pickedCustom.emit({ label: p.label, colors: p.colors, convert: this.convert() });
+    this.close();
+  }
+
+  protected removeCustom(id: string): void {
+    this.importedChanged.emit(removeImportedPalette(id));
+  }
+
+  protected chooseFile(): void {
+    this.importError.set(null);
+    this.fileInput().nativeElement.click();
+  }
+
+  protected fromFiles(e: Event): void {
+    const input = e.target as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    input.value = '';
+    if (files.length) void this.importFiles(files);
+  }
+
+  protected onDragOver(e: DragEvent): void {
+    if ([...(e.dataTransfer?.items ?? [])].some((i) => i.kind === 'file')) {
+      e.preventDefault();
+      this.dropping.set(true);
+    }
+  }
+
+  protected onDragLeave(e: DragEvent): void {
+    if (e.currentTarget === e.target) this.dropping.set(false);
+  }
+
+  protected onDrop(e: DragEvent): void {
+    this.dropping.set(false);
+    const files = [...(e.dataTransfer?.files ?? [])];
+    if (!files.length) return;
+    e.preventDefault();
+    void this.importFiles(files);
+  }
+
+  async importFiles(files: readonly File[]): Promise<void> {
+    if (this.importing()) return;
+    this.importing.set(true);
+    this.importError.set(null);
+    let lastItem: ImportedPalette | null = null;
+    let lastList: ImportedPalette[] | null = null;
+    let ok = 0;
+    let errMsg: string | null = null;
+    try {
+      for (const file of files) {
+        try {
+          const parsed = await parsePaletteFile(file, file.name);
+          const saved = saveImportedPalette(parsed);
+          lastItem = saved.item;
+          lastList = saved.list;
+          ok++;
+        } catch (err) {
+          errMsg = err instanceof PaletteImportError ? err.message : 'Não foi possível ler essa paleta.';
+        }
+      }
+      if (lastList) this.importedChanged.emit(lastList);
+      if (errMsg) this.importError.set(errMsg);
+      if (ok === 1 && files.length === 1 && lastItem) {
+        this.pickCustom(lastItem);
+      } else if (ok > 0) {
+        this.query.set('');
+      }
+    } finally {
+      this.importing.set(false);
+    }
   }
 
   /** O Esc na busca limpa antes de fechar. */
