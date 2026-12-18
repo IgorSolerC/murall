@@ -341,7 +341,8 @@ export class PaletteSheet {
       if (lastList) this.importedChanged.emit(lastList);
       if (errMsg) this.importError.set(errMsg);
       if (ok === 1 && files.length === 1 && lastItem) {
-        this.pickCustom(lastItem);
+        this.pickedCustom.emit({ label: lastItem.label, colors: lastItem.colors, convert: true });
+        this.close();
       } else if (ok > 0) {
         this.query.set('');
       }

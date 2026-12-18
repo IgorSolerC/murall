@@ -3440,13 +3440,13 @@ export class PixelStudio {
     if (file) void this.importPaletteFile(file, file.name);
   }
 
-  /** Lê um arquivo de paleta de fora, guarda nas importadas e aplica no ateliê. */
+  /** Lê um arquivo de paleta de fora, guarda nas importadas e aplica no ateliê convertendo para as cores mais perto. */
   async importPaletteFile(file: Blob, name = file instanceof File ? file.name : ''): Promise<void> {
     try {
       const parsed = await parsePaletteFile(file, name);
       const { item, list } = saveImportedPalette(parsed);
       this.importedPalettes.set(list);
-      this.applyCustomPalette({ label: item.label, colors: item.colors, convert: false });
+      this.applyCustomPalette({ label: item.label, colors: item.colors, convert: true });
     } catch (err) {
       this.toasts.show(err instanceof PaletteImportError ? err.message : 'Não foi possível ler essa paleta.');
     }
