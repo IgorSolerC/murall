@@ -47,7 +47,9 @@ describe('a página Uso das APIs', () => {
     cloudflare: () => Promise<unknown> = async () => ({ estado: 'sem-token', geradoEm: NOW, dias: [], workers: [], bancos: [] }),
     probe: (path: string) => Promise<unknown> = async () => ({}),
   ) {
-    const route = (path: string) => (path.startsWith('/v1/admin/cloudflare') ? cloudflare() : path.startsWith('/v1/admin/testar/') ? probe(path) : request());
+    // a lista de quem usa a API das AIs tem o teste dela (api-usage/acessos.spec.ts): aqui, uma lista vazia
+    const route = (path: string) =>
+      path.startsWith('/v1/admin/acessos') ? Promise.resolve({ todos: false, pessoas: [] }) : path.startsWith('/v1/admin/cloudflare') ? cloudflare() : path.startsWith('/v1/admin/testar/') ? probe(path) : request();
     const refresh = jasmine.createSpy('refresh').and.resolveTo();
     TestBed.configureTestingModule({
       imports: [ApiUsagePage],

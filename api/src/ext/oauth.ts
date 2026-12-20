@@ -25,7 +25,7 @@ import {
   KeyRow,
   MAX_KEYS_PER_DAY,
   accessNotice,
-  apiAllowed,
+  apiOpenFor,
   apiUnavailable,
   connectorDomain,
   expiresIn,
@@ -417,8 +417,6 @@ export function oauthRoutes(app: Hono, deps: Deps): void {
     if (!row) throw requestGone();
     return row;
   }
-  const userCode = async (userId: string) =>
-    (await deps.db.first<{ codigo: string }>('SELECT codigo FROM usuarios WHERE id = ?', [userId]))?.codigo ?? '';
   /** O pedido ainda está aberto (vai em cada gravação: dois "Permitir" ao mesmo tempo criam uma chave só). */
   const stillOpen = (id: string, at: string) => ({ sql: 'EXISTS (SELECT 1 FROM oauth_pedidos WHERE id = ? AND expira_em > ?)', params: [id, at] });
 
@@ -426,7 +424,7 @@ export function oauthRoutes(app: Hono, deps: Deps): void {
     const s = await sessionOf(deps, c);
     const p = await openRequest(c.req.param('id'));
     return c.json({
-      disponivel: apiAllowed(deps, await userCode(s.userId)),
+      disponivel: await apiOpenFor(deps, s.userId),
       pedido: {
         id: p.id,
         cliente: p.nome,
@@ -443,7 +441,7 @@ export function oauthRoutes(app: Hono, deps: Deps): void {
   app.post('/v1/eu/oauth/pedidos/:id/permitir', async (c) => {
     const s = await sessionOf(deps, c);
     const p = await openRequest(c.req.param('id'));
-    if (!apiAllowed(deps, await userCode(s.userId))) throw apiUnavailable();
+    if (!(await apiOpenFor(deps, s.userId))) throw apiUnavailable();
     // o nome da chave é o do cliente, se a pessoa não der outro
     const input = readKeyInput({ nome: p.nome, ...(await readJson(c)) }, true);
     const now = deps.now();

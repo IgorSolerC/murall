@@ -186,10 +186,25 @@ export function expiresIn(now: Date, days: number): string {
   return new Date(now.getTime() + days * DAY_MS).toISOString();
 }
 
-/** A conta pode usar a API (o código está em API_CODIGOS)? */
+/** O código está em API_CODIGOS (a lista fixa do wrangler.toml, a do dono)? */
 export function apiAllowed(deps: Deps, code: string): boolean {
   const codes = deps.config.apiCodes;
   return codes.includes('*') || codes.includes(plainCode(code));
+}
+
+/**
+ * A parte de um SELECT sobre `usuarios` que diz se o admin liberou a conta (`api_liberadas`): junto da
+ * consulta que já se faz, sem uma ida a mais ao banco.
+ */
+export const RELEASED_COLUMN = 'EXISTS (SELECT 1 FROM api_liberadas WHERE usuario_id = usuarios.id) AS liberada';
+
+/** A conta pode usar a API: está na lista fixa ou o admin a liberou. */
+export const apiOpen = (deps: Deps, user: { codigo: string; liberada: number | boolean | null }): boolean => !!user.liberada || apiAllowed(deps, user.codigo);
+
+/** A conta `userId` pode usar a API? Uma consulta só, para quem ainda não leu a conta. */
+export async function apiOpenFor(deps: Deps, userId: string): Promise<boolean> {
+  const user = await deps.db.first<{ codigo: string; liberada: number }>(`SELECT codigo, ${RELEASED_COLUMN} FROM usuarios WHERE id = ?`, [userId]);
+  return !!user && apiOpen(deps, user);
 }
 
 export const apiUnavailable = () => new HttpError(403, 'api-indisponivel', 'A API do Murall ainda não está aberta para esta conta.');
@@ -233,8 +248,9 @@ export async function authenticateKey(deps: Deps, header: string | undefined, ra
         : 'Essa chave de API não vale: confira se ela foi copiada inteira (começa com murall_).',
     );
   }
-  const row = await deps.db.first<KeyRow & { hash_expira_em: string | null; codigo: string; nome_conta: string; apagar_em: string | null }>(
-    `SELECT k.${KEY_COLUMNS.split(', ').join(', k.')}, k.hash_expira_em, u.codigo, u.nome AS nome_conta, u.apagar_em ` +
+  const row = await deps.db.first<KeyRow & { hash_expira_em: string | null; codigo: string; nome_conta: string; apagar_em: string | null; liberada: number }>(
+    `SELECT k.${KEY_COLUMNS.split(', ').join(', k.')}, k.hash_expira_em, u.codigo, u.nome AS nome_conta, u.apagar_em, ` +
+      'EXISTS (SELECT 1 FROM api_liberadas WHERE usuario_id = u.id) AS liberada ' +
       'FROM api_chaves k JOIN usuarios u ON u.id = k.usuario_id WHERE k.hash = ?',
     [await hashToken(secret)],
   );
@@ -245,7 +261,7 @@ export async function authenticateKey(deps: Deps, header: string | undefined, ra
   if (row.hash_expira_em && !(Date.parse(row.hash_expira_em) > now.getTime())) throw badKey('O token do conector venceu; o aplicativo renova sozinho.');
   // a conta marcada para sair para de responder às chaves já (ameaça A5 do plano)
   if (row.apagar_em) throw badKey('Esta conta está marcada para sair; as chaves dela pararam.');
-  if (!apiAllowed(deps, row.codigo)) throw apiUnavailable();
+  if (!apiOpen(deps, row)) throw apiUnavailable();
   const key = keyOf(row);
   if ((!row.usada_em || now.getTime() - Date.parse(row.usada_em) > USED_EVERY_MS) && deps.config.mode === 'ligado') {
     try {

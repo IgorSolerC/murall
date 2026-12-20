@@ -130,8 +130,9 @@ export async function eraseAccount(deps: Deps, id: string, vault = false): Promi
       '(SELECT COUNT(*) FROM agenda_pedidos WHERE usuario_id = ?) + ' +
       '(SELECT COUNT(*) FROM agenda_google WHERE usuario_id = ?) + ' +
       '(SELECT COUNT(*) FROM api_espelho_estado WHERE usuario_id = ?) + ' +
+      '(SELECT COUNT(*) FROM api_liberadas WHERE usuario_id = ?) + ' +
       `(SELECT COUNT(*) FROM atividades WHERE id IN (${ANSWERS_ON})) AS n`,
-    [id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id],
+    [id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id, id],
   );
   // o lugar de comentário apagado (de outra pessoa) que ficava só por causa de uma resposta dela: sai
   // depois, como quando a resposta sai sozinha (ver routes/comments.ts). Só busca pais já apagados para
@@ -175,6 +176,7 @@ export async function eraseAccount(deps: Deps, id: string, vault = false): Promi
       { sql: 'DELETE FROM api_espelho WHERE usuario_id = ?', params: [id] },
       { sql: 'DELETE FROM api_espelho_estado WHERE usuario_id = ?', params: [id] },
       { sql: 'DELETE FROM api_pedidos WHERE usuario_id = ?', params: [id] },
+      { sql: 'DELETE FROM api_liberadas WHERE usuario_id = ?', params: [id] },
       // a permissão do Google Agenda guardada (a do Google mesmo, a pessoa tira lá)
       { sql: 'DELETE FROM agenda_google WHERE usuario_id = ?', params: [id] },
       { sql: 'DELETE FROM agenda_pedidos WHERE usuario_id = ?', params: [id] },

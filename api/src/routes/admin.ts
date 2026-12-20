@@ -1,13 +1,15 @@
 import { Context, Hono } from 'hono';
 import { isAdmin } from '../domain/admin';
+import { apiAllowed } from '../domain/api-key';
+import { formatCode, normalizeCode } from '../domain/code';
 import { cloudflareReader } from '../domain/cloudflare-usage';
 import { ALL, room, usageOf } from '../domain/image';
-import { DAY_MS, usageToday, utcDay } from '../domain/quota';
+import { DAY_MS, usageToday, utcDay, write } from '../domain/quota';
 import { Session } from '../domain/session';
 import { HttpError } from '../errors';
 import { Deps, SqlValue } from '../ports';
 import { catalogProbe } from './catalog';
-import { keepAliveOf, sessionOf } from './http';
+import { keepAliveOf, readJson, sessionOf } from './http';
 
 /** Um teto folgado: 40 combinações por dia em 31 dias dá 1.240 linhas. Se passar, saem os dias mais velhos. */
 const MAX_LINES = 3_000;
@@ -23,6 +25,15 @@ async function requireAdmin(deps: Deps, c: Context): Promise<Session> {
   const session = await sessionOf(deps, c);
   if (!isAdmin(deps, session.userId)) throw new HttpError(403, 'so-admin', 'Só a conta de admin vê isto.');
   return session;
+}
+
+/** Uma pessoa da lista de quem usa a API das AIs: as fixas vêm de API_CODIGOS, as outras o admin liberou. */
+interface ReleasedRow {
+  id: string;
+  codigo: string;
+  nome: string;
+  liberada_em: string | null;
+  por: string | null;
 }
 
 /** Desde quando devolver: o mais antigo entre 30 dias atrás e o dia 1º do mês (a cota mensal da RAWG). */
@@ -106,5 +117,69 @@ export function adminRoutes(app: Hono, deps: Deps): void {
     if (!result) throw new HttpError(503, 'sem-chave', 'O site está sem a chave deste catálogo.');
     await deps.meter?.flush(deps);
     return c.json({ servico: which, ...result, em: deps.now().toISOString() });
+  });
+
+  /**
+   * Quem pode usar a API das AIs (as chaves, os conectores e o MCP): as contas fixas de API_CODIGOS, que só
+   * mudam no wrangler.toml, e as que um admin liberou aqui (`api_liberadas`), presas ao id da conta.
+   */
+  app.get('/v1/admin/acessos', async (c) => {
+    await requireAdmin(deps, c);
+    const codes = deps.config.apiCodes.filter((code) => code !== '*');
+    const [fixed, released] = await Promise.all([
+      codes.length
+        ? deps.db.all<ReleasedRow>(`SELECT id, codigo, nome, NULL AS liberada_em, NULL AS por FROM usuarios WHERE codigo IN (${codes.map(() => '?').join(', ')}) ORDER BY nome`, codes)
+        : Promise.resolve([]),
+      deps.db.all<ReleasedRow>(
+        'SELECT u.id, u.codigo, u.nome, l.liberada_em, p.nome AS por FROM api_liberadas l JOIN usuarios u ON u.id = l.usuario_id ' +
+          'LEFT JOIN usuarios p ON p.id = l.liberada_por ORDER BY l.liberada_em DESC, u.nome',
+      ),
+    ]);
+    const fixedIds = new Set(fixed.map((r) => r.id));
+    const out = (r: ReleasedRow, fixa: boolean) => ({
+      id: r.id,
+      codigo: formatCode(r.codigo),
+      nome: r.nome,
+      fixa,
+      ...(r.liberada_em ? { liberadaEm: r.liberada_em } : {}),
+      ...(r.por ? { liberadaPor: r.por } : {}),
+    });
+    return c.json({
+      todos: deps.config.apiCodes.includes('*'),
+      pessoas: [...fixed.map((r) => out(r, true)), ...released.filter((r) => !fixedIds.has(r.id)).map((r) => out(r, false))],
+    });
+  });
+
+  /** Libera uma conta pelo código. Já liberada (aqui ou na lista fixa), responde 200 sem gravar nada. */
+  app.post('/v1/admin/acessos', async (c) => {
+    const s = await requireAdmin(deps, c);
+    const raw = (await readJson(c))['codigo'];
+    const code = typeof raw === 'string' ? normalizeCode(raw) : null;
+    if (!code) throw new HttpError(400, 'codigo-invalido', 'Um código tem 8 letras e números, como K7QF-M2XA.');
+    const user = await deps.db.first<ReleasedRow & { liberada: number }>(
+      'SELECT id, codigo, nome, EXISTS (SELECT 1 FROM api_liberadas WHERE usuario_id = usuarios.id) AS liberada FROM usuarios WHERE codigo = ?',
+      [code],
+    );
+    if (!user) throw new HttpError(404, 'conta-nao-encontrada', 'Nenhuma conta usa esse código.');
+    const pessoa = { id: user.id, codigo: formatCode(user.codigo), nome: user.nome };
+    if (apiAllowed(deps, user.codigo)) return c.json({ pessoa: { ...pessoa, fixa: true }, nova: false });
+    if (user.liberada) return c.json({ pessoa: { ...pessoa, fixa: false }, nova: false });
+    const at = deps.now().toISOString();
+    await write(deps, [{ sql: 'INSERT OR IGNORE INTO api_liberadas (usuario_id, liberada_por, liberada_em) VALUES (?, ?, ?)', params: [user.id, s.userId, at] }], 1);
+    return c.json({ pessoa: { ...pessoa, fixa: false, liberadaEm: at }, nova: true }, 201);
+  });
+
+  /**
+   * Tira a conta da lista. As chaves e os conectores dela param na hora (a trava confere a cada chamada), mas
+   * ficam guardados: liberada de novo, voltam a valer. A lista fixa só muda no wrangler.toml.
+   */
+  app.delete('/v1/admin/acessos/:id', async (c) => {
+    await requireAdmin(deps, c);
+    const id = c.req.param('id');
+    const user = id.length <= 64 ? await deps.db.first<{ codigo: string }>('SELECT codigo FROM usuarios WHERE id = ?', [id]) : null;
+    if (user && apiAllowed(deps, user.codigo)) throw new HttpError(409, 'acesso-fixo', 'Esta conta está fixa na configuração da API (API_CODIGOS) e só sai de lá.');
+    const [done] = await write(deps, [{ sql: 'DELETE FROM api_liberadas WHERE usuario_id = ?', params: [id] }], 1);
+    if (!done?.changes) throw new HttpError(404, 'acesso-nao-encontrado', 'Esta conta não estava na lista.');
+    return c.body(null, 204);
   });
 }

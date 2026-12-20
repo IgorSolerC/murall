@@ -33,15 +33,24 @@ export function adminSuite(label: string, getDb: () => Db) {
       now: () => NOW,
       verifyGoogle: googleVerifier(config.googleClientId, createLocalJWKSet({ keys: [jwk] })),
     };
-    /** Um app igual, com esta lista de admins. */
-    const appWith = (admins: string) => {
-      const app = createApp({ ...deps, config: readConfig({ ...ENV, ADMIN_USUARIOS: admins }) });
+    /** Um app igual, com esta lista de admins (e, se vier, esta lista fixa de quem usa a API das AIs). */
+    const appWith = (admins: string, apiCodes = ENV.API_CODIGOS) => {
+      const app = createApp({ ...deps, config: readConfig({ ...ENV, ADMIN_USUARIOS: admins, API_CODIGOS: apiCodes }) });
       const call = (path: string, init?: RequestInit) => app.request(`https://api.teste${path}`, init);
       const json = jsonCaller(call);
       return {
         json,
         uso: (token?: string) => json('GET', '/v1/admin/uso', undefined, token),
         eu: async (token: string) => (await (await json('GET', '/v1/eu', undefined, token)).json()) as any,
+        acessos: (token?: string) => json('GET', '/v1/admin/acessos', undefined, token),
+        libera: (codigo: unknown, token?: string) => json('POST', '/v1/admin/acessos', { codigo }, token),
+        tira: (id: string, token?: string) => json('DELETE', `/v1/admin/acessos/${encodeURIComponent(id)}`, undefined, token),
+        /** Uma chave nova da conta (201 só se ela pode usar a API) e a chamada com ela ao /ext/v1/eu. */
+        chave: async (token: string) => {
+          const res = await json('POST', '/v1/eu/chaves', { nome: 'Uma AI', escopos: ['notas:ler'], validade: 7 }, token);
+          return { status: res.status, segredo: ((await res.json()) as { segredo?: string }).segredo ?? '' };
+        },
+        ext: (segredo: string) => call('/ext/v1/eu', { headers: { Authorization: `Bearer ${segredo}` } }),
       };
     };
     const open = appWith('');
@@ -148,6 +157,131 @@ export function adminSuite(label: string, getDb: () => Db) {
       const { segredo } = (await res.json()) as { segredo: string };
       expect(segredo).toMatch(/^murall_/);
       expect((await app.uso(segredo)).status).toBe(401);
+    });
+  });
+
+  describe(`${label}: quem o admin libera para a API das AIs`, () => {
+    it('só o admin lê e muda a lista: sem sessão, 401; outra conta, 403', async () => {
+      const t = await setup();
+      const dona = await t.login('dona');
+      const bia = await t.login('bia');
+      const app = t.appWith(dona.id, '');
+      for (const res of [await app.acessos(), await app.libera(bia.codigo), await app.tira(bia.id)]) expect(res.status).toBe(401);
+      for (const res of [await app.acessos(bia.token), await app.libera(bia.codigo, bia.token), await app.tira(bia.id, bia.token)]) {
+        expect(res.status).toBe(403);
+        expect(((await res.json()) as any).erro).toBe('so-admin');
+      }
+      expect((await app.eu(bia.token)).api).toBe(false);
+    });
+
+    it('liberar pelo código abre a API para a conta: Acessos, chave e MCP', async () => {
+      const t = await setup();
+      const dona = await t.login('dona');
+      const bia = await t.login('bia');
+      const app = t.appWith(dona.id, dona.codigo);
+      expect((await app.eu(bia.token)).api).toBe(false);
+      expect((await app.chave(bia.token)).status).toBe(403);
+
+      // do jeito que se digita: minúsculas e sem o traço
+      const res = await app.libera(` ${bia.codigo.replace('-', '').toLowerCase()} `, dona.token);
+      expect(res.status).toBe(201);
+      expect(await res.json()).toEqual({ pessoa: { id: bia.id, codigo: bia.codigo, nome: 'bia', fixa: false, liberadaEm: NOW.toISOString() }, nova: true });
+
+      expect((await app.eu(bia.token)).api).toBe(true);
+      const chave = await app.chave(bia.token);
+      expect(chave.status).toBe(201);
+      expect((await app.ext(chave.segredo)).status).toBe(200);
+
+      // de novo não grava outra linha
+      const de_novo = await app.libera(bia.codigo, dona.token);
+      expect(de_novo.status).toBe(200);
+      expect(((await de_novo.json()) as any).nova).toBe(false);
+      expect(await t.deps.db.all('SELECT usuario_id FROM api_liberadas')).toEqual([{ usuario_id: bia.id }]);
+    });
+
+    it('a lista: as fixas primeiro, sem poder tirar; as liberadas com quem e quando', async () => {
+      const t = await setup();
+      const dona = await t.login('dona');
+      const bia = await t.login('bia');
+      const app = t.appWith(dona.id, `${dona.codigo}, XXXX-XXXX`);
+      await app.libera(bia.codigo, dona.token);
+      const res = await app.acessos(dona.token);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('no-store');
+      expect(await res.json()).toEqual({
+        todos: false,
+        pessoas: [
+          { id: dona.id, codigo: dona.codigo, nome: 'dona', fixa: true },
+          { id: bia.id, codigo: bia.codigo, nome: 'bia', fixa: false, liberadaEm: NOW.toISOString(), liberadaPor: 'dona' },
+        ],
+      });
+
+      // a fixa não sai por aqui, e liberá-la não grava nada
+      const tira = await app.tira(dona.id, dona.token);
+      expect(tira.status).toBe(409);
+      expect(((await tira.json()) as any).erro).toBe('acesso-fixo');
+      const libera = await app.libera(dona.codigo, dona.token);
+      expect(libera.status).toBe(200);
+      expect(((await libera.json()) as any).pessoa.fixa).toBe(true);
+      expect((await t.deps.db.all('SELECT usuario_id FROM api_liberadas')).length).toBe(1);
+
+      expect(((await (await t.appWith(dona.id, '*').acessos(dona.token)).json()) as any).todos).toBe(true);
+    });
+
+    it('tirar fecha na hora: a chave para de responder, e liberar de novo a traz de volta', async () => {
+      const t = await setup();
+      const dona = await t.login('dona');
+      const bia = await t.login('bia');
+      const app = t.appWith(dona.id, '');
+      await app.libera(bia.codigo, dona.token);
+      const { segredo } = await app.chave(bia.token);
+      expect((await app.ext(segredo)).status).toBe(200);
+
+      expect((await app.tira(bia.id, dona.token)).status).toBe(204);
+      const fechada = await app.ext(segredo);
+      expect(fechada.status).toBe(403);
+      expect(((await fechada.json()) as any).erro).toBe('api-indisponivel');
+      expect((await app.eu(bia.token)).api).toBe(false);
+      expect((await app.tira(bia.id, dona.token)).status).toBe(404);
+
+      await app.libera(bia.codigo, dona.token);
+      expect((await app.ext(segredo)).status).toBe(200);
+    });
+
+    it('código que não existe ou mal escrito', async () => {
+      const t = await setup();
+      const dona = await t.login('dona');
+      const app = t.appWith(dona.id, '');
+      for (const [codigo, status, erro] of [['abc', 400, 'codigo-invalido'], [42, 400, 'codigo-invalido'], ['ZZZZ-ZZZZ', 404, 'conta-nao-encontrada']] as const) {
+        const res = await app.libera(codigo, dona.token);
+        expect(res.status, String(codigo)).toBe(status);
+        expect(((await res.json()) as any).erro).toBe(erro);
+      }
+      expect((await app.tira('nao-existe', dona.token)).status).toBe(404);
+    });
+
+    it('a liberação é da conta, não do código: troca de código e continua; quem pega o antigo não herda', async () => {
+      const t = await setup();
+      const dona = await t.login('dona');
+      const bia = await t.login('bia');
+      const caio = await t.login('caio');
+      const app = t.appWith(dona.id, '');
+      await app.libera(bia.codigo, dona.token);
+      expect((await app.json('POST', '/v1/eu/codigo', undefined, bia.token)).status).toBe(200);
+      expect((await app.json('PUT', '/v1/eu/codigo', { codigo: bia.codigo }, caio.token)).status).toBe(200);
+      expect((await app.eu(bia.token)).api).toBe(true);
+      expect((await app.eu(caio.token)).api).toBe(false);
+    });
+
+    it('a conta apagada sai da lista', async () => {
+      const t = await setup();
+      const dona = await t.login('dona');
+      const bia = await t.login('bia');
+      const app = t.appWith(dona.id, '');
+      await app.libera(bia.codigo, dona.token);
+      await eraseNow(t.deps, bia.token);
+      expect(await t.deps.db.all('SELECT usuario_id FROM api_liberadas')).toEqual([]);
+      expect(((await (await app.acessos(dona.token)).json()) as any).pessoas).toEqual([]);
     });
   });
 }

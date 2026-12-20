@@ -8,7 +8,7 @@ import {
   type ApiKey,
   MAX_KEYS_PER_DAY,
   accessNotice,
-  apiAllowed,
+  apiOpenFor,
   apiUnavailable,
   connectorDomain,
   expiresIn,
@@ -106,8 +106,6 @@ async function narrowOpen(deps: Deps, before: ApiKey, after: ApiKey, at: Date): 
 
 export function keyRoutes(app: Hono, deps: Deps): void {
   const notFound = () => new HttpError(404, 'chave-nao-encontrada', 'Não achei essa chave nesta conta.');
-  const userCode = async (userId: string) =>
-    (await deps.db.first<{ codigo: string }>('SELECT codigo FROM usuarios WHERE id = ?', [userId]))?.codigo ?? '';
 
   app.get('/v1/eu/chaves', async (c) => {
     const s = await sessionOf(deps, c);
@@ -117,14 +115,14 @@ export function keyRoutes(app: Hono, deps: Deps): void {
       [s.userId],
     );
     return c.json({
-      disponivel: apiAllowed(deps, await userCode(s.userId)),
+      disponivel: await apiOpenFor(deps, s.userId),
       chaves: rows.map((r) => keyOut(keyOf(r), r.cliente_id ? { dominio: connectorDomain(r.cliente_id, r.retornos) } : null)),
     });
   });
 
   app.post('/v1/eu/chaves', async (c) => {
     const s = await sessionOf(deps, c);
-    if (!apiAllowed(deps, await userCode(s.userId))) throw apiUnavailable();
+    if (!(await apiOpenFor(deps, s.userId))) throw apiUnavailable();
     const input = readKeyInput(await readJson(c), true);
     const now = deps.now();
     const live = await deps.db.first<{ n: number }>('SELECT COUNT(*) AS n FROM api_chaves WHERE usuario_id = ? AND expira_em > ?', [

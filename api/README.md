@@ -12,7 +12,8 @@ completo está no documento "Meu Mural na nuvem: plano de implementação".
 O começo da API das AIs (PLANO-API.md, na raiz; rodada 1). Cada conta cria chaves com permissões em
 Ajustes › Acessos; a nuvem guarda só o SHA-256 do segredo (`murall_` + 43 letras + 6 de conferência,
 `contrato/api-v1/segredo.ts`). Só para as contas em `API_CODIGOS` (wrangler.toml; vazio, ninguém; `*`,
-todo mundo).
+todo mundo) e as que um admin liberou no Uso das APIs (`api_liberadas`, migração 0029, pelo id da conta:
+`GET`/`POST /v1/admin/acessos` e `DELETE /v1/admin/acessos/:id`).
 
 - Com a sessão do site: `GET /v1/eu/chaves` (`{disponivel, chaves}`), `POST /v1/eu/chaves`
   (`{nome, escopos, grupos?, aprovacao?, validade}`, validade 7/30/90/365; 201 com o `segredo`, que só
@@ -22,7 +23,7 @@ todo mundo).
 - Com a chave (`Authorization: Bearer murall_…`): `GET /ext/v1/eu` (a conta e a própria chave). A
   sessão não vale em `/ext`, nem a chave em `/v1/eu`. `/ext` aceita qualquer origem (CORS `*`).
 - Erros: `401 chave-invalida` (sem, copiada errada, vencida, apagada, conta marcada para sair),
-  `403 api-indisponivel` (fora de `API_CODIGOS`), `400 chave-invalida` (corpo que não serve).
+  `403 api-indisponivel` (fora de `API_CODIGOS` e de `api_liberadas`), `400 chave-invalida` (corpo que não serve).
 - As permissões (os `escopos`) estão em `contrato/api-v1/escopos.ts`, que o site também usa.
 - **Ler as Anotações** (rodada 2): a API não abre o mural; lê do espelho (`api_espelho`, migração 0016),
   que o site enche depois de sincronizar (`GET`/`POST /v1/eu/espelho`, com a sessão, só na rev do mural

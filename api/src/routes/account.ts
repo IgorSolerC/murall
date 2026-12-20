@@ -6,7 +6,7 @@ import { brakeStatement, usedToday } from '../domain/brake';
 import { write } from '../domain/quota';
 import { MAX_SESSIONS, hashToken, invalidSession, newToken, sessionStatements } from '../domain/session';
 import { endVaultGraces, vaultAllowed } from '../domain/vault';
-import { apiAllowed } from '../domain/api-key';
+import { RELEASED_COLUMN, apiOpen } from '../domain/api-key';
 import { isAdmin } from '../domain/admin';
 import { refuseOpen } from './keys';
 import { MAX_CHAVES } from '../../../contrato/api-v1/escopos';
@@ -108,8 +108,8 @@ export function accountRoutes(app: Hono, deps: Deps): void {
 
   app.get('/v1/eu', async (c) => {
     const s = await session(c);
-    const user = await deps.db.first<UserRow & { seguidores: number; seguindo: number; pessoas_visiveis: number; comentarios_de: string; apagar_em: string | null }>(
-      'SELECT id, codigo, nome, criado_em, pessoas_visiveis, comentarios_de, apagar_em, ' +
+    const user = await deps.db.first<UserRow & { seguidores: number; seguindo: number; pessoas_visiveis: number; comentarios_de: string; apagar_em: string | null; liberada: number }>(
+      `SELECT id, codigo, nome, criado_em, pessoas_visiveis, comentarios_de, apagar_em, ${RELEASED_COLUMN}, ` +
         '(SELECT COUNT(*) FROM seguindo WHERE seguido_id = usuarios.id) AS seguidores, ' +
         '(SELECT COUNT(*) FROM seguindo WHERE seguidor_id = usuarios.id) AS seguindo ' +
         'FROM usuarios WHERE id = ?',
@@ -124,8 +124,8 @@ export function accountRoutes(app: Hono, deps: Deps): void {
       pessoas: user.pessoas_visiveis ? 'listas' : 'numeros',
       comentarios: user.comentarios_de === 'seguidos' ? 'seguidos' : 'seguidores',
       cofre: await vaultAllowed(deps, user.codigo),
-      // pode usar a API das AIs (API_CODIGOS)? Só mostra a parte Acessos dos Ajustes
-      api: apiAllowed(deps, user.codigo),
+      // pode usar a API das AIs (API_CODIGOS ou liberada pelo admin)? Só mostra a parte Acessos dos Ajustes
+      api: apiOpen(deps, user),
       // é a conta de admin (ADMIN_USUARIOS)? Só mostra a ficha Uso das APIs; quem trava é o requireAdmin
       admin: isAdmin(deps, user.id),
       // marcada para sair (ver o DELETE): o site mostra o aviso com o "Não apagar"

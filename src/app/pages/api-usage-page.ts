@@ -6,6 +6,7 @@ import { ApiUsage, CloudflareReport, ProbeResult, STATUS_LABEL, TESTABLE, Servic
 import { CloudAccount, CloudError } from '../core/cloud-account';
 import { ICON, IconModule } from '../ui/icons';
 import { Pin } from '../ui/pin';
+import { UsoAcessos } from './api-usage/acessos';
 import { Cota } from './api-usage/cota';
 import { UsoDias } from './api-usage/dias';
 import { FailureItem, UsoFalhas } from './api-usage/falhas';
@@ -28,11 +29,12 @@ const GROUP_TEXT: Record<MedidoEm, { title: string; note: string }> = {
 /**
  * Uso das APIs (PLANO-ADMIN-APIS.md, seção 11): só a conta de admin abre. Uma prancheta de conferência
  * pregada na parede: a frase responde se há algo errado, e os papéis embaixo são a prova. Nada daqui fica
- * no navegador; a cada abertura, os números vêm de novo, e nada atualiza sozinho.
+ * no navegador; a cada abertura, os números vêm de novo, e nada atualiza sozinho. Embaixo, quem usa a API das
+ * AIs (`app-uso-acessos`), que o admin muda dali.
  */
 @Component({
   selector: 'app-api-usage-page',
-  imports: [Cota, IconModule, Pin, UsoDias, UsoFalhas],
+  imports: [Cota, IconModule, Pin, UsoAcessos, UsoDias, UsoFalhas],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './api-usage-page.html',
   styleUrl: './api-usage-page.scss',
