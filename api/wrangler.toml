@@ -20,8 +20,8 @@ VER_MURAIS = "todos"
 # teste, enquanto o app não é verificado pelo Google); vazio, ninguém; "*", todo mundo.
 AGENDA_CODIGOS = "*"
 # Quem pode usar a API das AIs (as chaves de API, PLANO-API.md): os códigos das contas, separados por
-# vírgula; vazio, ninguém; "*", todo mundo. Começa só com o dono (decisão D8), até a rodada 11.
-API_CODIGOS = "G11TG00D"
+# vírgula; vazio, ninguém; "*", todo mundo. O primeiro é o do dono (decisão D8); os outros, quem ele liberou.
+API_CODIGOS = "G11TG00D,9TY3KRMA"
 # Quem é admin (só lê o Uso das APIs, PLANO-ADMIN-APIS.md): os ids das contas, que nunca mudam, separados
 # por vírgula; vazio, ninguém; não existe "*". O id não é segredo. Este é o da conta G11T-G00D, do dono.
 ADMIN_USUARIOS = "1e4a3307-852a-45c4-8110-ed336dda8e63"
