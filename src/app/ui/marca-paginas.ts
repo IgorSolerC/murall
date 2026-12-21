@@ -14,6 +14,12 @@ interface Placed {
   line: number;
 }
 
+/** Uma fita de fora da vista, presa na beirada do alto (`acima`) ou do pé. */
+interface Longe {
+  lado: 'acima' | 'abaixo';
+  p: Placed;
+}
+
 /** A fita fantasma: a linha sob o mouse (ou a da margem tocada, `toque`) e onde ela fica. */
 interface Ghost {
   line: number;
@@ -24,6 +30,12 @@ interface Ghost {
 /** O papel dos cards de cada cor (o `data-jeito` que dá a tinta da fita, styles.scss). */
 const PAPER_OF = new Map(CALLOUT_PAPERS.map((c) => [c.word, c.paper]));
 const NAME_OF = new Map(CALLOUT_PAPERS.map((c) => [c.word, c.name]));
+
+/**
+ * A faixa de cada beirada da folha à vista que é da fita presa (a altura dela, 22px, e o alvo do toque): a fita da linha
+ * que chega nela já conta como de fora da vista.
+ */
+const BEIRADA = 32;
 
 /** O fim de uma transição destas só repinta: nenhuma linha muda de lugar, não precisa medir de novo. */
 const SO_PINTA = new Set(['color', 'background-color', 'border-color', 'outline-color', 'box-shadow', 'opacity', 'fill', 'stroke', 'text-decoration-color', 'filter']);
@@ -46,11 +58,17 @@ const shortLine = (s: string) => (s.length > 60 ? `${s.slice(0, 57).trimEnd()}�
   imports: [IconModule],
   styleUrl: './marca-paginas.scss',
   template: `
+    <!-- o trecho a que se chegou pela fita presa: acende uma vez na cor dela e apaga -->
+    @if (aceso(); as a) {
+      <span class="acende" aria-hidden="true" [attr.data-jeito]="a.jeito" [style.top.px]="a.top" [style.left.px]="a.left" [style.width.px]="a.width" [style.height.px]="a.height"></span>
+    }
     @for (p of placed(); track p.b.id) {
       <button
         type="button"
         class="fita"
         [class.nova]="p.b.id === fresh()"
+        [class.na-beirada]="naBeirada().has(p.b.id)"
+        [class.chegou]="p.b.id === chegou()"
         [attr.data-jeito]="paperOf(p.b)"
         [attr.data-fita]="p.b.id"
         [style.top.px]="p.top"
@@ -62,25 +80,30 @@ const shortLine = (s: string) => (s.length > 60 ? `${s.slice(0, 57).trimEnd()}�
         <span class="cetim" aria-hidden="true"></span>
       </button>
     }
-    <!-- as de fora da vista: a mais perto acima, pendurada no alto da folha, e a mais perto abaixo, subindo do pé; tocar rola até ela -->
-    @for (l of longe(); track l.lado) {
-      <button
-        type="button"
-        class="fita longe"
-        [class.acima]="l.lado === 'acima'"
-        [attr.data-jeito]="paperOf(l.p.b)"
-        [attr.aria-label]="(l.lado === 'acima' ? 'Ir para o marca-página acima: ' : 'Ir para o marca-página abaixo: ') + labelOf(l.p)"
-        [title]="l.p.b.note || (l.lado === 'acima' ? 'Marca-página acima' : 'Marca-página abaixo')"
-        (click)="vai(l.p)"
-      >
-        <span class="cetim" aria-hidden="true"></span>
-      </button>
-    }
     @if (ghost(); as g) {
       <button type="button" class="fita fantasma" [class.convite]="g.toque" tabindex="-1" aria-hidden="true" [attr.data-jeito]="paperOf({ color: nextColor() })" [style.top.px]="g.top" title="Marcar esta linha" (click)="add(g.line)">
         <span class="cetim"></span>
       </button>
     }
+    <!-- as de fora da vista: a mais perto acima, pendurada no alto da folha, e a mais perto abaixo, subindo do pé; tocar
+         rola até ela. O trilho é sticky: quem as segura na beirada é o navegador, no mesmo passo em que rola o texto -->
+    <div class="trilho">
+      @for (l of longe(); track l.lado + l.p.b.id) {
+        <button
+          type="button"
+          class="fita longe"
+          [class.acima]="l.lado === 'acima'"
+          animate.enter="entra"
+          animate.leave="sai"
+          [attr.data-jeito]="paperOf(l.p.b)"
+          [attr.aria-label]="(l.lado === 'acima' ? 'Ir para o marca-página acima: ' : 'Ir para o marca-página abaixo: ') + labelOf(l.p)"
+          [title]="l.p.b.note || (l.lado === 'acima' ? 'Marca-página acima' : 'Marca-página abaixo')"
+          (click)="vai(l.p)"
+        >
+          <span class="cetim" aria-hidden="true"></span>
+        </button>
+      }
+    </div>
     <!-- o bilhete da fita: a cor, a nota curta, quem vê e Apagar (quem só lê vê a nota) -->
     @if (bilhete(); as p) {
       <div #bilhete class="bilhete" role="dialog" [attr.aria-label]="canMark() ? 'Marca-página' : (p.b.note || 'Marca-página')" [style.top.px]="p.top" (keydown)="tecla($event)">
@@ -160,26 +183,13 @@ export class MarcaPaginas {
   /** O que avisa quando a folha ou o texto mudam de tamanho (a letra que chega, um card que abre, a janela). */
   private ro: ResizeObserver | null = null;
   protected readonly placed = signal<Placed[]>([]);
-  /** O pedaço da folha à vista (a rolagem e a altura dela). */
-  private readonly vista = signal({ top: 0, h: 0 });
-  /** As fitas de fora da vista: a mais perto de cada lado, com o lugar dela na beirada da folha. */
-  protected readonly longe = computed(() => {
-    const { top, h } = this.vista();
-    const list = this.placed();
-    if (!h || !list.length) return [];
-    const folga = 14;
-    let acima: Placed | null = null;
-    let abaixo: Placed | null = null;
-    for (const p of list) {
-      if (p.top < top + folga && (!acima || p.top > acima.top)) acima = p;
-      if (p.top > top + h - folga && (!abaixo || p.top < abaixo.top)) abaixo = p;
-    }
-    const out: { lado: 'acima' | 'abaixo'; p: Placed }[] = [];
-    if (acima) out.push({ lado: 'acima', p: acima });
-    if (abaixo) out.push({ lado: 'abaixo', p: abaixo });
-    return out;
-    // (a rolagem muda a conta a cada quadro; a lista só muda quando outra fita sai ou entra na vista)
-  }, { equal: (a, b) => a.length === b.length && a.every((x, i) => x.lado === b[i].lado && x.p === b[i].p) });
+  /** O pedaço da folha à vista: a rolagem e a altura dela (a altura vai para o CSS, onde fica a fita do pé). */
+  private vista = { top: 0, h: -1 };
+  /**
+   * As fitas de fora da vista: a mais perto de cada lado. Quem as segura na beirada é o trilho sticky (o navegador, no
+   * mesmo passo da rolagem); esta conta só diz qual fita fica lá, e só muda quando outra fita sai ou entra na vista.
+   */
+  protected readonly longe = signal<readonly Longe[]>([], { equal: (a, b) => a.length === b.length && a.every((x, i) => x.lado === b[i].lado && x.p === b[i].p) });
   protected readonly ghost = signal<Ghost | null>(null);
   /** A fita que acabou de entrar (a entrada dela é animada uma vez). */
   protected readonly fresh = signal<string | null>(null);
@@ -212,6 +222,13 @@ export class MarcaPaginas {
       this.ro = ro;
       ro.observe(body);
       if (root) this.vigia(root);
+      // um bloco que entra ou sai da folha depois (as reações que chegam da nuvem, a fita da voz): vigia e mede de novo
+      const filhos = new MutationObserver(() => {
+        const r = this.lines();
+        if (r) this.vigia(r);
+        this.measure();
+      });
+      filhos.observe(body, { childList: true });
       // a leitura entra crescendo, e a capa e o texto chegam se mexendo: medidas no meio de um movimento saem tortas, e
       // no fim dele nada muda de tamanho. O fim de uma animação na leitura mede de novo (uma vez por quadro)
       const palco: HTMLElement = body.closest('dialog') ?? body;
@@ -223,27 +240,44 @@ export class MarcaPaginas {
       };
       palco.addEventListener('animationend', assentou);
       palco.addEventListener('transitionend', assentou);
-      // a rolagem: as fitas de fora da vista ficam presas nas beiradas pela variável (no mesmo quadro, sem esperar o
-      // Angular); qual fita fica lá é a conta de `longe`
-      const scroll = () => this.olha(body);
-      body.addEventListener('scroll', scroll, { passive: true });
-      this.olha(body);
       const hover = matchMedia('(hover: hover) and (pointer: fine)');
       let frame = 0;
       let lastY = 0;
+      // o mouse está sobre a folha (a fantasma acompanha a rolagem só enquanto ele está nela)
+      let dentro = false;
+      const segue = () => {
+        if (!frame) frame = requestAnimationFrame(() => ((frame = 0), this.hoverAt(lastY)));
+      };
       const move = (e: PointerEvent) => {
         if (e.pointerType !== 'mouse' || !hover.matches || !this.canMark()) return;
+        dentro = true;
         lastY = e.clientY;
-        if (!frame) frame = requestAnimationFrame(() => ((frame = 0), this.hoverAt(lastY)));
+        // com o botão apertado (selecionando um trecho), a fantasma não fica seguindo o arrasto
+        if (e.buttons) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+          if (this.ghost() && !this.ghost()?.toque) this.ghost.set(null);
+          return;
+        }
+        segue();
       };
       const leave = (e: PointerEvent) => {
         // o navegador também avisa "saiu" quando a peça sob o mouse se redesenha (sem destino): só some se saiu mesmo
         const under = document.elementFromPoint(e.clientX, e.clientY);
         if (under && body.contains(under)) return;
+        dentro = false;
         cancelAnimationFrame(frame);
         frame = 0;
         this.ghost.set(null);
       };
+      // a rolagem: qual fita fica presa em cada beirada (o lugar dela é do trilho sticky, não desta conta); e, com o mouse
+      // parado sobre a folha, a fantasma vai para a linha que passou a estar debaixo dele (senão ia embora com o texto)
+      const scroll = () => {
+        this.olha(body);
+        if (dentro && !this.ghost()?.toque) segue();
+      };
+      body.addEventListener('scroll', scroll, { passive: true });
+      this.olha(body);
       // tocar na margem esquerda, ao lado de uma linha (no celular não há o mouse que mostra a fantasma): o primeiro toque
       // mostra a fita de convite, o segundo na mesma linha marca. Só no vão em volta do texto, nunca no texto, numa
       // tarefa, num link ou noutra peça da folha (o sumário, a capa)
@@ -263,11 +297,14 @@ export class MarcaPaginas {
       destroy.onDestroy(() => {
         this.solta();
         ro.disconnect();
+        filhos.disconnect();
         cancelAnimationFrame(fim);
         palco.removeEventListener('animationend', assentou);
         palco.removeEventListener('transitionend', assentou);
         cancelAnimationFrame(frame);
         clearTimeout(this.convite);
+        clearTimeout(this.apagaAceso);
+        this.largaChegada();
         body.removeEventListener('click', toque);
         body.removeEventListener('pointermove', move);
         body.removeEventListener('pointerleave', leave);
@@ -299,7 +336,8 @@ export class MarcaPaginas {
 
   /**
    * Vigia o tamanho do texto e de tudo o que fica acima dele na folha (a capa, o nome, a linha da data, uma imagem que
-   * carrega): crescer em cima empurra o texto sem mudar o tamanho dele, e as fitas têm de ir junto.
+   * carrega): crescer em cima empurra o texto sem mudar o tamanho dele, e as fitas têm de ir junto. E o que vem depois
+   * dele (as reações que chegam da nuvem, a fita da voz): muda a altura do que rola, e com ela o caminho do trilho.
    */
   private vigia(root: HTMLElement): void {
     const ro = this.ro;
@@ -309,6 +347,7 @@ export class MarcaPaginas {
     for (let el: Element | null = root; el && el !== body; el = el.parentElement) {
       for (let sib = el.previousElementSibling; sib; sib = sib.previousElementSibling) ro.observe(sib);
     }
+    for (const filho of body.children) if (filho !== this.host) ro.observe(filho);
   }
 
   /** Abre o bilhete da fita `id` (tocar de novo na mesma fecha). */
@@ -322,7 +361,9 @@ export class MarcaPaginas {
       () => {
         const box = this.caixa()?.nativeElement;
         if (!box) return;
-        box.scrollIntoView({ block: 'nearest' });
+        this.ondeCabe(box, id);
+        const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        box.scrollIntoView({ block: 'nearest', behavior: calmo ? 'auto' : 'smooth' });
         box.querySelector<HTMLElement>('[role=radio][tabindex="0"], .so-le')?.focus({ preventScroll: true });
         // fora do bilhete (e da fita dele), ele fecha guardando a nota
         const fora = (e: PointerEvent) => {
@@ -335,6 +376,32 @@ export class MarcaPaginas {
       },
       { injector: this.injector },
     );
+  }
+
+  /**
+   * O bilhete abre logo abaixo da primeira linha do trecho marcado, para ela continuar à vista (quem marca quer ler onde
+   * parou); sem lugar embaixo na folha à vista, abre logo acima; sem lugar nos dois, embaixo, e a folha rola até ele.
+   * Direto no elemento, antes de ele aparecer: nada pula de um lado para o outro.
+   */
+  private ondeCabe(box: HTMLElement, id: string): void {
+    const f = this.frame();
+    const p = this.placed().find((x) => x.b.id === id);
+    if (!f || !p) return;
+    const el = elementFor(lineElements(f.root), p.line);
+    const look = el && getComputedStyle(el);
+    const zoom = (el as { currentCSSZoom?: number } | null)?.currentCSSZoom ?? 1;
+    const linha = look ? parseFloat(look.lineHeight) * zoom : NaN;
+    const alto = el ? Math.min(Number.isFinite(linha) && linha > 0 ? linha : 24, el.getBoundingClientRect().height || 24) : 24;
+    // da fita (no meio da linha) até a beirada da linha, mais um respiro
+    const meia = alto / 2 / f.scale + 6;
+    const h = box.offsetHeight;
+    const vistaTopo = f.body.scrollTop;
+    const vistaPe = vistaTopo + f.body.clientHeight;
+    const cabeEmbaixo = p.top + meia + h <= vistaPe - 8;
+    const cabeEmCima = p.top - meia - h >= vistaTopo + 8;
+    const cima = !cabeEmbaixo && cabeEmCima;
+    box.dataset['lado'] = cima ? 'cima' : 'baixo';
+    box.style.setProperty('--bilhete-y', cima ? `calc(-100% - ${meia}px)` : `${meia}px`);
   }
 
   /** Fecha o bilhete; `guarda`: a nota escrita entra na fita. O foco volta para a fita, se estava no bilhete. */
@@ -405,25 +472,139 @@ export class MarcaPaginas {
     next.click();
   }
 
+  /**
+   * A folha rolou (ou mudou de tamanho): qual fita fica presa em cada beirada. Nada aqui mexe na posição de nada (o
+   * trilho é sticky); só a altura da vista, quando muda, vai para o CSS (a fita do pé fica nela).
+   */
   private olha(body: HTMLElement): void {
     const top = body.scrollTop;
     const h = body.clientHeight;
-    this.host.style.setProperty('--rolagem', `${top}px`);
-    this.host.style.setProperty('--vista-h', `${h}px`);
-    const v = this.vista();
-    if (v.top !== top || v.h !== h) this.vista.set({ top, h });
+    if (h !== this.vista.h) this.host.style.setProperty('--vista-h', `${h}px`);
+    this.vista = { top, h };
+    const list = this.placed();
+    const out: Longe[] = [];
+    const naBeirada = new Set<string>();
+    if (h > 0 && list.length) {
+      let acima: Placed | null = null;
+      let abaixo: Placed | null = null;
+      for (const p of list) {
+        const cima = p.top < top + BEIRADA;
+        const pe = p.top > top + h - BEIRADA;
+        if (cima && (!acima || p.top > acima.top)) acima = p;
+        if (pe && (!abaixo || p.top < abaixo.top)) abaixo = p;
+      }
+      // a fita da linha que chegou na faixa da beirada (ainda à vista) cede o lugar à presa, que já a mostra; só a que
+      // está presa (duas linhas seguidas na faixa: a outra continua na linha dela)
+      if (acima && acima.top > top - 10) naBeirada.add(acima.b.id);
+      if (abaixo && abaixo.top < top + h + 10) naBeirada.add(abaixo.b.id);
+      if (acima) out.push({ lado: 'acima', p: acima });
+      if (abaixo) out.push({ lado: 'abaixo', p: abaixo });
+    }
+    this.longe.set(out);
+    this.naBeirada.set(naBeirada);
+  }
+  /** As fitas da linha que estão na faixa de uma beirada: somem enquanto a presa as mostra (nunca uma sobre a outra). */
+  protected readonly naBeirada = signal<ReadonlySet<string>>(new Set(), { equal: (a, b) => a.size === b.size && [...a].every((x) => b.has(x)) });
+
+  /**
+   * A camada das fitas tem a altura do que rola menos a da vista: o trilho sticky só anda dentro dela, e assim chega ao
+   * fim da folha sem aumentar a rolagem. Medida sem a própria camada (que senão seguraria a altura velha quando o
+   * texto encolhe).
+   */
+  private alturaDaCamada(body: HTMLElement): void {
+    const antes = this.host.style.height;
+    this.host.style.height = '0px';
+    const alto = `${Math.max(0, body.scrollHeight - body.clientHeight)}px`;
+    this.host.style.height = alto === antes ? antes : alto;
+    // o sticky se prende na beirada de dentro do recuo da folha (o padding dela): o trilho sobe esse recuo, para a fita
+    // ficar na beirada de verdade
+    const recuo = getComputedStyle(body).paddingTop;
+    if (this.host.style.getPropertyValue('--recuo') !== recuo) this.host.style.setProperty('--recuo', recuo);
   }
 
-  /** Rola a folha até a fita (um terço abaixo do alto, onde se lê) e a faz entrar de novo, para o olho achar. */
+  /**
+   * Rola a folha até a fita (um terço abaixo do alto, onde se lê). O sinal de chegada (a fita que dá um toque para fora e
+   * o trecho que acende) espera a rolagem parar: tocado antes, ele acontecia com a fita ainda fora da vista.
+   */
   protected vai(p: Placed): void {
     const body = this.host.parentElement;
     if (!body) return;
+    const id = p.b.id;
+    const alvo = Math.round(Math.max(0, Math.min(p.top - body.clientHeight / 3, body.scrollHeight - body.clientHeight)));
+    this.host.querySelector<HTMLElement>(`.fita[data-fita="${id}"]`)?.focus({ preventScroll: true });
+    this.largaChegada();
+    if (Math.abs(body.scrollTop - alvo) < 2) return this.chega(id);
+    let feito = false;
+    const chegou = () => {
+      if (feito) return;
+      feito = true;
+      this.largaChegada();
+      this.chega(id);
+    };
+    // o fim da rolagem (`scrollend`); sem ele (o Safari antigo), a rolagem que fica quieta por um instante; e, se nada
+    // disso vier, uma folga maior que uma rolagem suave
+    body.addEventListener('scrollend', chegou, { once: true });
+    let quieta: ReturnType<typeof setTimeout> | undefined;
+    const rolou = () => {
+      clearTimeout(quieta);
+      quieta = setTimeout(chegou, 150);
+    };
+    const semFim = !('onscrollend' in window);
+    if (semFim) {
+      body.addEventListener('scroll', rolou, { passive: true });
+      rolou();
+    }
+    const folga = setTimeout(chegou, 1600);
+    this.largaChegada = () => {
+      body.removeEventListener('scrollend', chegou);
+      body.removeEventListener('scroll', rolou);
+      clearTimeout(quieta);
+      clearTimeout(folga);
+      this.largaChegada = () => undefined;
+    };
     const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    body.scrollTo({ top: Math.max(0, p.top - body.clientHeight / 3), behavior: calmo ? 'auto' : 'smooth' });
-    this.fresh.set(null);
-    requestAnimationFrame(() => this.fresh.set(p.b.id));
-    this.host.querySelector<HTMLElement>(`.fita[data-fita="${p.b.id}"]`)?.focus({ preventScroll: true });
+    body.scrollTo({ top: alvo, behavior: calmo ? 'auto' : 'smooth' });
   }
+  /** Desiste da chegada que esperava a rolagem (outra fita tocada, a leitura fechada). */
+  private largaChegada: () => void = () => undefined;
+
+  /** O trecho que acende ao chegar numa fita: onde ele está na folha e a cor da fita. */
+  protected readonly aceso = signal<{ id: string; top: number; left: number; width: number; height: number; jeito: string } | null>(null);
+  private apagaAceso: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * Chegou na fita `id`: ela dá um toque para fora e o trecho marcado acende uma vez na cor dela e apaga (o gesto do
+   * "chegou" do Kanban: uma vez, para o olho achar onde ela foi).
+   */
+  private chega(id: string): void {
+    const f = this.frame();
+    const p = this.placed().find((x) => x.b.id === id);
+    if (!f || !p) return;
+    const el = elementFor(lineElements(f.root), p.line);
+    const box = el?.getBoundingClientRect();
+    const folha = f.body.getBoundingClientRect();
+    // a rolagem parou noutro lugar (a pessoa rolou no meio do caminho): a linha não está à vista, nada acende
+    if (!box || box.bottom <= folha.top || box.top >= folha.bottom) return;
+    clearTimeout(this.apagaAceso);
+    this.aceso.set(null);
+    this.chegou.set(null);
+    // (no quadro seguinte: tocar de novo na mesma fita refaz o gesto)
+    requestAnimationFrame(() => {
+      this.chegou.set(id);
+      if (box && box.height > 0)
+        this.aceso.set({
+          id,
+          top: (box.top - f.top) / f.scale + f.body.scrollTop,
+          left: (box.left - folha.left) / f.scale,
+          width: box.width / f.scale,
+          height: box.height / f.scale,
+          jeito: this.paperOf(p.b),
+        });
+      this.apagaAceso = setTimeout(() => (this.aceso.set(null), this.chegou.set(null)), 1400);
+    });
+  }
+  /** A fita a que se acabou de chegar (o toque para fora). */
+  protected readonly chegou = signal<string | null>(null);
 
   /**
    * Marca a primeira linha à vista no alto da folha (o "Marcar onde estou" do Mais, para quem não usa o mouse); já
@@ -487,8 +668,10 @@ export class MarcaPaginas {
     const list = this.bookmarks();
     if (!f || !list.length) {
       if (this.placed().length) this.placed.set([]);
+      this.longe.set([]);
       return;
     }
+    this.alturaDaCamada(f.body);
     const keys = this.keys();
     const lines = lineElements(f.root);
     const out: Placed[] = [];
@@ -521,9 +704,17 @@ export class MarcaPaginas {
   /** A fantasma na linha sob o mouse, na altura `y` da tela. */
   private hoverAt(y: number): void {
     const f = this.frame();
-    if (!f) return;
+    // com o bilhete aberto, a fantasma não disputa o olho com ele
+    if (!f || this.aberto()) return this.ghost.set(null);
     const at = this.lineAt(y, f);
-    if (!at) return this.ghost.set(null);
+    if (!at) {
+      // no vão entre dois blocos (o ar de um título, de um parágrafo), ela fica onde estava se está ali do lado do
+      // mouse: nada pisca ao descer pelo texto. Longe dele (a folha rolou e levou a linha) ou fora do texto, some
+      const g = this.ghost();
+      const naTela = g ? f.top + (g.top - f.body.scrollTop) * f.scale : NaN;
+      if (!(Math.abs(naTela - y) <= 40)) this.ghost.set(null);
+      return;
+    }
     this.hoverLine(at.line, f, at.el);
   }
 

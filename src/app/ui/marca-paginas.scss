@@ -7,6 +7,8 @@
 @use 'janela-limpa' as jl;
 @use 'mao-limpa' as limpa;
 
+/* a camada mora no alto da folha que rola, sem largura; a altura (a do que rola menos a da vista, ver alturaDaCamada) é
+   o caminho do trilho sticky das fitas de fora da vista */
 :host {
   position: absolute;
   top: 0;
@@ -37,14 +39,26 @@
   filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.18));
   transition:
     scale var(--t-ui) var(--ease-ui),
-    translate var(--t-ui) var(--ease-ui);
+    translate var(--t-ui) var(--ease-ui),
+    opacity var(--t-ui) var(--ease-ui);
   -webkit-tap-highlight-color: transparent;
+
+  /* na faixa da beirada, a presa mostra esta fita: a da linha cede o lugar (o teclado ainda a acha) */
+  &.na-beirada:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
 
   /* o alvo do dedo e do mouse é maior que a fita: a margem toda em volta dela */
   &::before {
     content: '';
     position: absolute;
     inset: -6px -10px -6px 0;
+
+    /* no dedo, o alvo chega perto dos 44px sem mudar o desenho (a fita é a mesma) */
+    @media (pointer: coarse) {
+      inset: -11px -16px -11px 0;
+    }
   }
 
   &:hover {
@@ -101,6 +115,44 @@
   }
 }
 
+/* ===== A chegada pela fita presa: depois de a rolagem parar, a fita dá um toque para fora e o trecho marcado acende uma
+   vez na cor dela e apaga (o gesto do "chegou" do Kanban, ui/kanban-note.scss: uma vez, para o olho achar onde ela foi) */
+.fita.chegou {
+  animation: fita-chega 520ms var(--ease-ui);
+}
+
+@keyframes fita-chega {
+  35% {
+    scale: 1.14;
+    translate: 6px -50%;
+  }
+}
+
+.acende {
+  /* a mesma cor da fita, bem rala por cima das letras, como um marca-texto que some */
+  --cor: color-mix(in oklab, var(--c-forte), var(--c-tinta-forte) 30%);
+  position: absolute;
+  margin: -4px 0 0 -8px;
+  padding: 4px 8px;
+  box-sizing: content-box;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--cor) 26%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  animation: trecho-acende 1300ms var(--ease-ui);
+}
+
+:host-context(.leitura-escura) .acende {
+  --cor: var(--c-escuro-tinta);
+}
+
+@keyframes trecho-acende {
+  12%,
+  45% {
+    opacity: 1;
+  }
+}
+
 /* a fantasma: o convite na linha sob o mouse, a fita só em tinta a 14%; com o mouse nela, a fita de verdade, na cor que
    vai ter */
 .fantasma {
@@ -134,14 +186,35 @@
 }
 
 /* ===== As de fora da vista: a fita em pé, pendurada no alto da folha (a de cima) ou subindo do pé (a de baixo), na
-   beirada, com a ponta em V para dentro da folha ===== */
+   beirada, com a ponta em V para dentro da folha =====
+   O trilho é sticky e sem altura: o navegador o segura no alto da folha à vista no mesmo passo em que rola o texto (como
+   o sumário "Nesta nota" e a fita da voz), e a fita do pé fica a uma vista abaixo dele. Nenhum JS mexe nelas ao rolar. */
+.trilho {
+  position: sticky;
+  /* (o sticky conta da beirada de dentro do recuo da folha: o recuo, medido, volta para a beirada) */
+  top: calc(-1 * var(--recuo, 0px));
+  width: 0;
+  height: 0;
+}
+
 .fita.longe {
+  --longe-de: -100%;
   left: 10px;
-  top: var(--rolagem, 0px);
+  top: 0;
   width: var(--fita-a);
   height: 22px;
   translate: 0 0;
   transform-origin: center top;
+
+  /* a que passa a valer sai de trás da beirada; a que deixa de valer volta para ela (animate.enter/leave) */
+  &.entra {
+    animation: longe-entra 220ms var(--ease-ui);
+  }
+
+  &.sai {
+    animation: longe-sai 140ms var(--ease-ui) forwards;
+    pointer-events: none;
+  }
 
   .cetim {
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--fita-ponta)), 0 100%);
@@ -149,6 +222,10 @@
 
   &::before {
     inset: 0 -8px -10px;
+
+    @media (pointer: coarse) {
+      inset: 0 -12px -18px;
+    }
   }
 
   &:hover {
@@ -157,7 +234,8 @@
   }
 
   &:not(.acima) {
-    top: calc(var(--rolagem, 0px) + var(--vista-h, 0px) - 22px);
+    --longe-de: 100%;
+    top: calc(var(--vista-h, 0px) - 22px);
     transform-origin: center bottom;
 
     .cetim {
@@ -166,11 +244,29 @@
 
     &::before {
       inset: -10px -8px 0;
+
+      @media (pointer: coarse) {
+        inset: -18px -12px 0;
+      }
     }
 
     &:hover {
       translate: 0 -3px;
     }
+  }
+}
+
+@keyframes longe-entra {
+  from {
+    opacity: 0;
+    translate: 0 var(--longe-de);
+  }
+}
+
+@keyframes longe-sai {
+  to {
+    opacity: 0;
+    translate: 0 var(--longe-de);
   }
 }
 
@@ -218,9 +314,18 @@
 @media (prefers-reduced-motion: reduce) {
   .fita,
   .fita.nova,
+  .fita.longe.entra,
+  .fita.longe.sai,
+  .fita.chegou,
   .fantasma {
     animation: none;
     transition: none;
+  }
+
+  /* sem movimento, o trecho fica aceso parado o mesmo tempo e some */
+  .acende {
+    animation: none;
+    opacity: 1;
   }
 }
 
@@ -232,7 +337,8 @@
   left: calc(var(--fita-l) + 10px);
   width: min(332px, calc(100vw - var(--fita-l) - 44px));
   max-height: none;
-  translate: 0 -22px;
+  /* abaixo da primeira linha do trecho marcado (ou acima, sem lugar embaixo: ver ondeCabe), para ela ficar à vista */
+  translate: 0 var(--bilhete-y, 18px);
   padding: 12px 12px 0;
   gap: 10px;
   animation: bilhete-chega 160ms var(--ease-ui);
@@ -262,7 +368,7 @@
 @keyframes bilhete-chega {
   from {
     opacity: 0;
-    translate: -4px -22px;
+    translate: -4px var(--bilhete-y, 18px);
   }
 }
 

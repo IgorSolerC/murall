@@ -8,6 +8,7 @@ import { Review, sanitizeReview } from '../core/review';
 import { ReviewStore } from '../core/review-store';
 import { SHARED_AUTO } from '../core/shared-store';
 import { ReviewReader } from './review-reader';
+import { Toasts } from './toast';
 
 /**
  * Os marca-páginas na leitura (PLANO-MARCA-PAGINAS.md, rodada 2): as fitas ficam na altura das linhas marcadas, o
@@ -197,6 +198,60 @@ describe('Os marca-páginas na leitura (ReviewReader, PLANO-MARCA-PAGINAS.md)', 
     await settle();
     expect(store.get('nota-marcada-01')!.bookmarks).toBeUndefined();
     expect(fitas().length).toBe(0);
+    // o aviso tem o Desfazer: a fita volta igual (a cor, a nota, quem vê), na mesma linha
+    const toasts = TestBed.inject(Toasts);
+    expect(toasts.current()?.action?.label).toBe('Desfazer');
+    toasts.current()!.action!.run();
+    await settle();
+    const [b] = store.get('nota-marcada-01')!.bookmarks!;
+    expect(b).toEqual(nota().bookmarks![0]);
+    expect(fitas().length).toBe(1);
+    // desfazer de novo não põe duas
+    toasts.current()?.action?.run();
+    expect(store.get('nota-marcada-01')!.bookmarks!.length).toBe(1);
+  });
+
+  it('o bilhete abre sem cobrir a linha marcada: embaixo dela, ou em cima quando não cabe embaixo', async () => {
+    localStorage.setItem(KEY, JSON.stringify([nota()]));
+    monta();
+    reader.open(TestBed.inject(ReviewStore).get('nota-marcada-01')!);
+    await settle();
+    const body = dialog().querySelector<HTMLElement>('.body')!;
+    body.style.scrollBehavior = 'auto';
+    const bilhete = () => dialog().querySelector<HTMLElement>('app-marca-paginas .bilhete');
+    // a primeira linha que se vê do parágrafo marcado (o começo do trecho, onde a fita está)
+    const primeira = () => {
+      const r = document.createRange();
+      r.selectNodeContents(linha(3));
+      const [a] = r.getClientRects();
+      return { top: a.top, bottom: a.bottom };
+    };
+    const abre = async () => {
+      fitas()[0].click();
+      await settle();
+      await Promise.all(bilhete()!.getAnimations().map((a) => (a.finish(), a.finished)));
+    };
+    // a linha no alto da vista: o bilhete embaixo dela
+    body.scrollTop = Math.max(0, linha(3).offsetTop - 8);
+    body.scrollTop += linha(3).getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+    body.dispatchEvent(new Event('scroll'));
+    await settle();
+    await abre();
+    expect(bilhete()!.dataset['lado']).toBe('baixo');
+    expect(bilhete()!.getBoundingClientRect().top).withContext('embaixo da linha').toBeGreaterThanOrEqual(primeira().bottom - 1);
+    // fecha e põe a linha no pé da vista: o bilhete em cima
+    bilhete()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await settle();
+    body.scrollTop -= body.getBoundingClientRect().bottom - linha(3).getBoundingClientRect().bottom - 4;
+    body.dispatchEvent(new Event('scroll'));
+    await settle();
+    const alto = body.clientHeight;
+    await abre();
+    const caixa = bilhete()!.getBoundingClientRect();
+    if (caixa.height + 40 < alto - (body.getBoundingClientRect().bottom - primeira().top)) {
+      expect(bilhete()!.dataset['lado']).toBe('cima');
+      expect(caixa.bottom).withContext('em cima da linha').toBeLessThanOrEqual(primeira().top + 1);
+    }
   });
 
   // (a crítica do fim: o teclado não perde a nota nem o foco, e anda pelas fitas na ordem do texto)
@@ -301,6 +356,109 @@ describe('Os marca-páginas na leitura (ReviewReader, PLANO-MARCA-PAGINAS.md)', 
     expect(dialog().querySelector('.fita.longe')).withContext('de volta à vista').toBeNull();
   });
 
+  it('a rolagem até a fita parou noutro lugar (a pessoa rolou no meio): nada acende fora da vista', async () => {
+    const longo = Array.from({ length: 80 }, (_, i) => `Linha ${i + 1} de um texto bem comprido.`);
+    localStorage.setItem(KEY, JSON.stringify([nota({ text: longo.join('\n'), bookmarks: [{ id: 'bmarca000001', line: 2, text: longo[2], at: T }] })]));
+    monta();
+    reader.open(TestBed.inject(ReviewStore).get('nota-marcada-01')!);
+    await settle();
+    const body = dialog().querySelector<HTMLElement>('.body')!;
+    body.style.scrollBehavior = 'auto';
+    body.scrollTop = body.scrollHeight;
+    body.dispatchEvent(new Event('scroll'));
+    await settle();
+    spyOn(body, 'scrollTo');
+    dialog().querySelector<HTMLButtonElement>('.fita.longe.acima')!.click();
+    // a pessoa segurou a rolagem lá embaixo: o fim da rolagem chega com a linha fora da vista
+    body.dispatchEvent(new Event('scrollend'));
+    await settle();
+    expect(dialog().querySelector('.acende')).toBeNull();
+    expect(dialog().querySelector('.fita.chegou')).toBeNull();
+  });
+
+  it('duas fitas em linhas seguidas na beirada: só a presa some da linha, a outra continua', async () => {
+    const longo = Array.from({ length: 80 }, (_, i) => `Linha ${i + 1} de um texto bem comprido.`);
+    const marcas = [30, 31].map((l, i) => ({ id: `bmarca00000${i + 1}`, line: l, text: longo[l], at: T }));
+    localStorage.setItem(KEY, JSON.stringify([nota({ text: longo.join('\n'), bookmarks: marcas })]));
+    monta();
+    reader.open(TestBed.inject(ReviewStore).get('nota-marcada-01')!);
+    await settle();
+    const body = dialog().querySelector<HTMLElement>('.body')!;
+    body.style.scrollBehavior = 'auto';
+    const [a, b] = fitas();
+    // a de cima logo no alto da vista, a de baixo logo abaixo dela: as duas na faixa da beirada
+    body.scrollTop += a.getBoundingClientRect().top - body.getBoundingClientRect().top - 4;
+    body.dispatchEvent(new Event('scroll'));
+    await settle();
+    const escondidas = fitas().filter((f) => f.classList.contains('na-beirada'));
+    expect(escondidas.length).withContext('só a presa').toBeLessThanOrEqual(1);
+    if (escondidas.length) expect(dialog().querySelector('.fita.longe.acima')).toBeTruthy();
+    expect([a, b].some((f) => !f.classList.contains('na-beirada'))).toBeTrue();
+  });
+
+  it('a fita presa fica na beirada pelo navegador (sticky), sem esperar o evento de rolagem, e nunca sobre a fita da linha', async () => {
+    const longo = Array.from({ length: 80 }, (_, i) => `Linha ${i + 1} de um texto bem comprido.`);
+    const marcas = [5, 40].map((l, i) => ({ id: `bmarca00000${i + 1}`, line: l, text: longo[l], at: T }));
+    localStorage.setItem(KEY, JSON.stringify([nota({ text: longo.join('\n'), bookmarks: marcas })]));
+    monta();
+    reader.open(TestBed.inject(ReviewStore).get('nota-marcada-01')!);
+    await settle();
+    const body = dialog().querySelector<HTMLElement>('.body')!;
+    body.style.scrollBehavior = 'auto';
+    body.scrollTop = body.scrollHeight;
+    body.dispatchEvent(new Event('scroll'));
+    await settle();
+    const presa = () => dialog().querySelector<HTMLElement>('.fita.longe.acima:not(.sai)')!;
+    const alto = () => presa().getBoundingClientRect().top - body.getBoundingClientRect().top;
+    expect(alto()).withContext('no alto da vista').toBeCloseTo(0, 0);
+    // a rolagem anda e, antes de qualquer evento dela (o JS chega depois do navegador), a fita já está na beirada
+    for (const passo of [-120, -45]) {
+      body.scrollTop += passo;
+      expect(alto()).withContext(`rolando ${passo}px, sem esperar o evento`).toBeCloseTo(0, 0);
+    }
+    // a linha marcada chega na faixa da beirada: a presa a mostra, e a fita da linha cede o lugar (nada uma sobre a outra)
+    const fita40 = fitas().find((f) => f.dataset['fita'] === 'bmarca000002')!;
+    body.scrollTop = parseFloat(fita40.style.top) - 12;
+    body.dispatchEvent(new Event('scroll'));
+    await settle();
+    expect(presa().getAttribute('aria-label')).toContain('Linha 41');
+    expect(fita40.classList).withContext('a da linha some na faixa').toContain('na-beirada');
+    expect(getComputedStyle(fita40).pointerEvents).toBe('none');
+  });
+
+  it('tocar na fita presa: a chegada espera a rolagem parar, e então a fita dá um toque e o trecho marcado acende', async () => {
+    const longo = Array.from({ length: 80 }, (_, i) => `Linha ${i + 1} de um texto bem comprido.`);
+    localStorage.setItem(KEY, JSON.stringify([nota({ text: longo.join('\n'), bookmarks: [{ id: 'bmarca000001', line: 2, text: longo[2], at: T }] })]));
+    monta();
+    reader.open(TestBed.inject(ReviewStore).get('nota-marcada-01')!);
+    await settle();
+    const body = dialog().querySelector<HTMLElement>('.body')!;
+    body.style.scrollBehavior = 'auto';
+    body.scrollTop = body.scrollHeight;
+    body.dispatchEvent(new Event('scroll'));
+    await settle();
+    // (a rolagem suave da janela dos testes não anda: o pedido vira a rolagem de uma vez, e o fim dela é avisado à mão)
+    let pedido = -1;
+    spyOn(body, 'scrollTo').and.callFake(((o: ScrollToOptions) => (pedido = o.top ?? 0)) as typeof body.scrollTo);
+    dialog().querySelector<HTMLButtonElement>('.fita.longe.acima')!.click();
+    await wait(60);
+    expect(pedido).withContext('rolou até a linha').toBeGreaterThanOrEqual(0);
+    expect(dialog().querySelector('app-marca-paginas .acende')).withContext('nada acende no meio da rolagem').toBeNull();
+    body.scrollTop = pedido;
+    body.dispatchEvent(new Event('scroll'));
+    body.dispatchEvent(new Event('scrollend'));
+    await wait(40);
+    fixture.detectChanges();
+    const aceso = dialog().querySelector<HTMLElement>('app-marca-paginas .acende');
+    expect(aceso).withContext('o trecho acende ao chegar').toBeTruthy();
+    const linha3 = [...dialog().querySelectorAll<HTMLElement>('.text [data-l]')].find((e) => e.textContent?.startsWith('Linha 3 '))!.getBoundingClientRect();
+    const a = aceso!.getBoundingClientRect();
+    expect(a.top).toBeLessThanOrEqual(linha3.top);
+    expect(a.bottom).toBeGreaterThanOrEqual(linha3.bottom);
+    expect(fitas()[0].classList).withContext('a fita dá o toque').toContain('chegou');
+    expect(document.activeElement).withContext('o foco vai para a fita').toBe(fitas()[0]);
+  });
+
   it('o "Marcar onde estou" do Mais marca a primeira linha à vista, sem mouse, e põe o foco na fita', async () => {
     const longo = Array.from({ length: 80 }, (_, i) => `Linha ${i + 1} de um texto bem comprido.`);
     localStorage.setItem(KEY, JSON.stringify([nota({ text: longo.join('\n'), bookmarks: undefined })]));
@@ -321,6 +479,56 @@ describe('Os marca-páginas na leitura (ReviewReader, PLANO-MARCA-PAGINAS.md)', 
     const [b] = store.get('nota-marcada-01')!.bookmarks!;
     expect(b.text).toBe('Linha 30 de um texto bem comprido.');
     expect(document.activeElement?.getAttribute('data-fita')).toBe(b.id);
+  });
+
+  it('a fantasma segue o mouse parado quando a folha rola, some com o botão apertado e com o bilhete aberto', async () => {
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return pending('sem mouse nesta janela');
+    const longo = Array.from({ length: 80 }, (_, i) => `Linha ${i + 1} de um texto bem comprido.`);
+    localStorage.setItem(KEY, JSON.stringify([nota({ text: longo.join('\n'), bookmarks: [{ id: 'bmarca000001', line: 30, text: longo[30], at: T }] })]));
+    monta();
+    reader.open(TestBed.inject(ReviewStore).get('nota-marcada-01')!);
+    await settle();
+    const body = dialog().querySelector<HTMLElement>('.body')!;
+    body.style.scrollBehavior = 'auto';
+    const fantasma = () => dialog().querySelector<HTMLElement>('app-marca-paginas .fantasma');
+    const linhaN = (n: number) => [...dialog().querySelectorAll<HTMLElement>('.text [data-l]')].find((e) => e.textContent?.startsWith(`Linha ${n} `))!;
+    // (a janela dos testes é baixa: a folha desce até o texto encher a vista)
+    body.scrollTop = 400;
+    body.dispatchEvent(new Event('scroll'));
+    await settle();
+    const y = body.getBoundingClientRect().top + body.clientHeight / 2;
+    const passa = async (buttons = 0) => {
+      body.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: linhaN(1).getBoundingClientRect().left + 20, clientY: y, buttons }));
+      await settle();
+    };
+    const sob = () => [...dialog().querySelectorAll<HTMLElement>('.text [data-l]')].find((e) => {
+      const r = e.getBoundingClientRect();
+      return r.top <= y && r.bottom >= y;
+    })!;
+    await passa();
+    expect(fantasma()).withContext('a fantasma na linha do mouse').toBeTruthy();
+    const antes = sob().textContent;
+    // a folha rola com o mouse parado: a fantasma vai para a linha que agora está debaixo dele, sem ir embora com o texto
+    body.scrollTop += 160;
+    body.dispatchEvent(new Event('scroll'));
+    await settle();
+    expect(sob().textContent).not.toBe(antes);
+    const g = fantasma()!.getBoundingClientRect();
+    const s = sob().getBoundingClientRect();
+    expect(g.top).toBeGreaterThanOrEqual(s.top - 14);
+    expect(g.top).toBeLessThanOrEqual(s.bottom);
+    // com o botão apertado (selecionando), a fantasma sai do caminho
+    await passa(1);
+    expect(fantasma()).withContext('botão apertado').toBeNull();
+    await passa();
+    expect(fantasma()).toBeTruthy();
+    // com o bilhete aberto, ela não aparece
+    await aVista(fitas()[0]);
+    fitas()[0].click();
+    await settle();
+    expect(dialog().querySelector('app-marca-paginas .bilhete')).toBeTruthy();
+    await passa();
+    expect(fantasma()).withContext('bilhete aberto').toBeNull();
   });
 
   it('tocar na margem ao lado de uma linha mostra o convite, e o segundo toque marca; tocar no texto não marca', async () => {

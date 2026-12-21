@@ -3167,15 +3167,34 @@ export class ReviewReader implements Room {
       c = { put: own };
     }
     const list = r.bookmarks ?? [];
-    let next: Bookmark[];
-    if ('remove' in c) next = list.filter((b) => b.id !== c.remove);
-    else next = list.some((b) => b.id === c.put.id) ? list.map((b) => (b.id === c.put.id ? c.put : b)) : [...list, c.put];
+    if ('remove' in c) {
+      const tirada = list.find((b) => b.id === c.remove);
+      if (!tirada) return;
+      this.gravaFitas(r, list.filter((b) => b.id !== c.remove));
+      // apagar uma fita é desfeito pelo aviso, como o resto do Murall: ela volta igual, no mesmo lugar do texto
+      this.toasts.show('Marca-página apagado.', { label: 'Desfazer', run: () => this.devolveFita(r.id, tirada) });
+      return;
+    }
+    const next = list.some((b) => b.id === c.put.id) ? list.map((b) => (b.id === c.put.id ? c.put : b)) : [...list, c.put];
+    this.gravaFitas(r, next);
+    this.said.set(list.some((b) => b.id === c.put.id) ? 'Marca-página mudado.' : 'Linha marcada.');
+  }
+
+  /** As fitas `next` na anotação `r`, com a hora de agora (a sincronização e o lugar da compartilhada só veem como nova a anotação com hora nova). */
+  private gravaFitas(r: Review, next: Bookmark[]): void {
     const { bookmarks: _b, ...rest } = r;
-    // a hora de agora: a sincronização (e o lugar da compartilhada) só vê como nova a anotação com hora nova
     const updated: Review = { ...rest, ...(next.length ? { bookmarks: next } : {}), updatedAt: new Date().toISOString() };
     this.store.update(updated);
-    this.review.set(this.store.get(r.id) ?? updated);
-    this.said.set('remove' in c ? 'Marca-página tirado.' : list.some((b) => b.id === c.put.id) ? 'Marca-página mudado.' : 'Linha marcada.');
+    if (this.review()?.id === r.id) this.review.set(this.store.get(r.id) ?? updated);
+  }
+
+  /** O Desfazer do Apagar: a fita volta na versão de agora da anotação (aberta ou não), se ainda não voltou. */
+  private devolveFita(id: string, b: Bookmark): void {
+    const shown = this.review();
+    const r = this.store.get(id) ?? (shown?.id === id ? shown : null);
+    if (!r || r.bookmarks?.some((x) => x.id === b.id)) return;
+    this.gravaFitas(r, [...(r.bookmarks ?? []), b]);
+    if (this.review()?.id === id) this.said.set('Marca-página de volta.');
   }
 
   /**

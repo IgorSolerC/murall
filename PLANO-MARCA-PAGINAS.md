@@ -99,3 +99,85 @@ no celular, em dois toques: o primeiro mostra o convite (a fantasma meio apagada
 linha marca; com o mouse a fantasma já aparece ao passar, e um clique marca. Na linha marcada, abre o bilhete. Só vale o
 vão em volta do texto (o alvo contém o texto e o toque fica à esquerda dele): nada no texto, numa tarefa, num link, no
 sumário ou na capa, e nada quando o toque solta uma seleção.
+
+## Pente fino (21/dez/2026)
+
+Pedido do dono: "o visual extremamente bugado. As animações não aparecem no lugar certo. Quando você scrolla, ela fica
+interpolando até o lugar certo de um jeito extremamente artificial." Reproduzido no navegador e medido na crítica do
+Impeccable (o detector e o navegador, em paralelo à revisão de design).
+
+### O que está errado (medido)
+
+1. **A fita de fora da vista corre atrás da rolagem.** Ela fica no texto que rola, em `top: var(--rolagem)`, e o JS a
+   devolve ao alto a cada evento de rolagem. O navegador rola o texto num fio próprio e o evento chega um quadro (ou
+   mais) depois: a fita desce junto com o texto e volta, a cada quadro (medido: 400 a 600 px de deslize antes de a
+   conta chegar). E a que passa a valer só aparece depois da detecção de mudanças, outro quadro.
+2. **Tocar na fita de fora da vista anima no lugar errado.** A entrada da fita (220 ms) é tocada no quadro seguinte ao
+   clique, com a fita ainda a mais de mil pixels, fora da vista; a rolagem suave chega depois de a animação acabar. O
+   olho não vê nada ao chegar.
+3. **A fantasma fica para trás ao rolar.** Ela mora na linha em que o mouse estava; rolando sem mexer o mouse, ela vai
+   embora com o texto (medido: 310 px longe do ponteiro) e chega a ficar em cima da fita presa no pé.
+4. **A fantasma pisca entre os parágrafos.** No vão entre dois blocos ela some e volta com a entrada de novo.
+5. **O bilhete pula a folha.** Abrir o bilhete de uma fita perto do pé rola a folha de uma vez (`scrollIntoView` sem
+   suavidade) em vez de abrir para cima.
+6. **Fitas pequenas demais para o dedo.** No celular a área de toque é ~26 × 25 px.
+7. **A presa cobre a fita da linha perto da beirada.** Com uma fita visível logo abaixo do alto, a presa (e a área de
+   toque dela) fica por cima: tocar na de baixo pula para a de cima (provado no celular).
+8. **O bilhete cobre a linha marcada.** Ele abre em cima do parágrafo da fita, e a linha some atrás dele.
+9. **Apagar não tem volta.** Só o aviso "Marca-página tirado.", sem Desfazer.
+
+Crítica do Impeccable no começo: **23/40** (`.impeccable/critique/2026-12-21T15-41-04Z__src-app-ui-marca-paginas-ts.md`).
+
+### Como fica
+
+- **Presa de verdade (rodada 1).** A fita de fora da vista mora num trilho `position: sticky` dentro da camada das fitas:
+  o navegador a segura no alto da folha no mesmo fio em que rola o texto, sem JS na rolagem (o mesmo jeito do sumário
+  "Nesta nota" e da fita da voz, que já ficam presos na folha que rola). A camada ganha a altura do que rola (medida
+  só quando algo muda de tamanho), para o trilho poder andar a folha inteira. Qual fita fica presa é uma conta da
+  rolagem, que só acorda o Angular quando outra fita entra ou sai. A fita presa entra saindo da beirada e sai voltando
+  para ela (`animate.enter`/`animate.leave`, como na Wishlist e nas cartelas). A faixa da beirada é dela: a fita da
+  linha que chega a menos de uma fita da beirada some (a presa já a mostra), e as duas nunca ficam uma sobre a outra.
+- **Chegar onde está a fita (rodada 2).** Tocar na fita presa rola até a linha; a animação espera a rolagem acabar
+  (`scrollend`, com uma folga para quem não tem) e então a fita dá um toque para fora e o trecho marcado acende uma vez
+  na cor dela e apaga (o mesmo gesto do "chegou" do Kanban: uma vez, para o olho achar onde ela foi).
+- **Fantasma que acompanha (rodada 3).** Rolando com o mouse parado, a fantasma vai para a linha que está debaixo dele;
+  no vão entre blocos ela fica onde estava (nada pisca); some ao sair da folha, enquanto o bilhete está aberto e
+  enquanto o botão do mouse está apertado (selecionando texto).
+- **O bilhete abre para onde cabe (rodada 4).** Abre logo embaixo da linha da fita (a linha marcada fica à vista); sem
+  lugar embaixo, acima dela; sem lugar nenhum, a folha rola suave até ele. Apagar ganha o Desfazer no aviso. Área de
+  toque maior no celular (a margem em volta da fita), sem mudar o desenho.
+
+### Fora (de propósito)
+
+- O desenho da fita, as cores e a margem: são os aprovados pelo dono em 16/dez (aparência congelada). O contraste da
+  cor lisa no creme (~2:1) fica como está; a sombra curta e a ponta em V a separam do papel.
+- Um clique na margem marca com o mouse: pedido do dono em 16/dez (a crítica sugeriu tirar; fica).
+- Os dados, a junção e as compartilhadas: nada muda (só a peça da leitura). A visita monta a mesma peça.
+
+### Condições → como cumpre
+
+| Condição | Como |
+|---|---|
+| Reaproveitar | Sticky como o sumário e a fita da voz; `animate.enter/leave` como a Wishlist; o "chegou" do Kanban; `lineElements`/`elementFor` de `mark-changes.ts`. Nada de peça nova. |
+| Compartilhadas | Só a peça visual; `mudaFita`, a junção e o `Personal` ficam iguais. |
+| Todos os lugares | A leitura é a mesma em todo lugar: conferir maximizada, normal, lado a lado, visita, claro e escuro, computador e celular, com o texto ampliado. |
+| Performance | Nenhum JS de posição na rolagem; a conta de qual fita fica presa é um laço pelas fitas (poucas) e só escreve um sinal quando muda. A fantasma na rolagem lê uma linha por quadro, como no movimento do mouse. |
+| Impeccable | Crítica no começo (esta) e no fim. |
+| Uma por vez + `/code-review` medium | Rodadas 1 a 4, cada uma revisada antes da próxima; `/code-review high` no fim. |
+
+### Feito (21/dez/2026)
+
+As quatro rodadas, cada uma com a revisão medium e o que ela achou consertado:
+
+- Rodada 1: o trilho sticky (a presa medida no lugar em toda rolagem, antes e depois do evento) e a faixa da beirada.
+  A revisão achou a camada com a altura velha quando o que vem depois do texto cresce: agora ela ouve todos os filhos
+  da folha.
+- Rodada 2: a chegada depois da rolagem. Sem `scrollend` (o Safari antigo), ela espera a rolagem ficar quieta por
+  150 ms, em vez de um tempo fixo que caía no meio de uma rolagem longa.
+- Rodada 3: a fantasma segue o mouse parado na rolagem (também quando ela estava escondida numa linha marcada). No vão
+  entre blocos só fica se estiver do lado do mouse: com a folha rolada, a linha antiga já foi embora, e ela some.
+- Rodada 4: o bilhete abaixo da primeira linha do trecho, ou acima sem lugar embaixo (`ondeCabe`, direto no elemento,
+  sem pular). Apagar tem Desfazer no aviso, que devolve a fita igual, também com a leitura fechada. O alvo do dedo
+  chega perto dos 44 px no celular sem mudar o desenho.
+
+Conferido no navegador no computador e no celular, claro e escuro. Testes em `review-reader.marca-paginas.spec.ts`.

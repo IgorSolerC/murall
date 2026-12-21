@@ -27,6 +27,25 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-21-marca-paginas-pente-fino',
+    version: '1.68.3',
+    kind: 'ajustes',
+    date: '2026-12-21',
+    title: 'Marca-páginas sem tremer',
+    melhorias: [
+      'Apagar um marca-página agora tem Desfazer no aviso: a fita volta igual, com a cor, a nota e quem vê.',
+      'Ao tocar na fita presa no alto ou no pé da folha, a anotação rola até a linha e, quando chega, a fita dá um toque e o trecho marcado acende uma vez na cor dela.',
+      'No celular, as fitas ficaram mais fáceis de acertar com o dedo, sem mudar o desenho.',
+    ],
+    correcoes: [
+      'A fita de um marca-página fora da vista corria atrás da rolagem e voltava deslizando até o alto ou o pé da folha. Agora fica parada na beirada enquanto o texto rola.',
+      'A fita presa na beirada ficava por cima da fita da linha logo ao lado e roubava o toque dela.',
+      'A animação de chegar numa fita tocava antes de a folha chegar lá, fora da vista.',
+      'A fita que aparece ao passar o mouse ia embora com o texto ao rolar com a roda e piscava entre os parágrafos; agora acompanha o mouse.',
+      'O bilhete de um marca-página abria por cima da própria linha marcada; agora abre logo abaixo dela, ou acima quando não cabe.',
+    ],
+  },
+  {
     id: '2026-12-18-barra-do-template',
     version: '1.68.2',
     kind: 'ajustes',
