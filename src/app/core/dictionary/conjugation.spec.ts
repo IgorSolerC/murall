@@ -173,7 +173,8 @@ describe('As conjugações dos verbos (core/dictionary/conjugation.ts)', () => {
       for (const f of c.values()) {
         if (!f) continue;
         expect(f.text).withContext(`${w.text} ${f.form.id}`).toBeTruthy();
-        expect(f.reading).withContext(`${w.text} ${f.form.id}`).toMatch(/^[ぁ-ゖー]+$/);
+        // a leitura é kana: hiragana, ou o katakana dos verbos de palavra estrangeira com する (フォローする, 21/dez)
+        expect(f.reading).withContext(`${w.text} ${f.form.id}`).toMatch(/^[ぁ-ゖァ-ヺー]+$/);
       }
     }
   });

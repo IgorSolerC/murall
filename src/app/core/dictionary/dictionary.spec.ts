@@ -212,10 +212,10 @@ sem seta nenhuma",Do inglês hero.
     expect([...classes].filter((c) => !(c in CLASS_FAMILIES))).toEqual([]);
   });
 
-  it('lê a lista inteira do dono: 1463 palavras, todas com id único', () => {
+  it('lê a lista inteira do dono: 1473 palavras, todas com id único', () => {
     const all = dictionaryWords().words;
-    expect(all.length).toBe(1463);
-    expect(new Set(all.map((w) => w.id)).size).toBe(1463);
+    expect(all.length).toBe(1473);
+    expect(new Set(all.map((w) => w.id)).size).toBe(1473);
     expect(all.every((w) => w.text && w.reading && w.meaning)).toBeTrue();
   });
 
@@ -224,8 +224,8 @@ sem seta nenhuma",Do inglês hero.
     const added = all.filter((w) => Number(w.id.slice(2)) > 1032 && Number(w.id.slice(2)) <= 1449);
     expect(added.length).toBe(417);
     // entraram por aprender; o dono aprendeu depois a チョコレート (26/nov), o アパート e a サラダ (01/dez),
-    // o 時 (toki) e a バナナ (13/dez)
-    expect(added.filter((w) => w.learnedOn).map((w) => w.text)).toEqual(['時', 'アパート', 'バナナ', 'サラダ', 'チョコレート']);
+    // o 時 (toki) e a バナナ (13/dez), a アイデア (17/dez) e a メッセージ (21/dez)
+    expect(added.filter((w) => w.learnedOn).map((w) => w.text)).toEqual(['時', 'メッセージ', 'アパート', 'アイデア', 'バナナ', 'サラダ', 'チョコレート']);
     // cada uma depois de todas as antigas do mesmo bloco (importância, frequência): a ordem de antes não muda
     for (const w of added) {
       const older = all.filter((o) => Number(o.id.slice(2)) <= 1032 && o.importance === w.importance && o.frequency === w.frequency);
@@ -244,10 +244,10 @@ sem seta nenhuma",Do inglês hero.
     expect(find('ポルトガル語').examples.length).toBe(3);
   });
 
-  it('as palavras que o dono já aprendeu (14/nov a 16/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
+  it('as palavras que o dono já aprendeu (14/nov a 21/dez) vêm com o dia, e as homógrafas são verbetes próprios', () => {
     const all = dictionaryWords().words;
     const learned = all.filter((w) => w.learnedOn);
-    expect(learned.length).toBe(199);
+    expect(learned.length).toBe(228);
     const on = (text: string, meaning: string) => all.find((w) => w.text === text && w.meaning.startsWith(meaning))!;
     expect(on('です', 'é').learnedOn).toBe('2026-11-14');
     expect(on('好き', 'gostar').learnedOn).toBe('2026-11-23');
@@ -326,8 +326,8 @@ sem seta nenhuma",Do inglês hero.
     expect(depaato.id).toBe('JP1453');
     expect(depaato.meaning).toBe('loja de departamento');
     expect(depaato.examples.length).toBe(3);
-    // a バッグ (13/dez) entrou depois dela, no fim do mesmo bloco
-    expect(all.filter((w) => w.importance === depaato.importance && w.frequency === depaato.frequency).at(-2)).toBe(depaato);
+    // a バッグ (13/dez) e a ビデオ (21/dez) entraram depois dela, no fim do mesmo bloco
+    expect(all.filter((w) => w.importance === depaato.importance && w.frequency === depaato.frequency).at(-3)).toBe(depaato);
     // as de 03/dez, todas já no dicionário (a マンガ da tabela é o 漫画)
     for (const text of ['先生', 'あれ', 'あの', 'あそこ', 'どれ', 'まだ', '漫画', 'スマホ']) {
       expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe('2026-12-03');
@@ -335,7 +335,7 @@ sem seta nenhuma",Do inglês hero.
     // as de 04 a 06/dez e o 欲しい voltaram para as Palavras Futuras do dono (07/dez): seguem no dicionário,
     // com as três terminações dos adjetivos-i (〜くない, 〜かった, 〜くなかった, cada uma no fim do bloco dela),
     // mas sem o dia de aprendida; as que ele reaprendeu em 09 e 11/dez ganham o dia novo (logo abaixo)
-    const voltaram = ['欲しい', '本当', 'よく', 'できる', 'あまり', '〜くない', '〜かった', 'とても', '〜くなかった'];
+    const voltaram = ['欲しい', 'よく', 'できる', 'あまり'];
     for (const text of voltaram) {
       const w = all.find((x) => x.text === text);
       expect(w).withContext(text).toBeDefined();
@@ -368,15 +368,20 @@ sem seta nenhuma",Do inglês hero.
     const ichigo = all.find((w) => w.text === 'いちご')!;
     expect(ichigo.meaning).toBe('morango');
     expect(ichigo.examples.length).toBe(3);
-    // a ミルク entrou no fim do bloco da いちご (importância 2, frequência 3), antes da バスケットボール e da レモン
-    expect(blockOf(ichigo).slice(-4, -2)).toEqual([ichigo, miruku]);
+    // a ミルク entrou no fim do bloco da いちご (importância 2, frequência 3), antes da バスケットボール, da レモン e das de 17 e 21/dez
+    expect(blockOf(ichigo).slice(-13, -11)).toEqual([ichigo, miruku]);
     // as de 13/dez: 時 (toki, o "na hora em que"), 〜たい e quatro palavras que já estavam; バッグ e バスケットボール
     // entraram no fim do bloco delas (a いつもの e as formas em 〜く e 〜に de advérbio não têm verbete)
     // as de 16/dez: 早い, 元気 e 三つ já estavam; レモン e as ligações 〜くて (adjetivo-i) e 〜で (adjetivo-na) entraram
     // (a ホテル continua de 01/dez, quando foi aprendida a primeira vez)
+    // as de 17/dez: dez que já estavam e サンドイッチ, ソファー e からあげ, que entraram no fim do bloco da レモン
+    // as de 21/dez: nove que já estavam (生きる, 毎〜 com 毎日, 毎朝 e 毎晩, 〜月, 僕, 送る, メッセージ); a ビデオ entrou no fim
+    // do bloco dela (importância 3, frequência 3), e ユーチューブ, インスタ e os quatro verbos das redes, no fim do bloco da からあげ
     const novasDoDia: Record<string, string[]> = {
       '2026-12-13': ['時', '〜たい', '面白い', 'バナナ', 'オレンジ', 'ノート', 'バッグ', 'バスケットボール'],
       '2026-12-16': ['早い', '元気', '三つ', 'レモン', '〜くて', '〜で'],
+      '2026-12-17': ['本当', '時間', '〜くない', '〜かった', '〜くなかった', 'じゃない', 'もっと', 'とても', 'アイデア', 'チャンス', 'サンドイッチ', 'ソファー', 'からあげ'],
+      '2026-12-21': ['生きる', '毎〜', '毎日', '毎朝', '毎晩', '〜月', '僕', '送る', 'メッセージ', 'ビデオ', 'ユーチューブ', 'インスタ', 'いいねする', 'フォローする', 'シェアする', 'コメントする'],
     };
     for (const [dia, texts] of Object.entries(novasDoDia)) {
       for (const text of texts) expect(all.find((w) => w.text === text)?.learnedOn).withContext(text).toBe(dia);
@@ -387,8 +392,18 @@ sem seta nenhuma",Do inglês hero.
     const remon = ends('レモン', 'JP1461');
     const kute = ends('〜くて', 'JP1462');
     const de = ends('〜で', 'JP1463');
-    expect(blockOf(baggu).at(-1)).toBe(baggu);
-    expect(blockOf(ichigo).slice(-2)).toEqual([basuke, remon]);
+    const sando = ends('サンドイッチ', 'JP1464');
+    const sofaa = ends('ソファー', 'JP1465');
+    const karaage = ends('からあげ', 'JP1466');
+    expect(blockOf(baggu).at(-2)).toBe(baggu);
+    expect(blockOf(ichigo).slice(-11, -6)).toEqual([basuke, remon, sando, sofaa, karaage]);
+    const bideo = ends('ビデオ', 'JP1467');
+    expect(blockOf(bideo).at(-1)).toBe(bideo);
+    const redes = ['ユーチューブ', 'インスタ', 'いいねする', 'フォローする', 'シェアする', 'コメントする'].map((text, i) => ends(text, `JP${1468 + i}`));
+    expect(blockOf(ichigo).slice(-6)).toEqual(redes);
+    // os quatro das redes são verbos (conjugam como する); a いいね, a expressão, é outro verbete e segue por aprender
+    for (const w of redes.slice(2)) expect(w.wordClass).withContext(w.text).toBe('verbo');
+    expect(on('いいね', '"legal!"').learnedOn).toBeNull();
     expect(blockOf(kunai).slice(-2)).toEqual([kute, de]);
     expect(kute.reading).toBe('くて');
     expect(de.reading).toBe('で');
