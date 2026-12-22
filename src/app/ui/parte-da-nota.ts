@@ -93,13 +93,18 @@ export class ParteDaNota {
   protected readonly grupoChave = computed(() => lookKey(this.r().noteCategory() ?? ''));
   protected readonly contas = computed(() => this.r().folders.countsIn(this.r().noteCategory()));
 
+  /** O status ou a dificuldade tocada com o mouse ou o dedo já é a resposta: a parte fecha (no teclado, as setas passeiam). */
+  protected escolheu(e: MouseEvent): void {
+    if (e.detail > 0 && (e.target as Element).closest('label')) this.pronto.emit();
+  }
+
   /** O foco no primeiro campo da parte (ao abrir). */
   focar(): void {
     const p = this.parte();
     if (p === 'grupo' && this.groupPicker()) this.groupPicker()!.focus();
     else if (p === 'assunto' && this.folderPicker()) this.folderPicker()!.focus();
     else if (p === 'tags' && this.tagPicker()) this.tagPicker()!.focus();
-    else this.host.nativeElement.querySelector<HTMLElement>(':is(input:checked, input:not([type=radio]), select, button)')?.focus();
+    else (this.host.nativeElement.querySelector<HTMLElement>(':is(input:checked, input:not([type=radio]), select, button)') ?? this.host.nativeElement.querySelector<HTMLElement>('input'))?.focus();
     altoAVista(this.host.nativeElement.closest<HTMLElement>('.parte-solta'));
   }
 

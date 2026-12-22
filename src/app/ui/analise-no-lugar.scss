@@ -1,0 +1,260 @@
+@use 'botoes-do-pe' as pe;
+@use 'mao-limpa' as limpa;
+
+/* A análise escrevendo (PLANO-ANALISE-NOVA.md, o desenho do dono em 22/dez), embaixo da linha das etiquetas: duas colunas
+   de cima a baixo. A da esquerda tem a largura da capa (a capa e, embaixo do fio, a nota final) e a da direita, o que se
+   dá (as notas, os bônus, o veredito). Onde não cabe (a folha ao lado, o celular), elas se apertam e depois se empilham:
+   quem mede é a própria peça. */
+:host {
+  --col: 150px;
+  --vao: 28px;
+  /* o papel de um campo e de um lugar vazio: um só */
+  --lavagem: color-mix(in srgb, var(--ink) 7%, transparent);
+  display: block;
+  /* a linha das etiquetas logo acima já traz o respiro dela */
+  margin-top: -6px;
+  container: analise / inline-size;
+}
+
+.abre,
+.fecho {
+  display: grid;
+  grid-template-columns: var(--col) minmax(0, 1fr);
+  gap: 16px var(--vao);
+  align-items: start;
+}
+
+/* o vinil sai da capa: a coluna dele é mais larga, nos dois andares */
+.abre:has(.disco),
+.abre:has(.disco) + .fecho {
+  --col: 200px;
+}
+
+.coluna-capa {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+
+.capa {
+  position: relative;
+  width: 100%;
+  rotate: -1.2deg;
+
+  &.disco {
+    container-type: inline-size;
+    rotate: none;
+  }
+}
+
+.capa-btn {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.titulo-parte {
+  display: block;
+  margin: 0 0 10px;
+  font: 800 0.95rem/1.2 var(--f-label);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* ===== as notas ===== */
+.notas {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+
+  .titulo-parte {
+    margin-bottom: 4px;
+  }
+}
+
+app-score-picker {
+  --nome-w: 106px;
+  --nome-vao: 14px;
+}
+
+.linha-bonus {
+  display: grid;
+  grid-template-columns: 106px minmax(0, 1fr);
+  gap: 0 14px;
+  align-items: start;
+  margin-top: 4px;
+}
+
+.nome-dado {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  font: 500 0.95rem/1.2 var(--f-ui);
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
+}
+
+/* ===== o fecho ===== */
+.fecho {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.nota-final {
+  display: grid;
+  justify-items: start;
+
+  .acao {
+    margin: 4px 0 0 -10px;
+  }
+}
+
+.sem-media {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-height: 66px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--lavagem);
+  font: 400 0.92rem/1.3 var(--f-ui);
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+}
+
+/* a média ao vivo (o dono, 22/dez: "mais moderna"): um quadro liso na cor das réguas que a fazem, do tamanho do campo em que
+   ela vira ao dar na mão. A etiqueta de papel é só da cartolina e da leitura */
+.media {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 66px;
+  margin: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--stock, var(--ink)) 42%, transparent);
+  font: 800 2.4rem/1 var(--f-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.campo-nota {
+  @include limpa.campo;
+  width: 104px;
+  min-height: 66px;
+  background: var(--lavagem);
+
+  &:focus-within {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+
+  input {
+    height: 64px;
+    font: 800 2.4rem/64px var(--f-label);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.errada {
+    box-shadow: inset 0 0 0 1.5px var(--error-ink);
+  }
+}
+
+.dica {
+  margin: 6px 0 0;
+  font: 400 0.88rem/1.35 var(--f-ui);
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+}
+
+/* as ações de texto (a capa, a nota na mão): a voz do pé, quieta */
+.acao {
+  @include pe.botao;
+  @include pe.quieto;
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+.field-error {
+  margin: 6px 0 0;
+  font: 600 0.92rem/1.35 var(--f-ui);
+  color: var(--error-ink);
+}
+
+/* no escuro, a caneta vermelha do erro clareia */
+:host-context(.leitura-escura) {
+  --error-ink: #ff9a8a;
+}
+
+/* ===== a folha ao lado aberta: as colunas mais juntas, e cada nota com o nome em cima da régua ===== */
+@container analise (max-width: 44rem) {
+  .abre,
+  .fecho {
+    --col: 112px;
+    --vao: 18px;
+  }
+
+  .abre:has(.disco),
+  .abre:has(.disco) + .fecho {
+    --col: 150px;
+  }
+
+  .linha-bonus {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ===== o celular: uma coluna, na ordem de sempre ===== */
+@container analise (max-width: 28rem) {
+  .abre,
+  .fecho {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* a capa pequena com o botão dela ao lado, para as notas virem logo */
+  .coluna-capa {
+    grid-template-columns: var(--col) auto;
+    align-items: center;
+    justify-content: start;
+    gap: 0 14px;
+  }
+
+  .abre:has(.disco) {
+    --col: 168px;
+  }
+
+  /* a nota final numa fileira: o nome em cima, a etiqueta e o que se faz com ela ao lado */
+  .nota-final {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 12px;
+
+    .titulo-parte {
+      grid-column: 1 / -1;
+    }
+
+    .sem-media {
+      width: auto;
+      min-height: 44px;
+    }
+
+    .dica,
+    .acao {
+      margin: 0;
+    }
+
+    .dica + .acao {
+      grid-column: 1 / -1;
+      margin: 4px 0 0 -10px;
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  .nome-dado,
+  .acao {
+    min-height: 44px;
+  }
+}

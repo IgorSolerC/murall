@@ -1,0 +1,77 @@
+@let an = a();
+@let n = nota();
+<!-- a capa e, ao lado dela, as notas com os bônus: o que faz a média (PLANO-ANALISE-NOVA.md, D2) -->
+<div class="abre">
+  <div class="coluna-capa">
+    <div class="capa" [class.disco]="an.music()">
+      @if (an.music()) {
+        <app-record-cover [game]="obra()" [bar]="true" />
+      } @else {
+        <app-cover-sleeve [game]="obra()" size="big" />
+        <!-- a capa inteira também é o botão (para o mouse e o dedo; no teclado, basta o de baixo) -->
+        <button type="button" class="capa-btn" tabindex="-1" aria-hidden="true" data-abre-parte="capa" (click)="capa.emit()"></button>
+      }
+    </div>
+    @if (n.game()) {
+      <button type="button" class="acao acao-capa" data-abre-parte="capa" (click)="capa.emit()">
+        <lucide-icon [img]="ImagemIcon" [size]="15" aria-hidden="true" />
+        {{ n.game()!.coverUrl ? 'Trocar capa' : 'Pôr capa' }}
+      </button>
+    }
+  </div>
+
+  <section class="notas" aria-label="As notas">
+    <h3 class="titulo-parte">As notas</h3>
+    @for (k of an.categories(); track k) {
+      <app-score-picker [attr.data-nota]="k" [class.falta]="tentou() && faltam().has(k)" [label]="labels[k]" [value]="an.scoreOf(k)" (valueChange)="an.setScore(k, $event)" [weight]="weightOf(an.weights(), k)" (weightChange)="an.setWeight(k, $event)" />
+    }
+    @if (tentou() && an.missingScores().length) {
+      <p class="field-error" role="alert">Dê uma nota de 0 a 10 para cada categoria que conta na média.</p>
+    } @else if (tentou() && an.noneCounts()) {
+      <p class="field-error" role="alert">Todas as categorias estão como “Não tem”. Deixe ao menos uma contar na média.</p>
+    }
+    <div class="linha-bonus">
+      <span class="nome-dado" aria-hidden="true">Bônus</span>
+      <app-bonus-picker [(value)]="an.bonuses" [catalog]="an.profile().bonuses" [library]="library()" [use]="use()" [heading]="n.game()?.name ?? ''" [final]="an.final()" [shift]="an.shift()" />
+    </div>
+  </section>
+</div>
+
+<!-- o fecho: a nota final embaixo da capa e, embaixo das notas, os cinco vereditos sempre à mostra (D3) -->
+<section class="fecho" aria-label="A nota final e o veredito">
+  <div class="nota-final">
+    @if (an.overrideOn()) {
+      <label class="titulo-parte" [attr.for]="'leitura-nota-final' + sx()">Nota final</label>
+      <span class="campo-nota" [class.errada]="notaErrada()">
+        <input
+          [id]="'leitura-nota-final' + sx()"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          maxlength="4"
+          placeholder="0"
+          [value]="an.overrideText()"
+          (input)="an.overrideText.set($any($event.target).value)"
+          [attr.aria-invalid]="notaErrada()"
+          [attr.aria-describedby]="'leitura-nota-dica' + sx()"
+        />
+      </span>
+      <p class="dica" [id]="'leitura-nota-dica' + sx()">{{ an.final() === null ? 'De 0 a 11.' : 'De 0 a 11. A média daria ' + formatScore(an.final()) + '.' }}</p>
+      <button type="button" class="acao" (click)="naMao(false)">Usar a média</button>
+    } @else {
+      <h3 class="titulo-parte">Nota final</h3>
+      @if (an.shown() !== null) {
+        <p class="media">{{ formatScore(an.shown()) }}</p>
+      } @else {
+        <p class="sem-media">A média aparece aqui.</p>
+      }
+      <button type="button" class="acao" (click)="naMao(true)">Dar na mão</button>
+    }
+  </div>
+  <div class="veredito">
+    <app-verdict-picker [(value)]="an.verdict" />
+    @if (notaErrada()) {
+      <p class="field-error" role="alert">Escreva uma nota final de 0 a 11, como 7,5 ou 11.</p>
+    }
+  </div>
+</section>

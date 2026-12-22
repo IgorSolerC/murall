@@ -832,7 +832,7 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     expect(escrevendo(outer())).toBeTrue();
     expect(escrevendo(beside())).toBeTrue();
     expect(semEditor()).toBeNull();
-    expect(par(beside()!).querySelector('app-boletim-no-lugar')).withContext('o boletim no lugar, do lado').not.toBeNull();
+    expect(par(beside()!).querySelector('app-analise-no-lugar')).withContext('a ficha de escrever, do lado').not.toBeNull();
     lados().ladoB()!.analise.setScore('visual', 3);
     await settle();
     await salvar(beside()!);
@@ -922,10 +922,11 @@ describe('Editar ao lado (ReviewReader, PLANO-LADO-A-LADO.md, D7 e D8)', () => {
     await edit(outer());
     await edit(beside()!);
     for (const lado of [outer(), beside()!]) {
-      par(lado).querySelector<HTMLButtonElement>('app-julgamento-no-lugar .nota-btn')!.click();
+      par(lado).querySelector<HTMLButtonElement>('app-analise-no-lugar .nota-final .acao')!.click();
       await settle();
     }
-    const ids = [...el.querySelectorAll<HTMLInputElement>('app-julgamento-no-lugar input[id]')].map((i) => i.id);
+    const ids = [...el.querySelectorAll<HTMLInputElement>('app-analise-no-lugar input[id]')].map((i) => i.id);
+    expect(ids.length).withContext('a nota na mão aberta nos dois').toBeGreaterThanOrEqual(2);
     expect(new Set(ids).size).withContext(ids.join(', ')).toBe(ids.length);
   }, 30000);
 });

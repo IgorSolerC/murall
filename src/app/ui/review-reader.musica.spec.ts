@@ -226,6 +226,9 @@ describe('A música escrevendo na leitura (ReviewReader, PLANO-TELA-UNICA-EM-TUD
     store.add({
       id: 'disco001',
       kind: 'musicas',
+      bonuses: [],
+      weights: {},
+      hoursPlayed: null,
       game: quieto,
       category: 'Radiohead (UK)',
       scores: { final: 9.6, envolvimento: 10, letra: 9, vocal: 9, instrumental: 10 },

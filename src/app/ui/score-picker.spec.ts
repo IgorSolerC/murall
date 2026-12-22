@@ -30,12 +30,15 @@ describe('ScorePicker', () => {
     expect(el.querySelector('.nums')!.hasAttribute('hidden')).toBeTrue();
   });
 
-  it('na mão limpa (DESIGN.md, "The two hands"; o dono, 15/dez): números em Barlow, a escolhida na lavagem de tinta, sem o círculo de caneta; o peso mudado reto, sem sombra', async () => {
+  it('na mão limpa (DESIGN.md, "The two hands"; o dono, 15/dez): números em Barlow, a escolhida em tinta cheia, sem o círculo de caneta; o peso mudado reto, sem sombra', async () => {
     document.body.appendChild(el);
     try {
       el.querySelectorAll<HTMLInputElement>('input[type="radio"]')[7].click();
       fixture.componentRef.setInput('weight', 'relevante');
       await fixture.whenStable();
+      // a cor chega numa transição: vale a do fim dela
+      getComputedStyle(el).color;
+      for (const t of el.getAnimations({ subtree: true })) t.finish();
       const on = el.querySelector<HTMLElement>('.num.on')!;
       expect(on.textContent!.trim()).toBe('7');
       expect(on.querySelector('svg')).toBeNull();

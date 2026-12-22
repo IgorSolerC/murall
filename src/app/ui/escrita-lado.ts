@@ -21,6 +21,7 @@ import { KanbanPreview } from './kanban-preview';
 import { FlashcardTab } from './flashcard-tab';
 import { FlashcardPreview } from './flashcard-preview';
 import { NotaRascunho } from './nota-rascunho';
+import type { AnaliseRascunho } from './analise-rascunho';
 import { Settings } from '../core/settings';
 import { pinningFor } from '../core/wall-physics';
 
@@ -61,12 +62,17 @@ export class EscritaLado implements AfterViewInit {
    * cada tecla).
    */
   readonly texto = input<string | null>(null);
-  /** A anotação das prévias: a do rascunho, com o texto de agora. */
+  /** A parte da análise, quando é uma que se escreve: as notas, o veredito e o status dela entram na prévia. */
+  readonly analise = input<AnaliseRascunho | null>(null);
+  /** A ficha das prévias: a do rascunho, com o texto de agora (e, na análise, com o que se escolheu nela). */
   protected readonly previa = computed(() => {
-    const look = this.nota.look();
+    const look = { ...this.nota.look(), ...this.analise()?.naPrevia() };
     const t = this.texto();
     return t === null || t === look.text ? look : { ...look, text: t };
   });
+
+  /** Ainda sem nome: o lugar dele fica marcado na ficha (a análise tem o da obra). */
+  protected readonly semNome = computed(() => (this.analise() ? !this.nota.game() : !this.nota.noteTitle().trim()));
 
   protected readonly ClearIcon = ICON.recomecar;
   protected readonly categoryLooks = inject(Settings).categoryLooks;

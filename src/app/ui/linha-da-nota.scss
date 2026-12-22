@@ -28,16 +28,13 @@
   }
 }
 
-/* a análise (`quebra`, só escrevendo: lendo, ela não tem a linha, e nada pula) tem mais etiquetas que a anotação, ao
-   lado da capa (PLANO-ANALISE-TELA.md, D2): a linha que não cabe quebra em outra fileira (no mouse e no dedo), em vez de
-   esconder Horas, Capa e Quem vê; começa no alto da coluna, sem o fio (o julgamento vem logo embaixo), e Quem vê segue
-   as outras, sem ir para a ponta. A da anotação rola como sempre */
+/* a análise (`quebra`, só escrevendo) tem mais etiquetas que a anotação: a linha que não cabe quebra em outra fileira, em
+   vez de esconder Capa e Quem vê, que seguem as outras, sem ir para a ponta; e, sem o fio, a capa e as notas vêm logo
+   embaixo (PLANO-ANALISE-NOVA.md, D1). A da anotação rola como sempre */
 :host(.quebra) {
-  margin-top: 0;
-
   .linha {
     flex-wrap: wrap;
-    row-gap: 2px;
+    gap: 2px 4px;
     min-height: 0;
     padding-bottom: 0;
     overflow-x: visible;
@@ -53,6 +50,20 @@
 
   .fio {
     display: none;
+  }
+
+  /* no celular, em duas colunas alinhadas */
+  @media (max-width: 600px) {
+    .linha {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, max-content));
+      justify-items: start;
+      column-gap: 12px;
+    }
+
+    .etq {
+      max-width: 100%;
+    }
   }
 }
 
@@ -164,8 +175,7 @@
   @include parte.papel-solto;
   position: absolute;
   z-index: 10;
-  /* embaixo da linha; ou, aberta por quem mora fora dela (as caveiras), embaixo dele (--y) */
-  top: var(--y, calc(100% + 2px));
+  top: calc(100% + 2px);
   left: clamp(0px, var(--x, 0px), calc(100% - min(26rem, 100%)));
   width: min(26rem, 100%);
 }

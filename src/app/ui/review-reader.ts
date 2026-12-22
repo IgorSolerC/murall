@@ -110,7 +110,7 @@ import { OrganizeSheet } from './organize-sheet';
 import type { SavedEvent } from './saved-event';
 import { EtiquetaDaNota, LinhaDaNota, etiquetasDaAnalise, etiquetasDaNota } from './linha-da-nota';
 import { GameSearch } from './game-search';
-import { BoletimNoLugar, JulgamentoNoLugar } from './julgamento-no-lugar';
+import { AnaliseNoLugar } from './analise-no-lugar';
 import { ParteDaNota, type ParteId } from './parte-da-nota';
 import { NotaRascunho } from './nota-rascunho';
 import { isCatalogSample } from '../core/game-lookup';
@@ -303,7 +303,7 @@ function analiseAqui(r: Review): boolean {
 
 @Component({
   selector: 'app-review-reader',
-  imports: [NgTemplateOutlet, MarcaPaginas, GameSearch, JulgamentoNoLugar, BoletimNoLugar, RichEditor, BackdropClose, OwnCancel, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, FeedMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
+  imports: [NgTemplateOutlet, MarcaPaginas, GameSearch, AnaliseNoLugar, RichEditor, BackdropClose, OwnCancel, EscritaLado, CardConfig, CardPicker, DictionaryView, FreeBoardView, QuickNoteSheet, WordSheet, CommentsPanel, ReaderDetails, ConflictSheet, LinkSheet, ShareSheet, OrganizeSheet, IconModule, LinhaDaNota, ParteDaNota, KanbanDepsBadge, MoreMenu, FeedMenu, Rabisco, Boletim, BonusSticker, CoverSleeve, RecordCover, JudgeLabel, Luz, Pin, ReactionBubble, ReactionPicker, RichText, ReviewCard, Skulls, StatusLabel, VozFita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // cada leitura é a sala das peças ampliadas dela (ui/room.ts): com duas abertas, o zoom fica no lado dela
   providers: [{ provide: ROOM, useExisting: forwardRef(() => ReviewReader) }],
@@ -333,37 +333,34 @@ function analiseAqui(r: Review): boolean {
       (close)="onClosed()"
     >
       @if (review(); as r) {
-        <!-- a linha das etiquetas com a parte aberta: na anotação, na capa; na análise escrevendo, no lugar das palavras dela
-             (PLANO-TELA-UNICA-EM-TUDO.md, D3: o que a escrita acrescenta ocupa o lugar do que a leitura tira) -->
-        <ng-template #linhaDaFicha>
-                  <app-linha-da-nota [class.quebra]="escreveAnalise()" [etiquetas]="etiquetas()" [escrevendo]="noLugar() && !soDoLado()" [aberta]="parteAberta()" [sx]="sxDaEscrita()" (alterna)="alternaParte($event)" (fecha)="fechaParte()">
-                    @if (noLugar() && !soDoLado() && parteAberta(); as p) {
-                      <app-parte-da-nota
-                        [r]="nota"
-                        [analise]="escreveAnalise() ? analise : null"
-                        [parte]="p"
-                        [sx]="sxDaEscrita()"
-                        (problemaMusica)="musicaComProblema.set($event)"
-                        [rotuloData]="escreveAnalise() ? analise.dateLabel() : 'Data'"
-                        [artistas]="escreveAnalise() && analise.music() ? artistasDoMural() : []"
-                        [sessao]="sessaoDaEscrita()"
-                        [obraNova]="obraNova()"
-                        [tentou]="tentouSalvar()"
-                        [grupoPreso]="nota.lockedGroup()"
-                        [grupos]="gruposAMao()"
-                        [tagsAMao]="tagsAMao()"
-                        [jogo]="nota.game()"
-                        [kind]="nota.kind()"
-                        [resumo]="nota.sharedSummary()"
-                        [travada]="nota.structureLocked()"
-                        [comFeed]="comFeed()"
-                        (pronto)="fechaParte()"
-                        (grupoMudou)="nota.kanban.sync()"
-                        (capa)="escreveAnalise() ? nota.game.set($event) : nota.setNoteCover($event.coverUrl)"
-                        (compartilhar)="openShare()"
-                      />
-                    }
-                  </app-linha-da-nota>
+        <!-- o miolo da parte aberta, embaixo da linha das etiquetas -->
+        <ng-template #miolo>
+          @if (parteAberta(); as p) {
+            <app-parte-da-nota
+              [r]="nota"
+              [analise]="escreveAnalise() ? analise : null"
+              [parte]="p"
+              [sx]="sxDaEscrita()"
+              (problemaMusica)="musicaComProblema.set($event)"
+              [rotuloData]="escreveAnalise() ? analise.dateLabel() : 'Data'"
+              [artistas]="escreveAnalise() && analise.music() ? artistasDoMural() : []"
+              [sessao]="sessaoDaEscrita()"
+              [obraNova]="obraNova()"
+              [tentou]="tentouSalvar()"
+              [grupoPreso]="nota.lockedGroup()"
+              [grupos]="gruposAMao()"
+              [tagsAMao]="tagsAMao()"
+              [jogo]="nota.game()"
+              [kind]="nota.kind()"
+              [resumo]="nota.sharedSummary()"
+              [travada]="nota.structureLocked()"
+              [comFeed]="comFeed()"
+              (pronto)="fechaParte()"
+              (grupoMudou)="nota.kanban.sync()"
+              (capa)="escreveAnalise() ? nota.game.set($event) : nota.setNoteCover($event.coverUrl)"
+              (compartilhar)="openShare()"
+            />
+          }
         </ng-template>
         <!-- a ficha e, puxada de baixo dela pela orelha, a folha de comentários (só a cartolina: a dupla
              fica guardada, escondida, com o lugar onde se lia) -->
@@ -483,12 +480,15 @@ function analiseAqui(r: Review): boolean {
                   <!-- a análise escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D3): a fita é o nome da obra, que não se digita;
                        ela (ou o lápis) abre a busca num papel solto embaixo, para trocar a obra. Na rejogada, presa -->
                   <span class="capa-nome">
-                    <button type="button" class="capa-fita fita-obra" [class.vazia]="!nota.game()" [class.presa]="obraPresa()" [attr.aria-disabled]="obraPresa() ? 'true' : null" [attr.aria-expanded]="obraPresa() ? null : buscaDaObra()" [title]="obraPresa() ? 'A obra de ' + analise.profile().revisit.one + ' não muda' : 'Trocar a obra'" (click)="abreBuscaDaObra()">{{ nota.game()?.name || 'Qual ' + analise.profile().singular + '?' }}</button>@if (!obraPresa()) {<button type="button" class="capa-lapis" aria-label="Trocar a obra" title="Trocar a obra" (click)="abreBuscaDaObra()"><lucide-icon [img]="EditIcon" [size]="15" aria-hidden="true" /></button>}
+                    <button type="button" class="capa-fita fita-obra" [class.vazia]="!nota.game()" [class.presa]="obraPresa()" [attr.aria-disabled]="obraPresa() ? 'true' : null" [attr.aria-expanded]="obraPresa() ? null : buscaDaObra()" [title]="obraPresa() ? 'A obra de ' + analise.profile().revisit.one + ' não muda' : 'Trocar a obra'" (click)="abreBuscaDaObra()">{{ nota.game()?.name || 'Qual ' + analise.profile().singular + '?' }}</button>@if (!obraPresa() && !buscaDaObra()) {<button type="button" class="capa-lapis" aria-label="Trocar a obra" title="Trocar a obra" (click)="abreBuscaDaObra()"><lucide-icon [img]="EditIcon" [size]="15" aria-hidden="true" /></button>}
                   </span>
                   @if (buscaDaObra()) {
                     <div class="busca-da-obra parte-limpa" (keydown.escape)="fechaBuscaDaObra($event)">
                       <app-game-search [kind]="nota.kind()" [initialQuery]="nota.game()?.name ?? ''" (picked)="escolheObra($event)" />
+                      @if (tentouSalvar() && !nota.game()) {<p class="falta-obra" role="alert">Escolha qual {{ analise.profile().singular }} antes de salvar.</p>}
                     </div>
+                  } @else if (subDaObra(); as sub) {
+                    <span class="capa-sub sub-obra">{{ sub }}</span>
                   }
                 } @else if (noLugar() && !soDoLado()) {
                   <!-- escrevendo (D3 de PLANO-EDITAR-NA-LEITURA.md, a E3): o nome na própria fita, com um lápis solto logo
@@ -502,8 +502,14 @@ function analiseAqui(r: Review): boolean {
                   @if (partesDoNome().sub; as sub) {<span class="capa-sub" aria-hidden="true" data-voz>{{ sub }}</span>}
                 }
                 <!-- a linha das etiquetas (D3): a mesma lendo e escrevendo; escrevendo, cada uma abre a sua parte por cima do texto -->
+                @if (note() || escreveAnalise()) {
+                  <app-linha-da-nota [class.quebra]="escreveAnalise()" [etiquetas]="etiquetas()" [escrevendo]="noLugar() && !soDoLado()" [aberta]="parteAberta()" [sx]="sxDaEscrita()" (alterna)="alternaParte($event)" (fecha)="fechaParte()">
+                    @if (noLugar() && !soDoLado()) {
+                      <ng-container [ngTemplateOutlet]="miolo" />
+                    }
+                  </app-linha-da-nota>
+                }
                 @if (note()) {
-                  <ng-container [ngTemplateOutlet]="linhaDaFicha" />
                   <!-- a compartilhada que só se lê (PLANO-TELA-UNICA-EM-TUDO.md, D9): escrevendo, só o seu lado; o nome, as
                        etiquetas e o texto ficam como lidos -->
                   @if (soDoLado()) {
@@ -562,7 +568,10 @@ function analiseAqui(r: Review): boolean {
                  e os bônus, em equilíbrio com a foto. A anotação: uma linha só (a data, o grupo e as tags),
                  e o texto logo embaixo, que é o que importa -->
             <!-- a anotação: só a capa, se tiver (a data, o grupo, as tags e os lugares estão nos Detalhes, PLANO-LEITURA-UNIFICADA.md) -->
-            @if (!note() || r.game.coverUrl) {
+            @if (escreveAnalise()) {
+              <!-- a análise escrevendo: a capa com as notas ao lado, e o fecho com o veredito -->
+              <app-analise-no-lugar [a]="analise" [nota]="nota" [obra]="obraAVista()" [sx]="sxDaEscrita()" [tentou]="tentouSalvar()" (capa)="tocaNaCapa()" />
+            } @else if (!note() || r.game.coverUrl) {
             <div class="top" [class.nota]="note()">
               @if (!note() || r.game.coverUrl) {
               <div class="cover" [class.disco]="music()">
@@ -578,19 +587,12 @@ function analiseAqui(r: Review): boolean {
                     <app-status-label class="faixa" [status]="r.status" [kind]="r.kind" [band]="true" />
                   }
                 </app-cover-sleeve>
-                @if (escreveAnalise()) {
-                  <!-- escrevendo (PLANO-ANALISE-TELA.md, D4): a capa abre a parte da Capa, a mesma da etiqueta -->
-                  @let temCapa = !!nota.game()?.coverUrl;
-                  <button type="button" class="capa-btn" data-abre-parte="capa" [attr.aria-expanded]="parteAberta() === 'capa'" [attr.aria-label]="temCapa ? 'Trocar a capa' : 'Pôr capa'" (click)="alternaDeFora('capa')">
-                    <span class="capa-btn-chip" aria-hidden="true"><lucide-icon [img]="ImagemIcon" [size]="15" />{{ temCapa ? 'Trocar capa' : 'Pôr capa' }}</span>
-                  </button>
-                }
                 }
               </div>
               }
 
               @if (!note()) {
-              <div class="words" [class.escrevendo]="escreveAnalise()">
+              <div class="words">
                 @if (music()) {
                   <!-- o que é e de quem: "Álbum de Radiohead"; a música solta diz de qual álbum saiu -->
                   <p class="by">{{ formLabel() }}@if (artist()) { de {{ artist() }} }</p>
@@ -628,23 +630,11 @@ function analiseAqui(r: Review): boolean {
                     </span>
                   }
                 </p>
-                <!-- escrevendo, a linha das etiquetas toma o lugar do dia e das horas (D3) -->
-                @if (escreveAnalise()) {
-                  <ng-container [ngTemplateOutlet]="linhaDaFicha" />
-                }
                 @if (r.game.year) {
                   <p class="meta year">{{ profile().released }} {{ r.game.year }}</p>
                 }
               </div>
 
-              @if (escreveAnalise()) {
-                <!-- o julgamento escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D4): a média ao vivo, a nota final e o veredito, as
-                     caveiras e os bônus, no lugar deles -->
-                <app-julgamento-no-lugar class="judgement no-lugar" [a]="analise" [nome]="nota.game()?.name ?? ''" [sx]="sxDaEscrita()" [tentou]="tentouSalvar()" [dificuldadeAberta]="parteAberta() === 'dificuldade'" (dificuldade)="alternaDeFora('dificuldade')" />
-                <!-- o boletim escrevendo (D4): cada linha vira a nota dela, com o peso e o "Não tem"; mora na cabeça, ao lado
-                     da capa (PLANO-ANALISE-TELA.md, D6) -->
-                <app-boletim-no-lugar class="boletim-no-lugar" [a]="analise" [tentou]="tentouSalvar()" />
-              } @else {
               <div class="judgement">
                 <app-judge-label [value]="r.scores.final" [verdict]="r.verdict" size="big" [masked]="masked()" />
                 @if (profile().difficulty && !masked()) {
@@ -674,7 +664,6 @@ function analiseAqui(r: Review): boolean {
                     }
                   </ul>
                 </div>
-              }
               }
               }
             </div>
@@ -925,7 +914,7 @@ function analiseAqui(r: Review): boolean {
             </header>
             <div class="lado-corpo escrita-corpo">
               @defer (on immediate) {
-                <app-escrita-lado #escritaLado [nota]="nota" [parte]="ultimaParte()" [idSuffix]="sufixo()" [texto]="ladoEscrita() ? rascunho() : null" (chooseGroup)="escolheGrupo()" (editBack)="voltaAoTexto()" />
+                <app-escrita-lado #escritaLado [nota]="nota" [analise]="escreveAnalise() ? analise : null" [parte]="ultimaParte()" [idSuffix]="sufixo()" [texto]="ladoEscrita() ? rascunho() : null" (chooseGroup)="escolheGrupo()" (editBack)="voltaAoTexto()" />
               } @placeholder {
                 <p class="abrindo" role="status"><span class="carregando" aria-hidden="true"></span>Abrindo…</p>
               }
@@ -1604,7 +1593,7 @@ export class ReviewReader implements Room {
     return this.store.get(note.id) ?? note;
   };
 
-  /** A linha da análise escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D3). */
+  /** A linha da análise escrevendo (PLANO-ANALISE-NOVA.md, D1). */
   private etiquetasDaAnalise(): EtiquetaDaNota[] {
     const n = this.nota;
     const a = this.analise;
@@ -1630,6 +1619,15 @@ export class ReviewReader implements Room {
       musica: a.music() ? this.musicaDaLinha() : null,
     });
   }
+
+  /** Embaixo do nome da obra que se escreve: de quem é e o ano ("Team Cherry · 2017"); a música diz a forma e o álbum. */
+  protected readonly subDaObra = computed(() => {
+    const g = this.nota.game();
+    if (!g) return '';
+    const artista = this.artist();
+    const quem = this.analise.music() ? `${this.formLabel()}${artista ? ` de ${artista}` : ''}` : g.by;
+    return [quem, g.album ? `do álbum ${g.album}` : '', g.year].filter(Boolean).join(' · ');
+  });
 
   /** A música escrevendo (R9, D12): quem toca e o que toca no vinil, como a linha diz. */
   private musicaDaLinha(): { artista: string | null; vinil: string; tocaAlgo: boolean; vinilErrado: boolean } {
@@ -1778,9 +1776,10 @@ export class ReviewReader implements Room {
 
   /** Abre (ou fecha) a parte de uma etiqueta, com o foco nela. */
   protected alternaParte(id: ParteId): void {
+    // sem a obra, não há capa para pôr: antes, qual é
+    if (id === 'capa' && this.escreveAnalise() && !this.nota.game()) return this.abreBuscaDaObra();
     const abrir = this.parteAberta() !== id;
     if (abrir) this.editorNoLugar()?.fecharPaineis();
-    this.abertaDeFora = null;
     this.parteAberta.set(abrir ? id : null);
     if (abrir) afterNextRender(() => this.parteDaNota()?.focar(), { injector: this.injector });
   }
@@ -1788,49 +1787,29 @@ export class ReviewReader implements Room {
   /** Abre a parte que falta (o "Voltar" de uma pergunta do salvar). */
   protected abreParte(id: ParteId): void {
     this.editorNoLugar()?.fecharPaineis();
-    this.abertaDeFora = null;
-    const linha = this.linhaDaNota();
-    // a etiqueta que mora fora da linha (as caveiras da análise): a parte abre embaixo dela
-    const fora = linha && !linha.mostra(id) ? this.dialog().nativeElement.querySelector<HTMLElement>(`[data-abre-parte="${id}"]`) : null;
-    if (fora) linha!.mostraSob(fora);
+    this.linhaDaNota()?.mostra(id);
     this.parteAberta.set(id);
     afterNextRender(() => this.parteDaNota()?.focar(), { injector: this.injector });
   }
 
-  /**
-   * Quem abre uma parte de fora da linha (PLANO-ANALISE-TELA.md, D3 e D4): as caveiras do julgamento, a etiqueta da
-   * Dificuldade da análise (a parte abre embaixo delas), e a capa da escrita (a parte da Capa, embaixo da etiqueta dela).
-   * Abre, ou fecha, se já aberta.
-   */
-  protected alternaDeFora(id: ParteId): void {
-    if (this.parteAberta() === id) this.fechaParte();
-    else {
-      this.abreParte(id);
-      this.abertaDeFora = id;
-    }
+  /** A capa da análise que se escreve (ou o botão dela) abre a parte da Capa na linha, ou a fecha, se já aberta. */
+  protected tocaNaCapa(): void {
+    // (fechando por ela, o foco fica nela: a etiqueta pode estar fora da vista)
+    if (this.parteAberta() === 'capa') this.parteAberta.set(null);
+    else if (this.nota.game()) this.abreParte('capa');
+    else this.abreBuscaDaObra();
   }
-  /** A parte aberta veio de quem mora fora da linha (a capa, as caveiras): o foco volta a ele ao fechar. */
-  private abertaDeFora: ParteId | null = null;
 
-  /** O Pronto (ou o Esc) da parte aberta: ela fecha, e o foco volta à etiqueta (ou a quem a abriu fora da linha). */
+  /** O Pronto (ou o Esc) da parte aberta: ela fecha, e o foco volta à etiqueta dela. */
   protected fechaParte(): void {
     const id = this.parteAberta();
-    const deFora = !!id && this.abertaDeFora === id;
-    this.abertaDeFora = null;
     this.parteAberta.set(null);
     if (!id) return;
-    afterNextRender(
-      () => {
-        const quem = this.dialog().nativeElement.querySelector<HTMLElement>(`[data-abre-parte="${id}"]`);
-        if (deFora && quem) quem.focus();
-        else if (!this.linhaDaNota()?.focaEtiqueta(id)) quem?.focus();
-      },
-      { injector: this.injector },
-    );
+    afterNextRender(() => this.linhaDaNota()?.focaEtiqueta(id), { injector: this.injector });
   }
 
-  /** Clicou fora da linha das etiquetas (no texto, na barra, no pé): a parte solta fecha. Quem a abre de fora (as
-   *  caveiras, a capa) cuida dela no clique. */
+  /** Clicou fora da linha das etiquetas (no texto, na barra, no pé): a parte solta fecha. A capa da
+   *  análise, que também a abre, cuida dela no clique. */
   protected foraDaParte(e: PointerEvent): void {
     if (!this.noLugar() || !this.parteAberta()) return;
     const alvo = e.target as Element | null;
@@ -2197,8 +2176,7 @@ export class ReviewReader implements Room {
   // ===== A obra da análise escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D3) =====
   /** A busca da obra aberta, num papel solto embaixo da fita (trocar a obra). */
   protected readonly buscaDaObra = signal(false);
-  private readonly julgamento = viewChild(JulgamentoNoLugar);
-  private readonly boletimNoLugar = viewChild(BoletimNoLugar);
+  private readonly analiseNoLugar = viewChild(AnaliseNoLugar);
   /** A obra presa: a rejogada é mais uma vez da mesma (sem trocar). */
   protected readonly obraPresa = computed(() => !!this.nota.revisitRoot());
 
@@ -2621,7 +2599,7 @@ export class ReviewReader implements Room {
 
   /**
    * Salva a análise que se escreve no lugar: o rascunho dela monta e grava (`AnaliseRascunho.saveReview`, o mesmo salvar do
-   * editor de sempre). Faltando algo, a parte dele abre, com o que falta aceso.
+   * editor de sempre). Faltando algo, a parte dele abre (ou a tela vai até ele), com o que falta aceso.
    */
   private salvaAnalise(outro: boolean): void {
     const audience = this.nota.isPrivate() ? 'privada' : this.nota.announces() !== outro ? 'publicar' : 'visivel';
@@ -2667,9 +2645,9 @@ export class ReviewReader implements Room {
     if (!a.hoursValid()) return this.abreParte('horas');
     // (o link que não toca: a parte do Vinil abre de novo, com o que o vinil tem, para escolher outra vez)
     if (this.musicaComProblema()) return this.abreParte('vinil');
-    // as notas que faltam acendem no boletim, com o cursor na primeira; a nota na mão errada abre a parte dela
-    if (a.missingScores().length || a.noneCounts()) return this.boletimNoLugar()?.focaOQueFalta();
-    if (a.overrideOn() && a.overrideValue() === null) return this.julgamento()?.abre('nota');
+    // as notas que faltam acendem, com o cursor na primeira; a nota na mão errada, com o cursor nela
+    if (a.missingScores().length || a.noneCounts()) return this.analiseNoLugar()?.focaNotas();
+    if (a.overrideOn() && a.overrideValue() === null) return this.analiseNoLugar()?.focaNotaFinal();
     if (this.rascunho().trim().length > TEXT_MAX) return this.editorNoLugar()?.focus();
   }
 
@@ -3093,7 +3071,6 @@ export class ReviewReader implements Room {
   protected readonly CheckedIcon = ICON.marcado;
   protected readonly UncheckedIcon = ICON.desmarcado;
   protected readonly EditIcon = ICON.editar;
-  protected readonly ImagemIcon = ICON.imagem;
   protected readonly SaveIcon = ICON.pronto;
   protected readonly TrashIcon = ICON.apagar;
   protected readonly LaterIcon = ICON.marcador;
@@ -5311,7 +5288,6 @@ export class ReviewReader implements Room {
     if (this.noLugar()) {
       if (this.parteAberta()) return this.fechaParte();
       if (this.buscaDaObra()) return this.fechaBuscaDaObra();
-      if (this.julgamento()?.fecha()) return;
       // a folha ao lado aberta: o Esc fecha só ela, e o foco volta à etiqueta dela
       const aberta = this.ladoEscrita();
       if (aberta) {

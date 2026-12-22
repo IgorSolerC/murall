@@ -1,4 +1,5 @@
 @use 'a11y';
+@use 'parte-limpa' as parte;
 
 :host {
   display: block;
@@ -184,4 +185,26 @@ input {
 /* na análise escrevendo, quem pergunta é a fita do nome logo acima (review-reader, .busca-da-obra) */
 :host-context(.busca-da-obra) .pergunta {
   @include a11y.escondido;
+}
+
+/* e o campo é o da mão limpa, como os outros da ficha que escreve: sem o papel nem a linha de caneta */
+:host-context(.busca-da-obra) {
+  .strip {
+    @include parte.campo;
+    min-height: 46px;
+  }
+
+  input {
+    height: 44px;
+    text-overflow: ellipsis;
+  }
+
+  .list {
+    border-radius: 10px;
+    background: var(--paper);
+  }
+
+  [role='option'] {
+    border-radius: 8px;
+  }
 }

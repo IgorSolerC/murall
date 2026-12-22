@@ -4,35 +4,19 @@ import { WEIGHTS, WEIGHT_LABEL, Weight } from '../core/review';
 let uid = 0;
 
 /**
- * Os números de 0 a 10 de uma nota, com o peso dela. É maquinaria, da mão limpa (DESIGN.md, "The two hands"; o dono,
- * 15/dez: "use a nova linguagem de design"): números em Barlow, quietos, e a escolhida na lavagem de tinta, como um
- * segmento (`mao-limpa.segmento`); o peso fora do normal também, reto e sem sombra. O pincel fica no boletim lido.
+ * Os números de 0 a 10 de uma nota, com o peso dela. É maquinaria, da mão limpa (DESIGN.md, "The two hands"): o nome à
+ * esquerda, os números numa régua só, que se enche na cor da cartolina até a nota escolhida (em tinta cheia), e o peso,
+ * quieto, à direita. As notas de uma ficha ficam uma embaixo da outra, e se comparam como barras. Quem mede é a própria
+ * peça: onde a régua não cabe ao lado do nome, ela desce. O pincel fica no boletim lido.
  */
 @Component({
   selector: 'app-score-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.off]': 'weight() === "nao-tem"' },
+  host: { '[class.off]': 'weight() === "nao-tem"', role: 'group', '[attr.aria-label]': 'label()' },
   template: `
-    <fieldset>
-      <legend>
-        <span class="label rotulo">{{ label() }}</span>
-        @if (weight(); as w) {
-          <span class="peso">
-          <select
-            class="weight"
-            [class]="w"
-            [value]="w"
-            [attr.aria-label]="'Peso de ' + label() + ' na média'"
-            (change)="weightChange.emit($any($event.target).value)"
-          >
-            @for (opt of weights; track opt) {
-              <option [value]="opt" [selected]="opt === w">{{ opt === 'normal' ? 'Peso normal' : weightLabels[opt] }}</option>
-            }
-          </select>
-          </span>
-        }
-      </legend>
-      <div class="nums" [attr.hidden]="weight() === 'nao-tem' ? '' : null">
+    <div class="linha">
+      <span class="label" aria-hidden="true">{{ label() }}</span>
+      <div class="nums" role="radiogroup" [attr.aria-label]="'Nota de ' + label()" [class.com-nota]="value() !== null" [style.--nota]="value()" [attr.hidden]="weight() === 'nao-tem' ? '' : null">
         @for (n of numbers; track n) {
           <label class="num" [class.on]="value() === n">
             <input
@@ -47,40 +31,52 @@ let uid = 0;
           </label>
         }
       </div>
-    </fieldset>
+      @if (weight() === 'nao-tem') {
+        <p class="fora">Fica fora da média.</p>
+      }
+      @if (weight(); as w) {
+        <span class="peso">
+          <select
+            class="weight"
+            [class]="w"
+            [value]="w"
+            [attr.aria-label]="'Peso de ' + label() + ' na média'"
+            (change)="weightChange.emit($any($event.target).value)"
+          >
+            @for (opt of weights; track opt) {
+              <option [value]="opt" [selected]="opt === w">{{ opt === 'normal' ? 'Peso normal' : weightLabels[opt] }}</option>
+            }
+          </select>
+        </span>
+      }
+    </div>
   `,
   styles: `
     @use 'a11y';
 
     :host {
       display: block;
+      container: nota / inline-size;
     }
-    fieldset {
-      margin: 0;
-      padding: 0;
-      border: 0;
-      min-width: 0;
-    }
-    legend {
-      display: flex;
+    .linha {
+      display: grid;
+      grid-template-columns: var(--nome-w, 7.5rem) minmax(0, 1fr) 7.4rem;
+      gap: 0 var(--nome-vao, 14px);
       align-items: center;
-      gap: 10px;
-      width: 100%;
-      min-height: 30px;
-      padding: 0;
-      margin-bottom: 2px;
     }
     .label {
-      margin: 0;
+      font: 500 0.95rem/1.2 var(--f-ui);
+      color: color-mix(in srgb, var(--ink) 74%, transparent);
     }
-    /* Peso da categoria: no normal, só um lembrete quieto à direita do nome, que não disputa com as notas. Mexeu no
-       peso, ele fica na lavagem de tinta da escolha (a mão limpa: reto, sem papel colado nem sombra). */
+    /* Peso da categoria: no normal, só um lembrete quieto na ponta, que não disputa com as notas. Mexeu nele, fica na
+       lavagem de tinta da escolha */
     /* a setinha é um risco na cor da tinta (no escuro, creme), num ::after do invólucro: o select não tem ::after */
     .peso {
       position: relative;
       display: inline-flex;
-      margin-left: auto;
-      color: color-mix(in srgb, var(--ink) 70%, transparent);
+      justify-self: end;
+      margin-left: calc(12px - var(--nome-vao, 14px));
+      color: color-mix(in srgb, var(--ink) 62%, transparent);
       transition: color var(--t-ui) var(--ease-ui);
     }
     .peso::after {
@@ -96,22 +92,20 @@ let uid = 0;
         center / contain no-repeat;
       pointer-events: none;
     }
-    .peso:has(.weight:hover) {
+    .peso:has(.weight:hover, .weight:focus-visible) {
       color: var(--ink);
     }
     .weight {
       /* do tamanho do que está escrito: a setinha logo depois do "Peso normal", não na ponta do mais comprido */
       field-sizing: content;
-      height: 30px;
+      height: 32px;
       padding: 0 24px 0 9px;
       border: 0;
       border-radius: 8px;
       appearance: none;
       background: transparent;
       color: inherit;
-      font: 700 0.82rem/1 var(--f-label);
-      letter-spacing: 0.07em;
-      text-transform: uppercase;
+      font: 500 0.88rem/1 var(--f-ui);
       cursor: pointer;
       transition:
         background-color var(--t-ui) var(--ease-ui),
@@ -136,61 +130,101 @@ let uid = 0;
     .peso:has(.relevante, .pouco, .nao-tem) {
       color: var(--ink);
     }
-    /* categoria que o jogo não tem: some a fileira de números */
+    /* categoria que o jogo não tem: some a régua, e o lugar dela diz o que isso faz */
     :host(.off) .nums {
       display: none;
     }
     :host(.off) .label {
-      opacity: 0.55;
-      text-decoration: line-through 2px;
+      text-decoration: line-through 1.5px;
+    }
+    .fora {
+      margin: 0;
+      min-height: 38px;
+      font: 400 0.92rem/38px var(--f-ui);
+      color: color-mix(in srgb, var(--ink) 66%, transparent);
     }
     .nums {
+      position: relative;
       display: grid;
       grid-template-columns: repeat(11, minmax(0, 1fr));
-      gap: 2px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--ink) 7%, transparent);
+      isolation: isolate;
+    }
+    /* a régua cheia até a nota, na cor da cartolina (o "aqui" da mão limpa, a 40%) */
+    .nums::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0 auto 0 0;
+      width: 0;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--stock, var(--ink)) 42%, transparent);
+      transition: width 200ms var(--ease-ui);
+    }
+    .com-nota::before {
+      width: calc((var(--nota) + 1) * 100% / 11);
     }
     .num {
       position: relative;
       display: grid;
       place-items: center;
-      height: 40px;
-      border-radius: 8px;
+      height: 38px;
+      border-radius: 10px;
       cursor: pointer;
       font: 500 1rem/1 var(--f-ui);
       font-variant-numeric: tabular-nums;
-      /* 44 números pesavam como ruído: os não escolhidos ficam em tinta mais rala */
-      color: color-mix(in srgb, var(--ink) 62%, transparent);
+      color: color-mix(in srgb, var(--ink) 78%, transparent);
       transition:
         background-color var(--t-ui) var(--ease-ui),
         color var(--t-ui) var(--ease-ui);
     }
+    /* por cima da cor, a tinta inteira */
+    .com-nota .num {
+      color: var(--ink);
+    }
     .num:hover {
       color: var(--ink);
-      background: color-mix(in srgb, var(--ink) 8%, transparent);
+      background: color-mix(in srgb, var(--ink) 12%, transparent);
     }
     .num:has(input:focus-visible) {
       outline: 2.5px solid var(--focus);
       outline-offset: 1px;
+      z-index: 1;
     }
     input {
       @include a11y.radio-escondido;
     }
-    /* a escolhida: a lavagem de tinta de toda escolha da mão limpa, com o número cheio */
-    .on,
-    .on:hover {
-      background: color-mix(in srgb, var(--ink) 14%, transparent);
-      color: var(--ink);
+    /* a escolhida: a tinta cheia, com o número no papel */
+    .com-nota .on,
+    .com-nota .on:hover {
+      background: var(--ink);
+      color: var(--paper);
       font-weight: 700;
     }
-    @media (max-width: 420px) {
-      .num {
-        height: 40px;
-        font-size: 0.95rem;
+    /* a nota que falta, depois de tentar salvar (quem usa põe a classe) */
+    :host(.falta) .nums {
+      box-shadow: 0 0 0 1.5px var(--error-ink);
+    }
+    /* a régua não cabe ao lado do nome: o nome e o peso em cima, ela embaixo na largura toda */
+    @container nota (max-width: 34rem) {
+      .linha {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 4px;
+      }
+      .nums,
+      .fora {
+        grid-row: 2;
+        grid-column: 1 / -1;
+      }
+      .fora {
+        min-height: 0;
+        line-height: 1.4;
       }
     }
     @media (pointer: coarse) {
       .weight {
-        min-height: 36px;
+        min-height: 40px;
       }
       /* no dedo, a nota tem 44px de alto (a largura é a da linha: os números se encostam, sem vão para errar) */
       .num {
@@ -199,7 +233,8 @@ let uid = 0;
     }
     @media (prefers-reduced-motion: reduce) {
       .num,
-      .weight {
+      .weight,
+      .nums::before {
         transition: none;
       }
     }

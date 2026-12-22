@@ -91,7 +91,7 @@ let uid = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset>
-      <legend class="rotulo">{{ label() }}</legend>
+      <legend class="sr-only">{{ label() }}</legend>
       <div class="medidor">
         <div class="caveiras" [class.horned]="horned()" (pointerleave)="preview.set(null)">
           <label class="zero" [class.on]="value() === 'nenhuma'" (pointerenter)="onEnter($event, 'nenhuma')">
@@ -138,10 +138,6 @@ let uid = 0;
       border: 0;
       min-width: 0;
     }
-    legend {
-      padding: 0;
-      margin-bottom: 4px;
-    }
     .medidor {
       display: flex;
       flex-wrap: wrap;
@@ -150,6 +146,8 @@ let uid = 0;
     }
     .caveiras {
       display: flex;
+      min-width: 0;
+      max-width: calc(100% + 6px);
       margin-left: -6px;
     }
     .cav,
@@ -158,10 +156,12 @@ let uid = 0;
       display: grid;
       place-items: center;
       width: 36px;
-      height: 44px;
-      /* no dedo, 44px de largo também; a fila encolhe se não couber (a caveira não muda de tamanho) */
+      min-width: 0;
+      height: 38px;
+      /* no dedo, 44px; a fila encolhe se não couber (a caveira não muda de tamanho) */
       @media (pointer: coarse) {
         width: 44px;
+        height: 44px;
         flex-shrink: 1;
       }
       border-radius: 4px;
@@ -175,7 +175,7 @@ let uid = 0;
     }
     .cav:has(input:focus-visible),
     .zero:has(input:focus-visible) {
-      outline: 3px solid var(--ink);
+      outline: 2.5px solid var(--focus);
       outline-offset: -2px;
     }
     input {
@@ -242,11 +242,7 @@ let uid = 0;
       color: var(--chifre-ink, var(--roxo-impossivel));
     }
     .nome {
-      font-family: var(--f-label);
-      font-weight: 800;
-      font-size: 0.95rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      font: 500 0.95rem/1.2 var(--f-ui);
       white-space: nowrap;
       color: var(--ink);
     }

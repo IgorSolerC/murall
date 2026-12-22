@@ -367,8 +367,8 @@ export class BonusTally {
 let uid = 0;
 
 /**
- * Os bônus da ficha, no editor. Na ficha, só o que está colado (ou uma linha dizendo a regra) e o botão
- * "Colar bônus". A escolha abre por cima, numa ficha de prós e contras: as duas colunas lado a lado (A favor,
+ * Os bônus da ficha, escrevendo a análise. Na ficha, só os adesivos colados e, logo depois do último, o botão
+ * "Colar bônus" (com um exemplo de cada lado enquanto não há nenhum). A escolha abre por cima, numa ficha de prós e contras: as duas colunas lado a lado (A favor,
  * Contra), cada bônus numa linha só, em ordem alfabética, com o adesivo (o recorte picotado ou colado), a
  * caixinha de marcar e em quantas fichas do mural ele já foi usado; a busca no alto filtra as duas e, se o
  * escrito não for bônus nenhum, oferece colar em cada lado; no fim de cada coluna, "Escrever outro". A média
@@ -376,33 +376,29 @@ let uid = 0;
  */
 @Component({
   selector: 'app-bonus-picker',
-  imports: [BackdropClose, IconModule, Pin, BonusSticker, BonusTally],
+  imports: [BackdropClose, IconModule, Pin, BonusSticker],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { role: 'group', '[attr.aria-labelledby]': 'uid + "-t"' },
+  host: { role: 'group', 'aria-label': 'Bônus' },
   template: `
-    <div class="top">
-      <p class="label" [id]="uid + '-t'">Bônus</p>
+    <div class="linha-ficha">
       @if (value().length) {
-        <app-bonus-tally [bonuses]="value()" />
+        <ul class="colados" role="list" aria-label="Bônus colados na ficha">
+          @for (b of sorted(); track b.id; let i = $index) {
+            <li>
+              <app-bonus-sticker [bonus]="b" [index]="i" />
+              <span class="sr-only">({{ kindLabels[b.kind].toLowerCase() }})</span>
+            </li>
+          }
+        </ul>
       }
       <button #trigger type="button" class="toggle" aria-haspopup="dialog" (click)="openSheet()">
-        <lucide-icon [img]="StickerIcon" [size]="17" aria-hidden="true" />
-        {{ value().length ? 'Mexer nos bônus' : 'Colar bônus' }}
+        <lucide-icon [img]="StickerIcon" [size]="16" aria-hidden="true" />
+        @if (value().length) {<span>Mexer<span class="sr-only"> nos bônus</span></span>} @else {Colar bônus}
       </button>
+      @if (!value().length) {
+        <p class="hint">{{ examples() }}</p>
+      }
     </div>
-
-    @if (value().length) {
-      <ul class="colados" aria-label="Bônus colados na ficha">
-        @for (b of sorted(); track b.id; let i = $index) {
-          <li>
-            <app-bonus-sticker [bonus]="b" [index]="i" />
-            <span class="sr-only">({{ kindLabels[b.kind].toLowerCase() }})</span>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="hint">{{ examples() }} Cada um mexe na média como uma nota a mais (10 a favor, 0 contra), no máximo um quarto de ponto.</p>
-    }
 
     @if (open()) {
       <dialog

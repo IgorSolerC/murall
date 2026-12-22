@@ -5,7 +5,7 @@
       <div class="previa-slot" [style.height.px]="alturaPrevia() || null">
         <div #previaFrame class="previa-frame" [style.--escala]="escala()">
           <div class="previa" inert>
-            <app-review-card [review]="previa()" [preview]="true" [looks]="categoryLooks()" [empty]="!nota.noteTitle().trim()" />
+            <app-review-card [review]="previa()" [preview]="true" [looks]="categoryLooks()" [empty]="semNome()" />
           </div>
         </div>
       </div>

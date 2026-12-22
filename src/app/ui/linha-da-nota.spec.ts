@@ -62,8 +62,8 @@ describe('etiquetasDaNota (a linha da cabeça)', () => {
   });
 });
 
-describe('etiquetasDaAnalise (PLANO-ANALISE-TELA.md, D3)', () => {
-  it('a Dificuldade está na lista (o nome da parte aberta), mas fora da linha: as caveiras do julgamento são a etiqueta dela', async () => {
+describe('etiquetasDaAnalise (PLANO-ANALISE-NOVA.md, D1)', () => {
+  it('a Dificuldade é uma etiqueta da linha, com o nível (o dono, 22/dez); a parte aberta leva o nome dela, e o foco volta a ela', async () => {
     const e = etiquetasDaAnalise({
       status: 'Finalizado',
       nomeDaData: 'Concluído em',
@@ -76,19 +76,18 @@ describe('etiquetasDaAnalise (PLANO-ANALISE-TELA.md, D3)', () => {
       quem: null,
       tentou: false,
     });
-    expect(e.find((x) => x.id === 'dificuldade')?.fora).toBeTrue();
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     const fixture = TestBed.createComponent(LinhaDaNota);
     fixture.componentRef.setInput('etiquetas', e);
     fixture.componentRef.setInput('escrevendo', true);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect([...el.querySelectorAll<HTMLElement>('.etq')].map((b) => b.dataset['parte'])).toEqual(['status', 'data', 'horas', 'capa']);
+    expect([...el.querySelectorAll<HTMLElement>('.etq')].map((b) => b.dataset['parte'])).toEqual(['status', 'data', 'horas', 'dificuldade', 'capa']);
+    expect(el.querySelector('.etq[data-parte="dificuldade"]')!.textContent).toContain('Difícil');
     fixture.componentRef.setInput('aberta', 'dificuldade');
     await fixture.whenStable();
     expect(el.querySelector('.parte-solta')!.getAttribute('aria-label')).toBe('Dificuldade');
-    expect(fixture.componentInstance.focaEtiqueta('dificuldade')).toBeFalse();
-    expect(fixture.componentInstance.mostra('dificuldade')).toBeFalse();
+    expect(fixture.componentInstance.focaEtiqueta('dificuldade')).toBeTrue();
   });
 });
 

@@ -358,3 +358,36 @@
     }
   }
 }
+
+/* ===== A opção solta (o status e o veredito da análise) =====
+   Uma escolha que, feita, vira o adesivo de verdade: antes disso, um papel liso de tinta rala, com o desenho e o nome,
+   que se lê como algo de apertar (sem o picote da cartela, que lia como desligado). */
+@mixin opcao-solta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+  font: 600 0.95rem/1.15 var(--f-ui);
+  white-space: nowrap;
+  transition:
+    background-color var(--t-ui) var(--ease-ui),
+    color var(--t-ui) var(--ease-ui);
+
+  lucide-icon {
+    display: inline-flex;
+    flex: none;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--ink) 13%, transparent);
+    color: var(--ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

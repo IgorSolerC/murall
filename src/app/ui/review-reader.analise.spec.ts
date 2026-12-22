@@ -141,11 +141,11 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     expect(edits).toEqual([]);
     expect(q('.capa .fita-obra')!.textContent!.trim()).toBe('Hollow Knight');
     expect(q('.capa [contenteditable]')).withContext('o nome da obra não se digita').toBeNull();
-    expect(etiquetas()).withContext('a Dificuldade são as caveiras do julgamento').toEqual(['status', 'data', 'horas', 'capa']);
+    expect(etiquetas()).withContext('a Dificuldade também (o dono, 22/dez)').toEqual(['status', 'data', 'horas', 'dificuldade', 'capa']);
     expect(etiqueta('status')!.textContent).toContain('Finalizado');
     expect(etiqueta('horas')!.textContent).toContain('30');
-    expect(q('.words app-linha-da-nota')).withContext('no lugar das palavras').not.toBeNull();
-    expect(getComputedStyle(q('.words .meta:not(.year)')!).display).toBe('none');
+    expect(q('.top .words')).withContext('no lugar das palavras').toBeNull();
+    expect(q('.capa .sub-obra')!.textContent).withContext('de quem é e o ano, embaixo do nome').toContain('Team Cherry');
     expect(trilho()).toEqual(['anotacao', 'cartolina', 'ao-lado']);
     expect(q('.trilho-escrita .etq-trilho[data-trilho="anotacao"]')!.textContent).toContain('Ficha');
   });
@@ -164,12 +164,7 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     h.dispatchEvent(new Event('input'));
     await settle();
     expect(etiqueta('horas')!.textContent).toContain('42,5');
-    // a Dificuldade abre pelas caveiras, embaixo delas (PLANO-ANALISE-TELA.md, D3)
-    const caveiras = q<HTMLButtonElement>('app-julgamento-no-lugar .caveiras-btn')!;
-    caveiras.click();
-    await settle();
-    p = parte()!;
-    expect(caveiras.getAttribute('aria-expanded')).toBe('true');
+    p = await abreParte('dificuldade');
     [...p.querySelectorAll<HTMLInputElement>('input[type=radio]')].find((i) => i.value === 'facil')!.click();
     await settle();
     p = await abreParte('data');
@@ -233,7 +228,7 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     await editar();
     const rotulo = q('.texto-no-lugar .rotulo-analise')!;
     expect(rotulo.textContent!.trim()).toBe('Sua análise');
-    expect(rotulo.getBoundingClientRect().top).withContext('depois do boletim').toBeGreaterThan(q('app-boletim-no-lugar')!.getBoundingClientRect().bottom);
+    expect(rotulo.getBoundingClientRect().top).withContext('depois do boletim').toBeGreaterThan(q('app-analise-no-lugar')!.getBoundingClientRect().bottom);
     expect(q('.texto-no-lugar .vis-vazia')?.getAttribute('data-placeholder')).toContain('Escreva aqui o que achou');
   });
 
@@ -285,21 +280,21 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     expect(store.get('hkni')!.status).toBe('finalizado');
   });
 
-  // ===== R6: o julgamento no lugar (D4) =====
-  const julgamento = () => q<HTMLElement>('app-julgamento-no-lugar');
-  const nota = (k: string) => q<HTMLElement>(`app-boletim-no-lugar [data-nota="${k}"]`)!;
+  // ===== as notas, a nota final e o veredito (PLANO-ANALISE-NOVA.md) =====
+  const ficha = () => q<HTMLElement>('app-analise-no-lugar');
+  const nota = (k: string) => q<HTMLElement>(`app-analise-no-lugar [data-nota="${k}"]`)!;
   const daNota = async (k: string, n: number) => {
     nota(k).querySelector<HTMLInputElement>(`input[type=radio][value="${n}"]`)!.click();
     await settle();
   };
-  const etiquetaDaNota = () => julgamento()!.querySelector('app-judge-label')!.textContent!.replace(/\s+/g, ' ');
+  const etiquetaDaNota = () => ficha()!.querySelector('.nota-final .media')!.textContent!.replace(/\s+/g, ' ');
 
   it('escrevendo, o boletim vira as notas na ordem dele, e a etiqueta do julgamento mostra a média ao vivo; o Salvar as grava', async () => {
     store.add(jogo('hkni'));
     await abre('hkni');
     await editar();
     expect(q('app-boletim:not(.card)')).withContext('o boletim de ler sai').toBeNull();
-    const ordem = [...dialog().querySelectorAll<HTMLElement>('app-boletim-no-lugar app-score-picker')].map((e) => e.dataset['nota']);
+    const ordem = [...dialog().querySelectorAll<HTMLElement>('app-analise-no-lugar app-score-picker')].map((e) => e.dataset['nota']);
     expect(ordem).toEqual(['historia', 'diversao', 'jogabilidade', 'visual']);
     expect(etiquetaDaNota()).toContain('9');
     await daNota('diversao', 5);
@@ -310,7 +305,7 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     const r = store.get('hkni')!;
     expect(r.scores['diversao']).toBe(5);
     expect(r.scores.final).toBeLessThan(9);
-    expect(q('.judgement app-judge-label')!.textContent!.replace(/\s+/g, ' ')).toBe(media.replace(/\s+/g, ' '));
+    expect(q('.judgement app-judge-label')!.textContent!.replace(/\s+/g, '')).withContext('lendo, a etiqueta de papel').toContain(media.trim());
   });
 
   it('o "Não tem" tira a categoria da média e vai para a ficha; com todas fora, o Salvar diz o que falta', async () => {
@@ -330,7 +325,7 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     await settle();
     await salvar();
     expect(escrevendo()).toBeTrue();
-    expect(q('app-boletim-no-lugar .field-error')!.textContent).toContain('Não tem');
+    expect(q('app-analise-no-lugar .field-error')!.textContent).toContain('Não tem');
     expect(store.get('hkni')!.weights).toEqual({});
   });
 
@@ -345,43 +340,61 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     expect(nota('visual').classList).toContain('falta');
     expect(nota('historia').classList).not.toContain('falta');
     expect(nota('visual').contains(document.activeElement)).withContext('o cursor na nota que falta').toBeTrue();
-    expect(q('app-boletim-no-lugar .field-error')!.textContent).toContain('cada categoria');
+    expect(q('app-analise-no-lugar .field-error')!.textContent).toContain('cada categoria');
     expect(store.get('hkni')!.scores['visual']).toBe(9);
   });
 
-  it('a etiqueta do julgamento abre a nota final e o veredito: a nota na mão começa na média, vale no lugar dela, e o Esc fecha só a parte', async () => {
+  const veredito = (v: string) => ficha()!.querySelector<HTMLInputElement>(`app-verdict-picker input[type=radio][value="${v}"]`)!;
+
+  it('os cinco vereditos estão à mostra, sem abrir nada (o dono, 22/dez: "ninguém achou o botão"); o escolhido se grava, e o Tirar o tira', async () => {
+    store.add(jogo('hkni', { verdict: undefined }));
+    await abre('hkni');
+    await editar();
+    const opcoes = [...ficha()!.querySelectorAll<HTMLInputElement>('app-verdict-picker input[type=radio]')];
+    expect(opcoes.length).toBe(5);
+    for (const o of opcoes) {
+      const caixa = o.closest('label')!.getBoundingClientRect();
+      expect(Math.min(caixa.width, caixa.height)).withContext(o.value).toBeGreaterThanOrEqual(38);
+    }
+    expect(ficha()!.querySelector('app-verdict-picker')!.textContent).toContain('E o veredito?');
+    veredito('masterpiece').click();
+    await settle();
+    await salvar();
+    expect(store.get('hkni')!.verdict).toBe('masterpiece');
+    await editar();
+    [...ficha()!.querySelectorAll<HTMLButtonElement>('app-verdict-picker button')].find((b) => b.textContent!.includes('Tirar'))!.click();
+    await settle();
+    await salvar();
+    expect(store.get('hkni')!.verdict ?? null).toBeNull();
+  });
+
+  it('a nota final na mão começa na média, com o cursor nela, e vale no lugar dela; "Usar a média" volta', async () => {
     store.add(jogo('hkni'));
     await abre('hkni');
     await editar();
-    julgamento()!.querySelector<HTMLButtonElement>('.nota-btn')!.click();
+    const acao = (t: string) => [...ficha()!.querySelectorAll<HTMLButtonElement>('.nota-final button')].find((b) => b.textContent!.includes(t));
+    acao('Dar na mão')!.click();
     await settle();
-    const p = julgamento()!.querySelector<HTMLElement>('.parte-nota')!;
-    expect(p.textContent).toContain('A média das notas: 9');
-    [...p.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes('Dar a nota final na mão'))!.click();
+    const campo = () => ficha()!.querySelector<HTMLInputElement>('#leitura-nota-final-leitura');
+    expect(campo()!.value).toBe('9');
+    expect(document.activeElement).toBe(campo());
+    acao('Usar a média')!.click();
     await settle();
-    const campo = julgamento()!.querySelector<HTMLInputElement>('#leitura-nota-final-leitura')!;
-    expect(campo.value).toBe('9');
-    campo.value = '10,5';
-    campo.dispatchEvent(new Event('input'));
+    expect(campo()).toBeNull();
+    expect(etiquetaDaNota()).toContain('9');
+    expect(document.activeElement).withContext('o foco fica por ali').toBe(acao('Dar na mão')!);
+    acao('Dar na mão')!.click();
     await settle();
-    expect(etiquetaDaNota()).toContain('10,5');
-    [...julgamento()!.querySelectorAll<HTMLInputElement>('app-verdict-picker input[type=radio]')].find((i) => i.value === 'masterpiece')!.click();
+    campo()!.value = '10,5';
+    campo()!.dispatchEvent(new Event('input'));
     await settle();
-    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-    campo.dispatchEvent(esc);
-    await settle();
-    expect(esc.defaultPrevented).toBeTrue();
-    expect(julgamento()!.querySelector('.parte-nota')).toBeNull();
-    expect(escrevendo()).toBeTrue();
-    expect(document.activeElement).toBe(julgamento()!.querySelector('.nota-btn'));
     await salvar();
     const r = store.get('hkni')!;
     expect(r.finalOverride).toBe(10.5);
     expect(r.scores.final).toBe(10.5);
-    expect(r.verdict).toBe('masterpiece');
   });
 
-  it('a nota na mão errada não salva: a parte dela abre, com o erro', async () => {
+  it('a nota na mão errada não salva: o cursor vai para ela, com o erro', async () => {
     store.add(jogo('hkni'));
     await abre('hkni');
     await editar();
@@ -391,123 +404,110 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     await settle();
     await salvar();
     expect(escrevendo()).toBeTrue();
-    expect(julgamento()!.querySelector('.parte-nota .field-error')!.textContent).toContain('0 a 11');
-    expect(julgamento()!.querySelector('.nota-btn')!.classList).toContain('errada');
+    expect(ficha()!.querySelector('.fecho .field-error')!.textContent).toContain('0 a 11');
+    const campo = ficha()!.querySelector('.campo-nota input')!;
+    expect(campo.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(campo);
     expect(store.get('hkni')!.finalOverride).toBeUndefined();
   });
 
-  it('os bônus ficam onde estão, e o "Bônus" abre o seletor deles; as caveiras abrem a Dificuldade', async () => {
-    store.add(jogo('hkni'));
-    await abre('hkni');
-    await editar();
-    julgamento()!.querySelector<HTMLButtonElement>('.bonus-btn')!.click();
-    await settle();
-    expect(julgamento()!.querySelector('.parte-bonus app-bonus-picker')).not.toBeNull();
-    julgamento()!.querySelector<HTMLButtonElement>('.parte-bonus .parte-pronto')!.click();
-    await settle();
-    expect(julgamento()!.querySelector('.parte-bonus')).toBeNull();
-    julgamento()!.querySelector<HTMLButtonElement>('.caveiras-btn')!.click();
-    await settle();
-    expect(parte()!.querySelector('app-difficulty-picker')).not.toBeNull();
-  });
-
-  it('as caveiras são a etiqueta da Dificuldade (PLANO-ANALISE-TELA.md, D3): a parte abre embaixo delas, fecha no segundo toque, e o Pronto devolve o foco a elas', async () => {
-    store.add(jogo('hkni'));
-    await abre('hkni');
-    await editar();
-    expect(etiqueta('dificuldade')).withContext('não está na linha').toBeNull();
-    const caveiras = julgamento()!.querySelector<HTMLButtonElement>('.caveiras-btn')!;
-    expect(caveiras.getAttribute('aria-expanded')).toBe('false');
-    caveiras.click();
-    await settle();
-    const solta = q<HTMLElement>('app-linha-da-nota .parte-solta')!;
-    expect(solta.getAttribute('aria-label')).withContext('o nome da parte').toBeTruthy();
-    expect(solta.getBoundingClientRect().top).withContext('embaixo das caveiras').toBeGreaterThanOrEqual(caveiras.getBoundingClientRect().bottom - 0.5);
-    // o segundo toque: o pointerdown fora da linha não a fecha antes do clique (senão o clique a abriria de novo)
-    caveiras.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-    caveiras.click();
-    await settle();
-    expect(parte()).withContext('fechou').toBeNull();
-    caveiras.click();
-    await settle();
-    q<HTMLButtonElement>('app-linha-da-nota .parte-pronto')!.click();
-    await settle();
-    expect(parte()).toBeNull();
-    expect(document.activeElement).withContext('o foco de volta nas caveiras').toBe(caveiras);
-  });
-
-  it('a capa da escrita abre a parte da Capa, embaixo da etiqueta dela (PLANO-ANALISE-TELA.md, D4)', async () => {
-    store.add(jogo('hkni'));
-    await abre('hkni');
-    await editar();
-    const capa = q<HTMLButtonElement>('.cover .capa-btn')!;
-    expect(capa.getAttribute('aria-label')).toBe('Pôr capa');
-    capa.click();
-    await settle();
-    expect(capa.getAttribute('aria-expanded')).toBe('true');
-    expect(etiqueta('capa')!.getAttribute('aria-expanded')).toBe('true');
-    expect(parte()).not.toBeNull();
-    capa.click();
-    await settle();
-    expect(parte()).toBeNull();
-    // aberta pela capa, o Pronto devolve o foco a ela (não à etiqueta, mais embaixo)
-    capa.click();
-    await settle();
-    q<HTMLButtonElement>('.parte-pronto')!.click();
-    await settle();
-    await new Promise((r) => requestAnimationFrame(r));
-    expect(document.activeElement).toBe(capa);
-  });
-
-  it('os adesivos e o Bônus num fluxo só (PLANO-ANALISE-TELA.md, D5): a lista some como caixa, e o botão vem depois do último', async () => {
+  it('os bônus moram embaixo das notas: os adesivos colados e, depois do último, o botão que abre o seletor', async () => {
     store.add(jogo('hkni', { bonuses: [{ id: 'trilha-sonora', label: 'Trilha sonora incrível', kind: 'favor' }] }));
     await abre('hkni');
     await editar();
-    const ul = julgamento()!.querySelector<HTMLElement>('ul.bonus')!;
-    expect(getComputedStyle(ul).display).toBe('contents');
-    expect(ul.getAttribute('role')).toBe('list');
-    const ultimo = ul.querySelector('li:last-child')!.getBoundingClientRect();
-    const botao = julgamento()!.querySelector('.bonus-btn')!.getBoundingClientRect();
+    const ultimo = ficha()!.querySelector('.notas .colados li:last-child')!.getBoundingClientRect();
+    const botao = ficha()!.querySelector<HTMLButtonElement>('.notas app-bonus-picker .toggle')!;
+    const caixa = botao.getBoundingClientRect();
     // na mesma fileira, logo depois
-    expect(Math.abs(botao.top + botao.height / 2 - (ultimo.top + ultimo.height / 2))).toBeLessThan(8);
-    expect(botao.left - ultimo.right).toBeLessThan(16);
+    expect(Math.abs(caixa.top + caixa.height / 2 - (ultimo.top + ultimo.height / 2))).toBeLessThan(8);
+    expect(caixa.left - ultimo.right).toBeLessThan(16);
+    botao.click();
+    await settle();
+    expect(q('app-bonus-picker dialog')).not.toBeNull();
   });
 
-  it('a cabeça no desenho do dono (PLANO-ANALISE-TELA.md, D9): a linha em cima, a capa com o boletim ao lado, quem fez embaixo da capa com o canhoto à direita, e os bônus na largura toda', async () => {
-    store.add(jogo('hkni', { bonuses: [{ id: 'trilha-sonora', label: 'Trilha sonora incrível', kind: 'favor' }] }));
+  it('o status e a dificuldade tocados com o mouse já respondem: a parte fecha; no teclado, fica aberta', async () => {
+    store.add(jogo('hkni'));
     await abre('hkni');
     await editar();
-    const r = (s: string) => q(s)!.getBoundingClientRect();
-    const linha = r('app-linha-da-nota');
-    const capa = r('.top > .cover');
-    const boletim = r('app-boletim-no-lugar');
-    const by = r('.words > .by');
-    const canhoto = r('app-julgamento-no-lugar .cabeca-julgamento');
-    const bonus = r('app-julgamento-no-lugar .bonus-linha');
-    // a linha das etiquetas logo embaixo da fita, antes da capa, na largura da cabeça
-    expect(linha.bottom).toBeLessThanOrEqual(capa.top + 1);
-    expect(Math.abs(linha.left - r('.top').left)).toBeLessThanOrEqual(1);
-    // quem fez embaixo da capa, com o canhoto à direita dele
-    expect(by.top).toBeGreaterThanOrEqual(capa.bottom - 1);
-    expect(canhoto.left).toBeGreaterThan(by.left);
-    // os bônus embaixo de tudo, começando na beirada da capa
-    expect(bonus.top).toBeGreaterThanOrEqual(canhoto.bottom - 1);
-    expect(Math.abs(bonus.left - r('.top').left)).toBeLessThanOrEqual(1);
-    if (innerWidth > 600) {
-      // o boletim ao lado da capa, no alto dela
-      expect(boletim.left).toBeGreaterThanOrEqual(capa.right);
-      expect(Math.abs(boletim.top - capa.top)).toBeLessThan(8);
-      expect(canhoto.top).toBeGreaterThanOrEqual(boletim.bottom - 1);
-    } else {
-      // no celular, o boletim embaixo dos bônus, na largura toda
-      expect(boletim.top).toBeGreaterThanOrEqual(bonus.bottom - 1);
+    let p = await abreParte('dificuldade');
+    const opcao = (v: string) => p.querySelector<HTMLInputElement>(`input[type=radio][value="${v}"]`)!;
+    opcao('facil').click();
+    await settle();
+    expect(parte()).withContext('no teclado (detail 0)').not.toBeNull();
+    opcao('dificil').closest('label')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    await settle();
+    expect(parte()).withContext('no mouse').toBeNull();
+    expect(etiqueta('dificuldade')!.textContent).toContain('Complicado');
+    expect(document.activeElement).toBe(etiqueta('dificuldade'));
+  });
+
+  it('sem o status, o Salvar abre o "Como foi?" com o erro, e nada se grava', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    (reader as unknown as { analise: { status: { set(v: null): void } } }).analise.status.set(null);
+    await settle();
+    await salvar();
+    expect(escrevendo()).toBeTrue();
+    expect(etiqueta('status')!.getAttribute('aria-expanded')).toBe('true');
+    expect(parte()!.querySelector('.field-error')).not.toBeNull();
+    expect(store.get('hkni')!.status).toBe('finalizado');
+  });
+
+  it('a capa e o botão embaixo dela abrem a parte da Capa, na linha das etiquetas, e fecham no segundo toque', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    await editar();
+    const botao = q<HTMLButtonElement>('app-analise-no-lugar .acao-capa')!;
+    expect(botao.textContent).toContain('Pôr capa');
+    for (const quem of [botao, q<HTMLButtonElement>('app-analise-no-lugar .capa-btn')!]) {
+      quem.click();
+      await settle();
+      expect(etiqueta('capa')!.getAttribute('aria-expanded')).toBe('true');
+      expect(parte()).not.toBeNull();
+      // o segundo toque: o pointerdown fora da linha não a fecha antes do clique (senão o clique a abriria de novo)
+      quem.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      quem.focus();
+      quem.click();
+      await settle();
+      expect(parte()).toBeNull();
+      expect(document.activeElement).withContext('o foco fica em quem se tocou').toBe(quem);
     }
   });
 
-  it('lendo, a capa não é botão', async () => {
+  it('a tela no desenho do dono (22/dez): as etiquetas em cima, a capa com as notas ao lado, e o fecho com a nota final embaixo da capa e o veredito embaixo das notas', async () => {
     store.add(jogo('hkni'));
     await abre('hkni');
-    expect(q('.cover .capa-btn')).toBeNull();
+    await editar();
+    const r = (s: string) => q(s)!.getBoundingClientRect();
+    const linha = r('app-linha-da-nota .linha');
+    const capa = r('app-analise-no-lugar .coluna-capa');
+    const notas = r('app-analise-no-lugar .notas');
+    const final = r('app-analise-no-lugar .nota-final');
+    const vered = r('app-analise-no-lugar .veredito');
+    expect(linha.bottom).toBeLessThanOrEqual(capa.top + 1);
+    expect(final.top).toBeGreaterThanOrEqual(notas.bottom);
+    if (r('app-analise-no-lugar').width > 28 * 16) {
+      expect(notas.left).toBeGreaterThanOrEqual(capa.right);
+      expect(Math.abs(notas.top - capa.top)).toBeLessThan(2);
+      expect(Math.abs(final.left - capa.left)).toBeLessThan(2);
+      expect(Math.abs(vered.left - notas.left)).toBeLessThan(2);
+      expect(Math.abs(vered.top - final.top)).toBeLessThan(2);
+    } else {
+      expect(notas.top).toBeGreaterThanOrEqual(capa.bottom);
+      expect(vered.top).toBeGreaterThanOrEqual(final.bottom);
+    }
+    // nada passa da folha
+    expect(q('app-analise-no-lugar')!.scrollWidth).toBeLessThanOrEqual(q('app-analise-no-lugar')!.clientWidth + 1);
+  });
+
+  it('lendo, nada da escrita da análise', async () => {
+    store.add(jogo('hkni'));
+    await abre('hkni');
+    expect(q('app-analise-no-lugar')).toBeNull();
+    expect(q('.capa-btn')).toBeNull();
+    expect(q('app-verdict-picker')).toBeNull();
   });
 
   it('só a nota mudada também pergunta antes de descartar', async () => {
@@ -636,8 +636,14 @@ describe('A cabeça da análise escrevendo na leitura (ReviewReader, PLANO-TELA-
     await settle();
     expect(q('.busca-da-obra')).toBeNull();
     const antes = store.reviews().length;
+    // a capa vazia também leva à busca
+    q<HTMLButtonElement>('app-analise-no-lugar .capa-btn')!.click();
+    await settle();
+    expect(q('.busca-da-obra app-game-search')).not.toBeNull();
+    expect(q('.busca-da-obra .falta-obra')).withContext('só depois de tentar').toBeNull();
     await salvar();
     expect(q('.busca-da-obra app-game-search')).not.toBeNull();
+    expect(q('.busca-da-obra .falta-obra')!.textContent).toContain('Escolha qual jogo');
     expect(store.reviews().length).toBe(antes);
   });
 

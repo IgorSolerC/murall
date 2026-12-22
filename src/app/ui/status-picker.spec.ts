@@ -32,11 +32,11 @@ function contraste(cor: string, fundo: [number, number, number]): number {
 
 describe('StatusPicker', () => {
   /**
-   * O dono, 15/dez: no escuro, Pulei, Ouvi e No repeat (e Um link meu e Nada no vinil) sumiam no grafite. O recorte
-   * picotado (.recorte, styles.scss) era da tinta preta fixa; agora é da tinta de quem está em volta.
+   * O dono, 15/dez: no escuro, Pulei, Ouvi e No repeat sumiam no grafite. Os soltos são da tinta de quem está em volta
+   * (`opcao-solta`, _mao-limpa.scss), sem recorte picotado.
    */
   for (const escura of [false, true]) {
-    it(`no papel ${escura ? 'escuro' : 'claro'}, o recorte não escolhido lê`, async () => {
+    it(`no papel ${escura ? 'escuro' : 'claro'}, a opção não escolhida lê`, async () => {
       TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
       const fixture = TestBed.createComponent(NoPapel);
       fixture.componentInstance.escura = escura;
@@ -44,15 +44,9 @@ describe('StatusPicker', () => {
       fixture.detectChanges();
       await fixture.whenStable();
       const fundo: [number, number, number] = escura ? [43, 40, 37] : [255, 253, 248];
-      const recortes = [...fixture.nativeElement.querySelectorAll('.recorte')] as HTMLElement[];
-      expect(recortes.length).withContext('os três status').toBe(3);
-      for (const r of recortes) {
-        const css = getComputedStyle(r);
-        expect(contraste(css.color, fundo)).withContext(`a letra de ${r.textContent}`).toBeGreaterThan(4.5);
-        expect(contraste(css.outlineColor, fundo)).withContext(`o picote de ${r.textContent}`).toBeGreaterThan(1.8);
-      }
-      // no claro, a mesma tinta de antes
-      if (!escura) expect(brilho(getComputedStyle(recortes[0]).color, fundo)).toBeCloseTo(brilho('rgba(21, 21, 21, 0.74)', fundo), 3);
+      const soltas = [...fixture.nativeElement.querySelectorAll('.solta')] as HTMLElement[];
+      expect(soltas.length).withContext('os três status').toBe(3);
+      for (const r of soltas) expect(contraste(getComputedStyle(r).color, fundo)).withContext(`a letra de ${r.textContent}`).toBeGreaterThan(4.5);
       fixture.nativeElement.remove();
     });
   }

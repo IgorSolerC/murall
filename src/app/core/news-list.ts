@@ -27,6 +27,20 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-22-tela-de-criar-analise',
+    version: '1.68.4',
+    kind: 'ajustes',
+    date: '2026-12-22',
+    title: 'Criar análise ficou mais fácil',
+    melhorias: [
+      'A tela de criar e editar análise foi refeita: a capa com as notas ao lado e, logo embaixo, a nota final com os cinco vereditos à mostra. Antes, o veredito ficava escondido dentro da nota e quase ninguém o achava.',
+      'Como foi, data, horas, dificuldade, capa e quem vê agora ficam numa linha só, embaixo do nome da obra. Tocou no status ou na dificuldade, já está escolhido.',
+      'As notas viraram réguas que se enchem na cor da cartolina, e a nota final aparece num quadro da mesma cor. Para dar a sua, toque em "Dar na mão".',
+      'Ao salvar faltando algo, a tela mostra o que é: a obra, o status ou a nota que ficou em branco.',
+    ],
+    correcoes: ['Ao escrever uma análise, a prévia da cartolina na folha ao lado não mostrava a nota, o veredito nem os bônus.'],
+  },
+  {
     id: '2026-12-21-marca-paginas-pente-fino',
     version: '1.68.3',
     kind: 'ajustes',

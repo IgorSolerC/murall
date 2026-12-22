@@ -127,6 +127,18 @@ export class AnaliseRascunho {
   /** Todas as categorias como "Não tem" sem nota final na mão: sem nota que conte, não há média para pregar. */
   readonly noneCounts = computed(() => !this.overrideOn() && this.categories().every((k) => !counts(this.weights(), k)));
 
+  /** O que a prévia da cartolina mostra da análise enquanto se escreve; sem nota ainda, a etiqueta mostra o tracinho. */
+  readonly naPrevia = computed<Partial<Review>>(() => ({
+    ...(this.artistValue() ? { category: this.artistValue() } : {}),
+    scores: { final: (this.shown() ?? this.final()) as number, ...this.counted() },
+    status: this.status() ?? 'finalizado',
+    difficulty: this.profile().difficulty ? this.difficulty() : 'nenhuma',
+    verdict: this.verdict(),
+    weights: this.weights(),
+    bonuses: this.bonuses(),
+    hoursPlayed: this.hoursValid() ? this.hoursValue() : null,
+  }));
+
   /** Começa a parte da análise: a de uma ficha que já existe, ou em branco (a nova, o pendente, o desejo, a rejogada). */
   start(review: Review | null, draft: Draft | null = null, wish: Wish | null = null): void {
     this.fromDraft.set(review ? null : draft);

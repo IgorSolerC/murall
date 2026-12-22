@@ -147,7 +147,7 @@
   @case ('status') {
     @if (analise(); as a) {
       <div class="campo campo-status" role="group" [attr.aria-label]="'Como foi?'">
-        <app-status-picker [kind]="kind()" [(value)]="a.status" />
+        <app-status-picker [kind]="kind()" [(value)]="a.status" (click)="escolheu($event)" />
         @if (tentou() && !a.status()) {
           <p class="field-error">Marque {{ a.profile().status.incompleto }}, {{ a.profile().status.finalizado }} ou {{ a.profile().status.platinado }}.</p>
         }
@@ -183,7 +183,7 @@
   @case ('dificuldade') {
     @if (analise(); as a) {
       @if (a.profile().difficulty; as d) {
-        <app-difficulty-picker [label]="d" [(value)]="a.difficulty" />
+        <app-difficulty-picker [label]="d" [(value)]="a.difficulty" (click)="escolheu($event)" />
       }
     }
   }

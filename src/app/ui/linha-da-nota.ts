@@ -20,9 +20,6 @@ export interface EtiquetaDaNota {
   /** A cor do grupo (o quadradinho no lugar do desenho), ou nada. */
   cor?: string | null;
   errada?: boolean;
-  /** A parte é desta linha, mas a etiqueta dela mora em outro lugar (na análise, a Dificuldade são as caveiras do
-   *  julgamento): não se desenha na linha, e a parte abre embaixo de quem a chamou (`mostraSob`). */
-  fora?: boolean;
 }
 
 /** O que a linha mostra, de onde vier (a anotação lida ou o rascunho que se escreve). */
@@ -76,7 +73,7 @@ export function etiquetasDaNota(f: FonteDaLinha): EtiquetaDaNota[] {
   return out;
 }
 
-/** O que a linha da análise mostra escrevendo (PLANO-TELA-UNICA-EM-TUDO.md, D3). */
+/** O que a linha da análise mostra escrevendo (PLANO-ANALISE-NOVA.md, D1). */
 export interface FonteDaAnalise {
   /** O status numa palavra ("Terminei"), ou null sem status. */
   status: string | null;
@@ -98,9 +95,8 @@ export interface FonteDaAnalise {
 }
 
 /**
- * As etiquetas da linha da análise escrevendo (D3): Status, Data (com a palavra do status), a quantidade do mural e a
- * Capa, com Quem vê logo depois. A Dificuldade é a parte das caveiras do julgamento (PLANO-ANALISE-TELA.md, D3): está na
- * lista (o nome da parte aberta), mas não na linha. Lendo, a análise mostra as palavras de sempre (`.words`).
+ * As etiquetas da linha da análise escrevendo (PLANO-ANALISE-NOVA.md, D1): Status, Data (com a palavra do status), a
+ * quantidade do mural, a Dificuldade, a Capa e Quem vê. Lendo, a análise mostra as palavras de sempre (`.words`).
  */
 export function etiquetasDaAnalise(f: FonteDaAnalise): EtiquetaDaNota[] {
   const out: EtiquetaDaNota[] = [];
@@ -118,7 +114,7 @@ export function etiquetasDaAnalise(f: FonteDaAnalise): EtiquetaDaNota[] {
   }
   if (f.dificuldade) {
     const d = f.dificuldade;
-    out.push({ id: 'dificuldade', nome: d.nome, icone: ICON.caveira, valor: d.valor, falado: d.valor, cheia: d.cheia, fora: true });
+    out.push({ id: 'dificuldade', nome: d.nome, icone: ICON.caveira, valor: d.valor, falado: d.valor, cheia: d.cheia });
   }
   out.push({ id: 'capa', nome: 'Capa', icone: ICON.imagem, valor: f.capa ? 'Trocar capa' : 'Pôr capa', falado: f.capa ? 'com capa' : 'sem capa', cheia: f.capa });
   if (f.quem) out.push({ id: 'quem', nome: 'Quem vê', icone: f.quem.icone, valor: f.quem.curto, falado: f.quem.falado, cheia: true });
@@ -152,7 +148,7 @@ export class LinhaDaNota {
   readonly fecha = output<void>();
 
   protected readonly SetaIcon = ICON.abrir;
-  protected readonly esquerda = computed(() => this.etiquetas().filter((e) => e.id !== 'quem' && !e.fora && (this.escrevendo() || e.cheia)));
+  protected readonly esquerda = computed(() => this.etiquetas().filter((e) => e.id !== 'quem' && (this.escrevendo() || e.cheia)));
   protected readonly quem = computed(() => this.etiquetas().find((e) => e.id === 'quem') ?? null);
   protected readonly nomeDaAberta = computed(() => this.etiquetas().find((e) => e.id === this.aberta())?.nome ?? '');
 
@@ -162,11 +158,7 @@ export class LinhaDaNota {
   protected readonly rola = signal(false);
   /** Onde a parte aberta começa: embaixo da etiqueta dela (a linha a segura dentro da largura). */
   protected readonly x = signal(0);
-  /** O alto da parte aberta, quando ela abre embaixo de quem a chamou fora da linha (`mostraSob`); null: embaixo da linha. */
-  protected readonly y = signal<number | null>(null);
 
-  /** Quem abriu a parte de fora da linha (`mostraSob`): a parte se acerta embaixo dele quando a cabeça muda de forma. */
-  private sob: HTMLElement | null = null;
   private readonly ro = new ResizeObserver(() => this.mede());
 
   constructor() {
@@ -182,7 +174,6 @@ export class LinhaDaNota {
           const l = this.linha().nativeElement;
           ro.observe(l);
           for (const c of l.querySelectorAll('.etq')) ro.observe(c);
-          if (this.sob) ro.observe(this.sob);
           this.mede();
         },
         { injector },
@@ -194,54 +185,27 @@ export class LinhaDaNota {
   private mede(): void {
     const l = this.linha().nativeElement;
     this.rola.set(l.scrollWidth > l.clientWidth + 1);
-    if (this.sob?.isConnected) this.poeSob(this.sob);
   }
 
   protected clica(e: EtiquetaDaNota, botao: HTMLElement): void {
     const host = this.host.nativeElement.getBoundingClientRect();
     this.x.set(Math.max(0, botao.getBoundingClientRect().left - host.left));
-    this.soltaSob();
     this.alterna.emit(e.id);
   }
 
-  /** O foco de volta na etiqueta da parte (o Pronto, o Esc). false: a etiqueta não está na linha (`fora`). */
+  /** O foco de volta na etiqueta da parte (o Pronto, o Esc). false: a etiqueta não está na linha. */
   focaEtiqueta(id: ParteId): boolean {
     const b = this.host.nativeElement.querySelector<HTMLElement>(`.etq[data-parte="${id}"]`);
     b?.focus();
     return !!b;
   }
 
-  /** A parte abre embaixo de quem a chamou fora da linha (as caveiras do julgamento), na mesma coluna. */
-  mostraSob(quem: HTMLElement): void {
-    if (this.sob !== quem) {
-      if (this.sob) this.ro.unobserve(this.sob);
-      this.sob = quem;
-      this.ro.observe(quem);
-    }
-    this.poeSob(quem);
-  }
-
-  private poeSob(quem: HTMLElement): void {
-    const host = this.host.nativeElement.getBoundingClientRect();
-    const r = quem.getBoundingClientRect();
-    this.x.set(Math.max(0, r.left - host.left));
-    this.y.set(Math.round(r.bottom - host.top + 4));
-  }
-
-  /** A etiqueta de uma parte aparece na linha (rolando até ela, se preciso). false: ela não está na linha (`fora`). */
-  mostra(id: ParteId): boolean {
+  /** A etiqueta de uma parte aparece na linha (rolando até ela, se preciso). */
+  mostra(id: ParteId): void {
     const b = this.host.nativeElement.querySelector<HTMLElement>(`.etq[data-parte="${id}"]`);
-    if (!b) return false;
+    if (!b) return;
     b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const host = this.host.nativeElement.getBoundingClientRect();
     this.x.set(Math.max(0, b.getBoundingClientRect().left - host.left));
-    this.soltaSob();
-    return true;
-  }
-
-  private soltaSob(): void {
-    if (this.sob) this.ro.unobserve(this.sob);
-    this.sob = null;
-    this.y.set(null);
   }
 }

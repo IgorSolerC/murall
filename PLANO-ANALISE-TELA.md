@@ -1,5 +1,7 @@
 # A tela da análise, lendo e escrevendo (15/dez/2026)
 
+> Escrevendo, D3 a D6 e D9 foram trocadas em 22/dez por `PLANO-ANALISE-NOVA.md`. A leitura segue como aqui.
+
 O dono, 15/dez: "A tela de criação e visualização de análises está bem terrível. Principalmente a de edição. Repense os
 posicionamentos, e não deixe espaços brancos estranhos". Fotos de antes: `.angular/pulos/analise-tela/antes`
 (`fotos.mjs`; `medir.mjs` mede as caixas).
