@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { categoryKey } from './kanban';
+import type { BoardTeam } from './board-people';
+import { KanbanBoard, categoryKey } from './kanban';
 import { ReviewStore } from './review-store';
 
 /** Mesmos ids, sem ligar para a ordem. */
@@ -11,7 +12,14 @@ export interface ReachSource {
   managed(): ReadonlySet<string>;
   /** Os grupos compartilhados em que ela só edita ou lê, pela chave do nome que eles têm aqui (`categoryKey`). */
   closed(): ReadonlySet<string>;
+  /** As pessoas dos grupos em que ela é dono ou gestor (e em que há mais alguém), pelo id do quadro. */
+  teams?(): ReadonlyMap<string, BoardTeam>;
+  /** Os quadros do Kanban desses grupos (moram no documento de cada um, e não no mural). */
+  boards?(): readonly KanbanBoard[];
 }
+
+const NO_TEAMS: ReadonlyMap<string, BoardTeam> = new Map();
+const NO_BOARDS: readonly KanbanBoard[] = [];
 
 /**
  * Até onde a API das AIs alcança nas anotações compartilhadas (pedido do dono em 17/nov/2026): as anotações
@@ -48,6 +56,12 @@ export class ApiReach {
 
   /** Os grupos compartilhados em que a conta não é dono nem gestor, pela chave do nome que eles têm aqui (`categoryKey`). */
   readonly closed = computed<ReadonlySet<string>>(() => this.source()?.closed() ?? new Set<string>(), { equal: sameIds });
+
+  /** As pessoas que podem ser alocadas nas anotações de cada quadro que a API alcança, pelo id do quadro. */
+  readonly teams = computed<ReadonlyMap<string, BoardTeam>>(() => this.source()?.teams?.() ?? NO_TEAMS);
+
+  /** Os quadros dos grupos compartilhados que a API alcança: mudam sem o mural mudar (o espelho confere de novo). */
+  readonly boards = computed<readonly KanbanBoard[]>(() => this.source()?.boards?.() ?? NO_BOARDS);
 
   /** O grupo (pelo nome) é um compartilhado em que a conta não é dono nem gestor? */
   closes(group: string | null | undefined): boolean {

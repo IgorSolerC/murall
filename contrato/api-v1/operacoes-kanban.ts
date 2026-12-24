@@ -1,26 +1,43 @@
 /**
  * As operações no Kanban (PLANO-API.md, 7.4 e 9.2; rodada 8): pôr ou mover um cartão (a coluna, o
- * lugar, a importância, o status, as dependências, o "no mural"), tirar do quadro, e criar, mudar e
- * apagar colunas. Cada escrita da API vira um pedido com uma destas operações, conferida aqui (a API ao
- * receber, o site de novo ao aplicar). O quadro "como vai ficar" também sai daqui, para a API mostrar
- * os pedidos por cima da leitura igual ao que o site vai aplicar. Só tipos e funções puras.
+ * lugar, a importância, o status, as dependências, o "no mural"), tirar do quadro, alocar pessoas num
+ * cartão (num quadro de grupo compartilhado), e criar, mudar e apagar colunas. Cada escrita da API vira um
+ * pedido com uma destas operações, conferida aqui (a API ao receber, o site de novo ao aplicar). O quadro
+ * "como vai ficar" também sai daqui, para a API mostrar os pedidos por cima da leitura igual ao que o site
+ * vai aplicar. Só tipos e funções puras.
  *
  * Sem versão: mover um cartão é "pôr ali" (o app junta cartão a cartão pela hora da mexida), e uma
- * coluna ou um cartão que sumiram fazem o pedido falhar com o porquê.
+ * coluna ou um cartão que sumiram fazem o pedido falhar com o porquê. As pessoas também sem versão: o pedido
+ * diz quem entra e quem sai, e nunca a lista inteira, para não desfazer o que outra pessoa do grupo mudou enquanto
+ * ele esperava. É uma operação à parte (e não um campo de `cartao.mover`) porque um Murall aberto numa versão de
+ * antes deixa esperando a operação que não conhece, mas aplicaria o mover sem o campo novo, calado.
  */
 
 import { dobra, textoLimpo } from './escopos';
-import { DEPENDENCIAS_MAX, IMPORTANCIAS, NOME_DA_COLUNA_MAX, STATUS_MAX, renumerar, type CartaoV1, type ColunaV1, type QuadroV1 } from './kanban';
+import {
+  CODIGO_DA_PESSOA_RE,
+  DEPENDENCIAS_MAX,
+  IMPORTANCIAS,
+  NOME_DA_COLUNA_MAX,
+  PESSOAS_NO_CARTAO_MAX,
+  STATUS_MAX,
+  renumerar,
+  type CartaoV1,
+  type ColunaV1,
+  type PessoaDoQuadroV1,
+  type QuadroV1,
+} from './kanban';
 import type { ImportanciaV1 } from './notas';
 
-export type OpKanban = 'cartao.mover' | 'cartao.tirar' | 'coluna.criar' | 'coluna.editar' | 'coluna.apagar';
+export type OpKanban = 'cartao.mover' | 'cartao.tirar' | 'cartao.alocar' | 'coluna.criar' | 'coluna.editar' | 'coluna.apagar';
 
-export const OPS_DO_KANBAN: readonly OpKanban[] = ['cartao.mover', 'cartao.tirar', 'coluna.criar', 'coluna.editar', 'coluna.apagar'];
+export const OPS_DO_KANBAN: readonly OpKanban[] = ['cartao.mover', 'cartao.tirar', 'cartao.alocar', 'coluna.criar', 'coluna.editar', 'coluna.apagar'];
 
 /** O escopo que cada operação pede. */
 export const ESCOPO_DA_OP_KANBAN: Record<OpKanban, string> = {
   'cartao.mover': 'kanban:mover',
   'cartao.tirar': 'kanban:mover',
+  'cartao.alocar': 'kanban:mover',
   'coluna.criar': 'kanban:colunas',
   'coluna.editar': 'kanban:colunas',
   'coluna.apagar': 'kanban:colunas',
@@ -49,6 +66,13 @@ export interface TirarCartaoV1 {
   quadro: string;
 }
 
+/** Quem entra e quem sai de um cartão: na chamada, pelo nome, pelo código ou "eu"; no pedido guardado, os códigos. */
+export interface AlocarPessoasV1 {
+  quadro: string;
+  alocar?: string[];
+  desalocar?: string[];
+}
+
 export interface CriarColunaV1 {
   quadro: string;
   nome: string;
@@ -73,7 +97,7 @@ export interface ApagarColunaV1 {
   para?: string | null;
 }
 
-export type DadosDaOpKanban = MoverCartaoV1 | TirarCartaoV1 | CriarColunaV1 | EditarColunaV1 | ApagarColunaV1;
+export type DadosDaOpKanban = MoverCartaoV1 | TirarCartaoV1 | AlocarPessoasV1 | CriarColunaV1 | EditarColunaV1 | ApagarColunaV1;
 
 export type ConferidoKanban<T> = { ok: true; dados: T } | { ok: false; campo: string; erro: string };
 const falha = (campo: string, erro: string) => ({ ok: false as const, campo, erro });
@@ -149,6 +173,21 @@ export function conferirOpKanban(op: OpKanban, raw: unknown): ConferidoKanban<Da
     }
     case 'cartao.tirar':
       return { ok: true, dados: { quadro } };
+    case 'cartao.alocar': {
+      const out: AlocarPessoasV1 = { quadro };
+      for (const k of ['alocar', 'desalocar'] as const) {
+        const list = r[k];
+        if (list === undefined || list === null) continue;
+        if (!Array.isArray(list) || list.length > PESSOAS_NO_CARTAO_MAX || !list.every(isRef)) {
+          return falha(k, `${k} é uma lista de pessoas do grupo (até ${PESSOAS_NO_CARTAO_MAX}), pelo nome ou pelo código; "eu" é a pessoa da conta.`);
+        }
+        if (list.length) out[k] = [...new Set((list as string[]).map((p) => p.trim()))];
+      }
+      if (!out.alocar && !out.desalocar) return falha('alocar', 'Diga quem entra (alocar) ou quem sai (desalocar).');
+      const both = out.alocar?.find((p) => out.desalocar?.includes(p));
+      if (both) return falha('desalocar', `"${both}" está em alocar e em desalocar.`);
+      return { ok: true, dados: out };
+    }
     case 'coluna.criar': {
       const nome = lerNome(r);
       if (typeof nome !== 'string') return falha('nome', nome.erro);
@@ -190,6 +229,20 @@ export function conferirOpKanban(op: OpKanban, raw: unknown): ConferidoKanban<Da
 /** A coluna pelo id ou pelo nome (sem ligar para acento e caixa), ou null. */
 export function acharColuna(q: Pick<QuadroV1, 'colunas'>, ref: string): ColunaV1 | null {
   return q.colunas.find((c) => c.id === ref) ?? q.colunas.find((c) => dobra(c.nome.trim()) === dobra(ref.trim())) ?? null;
+}
+
+/**
+ * As pessoas do quadro que respondem por `ref`: o código (com ou sem o hífen), "eu" (ou "você"), o nome inteiro ou, sem
+ * ninguém com ele, o começo do nome ("Bruna" acha a Bruna Lima). Mais de uma: quem chama pergunta qual.
+ */
+export function acharPessoasDoQuadro(q: Pick<QuadroV1, 'pessoas'>, ref: string): PessoaDoQuadroV1[] {
+  const code = ref.toUpperCase().replace(/[\s-]/g, '');
+  const byCode = q.pessoas.filter((p) => p.codigo.replace('-', '') === code);
+  if (byCode.length) return byCode;
+  const k = dobra(ref.trim());
+  if (k === 'eu' || k === 'voce') return q.pessoas.filter((p) => p.eu);
+  const named = q.pessoas.filter((p) => dobra(p.nome.trim()) === k);
+  return named.length ? named : q.pessoas.filter((p) => dobra(p.nome.trim()).startsWith(`${k} `));
 }
 
 /** A vizinha que recebe os cartões de uma coluna apagada: a da esquerda, ou a da direita na primeira. */
@@ -240,7 +293,7 @@ export function aplicarNoQuadroV1(q: QuadroV1, op: OpKanban, alvo: string, dados
       if (para.finaliza && !de?.finaliza) finalizada = true;
       else if (!para.finaliza && de?.finaliza) finalizada = false;
       const card: CartaoV1 = {
-        ...(cur ?? { nota: alvo, titulo: nota!.titulo, coluna: para.id, posicao: 0, finalizada, importancia: null, status: null, depende_de: [], no_mural: !q.so_no_kanban, tags: nota!.tags }),
+        ...(cur ?? { nota: alvo, titulo: nota!.titulo, coluna: para.id, posicao: 0, finalizada, importancia: null, status: null, depende_de: [], no_mural: !q.so_no_kanban, tags: nota!.tags, pessoas: [] }),
         finalizada,
         ...(d.importancia !== undefined ? { importancia: d.importancia } : {}),
         ...(d.status !== undefined ? { status: d.status } : {}),
@@ -254,6 +307,15 @@ export function aplicarNoQuadroV1(q: QuadroV1, op: OpKanban, alvo: string, dados
     }
     case 'cartao.tirar':
       return renumerar({ ...q, cartoes: q.cartoes.filter((c) => c.nota !== alvo) });
+    case 'cartao.alocar': {
+      const d = dados as AlocarPessoasV1;
+      const alocar = (c: CartaoV1): CartaoV1 => {
+        const ficam = c.pessoas.filter((p) => !d.desalocar?.includes(p.codigo));
+        const novas = (d.alocar ?? []).flatMap((code) => (ficam.some((p) => p.codigo === code) ? [] : q.pessoas.filter((p) => p.codigo === code)));
+        return { ...c, pessoas: [...ficam, ...novas.map(({ codigo, nome }) => ({ codigo, nome }))] };
+      };
+      return { ...q, cartoes: q.cartoes.map((c) => (c.nota === alvo ? alocar(c) : c)) };
+    }
     case 'coluna.criar': {
       const d = dados as CriarColunaV1;
       if (q.colunas.some((c) => c.id === alvo)) return q;

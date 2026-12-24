@@ -29,7 +29,7 @@
       "get": {
         "operationId": "ver_contexto",
         "summary": "Ver o contexto",
-        "description": "A conta, o dia de hoje no fuso dela, o que esta chave pode, o vocabulário das Anotações (grupos com as pastas, a árvore inteira, e as tags; tags fixas), o do Kanban (os quadros e as colunas), o dos Estudos (os baralhos), o dos Gastos (envelopes, pessoas, os meses com lançamento), o do Calendário (as cores e os meses que ver_agenda alcança) e o dos murais (quantos desejos e pra depois há, as pastas e as tags da Wishlist de cada mural, e as notas de cada mural para escrever fichas). Chame antes de criar ou mudar, e use os nomes que já existem. Permissão: notas:ler ou gastos:ler ou kanban:ler ou kanban:mover ou kanban:colunas ou calendario:ler ou calendario:escrever ou calendario:apagar ou desejos:ler ou desejos:escrever ou pra-depois:ler ou pra-depois:escrever ou fichas:ler ou fichas:escrever ou estudos:ler ou estudos:estudar ou estudos:escrever ou estudos:apagar.",
+        "description": "A conta, o dia de hoje no fuso dela, o que esta chave pode, o vocabulário das Anotações (grupos com as pastas, a árvore inteira, e as tags; tags fixas), o do Kanban (os quadros, as colunas e, nos grupos compartilhados, as pessoas que podem ser alocadas), o dos Estudos (os baralhos), o dos Gastos (envelopes, pessoas, os meses com lançamento), o do Calendário (as cores e os meses que ver_agenda alcança) e o dos murais (quantos desejos e pra depois há, as pastas e as tags da Wishlist de cada mural, e as notas de cada mural para escrever fichas). Chame antes de criar ou mudar, e use os nomes que já existem. Permissão: notas:ler ou gastos:ler ou kanban:ler ou kanban:mover ou kanban:colunas ou calendario:ler ou calendario:escrever ou calendario:apagar ou desejos:ler ou desejos:escrever ou pra-depois:ler ou pra-depois:escrever ou fichas:ler ou fichas:escrever ou estudos:ler ou estudos:estudar ou estudos:escrever ou estudos:apagar.",
         "responses": {
           "200": {
             "description": "O que foi pedido, em JSON."
@@ -1566,7 +1566,7 @@
       "get": {
         "operationId": "ver_kanban",
         "summary": "Ver o Kanban",
-        "description": "Sem grupo: os quadros (um por grupo das Anotações) com as colunas. Com grupo: o quadro inteiro, com os cartões de cada coluna na ordem da tela (cada cartão é uma nota: o título, as tags, se está finalizada, a importância, o status, as dependências e se aparece também no mural). Permissão: kanban:ler.",
+        "description": "Sem grupo: os quadros (um por grupo das Anotações) com as colunas. Com grupo: o quadro inteiro, com os cartões de cada coluna na ordem da tela (cada cartão é uma nota: o título, as tags, se está finalizada, a importância, o status, as dependências, quem está alocado e se aparece também no mural). Num grupo compartilhado, pessoas são as que podem ser alocadas. Permissão: kanban:ler.",
         "parameters": [
           {
             "name": "grupo",
@@ -1594,7 +1594,7 @@
       "get": {
         "operationId": "ver_kanban_todos",
         "summary": "Ver o Kanban",
-        "description": "Sem grupo: os quadros (um por grupo das Anotações) com as colunas. Com grupo: o quadro inteiro, com os cartões de cada coluna na ordem da tela (cada cartão é uma nota: o título, as tags, se está finalizada, a importância, o status, as dependências e se aparece também no mural). Permissão: kanban:ler.",
+        "description": "Sem grupo: os quadros (um por grupo das Anotações) com as colunas. Com grupo: o quadro inteiro, com os cartões de cada coluna na ordem da tela (cada cartão é uma nota: o título, as tags, se está finalizada, a importância, o status, as dependências, quem está alocado e se aparece também no mural). Num grupo compartilhado, pessoas são as que podem ser alocadas. Permissão: kanban:ler.",
         "responses": {
           "200": {
             "description": "O que foi pedido, em JSON."
@@ -1757,6 +1757,91 @@
             }
           }
         ],
+        "responses": {
+          "202": {
+            "description": "O pedido guardado e a nota como vai ficar (ela entra quando o Murall estiver aberto)."
+          },
+          "default": {
+            "description": "Erro: {\"erro\": \"codigo\", \"mensagem\": \"...\"}"
+          }
+        }
+      }
+    },
+    "/ext/v1/kanban/{grupo}/cartoes/{nota}/pessoas": {
+      "patch": {
+        "operationId": "alocar_pessoas",
+        "summary": "Alocar pessoas num cartão",
+        "description": "Aloca pessoas num cartão do Kanban (os responsáveis pela tarefa) ou tira quem estava. Só num quadro de grupo compartilhado, e só as pessoas do grupo (veja pessoas do quadro em ver_contexto ou ver_kanban; não são as pessoas dos Gastos). Diga só quem entra e quem sai: os outros alocados ficam. A nota tem de estar no quadro (senão, mover_cartao antes). Permissão: kanban:mover.",
+        "parameters": [
+          {
+            "name": "grupo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "O quadro: o nome do grupo das Anotações (cada grupo tem o seu) ou o id do quadro."
+            }
+          },
+          {
+            "name": "nota",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{1,64}$",
+              "description": "O id da nota (o cartão)."
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Opcional. Um texto seu (até 100 letras, sem espaço) que identifica este pedido: repetir a chamada com o mesmo valor não cria outro pedido.",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alocar": {
+                    "type": "array",
+                    "maxItems": 61,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "description": "Quem entra: cada pessoa pelo nome (como em pessoas do quadro) ou pelo código; \"eu\" é a pessoa da conta."
+                  },
+                  "desalocar": {
+                    "type": "array",
+                    "maxItems": 61,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "description": "Quem sai: cada pessoa pelo nome (como em pessoas do quadro) ou pelo código; \"eu\" é a pessoa da conta."
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "grupo",
+                  "nota"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "description": "O pedido guardado e a nota como vai ficar (ela entra quando o Murall estiver aberto)."

@@ -1,12 +1,14 @@
 import { Context, Hono } from 'hono';
 import { dobra } from '../../../contrato/api-v1/escopos';
-import { COLUNAS_MAX, type QuadroV1 } from '../../../contrato/api-v1/kanban';
+import { COLUNAS_MAX, type PessoaDoQuadroV1, type QuadroV1 } from '../../../contrato/api-v1/kanban';
 import { idDeFicha, type CriarNotaV1 } from '../../../contrato/api-v1/operacoes';
 import {
   ESCOPO_DA_OP_KANBAN,
   acharColuna,
+  acharPessoasDoQuadro,
   aplicarNoQuadroV1,
   conferirOpKanban,
+  type AlocarPessoasV1,
   type ApagarColunaV1,
   type CriarColunaV1,
   type EditarColunaV1,
@@ -21,8 +23,8 @@ import { readJson } from '../routes/http';
 import { boardNotFound, findBoard, type QuadroComPedidos } from './kanban-read';
 
 /**
- * Escrever no Kanban (PLANO-API.md, 7.4; rodada 8): pôr e mover cartões, tirar do quadro, e criar,
- * mudar e apagar colunas. Cada rota confere a forma (contrato/api-v1/operacoes-kanban.ts), a
+ * Escrever no Kanban (PLANO-API.md, 7.4; rodada 8): pôr e mover cartões, tirar do quadro, alocar pessoas
+ * num cartão, e criar, mudar e apagar colunas. Cada rota confere a forma (contrato/api-v1/operacoes-kanban.ts), a
  * permissão, os grupos da chave e o que dá para conferir no quadro como vai ficar (a coluna existe? a
  * nota é do grupo do quadro?), e guarda um pedido. Responde 202 com o pedido e o cartão (ou a coluna)
  * como vai ficar; quem aplica é o Murall aberto.
@@ -34,6 +36,20 @@ const columnNames = (q: Pick<QuadroV1, 'colunas'>) => q.colunas.map((c) => c.nom
 /** A coluna que não existe no quadro, com as que existem. */
 export function unknownColumn(q: Pick<QuadroV1, 'colunas' | 'grupo'>, ref: string): HttpError {
   return unprocessable('coluna-desconhecida', `O quadro ${q.grupo} não tem a coluna "${ref.slice(0, 64)}". As colunas são: ${columnNames(q)}.`);
+}
+
+/** As pessoas como o erro as cita: "Bruna Lima (BBBB-1111)". */
+const cited = (people: readonly PessoaDoQuadroV1[]) => people.map((p) => `${p.nome} (${p.codigo})`).join(', ');
+
+/** Os códigos das pessoas citadas pelo nome, pelo código ou por "eu"; a que não existe ou serve para duas volta 422. */
+function codesOf(q: Pick<QuadroV1, 'grupo' | 'pessoas'>, refs: readonly string[]): string[] {
+  const codes = refs.map((ref) => {
+    const found = acharPessoasDoQuadro(q, ref);
+    if (!found.length) throw unprocessable('pessoa-desconhecida', `O grupo ${q.grupo} não tem "${ref.slice(0, 64)}". As pessoas dele são: ${cited(q.pessoas)}.`);
+    if (found.length > 1) throw unprocessable('pessoa-ambigua', `"${ref.slice(0, 64)}" serve para mais de uma pessoa do grupo ${q.grupo}: ${cited(found)}. Mande o código.`);
+    return found[0]!.codigo;
+  });
+  return [...new Set(codes)];
 }
 
 export function kanbanWriteRoutes(app: Hono, deps: Deps): void {
@@ -111,6 +127,25 @@ export function kanbanWriteRoutes(app: Hono, deps: Deps): void {
     const d = check('cartao.tirar', {}, q);
     const { row, repeated } = await createRequest(deps, me, 'cartao.tirar', note, d, idem);
     return c.json({ pedido: requestOut(row, deps.now()), cartao: null, ...(repeated ? { repetido: true } : {}) }, 202);
+  });
+
+  // Alocar pessoas num cartão (ou tirar): só as do grupo compartilhado do quadro. O pedido guarda os códigos.
+  app.patch('/ext/v1/kanban/:grupo/cartoes/:nota/pessoas', async (c) => {
+    const { me, q, idem } = await start(c, 'cartao.alocar');
+    const note = c.req.param('nota');
+    const d = check('cartao.alocar', await readJson(c), q) as AlocarPessoasV1;
+    if (!q.cartoes.some((x) => x.nota === note)) {
+      throw new HttpError(404, 'cartao-nao-encontrado', `A nota ${note.slice(0, 64)} não está no quadro ${q.grupo}: ponha-a nele antes, com mover_cartao.`);
+    }
+    if (!q.pessoas.length) {
+      throw unprocessable('quadro-sem-pessoas', `O quadro ${q.grupo} não tem quem alocar: só se alocam as pessoas de um grupo compartilhado (dividido com mais alguém no Murall).`);
+    }
+    const dados: AlocarPessoasV1 = { quadro: q.id, ...(d.alocar ? { alocar: codesOf(q, d.alocar) } : {}), ...(d.desalocar ? { desalocar: codesOf(q, d.desalocar) } : {}) };
+    // a mesma pessoa pelo nome numa lista e pelo código na outra
+    check('cartao.alocar', { ...dados }, q);
+    const { row, repeated } = await createRequest(deps, me, 'cartao.alocar', note, dados, idem);
+    const after = aplicarNoQuadroV1(q, 'cartao.alocar', note, dados);
+    return c.json({ pedido: requestOut(row, deps.now()), cartao: after.cartoes.find((x) => x.nota === note) ?? null, ...(repeated ? { repetido: true } : {}) }, 202);
   });
 
   // Criar uma coluna (no fim, ou depois de outra).

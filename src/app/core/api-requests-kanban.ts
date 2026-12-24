@@ -1,6 +1,7 @@
 import type { CartaoV1, ColunaV1 } from '../../../contrato/api-v1/kanban';
 import {
   conferirOpKanban,
+  type AlocarPessoasV1,
   type ApagarColunaV1,
   type CriarColunaV1,
   type EditarColunaV1,
@@ -11,6 +12,7 @@ import {
 import { andList } from './api-keys';
 import { withLook } from './card-look';
 import { quadroV1 } from './api-mirror-kanban';
+import { BoardTeam, peopleLine } from './board-people';
 import {
   BoardCategory,
   IMPORTANCE_LABEL,
@@ -33,6 +35,7 @@ import {
   setImportance,
   setStatus,
   setWall,
+  togglePerson,
   touch,
   updateColumn,
 } from './kanban';
@@ -41,9 +44,9 @@ import { Review, fold, isCanvas, isDoneForAll, isNote, withDone } from './review
 /**
  * Os pedidos do Kanban aplicados pelo site (PLANO-API.md, 9.2; rodada 8), pelas mesmas funções da
  * tela (core/kanban.ts, pelo `KanbanStore`): pôr e mover cartões (com a coluna que finaliza
- * finalizando a nota, e a que não finaliza abrindo de novo, como no arrastar), tirar do quadro, e criar,
- * mudar e apagar colunas. Sem a pergunta das dependências abertas (não há tela para responder): o
- * resultado conta. Também a nota nova que já nasce numa coluna (`placeNewNote`).
+ * finalizando a nota, e a que não finaliza abrindo de novo, como no arrastar), tirar do quadro, alocar pessoas
+ * (uma a uma, como na janela da tela), e criar, mudar e apagar colunas. Sem a pergunta das dependências
+ * abertas (não há tela para responder): o resultado conta. Também a nota nova que já nasce numa coluna (`placeNewNote`).
  */
 
 /** O que o aplicador usa do `KanbanStore` (um quadro de mentira nos testes). */
@@ -68,6 +71,8 @@ export interface NoteBook {
   hidden(): ReadonlySet<string>;
   /** Os grupos compartilhados em que a conta só edita ou lê (`categoryKey`): o quadro deles fica fora da API. */
   closed(): ReadonlySet<string>;
+  /** As pessoas do grupo compartilhado de um quadro, pelo id dele (null: o quadro é só da pessoa). */
+  team(boardId: string): BoardTeam | null;
 }
 
 export type KanbanResult = { cartao: CartaoV1 | null; aviso?: string } | { coluna: ColunaV1 | null } | { erro: string };
@@ -76,7 +81,7 @@ export interface KanbanApplied {
   estado: 'aplicado' | 'falhou';
   resultado: KanbanResult;
   /** Como estava (o Desfazer): o cartão e o lugar dele, ou a coluna; null no que não mudou nada e no criar. */
-  antes: CardBefore | ColumnBefore | null;
+  antes: CardBefore | PeopleBefore | ColumnBefore | null;
   carimbo?: string;
   /** A versão da nota antes do carimbo (a coluna que finaliza mudou a nota). */
   desde?: string | null;
@@ -90,6 +95,13 @@ export interface CardBefore {
   done: boolean;
   /** O dia em que estava finalizada (o Desfazer de uma reaberta a finaliza nele, e não hoje). */
   doneAt?: string | null;
+}
+
+/** Quem o pedido pôs e quem tirou do cartão: o Desfazer volta só essas (outra pessoa pode ter alocado mais alguém depois). */
+export interface PeopleBefore {
+  quadro: string;
+  postas: string[];
+  tiradas: string[];
 }
 
 /** A coluna antes do pedido, o lugar dela e (no apagar) os cartões que estavam nela. */
@@ -132,14 +144,14 @@ function cardV1(book: KanbanBook, notes: NoteBook, boardId: string, note: string
   const b = boardById(book, boardId);
   if (!b) return null;
   const label = labelOf(book, b);
-  return quadroV1(b, label, book.groupKanbanOnly(label), reachable(notes)).cartoes.find((c) => c.nota === note) ?? null;
+  return quadroV1(b, label, book.groupKanbanOnly(label), reachable(notes), notes.team(b.id)).cartoes.find((c) => c.nota === note) ?? null;
 }
 
 function columnV1(book: KanbanBook, notes: NoteBook, boardId: string, column: string): ColunaV1 | null {
   const b = boardById(book, boardId);
   if (!b) return null;
   const label = labelOf(book, b);
-  return quadroV1(b, label, book.groupKanbanOnly(label), reachable(notes)).colunas.find((c) => c.id === column) ?? null;
+  return quadroV1(b, label, book.groupKanbanOnly(label), reachable(notes), notes.team(b.id)).colunas.find((c) => c.id === column) ?? null;
 }
 
 /**
@@ -223,6 +235,30 @@ export function applyKanbanRequest(book: KanbanBook, notes: NoteBook, req: { op:
       const index = cardsIn(b, cur.column).findIndex((c) => c.note === req.alvo);
       book.update(b.id, (x, when) => removeCard(x, req.alvo, when));
       return { estado: 'aplicado', resultado: { cartao: null }, antes: { quadro: b.id, card: cur, index, done: !!known.get(req.alvo)?.doneAt, doneAt: known.get(req.alvo)?.doneAt ?? null } };
+    }
+    case 'cartao.alocar': {
+      const d = checked.dados as AlocarPessoasV1;
+      const note = req.alvo;
+      const cur = b.cards.find((c) => c.note === note);
+      if (!cur || !belongs(b, known.get(note))) return failed('A nota não está mais no quadro.');
+      const team = notes.team(b.id);
+      if (!team) return failed('O quadro não é mais de um grupo compartilhado com outras pessoas: não há quem alocar.');
+      const on = cur.people ?? [];
+      const gone = (d.alocar ?? []).filter((p) => !team.byCode.has(p));
+      const postas = (d.alocar ?? []).filter((p) => team.byCode.has(p) && !on.includes(p));
+      const tiradas = (d.desalocar ?? []).filter((p) => on.includes(p));
+      if (gone.length && gone.length === d.alocar?.length && !d.desalocar) return failed('Quem o pedido aloca não está mais no grupo.');
+      if (postas.length || tiradas.length) {
+        book.update(b.id, (x, when) => {
+          const y = tiradas.reduce((z, p) => togglePerson(z, note, p, false, when), x);
+          return postas.reduce((z, p) => togglePerson(z, note, p, true, when), y);
+        });
+      }
+      return {
+        estado: 'aplicado',
+        resultado: { cartao: cardV1(book, notes, b.id, note), ...(gone.length ? { aviso: `Ficaram de fora (não estão mais no grupo): ${gone.join(', ')}.` } : {}) },
+        antes: postas.length || tiradas.length ? { quadro: b.id, postas, tiradas } : null,
+      };
     }
     case 'coluna.criar': {
       const d = checked.dados as CriarColunaV1;
@@ -331,6 +367,16 @@ export function undoKanban(book: KanbanBook, notes: NoteBook, t: { op: string; a
     }
     return;
   }
+  if (t.op === 'cartao.alocar') {
+    const was = t.antes as PeopleBefore | null | undefined;
+    if (!was) return;
+    book.update(was.quadro, (x, when) => {
+      const on = x.cards.find((c) => c.note === t.alvo)?.people ?? [];
+      const y = was.postas.filter((p) => on.includes(p)).reduce((z, p) => togglePerson(z, t.alvo, p, false, when), x);
+      return was.tiradas.filter((p) => !on.includes(p)).reduce((z, p) => togglePerson(z, t.alvo, p, true, when), y);
+    });
+    return;
+  }
   const was = t.antes as ColumnBefore | null | undefined;
   if (!was) return;
   const b = boardById(book, was.quadro);
@@ -367,18 +413,28 @@ export function kanbanTitle(book: KanbanBook, notes: NoteBook, t: { op: string; 
   return b ? labelOf(book, b) : 'um quadro que não existe mais';
 }
 
-/** Os nomes das colunas de um pedido, para as frases (a do alvo também pelo `antes`, se ela sumiu). */
-export function columnNames(book: KanbanBook, t: { op: string; alvo: string; dados: unknown; antes?: unknown }): ColumnNames {
+/**
+ * Os nomes das colunas de um pedido, para as frases (a do alvo também pelo `antes`, se ela sumiu), e as pessoas do
+ * grupo do quadro (`team`).
+ */
+export function columnNames(book: KanbanBook, t: { op: string; alvo: string; dados: unknown; antes?: unknown }, team: NoteBook['team'] = () => null): ColumnNames {
   const quadro = (t.dados as { quadro?: string } | null)?.quadro;
   const b = quadro ? boardById(book, quadro) : undefined;
   const of = (ref: string) => (b ? (columnOf(b, ref)?.name ?? null) : null);
-  return { target: t.op.startsWith('coluna.') ? (of(t.alvo) ?? (t.antes as ColumnBefore | null | undefined)?.column?.name ?? null) : null, of };
+  return { target: t.op.startsWith('coluna.') ? (of(t.alvo) ?? (t.antes as ColumnBefore | null | undefined)?.column?.name ?? null) : null, of, people: quadro ? team(quadro) : null };
 }
 
-/** Os nomes das colunas para as frases: a do pedido (o alvo, nas colunas) e uma qualquer pelo id. */
+/** Os nomes das colunas para as frases: a do pedido (o alvo, nas colunas) e uma qualquer pelo id; e as pessoas do quadro. */
 export interface ColumnNames {
   target: string | null;
   of(ref: string): string | null;
+  people?: BoardTeam | null;
+}
+
+/** As pessoas de um pedido pelos nomes ("Ana e você"); a que saiu do grupo não tem mais nome aqui. */
+function whoLine(codes: unknown, team: BoardTeam | null | undefined): string | null {
+  if (!Array.isArray(codes) || !codes.length) return null;
+  return peopleLine(codes.map((c) => team?.byCode.get(c as string) ?? { nome: 'alguém que saiu do grupo', eu: false }));
 }
 
 /**
@@ -404,6 +460,12 @@ export function kanbanWords(op: string, dados: unknown, title: string, past: boo
     }
     case 'cartao.tirar':
       return `${v('Tirar', 'tirou')} ${t} do quadro`;
+    case 'cartao.alocar': {
+      const on = whoLine(d['alocar'], cols.people);
+      const off = whoLine(d['desalocar'], cols.people);
+      if (!on) return `${v('Desalocar', 'desalocou')} ${off ?? 'alguém'} de ${t}`;
+      return `${v('Alocar', 'alocou')} ${on} em ${t}${off ? ` e ${v('desalocar', 'desalocou')} ${off}` : ''}`;
+    }
     case 'coluna.criar':
       return `${v('Criar', 'criou')} a coluna “${String(d['nome'] ?? '')}” no quadro ${title}`;
     case 'coluna.editar': {

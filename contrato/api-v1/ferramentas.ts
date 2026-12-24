@@ -315,6 +315,13 @@ const importancia: Esquema = {
 };
 const status: Esquema = { type: ['string', 'null'], maxLength: 28, description: 'Umas palavras ao lado da importância ("Em revisão", "Com o Sérgio"); null tira.' };
 
+const pessoasArg = (o: string): Esquema => ({
+  type: 'array',
+  maxItems: 61,
+  items: { type: 'string', minLength: 1, maxLength: 64 },
+  description: `${o}: cada pessoa pelo nome (como em pessoas do quadro) ou pelo código; "eu" é a pessoa da conta.`,
+});
+
 /** Onde a nota nova nasce no quadro do grupo dela (o `kanban` de criar_nota). */
 const NO_QUADRO: Esquema = {
   type: 'object',
@@ -328,7 +335,7 @@ export const FERRAMENTAS_DO_KANBAN: readonly Ferramenta[] = [
     nome: 'ver_kanban',
     titulo: 'Ver o Kanban',
     descricao:
-      'Sem grupo: os quadros (um por grupo das Anotações) com as colunas. Com grupo: o quadro inteiro, com os cartões de cada coluna na ordem da tela (cada cartão é uma nota: o título, as tags, se está finalizada, a importância, o status, as dependências e se aparece também no mural).',
+      'Sem grupo: os quadros (um por grupo das Anotações) com as colunas. Com grupo: o quadro inteiro, com os cartões de cada coluna na ordem da tela (cada cartão é uma nota: o título, as tags, se está finalizada, a importância, o status, as dependências, quem está alocado e se aparece também no mural). Num grupo compartilhado, pessoas são as que podem ser alocadas.',
     escopo: 'kanban:ler',
     somenteLeitura: true,
     destrutiva: false,
@@ -372,6 +379,27 @@ export const FERRAMENTAS_DO_KANBAN: readonly Ferramenta[] = [
     entrada: obj({ grupo: grupoArg, nota: { type: 'string', pattern: '^[\\w-]{1,64}$', description: 'O id da nota.' }, chave_idempotencia: idem }, ['grupo', 'nota']),
     metodo: 'DELETE',
     caminho: '/ext/v1/kanban/:grupo/cartoes/:nota',
+  },
+  {
+    nome: 'alocar_pessoas',
+    titulo: 'Alocar pessoas num cartão',
+    descricao:
+      'Aloca pessoas num cartão do Kanban (os responsáveis pela tarefa) ou tira quem estava. Só num quadro de grupo compartilhado, e só as pessoas do grupo (veja pessoas do quadro em ver_contexto ou ver_kanban; não são as pessoas dos Gastos). Diga só quem entra e quem sai: os outros alocados ficam. A nota tem de estar no quadro (senão, mover_cartao antes).',
+    escopo: 'kanban:mover',
+    somenteLeitura: false,
+    destrutiva: false,
+    entrada: obj(
+      {
+        grupo: grupoArg,
+        nota: { type: 'string', pattern: '^[\\w-]{1,64}$', description: 'O id da nota (o cartão).' },
+        alocar: pessoasArg('Quem entra'),
+        desalocar: pessoasArg('Quem sai'),
+        chave_idempotencia: idem,
+      },
+      ['grupo', 'nota'],
+    ),
+    metodo: 'PATCH',
+    caminho: '/ext/v1/kanban/:grupo/cartoes/:nota/pessoas',
   },
   {
     nome: 'criar_coluna',
@@ -1250,7 +1278,7 @@ export const FERRAMENTAS: readonly Ferramenta[] = [
     nome: 'ver_contexto',
     titulo: 'Ver o contexto',
     descricao:
-      'A conta, o dia de hoje no fuso dela, o que esta chave pode, o vocabulário das Anotações (grupos com as pastas, a árvore inteira, e as tags; tags fixas), o do Kanban (os quadros e as colunas), o dos Estudos (os baralhos), o dos Gastos (envelopes, pessoas, os meses com lançamento), o do Calendário (as cores e os meses que ver_agenda alcança) e o dos murais (quantos desejos e pra depois há, as pastas e as tags da Wishlist de cada mural, e as notas de cada mural para escrever fichas). Chame antes de criar ou mudar, e use os nomes que já existem.',
+      'A conta, o dia de hoje no fuso dela, o que esta chave pode, o vocabulário das Anotações (grupos com as pastas, a árvore inteira, e as tags; tags fixas), o do Kanban (os quadros, as colunas e, nos grupos compartilhados, as pessoas que podem ser alocadas), o dos Estudos (os baralhos), o dos Gastos (envelopes, pessoas, os meses com lançamento), o do Calendário (as cores e os meses que ver_agenda alcança) e o dos murais (quantos desejos e pra depois há, as pastas e as tags da Wishlist de cada mural, e as notas de cada mural para escrever fichas). Chame antes de criar ou mudar, e use os nomes que já existem.',
     escopo: [
       'notas:ler',
       'gastos:ler',

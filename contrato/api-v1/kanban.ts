@@ -22,6 +22,22 @@ export interface ColunaV1 {
   cartoes: number;
 }
 
+/** Uma pessoa alocada num cartão: o código da conta no Murall (`K7QF-M2XA`) e o nome. */
+export interface PessoaAlocadaV1 {
+  codigo: string;
+  nome: string;
+}
+
+/** Uma pessoa do grupo compartilhado do quadro: só estas podem ser alocadas nos cartões dele. */
+export interface PessoaDoQuadroV1 extends PessoaAlocadaV1 {
+  papel: PapelNoGrupoV1;
+  /** É a pessoa da conta (a dona da chave). */
+  eu: boolean;
+}
+
+export type PapelNoGrupoV1 = 'dono' | 'gestor' | 'editor' | 'leitor';
+export const PAPEIS_NO_GRUPO: readonly PapelNoGrupoV1[] = ['dono', 'gestor', 'editor', 'leitor'];
+
 export interface CartaoV1 {
   /** O id da nota (o cartão é a própria nota). */
   nota: string;
@@ -39,6 +55,8 @@ export interface CartaoV1 {
   /** A nota aparece também no mural das Anotações (senão, só no Kanban). */
   no_mural: boolean;
   tags: string[];
+  /** Quem está alocado, na ordem em que foi posto (só num quadro de grupo compartilhado; quem saiu do grupo não vai). */
+  pessoas: PessoaAlocadaV1[];
 }
 
 export interface QuadroV1 {
@@ -48,6 +66,8 @@ export interface QuadroV1 {
   grupo: string;
   /** As notas do quadro ficam só no Kanban, fora do mural (a não ser a que diz outra coisa em no_mural). */
   so_no_kanban: boolean;
+  /** As pessoas do grupo compartilhado do quadro, que podem ser alocadas nos cartões; vazia num quadro só da pessoa. */
+  pessoas: PessoaDoQuadroV1[];
   /** Da esquerda para a direita. */
   colunas: ColunaV1[];
   /** Coluna por coluna, cada uma de cima para baixo. */
@@ -62,6 +82,10 @@ export const CARTOES_MAX = 1000;
 export const NOME_DA_COLUNA_MAX = 40;
 export const STATUS_MAX = 28;
 export const DEPENDENCIAS_MAX = 30;
+/** Quantas pessoas cabem num cartão: o dono do grupo e os 60 membros. */
+export const PESSOAS_NO_CARTAO_MAX = 61;
+/** O código de uma conta, como o Murall mostra (`K7QF-M2XA`: números e letras, sem I, L, O e U). */
+export const CODIGO_DA_PESSOA_RE = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
 
 /** O quadro com os lugares e as contagens refeitos (depois de mexer nos cartões, na prévia de um pedido). */
 export function renumerar(q: QuadroV1): QuadroV1 {

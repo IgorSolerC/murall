@@ -29,6 +29,7 @@ import { LocalData } from './local-data';
 import { Review, TEXT_MAX, sanitizeReview } from './review';
 import { ReviewStore } from './review-store';
 import { ApiReach } from './api-reach';
+import { BoardPerson, BoardTeam } from './board-people';
 import { SpendingStore } from './spending-store';
 import { deleteDatabase } from './erase-save';
 import { BOARDS_DB } from './free-board-store';
@@ -536,6 +537,35 @@ describe('os pedidos da API: o serviço (ApiRequests)', () => {
     ]);
     expect(concluded[1].resultado.cartao).toEqual(jasmine.objectContaining({ nota: 'r0002', coluna: 'rcolrev', titulo: 'Relatório' }));
     expect(concluded[2].resultado.nota.kanban).toEqual(jasmine.objectContaining({ coluna: 'Fazendo', importancia: 'critico' }));
+  });
+
+  it('alocar pessoas: entra no quadro do grupo compartilhado, com o resultado e a frase com os nomes', async () => {
+    const { s, store } = setup();
+    store.add(note('r0002', 'Relatório', { category: 'Trabalho' }));
+    const quadro = boardIdFor('Trabalho');
+    const bia: BoardPerson = { codigo: 'BBBB-2222', nome: 'Bia', foto: null, papel: 'editor', role: 'Editor', eu: false };
+    const team: BoardTeam = { people: [bia], byCode: new Map([[bia.codigo, bia]]), canAssign: true };
+    TestBed.inject(ApiReach).attach({ managed: () => new Set(), closed: () => new Set(), teams: () => new Map([[quadro, team]]) });
+    const pedido = req('pd_p', 'cartao.alocar', 'r0002', { quadro, alocar: [bia.codigo] });
+    open = [req('pd_m', 'cartao.mover', 'r0002', { quadro }), pedido];
+    expect(requestWords(pedido.op, pedido.dados, s.titleOf(pedido), false, s.columnNames(pedido))).toBe('Alocar Bia em “Relatório”');
+    s.noteHeads(heads(2));
+    expect(await s.applyOpen('aparelho1')).toBeTrue();
+    expect(TestBed.inject(KanbanStore).boardFor('Trabalho').cards.map((c) => c.people)).toEqual([[bia.codigo]]);
+    await s.conclude();
+    expect(concluded.map((i) => [i.id, i.estado])).toEqual([['pd_m', 'aplicado'], ['pd_p', 'aplicado']]);
+    expect(concluded[1].resultado.cartao.pessoas).toEqual([{ codigo: 'BBBB-2222', nome: 'Bia' }]);
+  });
+
+  it('a operação que este site não conhece (de uma versão nova) fica esperando, sem se perder nem parar as outras', async () => {
+    const { s, store } = setup();
+    open = [req('pd_x', 'cartao.do-futuro', 'r0001', { quadro: 'x' }), req('pd_a', 'nota.fixar', 'r0001')];
+    s.noteHeads(heads(2));
+    expect(await s.applyOpen('aparelho1')).toBeTrue();
+    await s.conclude();
+    expect(concluded.map((i) => i.id)).toEqual(['pd_a']);
+    expect(store.get('r0001')!.noteRank).toBeDefined();
+    expect(open.map((r) => r.id)).toEqual(['pd_x']);
   });
 
   it('o guardado de outra conta não vale aqui', async () => {

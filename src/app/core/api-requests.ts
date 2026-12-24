@@ -751,6 +751,7 @@ export class ApiRequests {
     sharedIds: () => this.store.sharedIds(),
     hidden: () => this.reach.hidden(),
     closed: () => this.reach.closed(),
+    team: (id) => this.reach.teams().get(id) ?? null,
   };
 
   /** Os pedidos abertos que a nuvem contou na última conversa: pendentes (para aplicar) e para aprovar. */
@@ -1113,11 +1114,11 @@ export class ApiRequests {
     return { before, after: aplicarNaNotaV1(before, r.op as OpNota, checked.dados, now, folders) };
   }
 
-  /** Os nomes das colunas de um pedido do Kanban (para as frases da folha e do histórico). */
+  /** Os nomes das colunas e as pessoas de um pedido do Kanban (para as frases da folha e do histórico). */
   columnNames(t: Pick<SiteRequest, 'op' | 'alvo' | 'dados'> & { antes?: unknown }): ColumnNames {
     // nos dos Estudos, os nomes dos baralhos
     if (isStudyOp(t.op)) return deckNames(this.study);
-    return columnNames(this.kanban, t);
+    return columnNames(this.kanban, t, this.book.team);
   }
 
   /** Os pendentes que este site sabe aplicar e que ainda não entraram aqui, na ordem de chegada. */

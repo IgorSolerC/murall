@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QuadroV1 } from '../../contrato/api-v1/kanban';
 import { conferirOp } from '../../contrato/api-v1/operacoes';
-import { acharColuna, aplicarNoQuadroV1, conferirOpKanban, vizinha } from '../../contrato/api-v1/operacoes-kanban';
+import { acharColuna, acharPessoasDoQuadro, aplicarNoQuadroV1, conferirOpKanban, vizinha } from '../../contrato/api-v1/operacoes-kanban';
 import { QUADRO_TRABALHO } from './kanban.suite';
 
 /** As operações no Kanban (contrato/api-v1/operacoes-kanban.ts): a API mostra o quadro como o site vai deixar. */
@@ -74,7 +74,7 @@ describe('as operações no Kanban', () => {
     const q = aplicarNoQuadroV1(Q, 'cartao.mover', 'nova', { quadro: Q.id, importancia: 'medio' }, { titulo: 'Nova', finalizada: false, tags: ['x'] });
     expect(placeOf(q)[0]).toBe('A fazer: nova trab-1 trab-3');
     expect(q.cartoes.find((c) => c.nota === 'nova')).toEqual({
-      nota: 'nova', titulo: 'Nova', coluna: 'c-afazer', posicao: 0, finalizada: false, importancia: 'medio', status: null, depende_de: [], no_mural: true, tags: ['x'],
+      nota: 'nova', titulo: 'Nova', coluna: 'c-afazer', posicao: 0, finalizada: false, importancia: 'medio', status: null, depende_de: [], no_mural: true, tags: ['x'], pessoas: [],
     });
   });
 
@@ -83,6 +83,30 @@ describe('as operações no Kanban', () => {
     expect(placeOf(aplicarNoQuadroV1(Q, 'cartao.mover', 'trab-4', { quadro: Q.id, coluna: 'c-afazer', posicao: 9 }))[0]).toBe('A fazer: trab-1 trab-3 trab-4');
     const sorted: QuadroV1 = { ...Q, colunas: Q.colunas.map((c) => (c.id === 'c-afazer' ? { ...c, ordem: 'Por importância.' } : c)) };
     expect(placeOf(aplicarNoQuadroV1(sorted, 'cartao.mover', 'trab-4', { quadro: Q.id, coluna: 'c-afazer', posicao: 2 }))[0]).toBe('A fazer: trab-4 trab-1 trab-3');
+  });
+
+  it('acha as pessoas pelo código (com ou sem hífen), por "eu", pelo nome inteiro e, sem ninguém com ele, pelo começo', () => {
+    const who = (ref: string) => acharPessoasDoQuadro(Q, ref).map((p) => p.nome);
+    expect(who('bbbb-2222')).toEqual(['Bruna Lima']);
+    expect(who('BBBB2222')).toEqual(['Bruna Lima']);
+    expect([who('eu'), who('Você')]).toEqual([['Ana'], ['Ana']]);
+    expect(who(' ZE ')).toEqual(['Zé']);
+    expect(who('Bruna')).toEqual(['Bruna Lima', 'Bruna Reis']);
+    expect(who('Bru')).toEqual([]);
+    // o nome inteiro ganha do começo de outro
+    expect(acharPessoasDoQuadro({ pessoas: [...Q.pessoas, { codigo: 'EEEE-5555', nome: 'Bruna', papel: 'editor', eu: false }] }, 'bruna').map((p) => p.codigo)).toEqual(['EEEE-5555']);
+  });
+
+  it('alocar: quem entra vai para o fim, quem já estava fica no lugar, quem sai sai; sem mexer no resto do cartão', () => {
+    const people = (d: { alocar?: string[]; desalocar?: string[] }, nota = 'trab-4') =>
+      aplicarNoQuadroV1(Q, 'cartao.alocar', nota, { quadro: Q.id, ...d }).cartoes.find((c) => c.nota === nota)!.pessoas.map((p) => p.nome);
+    expect(people({ alocar: ['AAAA-1111', 'BBBB-2222'] })).toEqual(['Bruna Lima', 'Ana']);
+    expect(people({ alocar: ['DDDD-4444'], desalocar: ['BBBB-2222'] })).toEqual(['Zé']);
+    expect(people({ desalocar: ['BBBB-2222'] })).toEqual([]);
+    // quem não é do grupo não aparece
+    expect(people({ alocar: ['XXXX-0000'] }, 'trab-1')).toEqual([]);
+    const q = aplicarNoQuadroV1(Q, 'cartao.alocar', 'trab-4', { quadro: Q.id, desalocar: ['BBBB-2222'] });
+    expect(q).toEqual({ ...Q, cartoes: Q.cartoes.map((c) => (c.nota === 'trab-4' ? { ...c, pessoas: [] } : c)) });
   });
 
   it('tirar, e as colunas: criar (depois de outra), mudar (o nome, o lugar), apagar (os cartões vão para a vizinha, para outra, ou saem)', () => {

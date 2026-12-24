@@ -3,10 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import type { QuadroV1 } from '../../../contrato/api-v1/kanban';
 import { ApiMirror } from './api-mirror';
 import { kanbanMirror, quadroV1 } from './api-mirror-kanban';
+import { teamOf } from './board-people';
 import { CloudAccount } from './cloud-account';
-import { BoardCategory, KanbanBoard, freshBoard, placeCard, setDeps, setImportance, setStatus, setWall, updateColumn } from './kanban';
+import { BoardCategory, KanbanBoard, freshBoard, placeCard, setDeps, setPeople, setImportance, setStatus, setWall, updateColumn } from './kanban';
 import { KanbanStore } from './kanban-store';
 import { sortSentence } from './kanban-sort';
+import { SharedGroup } from './shared-groups';
 import { Review, sanitizeReview } from './review';
 import { ReviewStore } from './review-store';
 import { Settings } from './settings';
@@ -64,36 +66,68 @@ const NOTES = [
 describe('o espelho da API: o quadro em v1', () => {
   it('as colunas e os cartões como a tela mostra: só as notas do grupo, com o que a AI precisa ler', () => {
     const b = board();
-    const q = quadroV1(b, 'Trabalho', false, byId(NOTES));
+    const q = quadroV1(b, 'Trabalho', false, byId(NOTES), null);
     const [afazer, fazendo, feito] = b.columns.map((c) => c.id);
     expect(q).toEqual({
       id: b.id,
       grupo: 'Trabalho',
       so_no_kanban: false,
+      pessoas: [],
       colunas: [
         { id: afazer!, nome: 'A fazer', finaliza: false, pula: false, ordem: null, cartoes: 2 },
         { id: fazendo!, nome: 'Fazendo', finaliza: false, pula: false, ordem: null, cartoes: 1 },
         { id: feito!, nome: 'Feito', finaliza: true, pula: false, ordem: null, cartoes: 1 },
       ],
       cartoes: [
-        { nota: 'r-pauta', titulo: 'Pauta da reunião', coluna: afazer!, posicao: 0, finalizada: false, importancia: null, status: null, depende_de: [], no_mural: true, tags: ['urgente'] },
+        { nota: 'r-pauta', titulo: 'Pauta da reunião', coluna: afazer!, posicao: 0, finalizada: false, importancia: null, status: null, depende_de: [], no_mural: true, tags: ['urgente'], pessoas: [] },
         // a dependência de uma nota que não existe mais fica de fora
-        { nota: 'r-relat', titulo: 'Relatório', coluna: afazer!, posicao: 1, finalizada: false, importancia: 'critico', status: null, depende_de: ['r-pauta'], no_mural: true, tags: [] },
-        { nota: 'r-plan', titulo: 'Planilha', coluna: fazendo!, posicao: 0, finalizada: false, importancia: null, status: 'Com o Sérgio', depende_de: [], no_mural: false, tags: [] },
-        { nota: 'r-feito', titulo: 'Arquivo morto', coluna: feito!, posicao: 0, finalizada: true, importancia: null, status: null, depende_de: [], no_mural: true, tags: [] },
+        { nota: 'r-relat', titulo: 'Relatório', coluna: afazer!, posicao: 1, finalizada: false, importancia: 'critico', status: null, depende_de: ['r-pauta'], no_mural: true, tags: [], pessoas: [] },
+        { nota: 'r-plan', titulo: 'Planilha', coluna: fazendo!, posicao: 0, finalizada: false, importancia: null, status: 'Com o Sérgio', depende_de: [], no_mural: false, tags: [], pessoas: [] },
+        { nota: 'r-feito', titulo: 'Arquivo morto', coluna: feito!, posicao: 0, finalizada: true, importancia: null, status: null, depende_de: [], no_mural: true, tags: [], pessoas: [] },
       ],
       versao: b.at,
     });
     // a ordem dos campos é a da v1 (a impressão depende dela)
-    expect(Object.keys(q)).toEqual(['id', 'grupo', 'so_no_kanban', 'colunas', 'cartoes', 'versao']);
-    expect(Object.keys(q.cartoes[0]!)).toEqual(['nota', 'titulo', 'coluna', 'posicao', 'finalizada', 'importancia', 'status', 'depende_de', 'no_mural', 'tags']);
+    expect(Object.keys(q)).toEqual(['id', 'grupo', 'so_no_kanban', 'pessoas', 'colunas', 'cartoes', 'versao']);
+    expect(Object.keys(q.cartoes[0]!)).toEqual(['nota', 'titulo', 'coluna', 'posicao', 'finalizada', 'importancia', 'status', 'depende_de', 'no_mural', 'tags', 'pessoas']);
+  });
+
+  it('num grupo compartilhado: as pessoas dele, e quem está alocado em cada cartão (quem saiu do grupo não vai)', () => {
+    const group: SharedGroup = {
+      id: 'gTrabalho001',
+      dono: { codigo: 'AAAA-1111', nome: 'Ana', foto: { emoji: '🐱', cor: 'rosa' } },
+      papel: 'gestor',
+      rev: 1,
+      versao: 1,
+      dados: { nome: 'Trabalho' },
+      publico: false,
+      notas: 0,
+      membros: [
+        { codigo: 'ZZZZ-3333', nome: 'Zeca', foto: null, papel: 'leitor', desde: '' },
+        { codigo: 'BBBB-2222', nome: 'Bia', foto: null, papel: 'gestor', desde: '' },
+      ],
+      atualizadoEm: '',
+    };
+    const b = setPeople(board(), 'r-relat', ['ZZZZ-3333', 'SAEM-0000', 'BBBB-2222'], AT);
+    const q = quadroV1(b, 'Trabalho', false, byId(NOTES), teamOf(group, 'BBBB-2222'));
+    // a foto não vai: a API só precisa de quem é quem
+    expect(q.pessoas).toEqual([
+      { codigo: 'BBBB-2222', nome: 'Bia', papel: 'gestor', eu: true },
+      { codigo: 'AAAA-1111', nome: 'Ana', papel: 'dono', eu: false },
+      { codigo: 'ZZZZ-3333', nome: 'Zeca', papel: 'leitor', eu: false },
+    ]);
+    expect(q.cartoes.find((c) => c.nota === 'r-relat')!.pessoas).toEqual([
+      { codigo: 'ZZZZ-3333', nome: 'Zeca' },
+      { codigo: 'BBBB-2222', nome: 'Bia' },
+    ]);
+    expect(q.cartoes.find((c) => c.nota === 'r-pauta')!.pessoas).toEqual([]);
   });
 
   it('a coluna que se arruma sozinha vai arrumada, com a regra em palavras; a que pula, marcada', () => {
     let b = board();
     const afazer = b.columns[0]!.id;
     b = updateColumn(b, afazer, { sort: [{ by: 'importancia' }], skip: true }, AT);
-    const q = quadroV1(b, 'Trabalho', false, byId(NOTES));
+    const q = quadroV1(b, 'Trabalho', false, byId(NOTES), null);
     expect(q.colunas[0]).toEqual(jasmine.objectContaining({ pula: true, ordem: sortSentence([{ by: 'importancia' }]) }));
     expect(q.cartoes.filter((c) => c.coluna === afazer).map((c) => [c.nota, c.posicao])).toEqual([
       ['r-relat', 0],
@@ -104,7 +138,7 @@ describe('o espelho da API: o quadro em v1', () => {
   it('só no Kanban: o grupo pede, e o cartão que escolheu o mural fica no mural', () => {
     let b = board();
     b = setWall(b, 'r-pauta', true, AT);
-    const q = quadroV1(b, 'Trabalho', true, byId(NOTES));
+    const q = quadroV1(b, 'Trabalho', true, byId(NOTES), null);
     expect(q.so_no_kanban).toBeTrue();
     expect(q.cartoes.map((c) => [c.nota, c.no_mural])).toEqual([
       ['r-pauta', true],
@@ -116,7 +150,7 @@ describe('o espelho da API: o quadro em v1', () => {
 
   it('a compartilhada (fora do mapa) não vai, nem como cartão nem como dependência', () => {
     const notes = byId(NOTES.filter((n) => n.id !== 'r-pauta'));
-    const q = quadroV1(board(), 'Trabalho', false, notes);
+    const q = quadroV1(board(), 'Trabalho', false, notes, null);
     expect(q.cartoes.map((c) => c.nota)).toEqual(['r-relat', 'r-plan', 'r-feito']);
     expect(q.cartoes[0]!.depende_de).toEqual([]);
     expect(q.colunas[0]!.cartoes).toBe(1);
@@ -128,7 +162,7 @@ describe('o espelho da API: o quadro em v1', () => {
       { key: 'trabalho', label: 'Trabalho', notes: 4 },
       { key: 'estudos', label: 'Estudos', notes: 1 },
     ];
-    const qs = kanbanMirror({ categories, boardFor: (l) => (l === 'Trabalho' ? stored : freshBoard(l)), kanbanOnly: (l) => l === 'Estudos' }, byId(NOTES));
+    const qs = kanbanMirror({ categories, boardFor: (l) => (l === 'Trabalho' ? stored : freshBoard(l)), kanbanOnly: (l) => l === 'Estudos', team: () => null }, byId(NOTES));
     expect(qs.map((q) => [q.grupo, q.so_no_kanban, q.colunas.map((c) => c.nome).join('/'), q.versao])).toEqual([
       ['Trabalho', false, 'A fazer/Fazendo/Feito', stored.at],
       ['Estudos', true, 'A fazer/Fazendo/Feito', '1970-01-01T00:00:00.000Z'],

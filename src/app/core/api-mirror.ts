@@ -345,7 +345,8 @@ export class ApiMirror {
   /**
    * As compartilhadas que a API alcança (as dos grupos em que a conta é dono ou gestor, core/api-reach.ts), como
    * estão agora. Elas mudam pela nuvem delas, sem o mural mudar de rev: quando outra pessoa do grupo mexe numa
-   * (ou a conta passa a ser gestora, ou deixa de ser), o espelho confere de novo 5 s depois.
+   * (ou a conta passa a ser gestora, ou deixa de ser), o espelho confere de novo 5 s depois. O Kanban desses grupos e
+   * as pessoas deles também (moram no documento do grupo): sem isso, a API mostrava o cartão de antes do pedido dela.
    */
   private readonly reached = computed(
     () => {
@@ -357,6 +358,8 @@ export class ApiMirror {
   private reachedTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly reachedWatch = effect(() => {
     this.reached();
+    this.reach.boards();
+    this.reach.teams();
     // também a primeira vez: os grupos e as compartilhadas chegam do banco do aparelho depois da abertura, e a
     // primeira sincronização pode ter espelhado antes deles (sem nenhuma rodada ainda, `kick` não faz nada)
     untracked(() => {
@@ -438,7 +441,7 @@ export class ApiMirror {
       const notes = new Map(this.store.notes().filter((n) => !hidden.has(n.id)).map((n) => [n.id, n]));
       // (o quadro de um grupo compartilhado em que a conta só edita ou lê não vai: core/api-reach.ts)
       const closed = this.reach.closed();
-      const src = { categories: this.kanban.categories().filter((c) => !closed.has(c.key)), boardFor: (l: string) => this.kanban.boardFor(l), kanbanOnly: (l: string) => this.kanban.groupKanbanOnly(l) };
+      const src = { categories: this.kanban.categories().filter((c) => !closed.has(c.key)), boardFor: (l: string) => this.kanban.boardFor(l), kanbanOnly: (l: string) => this.kanban.groupKanbanOnly(l), team: (id: string) => this.reach.teams().get(id) ?? null };
       out.push(...(await hashAll(kanbanMirror(src, notes).map((q) => ({ tipo: 'quadro' as const, id: q.id, dados: q })))));
     }
     if (areas.includes('calendario')) {

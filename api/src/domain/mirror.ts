@@ -69,7 +69,18 @@ import {
   type FichaV1,
   type PraDepoisV1,
 } from '../../../contrato/api-v1/murais';
-import { CARTOES_MAX, COLUNAS_MAX, DEPENDENCIAS_MAX, IMPORTANCIAS, NOME_DA_COLUNA_MAX, STATUS_MAX, type QuadroV1 } from '../../../contrato/api-v1/kanban';
+import {
+  CARTOES_MAX,
+  CODIGO_DA_PESSOA_RE,
+  COLUNAS_MAX,
+  DEPENDENCIAS_MAX,
+  IMPORTANCIAS,
+  NOME_DA_COLUNA_MAX,
+  PAPEIS_NO_GRUPO,
+  PESSOAS_NO_CARTAO_MAX,
+  STATUS_MAX,
+  type QuadroV1,
+} from '../../../contrato/api-v1/kanban';
 import { CONTEXTO_NOTAS, ESPELHO_POR_ENVIO, PASTA_ID_RE, type ContextoNotasV1, type NotaNoEspelhoV1, type NotaV1, type TipoDoEspelho } from '../../../contrato/api-v1/notas';
 import { TEXTO_MAX } from '../../../contrato/api-v1/operacoes';
 import { HttpError } from '../errors';
@@ -339,6 +350,16 @@ function checkContextoGastos(c: Record<string, unknown>): ContextoGastosV1 {
 
 const ID_RE = /^[\w-]{1,64}$/;
 
+/** O nome de uma pessoa em unidades do JS: até 40 letras (domain/name.ts), e um emoji conta mais de uma. */
+const NOME_DA_PESSOA_UNITS = 160;
+
+/** As pessoas de um quadro ou de um cartão (um Murall aberto numa versão de antes não as manda: vão vazias). */
+const pessoasOk = (v: unknown, extra: (p: Record<string, unknown>) => boolean = () => true) =>
+  v === undefined ||
+  (Array.isArray(v) &&
+    v.length <= PESSOAS_NO_CARTAO_MAX &&
+    v.every((p: Record<string, unknown>) => !!p && isStr(p['codigo'], 9) && CODIGO_DA_PESSOA_RE.test(p['codigo']) && isStr(p['nome'], NOME_DA_PESSOA_UNITS) && extra(p)));
+
 /** O quadro v1 tem a forma certa? Só os campos da v1 entram, e cada cartão numa coluna que existe. */
 function checkQuadro(q: Record<string, unknown>, id: string): QuadroV1 {
   const cols = q['colunas'];
@@ -358,6 +379,7 @@ function checkQuadro(q: Record<string, unknown>, id: string): QuadroV1 {
     isStr(q['grupo'], 32) &&
     !!q['grupo'].trim() &&
     typeof q['so_no_kanban'] === 'boolean' &&
+    pessoasOk(q['pessoas'], (p) => (PAPEIS_NO_GRUPO as readonly unknown[]).includes(p['papel']) && typeof p['eu'] === 'boolean') &&
     Array.isArray(cols) &&
     cols.length >= 1 &&
     cols.length <= COLUNAS_MAX &&
@@ -380,13 +402,15 @@ function checkQuadro(q: Record<string, unknown>, id: string): QuadroV1 {
     isStrOrNull(c['status'], STATUS_UNITS) &&
     strList(c['depende_de'], DEPENDENCIAS_MAX, 64) &&
     typeof c['no_mural'] === 'boolean' &&
-    strList(c['tags'], 12, 32);
+    strList(c['tags'], 12, 32) &&
+    pessoasOk(c['pessoas']);
   if (colIds.size !== cols.length || !cards.every(cardOk)) throw bad(`O quadro "${id}" não tem a forma da v1.`);
   const v = q as unknown as QuadroV1;
   return {
     id: v.id,
     grupo: v.grupo,
     so_no_kanban: v.so_no_kanban,
+    pessoas: (v.pessoas ?? []).map((p) => ({ codigo: p.codigo, nome: p.nome, papel: p.papel, eu: p.eu })),
     colunas: v.colunas.map((c) => ({ id: c.id, nome: c.nome, finaliza: c.finaliza, pula: c.pula, ordem: c.ordem, cartoes: c.cartoes })),
     cartoes: v.cartoes.map((c) => ({
       nota: c.nota,
@@ -399,6 +423,7 @@ function checkQuadro(q: Record<string, unknown>, id: string): QuadroV1 {
       depende_de: c.depende_de,
       no_mural: c.no_mural,
       tags: c.tags,
+      pessoas: (c.pessoas ?? []).map((p) => ({ codigo: p.codigo, nome: p.nome })),
     })),
     versao: v.versao,
   };

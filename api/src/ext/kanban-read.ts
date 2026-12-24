@@ -31,6 +31,15 @@ export type QuadroComPedidos = QuadroV1 & { pedidos?: PedidoNoQuadro[] };
 /** O quadro como a lista e o contexto mostram: sem os cartões. */
 export type QuadroResumoV1 = Omit<QuadroV1, 'cartoes'> & { pedidos?: PedidoNoQuadro[] };
 
+/**
+ * O quadro guardado no espelho. O que entrou antes de as pessoas existirem não as tem: vão vazias, até o Murall aberto
+ * mandar o quadro de novo (routes/mirror.ts pede).
+ */
+function boardOf(dados: string): QuadroV1 {
+  const q = JSON.parse(dados) as QuadroV1;
+  return { ...q, pessoas: q.pessoas ?? [], cartoes: q.cartoes.map((c) => (c.pessoas ? c : { ...c, pessoas: [] })) };
+}
+
 /** Dos pedidos abertos da conta, os que mexem no Kanban: os do quadro e as notas novas que nascem nele. */
 function kanbanRows(rows: readonly RequestRow[]): RequestRow[] {
   return rows.filter((r) => (OPS_DO_KANBAN as readonly string[]).includes(r.op) || (r.op === 'nota.criar' && !!(JSON.parse(r.dados) as CriarNotaV1).kanban));
@@ -104,7 +113,10 @@ export async function boardSummaries(deps: Deps, me: KeyCaller): Promise<QuadroR
       `SELECT json_remove(dados, '$.cartoes') AS dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'quadro'${limit.sql} ORDER BY grupo`,
       [me.key.userId, ...limit.params],
     );
-    return rows.map((r) => JSON.parse(r.dados) as QuadroResumoV1);
+    return rows.map((r) => {
+      const q = JSON.parse(r.dados) as QuadroResumoV1;
+      return { ...q, pessoas: q.pessoas ?? [] };
+    });
   }
   const rows = await deps.db.all<{ dados: string }>(`SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'quadro'${limit.sql} ORDER BY grupo`, [
     me.key.userId,
@@ -112,19 +124,20 @@ export async function boardSummaries(deps: Deps, me: KeyCaller): Promise<QuadroR
   ]);
   const out: QuadroResumoV1[] = [];
   for (const r of rows) {
-    const { cartoes: _c, ...q } = await overlayBoard(deps, me.key.userId, JSON.parse(r.dados) as QuadroV1, open, all, false);
+    const { cartoes: _c, ...q } = await overlayBoard(deps, me.key.userId, boardOf(r.dados), open, all, false);
     out.push(q);
   }
   return out;
 }
 
-/** As colunas de cada quadro, para o contexto (o vocabulário: os nomes a usar ao mover). */
+/** As colunas e as pessoas de cada quadro, para o contexto (o vocabulário: os nomes a usar ao mover e ao alocar). */
 export async function kanbanContext(deps: Deps, me: KeyCaller) {
   const boards = await boardSummaries(deps, me);
   return boards.map((q) => ({
     id: q.id,
     grupo: q.grupo,
     so_no_kanban: q.so_no_kanban,
+    pessoas: q.pessoas,
     colunas: q.colunas.map((c: ColunaV1) => ({ id: c.id, nome: c.nome, finaliza: c.finaliza, pula: c.pula })),
   }));
 }
@@ -142,7 +155,7 @@ export async function findBoard(deps: Deps, me: KeyCaller, ref: string): Promise
   );
   if (!row) return null;
   const all = await openRequests(deps, me.key.userId);
-  return overlayBoard(deps, me.key.userId, JSON.parse(row.dados) as QuadroV1, kanbanRows(all), all);
+  return overlayBoard(deps, me.key.userId, boardOf(row.dados), kanbanRows(all), all);
 }
 
 /** O 404 de um quadro que não existe (ou que a chave não alcança), com os que ela alcança. */

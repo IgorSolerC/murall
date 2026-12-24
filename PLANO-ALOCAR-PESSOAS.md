@@ -76,3 +76,16 @@ computador e celular a 2x: o card, a mão em cima, a janela, a tira e a aba Kanb
 - **Consertado:** o papel de cada pessoa (`.papel`) pegava a textura global de `.papel` do site: virou `.funcao`.
 - **Aceito:** na tira do "Só os títulos", com o mouse em cima, as etiquetas cobrem a ponta (os rostos e a importância),
   como já cobriam a importância antes; no toque, ficam só os desenhos.
+
+## Pela API e pelo MCP (24/dez, BUILD 1440)
+
+Pedido do dono: alocar pessoas nas tarefas do Kanban pelo MCP.
+
+- **Ler:** `pessoas` no quadro (o grupo: código, nome, papel e `eu`) e em cada cartão (os alocados), em `ver_contexto` e
+  `ver_kanban`. Só nos grupos em que a conta é dono ou gestor, como o resto do Kanban (`core/api-reach.ts`: `teams`, `boards`).
+- **Escrever:** `alocar_pessoas` (`PATCH /ext/v1/kanban/:grupo/cartoes/:nota/pessoas`), com quem entra e quem sai, nunca a
+  lista inteira: o pedido pode esperar dias, e a lista desfaria o que outra pessoa mudou. O Desfazer volta só o que ele mudou.
+- **Uma operação à parte** (`cartao.alocar`), e não um campo de `cartao.mover`: a aba velha deixa esperando a operação que
+  não conhece, mas aplicaria o mover sem o campo novo, calada.
+- **O espelho** confere de novo quando mudam o Kanban ou as pessoas de um grupo compartilhado: eles moram no documento do
+  grupo, e o mural não muda de rev. O quadro guardado sem `pessoas` vai sem impressão, e o site o manda de novo.

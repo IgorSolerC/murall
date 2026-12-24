@@ -226,8 +226,8 @@ Os nomes na tela são os do pedido; o id técnico é `area:acao`.
 | | Cadastrar notas | `notas:criar` | Criar anotações (privadas, ou no padrão do grupo se ele for privado) |
 | | Alterar notas | `notas:editar` | Título, texto, grupo, assunto, tags, data, capa; acrescentar texto; marcar tarefas; finalizar e reabrir; fixar |
 | | Apagar notas | `notas:apagar` | Apagar (sempre com volta: seção 9.6) |
-| Kanban | Ver o Kanban | `kanban:ler` | Quadros, colunas, cartões, importância, dependências |
-| | Mexer no Kanban | `kanban:mover` | Pôr no quadro, mudar de coluna, importância, status, dependências, "no mural também" |
+| Kanban | Ver o Kanban | `kanban:ler` | Quadros, colunas, cartões, importância, dependências, pessoas do grupo e alocadas |
+| | Mexer no Kanban | `kanban:mover` | Pôr no quadro, mudar de coluna, importância, status, dependências, "no mural também", alocar pessoas (24/dez) |
 | | Arrumar colunas | `kanban:colunas` | Criar, renomear, reordenar, pular e apagar colunas |
 | Calendário | Ver o calendário | `calendario:ler` | Lembretes e as ocorrências entre duas datas |
 | | Alterar calendário | `calendario:escrever` | Criar e mudar lembretes (vão ao Google Agenda se ele estiver ligado) |

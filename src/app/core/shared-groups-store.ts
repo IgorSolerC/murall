@@ -17,6 +17,7 @@ import { GroupDocFolder, NoteFolder, docFolders, mergeFolders, toDocFolders } fr
 import { Settings } from './settings';
 import { GroupFolders } from './group-folders';
 import { ApiReach } from './api-reach';
+import { BoardTeam, teamKey, teamOf } from './board-people';
 import { GroupStudy, StudyPart, mergeStudyParts, readStudyPart, samePart, studyPartDoc } from './shared-study';
 import { GroupStudies } from './group-studies';
 import { OpenPlace } from './open-place';
@@ -301,6 +302,26 @@ export class SharedGroupsStore {
     () => new Set([...this.names()].filter(([id]) => !canManage(this.entries().get(id)?.papel)).map(([, name]) => categoryKey(name))),
     { equal: (a, b) => a.size === b.size && [...a].every((x) => b.has(x)) },
   );
+  /**
+   * As pessoas dos grupos em que a conta é dono ou gestor, pelo id do quadro de cada um: quem a API das AIs pode alocar
+   * nas anotações dele. Só muda quando as pessoas mudam (e não a cada mexida no quadro).
+   */
+  readonly apiTeams = computed<ReadonlyMap<string, BoardTeam>>(() => new Map(this.apiTeamKeys().map(({ board, g, me }) => [board, teamOf(g, me)!])));
+  private readonly apiTeamKeys = computed(
+    () => {
+      const me = this.account.account()?.codigo ?? null;
+      return [...this.boardGroups()].flatMap(([board, id]) => {
+        const g = this.entries().get(id);
+        return g && canManage(g.papel) && g.membros.length ? [{ board, g, me, key: teamKey(g, me) }] : [];
+      });
+    },
+    { equal: (a, b) => a.length === b.length && a.every((x, i) => x.board === b[i].board && x.key === b[i].key) },
+  );
+  /** Os quadros do Kanban dos grupos em que a conta é dono ou gestor (os que a API das AIs lê e mexe). */
+  readonly apiBoards = computed<KanbanBoard[]>(
+    () => this.boards().filter((b) => canManage(this.entries().get(this.boardGroups().get(b.id) ?? '')?.papel)),
+    { equal: (a, b) => a.length === b.length && a.every((x, i) => x === b[i]) },
+  );
   /** O último erro de levar uma anotação para um grupo (a peça dele mostra; some no próximo que dá certo). */
   readonly error = signal<{ grupo: string; mensagem: string } | null>(null);
   /**
@@ -312,8 +333,8 @@ export class SharedGroupsStore {
   constructor() {
     // as pastas dos grupos para a árvore das pastas (NoteFolders), sem ela depender deste serviço
     inject(GroupFolders).attach({ folders: () => this.folders(), groups: () => this.folderGroups(), update: (id, list) => this.updateFolders(id, list) });
-    // as anotações dos grupos em que a conta é dono ou gestor, para a API das AIs
-    inject(ApiReach).attach({ managed: () => this.apiManaged(), closed: () => this.apiClosed() });
+    // as anotações, as pessoas e os quadros dos grupos em que a conta é dono ou gestor, para a API das AIs
+    inject(ApiReach).attach({ managed: () => this.apiManaged(), closed: () => this.apiClosed(), teams: () => this.apiTeams(), boards: () => this.apiBoards() });
     // os Flashcards de cada grupo, para os Estudos (PLANO-FLASHCARDS-GRUPO.md)
     this.groupStudies.attach({ studies: () => this.studies(), synced: () => this.synced(), update: (id, part) => this.updateStudy(id, part) });
     effect(() => {

@@ -27,6 +27,19 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-24-alocar-pelas-ais',
+    version: '1.68.5',
+    kind: 'ajustes',
+    date: '2026-12-24',
+    title: 'Alocar usuários no Kanban pelas AIs',
+    melhorias: [
+      'As AIs ligadas ao seu Murall (pela API ou pelo MCP) também alocam usuários nos cards do Kanban, e tiram quem estava, pelo nome da pessoa. Vale nos grupos compartilhados em que você é dono ou gestor, e elas veem quem está alocado em cada card.',
+    ],
+    correcoes: [
+      'Depois de uma mudança no Kanban de um grupo compartilhado, as AIs podiam continuar vendo o card de antes por um bom tempo. Agora veem a mudança em segundos.',
+    ],
+  },
+  {
     id: '2026-12-22-tela-de-criar-analise',
     version: '1.68.4',
     kind: 'ajustes',

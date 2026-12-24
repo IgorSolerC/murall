@@ -7,7 +7,8 @@ import { TestBed } from '@angular/core/testing';
 import type { ContextoNotasV1, NotaV1 } from '../../../contrato/api-v1/notas';
 import { ApiMirror, contextoV1, hashOf, lots, notaV1, storedFolderOf } from './api-mirror';
 import { ApiReach } from './api-reach';
-import { categoryKey } from './kanban';
+import { BoardTeam } from './board-people';
+import { KanbanBoard, categoryKey, freshBoard } from './kanban';
 import { CloudAccount, CloudError } from './cloud-account';
 import { KanbanStore } from './kanban-store';
 import { Review, sanitizeReview } from './review';
@@ -392,6 +393,29 @@ describe('o espelho da API: o serviço (ApiMirror)', () => {
       expect(kick).not.toHaveBeenCalled();
       jasmine.clock().tick(1_500);
       expect(kick).toHaveBeenCalledTimes(1);
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
+  it('o Kanban de um grupo compartilhado que a API alcança muda sem o mural mudar: o espelho confere de novo, também quando mudam as pessoas', () => {
+    jasmine.clock().install();
+    try {
+      const m = setup();
+      const quadros = signal<readonly KanbanBoard[]>([]);
+      const teams = signal<ReadonlyMap<string, BoardTeam>>(new Map());
+      TestBed.inject(ApiReach).attach({ managed: () => new Set(), closed: () => new Set(), boards: () => quadros(), teams: () => teams() });
+      TestBed.tick();
+      jasmine.clock().tick(6_000);
+      const kick = spyOn(m, 'kick').and.resolveTo();
+      quadros.set([freshBoard('Trabalho')]);
+      TestBed.tick();
+      jasmine.clock().tick(6_000);
+      expect(kick).toHaveBeenCalledTimes(1);
+      teams.set(new Map([[freshBoard('Trabalho').id, { people: [], byCode: new Map(), canAssign: true }]]));
+      TestBed.tick();
+      jasmine.clock().tick(6_000);
+      expect(kick).toHaveBeenCalledTimes(2);
     } finally {
       jasmine.clock().uninstall();
     }

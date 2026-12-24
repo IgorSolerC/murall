@@ -62,6 +62,7 @@ const OP_ICONS: Record<string, keyof typeof ICON> = {
   'pessoa.editar': 'pessoa',
   'cartao.mover': 'ir',
   'cartao.tirar': 'tirar',
+  'cartao.alocar': 'pessoa',
   'coluna.criar': 'colunas',
   'coluna.editar': 'colunas',
   'coluna.apagar': 'colunas',

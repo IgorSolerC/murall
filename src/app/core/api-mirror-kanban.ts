@@ -1,4 +1,5 @@
 import type { CartaoV1, ColunaV1, QuadroV1 } from '../../../contrato/api-v1/kanban';
+import { BoardTeam, assignedOf } from './board-people';
 import { BoardCategory, KanbanBoard, belongs, cardsIn, onWall } from './kanban';
 import { sortCards, sortSentence } from './kanban-sort';
 import { Review } from './review';
@@ -15,13 +16,15 @@ export interface KanbanMirrorSource {
   categories: readonly BoardCategory[];
   boardFor(label: string): KanbanBoard;
   kanbanOnly(label: string): boolean;
+  /** As pessoas do grupo compartilhado do quadro, pelo id dele (null: o quadro é só da pessoa). */
+  team(boardId: string): BoardTeam | null;
 }
 
 /**
  * Um quadro em v1. `notes` são as notas que a API alcança (das compartilhadas, só as dos grupos em que a conta é dono ou gestor): o cartão de uma nota
- * fora dela não vai, nem a dependência dela.
+ * fora dela não vai, nem a dependência dela. `team` são as pessoas do grupo do quadro (sem ele, ninguém para alocar).
  */
-export function quadroV1(b: KanbanBoard, label: string, kanbanOnly: boolean, notes: ReadonlyMap<string, Review>): QuadroV1 {
+export function quadroV1(b: KanbanBoard, label: string, kanbanOnly: boolean, notes: ReadonlyMap<string, Review>, team: BoardTeam | null): QuadroV1 {
   const colunas: ColunaV1[] = [];
   const cartoes: CartaoV1[] = [];
   for (const col of b.columns) {
@@ -41,13 +44,18 @@ export function quadroV1(b: KanbanBoard, label: string, kanbanOnly: boolean, not
         depende_de: (c.deps ?? []).filter((d) => notes.has(d)),
         no_mural: onWall(c, kanbanOnly),
         tags: [...(n.tags ?? [])],
+        pessoas: assignedOf(team, c.people).map(({ codigo, nome }) => ({ codigo, nome })),
       });
     });
   }
-  return { id: b.id, grupo: label, so_no_kanban: kanbanOnly, colunas, cartoes, versao: b.at };
+  const pessoas = (team?.people ?? []).map(({ codigo, nome, papel, eu }) => ({ codigo, nome, papel, eu }));
+  return { id: b.id, grupo: label, so_no_kanban: kanbanOnly, pessoas, colunas, cartoes, versao: b.at };
 }
 
 /** Os quadros de todos os grupos com nota, na ordem das abas. */
 export function kanbanMirror(src: KanbanMirrorSource, notes: ReadonlyMap<string, Review>): QuadroV1[] {
-  return src.categories.map((c) => quadroV1(src.boardFor(c.label), c.label, src.kanbanOnly(c.label), notes));
+  return src.categories.map((c) => {
+    const b = src.boardFor(c.label);
+    return quadroV1(b, c.label, src.kanbanOnly(c.label), notes, src.team(b.id));
+  });
 }

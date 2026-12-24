@@ -5,7 +5,7 @@ import { ApiReach } from './api-reach';
 import { applyNoteRequest, closedGroup, type ApplyContext } from './api-requests';
 import { CloudAccount } from './cloud-account';
 import { Cloud } from './cloud-config';
-import { categoryKey } from './kanban';
+import { boardIdFor, categoryKey, freshBoard } from './kanban';
 import { Review, sanitizeReview } from './review';
 import { ReviewStore } from './review-store';
 import { SharedGroup } from './shared-groups';
@@ -117,6 +117,28 @@ describe('a API nos grupos compartilhados: quem ela alcança', () => {
     expect(reach.closes('Trabalho')).toBeFalse();
   });
 
+  it('as pessoas e os quadros do Kanban: só os dos grupos em que a conta é dono ou gestor, e só com mais alguém no grupo', () => {
+    const { groups, reach } = setup();
+    // sem ninguém além do dono, não há quem alocar
+    expect(reach.teams().size).toBe(0);
+    const bia = { codigo: 'BBBB-1111', nome: 'Bruna Lima', foto: null, papel: 'editor' as const, desde: '' };
+    const kanban = (nome: string) => ({ nome, kanban: freshBoard(nome) });
+    const all = ['gJaponesDono1', 'gReceitasGes1', 'gTrabalhoEdi1'];
+    groups.entries.update((m) => new Map([...m].map(([id, g]) => [id, all.includes(id) ? { ...g, dados: kanban(g.dados.nome), membros: [bia] } : g])));
+    expect([...reach.teams().keys()].sort()).toEqual([boardIdFor('Japonês'), boardIdFor('Receitas')].sort());
+    expect(reach.teams().get(boardIdFor('Japonês'))!.people.map((p) => [p.nome, p.eu])).toEqual([['Igor', true], ['Bruna Lima', false]]);
+    expect(reach.boards().map((b) => b.id).sort()).toEqual([boardIdFor('Japonês'), boardIdFor('Receitas')].sort());
+    // mexer no quadro muda os quadros, e não as pessoas; outra pessoa no grupo muda as pessoas
+    const teams = reach.teams();
+    const boards = reach.boards();
+    const japones = groups.entries().get('gJaponesDono1')!;
+    groups.entries.update((m) => new Map([...m, ['gJaponesDono1', { ...japones, rev: 2, dados: kanban('Japonês') }]]));
+    expect(reach.teams()).toBe(teams);
+    expect(reach.boards()).not.toBe(boards);
+    groups.entries.update((m) => new Map([...m, ['gJaponesDono1', { ...japones, membros: [bia, { ...bia, codigo: 'CCCC-2222', nome: 'Caio' }] }]]));
+    expect(reach.teams().get(boardIdFor('Japonês'))!.people.map((p) => p.nome)).toEqual(['Igor', 'Bruna Lima', 'Caio']);
+  });
+
   it('o grupo que saiu (a conta deixou o grupo) leva as anotações dele junto', () => {
     const { groups, reach } = setup();
     groups.entries.update((m) => new Map([...m].filter(([id]) => id !== 'gJaponesDono1')));
@@ -131,6 +153,7 @@ describe('a API nos grupos compartilhados: quem ela alcança', () => {
     const reach = TestBed.inject(ApiReach);
     expect([...reach.hidden()]).toEqual(['n-comp0001']);
     expect(reach.closed().size).toBe(0);
+    expect([reach.teams().size, reach.boards().length]).toEqual([0, 0]);
   });
 });
 

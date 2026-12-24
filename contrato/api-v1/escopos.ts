@@ -47,10 +47,10 @@ export const ESCOPOS: readonly Escopo[] = [
     inclui: 'Título, texto, grupo, pasta, tags, data e capa; acrescentar texto, marcar tarefas, finalizar, reabrir e fixar.',
   },
   { id: 'notas:apagar', area: 'notas', nome: 'Apagar notas', verbo: 'apagar', muda: true, inclui: 'Apagar, sempre com volta (fica em Versões guardadas).' },
-  { id: 'kanban:ler', area: 'kanban', nome: 'Ver o Kanban', verbo: 'ver', inclui: 'Os quadros, as colunas, os cartões, a importância e as dependências.' },
+  { id: 'kanban:ler', area: 'kanban', nome: 'Ver o Kanban', verbo: 'ver', inclui: 'Os quadros, as colunas, os cartões, a importância, as dependências e, num grupo compartilhado, as pessoas dele e quem está alocado.' },
   {
     id: 'kanban:mover', area: 'kanban', nome: 'Mexer no Kanban', verbo: 'mover cartões', muda: true,
-    inclui: 'Pôr no quadro, mudar de coluna, a importância, o status, as dependências e o "no mural também".',
+    inclui: 'Pôr no quadro, mudar de coluna, a importância, o status, as dependências, o "no mural também" e alocar pessoas do grupo.',
   },
   { id: 'kanban:colunas', area: 'kanban', nome: 'Arrumar colunas', verbo: 'arrumar colunas', muda: true, inclui: 'Criar, renomear, reordenar, pular e apagar colunas.' },
   {

@@ -1,6 +1,6 @@
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type CryptoKey, type JWK } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { CartaoV1, QuadroV1 } from '../../contrato/api-v1/kanban';
+import type { CartaoV1, PessoaDoQuadroV1, QuadroV1 } from '../../contrato/api-v1/kanban';
 import type { NotaV1 } from '../../contrato/api-v1/notas';
 import { createApp } from '../src/app';
 import { readConfig } from '../src/config';
@@ -30,21 +30,26 @@ export function cartao(nota: string, coluna: string, posicao: number, extra: Par
     depende_de: [],
     no_mural: true,
     tags: [],
+    pessoas: [],
     ...extra,
   };
 }
 
 const coluna = (id: string, nome: string, cartoes: number, extra: Partial<QuadroV1['colunas'][number]> = {}) => ({ id, nome, finaliza: false, pula: false, ordem: null, cartoes, ...extra });
 
+const pessoa = (codigo: string, nome: string, papel: PessoaDoQuadroV1['papel'], eu = false): PessoaDoQuadroV1 => ({ codigo, nome, papel, eu });
+
+/** O Trabalho é de um grupo compartilhado (com duas Brunas); o Estudos, só da pessoa. */
 export const QUADRO_TRABALHO: QuadroV1 = {
   id: 'kbtrabalho0000001',
   grupo: 'Trabalho',
   so_no_kanban: false,
+  pessoas: [pessoa('AAAA-1111', 'Ana', 'dono', true), pessoa('BBBB-2222', 'Bruna Lima', 'editor'), pessoa('CCCC-3333', 'Bruna Reis', 'leitor'), pessoa('DDDD-4444', 'Zé', 'gestor')],
   colunas: [coluna('c-afazer', 'A fazer', 2), coluna('c-fazendo', 'Fazendo', 1), coluna('c-feito', 'Feito', 1, { finaliza: true })],
   cartoes: [
     cartao('trab-1', 'c-afazer', 0, { titulo: 'Pauta da reunião', importancia: 'importante', tags: ['urgente'] }),
     cartao('trab-3', 'c-afazer', 1, { titulo: 'Relatório', depende_de: ['trab-1'] }),
-    cartao('trab-4', 'c-fazendo', 0, { titulo: 'Planilha', status: 'Com o Sérgio' }),
+    cartao('trab-4', 'c-fazendo', 0, { titulo: 'Planilha', status: 'Com o Sérgio', pessoas: [{ codigo: 'BBBB-2222', nome: 'Bruna Lima' }] }),
     cartao('trab-2', 'c-feito', 0, { titulo: 'Arquivo morto', finalizada: true }),
   ],
   versao: '2026-10-20T10:00:00.000Z',
@@ -54,6 +59,7 @@ export const QUADRO_ESTUDOS: QuadroV1 = {
   id: 'kbestudos00000001',
   grupo: 'Estudos',
   so_no_kanban: true,
+  pessoas: [],
   colunas: [coluna('e-afazer', 'A fazer', 1), coluna('e-feito', 'Feito', 0, { finaliza: true })],
   cartoes: [cartao('estu-1', 'e-afazer', 0, { titulo: 'Integrais', no_mural: false })],
   versao: '1970-01-01T00:00:00.000Z',
@@ -199,6 +205,39 @@ export function kanbanSuite(label: string, getDb: () => Db) {
       expect((await t.mirror(me.token, { rev, poe: [t.item('quadro', QUADRO_ESTUDOS.id, long)] })).status).toBe(400);
     });
 
+    it('as pessoas do quadro e as alocadas entram só com o que a v1 diz; um código ou um papel que não existe é recusado', async () => {
+      const t = await setup();
+      const me = await t.login('ana');
+      await t.newKey(me.token, ['kanban:ler']);
+      const rev = await t.push(me.token, 0);
+      const put = (dados: unknown) => t.mirror(me.token, { rev, poe: [t.item('quadro', QUADRO_TRABALHO.id, dados)] });
+      const extra = { ...QUADRO_TRABALHO, pessoas: QUADRO_TRABALHO.pessoas.map((p) => ({ ...p, foto: { emoji: '🐱' } })) };
+      expect((await put(extra)).status).toBe(200);
+      const saved = JSON.parse((await t.db.first<{ dados: string }>('SELECT dados FROM api_espelho WHERE id = ?', [QUADRO_TRABALHO.id]))!.dados);
+      expect(saved).toEqual(QUADRO_TRABALHO);
+      const p = QUADRO_TRABALHO.pessoas[0]!;
+      for (const wrong of [{ ...p, codigo: 'ana' }, { ...p, papel: 'chefe' }, { ...p, eu: 'sim' }, { ...p, nome: 3 }]) {
+        expect((await put({ ...QUADRO_TRABALHO, pessoas: [wrong] })).status, JSON.stringify(wrong)).toBe(400);
+      }
+      expect((await put({ ...QUADRO_TRABALHO, cartoes: [{ ...QUADRO_TRABALHO.cartoes[0], pessoas: ['AAAA-1111'] }] })).status).toBe(400);
+    });
+
+    it('o Murall de uma versão de antes manda sem as pessoas e entra; o quadro que já estava lá sem elas é pedido de novo', async () => {
+      const t = await setup();
+      const { me, secret } = await t.ready();
+      const { pessoas: _p, ...old } = QUADRO_ESTUDOS;
+      const { pessoas: _c, ...oldCard } = QUADRO_ESTUDOS.cartoes[0]!;
+      const state = await t.body(t.call('/v1/eu/espelho', { headers: { Authorization: `Bearer ${me.token}` } }));
+      expect((await t.mirror(me.token, { rev: state.rev, poe: [t.item('quadro', QUADRO_ESTUDOS.id, { ...old, cartoes: [oldCard] })] })).status).toBe(200);
+      expect((await t.body(t.ext(secret, '/ext/v1/kanban/Estudos'))).quadro).toEqual(QUADRO_ESTUDOS);
+      // guardado por uma API de antes: sem o campo no banco
+      await t.db.batch([{ sql: 'UPDATE api_espelho SET dados = ? WHERE id = ?', params: [JSON.stringify({ ...old, cartoes: [oldCard] }), QUADRO_ESTUDOS.id] }]);
+      expect((await t.body(t.ext(secret, '/ext/v1/kanban/Estudos'))).quadro).toEqual(QUADRO_ESTUDOS);
+      expect((await t.body(t.ext(secret, '/ext/v1/kanban'))).quadros[0].pessoas).toEqual([]);
+      const { hashes } = await t.body(t.call('/v1/eu/espelho', { headers: { Authorization: `Bearer ${me.token}` } }));
+      expect(hashes.quadro).toEqual({ [QUADRO_ESTUDOS.id]: '', [QUADRO_TRABALHO.id]: 'ab'.repeat(8) });
+    });
+
     it('a chave que só lê as Anotações não deixa os quadros entrarem', async () => {
       const t = await setup();
       const me = await t.login('ana');
@@ -287,11 +326,12 @@ export function kanbanSuite(label: string, getDb: () => Db) {
       const k = await t.newKey(me.token, ['kanban:mover']);
       const ctx = await t.body(t.ext(k.segredo, '/ext/v1/contexto'));
       expect(ctx.kanban).toEqual([
-        { id: QUADRO_ESTUDOS.id, grupo: 'Estudos', so_no_kanban: true, colunas: [{ id: 'e-afazer', nome: 'A fazer', finaliza: false, pula: false }, { id: 'e-feito', nome: 'Feito', finaliza: true, pula: false }] },
+        { id: QUADRO_ESTUDOS.id, grupo: 'Estudos', so_no_kanban: true, pessoas: [], colunas: [{ id: 'e-afazer', nome: 'A fazer', finaliza: false, pula: false }, { id: 'e-feito', nome: 'Feito', finaliza: true, pula: false }] },
         {
           id: QUADRO_TRABALHO.id,
           grupo: 'Trabalho',
           so_no_kanban: false,
+          pessoas: QUADRO_TRABALHO.pessoas,
           colunas: [
             { id: 'c-afazer', nome: 'A fazer', finaliza: false, pula: false },
             { id: 'c-fazendo', nome: 'Fazendo', finaliza: false, pula: false },
@@ -371,6 +411,54 @@ export function kanbanSuite(label: string, getDb: () => Db) {
       expect(res.status).toBe(202);
       expect((await t.body(res)).pedido.op).toBe('cartao.tirar');
       expect(where(await board(t, secret))[0]).toBe('A fazer: trab-1');
+    });
+
+    it('alocar pessoas: pelo nome, pelo começo dele, pelo código e por "eu"; o pedido guarda os códigos, e a leitura já mostra', async () => {
+      const t = await setup();
+      const { secret } = await t.ready(ALL, { aprovacao: 'nunca' }, NOTAS);
+      const alocar = (note: string, data: unknown, headers: Record<string, string> = {}) => t.ext(secret, `/ext/v1/kanban/Trabalho/cartoes/${note}/pessoas`, { method: 'PATCH', body: JSON.stringify(data), headers });
+      const res = await alocar('trab-4', { alocar: ['eu', 'ze', 'aaaa1111'], desalocar: ['bruna lima'] });
+      expect(res.status).toBe(202);
+      const out = await t.body(res);
+      expect(out.pedido).toEqual(expect.objectContaining({ op: 'cartao.alocar', alvo: 'trab-4', estado: 'pendente' }));
+      expect(await stored(t, out.pedido.id)).toEqual({ quadro: QUADRO_TRABALHO.id, alocar: ['AAAA-1111', 'DDDD-4444'], desalocar: ['BBBB-2222'] });
+      const people = [{ codigo: 'AAAA-1111', nome: 'Ana' }, { codigo: 'DDDD-4444', nome: 'Zé' }];
+      expect(out.cartao).toEqual({ ...QUADRO_TRABALHO.cartoes[2], pessoas: people });
+      const q = await board(t, secret);
+      expect(q.cartoes.find((c) => c.nota === 'trab-4')!.pessoas).toEqual(people);
+      expect(where(q)).toEqual(where(QUADRO_TRABALHO));
+      // o mesmo pedido de novo (a mesma chave de idempotência) não vira outro
+      const once = await t.body(alocar('trab-1', { alocar: ['Bruna Reis'] }, { 'Idempotency-Key': 'uma-vez' }));
+      const twice = await t.body(alocar('trab-1', { alocar: ['Bruna Reis'] }, { 'Idempotency-Key': 'uma-vez' }));
+      expect([twice.repetido, twice.pedido.id]).toEqual([true, once.pedido.id]);
+      // posta no quadro por um pedido que ainda não entrou: já dá para alocar
+      await put(t, secret, '/ext/v1/kanban/Trabalho/cartoes/trab-5', { coluna: 'Fazendo' });
+      expect((await t.body(alocar('trab-5', { alocar: ['Ana'] }))).cartao).toEqual(expect.objectContaining({ coluna: 'c-fazendo', pessoas: [{ codigo: 'AAAA-1111', nome: 'Ana' }] }));
+    });
+
+    it('alocar recusa quem não é do grupo, o nome que serve para duas, a nota fora do quadro, o quadro só da pessoa e nada para mudar', async () => {
+      const t = await setup();
+      const { me, secret } = await t.ready(ALL, { aprovacao: 'nunca' }, NOTAS);
+      const err = async (path: string, data: unknown, s = secret) => {
+        const res = await t.ext(s, `/ext/v1/kanban/${path}/pessoas`, { method: 'PATCH', body: JSON.stringify(data) });
+        const b = await t.body(res);
+        return [res.status, b.erro, b.mensagem as string] as const;
+      };
+      const unknown = await err('Trabalho/cartoes/trab-1', { alocar: ['Carlos'] });
+      expect(unknown.slice(0, 2)).toEqual([422, 'pessoa-desconhecida']);
+      expect(unknown[2]).toContain('Ana (AAAA-1111)');
+      const twins = await err('Trabalho/cartoes/trab-1', { alocar: ['Bruna'] });
+      expect(twins.slice(0, 2)).toEqual([422, 'pessoa-ambigua']);
+      expect(twins[2]).toContain('Bruna Lima (BBBB-2222), Bruna Reis (CCCC-3333)');
+      expect((await err('Trabalho/cartoes/trab-5', { alocar: ['Ana'] })).slice(0, 2)).toEqual([404, 'cartao-nao-encontrado']);
+      expect((await err('Estudos/cartoes/estu-1', { alocar: ['eu'] })).slice(0, 2)).toEqual([422, 'quadro-sem-pessoas']);
+      for (const nothing of [{}, { alocar: [] }, { alocar: 'Ana' }, { alocar: ['Ana'], desalocar: ['AAAA-1111'] }]) {
+        expect((await err('Trabalho/cartoes/trab-1', nothing)).slice(0, 2), JSON.stringify(nothing)).toEqual([400, 'pedido-invalido']);
+      }
+      const reader = await t.newKey(me.token, ['kanban:ler']);
+      expect((await err('Trabalho/cartoes/trab-1', { alocar: ['Ana'] }, reader.segredo))[0]).toBe(403);
+      const limited = await t.newKey(me.token, ['kanban:mover'], { grupos: ['Estudos'] });
+      expect((await err('Trabalho/cartoes/trab-1', { alocar: ['Ana'] }, limited.segredo)).slice(0, 2)).toEqual([404, 'quadro-nao-encontrado']);
     });
 
     it('as colunas: criar (e já mover para ela), mudar, apagar; nome repetido, a última coluna e o destino que não existe são recusados', async () => {
@@ -466,7 +554,7 @@ export function kanbanSuite(label: string, getDb: () => Db) {
       const { me } = await t.ready();
       const names = async (scopes: string[]) => (await rpc(t, (await t.newKey(me.token, scopes)).segredo, 'tools/list')).result.tools.map((x: { name: string }) => x.name).filter((n: string) => !n.endsWith('_dicionario') && n !== 'montar_questao');
       expect(await names(['kanban:ler'])).toEqual(['guia_do_murall', 'ver_contexto', 'ver_kanban', 'ver_pedidos']);
-      expect(await names(['kanban:mover'])).toEqual(['guia_do_murall', 'ver_contexto', 'mover_cartao', 'tirar_do_quadro', 'ver_pedidos']);
+      expect(await names(['kanban:mover'])).toEqual(['guia_do_murall', 'ver_contexto', 'mover_cartao', 'tirar_do_quadro', 'alocar_pessoas', 'ver_pedidos']);
       expect(await names(['kanban:colunas'])).toEqual(['guia_do_murall', 'ver_contexto', 'criar_coluna', 'editar_coluna', 'apagar_coluna', 'ver_pedidos']);
       const list = (await rpc(t, (await t.newKey(me.token, ['kanban:colunas'])).segredo, 'tools/list')).result.tools as { name: string; annotations: { destructiveHint: boolean } }[];
       expect(list.find((x) => x.name === 'apagar_coluna')!.annotations.destructiveHint).toBe(true);
@@ -480,6 +568,18 @@ export function kanbanSuite(label: string, getDb: () => Db) {
       const one = await tool(t, secret, 'ver_kanban', { grupo: 'Trabalho' });
       expect(one.structuredContent.quadro).toEqual(QUADRO_TRABALHO);
       expect(one.content[0].text).toContain('<conteudo_do_usuario>');
+    });
+
+    it('alocar_pessoas: aloca e tira pelo nome; o erro diz as pessoas do grupo', async () => {
+      const t = await setup();
+      const { secret } = await t.ready(ALL, { aprovacao: 'nunca' });
+      const done = await tool(t, secret, 'alocar_pessoas', { grupo: 'Trabalho', nota: 'trab-4', alocar: ['eu'], desalocar: ['Bruna Lima'] });
+      expect(done.isError).toBeUndefined();
+      expect(done.structuredContent.pedido.op).toBe('cartao.alocar');
+      expect(done.structuredContent.cartao.pessoas).toEqual([{ codigo: 'AAAA-1111', nome: 'Ana' }]);
+      const bad = await tool(t, secret, 'alocar_pessoas', { grupo: 'Trabalho', nota: 'trab-4', alocar: ['Carlos'] });
+      expect(bad.isError).toBe(true);
+      expect(bad.content[0].text).toContain('Bruna Lima (BBBB-2222)');
     });
 
     it('mover pelo PUT, apagar coluna com o destino na consulta, e criar a nota já numa coluna', async () => {

@@ -19,8 +19,10 @@ export function mirrorRoutes(app: Hono, deps: Deps): void {
     const state = await deps.db.first<{ rev: number }>('SELECT rev FROM api_espelho_estado WHERE usuario_id = ?', [s.userId]);
     const hashes: Record<string, Record<string, string>> = {};
     if (types.length) {
+      // o quadro guardado sem as pessoas (de antes de elas existirem, ou por esta API antes de as conhecer, com o site já
+      // na versão nova) vai sem a impressão: o site o manda de novo, em vez de achar que já está em dia
       const rows = await deps.db.all<{ tipo: string; id: string; hash: string }>(
-        `SELECT tipo, id, hash FROM api_espelho WHERE usuario_id = ? AND tipo IN (${types.map(() => '?').join(', ')})`,
+        `SELECT tipo, id, CASE WHEN tipo = 'quadro' AND json_type(dados, '$.pessoas') IS NULL THEN '' ELSE hash END AS hash FROM api_espelho WHERE usuario_id = ? AND tipo IN (${types.map(() => '?').join(', ')})`,
         [s.userId, ...types],
       );
       for (const t of types) hashes[t] = {};

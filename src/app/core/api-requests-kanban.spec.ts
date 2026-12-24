@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { CLOSED_BOARD, KanbanBook, NoteBook, applyKanbanRequest, columnNames, kanbanTitle, kanbanWords, placeNewNote, undoKanban } from './api-requests-kanban';
-import { BoardCategory, KanbanBoard, boardIdFor, cardsIn, freshBoard, placeCard, setDeps } from './kanban';
+import { BoardPerson, BoardTeam } from './board-people';
+import { BoardCategory, KanbanBoard, boardIdFor, cardsIn, freshBoard, placeCard, setDeps, setPeople } from './kanban';
 import { Review, sanitizeReview } from './review';
 
 /**
@@ -25,6 +26,14 @@ const note = (id: string, title: string, extra: Record<string, unknown> = {}): R
   })!,
   id,
 });
+
+const [ANA, BIA, ZECA, SAIU] = ['AAAA-1111', 'BBBB-2222', 'ZZZZ-3333', 'SAEM-0000'] as const;
+/** As pessoas do grupo compartilhado do Trabalho; a conta é a Ana. */
+const TEAM: BoardTeam = (() => {
+  const person = (codigo: string, nome: string, papel: BoardPerson['papel'], eu = false): BoardPerson => ({ codigo, nome, foto: null, papel, role: papel, eu });
+  const people = [person(ANA, 'Ana', 'dono', true), person(BIA, 'Bia', 'editor'), person(ZECA, 'Zeca', 'leitor')];
+  return { people, byCode: new Map(people.map((p) => [p.codigo, p])), canAssign: true };
+})();
 
 /** Os quadros de mentira, com as mesmas operações do KanbanStore que o aplicador usa. */
 class FakeKanban implements KanbanBook {
@@ -73,6 +82,9 @@ class FakeNotes implements NoteBook {
   hidden = () => this.shared;
   closedGroups = new Set<string>();
   closed = () => this.closedGroups;
+  /** O Trabalho é compartilhado? (só os testes das pessoas o dividem) */
+  shares = false;
+  team = (id: string) => (this.shares && id === TRAB ? TEAM : null);
   update(r: Review): void {
     this.list.update((l) => l.map((n) => (n.id === r.id ? r : n)));
   }
@@ -204,6 +216,80 @@ describe('os pedidos do Kanban: os cartões', () => {
     applyKanbanRequest(k, n, mover('r-plan', { coluna: FAZENDO }), NOW);
     undoKanban(k, n, { op: 'cartao.mover', alvo: 'r-plan', antes: { ...(out.antes as object), doneAt: 'ontem' } }, NOW);
     expect(n.get('r-plan')!.doneAt).toBe(NOW);
+  });
+});
+
+describe('os pedidos do Kanban: as pessoas', () => {
+  const alocar = (alvo: string, d: Record<string, unknown>) => ({ op: 'cartao.alocar', alvo, dados: { quadro: TRAB, ...d } });
+  const people = (k: FakeKanban, id = 'r-relat') => k.board().cards.find((c) => c.note === id)!.people;
+  const shared = () => {
+    const s = setup();
+    s.n.shares = true;
+    return s;
+  };
+
+  it('aloca e tira uma a uma, sem mexer em quem já estava; o resultado traz os nomes', () => {
+    const { k, n } = shared();
+    k.update(TRAB, (b, at) => setPeople(b, 'r-relat', [ZECA, SAIU], at));
+    const out = applyKanbanRequest(k, n, alocar('r-relat', { alocar: [ANA, ZECA, BIA] }), NOW);
+    expect(out.estado).toBe('aplicado');
+    expect(people(k)).toEqual([ZECA, SAIU, ANA, BIA]);
+    expect((out.resultado as { cartao: { pessoas: unknown[] } }).cartao.pessoas).toEqual([
+      { codigo: ZECA, nome: 'Zeca' },
+      { codigo: ANA, nome: 'Ana' },
+      { codigo: BIA, nome: 'Bia' },
+    ]);
+    // quem já estava não conta: o Desfazer não a tira
+    expect(out.antes).toEqual({ quadro: TRAB, postas: [ANA, BIA], tiradas: [] });
+    expect(applyKanbanRequest(k, n, alocar('r-relat', { desalocar: [ZECA] }), NOW).antes).toEqual({ quadro: TRAB, postas: [], tiradas: [ZECA] });
+    expect(people(k)).toEqual([SAIU, ANA, BIA]);
+    // nada a mudar: entra, sem gravar nada
+    const before = k.board();
+    expect(applyKanbanRequest(k, n, alocar('r-relat', { alocar: [ANA], desalocar: [ZECA] }), NOW)).toEqual(jasmine.objectContaining({ estado: 'aplicado', antes: null }));
+    expect(k.board()).toBe(before);
+  });
+
+  it('o Desfazer volta só o que o pedido mudou: quem outra pessoa alocou depois fica', () => {
+    const { k, n } = shared();
+    k.update(TRAB, (b, at) => setPeople(b, 'r-relat', [ZECA], at));
+    const out = applyKanbanRequest(k, n, alocar('r-relat', { alocar: [ANA], desalocar: [ZECA] }), NOW);
+    k.update(TRAB, (b, at) => setPeople(b, 'r-relat', [ANA, BIA], at));
+    undoKanban(k, n, { op: 'cartao.alocar', alvo: 'r-relat', antes: JSON.parse(JSON.stringify(out.antes)) }, NOW);
+    expect(people(k)).toEqual([BIA, ZECA]);
+    // o que não mudou nada não tem o que desfazer
+    const before = k.board();
+    undoKanban(k, n, { op: 'cartao.alocar', alvo: 'r-relat', antes: null }, NOW);
+    expect(k.board()).toBe(before);
+  });
+
+  it('não entra: num quadro só da pessoa, fora do quadro, de um grupo fechado, ou se todos saíram do grupo; se só um saiu, o aviso diz', () => {
+    const { k, n } = setup();
+    const why = (r: Parameters<typeof applyKanbanRequest>[2]) => {
+      const out = applyKanbanRequest(k, n, r, NOW);
+      expect(out.estado).toBe('falhou');
+      return (out.resultado as { erro: string }).erro;
+    };
+    expect(why(alocar('r-relat', { alocar: [ANA] }))).toContain('não há quem alocar');
+    n.shares = true;
+    expect(why(alocar('r-orc', { alocar: [ANA] }))).toContain('não está mais no quadro');
+    expect(why(alocar('r-relat', { alocar: [SAIU] }))).toContain('não está mais no grupo');
+    expect(why(alocar('r-relat', {}))).toContain('campo alocar');
+    const out = applyKanbanRequest(k, n, alocar('r-relat', { alocar: [SAIU, BIA] }), NOW);
+    expect((out.resultado as { aviso?: string }).aviso).toContain(SAIU);
+    expect(people(k)).toEqual([BIA]);
+    n.closedGroups = new Set(['trabalho']);
+    expect(why(alocar('r-relat', { alocar: [ANA] }))).toBe(CLOSED_BOARD);
+  });
+
+  it('as frases, com os nomes das pessoas do grupo', () => {
+    const { k, n } = shared();
+    const words = (dados: Record<string, unknown>, past = false) => {
+      const t = alocar('r-relat', dados);
+      return kanbanWords(t.op, t.dados, kanbanTitle(k, n, t), past, columnNames(k, t, n.team));
+    };
+    expect(words({ alocar: [BIA, ANA] })).toBe('Alocar Bia e você em “Relatório”');
+    expect(words({ alocar: [BIA], desalocar: [ZECA] }, true)).toBe('alocou Bia em “Relatório” e desalocou Zeca');
+    expect(words({ desalocar: [SAIU] })).toBe('Desalocar alguém que saiu do grupo de “Relatório”');
   });
 });
 
