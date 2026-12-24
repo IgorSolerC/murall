@@ -66,8 +66,11 @@ export interface QuadroV1 {
   grupo: string;
   /** As notas do quadro ficam só no Kanban, fora do mural (a não ser a que diz outra coisa em no_mural). */
   so_no_kanban: boolean;
-  /** As pessoas do grupo compartilhado do quadro, que podem ser alocadas nos cartões; vazia num quadro só da pessoa. */
-  pessoas: PessoaDoQuadroV1[];
+  /**
+   * As pessoas do grupo compartilhado do quadro, que podem ser alocadas nos cartões; vazia num quadro só da pessoa. Null:
+   * ainda não se sabe (o Murall aberto é de uma versão de antes, que não as manda), o que não quer dizer que não há ninguém.
+   */
+  pessoas: PessoaDoQuadroV1[] | null;
   /** Da esquerda para a direita. */
   colunas: ColunaV1[];
   /** Coluna por coluna, cada uma de cima para baixo. */

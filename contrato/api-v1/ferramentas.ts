@@ -335,7 +335,7 @@ export const FERRAMENTAS_DO_KANBAN: readonly Ferramenta[] = [
     nome: 'ver_kanban',
     titulo: 'Ver o Kanban',
     descricao:
-      'Sem grupo: os quadros (um por grupo das Anotações) com as colunas. Com grupo: o quadro inteiro, com os cartões de cada coluna na ordem da tela (cada cartão é uma nota: o título, as tags, se está finalizada, a importância, o status, as dependências, quem está alocado e se aparece também no mural). Num grupo compartilhado, pessoas são as que podem ser alocadas.',
+      'Sem grupo: os quadros (um por grupo das Anotações) com as colunas. Com grupo: o quadro inteiro, com os cartões de cada coluna na ordem da tela (cada cartão é uma nota: o título, as tags, se está finalizada, a importância, o status, as dependências, quem está alocado e se aparece também no mural). Num grupo compartilhado, pessoas são as que podem ser alocadas (null: ainda não chegaram, porque o Murall aberto é de uma versão antiga; peça para recarregar a página dele).',
     escopo: 'kanban:ler',
     somenteLeitura: true,
     destrutiva: false,

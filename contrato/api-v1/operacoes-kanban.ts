@@ -237,12 +237,13 @@ export function acharColuna(q: Pick<QuadroV1, 'colunas'>, ref: string): ColunaV1
  */
 export function acharPessoasDoQuadro(q: Pick<QuadroV1, 'pessoas'>, ref: string): PessoaDoQuadroV1[] {
   const code = ref.toUpperCase().replace(/[\s-]/g, '');
-  const byCode = q.pessoas.filter((p) => p.codigo.replace('-', '') === code);
+  const pessoas = q.pessoas ?? [];
+  const byCode = pessoas.filter((p) => p.codigo.replace('-', '') === code);
   if (byCode.length) return byCode;
   const k = dobra(ref.trim());
-  if (k === 'eu' || k === 'voce') return q.pessoas.filter((p) => p.eu);
-  const named = q.pessoas.filter((p) => dobra(p.nome.trim()) === k);
-  return named.length ? named : q.pessoas.filter((p) => dobra(p.nome.trim()).startsWith(`${k} `));
+  if (k === 'eu' || k === 'voce') return pessoas.filter((p) => p.eu);
+  const named = pessoas.filter((p) => dobra(p.nome.trim()) === k);
+  return named.length ? named : pessoas.filter((p) => dobra(p.nome.trim()).startsWith(`${k} `));
 }
 
 /** A vizinha que recebe os cartões de uma coluna apagada: a da esquerda, ou a da direita na primeira. */
@@ -311,7 +312,7 @@ export function aplicarNoQuadroV1(q: QuadroV1, op: OpKanban, alvo: string, dados
       const d = dados as AlocarPessoasV1;
       const alocar = (c: CartaoV1): CartaoV1 => {
         const ficam = c.pessoas.filter((p) => !d.desalocar?.includes(p.codigo));
-        const novas = (d.alocar ?? []).flatMap((code) => (ficam.some((p) => p.codigo === code) ? [] : q.pessoas.filter((p) => p.codigo === code)));
+        const novas = (d.alocar ?? []).flatMap((code) => (ficam.some((p) => p.codigo === code) ? [] : (q.pessoas ?? []).filter((p) => p.codigo === code)));
         return { ...c, pessoas: [...ficam, ...novas.map(({ codigo, nome }) => ({ codigo, nome }))] };
       };
       return { ...q, cartoes: q.cartoes.map((c) => (c.nota === alvo ? alocar(c) : c)) };

@@ -1,5 +1,6 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { QuadroV1 } from '../../../contrato/api-v1/kanban';
 import { ApiMirror } from './api-mirror';
 import { ApiReach } from './api-reach';
 import { applyNoteRequest, closedGroup, type ApplyContext } from './api-requests';
@@ -137,6 +138,27 @@ describe('a API nos grupos compartilhados: quem ela alcança', () => {
     expect(reach.boards()).not.toBe(boards);
     groups.entries.update((m) => new Map([...m, ['gJaponesDono1', { ...japones, membros: [bia, { ...bia, codigo: 'CCCC-2222', nome: 'Caio' }] }]]));
     expect(reach.teams().get(boardIdFor('Japonês'))!.people.map((p) => p.nome)).toEqual(['Igor', 'Bruna Lima', 'Caio']);
+  });
+
+  it('o espelho manda as pessoas do grupo ao gestor (e ao dono), também quando os grupos chegam depois de aberto', async () => {
+    const { groups, store } = setup();
+    // as compartilhadas chegam com o nome que o grupo tem aqui (core/shared-store.ts)
+    store.setShared([note('n-japones1', 'Kanji', { category: 'Japonês' }), note('n-receita1', 'Bolo', { category: 'Receitas' }), note('n-trabalh1', 'Pauta', { category: 'Trabalho' })]);
+    const mirror = TestBed.inject(ApiMirror);
+    const quadros = async () =>
+      new Map((await mirror.items(['kanban'])).flatMap((i) => (i.tipo === 'quadro' ? [[(i.dados as QuadroV1).grupo, (i.dados as QuadroV1).pessoas!.map((p) => [p.nome, p.papel, p.eu])] as const] : [])));
+    const all = groups.entries();
+    const eu = { ...EU, papel: 'gestor' as const, desde: '' };
+    const caio = { codigo: 'CCCC-2222', nome: 'Caio', foto: null, papel: 'leitor' as const, desde: '' };
+    groups.entries.set(new Map());
+    expect([...(await quadros()).values()].flat()).toEqual([]);
+    groups.entries.set(new Map([...all].map(([id, g]) => [id, { ...g, membros: g.papel === 'dono' ? [caio] : [caio, eu] }])));
+    const now = await quadros();
+    // o gestor não é o dono: ele se acha entre os membros, e o dono vem junto
+    expect(now.get('Receitas')).toEqual([['Igor', 'gestor', true], ['Bruna Lima', 'dono', false], ['Caio', 'leitor', false]]);
+    expect(now.get('Japonês')).toEqual([['Igor', 'dono', true], ['Caio', 'leitor', false]]);
+    expect(now.get('Casa')).toEqual([]);
+    expect(now.has('Trabalho')).toBeFalse();
   });
 
   it('o grupo que saiu (a conta deixou o grupo) leva as anotações dele junto', () => {

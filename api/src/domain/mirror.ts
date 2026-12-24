@@ -79,6 +79,7 @@ import {
   PAPEIS_NO_GRUPO,
   PESSOAS_NO_CARTAO_MAX,
   STATUS_MAX,
+  type PessoaDoQuadroV1,
   type QuadroV1,
 } from '../../../contrato/api-v1/kanban';
 import { CONTEXTO_NOTAS, ESPELHO_POR_ENVIO, PASTA_ID_RE, type ContextoNotasV1, type NotaNoEspelhoV1, type NotaV1, type TipoDoEspelho } from '../../../contrato/api-v1/notas';
@@ -153,6 +154,34 @@ export interface MirrorRow {
   data: string | null;
   busca: string | null;
   dados: string;
+  /** O quadro veio de um Murall de uma versão de antes, que não manda as pessoas (ver `keepPeople`). */
+  semPessoas?: true;
+}
+
+/**
+ * O quadro como o espelho o guarda: `sabe_pessoas` separa o "não há ninguém para alocar" (true, com a lista vazia) do
+ * "quem mandou não conhece as pessoas" (false). Sem ele, foi guardado antes de o campo existir.
+ */
+export type QuadroGuardado = Omit<QuadroV1, 'pessoas'> & { pessoas?: PessoaDoQuadroV1[] | null; sabe_pessoas?: boolean };
+
+/** As pessoas de um quadro guardado, ou null se ainda não se sabe quem são. */
+export function storedPeople(q: Pick<QuadroGuardado, 'pessoas' | 'sabe_pessoas'>): PessoaDoQuadroV1[] | null {
+  // sem o campo, a lista vazia não diz nada: podia ser de um Murall que não as manda
+  return (q.sabe_pessoas ?? !!q.pessoas?.length) ? (q.pessoas ?? []) : null;
+}
+
+/**
+ * O quadro que chegou de um Murall de uma versão de antes, com as pessoas que o guardado já tinha (as do grupo e as
+ * alocadas em cada cartão): a aba velha aberta não apaga o que a nova mandou.
+ */
+export function keepPeople(dados: string, before: string | undefined): string {
+  if (!before) return dados;
+  const old = JSON.parse(before) as QuadroGuardado;
+  const pessoas = storedPeople(old);
+  if (!pessoas) return dados;
+  const q = JSON.parse(dados) as QuadroGuardado;
+  const on = new Map(old.cartoes.map((c) => [c.nota, c.pessoas ?? []]));
+  return JSON.stringify({ ...q, pessoas, sabe_pessoas: true, cartoes: q.cartoes.map((c) => ({ ...c, pessoas: on.get(c.nota) ?? [] })) });
 }
 
 const bad = (message: string) => new HttpError(400, 'espelho-invalido', message);
@@ -361,7 +390,7 @@ const pessoasOk = (v: unknown, extra: (p: Record<string, unknown>) => boolean = 
     v.every((p: Record<string, unknown>) => !!p && isStr(p['codigo'], 9) && CODIGO_DA_PESSOA_RE.test(p['codigo']) && isStr(p['nome'], NOME_DA_PESSOA_UNITS) && extra(p)));
 
 /** O quadro v1 tem a forma certa? Só os campos da v1 entram, e cada cartão numa coluna que existe. */
-function checkQuadro(q: Record<string, unknown>, id: string): QuadroV1 {
+function checkQuadro(q: Record<string, unknown>, id: string): QuadroGuardado {
   const cols = q['colunas'];
   const cards = q['cartoes'];
   const colOk = (c: Record<string, unknown>) =>
@@ -411,6 +440,7 @@ function checkQuadro(q: Record<string, unknown>, id: string): QuadroV1 {
     grupo: v.grupo,
     so_no_kanban: v.so_no_kanban,
     pessoas: (v.pessoas ?? []).map((p) => ({ codigo: p.codigo, nome: p.nome, papel: p.papel, eu: p.eu })),
+    sabe_pessoas: !!v.pessoas,
     colunas: v.colunas.map((c) => ({ id: c.id, nome: c.nome, finaliza: c.finaliza, pula: c.pula, ordem: c.ordem, cartoes: c.cartoes })),
     cartoes: v.cartoes.map((c) => ({
       nota: c.nota,
@@ -918,7 +948,7 @@ export function readMirrorBody(body: Record<string, unknown>, areas: readonly st
     if (item['tipo'] === 'quadro') {
       const q = checkQuadro(dados, item['id']);
       // o grupo sem acento, como o das notas: o limite de grupos da chave vale igual para o quadro
-      return { tipo: 'quadro', id: q.id, versao: q.versao, hash: item['hash'], grupo: dobra(q.grupo), data: null, busca: dobra(q.grupo), dados: JSON.stringify(q) };
+      return { tipo: 'quadro', id: q.id, versao: q.versao, hash: item['hash'], grupo: dobra(q.grupo), data: null, busca: dobra(q.grupo), dados: JSON.stringify(q), ...(q.sabe_pessoas ? {} : { semPessoas: true as const }) };
     }
     if (item['tipo'] === 'lembrete') {
       const l = checkLembrete(dados);

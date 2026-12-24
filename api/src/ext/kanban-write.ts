@@ -45,7 +45,7 @@ const cited = (people: readonly PessoaDoQuadroV1[]) => people.map((p) => `${p.no
 function codesOf(q: Pick<QuadroV1, 'grupo' | 'pessoas'>, refs: readonly string[]): string[] {
   const codes = refs.map((ref) => {
     const found = acharPessoasDoQuadro(q, ref);
-    if (!found.length) throw unprocessable('pessoa-desconhecida', `O grupo ${q.grupo} não tem "${ref.slice(0, 64)}". As pessoas dele são: ${cited(q.pessoas)}.`);
+    if (!found.length) throw unprocessable('pessoa-desconhecida', `O grupo ${q.grupo} não tem "${ref.slice(0, 64)}". As pessoas dele são: ${cited(q.pessoas ?? [])}.`);
     if (found.length > 1) throw unprocessable('pessoa-ambigua', `"${ref.slice(0, 64)}" serve para mais de uma pessoa do grupo ${q.grupo}: ${cited(found)}. Mande o código.`);
     return found[0]!.codigo;
   });
@@ -136,6 +136,13 @@ export function kanbanWriteRoutes(app: Hono, deps: Deps): void {
     const d = check('cartao.alocar', await readJson(c), q) as AlocarPessoasV1;
     if (!q.cartoes.some((x) => x.nota === note)) {
       throw new HttpError(404, 'cartao-nao-encontrado', `A nota ${note.slice(0, 64)} não está no quadro ${q.grupo}: ponha-a nele antes, com mover_cartao.`);
+    }
+    if (!q.pessoas) {
+      throw new HttpError(
+        409,
+        'pessoas-nao-chegaram',
+        `Ainda não sei quem são as pessoas do quadro ${q.grupo}: o Murall aberto é de uma versão antiga e não as manda. Isto não quer dizer que o grupo não é compartilhado. Peça para a pessoa recarregar a página do Murall e tente de novo uns segundos depois.`,
+      );
     }
     if (!q.pessoas.length) {
       throw unprocessable('quadro-sem-pessoas', `O quadro ${q.grupo} não tem quem alocar: só se alocam as pessoas de um grupo compartilhado (dividido com mais alguém no Murall).`);

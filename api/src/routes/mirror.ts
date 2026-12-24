@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { MIRROR_MAX_CHARS, MIRROR_ROWS_PER_DAY, TYPES_OF, mirrorAreas, readMirrorBody } from '../domain/mirror';
+import { MIRROR_MAX_CHARS, MIRROR_ROWS_PER_DAY, TYPES_OF, keepPeople, mirrorAreas, readMirrorBody } from '../domain/mirror';
 import { utcDay, write } from '../domain/quota';
 import { HttpError } from '../errors';
 import { Deps, Statement } from '../ports';
@@ -19,10 +19,10 @@ export function mirrorRoutes(app: Hono, deps: Deps): void {
     const state = await deps.db.first<{ rev: number }>('SELECT rev FROM api_espelho_estado WHERE usuario_id = ?', [s.userId]);
     const hashes: Record<string, Record<string, string>> = {};
     if (types.length) {
-      // o quadro guardado sem as pessoas (de antes de elas existirem, ou por esta API antes de as conhecer, com o site já
-      // na versão nova) vai sem a impressão: o site o manda de novo, em vez de achar que já está em dia
+      // o quadro guardado antes de a API saber separar o "não há ninguém" do "não sei" (domain/mirror.ts, sabe_pessoas) vai
+      // sem a impressão: o site o manda de novo uma vez, em vez de achar que já está em dia
       const rows = await deps.db.all<{ tipo: string; id: string; hash: string }>(
-        `SELECT tipo, id, CASE WHEN tipo = 'quadro' AND json_type(dados, '$.pessoas') IS NULL THEN '' ELSE hash END AS hash FROM api_espelho WHERE usuario_id = ? AND tipo IN (${types.map(() => '?').join(', ')})`,
+        `SELECT tipo, id, CASE WHEN tipo = 'quadro' AND json_type(dados, '$.sabe_pessoas') IS NULL THEN '' ELSE hash END AS hash FROM api_espelho WHERE usuario_id = ? AND tipo IN (${types.map(() => '?').join(', ')})`,
         [s.userId, ...types],
       );
       for (const t of types) hashes[t] = {};
@@ -47,6 +47,16 @@ export function mirrorRoutes(app: Hono, deps: Deps): void {
     const cost = rows.length + gone.length;
     if (used + cost > MIRROR_ROWS_PER_DAY) {
       throw new HttpError(429, 'espelho-cota', 'O espelho desta conta já gravou o que podia hoje. O resto vai amanhã.');
+    }
+    // o quadro que um Murall de uma versão de antes mandou sem as pessoas fica com as que já estavam guardadas
+    const blind = rows.filter((r) => r.semPessoas);
+    if (blind.length) {
+      const before = await deps.db.all<{ id: string; dados: string }>(
+        `SELECT id, dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'quadro' AND id IN (${blind.map(() => '?').join(', ')})`,
+        [s.userId, ...blind.map((r) => r.id)],
+      );
+      const byId = new Map(before.map((b) => [b.id, b.dados]));
+      for (const r of blind) r.dados = keepPeople(r.dados, byId.get(r.id));
     }
     // cada gravação (incluindo o estado/cota do espelho) confere a rev de novo, no mesmo lote: um envio do
     // mural entre a conferência de cima e esta gravação deixa o espelho e a cota intactos e devolve 409

@@ -176,7 +176,7 @@ export function kanbanSuite(label: string, getDb: () => Db) {
       const extra = { ...QUADRO_ESTUDOS, segredo: 'não devia ir', cartoes: [{ ...QUADRO_ESTUDOS.cartoes[0], vestida: true }] };
       expect((await t.mirror(me.token, { rev, poe: [t.item('quadro', QUADRO_ESTUDOS.id, extra)] })).status).toBe(200);
       const saved = JSON.parse((await t.db.first<{ dados: string }>('SELECT dados FROM api_espelho WHERE id = ?', [QUADRO_ESTUDOS.id]))!.dados);
-      expect(saved).toEqual(QUADRO_ESTUDOS);
+      expect(saved).toEqual({ ...QUADRO_ESTUDOS, sabe_pessoas: true });
       const bad = async (dados: unknown, id = QUADRO_ESTUDOS.id) => {
         const res = await t.mirror(me.token, { rev, poe: [t.item('quadro', id, dados)] });
         expect(res.status).toBe(400);
@@ -211,31 +211,71 @@ export function kanbanSuite(label: string, getDb: () => Db) {
       await t.newKey(me.token, ['kanban:ler']);
       const rev = await t.push(me.token, 0);
       const put = (dados: unknown) => t.mirror(me.token, { rev, poe: [t.item('quadro', QUADRO_TRABALHO.id, dados)] });
-      const extra = { ...QUADRO_TRABALHO, pessoas: QUADRO_TRABALHO.pessoas.map((p) => ({ ...p, foto: { emoji: '🐱' } })) };
+      const extra = { ...QUADRO_TRABALHO, pessoas: QUADRO_TRABALHO.pessoas!.map((p) => ({ ...p, foto: { emoji: '🐱' } })) };
       expect((await put(extra)).status).toBe(200);
       const saved = JSON.parse((await t.db.first<{ dados: string }>('SELECT dados FROM api_espelho WHERE id = ?', [QUADRO_TRABALHO.id]))!.dados);
-      expect(saved).toEqual(QUADRO_TRABALHO);
-      const p = QUADRO_TRABALHO.pessoas[0]!;
+      expect(saved).toEqual({ ...QUADRO_TRABALHO, sabe_pessoas: true });
+      const p = QUADRO_TRABALHO.pessoas![0]!;
       for (const wrong of [{ ...p, codigo: 'ana' }, { ...p, papel: 'chefe' }, { ...p, eu: 'sim' }, { ...p, nome: 3 }]) {
         expect((await put({ ...QUADRO_TRABALHO, pessoas: [wrong] })).status, JSON.stringify(wrong)).toBe(400);
       }
       expect((await put({ ...QUADRO_TRABALHO, cartoes: [{ ...QUADRO_TRABALHO.cartoes[0], pessoas: ['AAAA-1111'] }] })).status).toBe(400);
     });
 
-    it('o Murall de uma versão de antes manda sem as pessoas e entra; o quadro que já estava lá sem elas é pedido de novo', async () => {
+    /** O quadro como um Murall de antes de as pessoas existirem o manda. */
+    const semPessoas = (q: QuadroV1) => {
+      const { pessoas: _p, ...rest } = q;
+      return { ...rest, cartoes: q.cartoes.map(({ pessoas: _c, ...c }) => c) };
+    };
+    const hashesOf = async (t: Awaited<ReturnType<typeof setup>>, token: string) => (await t.body(t.call('/v1/eu/espelho', { headers: { Authorization: `Bearer ${token}` } }))) as { rev: number; hashes: { quadro: Record<string, string> } };
+
+    it('o quadro de um Murall de uma versão de antes, sem as pessoas: não se sabe quem são (null), e não "ninguém"', async () => {
+      const t = await setup();
+      const me = await t.login('ana');
+      const { segredo } = await t.newKey(me.token, ['kanban:ler', 'kanban:mover']);
+      const rev = await t.push(me.token, 0);
+      const old = { ...t.item('quadro', QUADRO_TRABALHO.id, semPessoas(QUADRO_TRABALHO)), hash: 'cd'.repeat(8) };
+      expect((await t.mirror(me.token, { rev, poe: [old] })).status).toBe(200);
+      const q = (await t.body(t.ext(segredo, '/ext/v1/kanban/Trabalho'))).quadro;
+      expect(q).toEqual({ ...QUADRO_TRABALHO, pessoas: null, cartoes: QUADRO_TRABALHO.cartoes.map((c) => ({ ...c, pessoas: [] })) });
+      expect((await t.body(t.ext(segredo, '/ext/v1/kanban'))).quadros[0].pessoas).toBeNull();
+      expect((await t.body(t.ext(segredo, '/ext/v1/contexto'))).kanban[0].pessoas).toBeNull();
+      // a recusa diz o porquê de verdade, e não que o grupo não é compartilhado
+      const res = await t.ext(segredo, '/ext/v1/kanban/Trabalho/cartoes/trab-1/pessoas', { method: 'PATCH', body: JSON.stringify({ alocar: ['eu'] }) });
+      const body = await t.body(res);
+      expect([res.status, body.erro]).toEqual([409, 'pessoas-nao-chegaram']);
+      expect(body.mensagem).toContain('recarregar a página do Murall');
+      // ele não o manda de novo a cada rodada: a impressão dele vale
+      expect((await hashesOf(t, me.token)).hashes.quadro).toEqual({ [QUADRO_TRABALHO.id]: 'cd'.repeat(8) });
+      // o Murall recarregado (a versão nova) manda as pessoas, e a alocação entra
+      expect((await t.mirror(me.token, { rev, poe: [t.item('quadro', QUADRO_TRABALHO.id, QUADRO_TRABALHO)] })).status).toBe(200);
+      expect((await t.ext(segredo, '/ext/v1/kanban/Trabalho/cartoes/trab-1/pessoas', { method: 'PATCH', body: JSON.stringify({ alocar: ['eu'] }) })).status).toBe(202);
+    });
+
+    it('a aba velha não apaga as pessoas que a nova mandou: nem as do grupo, nem as alocadas; o resto do quadro muda', async () => {
       const t = await setup();
       const { me, secret } = await t.ready();
-      const { pessoas: _p, ...old } = QUADRO_ESTUDOS;
-      const { pessoas: _c, ...oldCard } = QUADRO_ESTUDOS.cartoes[0]!;
-      const state = await t.body(t.call('/v1/eu/espelho', { headers: { Authorization: `Bearer ${me.token}` } }));
-      expect((await t.mirror(me.token, { rev: state.rev, poe: [t.item('quadro', QUADRO_ESTUDOS.id, { ...old, cartoes: [oldCard] })] })).status).toBe(200);
+      const { rev } = await hashesOf(t, me.token);
+      const moved = { ...QUADRO_TRABALHO, so_no_kanban: true, cartoes: [...QUADRO_TRABALHO.cartoes, { ...QUADRO_TRABALHO.cartoes[0]!, nota: 'trab-9', titulo: 'Nova' }] };
+      expect((await t.mirror(me.token, { rev, poe: [t.item('quadro', QUADRO_TRABALHO.id, semPessoas(moved)), t.item('quadro', QUADRO_ESTUDOS.id, semPessoas(QUADRO_ESTUDOS))] })).status).toBe(200);
+      expect((await t.body(t.ext(secret, '/ext/v1/kanban/Trabalho'))).quadro).toEqual(moved);
+      // o que a nova disse que não tem ninguém continua sem ninguém
       expect((await t.body(t.ext(secret, '/ext/v1/kanban/Estudos'))).quadro).toEqual(QUADRO_ESTUDOS);
-      // guardado por uma API de antes: sem o campo no banco
-      await t.db.batch([{ sql: 'UPDATE api_espelho SET dados = ? WHERE id = ?', params: [JSON.stringify({ ...old, cartoes: [oldCard] }), QUADRO_ESTUDOS.id] }]);
-      expect((await t.body(t.ext(secret, '/ext/v1/kanban/Estudos'))).quadro).toEqual(QUADRO_ESTUDOS);
-      expect((await t.body(t.ext(secret, '/ext/v1/kanban'))).quadros[0].pessoas).toEqual([]);
-      const { hashes } = await t.body(t.call('/v1/eu/espelho', { headers: { Authorization: `Bearer ${me.token}` } }));
-      expect(hashes.quadro).toEqual({ [QUADRO_ESTUDOS.id]: '', [QUADRO_TRABALHO.id]: 'ab'.repeat(8) });
+    });
+
+    it('o quadro guardado antes de a API separar "ninguém" de "não sei" é pedido de novo, e até lá não se sabe', async () => {
+      const t = await setup();
+      const { me, secret } = await t.ready();
+      const save = (dados: unknown) => t.db.batch([{ sql: 'UPDATE api_espelho SET dados = ? WHERE id = ?', params: [JSON.stringify(dados), QUADRO_ESTUDOS.id] }]);
+      // sem o campo, e com a lista vazia que uma aba velha deixou
+      for (const dados of [semPessoas(QUADRO_ESTUDOS), QUADRO_ESTUDOS]) {
+        await save(dados);
+        expect((await t.body(t.ext(secret, '/ext/v1/kanban/Estudos'))).quadro.pessoas).toBeNull();
+        expect((await hashesOf(t, me.token)).hashes.quadro).toEqual({ [QUADRO_ESTUDOS.id]: '', [QUADRO_TRABALHO.id]: 'ab'.repeat(8) });
+      }
+      // com alguém na lista, ela veio da versão nova: vale
+      await save({ ...QUADRO_ESTUDOS, pessoas: QUADRO_TRABALHO.pessoas });
+      expect((await t.body(t.ext(secret, '/ext/v1/kanban/Estudos'))).quadro.pessoas).toEqual(QUADRO_TRABALHO.pessoas);
     });
 
     it('a chave que só lê as Anotações não deixa os quadros entrarem', async () => {

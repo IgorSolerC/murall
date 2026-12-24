@@ -88,4 +88,8 @@ Pedido do dono: alocar pessoas nas tarefas do Kanban pelo MCP.
 - **Uma operação à parte** (`cartao.alocar`), e não um campo de `cartao.mover`: a aba velha deixa esperando a operação que
   não conhece, mas aplicaria o mover sem o campo novo, calada.
 - **O espelho** confere de novo quando mudam o Kanban ou as pessoas de um grupo compartilhado: eles moram no documento do
-  grupo, e o mural não muda de rev. O quadro guardado sem `pessoas` vai sem impressão, e o site o manda de novo.
+  grupo, e o mural não muda de rev. O quadro guardado sem `sabe_pessoas` vai sem impressão, e o site o manda de novo.
+- **"Ninguém" não é "não sei"** (BUILD 1441, no mesmo dia: um gestor foi recusado com "não é de grupo compartilhado"). Uma aba
+  de antes do deploy manda o quadro sem `pessoas`, e a API gravava a lista vazia, por cima até da que uma aba nova já tinha
+  mandado. Agora `pessoas` vem `null` enquanto não se sabe, a recusa é 409 `pessoas-nao-chegaram` (recarregar o Murall), e a
+  aba velha não apaga as pessoas guardadas (`keepPeople`, em `api/src/domain/mirror.ts`).

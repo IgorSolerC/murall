@@ -4,6 +4,7 @@ import type { ColunaV1, QuadroV1 } from '../../../contrato/api-v1/kanban';
 import type { CriarNotaV1 } from '../../../contrato/api-v1/operacoes';
 import { OPS_DO_KANBAN, aplicarNoQuadroV1, conferirOpKanban, type NotaParaOQuadro, type OpKanban } from '../../../contrato/api-v1/operacoes-kanban';
 import { KeyCaller, authenticateKey, requireScope } from '../domain/api-key';
+import { storedPeople, type QuadroGuardado } from '../domain/mirror';
 import { openRequests, stateOf, type RequestRow } from '../domain/requests';
 import { HttpError } from '../errors';
 import { Deps } from '../ports';
@@ -31,13 +32,16 @@ export type QuadroComPedidos = QuadroV1 & { pedidos?: PedidoNoQuadro[] };
 /** O quadro como a lista e o contexto mostram: sem os cartões. */
 export type QuadroResumoV1 = Omit<QuadroV1, 'cartoes'> & { pedidos?: PedidoNoQuadro[] };
 
-/**
- * O quadro guardado no espelho. O que entrou antes de as pessoas existirem não as tem: vão vazias, até o Murall aberto
- * mandar o quadro de novo (routes/mirror.ts pede).
- */
+/** O quadro guardado no espelho, sem os cartões: `pessoas` null se quem o mandou não as conhece (domain/mirror.ts). */
+function summaryOf(dados: string): QuadroResumoV1 {
+  const { sabe_pessoas, ...q } = JSON.parse(dados) as Omit<QuadroGuardado, 'cartoes'>;
+  return { ...q, pessoas: storedPeople({ pessoas: q.pessoas, sabe_pessoas }) };
+}
+
+/** O quadro inteiro guardado no espelho (os cartões de antes de as pessoas existirem não as têm: vão sem ninguém). */
 function boardOf(dados: string): QuadroV1 {
-  const q = JSON.parse(dados) as QuadroV1;
-  return { ...q, pessoas: q.pessoas ?? [], cartoes: q.cartoes.map((c) => (c.pessoas ? c : { ...c, pessoas: [] })) };
+  const q = summaryOf(dados) as QuadroV1;
+  return { ...q, cartoes: q.cartoes.map((c) => (c.pessoas ? c : { ...c, pessoas: [] })) };
 }
 
 /** Dos pedidos abertos da conta, os que mexem no Kanban: os do quadro e as notas novas que nascem nele. */
@@ -113,10 +117,7 @@ export async function boardSummaries(deps: Deps, me: KeyCaller): Promise<QuadroR
       `SELECT json_remove(dados, '$.cartoes') AS dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'quadro'${limit.sql} ORDER BY grupo`,
       [me.key.userId, ...limit.params],
     );
-    return rows.map((r) => {
-      const q = JSON.parse(r.dados) as QuadroResumoV1;
-      return { ...q, pessoas: q.pessoas ?? [] };
-    });
+    return rows.map((r) => summaryOf(r.dados));
   }
   const rows = await deps.db.all<{ dados: string }>(`SELECT dados FROM api_espelho WHERE usuario_id = ? AND tipo = 'quadro'${limit.sql} ORDER BY grupo`, [
     me.key.userId,
