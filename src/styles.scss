@@ -2203,12 +2203,13 @@ $cartolinas-neutras: "[data-cor='cinza'], [data-cor='cinza-escuro'], [data-cor='
 
 /* ===== A leitura no escuro (a maximizada, ui/review-reader.scss: o botão da lua) =====
    O que está escrito na folha, na tinta clara, como nas cartolinas escuras (ver ui/rich-text.ts), e também dentro dos
-   cards, que no escuro escurecem junto. Só o texto da própria folha: a peça colada nele (o widget, a Nota com a
+   cards e das tabelas, que no escuro escurecem junto. Só o texto da própria folha: a peça colada nele (o widget, a Nota com a
    cartolina dela) é papel claro e fica como sempre (to (app-note-widget), e a tinta escura de volta embaixo); a
    Questão, que é um card, escurece junto (ui/question-widget.scss), e o texto dela segue o da folha. O
    :scope com as duas classes passa à frente das regras de sempre do texto, que são do componente. A prévia da ficha
-   na folha ao lado da escrita (ui/escrita-lado.scss, .palco) também fica de fora: é a ficha do mural, nas cores dela. */
-@scope (.leitura-escura) to (app-note-widget:not([data-escurece]), :scope.escrita-lado .palco, .tabela-peca[data-papel-proprio], .tabela-rolo:is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo) > .tabela-papel) {
+   na folha ao lado da escrita (ui/escrita-lado.scss, .palco) também fica de fora: é a ficha do mural, nas cores dela. E as folhas
+   que se abrem por cima (dialog: a do widget, os templates) são de papel claro, com a prévia no claro. */
+@scope (.leitura-escura) to (app-note-widget:not([data-escurece]), :scope.escrita-lado .palco, dialog) {
   :scope.cartolina.leitura-escura {
     @each $jeito, $p in $papeis-dos-cards {
       --cp-#{$jeito}: #{list.nth($p, 3)};
@@ -2250,6 +2251,49 @@ $cartolinas-neutras: "[data-cor='cinza'], [data-cor='cinza-escuro'], [data-cor='
       background: color-mix(in srgb, var(--c-escuro) 16%, #1d1b19);
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
     }
+    /* a tabela: a mesma folha, um tom acima do grafite, com as tintas do jeito trocadas (ui/_formatado.scss). A Caneta
+       não tem papel: já é riscada na tinta clara do texto, e ampliada sobe numa folha escura também */
+    .tabela-peca.erguida-papel {
+      --paper: #292623;
+      --ink: #ece6db;
+      --ink-2: rgb(236 230 219 / 0.78);
+      color: var(--ink);
+    }
+    .tabela-rolo {
+      scrollbar-color: rgb(236 230 219 / 0.28) transparent;
+    }
+    .tabela-rolo:is(.jeito-branca, .jeito-listrada) {
+      --t-papel: #292623;
+      --t-tinta: #ece6db;
+      --t-beirada: rgb(236 230 219 / 0.09);
+      --t-fio: rgb(236 230 219 / 0.09);
+      --t-fio-cabeca: rgb(236 230 219 / 0.3);
+      --t-cabeca-tinta: rgb(236 230 219 / 0.72);
+      --t-faixa: rgb(236 230 219 / 0.04);
+    }
+    .tabela-rolo.jeito-listrada {
+      /* um tom acima do papel escuro da cartolina: na preta e na cinza, ela se confundia com as listras */
+      --t-cabeca: color-mix(in srgb, var(--cartolina-escuro, #33312e) 88%, var(--cartolina-escuro-tinta, #ece6db));
+      --t-cabeca-tinta: var(--cartolina-escuro-tinta, #ece6db);
+    }
+    :is(.cartao .tabela-rolo, .tabela-rolo.vis-no-cartao).jeito-listrada {
+      --t-cabeca: var(--c-escuro);
+      --t-cabeca-tinta: var(--c-escuro-tinta);
+    }
+    .tabela-rolo.jeito-quadriculada {
+      --t-papel: #1f2733;
+      --t-tinta: #d9e4f4;
+      --t-beirada: rgb(145 202 233 / 0.14);
+      --t-quadro: rgb(106 185 227 / 0.08);
+      --t-grade: rgb(106 185 227 / 0.34);
+      --t-marca: rgb(51 105 133 / 0.8);
+    }
+    .tabela-rolo.jeito-recibo {
+      --t-papel: #2f2c28;
+      --t-tinta: #e2dccf;
+      --t-fio: rgb(226 220 207 / 0.42);
+      --t-contorno: rgb(236 230 219 / 0.24);
+    }
     /* os mesmos cards no modo Visual (ui/visual-editor/cartoes.scss), incluindo aninhados e Fala */
     .vis-folha > .ProseMirror {
       > :is(.vis-cartao-topo, .vis-no-cartao, .vis-cartao-pe:not(.vis-cartao-pe-caixa)),
@@ -2276,8 +2320,7 @@ $cartolinas-neutras: "[data-cor='cinza'], [data-cor='cinza-escuro'], [data-cor='
   app-linked-card .inteira,
   app-word-widget .peca,
   app-drill-widget .treino,
-  .tabela-peca[data-papel-proprio],
-  .tabela-rolo:is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo) > .tabela-papel
+  :is(app-note-widget:not([data-escurece]), .palco) .tabela-rolo:is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo) > .tabela-papel
 ) {
   --ink: #151515;
   --ink-2: rgb(21 21 21 / 0.78);

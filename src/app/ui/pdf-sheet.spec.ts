@@ -266,8 +266,11 @@ describe('a ficha em PDF (ui/pdf-sheet.ts)', () => {
     expect(rolos.map((r) => [...r.classList].find((c) => c.startsWith('jeito-')))).toEqual(['jeito-branca', 'jeito-listrada', 'jeito-quadriculada', 'jeito-caneta', 'jeito-recibo']);
     // a branca: sem o papel colado da tela
     expect(css(rolos[0].querySelector('.tabela-papel')!).boxShadow).toBe('none');
-    // a listrada continua com a faixa de tinta no cabeçalho, e o recibo com a letra de máquina
-    expect(css(rolos[1].querySelector('th')!).backgroundColor).toBe('rgb(34, 32, 29)');
+    // a branca tem os fios nas células (uma borda só entre duas), e não os da tela por cima deles
+    expect(css(rolos[0].querySelector('.tabela')!).borderCollapse).toBe('collapse');
+    expect(getComputedStyle(rolos[0].querySelector('tr')!, '::before').content).toBe('none');
+    // a listrada continua com a faixa do cabeçalho (a caixa da fileira), e o recibo com a letra de máquina
+    expect(getComputedStyle(rolos[1].querySelector('thead tr')!, '::before').backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
     expect(css(rolos[4].querySelector('td')!).fontFamily).toMatch(MONO);
     for (const tr of el.querySelectorAll('.pdf-texto .tabela tr')) expect(css(tr).breakInside).toBe('avoid');
   });

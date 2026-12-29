@@ -43,13 +43,6 @@ $r-folha: 10px;
       )
       fill 0 / 0 / calc(1px + var(--ar-antes, 0px)) calc(var(--c-fora-aninhado) + var(--c-lado)) calc(1px + var(--ar-depois, 0px)) var(--c-fora);
   }
-  // o papel da tabela no card por cima da linha de baixo, que (com a margem negativa da sombra dele) começa no pé
-  // do papel e o cobriria com a folha do card, a beirada e a sombra junto. Só o papel: a linha inteira por cima
-  // cobria as letras de baixo com a folha clara da faixa da sombra
-  > :is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo).vis-no-cartao .tabela-papel {
-    position: relative;
-    z-index: 1;
-  }
   > pre.codigo.vis-no-cartao {
     margin-left: calc(var(--c-fora) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));
     border-image-outset: 1px calc(var(--c-fora-aninhado) + var(--c-lado)) 1px calc(var(--c-fora) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));

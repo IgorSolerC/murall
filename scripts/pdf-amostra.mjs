@@ -132,9 +132,9 @@ try {
     }, name);
     await page.waitForSelector('dialog.reader[open] app-more-menu button.mais');
     await page.click('dialog.reader[open] app-more-menu button.mais');
-    await page.waitForSelector('dialog.reader[open] .bilhete .item');
+    await page.waitForSelector('.menu-contexto .escolha');
     const picked = await page.evaluate(() => {
-      const item = [...document.querySelectorAll('dialog.reader[open] .bilhete .item')].find((b) => b.textContent?.includes('PDF'));
+      const item = [...document.querySelectorAll('.menu-contexto .escolha')].find((b) => b.textContent?.includes('PDF'));
       item?.click();
       return !!item;
     });

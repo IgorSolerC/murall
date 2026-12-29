@@ -260,6 +260,20 @@ describe('A nota nova a partir de um trecho (ReviewReader)', () => {
     expect(q('[data-citavel] tbody tr:last-child td .elo')!.textContent).toContain('junho');
   });
 
+  it('com a tabela ordenada por uma coluna, o link vai para a fileira que se vê, e não para a do mesmo lugar no texto', async () => {
+    const table = '| Cidade | Dias |\n| --- | --- |\n| Paris | 10 |\n| Lyon | 9 |\n| Nice | 2 |';
+    await openNote(note('ntabela03', 'Viagem', table));
+    el.querySelectorAll<HTMLElement>('[data-citavel] .tabela th')[1].click();
+    await settle();
+    expect(Array.from(el.querySelectorAll('[data-citavel] tbody tr'), (r) => r.firstElementChild!.textContent)).toEqual(['Nice', 'Lyon', 'Paris']);
+    await select('Nice');
+    q<HTMLButtonElement>('.remendos .anotar')!.click();
+    await settle();
+    button('Criar e ligar')!.click();
+    await settle();
+    expect(store.get('ntabela03')!.text).toBe(table.replace('| Nice |', '| [[Nice]] |'));
+  });
+
   it('no cabeçalho da tabela também; um trecho que passa de uma célula para outra, não', async () => {
     const table = '| Cidade | Quando |\n| --- | --- |\n| Paris | maio |';
     await openNote(note('ntabela02', 'Viagem', table));

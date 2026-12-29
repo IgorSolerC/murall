@@ -93,6 +93,8 @@ $folha-ritmo: 1.8;
   --cartao-miolo-lado: calc(var(--folha) * 1);
   --cartao-entre: calc(var(--ritmo) * 0.22);
   --cartao-depois: calc(var(--folha) * 0.4);
+  /* o ar em volta da folha de uma tabela: o que um card tem depois dele */
+  --tabela-ar: calc(var(--folha) * 0.4);
   /* a divisória não ocupa uma linha inteira: só a altura do traço, com o mesmo ar em cima e embaixo (menos
      logo depois de um título), e a linha em branco encostada nela não soma mais ar */
   --divisoria-altura: calc(var(--folha) * 0.5);
@@ -125,7 +127,7 @@ $medidas-da-folha: (
   folha, folha-letra, folha-ritmo, ritmo, letra-da-folha, line, linha-vazia, linha-vazia-titulo, titulo-antes,
   titulo-antes-vazia, titulo-depois, t3-antes, t3-antes-vazia, t3-depois, titulo-min, tarefa-respiro, item-respiro,
   titulo-fio-vao, corpo-respiro, cartao-topo-cima, cartao-topo-baixo, cartao-topo-lado, cartao-miolo-cima,
-  cartao-miolo-baixo, cartao-miolo-lado, cartao-entre, cartao-depois, divisoria-altura, divisoria-ar,
+  cartao-miolo-baixo, cartao-miolo-lado, cartao-entre, cartao-depois, tabela-ar, divisoria-altura, divisoria-ar,
   divisoria-ar-titulo, divisoria-vazia, fala-topo-cima, fala-topo-baixo, fala-topo-lado, fala-quem-vao, fala-quem-lado,
   fala-ar, fala-ar-1, fala-ar-divisoria, fala-ar-card, caixa-sobe, cartao-desenho, cartao-seta
 );
@@ -891,6 +893,18 @@ $item-lugar: 1.35em;
 // Só declarações: os seletores ficam com quem usa (a leitura desenha <thead> e <tbody>; o Visual, as
 // fileiras de um <tbody> só, a primeira com o cabeçalho). Os comentários de dentro das regras moram
 // aqui, no lugar deles: a leitura compilada sai igual, byte a byte.
+//
+// A tabela fala a língua dos cards do texto: uma folha lisa de cantos redondos, sem sombra, com uma moldura por
+// dentro. Nenhuma célula encosta na beirada da folha, e o que se pinta numa fileira (a faixa, o fio) é uma caixa só da
+// fileira inteira, nunca um pedaço por célula: a beirada de cada célula cai num pixel diferente da beirada do papel, e
+// as faixas saíam dele de um lado e faltavam do outro.
+//
+// As cores são das tintas do jeito (`--t-…`), ditas no rolo dele; a leitura no escuro troca só elas (styles.scss).
+
+// a moldura (quanto da folha aparece em volta das fileiras) e o canto das faixas de dentro dela
+$tabela-moldura: 5px;
+$tabela-canto: 10px;
+$tabela-canto-dentro: 6px;
 
 // o rolo: a tabela larga rola de lado
 @mixin tabela-rolo {
@@ -900,37 +914,65 @@ $item-lugar: 1.35em;
      bastava para a tabela ganhar uma barra de rolar de pé */
   overflow-y: hidden;
   scrollbar-width: thin;
-  /* a sobra da barra de rolar (ui/bar-on-ruling.ts): com ela, a tabela fecha linhas inteiras da pauta */
+  /* o ar em volta da folha (na folha da nota, o de um card): por dentro do rolo, para não se juntar com a margem do
+     que vem antes ou depois dela */
+  padding-block: var(--tabela-ar, 0px);
+  /* a sobra da barra de rolar (ui/bar-on-ruling.ts): com ela, o rolo não acaba no meio de uma linha */
   margin-bottom: var(--sobra-barra, 0px);
-}
-
-// nos jeitos de papel, o rolo dá espaço para a sombra do papel
-@mixin tabela-rolo-papel {
-  max-width: none;
-  padding: 2px 8px 8px 2px;
-  margin: -2px -8px calc(var(--sobra-barra, 0px) - 8px) -2px;
 }
 
 @mixin tabela-papel {
   /* do tamanho da tabela, nunca mais estreito que ela (a larga rola, com o papel junto) */
   width: fit-content;
   min-width: min(100%, 16em);
+  box-sizing: border-box;
+}
+
+// a folha de papel (todos os jeitos menos a Caneta e o Recibo)
+@mixin tabela-folha {
+  color: var(--t-tinta);
+  background: var(--t-papel);
+  padding: $tabela-moldura;
+  border-radius: $tabela-canto;
+  box-shadow: inset 0 0 0 1px var(--t-beirada);
 }
 
 @mixin tabela {
   /* do tamanho do que tem dentro (até a largura toda): numa ficha larga, três colunas curtas
      não se esticam de ponta a ponta; o texto longo quebra dentro da célula */
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
   border-spacing: 0;
   font-size: 0.94em;
   line-height: var(--line, 1.5em);
+  font-variant-numeric: tabular-nums;
+  /* a faixa e o fio das fileiras (tabela-fileira-pintura) ficam atrás das letras, e na frente do papel */
+  position: relative;
+  isolation: isolate;
 }
 
-// toda célula (o cabeçalho e as de baixo): uma linha da pauta por fileira
+// a fileira, e o que se pinta nela: uma caixa só, de ponta a ponta
+@mixin tabela-fileira {
+  position: relative;
+}
+@mixin tabela-fileira-pintura {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+// o fio no pé da fileira
+@mixin tabela-fio($cor: var(--t-fio), $altura: 1px) {
+  top: auto;
+  height: $altura;
+  background: $cor;
+}
+
+// toda célula (o cabeçalho e as de baixo): uma linha do texto, com um quarto dela de ar em cima e embaixo
 @mixin tabela-celula {
   line-height: var(--line, 1.5em);
-  padding: 0 0.7em;
+  padding: calc(var(--line, 1.5em) * 0.25) 0.8em;
   text-align: left;
   vertical-align: top;
   /* a palavra não se parte no meio ("Cust/o"): a tabela estreita rola de lado (na ficha, some na
@@ -938,144 +980,131 @@ $item-lugar: 1.35em;
   overflow-wrap: break-word;
   white-space: pre-wrap;
   min-width: 3em;
-  background-repeat: no-repeat;
 }
 
-// o cabeçalho, em letra de impresso
+// o cabeçalho: como foi escrito, na letra da tabela, um pouco mais forte e mais calmo que os valores
 @mixin tabela-cabeca {
-  font-family: var(--f-label);
-  font-weight: 700;
-  font-size: 0.86em;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 650;
+  color: var(--t-cabeca-tinta, inherit);
 }
 
-// --- Branca (e Listrada): a folha de impresso colada na cartolina ---
-@mixin branca-listrada-papel {
+// --- Branca: a folha lisa, um fio fino entre as fileiras e outro, mais forte, embaixo do cabeçalho ---
+@mixin branca-tintas {
+  --t-papel: #fffefb;
   --t-tinta: #1b1916;
-  --t-fio: #e3ddd1;
-  color: var(--t-tinta);
-  background: #fffefb;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px rgb(21 21 21 / 0.09), 0 1px 1px rgb(0 0 0 / 0.14), 0 3px 8px -3px rgb(0 0 0 / 0.3);
-}
-
-@mixin branca-papel {
-  padding: calc(var(--line, 1.5em) / 2) 0.35em;
+  --t-beirada: rgb(21 21 21 / 0.11);
+  --t-fio: rgb(27 25 22 / 0.1);
+  --t-fio-cabeca: rgb(27 25 22 / 0.34);
+  --t-cabeca-tinta: rgb(27 25 22 / 0.72);
 }
 
 @mixin branca-listrada-tabela {
   font-family: var(--f-ui);
   font-size: 0.86em;
-  font-variant-numeric: tabular-nums;
 }
 
-// o cabeçalho sobre um fio de tinta
-@mixin branca-cabeca {
-  font-size: 0.92em;
-  background-image: linear-gradient(var(--t-tinta), var(--t-tinta));
-  background-position: bottom;
-  background-size: 100% 2px;
+// --- Listrada: o cabeçalho numa faixa da cor da cartolina, as fileiras uma sim, uma não numa faixa de papel ---
+@mixin listrada-tintas {
+  --t-papel: #fffefb;
+  --t-tinta: #1b1916;
+  --t-beirada: rgb(21 21 21 / 0.11);
+  --t-faixa: rgb(92 70 36 / 0.075);
+  --t-cabeca: var(--cartolina-papel, #e9dfca);
+  --t-cabeca-tinta: var(--cartolina-tinta, #2b2824);
 }
 
-// as linhas separadas por um fio fino (a última, sem)
-@mixin branca-celula {
-  background-image: linear-gradient(var(--t-fio), var(--t-fio));
-  background-position: bottom;
-  background-size: 100% 1px;
+// dentro de um card, a faixa do cabeçalho é da cor dele
+@mixin listrada-no-card {
+  --t-cabeca: var(--c-papel);
+  --t-cabeca-tinta: var(--c-tinta);
 }
 
-@mixin branca-ultima {
-  background-image: none;
-}
-
-// --- Listrada: o cabeçalho numa faixa de tinta, as linhas uma sim, uma não num papel mais escuro ---
-@mixin listrada-papel {
-  overflow: hidden;
-}
-
-@mixin listrada-cabeca {
-  background-color: #22201d;
-  color: #fffdf8;
-  font-size: 0.92em;
-}
-
-@mixin listrada-par {
-  background-color: #f1ebde;
+@mixin listrada-faixa($cor: var(--t-faixa)) {
+  background: $cor;
+  border-radius: $tabela-canto-dentro;
 }
 
 // --- Quadriculada: a folha do caderno de quadrinhos, o cabeçalho passado com marca-texto ---
+@mixin quadriculada-tintas {
+  --t-papel: #fbfdff;
+  --t-tinta: #1d2a46;
+  --t-beirada: rgb(29 42 70 / 0.14);
+  --t-quadro: rgb(64 132 210 / 0.13);
+  --t-grade: rgb(48 112 196 / 0.46);
+  --t-marca: rgb(240 188 49 / 0.62);
+}
+
 @mixin quadriculada-papel {
-  --t-quadro: rgb(64 132 210 / 0.2);
-  --t-grade: rgb(48 112 196 / 0.55);
+  /* o quadrinho: meia linha do texto. O fio dele fica no fim de cada um, onde caem os fios das fileiras (três
+     quadrinhos cada uma) e o contorno da grade */
   --q: calc(var(--line, 1.5em) / 2);
-  color: #1d2a46;
   background:
-    repeating-linear-gradient(to right, var(--t-quadro) 0 1px, transparent 1px var(--q)),
-    repeating-linear-gradient(to bottom, var(--t-quadro) 0 1px, transparent 1px var(--q)),
-    #fbfdff;
+    repeating-linear-gradient(to right, transparent 0 calc(var(--q) - 1px), var(--t-quadro) calc(var(--q) - 1px) var(--q)),
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--q) - 1px), var(--t-quadro) calc(var(--q) - 1px) var(--q)),
+    var(--t-papel);
   padding: var(--q);
-  border-radius: 1px;
-  box-shadow: 0 0 0 1px rgb(21 21 21 / 0.07), 0 1px 1px rgb(0 0 0 / 0.12), 0 3px 7px -3px rgb(0 0 0 / 0.26);
 }
 
-@mixin quadriculada-tabela {
-  /* o contorno da grade, de caneta azul (uma sombra por dentro: não soma à altura) */
-  box-shadow: inset 0 0 0 1.5px var(--t-grade);
+// o contorno da grade, de caneta azul (fora da conta: não soma à altura)
+@mixin quadriculada-contorno {
+  content: '';
+  position: absolute;
+  inset: -1px 0 0 -1px;
+  border: 1px solid var(--t-grade);
+  border-radius: 2px;
+  pointer-events: none;
 }
 
-@mixin quadriculada-celula {
-  background-image: linear-gradient(var(--t-grade), var(--t-grade)), linear-gradient(var(--t-grade), var(--t-grade));
-  background-position: right top, left bottom;
-  background-size: 1.5px 100%, 100% 1.5px;
-}
-
-@mixin quadriculada-cabeca {
-  font-family: inherit;
-  font-weight: 700;
-  font-size: 1em;
-  letter-spacing: 0;
-  text-transform: none;
+@mixin quadriculada-coluna {
+  border-right: 1px solid var(--t-grade);
 }
 
 // o marca-texto passado só no que está escrito no cabeçalho (como o ==marca-texto== do texto)
 @mixin quadriculada-cabeca-texto {
-  --marca-cor: rgb(240 188 49 / 0.62);
-  background: linear-gradient(var(--marca-cor), var(--marca-cor)) no-repeat 0 56% / 100% 0.72em;
+  background: linear-gradient(var(--t-marca), var(--t-marca)) no-repeat 0 56% / 100% 0.72em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   padding: 0 0.15em;
   border-radius: 2px;
 }
 
-// --- Caneta: riscada direto na cartolina, o cabeçalho em letra de carimbo (o jeito de antes) ---
-@mixin caneta-tabela {
-  width: auto;
-  min-width: min(100%, 16em);
+// --- Caneta: riscada direto na cartolina, na tinta dela, sem papel ---
+@mixin caneta-tintas {
+  --t-fio: color-mix(in srgb, currentColor 26%, transparent);
 }
 
-@mixin caneta-celula {
-  /* a borda entra na conta da linha: cada fileira da tabela ocupa uma linha da pauta */
-  line-height: calc(var(--line, 1.5em) - 1.5px);
-  padding: 0 0.45em;
-  border: 1.5px solid color-mix(in srgb, currentColor 48%, transparent);
+@mixin caneta-papel {
+  /* o contorno é a borda: o que tem dentro começa depois dela, e nada passa por cima */
+  border: 1.5px solid color-mix(in srgb, currentColor 52%, transparent);
+  border-radius: $tabela-canto;
 }
 
-@mixin caneta-cabeca {
+@mixin caneta-coluna {
+  border-right: 1px solid var(--t-fio);
+}
+
+@mixin caneta-cabeca-pintura {
   background: color-mix(in srgb, currentColor 8%, transparent);
-  font-weight: 800;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 52%, transparent);
+  border-radius: calc(#{$tabela-canto} - 1.5px) calc(#{$tabela-canto} - 1.5px) 0 0;
 }
 
 // --- Recibo: a bobina do cupom, picotada em cima e embaixo, com o tracejado da impressora ---
+@mixin recibo-tintas {
+  --t-papel: #fcfbf6;
+  --t-tinta: #2b2a28;
+  --t-fio: rgb(43 42 40 / 0.6);
+}
+
 @mixin recibo-rolo {
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.16)) drop-shadow(0 3px 3px rgb(0 0 0 / 0.14));
+  /* a beirada e a sombra seguem o picote (e ficam fora do rolo, que não as corta) */
+  filter: drop-shadow(0 0 0.6px var(--t-contorno, rgb(21 21 21 / 0.42))) drop-shadow(0 1px 1px rgb(0 0 0 / 0.1));
 }
 
 @mixin recibo-papel {
-  --dente: 7px;
-  --t-fio: rgb(43 42 40 / 0.55);
-  color: #2b2a28;
-  background: #fbfaf4;
+  --dente: 6px;
+  color: var(--t-tinta);
+  background: var(--t-papel);
   padding: calc(var(--line, 1.5em) / 2) 0.5em;
   /* o picote: os dentes de cima apontam para cima, e os de baixo, para baixo */
   -webkit-mask:
@@ -1090,22 +1119,20 @@ $item-lugar: 1.35em;
 
 @mixin recibo-tabela {
   font-family: var(--f-mono);
-  font-size: 0.84em;
-  font-variant-numeric: tabular-nums;
+  font-size: 0.86em;
+  /* a letra da impressora é fina demais neste tamanho: um fio da própria tinta em volta dela, sem mudar a largura */
+  -webkit-text-stroke: 0.35px currentColor;
 }
 
 @mixin recibo-cabeca {
-  font-family: var(--f-mono);
-  font-size: 1em;
+  font-weight: 700;
   letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-// o tracejado da impressora embaixo do cabeçalho e da última linha, na fileira inteira
+// o tracejado da impressora no pé do cabeçalho e no da última fileira
 @mixin recibo-tracejado {
-  background-repeat: no-repeat;
-  background-image: repeating-linear-gradient(to right, var(--t-fio) 0 5px, transparent 5px 9px);
-  background-position: bottom;
-  background-size: 100% 1.5px;
+  @include tabela-fio(repeating-linear-gradient(to right, var(--t-fio) 0 5px, transparent 5px 9px));
 }
 
 // ===== O card (ver core/callouts.ts): um papel colorido colado no texto =====

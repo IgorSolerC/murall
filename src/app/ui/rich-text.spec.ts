@@ -418,7 +418,7 @@ describe('o texto formatado na leitura', () => {
     expect(parseFloat(getComputedStyle(inner[0]).paddingLeft)).toBeGreaterThan(parseFloat(getComputedStyle(outer).paddingLeft));
   });
 
-  it('a tabela no jeito dela (sem a marca, a branca): cada fileira numa linha da pauta, e o texto de baixo nas linhas da folha', async () => {
+  it('a tabela no jeito dela (sem a marca, a branca): cada fileira com uma linha e meia, e o ar da folha em volta', async () => {
     const T = '| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |';
     TestBed.configureTestingModule({ imports: [RichText], providers: [provideZonelessChangeDetection()] });
     for (const look of ['', 'listrada', 'quadriculada', 'caneta', 'recibo']) {
@@ -426,6 +426,7 @@ describe('o texto formatado na leitura', () => {
       fixture.componentRef.setInput('text', `antes\n${look ? `{{tabela: ${look}}}\n` : ''}${T}\ndepois`);
       const el: HTMLElement = fixture.nativeElement;
       el.style.setProperty('--line', '24px');
+      el.style.setProperty('--tabela-ar', '6px');
       document.body.appendChild(el);
       await fixture.whenStable();
       const rolo = el.querySelector<HTMLElement>('.tabela-rolo')!;
@@ -434,13 +435,137 @@ describe('o texto formatado na leitura', () => {
       expect(el.textContent).not.toContain('{{');
       const rows = Array.from(el.querySelectorAll<HTMLElement>('.tabela tr'));
       expect(rows.length).withContext(look).toBe(3);
-      for (const r of rows) expect(Math.round(r.getBoundingClientRect().height)).withContext(look).toBe(24);
-      // o que vem depois começa numa linha inteira da pauta (o papel leva meia linha de cada lado)
-      const [antes, depois] = Array.from(el.querySelectorAll<HTMLElement>('.linha.paragrafo'));
-      const gap = depois.getBoundingClientRect().top - antes.getBoundingClientRect().top;
-      expect(Math.abs(gap / 24 - Math.round(gap / 24))).withContext(look + ': ' + gap).toBeLessThan(0.05);
+      for (const r of rows) expect(Math.round(r.getBoundingClientRect().height)).withContext(look).toBe(36);
+      // o ar pedido por quem usa, igual em cima e embaixo da folha
+      const papel = el.querySelector('.tabela-papel')!.getBoundingClientRect();
+      const [antes, depois] = Array.from(el.querySelectorAll<HTMLElement>('.linha.paragrafo'), (l) => l.getBoundingClientRect());
+      expect(papel.top - antes.bottom).withContext(look).toBeCloseTo(6, 0);
+      expect(depois.top - papel.bottom).withContext(look).toBeCloseTo(6, 0);
       el.remove();
     }
+  });
+
+  it('nada da tabela vaza do papel: as faixas e os fios são uma caixa só da fileira, por dentro da moldura', async () => {
+    const T = '| Partícula | Dias em que apareceu | Uso |\n| --- | --- | ---: |\n| で | 16 de 17 | 94% |\n| か | 13 de 15 | 87% |\n| は | 17 de 17 | 100% |';
+    TestBed.configureTestingModule({ imports: [RichText], providers: [provideZonelessChangeDetection()] });
+    for (const look of ['branca', 'listrada', 'quadriculada', 'caneta', 'recibo']) {
+      const fixture = TestBed.createComponent(RichText);
+      fixture.componentRef.setInput('text', `{{tabela: ${look}}}\n${T}`);
+      const el: HTMLElement = fixture.nativeElement;
+      // um lugar que não cai num pixel inteiro: era onde a célula e o papel paravam em pixels diferentes
+      el.style.cssText = 'position:absolute;left:10.37px;top:8.61px;width:600px;font-size:17.3px;--line:24.7px';
+      document.body.appendChild(el);
+      await fixture.whenStable();
+      const papel = el.querySelector('.tabela-papel')!.getBoundingClientRect();
+      // a Caneta não tem papel: a moldura é o próprio contorno
+      const moldura = look === 'caneta' ? 1 : 4.9;
+      for (const tr of Array.from(el.querySelectorAll<HTMLElement>('.tabela tr'))) {
+        const r = tr.getBoundingClientRect();
+        expect(r.left - papel.left).withContext(look).toBeGreaterThanOrEqual(moldura);
+        expect(papel.right - r.right).withContext(look).toBeGreaterThanOrEqual(moldura);
+        expect(getComputedStyle(tr, '::before').position).withContext(look).toBe('absolute');
+        for (const c of Array.from(tr.children)) {
+          expect(getComputedStyle(c).backgroundColor).withContext(look).toBe('rgba(0, 0, 0, 0)');
+          expect(getComputedStyle(c).backgroundImage).withContext(look).toBe('none');
+        }
+      }
+      expect(papel.bottom - el.querySelector('.tabela')!.getBoundingClientRect().bottom).withContext(look).toBeGreaterThanOrEqual(moldura);
+      // e o rolo não ganha barra nenhuma com a tabela que cabe
+      const rolo = el.querySelector<HTMLElement>('.tabela-rolo')!;
+      expect(rolo.scrollWidth).withContext(look).toBe(rolo.clientWidth);
+      el.remove();
+    }
+  });
+
+  describe('ordenar a tabela por uma coluna (só na leitura: `sortable`)', () => {
+    const T = '| Jogo [[Lista]] | Uso | Quando |\n| --- | ---: | --- |\n| Hades | 94% | 02/01/2026 |\n| Celeste | a ver | 15/12/2025 |\n| Tunic | 100% |  |\n| Ori | 9% | 01/02/2026 |';
+    let fixture: ComponentFixture<RichText>;
+    let el: HTMLElement;
+    beforeEach(async () => {
+      TestBed.configureTestingModule({ imports: [RichText], providers: [provideZonelessChangeDetection()] });
+      fixture = TestBed.createComponent(RichText);
+      el = fixture.nativeElement;
+      fixture.componentRef.setInput('text', T + '\n\n- [ ] tarefa');
+      fixture.componentRef.setInput('links', { resolve: (title) => sanitizeReview({ id: 'n1', kind: 'anotacoes', game: { name: title } } as Review), open: () => opened++ } satisfies NoteLinks);
+      fixture.componentRef.setInput('sortable', 'nota-1');
+      opened = 0;
+      document.body.appendChild(el);
+      await fixture.whenStable();
+    });
+    let opened = 0;
+    const th = (i: number) => el.querySelectorAll<HTMLElement>('.tabela th')[i];
+    const col = (i: number) => Array.from(el.querySelectorAll('.tabela tbody tr'), (r) => r.children[i].textContent);
+    const press = async (target: HTMLElement) => {
+      target.click();
+      await fixture.whenStable();
+    };
+
+    it('tocar no nome ordena, de novo inverte, e a terceira vez volta à ordem escrita', async () => {
+      await press(th(1));
+      expect(col(1)).toEqual(['9%', '94%', '100%', 'a ver']);
+      expect(th(1).getAttribute('aria-sort')).toBe('ascending');
+      expect(th(0).hasAttribute('aria-sort')).toBeFalse();
+      await press(th(1));
+      expect(col(1)).toEqual(['a ver', '100%', '94%', '9%']);
+      expect(th(1).getAttribute('aria-sort')).toBe('descending');
+      await press(th(1));
+      expect(col(0)).toEqual(['Hades', 'Celeste', 'Tunic', 'Ori']);
+      expect(th(1).hasAttribute('aria-sort')).toBeFalse();
+    });
+
+    it('outra coluna ordena por ela, a vazia no fim; cada fileira lembra a linha dela no texto', async () => {
+      await press(th(1));
+      await press(th(2));
+      expect(col(2)).toEqual(['15/12/2025', '02/01/2026', '01/02/2026', '']);
+      expect(Array.from(el.querySelectorAll<HTMLElement>('.tabela tbody tr'), (r) => r.dataset['fileira'])).toEqual(['1', '0', '3', '2']);
+      expect(th(1).hasAttribute('aria-sort')).toBeFalse();
+    });
+
+    it('o botão do teclado diz o que vai fazer, e não ocupa lugar na linha', async () => {
+      const button = th(1).querySelector<HTMLButtonElement>('button.ordena')!;
+      expect(button.getAttribute('aria-label')).toBe('Ordenar por Uso, do menor para o maior');
+      expect(th(2).querySelector('button.ordena')!.getAttribute('aria-label')).toBe('Ordenar por Quando, do mais antigo para o mais recente');
+      expect(th(0).querySelector('button.ordena')!.getAttribute('aria-label')).toBe('Ordenar por Jogo Lista, de A a Z');
+      const width = () => el.querySelector('.tabela')!.getBoundingClientRect().width;
+      const before = width();
+      await press(button);
+      expect(col(1)[0]).toBe('9%');
+      expect(button.getAttribute('aria-label')).toBe('Ordenar por Uso, do maior para o menor');
+      await press(button);
+      expect(button.getAttribute('aria-label')).toBe('Voltar à ordem em que a tabela foi escrita');
+      expect(width()).toBe(before);
+      fixture.componentRef.setInput('sortable', null);
+      await fixture.whenStable();
+      expect(width()).toBe(before);
+    });
+
+    it('o link do nome abre a anotação dele, sem ordenar', async () => {
+      await press(th(0).querySelector<HTMLElement>('.elo')!);
+      expect(opened).toBe(1);
+      expect(col(0)).toEqual(['Hades', 'Celeste', 'Tunic', 'Ori']);
+    });
+
+    it('marcar uma tarefa guarda a ordem; outra anotação começa na escrita', async () => {
+      await press(th(1));
+      fixture.componentRef.setInput('text', T + '\n\n- [x] tarefa');
+      await fixture.whenStable();
+      expect(col(1)[0]).toBe('9%');
+      fixture.componentRef.setInput('sortable', 'nota-2');
+      await fixture.whenStable();
+      expect(col(1)[0]).toBe('94%');
+    });
+
+    it('fora da leitura (a cartolina, a prévia, o PDF) e com uma fileira só, a tabela não ordena', async () => {
+      fixture.componentRef.setInput('sortable', null);
+      await fixture.whenStable();
+      expect(el.querySelector('.ordena, .ordenavel')).toBeNull();
+      await press(th(1));
+      expect(col(1)[0]).toBe('94%');
+      fixture.componentRef.setInput('sortable', 'nota-1');
+      fixture.componentRef.setInput('text', '| A |\n| --- |\n| 1 |');
+      await fixture.whenStable();
+      expect(el.querySelector('.ordena')).toBeNull();
+    });
   });
 
   it('a tabela tem o broche de ampliar no canto do papel, e sobe para o meio da tela (a Caneta na folha creme)', async () => {
@@ -463,11 +588,11 @@ describe('o texto formatado na leitura', () => {
       const papel = peca.querySelector<HTMLElement>('.tabela-papel')!;
       expect(Math.abs(peca.getBoundingClientRect().width - papel.getBoundingClientRect().width)).withContext(look).toBeLessThan(1);
       expect(Math.round(papel.getBoundingClientRect().width)).withContext(look).toBe(256);
-      // o broche no canto de cima, metade para fora (o meio dele a 4px do canto, para dentro; escondido, ele é menor)
+      // o broche em cima do canto, para não cobrir o nome da última coluna (o meio dele a 2px da beirada, para dentro)
       const k = peca.querySelector('app-zoom-knob')!.getBoundingClientRect();
       const r = peca.getBoundingClientRect();
-      expect(Math.round(k.left + k.width / 2 - r.right)).withContext(look).toBe(-4);
-      expect(Math.round(k.top + k.height / 2 - r.top)).withContext(look).toBe(4);
+      expect(Math.round(k.left + k.width / 2 - r.right)).withContext(look).toBe(-2);
+      expect(Math.round(k.top + k.height / 2 - r.top)).withContext(look).toBe(0);
 
       let bubbled = 0;
       el.addEventListener('click', () => bubbled++);
@@ -476,13 +601,12 @@ describe('o texto formatado na leitura', () => {
       expect(peca.classList).withContext(look).toContain('erguida');
       // os jeitos de papel sobem com o papel deles; a Caneta, escrita na cartolina, ganha a folha creme
       expect(peca.classList.contains('erguida-papel')).withContext(look).toBe(look === 'caneta');
-      // da largura do que ela desenha (na Caneta, a tabela e a margem da folha creme, igual dos dois lados), e da altura do que tem dentro
-      const tabela = peca.querySelector<HTMLElement>('.tabela')!;
-      const drawn = look === 'caneta' ? tabela.offsetWidth + 24 : papel.offsetWidth;
+      // da largura do que ela desenha (na Caneta, com a margem da folha creme, igual dos dois lados), e da altura do que tem dentro
+      const drawn = papel.offsetWidth + (look === 'caneta' ? 24 : 0);
       expect(Math.abs(parseFloat(peca.style.width) - drawn)).withContext(look).toBeLessThanOrEqual(1);
       expect(peca.style.height).withContext(look).toBe('fit-content');
       if (look === 'caneta') {
-        const t = tabela.getBoundingClientRect();
+        const t = papel.getBoundingClientRect();
         const p = peca.getBoundingClientRect();
         expect(Math.abs(t.left - p.left - (p.right - t.right))).withContext('margens da folha').toBeLessThan(1);
       }
@@ -496,7 +620,7 @@ describe('o texto formatado na leitura', () => {
     }
   });
 
-  it('tabelas coladas, sem linha em branco, fecham linhas inteiras da pauta: o texto de baixo não sai dela', async () => {
+  it('tabelas coladas, sem linha em branco: cada uma com o ar dela, e o texto de baixo também', async () => {
     const T = '| A | B |\n| --- | --- |\n| 1 | 2 |';
     const LOOKS = ['recibo', 'listrada', 'quadriculada', 'caneta', 'branca'];
     TestBed.configureTestingModule({ imports: [RichText], providers: [provideZonelessChangeDetection()] });
@@ -505,14 +629,15 @@ describe('o texto formatado na leitura', () => {
         const fixture = TestBed.createComponent(RichText);
         fixture.componentRef.setInput('text', `{{tabela: ${de}}}\n${T}\n{{tabela: ${para}}}\n${T}\nfim`);
         const el: HTMLElement = fixture.nativeElement;
-        el.style.cssText = 'display:block;width:600px;font-size:16px;line-height:24px;--line:24px';
+        el.style.cssText = 'display:block;width:600px;font-size:16px;line-height:24px;--line:24px;--tabela-ar:6px';
         document.body.appendChild(el);
         await fixture.whenStable();
+        const papeis = Array.from(el.querySelectorAll('.tabela-papel'), (p) => p.getBoundingClientRect());
         const pecas = Array.from(el.querySelectorAll<HTMLElement>('.tabela-peca'));
         expect(pecas.length).withContext(`${de} e ${para}`).toBe(2);
         const fim = Array.from(el.querySelectorAll<HTMLElement>('.linha')).at(-1)!;
-        const linhas = (fim.getBoundingClientRect().top - pecas[0].getBoundingClientRect().top) / 24;
-        expect(Math.abs(linhas - Math.round(linhas))).withContext(`${de} e ${para}: ${linhas} linhas`).toBeLessThan(0.02);
+        expect(papeis[1].top - papeis[0].bottom).withContext(`${de} e ${para}`).toBeCloseTo(12, 0);
+        expect(fim.getBoundingClientRect().top - papeis[1].bottom).withContext(`${de} e ${para}`).toBeCloseTo(6, 0);
         el.remove();
       }
     }

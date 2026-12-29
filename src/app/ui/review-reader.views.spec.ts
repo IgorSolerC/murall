@@ -681,13 +681,22 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
       const falhaAudio = q('app-audio-track .falha')!;
       expect(luz(getComputedStyle(falhaAudio).color)).toBeGreaterThan(200);
 
-      // tabela branca: papel claro com tinta e spoiler escuros; tabela caneta: tinta clara sobre o grafite
+      // tabela branca: a folha escurece junto (um tom acima do grafite), com a tinta clara; tabela caneta: tinta clara no grafite
       const tabBranca = q('.tabela-peca[data-papel-proprio]')!;
-      expect(luz(getComputedStyle(tabBranca).color)).toBeLessThan(50);
+      const papelBranca = tabBranca.querySelector<HTMLElement>('.tabela-papel')!;
+      expect(luz(getComputedStyle(papelBranca).color)).toBeGreaterThan(200);
+      expect(luz(getComputedStyle(papelBranca).backgroundColor)).toBeLessThan(50);
       const spoilerTab = tabBranca.querySelector<HTMLElement>('.spoiler')!;
-      expect(luz(getComputedStyle(spoilerTab).backgroundColor)).toBeLessThan(50);
+      expect(luz(getComputedStyle(spoilerTab).backgroundColor)).toBeLessThan(90);
       const tabCaneta = q('.tabela-peca:not([data-papel-proprio])')!;
       expect(luz(getComputedStyle(tabCaneta).color)).toBeGreaterThan(200);
+      // ampliada, a Caneta sobe numa folha escura, com a mesma tinta clara (não escuro no escuro)
+      tabCaneta.querySelector<HTMLButtonElement>('app-zoom-knob button')!.click();
+      expect(tabCaneta.classList).toContain('erguida-papel');
+      expect(luz(getComputedStyle(tabCaneta).color)).toBeGreaterThan(200);
+      expect(luz(getComputedStyle(tabCaneta).backgroundColor)).toBeLessThan(50);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await wait(450);
     } finally {
       TestBed.inject(Settings).readerDark.set(false);
     }
@@ -754,6 +763,29 @@ describe('Os jeitos de ver a ficha aberta (ReviewReader)', () => {
     } finally {
       TestBed.inject(Settings).readerDark.set(false);
     }
+  });
+
+  it('tocar no nome de uma coluna ordena a tabela, na sua anotação e na de quem se visita; nada muda no texto', async () => {
+    const text = '| Partícula | Uso |\n| --- | --- |\n| で | 94% |\n| か | 9% |\n| は | 100% |';
+    const uso = () => qa('.text[data-citavel] .tabela tbody tr').map((r) => r.lastElementChild!.textContent);
+    const nota = note('n-ord', 'Partículas', { text });
+    fixture.componentInstance.open(nota);
+    await settle();
+    qa('.text[data-citavel] .tabela th')[1].click();
+    await settle();
+    expect(uso()).toEqual(['9%', '94%', '100%']);
+    expect(nota.text).toBe(text);
+    // aberta de novo, a ordem é a escrita
+    fixture.componentInstance.close();
+    await wait(400);
+    fixture.componentInstance.openLoose(nota, 'Ana', [], 'ANA', false);
+    await settle();
+    expect(uso()).toEqual(['94%', '9%', '100%']);
+    qa('.text[data-citavel] .tabela th')[1].click();
+    await settle();
+    qa('.text[data-citavel] .tabela th')[1].click();
+    await settle();
+    expect(uso()).toEqual(['100%', '94%', '9%']);
   });
 
   it('H1 e H2 ganham margem inferior generosa (claro e escuro); Nesta nota usa a cor da cartolina no escuro', async () => {

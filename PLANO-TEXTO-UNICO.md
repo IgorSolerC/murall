@@ -172,6 +172,9 @@ Visual continuam idênticos também ali.
   tamanho (D3).
 - No toque (celular), a leitura mostra sempre o Ampliar da tabela e o Copiar do código; no Visual eles não existem
   (a tabela se escreve ali mesmo, e o código também).
+- Na leitura (a sua e a da visita), tocar no nome de uma coluna ordena a tabela (29/dez, BUILD 1442): a setinha fica no
+  respiro da célula, fora da conta, e a tabela tem o mesmo tamanho com ela ou sem ela. Só na vista, sem mexer no texto:
+  o Visual, a cartolina e o PDF mostram a ordem escrita.
 - O que se mexe sozinho: o relógio dos contadores, as imagens e as pixel arts animadas, o granulado do papel.
 
 **D5. Os widgets na unidade da folha.** O tamanho dos widgets (Pequeno, Médio, Grande) é medido na letra; o que hoje

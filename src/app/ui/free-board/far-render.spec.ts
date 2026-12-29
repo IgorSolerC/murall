@@ -51,11 +51,11 @@ describe('o editor de longe (rodada 3)', () => {
     f.destroy();
   });
 
-  it('no meio, a tabela tem o cabeçalho escuro da listrada (não mais o bloco bege com o nome)', async () => {
+  it('no meio, a tabela tem a faixa do cabeçalho da listrada e o que está escrito (não o bloco bege com o nome)', async () => {
     const f = await piece(tabela, 0.2);
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('.leve')).toBeNull();
-    expect([...el.querySelectorAll('svg.de-longe path')].some((p) => p.getAttribute('fill') === '#22201d')).toBeTrue();
+    expect([...el.querySelectorAll('svg.de-longe path')].some((p) => p.getAttribute('fill') === '#e9dfca')).toBeTrue();
     // o modo rico, como o assado do mural: o que está escrito nas fileiras (não fileiras vazias, de esqueleto)
     expect([...el.querySelectorAll('svg.de-longe text')].map((t) => t.textContent)).toContain('1 · Lisboa');
     f.destroy();
@@ -83,8 +83,8 @@ describe('o editor de longe (rodada 3)', () => {
     const px = (x: number, y: number) => [...ctx.getImageData(x, y, 1, 1).data.slice(0, 3)];
     const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
     expect(px(50, 60)).toEqual(hex(stockColor('azul')));
-    // o alto da tabela: o cabeçalho escuro
-    expect(px(150, 3)).toEqual(hex('#22201d'));
+    // o alto da tabela: a faixa do cabeçalho
+    expect(px(150, 3)).toEqual(hex('#e9dfca'));
   });
 
   describe('a fita das molduras de longe (placeLabels)', () => {

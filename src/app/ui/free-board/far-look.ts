@@ -104,13 +104,13 @@ const COUNTDOWN = {
   riscado: { paper: '#fbe46f', band: null, ink: '#151515', body: '#151515', edge: null },
 } as const;
 
-/** Os papéis da tabela, de ui/_formatado.scss (`branca-listrada-papel`, `listrada-cabeca`, `recibo-papel`…). */
+/** Os papéis da tabela, de ui/_formatado.scss (`branca-tintas`, `listrada-tintas`, `recibo-tintas`…; no canvas não há a cor da cartolina). */
 const TABLE: Record<TableLook, { paper: string; head: string | null; stripe: string | null; rule: string; ink: string }> = {
-  branca: { paper: '#fffefb', head: null, stripe: null, rule: 'rgb(34 32 29 / 0.22)', ink: '#22201d' },
-  listrada: { paper: '#fffefb', head: '#22201d', stripe: '#f1ebde', rule: 'transparent', ink: '#22201d' },
-  quadriculada: { paper: '#f8fbff', head: null, stripe: null, rule: 'rgb(64 110 190 / 0.45)', ink: '#1d2a46' },
+  branca: { paper: '#fffefb', head: null, stripe: null, rule: 'rgb(27 25 22 / 0.16)', ink: '#1b1916' },
+  listrada: { paper: '#fffefb', head: '#e9dfca', stripe: '#f5f1ea', rule: 'transparent', ink: '#1b1916' },
+  quadriculada: { paper: '#fbfdff', head: null, stripe: null, rule: 'rgb(64 110 190 / 0.45)', ink: '#1d2a46' },
   caneta: { paper: '', head: null, stripe: null, rule: 'rgb(243 239 230 / 0.55)', ink: INK_LIGHT },
-  recibo: { paper: '#fbfaf4', head: null, stripe: null, rule: 'rgb(43 42 40 / 0.3)', ink: '#2b2a28' },
+  recibo: { paper: '#fcfbf6', head: null, stripe: null, rule: 'rgb(43 42 40 / 0.3)', ink: '#2b2a28' },
 };
 
 /** O escuro do vídeo e do som. */
@@ -228,8 +228,8 @@ function readLook(node: FbNode, found: CardInfo | null, info: PieceInfo): PieceL
       return {
         ...base,
         paper: t.paper,
-        // o título é o cabeçalho: claro sobre o cabeçalho escuro da listrada
-        ink: t.head ? '#fffdf8' : t.ink,
+        // o título é o cabeçalho, escrito na tinta da tabela (a faixa da listrada é clara)
+        ink: t.ink,
         bodyInk: t.ink,
         title: table.head.map((h) => plain(h, 40)).filter(Boolean).join(' · '),
         inner: {

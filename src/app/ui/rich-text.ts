@@ -1,11 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
 import { calloutFallbackTitle, calloutLook, calloutPaper, falaNaConversa, falaSplit } from '../core/callouts';
 import { Block, Span, blockLine, blocksHaveFormatting, foldDone, linesOf, linkLastWord, parseRich, reminderLinkId, snapshotDone } from '../core/rich-text';
 import { ReminderLinkInfo, reminderLinkTitle } from '../core/reminder-links';
 import { NoteLinks } from '../core/note-links';
 import { ShownDone } from '../core/shown-done';
+import { ColumnKind, SortDir, columnKind, columnOrder } from '../core/table-sort';
+import { reducedMotion } from '../core/motion';
 import { Review } from '../core/review';
 import { calloutIcon } from './callout-looks';
 import { codeHighlightReady, codeRanges, codeTokens, CodeToken } from '../core/code-highlight';
@@ -35,6 +37,26 @@ interface Fala {
   primeira: boolean;
   mesma: boolean;
 }
+
+type TableBlock = Extract<Block, { kind: 'table' }>;
+
+/** A ordem que uma coluna deu à tabela (ver `RichText.sortable`). */
+interface TableSort {
+  col: number;
+  dir: SortDir;
+}
+
+/** O que cada sentido quer dizer, pelo que a coluna é. */
+const SORT_WORDS: Record<ColumnKind, Record<SortDir, string>> = {
+  number: { asc: 'do menor para o maior', desc: 'do maior para o menor' },
+  date: { asc: 'do mais antigo para o mais recente', desc: 'do mais recente para o mais antigo' },
+  text: { asc: 'de A a Z', desc: 'de Z a A' },
+};
+
+/** Até quantas fileiras deslizam para o lugar novo quando a ordem muda (mais que isso, elas só trocam). */
+const GLIDE_ROWS = 80;
+
+const cellText = (cell: readonly Span[]): string => cell.map((s) => s.text).join('');
 
 /** O parágrafo só de linhas em branco. */
 function linhaEmBranco(b: Block): boolean {
@@ -165,7 +187,11 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
                  A peça em volta é do tamanho do papel (até a largura da linha) e leva o broche de ampliar
                  no canto: ela sobe inteira para o meio da tela, a larga com todas as colunas (até 2,5 vezes,
                  como o contador: mais, ela vira letreiro) -->
+            <!-- na leitura, tocar no nome de uma coluna ordena as fileiras por ela (ver sortable): o botão com a
+                 setinha é o do teclado, e não ocupa lugar nenhum na linha -->
             @let look = b.look ?? 'branca';
+            @let ordena = canSort(b);
+            @let ordem = sortOf(b);
             <div #tabela class="tabela-peca amplia" [attr.data-l]="at(b)" data-zoom-min="1" data-zoom-max="2.5" [attr.data-papel-proprio]="look === 'caneta' ? null : ''">
             <div [class]="'tabela-rolo jeito-' + look" appBarOnRuling="fora">
               <div class="tabela-papel">
@@ -173,14 +199,15 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
                 <thead>
                   <tr>
                     @for (c of b.head; track $index; let i = $index) {
-                      <th scope="col" [style.text-align]="b.align[i]"><span class="th-texto">@for (s of c; track $index) {<ng-container *ngTemplateOutlet="span; context: { $implicit: s }" />}</span></th>
+                      @let dica = ordena ? sortHint(b, i) : null;
+                      <th scope="col" [style.text-align]="b.align[i]" [class.ordenavel]="ordena" [attr.aria-sort]="ordem?.col !== i ? null : ordem?.dir === 'asc' ? 'ascending' : 'descending'" [attr.title]="dica" (mousedown)="sortPress($event, b)" (click)="sortBy($event, b, i)"><span class="th-texto">@for (s of c; track $index) {<ng-container *ngTemplateOutlet="span; context: { $implicit: s }" />}</span>@if (ordena) {<button type="button" class="ordena" [attr.aria-label]="dica"><lucide-icon [img]="ordem?.col !== i ? SortIcon : ordem?.dir === 'asc' ? AscIcon : DescIcon" [size]="11" aria-hidden="true" /></button>}</th>
                     }
                   </tr>
                 </thead>
                 <tbody>
-                  @for (r of b.rows; track $index) {
-                    <tr>
-                      @for (c of r; track $index; let i = $index) {
+                  @for (r of rowsOf(b); track r.i) {
+                    <tr [attr.data-fileira]="ordena ? r.i : null">
+                      @for (c of r.cells; track $index; let i = $index) {
                         <td [style.text-align]="b.align[i]">@for (s of c; track $index) {<ng-container *ngTemplateOutlet="span; context: { $implicit: s }" />}</td>
                       }
                     </tr>
@@ -405,10 +432,7 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
 
     @include formatado.divisoria;
 
-    /* ===== A tabela, nos cinco jeitos (ver core/tables.ts) =====
-       Toda fileira tem a altura de uma linha da pauta (a letra sentada nela), e os fios entre as
-       células são fundos, não bordas: não somam à altura. Nos jeitos de papel, o papel tem meia linha
-       de cada lado (um par de linhas da pauta a mais), e o texto de baixo continua nas linhas da folha. */
+    /* ===== A tabela, nos cinco jeitos (ver core/tables.ts e ui/_formatado.scss) ===== */
     .tabela-rolo {
       @include formatado.tabela-rolo;
     }
@@ -416,19 +440,19 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
        (min(100%, 16em)) e no máximo a linha, onde a larga rola; o broche de ampliar no canto de cima
        dela, metade para fora, como o do contador */
     .tabela-peca {
-      /* as margens negativas do papel ficam aqui dentro: soltas, as de duas tabelas coladas colapsavam
-         (-8px e -2px davam -8px, não -10px), e o texto de baixo saía 2px da pauta */
       display: flow-root;
       position: relative;
       width: fit-content;
       min-width: min(100%, 16em);
       max-width: 100%;
     }
+    /* (mais para fora que o das outras peças: no toque, onde ele está sempre à mostra, o nome da última coluna fica
+       bem embaixo do canto) */
     .tabela-peca > .ampliar {
       position: absolute;
       z-index: 3;
-      top: -11px;
-      right: -11px;
+      top: calc(var(--tabela-ar, 0px) - 15px);
+      right: -13px;
     }
     /* a Caneta, sem papel, sobe na folha creme (ui/piece-lift.ts): a tinta é a escura, mesmo vinda
        da cartolina escura, onde ela era clara */
@@ -436,34 +460,20 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
       --ink: #151515;
       --ink-2: rgb(21 21 21 / 0.78);
       color: var(--ink);
+      border-radius: var(--raio-cartolina, 14px);
     }
-    /* no alto, a larga que não cabe nem do tamanho do texto rola de lado (a ficha do mural a corta),
-       e o papel para na beirada da peça (sem o lugar da sombra à direita, que passaria dela e, na
-       peça que rola, daria uma rolagem de lado de uns pixels) */
+    /* no alto, a peça é a folha, sem o ar que ela tem no meio do texto (o X vai no canto do papel) */
+    .tabela-peca.erguida {
+      --tabela-ar: 0px;
+    }
+    /* e a larga que não cabe nem do tamanho do texto rola de lado (a ficha do mural a corta) */
     .tabela-peca.erguida .tabela-rolo {
       overflow-x: auto;
-    }
-    .tabela-peca:is(.erguida-estreita, .erguida-rola) .tabela-rolo {
-      margin-right: 0;
-      padding-right: 0;
     }
     /* a comprida e larga: a peça rola para os dois lados (as duas barras na beirada dela; a de lado
        no rolo ficaria no pé da tabela, depois de todas as fileiras) */
     .tabela-peca.erguida-estreita.erguida-rola .tabela-rolo {
       overflow: visible;
-    }
-    /* a Caneta no alto: a borda de fora (metade dela passa da tabela) não fica cortada pelo rolo */
-    .tabela-peca.erguida .jeito-caneta {
-      max-width: none;
-      padding: 2px;
-      margin: -2px;
-    }
-    /* os jeitos de papel: o rolo dá espaço para a sombra do papel não ser cortada, sem mudar o lugar dele */
-    .jeito-branca,
-    .jeito-listrada,
-    .jeito-quadriculada,
-    .jeito-recibo {
-      @include formatado.tabela-rolo-papel;
     }
     .tabela-papel {
       @include formatado.tabela-papel;
@@ -471,12 +481,74 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
     .tabela {
       @include formatado.tabela;
     }
+    .tabela tr {
+      @include formatado.tabela-fileira;
+    }
+    .tabela tr::before {
+      @include formatado.tabela-fileira-pintura;
+    }
     .tabela th,
     .tabela td {
       @include formatado.tabela-celula;
     }
     .tabela th {
       @include formatado.tabela-cabeca;
+    }
+    /* a coluna que ordena (só na leitura): a setinha logo depois do nome, no respiro da célula (fora da conta: com ela
+       ou sem ela, a tabela tem a mesma largura no Visual e na cartolina). Com o mouse na tabela, aparece fraca em todos
+       os nomes, e forte no que está embaixo dele; no toque fica sempre, fraca; a da coluna que ordena, sempre inteira */
+    .ordenavel {
+      cursor: pointer;
+    }
+    .ordena {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      height: var(--line, 1.5em);
+      margin: 0 0 0 1px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      cursor: inherit;
+      opacity: 0;
+      transition: opacity 120ms;
+    }
+    @media (hover: none) {
+      .ordena {
+        opacity: 0.4;
+      }
+    }
+    @media (hover: hover) {
+      .tabela-peca:hover .ordena {
+        opacity: 0.35;
+      }
+      .ordenavel:hover .ordena {
+        opacity: 0.8;
+      }
+      .jeito-branca .ordenavel:hover {
+        color: var(--t-tinta);
+      }
+    }
+    .ordenavel[aria-sort] .ordena {
+      opacity: 1;
+    }
+    .jeito-branca .ordenavel[aria-sort] {
+      color: var(--t-tinta);
+    }
+    .ordena:focus-visible {
+      outline: none;
+      opacity: 1;
+    }
+    .ordenavel:has(.ordena:focus-visible) {
+      outline: 2px solid var(--focus, currentColor);
+      outline-offset: -3px;
+      border-radius: #{formatado.$tabela-canto-dentro};
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ordena {
+        transition: none;
+      }
     }
     /* A tabela que enche a caixa (\`encher\`, a peça do Quadro livre): o papel ocupa a caixa inteira, as linhas
        quebram na largura dela e as fileiras se esticam até a altura dela; a larga rola de lado. Com \`medindo\`,
@@ -519,71 +591,83 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
       flex-grow: 0;
     }
 
-    /* --- Branca: a folha de impresso colada na cartolina, o cabeçalho sobre um fio de tinta --- */
-    .jeito-branca .tabela-papel,
-    .jeito-listrada .tabela-papel {
-      @include formatado.branca-listrada-papel;
+    /* --- Branca: a folha lisa, um fio fino entre as fileiras e outro, mais forte, embaixo do cabeçalho --- */
+    .jeito-branca {
+      @include formatado.branca-tintas;
     }
-    .jeito-branca .tabela-papel {
-      @include formatado.branca-papel;
+    .jeito-listrada {
+      @include formatado.listrada-tintas;
+    }
+    .jeito-branca .tabela-papel,
+    .jeito-listrada .tabela-papel,
+    .jeito-quadriculada .tabela-papel {
+      @include formatado.tabela-folha;
     }
     .jeito-branca .tabela,
     .jeito-listrada .tabela {
       @include formatado.branca-listrada-tabela;
     }
-    .jeito-branca th {
-      @include formatado.branca-cabeca;
+    .jeito-branca tr:not(:last-child)::before {
+      @include formatado.tabela-fio;
     }
-    .jeito-branca td {
-      @include formatado.branca-celula;
-    }
-    .jeito-branca tr:last-child td {
-      @include formatado.branca-ultima;
+    .jeito-branca thead tr::before {
+      @include formatado.tabela-fio(var(--t-fio-cabeca));
     }
 
-    /* --- Listrada: o cabeçalho numa faixa de tinta, as linhas uma sim, uma não num papel mais escuro --- */
-    /* a faixa no alto do papel e a última linha no pé: sem margem (a tabela tem as linhas inteiras dela) */
-    .jeito-listrada .tabela-papel {
-      @include formatado.listrada-papel;
+    /* --- Listrada: o cabeçalho numa faixa da cor da cartolina, as fileiras uma sim, uma não numa faixa de papel --- */
+    .jeito-listrada tbody tr:nth-child(even)::before {
+      @include formatado.listrada-faixa;
     }
-    .jeito-listrada th {
-      @include formatado.listrada-cabeca;
+    .jeito-listrada thead tr::before {
+      @include formatado.listrada-faixa(var(--t-cabeca));
     }
-    .jeito-listrada tbody tr:nth-child(even) td {
-      @include formatado.listrada-par;
+    /* dentro de um card, a faixa é da cor dele, e não a da cartolina */
+    .cartao .jeito-listrada {
+      @include formatado.listrada-no-card;
     }
 
     /* --- Quadriculada: a folha do caderno de quadrinhos, o cabeçalho passado com marca-texto --- */
+    .jeito-quadriculada {
+      @include formatado.quadriculada-tintas;
+    }
     .jeito-quadriculada .tabela-papel {
       @include formatado.quadriculada-papel;
     }
-    .jeito-quadriculada .tabela {
-      @include formatado.quadriculada-tabela;
+    .jeito-quadriculada .tabela::before {
+      @include formatado.quadriculada-contorno;
     }
-    .jeito-quadriculada :is(th, td) {
-      @include formatado.quadriculada-celula;
+    .jeito-quadriculada tbody tr:not(:last-child)::before,
+    .jeito-quadriculada thead tr::before {
+      @include formatado.tabela-fio(var(--t-grade));
     }
-    .jeito-quadriculada th {
-      @include formatado.quadriculada-cabeca;
+    .jeito-quadriculada :is(th, td):not(:last-child) {
+      @include formatado.quadriculada-coluna;
     }
     /* o marca-texto passado só no que está escrito (como o ==marca-texto== do texto) */
     .jeito-quadriculada .th-texto {
       @include formatado.quadriculada-cabeca-texto;
     }
 
-    /* --- Caneta: riscada direto na cartolina, o cabeçalho em letra de carimbo (o jeito de antes) --- */
-    .jeito-caneta .tabela {
-      @include formatado.caneta-tabela;
+    /* --- Caneta: riscada direto na cartolina, na tinta dela, sem papel --- */
+    .jeito-caneta {
+      @include formatado.caneta-tintas;
     }
-    .jeito-caneta :is(th, td) {
-      @include formatado.caneta-celula;
+    .jeito-caneta .tabela-papel {
+      @include formatado.caneta-papel;
     }
-    .jeito-caneta th {
-      @include formatado.caneta-cabeca;
+    .jeito-caneta tbody tr:not(:last-child)::before {
+      @include formatado.tabela-fio;
+    }
+    .jeito-caneta thead tr::before {
+      @include formatado.caneta-cabeca-pintura;
+    }
+    .jeito-caneta :is(th, td):not(:last-child) {
+      @include formatado.caneta-coluna;
     }
 
     /* --- Recibo: a bobina do cupom, picotada em cima e embaixo, com o tracejado da impressora --- */
     .jeito-recibo {
+      @include formatado.recibo-tintas;
       @include formatado.recibo-rolo;
     }
     .jeito-recibo .tabela-papel {
@@ -595,9 +679,7 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
     .jeito-recibo th {
       @include formatado.recibo-cabeca;
     }
-    /* o tracejado da impressora embaixo do cabeçalho e da última linha: na fileira inteira, um traço
-       só de ponta a ponta (em cada célula, ele recomeçava torto na emenda das colunas) */
-    .jeito-recibo :is(thead tr, tbody tr:last-child) {
+    .jeito-recibo :is(thead tr, tbody tr:last-child)::before {
       @include formatado.recibo-tracejado;
     }
 
@@ -959,6 +1041,101 @@ export class RichText {
    */
   readonly codeCopy = input(inject(CODE_COPY, { optional: true }) ?? true);
 
+  /**
+   * De quem são as tabelas que se ordenam (o id da ficha aberta na leitura): tocar no nome de uma coluna ordena as
+   * fileiras por ela (core/table-sort.ts), de novo inverte, e a terceira vez volta à ordem escrita. Só o jeito de ver:
+   * nada muda no texto nem fica guardado, e fechar a leitura esquece. Sem ele (a cartolina, a prévia, o PDF), não.
+   */
+  readonly sortable = input<string | null>(null);
+  private readonly sorts = signal<ReadonlyMap<string, TableSort>>(new Map());
+  private readonly injector = inject(Injector);
+  protected readonly SortIcon = ICON.maiorOuMenor;
+  protected readonly AscIcon = ICON.acima;
+  protected readonly DescIcon = ICON.abaixo;
+
+  /** (com uma fileira só, não há o que ordenar) */
+  protected canSort(b: TableBlock): boolean {
+    return this.sortable() !== null && b.rows.length > 1;
+  }
+
+  /** A tabela, mesmo com o texto lido de novo (marcar uma tarefa refaz os blocos): a linha e o cabeçalho dela. */
+  private sortKey(b: TableBlock): string {
+    return [this.sortable(), blockLine(b), ...b.head.map(cellText)].join('|');
+  }
+
+  protected sortOf(b: TableBlock): TableSort | null {
+    if (!this.canSort(b) || !this.sorts().size) return null;
+    const sort = this.sorts().get(this.sortKey(b));
+    return sort && sort.col < b.head.length ? sort : null;
+  }
+
+  // as fileiras na ordem da vista e o que cada coluna é (refeitos quando a ordem da tabela muda)
+  private readonly rowsCache = new WeakMap<TableBlock, { by: string; rows: { i: number; cells: Span[][] }[] }>();
+  private readonly kindsCache = new WeakMap<TableBlock, ColumnKind[]>();
+
+  /** As fileiras da tabela na ordem da vista, cada uma com o lugar dela no texto. */
+  protected rowsOf(b: TableBlock): { i: number; cells: Span[][] }[] {
+    const sort = this.sortOf(b);
+    const by = sort ? `${sort.col} ${sort.dir}` : '';
+    const hit = this.rowsCache.get(b);
+    if (hit?.by === by) return hit.rows;
+    const order = sort ? columnOrder(b.rows.map((r) => cellText(r[sort.col] ?? [])), sort.dir) : b.rows.map((_, i) => i);
+    const rows = order.map((i) => ({ i, cells: b.rows[i] }));
+    this.rowsCache.set(b, { by, rows });
+    return rows;
+  }
+
+  /** O que o próximo toque no nome da coluna faz. */
+  private nextSort(b: TableBlock, col: number): SortDir | null {
+    const now = this.sortOf(b);
+    return now?.col !== col ? 'asc' : now.dir === 'asc' ? 'desc' : null;
+  }
+
+  protected sortHint(b: TableBlock, col: number): string {
+    const next = this.nextSort(b, col);
+    if (!next) return 'Voltar à ordem em que a tabela foi escrita';
+    let kinds = this.kindsCache.get(b);
+    if (!kinds) this.kindsCache.set(b, (kinds = b.head.map((_, i) => columnKind(b.rows.map((r) => cellText(r[i] ?? []))))));
+    const name = cellText(b.head[col]).trim();
+    return `Ordenar por ${name || `coluna ${col + 1}`}, ${SORT_WORDS[kinds[col]][next]}`;
+  }
+
+  /** O segundo aperto de um clique duplo selecionaria a palavra, e o clique dele não ordenaria (ver `sortBy`). */
+  protected sortPress(e: MouseEvent, b: TableBlock): void {
+    if (e.detail > 1 && this.canSort(b)) e.preventDefault();
+  }
+
+  protected sortBy(e: Event, b: TableBlock, col: number): void {
+    if (!this.canSort(b)) return;
+    // o que age sozinho dentro do nome (um link, um código, um spoiler) faz só o dele, e quem arrastou para
+    // selecionar o nome continua selecionando
+    const own = (e.target as Element).closest('a, button, summary, .cod, .spoiler, .elo');
+    if (own && !own.classList.contains('ordena')) return;
+    const th = e.currentTarget as HTMLElement;
+    const picked = getSelection();
+    if (picked && !picked.isCollapsed && picked.containsNode(th, true)) return;
+    const dir = this.nextSort(b, col);
+    const rows = [...(th.closest('table')?.tBodies[0]?.rows ?? [])];
+    const was = rows.map((r) => r.offsetTop);
+    this.sorts.update((m) => {
+      const next = new Map(m);
+      if (dir) next.set(this.sortKey(b), { col, dir });
+      else next.delete(this.sortKey(b));
+      return next;
+    });
+    if (rows.length > GLIDE_ROWS || reducedMotion() || typeof th.animate !== 'function') return;
+    // cada fileira desliza de onde estava até o lugar novo dela
+    afterNextRender(
+      () => {
+        rows.forEach((r, i) => {
+          const dy = was[i] - r.offsetTop;
+          if (dy) r.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        });
+      },
+      { injector: this.injector },
+    );
+  }
+
   /** O número da linha do texto da `i`-ésima linha do bloco (só com `anchors`). */
   protected at(b: Block, i = 0): number | null {
     if (!this.anchors()) return null;
@@ -993,9 +1170,8 @@ export class RichText {
       this.destroyRef.onDestroy(() => lift.close(true));
     }
     // sobe com a largura do que ela desenha, também a parte que rola: o papel (ele começa no canto
-    // da peça), ou na Caneta, sem papel, a tabela (o papel dela é mais largo que ela, até 16em).
-    // A do layout: na ficha do mural, a caixa na tela vem torta e maior (o giro e o hover)
-    const drawn = peca.querySelector<HTMLElement>(peca.querySelector('.jeito-caneta') ? '.tabela' : '.tabela-papel');
+    // da peça). A do layout: na ficha do mural, a caixa na tela vem torta e maior (o giro e o hover)
+    const drawn = peca.querySelector<HTMLElement>('.tabela-papel');
     // a rolagem de lado de quando ela subiu volta quando ela desce (no alto, ela cabe e volta ao começo)
     const rolo = peca.querySelector<HTMLElement>('.tabela-rolo');
     const left = rolo?.scrollLeft ?? 0;

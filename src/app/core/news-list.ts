@@ -27,6 +27,22 @@ import type { NewsEntry } from './news';
 /** Da mais nova para a mais velha. */
 export const NEWS: NewsEntry[] = [
   {
+    id: '2026-12-29-tabelas-novas-e-ordenar',
+    version: '1.68.6',
+    kind: 'ajustes',
+    date: '2026-12-29',
+    title: 'Tabelas novas, que se ordenam com um toque',
+    melhorias: [
+      'Na anotação aberta, toque no nome de uma coluna para ordenar a tabela por ela: uma vez, do menor para o maior; de novo, do maior para o menor; na terceira, a ordem em que foi escrita. Números, porcentagens, preços, datas e durações se ordenam pelo valor, e o texto da anotação não muda.',
+      'As tabelas ficaram mais limpas nos cinco jeitos: cantos redondos, linhas com mais espaço e, na Listrada, o cabeçalho na cor da cartolina. Valem na anotação aberta, no editor, na cartolina e no PDF.',
+      'Na leitura no escuro, as tabelas agora escurecem junto com a folha.',
+    ],
+    correcoes: [
+      'As faixas e as linhas de uma tabela vazavam um pouco para os lados do papel.',
+      'Ampliar uma tabela do jeito Caneta na leitura no escuro deixava a letra escura em cima do fundo escuro.',
+    ],
+  },
+  {
     id: '2026-12-24-alocar-pelas-ais',
     version: '1.68.5',
     kind: 'ajustes',

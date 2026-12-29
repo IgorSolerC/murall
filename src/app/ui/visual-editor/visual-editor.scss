@@ -229,32 +229,25 @@
   // ===== A tabela: o desenho da leitura (ui/_formatado.scss), escrita célula por célula =====
   // Uma <table> de verdade, com as fileiras num <tbody> só: a primeira é o cabeçalho (<th>). O recuo (a
   // tabela dentro de um item) empurra a tabela inteira, como o bloco de código. Toda fileira tem a
-  // altura de uma linha da pauta, como na leitura.
+  // altura da leitura.
   > .tabela-rolo {
     @include formatado.tabela-rolo;
-    --vis-margem: calc(var(--vis-beira) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));
-    margin-left: var(--vis-margem);
+    margin-left: calc(var(--vis-beira) + max(0px, calc((var(--recuo, 0) - var(--vis-tira, 0)) * var(--vis-espaco, 0.27em))));
     text-indent: 0;
     // no celular, a tabela larga rola de lado e a célula do cursor entra na tela (o ProseMirror rola o rolo)
     scroll-padding-inline: 12px;
-  }
-  > :is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo) {
-    @include formatado.tabela-rolo-papel;
-    margin-left: calc(var(--vis-margem) - 2px);
-  }
-  // duas de papel coladas: as margens negativas colapsariam (-8px e -2px dariam -8px, e o texto de baixo
-  // sairia 2px da pauta); a conta fica toda na de cima (na leitura, é a peça em volta que as segura)
-  > :is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo):has(+ :is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo)) {
-    margin-bottom: calc(var(--sobra-barra, 0px) - 10px);
-  }
-  > :is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo) + :is(.jeito-branca, .jeito-listrada, .jeito-quadriculada, .jeito-recibo) {
-    margin-top: 0;
   }
   .tabela-papel {
     @include formatado.tabela-papel;
   }
   .tabela {
     @include formatado.tabela;
+  }
+  .tabela tr {
+    @include formatado.tabela-fileira;
+  }
+  .tabela tr::before {
+    @include formatado.tabela-fileira-pintura;
   }
   .tabela :is(th, td) {
     @include formatado.tabela-celula;
@@ -266,65 +259,77 @@
     @include formatado.tabela-cabeca;
   }
 
-  .jeito-branca .tabela-papel,
-  .jeito-listrada .tabela-papel {
-    @include formatado.branca-listrada-papel;
+  .jeito-branca {
+    @include formatado.branca-tintas;
   }
-  .jeito-branca .tabela-papel {
-    @include formatado.branca-papel;
+  .jeito-listrada {
+    @include formatado.listrada-tintas;
   }
-  .jeito-branca .tabela,
-  .jeito-listrada .tabela {
+  :is(.jeito-branca, .jeito-listrada, .jeito-quadriculada) .tabela-papel {
+    @include formatado.tabela-folha;
+  }
+  :is(.jeito-branca, .jeito-listrada) .tabela {
     @include formatado.branca-listrada-tabela;
   }
-  .jeito-branca th {
-    @include formatado.branca-cabeca;
+  .jeito-branca tr:not(:last-child)::before {
+    @include formatado.tabela-fio;
   }
-  .jeito-branca td {
-    @include formatado.branca-celula;
-  }
-  .jeito-branca tr:last-child td {
-    @include formatado.branca-ultima;
+  .jeito-branca tr:first-child::before {
+    @include formatado.tabela-fio(var(--t-fio-cabeca));
   }
 
-  .jeito-listrada .tabela-papel {
-    @include formatado.listrada-papel;
-  }
-  .jeito-listrada th {
-    @include formatado.listrada-cabeca;
-  }
   // as de baixo uma sim, uma não (a primeira fileira do <tbody> é o cabeçalho: as pares da leitura são as ímpares daqui)
-  .jeito-listrada tr:nth-child(odd):not(:first-child) td {
-    @include formatado.listrada-par;
+  .jeito-listrada tr:nth-child(odd)::before {
+    @include formatado.listrada-faixa;
+  }
+  .jeito-listrada tr:first-child::before {
+    @include formatado.listrada-faixa(var(--t-cabeca));
   }
 
+  .jeito-listrada.vis-no-cartao {
+    @include formatado.listrada-no-card;
+  }
+
+  .jeito-quadriculada {
+    @include formatado.quadriculada-tintas;
+  }
   .jeito-quadriculada .tabela-papel {
     @include formatado.quadriculada-papel;
   }
-  .jeito-quadriculada .tabela {
-    @include formatado.quadriculada-tabela;
+  .jeito-quadriculada .tabela::before {
+    @include formatado.quadriculada-contorno;
   }
-  .jeito-quadriculada :is(th, td) {
-    @include formatado.quadriculada-celula;
+  .jeito-quadriculada tr:is(:first-child, :not(:last-child))::before {
+    @include formatado.tabela-fio(var(--t-grade));
   }
-  .jeito-quadriculada th {
-    @include formatado.quadriculada-cabeca;
+  .jeito-quadriculada :is(th, td):not(:last-child) {
+    @include formatado.quadriculada-coluna;
   }
   .jeito-quadriculada .th-texto {
     @include formatado.quadriculada-cabeca-texto;
   }
 
-  .jeito-caneta .tabela {
-    @include formatado.caneta-tabela;
+  .jeito-caneta {
+    @include formatado.caneta-tintas;
   }
-  .jeito-caneta :is(th, td) {
-    @include formatado.caneta-celula;
+  .jeito-caneta .tabela-papel {
+    @include formatado.caneta-papel;
   }
-  .jeito-caneta th {
-    @include formatado.caneta-cabeca;
+  .jeito-caneta tr:not(:last-child)::before {
+    @include formatado.tabela-fio;
+  }
+  .jeito-caneta tr:first-child::before {
+    // (a de cima não tem o pé e a altura do fio: a pintura é a fileira toda)
+    inset: 0;
+    height: auto;
+    @include formatado.caneta-cabeca-pintura;
+  }
+  .jeito-caneta :is(th, td):not(:last-child) {
+    @include formatado.caneta-coluna;
   }
 
   .jeito-recibo {
+    @include formatado.recibo-tintas;
     @include formatado.recibo-rolo;
   }
   .jeito-recibo .tabela-papel {
@@ -336,7 +341,7 @@
   .jeito-recibo th {
     @include formatado.recibo-cabeca;
   }
-  .jeito-recibo :is(tr:first-child, tr:last-child) {
+  .jeito-recibo tr:is(:first-child, :last-child)::before {
     @include formatado.recibo-tracejado;
   }
 

@@ -713,7 +713,7 @@ function analiseAqui(r: Review): boolean {
                     <app-rich-editor #editorNoLugar class="anotacao" [label]="escreveAnalise() ? 'Sua análise' : 'Anotação'" [placeholder]="escreveAnalise() ? 'Escreva aqui o que achou: o que ficou com você, o que pesou na nota…' : ''" [naLeitura]="true" [grows]="true" [fill]="true" [notes]="linkNotes()" [createNote]="soDoLado() ? null : criaLigada" [selfId]="r.id" [ownTitles]="[nota.noteTitle(), r.game.name]" [templates]="true" [dock]="true" [reguaFora]="true" [zoomDoTexto]="textZoom()" [(value)]="rascunho" />
                   </div>
                 } @else {
-                <div #textoFicha class="text" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" (toggled)="toggleTask($event)" /></div>
+                <div #textoFicha class="text" [style.zoom]="textZoom()" data-citavel><app-rich-text [text]="r.text" [checkable]="owner() === null && writable() && !editedAside()" [links]="noteLinks()" [anchors]="true" [sortable]="r.id" (toggled)="toggleTask($event)" /></div>
                 <!-- os marca-páginas (PLANO-MARCA-PAGINAS.md): as fitas na margem, e a da linha sob o mouse para marcar -->
                 @if (comFitas()) {
                   <app-marca-paginas #fitas [text]="r.text" [bookmarks]="r.bookmarks ?? []" [canMark]="podeMarcar()" [canPublic]="podePublicar()" [lines]="textoLido()?.nativeElement ?? null" (changed)="mudaFita($event)" />
@@ -4140,7 +4140,8 @@ export class ReviewReader implements Room {
       const table = cell.closest<HTMLElement>('.tabela-peca[data-l]');
       const tr = cell.closest('tr');
       if (!table || !tr?.parentElement || end?.closest('td, th') !== cell) return null;
-      const row = tr.closest('thead') ? 0 : [...tr.parentElement.children].indexOf(tr) + 1;
+      // (a fileira do texto: ordenada por uma coluna, a tabela mostra as fileiras noutra ordem)
+      const row = tr.closest('thead') ? 0 : Number(tr.dataset['fileira'] ?? [...tr.parentElement.children].indexOf(tr)) + 1;
       lineEl = tr as HTMLElement;
       line = tableRowLine(r.text, Number(table.dataset['l']), row);
     } else {
