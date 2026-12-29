@@ -555,6 +555,64 @@ describe('o texto formatado na leitura', () => {
       expect(col(1)[0]).toBe('94%');
     });
 
+    it('numa tabela grande, o que cabe na tela troca na hora, e o resto logo depois do último toque', async () => {
+      const N = 900;
+      const of = (i: number) => (i * 7919) % 10007;
+      const big = (n: number) => '| N | Nome |\n| --- | --- |\n' + Array.from({ length: n }, (_, i) => `| ${of(i)} | jogo ${i} |`).join('\n');
+      const up = Array.from({ length: N }, (_, i) => of(i)).sort((a, b) => a - b);
+      const all = () => col(0).map(Number);
+      const settle = async (want: number[]) => {
+        for (let i = 0; i < 100 && all().join() !== want.join(); i++) await new Promise((r) => setTimeout(r, 20));
+        expect(all()).toEqual(want);
+      };
+      fixture.componentRef.setInput('text', big(N));
+      await fixture.whenStable();
+      const row = el.querySelector('.tabela tbody tr')!;
+      const screen = Math.ceil(innerHeight / 20);
+      th(0).click();
+      fixture.detectChanges();
+      // na mesma volta, sem esperar quadro nenhum
+      expect(all().slice(0, screen)).toEqual(up.slice(0, screen));
+      await settle(up);
+      // tocar sem parar, com a troca de baixo por fazer: vale o último toque, também depois de passar pela ordem escrita
+      const now = (want: number[]) => {
+        th(0).click();
+        fixture.detectChanges();
+        expect(all().slice(0, screen)).toEqual(want.slice(0, screen));
+      };
+      const written = Array.from({ length: N }, (_, i) => of(i));
+      now([...up].reverse());
+      now(written);
+      now(up);
+      await settle(up);
+      now([...up].reverse());
+      now(written);
+      await settle(written);
+      // as fileiras são as mesmas da página, só noutro lugar (nada é desenhado de novo)
+      expect(el.querySelector('.tabela tbody tr')).toBe(row);
+    });
+
+    it('o texto muda com a tabela ordenada: a fileira nova entra no lugar dela, a tirada sai, e a ordem escrita volta', async () => {
+      const t = (...v: number[]) => '| N |\n| --- |\n' + v.map((n) => `| ${n} |`).join('\n');
+      const of = () => Array.from(el.querySelectorAll<HTMLElement>('.tabela tbody tr'), (r) => `${r.textContent!.trim()}@${r.dataset['fileira']}`);
+      fixture.componentRef.setInput('text', t(5, 3, 9));
+      await fixture.whenStable();
+      await press(th(0));
+      expect(of()).toEqual(['3@1', '5@0', '9@2']);
+      fixture.componentRef.setInput('text', t(5, 3, 9, 1, 7));
+      await fixture.whenStable();
+      expect(of()).toEqual(['1@3', '3@1', '5@0', '7@4', '9@2']);
+      fixture.componentRef.setInput('text', t(8, 2));
+      await fixture.whenStable();
+      expect(of()).toEqual(['2@1', '8@0']);
+      await press(th(0));
+      await press(th(0));
+      expect(of()).toEqual(['8@0', '2@1']);
+      fixture.componentRef.setInput('text', t(8, 2, 4));
+      await fixture.whenStable();
+      expect(of()).toEqual(['8@0', '2@1', '4@2']);
+    });
+
     it('fora da leitura (a cartolina, a prévia, o PDF) e com uma fileira só, a tabela não ordena', async () => {
       fixture.componentRef.setInput('sortable', null);
       await fixture.whenStable();
@@ -565,6 +623,20 @@ describe('o texto formatado na leitura', () => {
       fixture.componentRef.setInput('text', '| A |\n| --- |\n| 1 |');
       await fixture.whenStable();
       expect(el.querySelector('.ordena')).toBeNull();
+    });
+  });
+
+  it('todo bloco logo depois de um card tem o respiro pedido por quem usa (`--cartao-depois`)', async () => {
+    // (a citação colada no card é dele, e as listas têm a margem delas; as outras vêm logo embaixo, sem linha em branco)
+    const DEPOIS = ['texto', '-# sutil', '```\ncódigo\n```', '{{contador: 2027-01-01}}', '| A |\n| --- |\n| 1 |'];
+    const el = await render(DEPOIS.map((text, i) => `> [!aviso] Card ${i}\n> dentro\n${text}`).join('\n'));
+    el.style.setProperty('--cartao-depois', '13px');
+    const cards = [...el.querySelectorAll('.cartao')];
+    expect(cards.length).toBe(DEPOIS.length);
+    cards.forEach((card, i) => {
+      const next = card.nextElementSibling!;
+      expect(next.classList.contains('cartao')).withContext(DEPOIS[i]).toBeFalse();
+      expect(getComputedStyle(next).marginTop).withContext(DEPOIS[i]).toBe('13px');
     });
   });
 

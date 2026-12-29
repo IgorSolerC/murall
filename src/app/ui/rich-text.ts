@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, InjectionToken, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { LucideIconData } from 'lucide-angular';
 import { calloutFallbackTitle, calloutLook, calloutPaper, falaNaConversa, falaSplit } from '../core/callouts';
 import { Block, Span, blockLine, blocksHaveFormatting, foldDone, linesOf, linkLastWord, parseRich, reminderLinkId, snapshotDone } from '../core/rich-text';
@@ -7,7 +7,6 @@ import { ReminderLinkInfo, reminderLinkTitle } from '../core/reminder-links';
 import { NoteLinks } from '../core/note-links';
 import { ShownDone } from '../core/shown-done';
 import { ColumnKind, SortDir, columnKind, columnOrder } from '../core/table-sort';
-import { reducedMotion } from '../core/motion';
 import { Review } from '../core/review';
 import { calloutIcon } from './callout-looks';
 import { codeHighlightReady, codeRanges, codeTokens, CodeToken } from '../core/code-highlight';
@@ -20,6 +19,7 @@ import { Toasts } from './toast';
 import { NoteWidget } from './note-widget';
 import { PieceLift } from './piece-lift';
 import { ROOM } from './room';
+import { RowOrder } from './row-order';
 import { ZoomKnob } from './zoom-knob';
 import { loadZenMaruGothicIfNeeded } from './font-sheet';
 
@@ -52,9 +52,6 @@ const SORT_WORDS: Record<ColumnKind, Record<SortDir, string>> = {
   date: { asc: 'do mais antigo para o mais recente', desc: 'do mais recente para o mais antigo' },
   text: { asc: 'de A a Z', desc: 'de Z a A' },
 };
-
-/** Até quantas fileiras deslizam para o lugar novo quando a ordem muda (mais que isso, elas só trocam). */
-const GLIDE_ROWS = 80;
 
 const cellText = (cell: readonly Span[]): string => cell.map((s) => s.text).join('');
 
@@ -204,10 +201,10 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
                     }
                   </tr>
                 </thead>
-                <tbody>
-                  @for (r of rowsOf(b); track r.i) {
-                    <tr [attr.data-fileira]="ordena ? r.i : null">
-                      @for (c of r.cells; track $index; let i = $index) {
+                <tbody [appRowOrder]="orderOf(b)">
+                  @for (cells of b.rows; track $index; let linha = $index) {
+                    <tr [attr.data-fileira]="ordena ? linha : null">
+                      @for (c of cells; track $index; let i = $index) {
                         <td [style.text-align]="b.align[i]">@for (s of c; track $index) {<ng-container *ngTemplateOutlet="span; context: { $implicit: s }" />}</td>
                       }
                     </tr>
@@ -311,7 +308,7 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
     <!-- o link: um span com papel de link (quebra a linha junto com o texto, o que um botão não faz) -->
     <ng-template #elo let-s>@let l = links(); @let title = s.ref ?? s.text; @if (!l) {{{ '[[' + (s.ref ? s.ref + '|' : '') + s.text + ']]' }}} @else if (!l.resolve) {<span class="elo" [class.negrito]="s.bold" [class.italico]="s.italic" [class.riscado]="s.strike" [class.marca]="s.mark" [class.sutil]="s.subtle" [attr.title]="s.ref ?? null">{{ s.text }}</span>} @else {@let note = l.resolve(title); @if (note && l.open) {<span class="elo" [class.negrito]="s.bold" [class.italico]="s.italic" [class.riscado]="s.strike" [class.marca]="s.mark" [class.sutil]="s.subtle" role="link" tabindex="0" [attr.aria-label]="(s.ref ? s.text + ': ' : '') + 'abrir a anotação ' + note.game.name" (click)="go($event, note)" (keydown.enter)="go($event, note)">{{ s.text }}</span>} @else if (note) {<span class="elo" [class.negrito]="s.bold" [class.italico]="s.italic" [class.riscado]="s.strike" [class.marca]="s.mark" [class.sutil]="s.subtle">{{ s.text }}</span>} @else if (l.create) {<span class="elo quebrado" [class.negrito]="s.bold" [class.italico]="s.italic" [class.riscado]="s.strike" [class.marca]="s.mark" [class.sutil]="s.subtle" role="button" tabindex="0" [attr.aria-label]="'Criar a anotação ' + title" [title]="'Ainda não tem uma anotação ' + title + '. Toque para criar.'" (click)="make($event, title)" (keydown.enter)="make($event, title)" (keydown.space)="make($event, title)">{{ s.text }}</span>} @else {<span class="elo quebrado" [class.negrito]="s.bold" [class.italico]="s.italic" [class.riscado]="s.strike" [class.marca]="s.mark" [class.sutil]="s.subtle" title="Essa anotação não existe ou não está à mostra">{{ s.text }}</span>}}</ng-template>
   `,
-  imports: [NgTemplateOutlet, NoteWidget, ZoomKnob, IconModule, BarOnRuling, CodePaper],
+  imports: [NgTemplateOutlet, NoteWidget, ZoomKnob, IconModule, BarOnRuling, CodePaper, RowOrder],
   styleUrl: './rich-text-codigo.scss',
   styles: `
     @use 'formatado';
@@ -725,8 +722,9 @@ function spansFrom(spans: readonly Span[], from: number): Span[] {
       padding-bottom: formatado.cartao-sem-topo-folga(var(--line, 1.5em));
     }
     /* o que vem logo depois de um card (não outro card, nem um título, que tem o ar dele): o respiro que quem usa
-       pedir (a folha lisa) */
-    :where(.cartao + :not(.cartao, .titulo, .divisoria)) {
+       pedir (a folha lisa). Os blocos pelo nome, e não "qualquer coisa": com ela, o navegador refaz o estilo de uma
+       tabela inteira a cada fileira que troca de lugar (ui/row-order.ts) */
+    :where(.cartao + :is(div, ul, ol, blockquote, app-note-widget):not(.cartao, .titulo, .divisoria)) {
       margin-top: var(--cartao-depois, 0px);
     }
     /* cards em sequência continuam independentes, com um respiro curto entre eles (sem virar um bloco só) */
@@ -1048,7 +1046,6 @@ export class RichText {
    */
   readonly sortable = input<string | null>(null);
   private readonly sorts = signal<ReadonlyMap<string, TableSort>>(new Map());
-  private readonly injector = inject(Injector);
   protected readonly SortIcon = ICON.maiorOuMenor;
   protected readonly AscIcon = ICON.acima;
   protected readonly DescIcon = ICON.abaixo;
@@ -1069,20 +1066,20 @@ export class RichText {
     return sort && sort.col < b.head.length ? sort : null;
   }
 
-  // as fileiras na ordem da vista e o que cada coluna é (refeitos quando a ordem da tabela muda)
-  private readonly rowsCache = new WeakMap<TableBlock, { by: string; rows: { i: number; cells: Span[][] }[] }>();
+  // a ordem da vista e o que cada coluna é (refeitos quando a ordem da tabela muda)
+  private readonly orderCache = new WeakMap<TableBlock, { by: string; order: number[] }>();
   private readonly kindsCache = new WeakMap<TableBlock, ColumnKind[]>();
 
-  /** As fileiras da tabela na ordem da vista, cada uma com o lugar dela no texto. */
-  protected rowsOf(b: TableBlock): { i: number; cells: Span[][] }[] {
+  /** A ordem das fileiras na vista, pelos lugares delas no texto (null, a escrita): quem as troca é o `RowOrder`. */
+  protected orderOf(b: TableBlock): readonly number[] | null {
     const sort = this.sortOf(b);
-    const by = sort ? `${sort.col} ${sort.dir}` : '';
-    const hit = this.rowsCache.get(b);
-    if (hit?.by === by) return hit.rows;
-    const order = sort ? columnOrder(b.rows.map((r) => cellText(r[sort.col] ?? [])), sort.dir) : b.rows.map((_, i) => i);
-    const rows = order.map((i) => ({ i, cells: b.rows[i] }));
-    this.rowsCache.set(b, { by, rows });
-    return rows;
+    if (!sort) return null;
+    const by = `${sort.col} ${sort.dir}`;
+    const hit = this.orderCache.get(b);
+    if (hit?.by === by) return hit.order;
+    const order = columnOrder(b.rows.map((r) => cellText(r[sort.col] ?? [])), sort.dir);
+    this.orderCache.set(b, { by, order });
+    return order;
   }
 
   /** O que o próximo toque no nome da coluna faz. */
@@ -1115,25 +1112,12 @@ export class RichText {
     const picked = getSelection();
     if (picked && !picked.isCollapsed && picked.containsNode(th, true)) return;
     const dir = this.nextSort(b, col);
-    const rows = [...(th.closest('table')?.tBodies[0]?.rows ?? [])];
-    const was = rows.map((r) => r.offsetTop);
     this.sorts.update((m) => {
       const next = new Map(m);
       if (dir) next.set(this.sortKey(b), { col, dir });
       else next.delete(this.sortKey(b));
       return next;
     });
-    if (rows.length > GLIDE_ROWS || reducedMotion() || typeof th.animate !== 'function') return;
-    // cada fileira desliza de onde estava até o lugar novo dela
-    afterNextRender(
-      () => {
-        rows.forEach((r, i) => {
-          const dy = was[i] - r.offsetTop;
-          if (dy) r.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-        });
-      },
-      { injector: this.injector },
-    );
   }
 
   /** O número da linha do texto da `i`-ésima linha do bloco (só com `anchors`). */
