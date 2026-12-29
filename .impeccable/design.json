@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T16:21:07.000Z",
+  "generatedAt": "2026-12-29T16:37:14.000Z",
   "title": "Design System: Mural de Jogos",
   "extensions": {
     "colorMeta": {
@@ -324,54 +324,6 @@
           "oklch(95% 0.039 86.4)"
         ]
       },
-      "plate-tab": {
-        "role": "neutral",
-        "displayName": "Divider Tab Plastic (retired)",
-        "canonical": "#dcd6c8",
-        "oklch": "oklch(87.7% 0.020 87.5)",
-        "tonalRamp": [
-          "oklch(15% 0.009 87.5)",
-          "oklch(26% 0.014 87.5)",
-          "oklch(38% 0.018 87.5)",
-          "oklch(49% 0.020 87.5)",
-          "oklch(61% 0.020 87.5)",
-          "oklch(72% 0.018 87.5)",
-          "oklch(84% 0.012 87.5)",
-          "oklch(95% 0.005 87.5)"
-        ]
-      },
-      "plate-tab-hover": {
-        "role": "neutral",
-        "displayName": "Divider Tab Hover (retired)",
-        "canonical": "#ebe6da",
-        "oklch": "oklch(92.6% 0.017 88.0)",
-        "tonalRamp": [
-          "oklch(15% 0.008 88.0)",
-          "oklch(26% 0.012 88.0)",
-          "oklch(38% 0.015 88.0)",
-          "oklch(49% 0.017 88.0)",
-          "oklch(61% 0.017 88.0)",
-          "oklch(72% 0.015 88.0)",
-          "oklch(84% 0.010 88.0)",
-          "oklch(95% 0.004 88.0)"
-        ]
-      },
-      "rail": {
-        "role": "neutral",
-        "displayName": "Aluminium Ruler (retired)",
-        "canonical": "#76726b",
-        "oklch": "oklch(55.3% 0.012 81.8)",
-        "tonalRamp": [
-          "oklch(15% 0.005 81.8)",
-          "oklch(26% 0.008 81.8)",
-          "oklch(38% 0.011 81.8)",
-          "oklch(49% 0.012 81.8)",
-          "oklch(61% 0.012 81.8)",
-          "oklch(72% 0.011 81.8)",
-          "oklch(84% 0.007 81.8)",
-          "oklch(95% 0.003 81.8)"
-        ]
-      },
       "dymo-tape": {
         "role": "neutral",
         "displayName": "Dymo Tape",
@@ -455,17 +407,17 @@
       "pin-yellow": {
         "role": "tertiary",
         "displayName": "Yellow Tachinha (sprite only)",
-        "canonical": "#ffd162",
-        "oklch": "oklch(88.0% 0.138 86.7)",
+        "canonical": "#ffd23f",
+        "oklch": "oklch(87.9% 0.162 90.9)",
         "tonalRamp": [
-          "oklch(15% 0.030 86.7)",
-          "oklch(26% 0.053 86.7)",
-          "oklch(38% 0.076 86.7)",
-          "oklch(49% 0.100 86.7)",
-          "oklch(61% 0.124 86.7)",
-          "oklch(72% 0.124 86.7)",
-          "oklch(84% 0.083 86.7)",
-          "oklch(95% 0.034 86.7)"
+          "oklch(15% 0.031 90.9)",
+          "oklch(26% 0.053 90.9)",
+          "oklch(38% 0.078 90.9)",
+          "oklch(49% 0.100 90.9)",
+          "oklch(61% 0.124 90.9)",
+          "oklch(72% 0.146 90.9)",
+          "oklch(84% 0.097 90.9)",
+          "oklch(95% 0.040 90.9)"
         ]
       },
       "pin-blue": {
@@ -790,10 +742,6 @@
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display",
-        "purpose": "Wordmark-size marker lettering. Permanent Marker is for identity and scores, never for controls."
-      },
       "headline": {
         "displayName": "Headline",
         "purpose": "Marker titles of the older sheets (1.6rem at 560px and below). Windows and empty states use the ballpoint pen, Caveat 700."
@@ -814,13 +762,9 @@
         "displayName": "Score Numeral",
         "purpose": "Boletim numerals on cards (1.32rem) and in the reader, in Permanent Marker, like a teacher grading the card."
       },
-      "burst-numeral": {
-        "displayName": "Burst Numeral (retired)",
-        "purpose": "Numeral of the paper starburst, a piece that is no longer drawn."
-      },
       "hand": {
         "displayName": "Reviewer's Hand",
-        "purpose": "Review text on ruled notebook lines."
+        "purpose": "The text of a note or review, on a smooth sheet with no ruled lines."
       },
       "lead": {
         "displayName": "Lead Sentence",
@@ -889,7 +833,7 @@
       {
         "name": "pin-cast",
         "value": "2px 5px 3px -1px rgb(0 0 0 / 0.45), 5px 10px 10px -2px rgb(0 0 0 / 0.25)",
-        "purpose": "Tachinha shadow on paper (sheets, the empty state and the logo; wall cards carry no tachinha), cast down-right because the head stands off the surface."
+        "purpose": "Tachinha shadow on paper (the sheets and the empty state; wall cards carry no tachinha), cast down-right because the head stands off the surface."
       },
       {
         "name": "tape-drop",
@@ -993,7 +937,7 @@
       {
         "name": "reader-stack",
         "value": "600px",
-        "purpose": "The reader and the header stack."
+        "purpose": "The reader takes the phone sizes."
       },
       {
         "name": "md",
@@ -1008,7 +952,7 @@
       {
         "name": "desktop",
         "value": "1180px",
-        "purpose": "Full desktop: header in one line and the reader with its margin."
+        "purpose": "The profile editor shows its preview beside the form; below it the statistics use fewer columns."
       }
     ],
     "wallPhysics": {
@@ -1024,14 +968,14 @@
         "#f4f4f0",
         "#ff7a1a"
       ],
-      "wallPins": "WALL_PINS: the sheets, the empty state and the logo use only red and white, picked by id; always white on the red, pink and orange stocks and on most dark ones. Wall cards carry no tachinha since 2026-11-25.",
+      "wallPins": "WALL_PINS: the sheets and the empty state use only red and white, picked by id; always white on the red, pink and orange stocks and on most dark ones. Wall cards carry no tachinha since 2026-11-25.",
       "dropY": "0-14px (40% at 559px and below)",
       "hover": "tilt x0.35, translate 0 -3px, shadow-lift",
       "compactTilt": "tilt x0.5 at 559px and below",
       "coverTilt": "photo rotates tilt x -0.6; sticker label tilt x -0.5 - 1deg"
     },
     "stockRotation": {
-      "source": "src/app/core/review.ts (ROTATION_STOCKS, STOCKS), src/app/core/review-store.ts",
+      "source": "src/app/core/review.ts (ROTATION_STOCKS, LIGHT_STOCKS, STOCKS), src/app/core/review-store.ts",
       "order": [
         "vermelho",
         "laranja",
@@ -1042,7 +986,7 @@
         "rosa",
         "cinza"
       ],
-      "rule": "A new card is drawn at random from these eight, never the stock of the most recent one; the user can then pick any of the 27 stocks (9 light, 9 dark, 9 pastel). The stock is saved with the card and never re-drawn."
+      "rule": "A new card is drawn at random from the nine light stocks (LIGHT_STOCKS: these eight and white), never the stock of the most recent one; the user can then pick any of the 27 stocks (9 light, 9 dark, 9 pastel). This order only fills in old or imported cards without a stock. The stock is saved with the card and never re-drawn."
     },
     "rasterSlots": [
       {
@@ -1159,24 +1103,24 @@
   ],
   "narrative": {
     "northStar": "Mural de Papelaria",
-    "overview": "*(Since 2026-12-08 this describes the craft hand. Technical surfaces follow \"The two hands\" above.)*\n\nThe whole app is one wall covered in stationery. The page background is graphite-painted perforated eucatex under fluorescent tubes, and everything pinned to it is something you could buy at a papelaria: neon cartolina, notebook paper, masking tape, Dymo label tape, sticker labels, contact plastic, tachinhas. Every review is a hand-lettered neon cartolina card, a \"ficha do mural\": the game's photo, covered in clear contact plastic like a school book, is glued to the card; the name and one sentence are written on it in marker; a two-part sticker label with a perforation carries the Média and the verdict; and the card is stuck slightly crooked to the wall (the plastic tachinha that held it left on 2026-11-25; tachinhas stay on the sheets and the logo). Controls are stationery too. Filters and sorts are binder divider tabs standing on an aluminium ruler. Search is a paper strip taped to the wall with masking tape. Confirmations come as a note torn from a notepad (bilhete). Dialogs are index cards taken down from the wall.\n\nThe density is a real mural's: cards grouped in sections with generous gaps, and no chrome beyond the stationery itself. It is loud on purpose (neon stocks, marker lettering, stickers, rubber stamps), but it is loud with order. A card is born in a drawn stock and keeps the one the user chooses, tilts are deterministic, and every piece of text a user reads or acts on sits on flat, high-contrast paper in near-black ink. Beauty never gets in the way of reading, filtering or editing. All texture sits behind the ink, never over it.\n\nThis world replaces the category default of a uniform dark grid of cover posters with star ratings. There are no stars, no cover-only tiles and no dark glass cards anywhere.",
+    "overview": "*(Since 2026-12-08 this describes the craft hand. Technical surfaces follow \"The two hands\" above.)*\n\nThe whole app is one wall covered in stationery. The page background is graphite-painted perforated eucatex under fluorescent tubes, and everything pinned to it is something you could buy at a papelaria: neon cartolina, notebook paper, masking tape, Dymo label tape, sticker labels, contact plastic, tachinhas. Every review is a hand-lettered neon cartolina card, a \"ficha do mural\": the game's photo, covered in clear contact plastic like a school book, is glued to the card; the name and one sentence are written on it by hand; a two-part sticker label with a perforation carries the Média and the verdict; and the card is stuck slightly crooked to the wall (the plastic tachinha that held it left on 2026-11-25; tachinhas stay on the sheets and the empty state). The machinery around the cards (the header, the toolbar, search, menus, windows) is not stationery: the clean hand draws it flat and quiet. Confirmations still come as a note torn from a notepad (bilhete), and the sheets not redone yet are index cards taken down from the wall.\n\nThe density is a real mural's: cards grouped in sections with generous gaps, and no chrome beyond the stationery itself. It is loud on purpose (neon stocks, hand lettering, stickers), but it is loud with order. A card is born in a drawn stock and keeps the one the user chooses, tilts are deterministic, and every piece of text a user reads or acts on sits on flat, high-contrast paper in near-black ink (light ink on the dark stocks). Beauty never gets in the way of reading, filtering or editing. All texture sits behind the ink, never over it.\n\nThis world replaces the category default of a uniform dark grid of cover posters with star ratings. There are no stars, no cover-only tiles and no dark glass cards anywhere.",
     "keyCharacteristics": [
       "Graphite eucatex wall (26px hole grid) with a fluorescent light falloff at the top of the page, pure CSS and the same drawing as the password vault's (`shared/_eucatex.scss`).",
-      "Eight cartolina stocks (six neon, a red and a warm grey), always with near-black marker ink on top.",
-      "Permanent Marker for lettering and sub-score numerals, Kalam for handwriting, Barlow Condensed for printed labels and the Média numeral, Barlow for UI body text.",
-      "Physical stationery with real behavior: tachinhas, contact plastic, masking tape, Dymo tape, a two-part sticker label carrying the Média and the verdict, rubber verdict stamps in the reader, sticker labels, paper starbursts in the editor and reader, notepad paper.",
-      "Deterministic imperfection: every card has a tilt, pin position, pin colour and drop offset derived from its id, so the mess stays the same between visits.",
+      "Twenty-seven cartolina stocks in three rows: nine light (six neon, a red, a warm grey and white) and nine pastel, with near-black ink on top, and nine dark, with light ink.",
+      "Caveat for names and titles, Kalam for the handwritten text, Permanent Marker for the boletim numerals and the ink button, Barlow Condensed for printed labels and the Média numeral, Barlow for everything technical.",
+      "Physical stationery with real behavior: contact plastic, masking tape, Dymo tape, a two-part sticker label carrying the Média and the verdict, sticker labels, notepad paper, tachinhas on the sheets.",
+      "Deterministic imperfection: every card has a tilt and a drop offset derived from its id, so the mess stays the same between visits.",
       "One physical motion curve. (The one rebound, the tachinha punching into a new card, left with the card's tachinha on 2026-11-25.)"
     ],
     "rules": [
       {
         "name": "The One Ink Rule",
-        "body": "Every piece of readable text on a paper surface is marker black (`ink` or `ink-2`). The six stocks change the paper, never the ink. The exceptions are all marks made by a different tool, and each sits on white paper or on its own printed ink: the Média numeral of 9 or more on the starburst and the Ranking (`red-deep`; on the card's label a Média of 9 or more is gold leaf on white paper instead), a score below 2 (`nota-vermelha`, always on its own black: the torn Média sticker or a piece of black tape, see \"Notas nos extremos\"), the chosen score numeral (`red-deep`), the verdict stamps in their own five inks (reader and verdict picker), paper lettering on the card's black verdict band (the band is its own printed ink surface, not a neon stock), and the status labels' printed inks. No coloured text ever sits directly on a neon stock.",
+        "body": "Every piece of readable text on a paper surface is the card's one ink (`ink` or `ink-2`): marker black on the light and pastel stocks and on paper, and the same ink turned light on the nine dark stocks. The stock changes the paper, never the hue of the writing. The exceptions are all marks made by a different tool, and each sits on white paper or on its own printed ink: the Média of 9 or more (gold leaf on the card's label, `red-deep` in the Ranking), a score below 2 (`nota-vermelha`, always on its own black: the torn Média sticker or a piece of black tape, see \"Notas nos extremos\"), paper lettering on the black verdict band (the band is its own printed ink surface, not a stock), and the status labels' printed inks. No coloured text ever sits directly on a neon stock.",
         "section": "colors"
       },
       {
         "name": "The Yellow Means State Rule",
-        "body": "Mustard yellow (`#f0bc31`, the yellow cartolina's hue, since 2026-12-07) on the wall means active or focused: the active tab, the focus ring, the selected option. Focus is one token, `--focus`: yellow on the wall, marker `ink` on any cartolina (a yellow ring vanishes on yellow paper). The review card is the exception that proves it: its ring is drawn on the wall around the card, so it is yellow. Do not use it as decoration on the wall. As a paper stock it only appears as a full cartolina surface. On cartolina it appears only as the yellow numeral on the ink disc of a marked card's sticker, the same pairing as the ink button.",
+        "body": "Mustard yellow (`#f0bc31`, the yellow cartolina's hue, since 2026-12-07) on the wall means focused or selected: the focus ring, the selected option, the selected text. Focus is one token, `--focus`: yellow on the wall, marker `ink` on any cartolina (a yellow ring vanishes on yellow paper). The review card is the exception that proves it: its ring is drawn on the wall around the card, so it is yellow. Do not use it as decoration on the wall; the one exception, the owner's choice, is the news badge in the header. As a paper stock it only appears as a full cartolina surface. On cartolina it appears only as the yellow numeral on the ink disc of a marked card's sticker, the same pairing as the ink button.",
         "section": "colors"
       },
       {
@@ -1191,12 +1135,12 @@
       },
       {
         "name": "The Label Numeral Rule",
-        "body": "The Média is the one score printed rather than written, and it is always the Barlow Condensed 800 italic numeral. On a wall card it is printed on the paper half of the two-part label (a 2.9rem integer with a smaller \",decimal\" aligned to its foot; 3.7rem + 2.4rem on the reader's big label); in the editor it is the label on the live preview card (and, on narrow screens, a compact label beside \"Que nota?\"). Every other score is a smaller Permanent Marker numeral. The Média is always the largest number on its surface, and it keeps its paper except at the extremes the user asked for: holographic foil from 9, a torn black sticker below 4.",
+        "body": "The Média is the one score printed rather than written, and it is always the Barlow Condensed 800 italic numeral. On a wall card it is printed on the paper half of the two-part label (a 2.9rem integer with a smaller \",decimal\" aligned to its foot; 3.7rem + 2.4rem on the reader's big label); while writing it is a flat tile of the clean hand (see \"Writing an analysis\"). Every other score is a smaller Permanent Marker numeral. The Média is always the largest number on its surface, and it keeps its paper except at the extremes the user asked for: holographic foil from 9, a torn black sticker below 4.",
         "section": "typography"
       },
       {
         "name": "The Tracked Caps Are Printed Rule",
-        "body": "Uppercase with letter-spacing is only for printed matter: tabs, labels, meta lines, and the labels naming control groups. It never sits above a heading as a decorative kicker.",
+        "body": "Uppercase with letter-spacing is only for printed matter: labels, buttons, meta lines, and the labels naming control groups. It never sits above a heading as a decorative kicker.",
         "section": "typography"
       },
       {
@@ -1216,13 +1160,13 @@
       }
     ],
     "dos": [
-      "Do put every review on one of the eight cartolina stocks, saved on the review (drawn at creation, then the user's choice), and set all text on it in marker black.",
+      "Do put every review on one of the 27 cartolina stocks, saved on the review (drawn at creation, then the user's choice), and set all text on it in the card's one ink: near-black, or light on the dark stocks.",
       "Do derive tilt (±0.8°–3.4°, never 0; the Comum and Fichas inteiras views show half of it since 2026-11-25, the user wanted it subtler, and the slot and the closed pile follow), pin x, pin colour (both used only by the sheets since 2026-11-25) and drop offset (0–14px) from the review id with the wall-physics hash, so the wall looks the same on every visit.",
-      "Do rotate cards around their own pin (`transform-origin` at the pin) on hover and focus, reducing the tilt to 35% and lifting 3px with `--shadow-lift`.",
+      "Do turn cards around their middle (`transform-origin: 50% 50%`) on hover and focus, reducing the tilt to 35% and lifting 3px with `--shadow-lift`.",
       "Do give the Média and the verdict equal weight on a wall card, as the two halves of one sticker label at the same height: the Média as the Barlow Condensed italic numeral on the paper half, the verdict as paper lettering on a black band. Every other score is a smaller Permanent Marker numeral.",
       "Do glue the photo flat to the card and keep it clear; stamps and scores live on the cartolina or the judgment label. The one exception is the status tape, stuck flush across the foot of the photo.",
       "Do show the review's first sentence whole (`leadSentence`), and the boletim as four fixed cells in the same order on every card, so cards compare at a glance.",
-      "Do use hi-vis yellow (`hi`) for active tabs, focus rings on the wall (3px, 3px offset; 5px around a whole card; ink on cartolina via `--focus`) and the selected option, and for nothing decorative on the wall.",
+      "Do use hi-vis yellow (`hi`) for focus rings on the wall (3px, 3px offset; 5px around a whole card; ink on cartolina via `--focus`) and the selected option, and for nothing decorative on the wall.",
       "Do build new controls with the clean hand (see \"The two hands\"): the control voice, the clean field, the felt menu, the reader's window. Stationery is for content and identity, not for controls. *(Until 2026-12-08 this said to build controls from stationery: a divider tab, a paper strip, a sticker, Dymo tape.)*",
       "Do keep motion on the two curves (380ms physical, 160ms UI) and add no rebound.",
       "Do lay the wall out as one column of full-width horizontal cards at 559px and below, keeping the lead sentence and boletim.",
@@ -1230,13 +1174,13 @@
     ],
     "donts": [
       "Don't turn the wall into a uniform dark grid of cover posters with star ratings; the photo always sits under contact plastic on a cartolina card.",
-      "Don't put the paper starburst back on wall cards, in the reader or in the editor; the Média is always the two-part label now, live on the editor's preview card.",
+      "Don't put the Média on a paper starburst again, anywhere; on a card and in the reader it is always the two-part label.",
       "Don't set readable text directly on a raster or on the wall pattern without a paper surface, except the few chalk labels (`wall-ink`, `wall-ink-2`) that belong to the wall itself.",
       "Don't use frosted glass, backdrop blur, glows or coloured shadows; the contact plastic and the masking tape are the only translucent materials, light comes from the fluorescent tubes above, and shadows are neutral black.",
       "Don't add anything outside the stationery world *to the craft hand*: every new card, sticker or wall object must be something you could find at a papelaria. Machinery is not dressed as stationery (see \"The two hands\").",
-      "Don't add a ninth stock, colour a card by its score, or re-draw a stock at render time.",
+      "Don't add a stock outside the three rows (light, dark, pastel), colour a card by its score, or re-draw a stock at render time.",
       "Don't put tracked uppercase kickers above headings; tracked caps are only for printed matter and control-group labels.",
-      "Don't round paper past 2–3px (cartolinas: 5px) or give cards pill or large-radius corners; paper is cut, not moulded. Clean-hand surfaces are not paper cut-outs: windows 14px, fields 10px, buttons 8px, chips pills.",
+      "Don't round other paper past 2–3px, or a cartolina past its 14px; paper is cut, not moulded, and never a pill. Clean-hand surfaces are not paper cut-outs: windows 14px, fields 10px, buttons 8px, chips pills.",
       "Don't straighten cards to 0deg or animate their tilt while the wall is idle; the tilt is fixed and changes only on hover, focus and landing.",
       "Don't put paper grain, a worn-ink mask or a rubber stamp on the judgment label; it is printed flat and crisp, paper on one half and solid black ink on the other. The one physical damage it takes is the torn corner of a Média below 4."
     ]
@@ -1244,6 +1188,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "b16b8866f9ea26359c2338c9e78b77003d6fdef44cc3535cd9902f9c8092df72"
+    "digest": "644912d61c9b70d454889c7d40b1ac3207c4739b7a46f70618b441cf064ff9b1"
   }
 }
