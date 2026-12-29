@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-28T03:18:57.845Z",
+  "generatedAt": "2026-12-29T16:21:07.000Z",
   "title": "Design System: Mural de Jogos",
   "extensions": {
     "colorMeta": {
@@ -10,14 +10,14 @@
         "canonical": "#1f1c1a",
         "oklch": "oklch(22.9% 0.006 56.1)",
         "tonalRamp": [
-          "oklch(15% 0.006 56.1)",
-          "oklch(26% 0.006 56.1)",
-          "oklch(38% 0.006 56.1)",
+          "oklch(15% 0.003 56.1)",
+          "oklch(26% 0.004 56.1)",
+          "oklch(38% 0.005 56.1)",
           "oklch(49% 0.006 56.1)",
           "oklch(61% 0.006 56.1)",
-          "oklch(72% 0.006 56.1)",
-          "oklch(84% 0.006 56.1)",
-          "oklch(95% 0.006 56.1)"
+          "oklch(72% 0.005 56.1)",
+          "oklch(84% 0.004 56.1)",
+          "oklch(95% 0.002 56.1)"
         ]
       },
       "wall-hole": {
@@ -26,14 +26,14 @@
         "canonical": "#0b0908",
         "oklch": "oklch(14.2% 0.004 50.5)",
         "tonalRamp": [
-          "oklch(15% 0.004 50.5)",
-          "oklch(26% 0.004 50.5)",
+          "oklch(15% 0.002 50.5)",
+          "oklch(26% 0.003 50.5)",
           "oklch(38% 0.004 50.5)",
           "oklch(49% 0.004 50.5)",
           "oklch(61% 0.004 50.5)",
           "oklch(72% 0.004 50.5)",
-          "oklch(84% 0.004 50.5)",
-          "oklch(95% 0.004 50.5)"
+          "oklch(84% 0.003 50.5)",
+          "oklch(95% 0.001 50.5)"
         ]
       },
       "wall-ink": {
@@ -42,14 +42,14 @@
         "canonical": "#f3efe6",
         "oklch": "oklch(95.3% 0.013 86.8)",
         "tonalRamp": [
-          "oklch(15% 0.013 86.8)",
-          "oklch(26% 0.013 86.8)",
-          "oklch(38% 0.013 86.8)",
+          "oklch(15% 0.006 86.8)",
+          "oklch(26% 0.009 86.8)",
+          "oklch(38% 0.011 86.8)",
           "oklch(49% 0.013 86.8)",
           "oklch(61% 0.013 86.8)",
-          "oklch(72% 0.013 86.8)",
-          "oklch(84% 0.013 86.8)",
-          "oklch(95% 0.013 86.8)"
+          "oklch(72% 0.011 86.8)",
+          "oklch(84% 0.008 86.8)",
+          "oklch(95% 0.003 86.8)"
         ]
       },
       "wall-ink-2": {
@@ -58,62 +58,62 @@
         "canonical": "#bdb5a8",
         "oklch": "oklch(77.6% 0.020 80.1)",
         "tonalRamp": [
-          "oklch(15% 0.020 80.1)",
-          "oklch(26% 0.020 80.1)",
-          "oklch(38% 0.020 80.1)",
+          "oklch(15% 0.009 80.1)",
+          "oklch(26% 0.014 80.1)",
+          "oklch(38% 0.018 80.1)",
           "oklch(49% 0.020 80.1)",
           "oklch(61% 0.020 80.1)",
-          "oklch(72% 0.020 80.1)",
-          "oklch(84% 0.020 80.1)",
-          "oklch(95% 0.020 80.1)"
+          "oklch(72% 0.018 80.1)",
+          "oklch(84% 0.012 80.1)",
+          "oklch(95% 0.005 80.1)"
         ]
       },
       "stock-rosa": {
         "role": "tertiary",
         "displayName": "Neon Pink Cartolina",
         "canonical": "#fe84cc",
-        "oklch": "oklch(74.5% 0.169 359.9)",
+        "oklch": "oklch(77.0% 0.169 345.4)",
         "tonalRamp": [
-          "oklch(15% 0.169 359.9)",
-          "oklch(26% 0.169 359.9)",
-          "oklch(38% 0.169 359.9)",
-          "oklch(49% 0.169 359.9)",
-          "oklch(61% 0.169 359.9)",
-          "oklch(72% 0.169 359.9)",
-          "oklch(84% 0.169 359.9)",
-          "oklch(95% 0.169 359.9)"
+          "oklch(15% 0.064 345.4)",
+          "oklch(26% 0.110 345.4)",
+          "oklch(38% 0.152 345.4)",
+          "oklch(49% 0.169 345.4)",
+          "oklch(61% 0.169 345.4)",
+          "oklch(72% 0.152 345.4)",
+          "oklch(84% 0.101 345.4)",
+          "oklch(95% 0.030 345.4)"
         ]
       },
       "stock-amarelo": {
         "role": "tertiary",
         "displayName": "Neon Yellow Cartolina",
-        "canonical": "#f0bc31",
-        "oklch": "oklch(89.5% 0.165 94.7)",
+        "canonical": "#fac120",
+        "oklch": "oklch(84.0% 0.166 86.1)",
         "tonalRamp": [
-          "oklch(15% 0.165 94.7)",
-          "oklch(26% 0.165 94.7)",
-          "oklch(38% 0.165 94.7)",
-          "oklch(49% 0.165 94.7)",
-          "oklch(61% 0.165 94.7)",
-          "oklch(72% 0.165 94.7)",
-          "oklch(84% 0.165 94.7)",
-          "oklch(95% 0.165 94.7)"
+          "oklch(15% 0.031 86.1)",
+          "oklch(26% 0.052 86.1)",
+          "oklch(38% 0.077 86.1)",
+          "oklch(49% 0.100 86.1)",
+          "oklch(61% 0.124 86.1)",
+          "oklch(72% 0.147 86.1)",
+          "oklch(84% 0.100 86.1)",
+          "oklch(95% 0.041 86.1)"
         ]
       },
       "stock-verde": {
         "role": "tertiary",
         "displayName": "Neon Green Cartolina",
-        "canonical": "#7be986",
-        "oklch": "oklch(84.5% 0.169 146.0)",
+        "canonical": "#68e176",
+        "oklch": "oklch(81.5% 0.183 145.9)",
         "tonalRamp": [
-          "oklch(15% 0.169 146.0)",
-          "oklch(26% 0.169 146.0)",
-          "oklch(38% 0.169 146.0)",
-          "oklch(49% 0.169 146.0)",
-          "oklch(61% 0.169 146.0)",
-          "oklch(72% 0.169 146.0)",
-          "oklch(84% 0.169 146.0)",
-          "oklch(95% 0.169 146.0)"
+          "oklch(15% 0.046 145.9)",
+          "oklch(26% 0.080 145.9)",
+          "oklch(38% 0.116 145.9)",
+          "oklch(49% 0.149 145.9)",
+          "oklch(61% 0.183 145.9)",
+          "oklch(72% 0.164 145.9)",
+          "oklch(84% 0.110 145.9)",
+          "oklch(95% 0.046 145.9)"
         ]
       },
       "stock-laranja": {
@@ -122,14 +122,14 @@
         "canonical": "#ffa358",
         "oklch": "oklch(79.4% 0.142 57.8)",
         "tonalRamp": [
-          "oklch(15% 0.142 57.8)",
-          "oklch(26% 0.142 57.8)",
-          "oklch(38% 0.142 57.8)",
-          "oklch(49% 0.142 57.8)",
+          "oklch(15% 0.036 57.8)",
+          "oklch(26% 0.061 57.8)",
+          "oklch(38% 0.089 57.8)",
+          "oklch(49% 0.116 57.8)",
           "oklch(61% 0.142 57.8)",
-          "oklch(72% 0.142 57.8)",
-          "oklch(84% 0.142 57.8)",
-          "oklch(95% 0.142 57.8)"
+          "oklch(72% 0.127 57.8)",
+          "oklch(84% 0.085 57.8)",
+          "oklch(95% 0.029 57.8)"
         ]
       },
       "stock-azul": {
@@ -138,14 +138,14 @@
         "canonical": "#70cdff",
         "oklch": "oklch(81.0% 0.113 234.1)",
         "tonalRamp": [
-          "oklch(15% 0.113 234.1)",
-          "oklch(26% 0.113 234.1)",
-          "oklch(38% 0.113 234.1)",
-          "oklch(49% 0.113 234.1)",
+          "oklch(15% 0.031 234.1)",
+          "oklch(26% 0.053 234.1)",
+          "oklch(38% 0.078 234.1)",
+          "oklch(49% 0.101 234.1)",
           "oklch(61% 0.113 234.1)",
-          "oklch(72% 0.113 234.1)",
-          "oklch(84% 0.113 234.1)",
-          "oklch(95% 0.113 234.1)"
+          "oklch(72% 0.102 234.1)",
+          "oklch(84% 0.068 234.1)",
+          "oklch(95% 0.028 234.1)"
         ]
       },
       "stock-lilas": {
@@ -154,45 +154,78 @@
         "canonical": "#c4a5fb",
         "oklch": "oklch(78.1% 0.124 300.1)",
         "tonalRamp": [
-          "oklch(15% 0.124 300.1)",
-          "oklch(26% 0.124 300.1)",
-          "oklch(38% 0.124 300.1)",
+          "oklch(15% 0.056 300.1)",
+          "oklch(26% 0.087 300.1)",
+          "oklch(38% 0.111 300.1)",
           "oklch(49% 0.124 300.1)",
           "oklch(61% 0.124 300.1)",
-          "oklch(72% 0.124 300.1)",
-          "oklch(84% 0.124 300.1)",
-          "oklch(95% 0.124 300.1)"
+          "oklch(72% 0.111 300.1)",
+          "oklch(84% 0.074 300.1)",
+          "oklch(95% 0.027 300.1)"
+        ]
+      },
+      "stock-vermelho": {
+        "role": "tertiary",
+        "displayName": "Red Cartolina",
+        "canonical": "#ff8173",
+        "oklch": "oklch(74.3% 0.156 27.9)",
+        "tonalRamp": [
+          "oklch(15% 0.062 27.9)",
+          "oklch(26% 0.105 27.9)",
+          "oklch(38% 0.140 27.9)",
+          "oklch(49% 0.156 27.9)",
+          "oklch(61% 0.156 27.9)",
+          "oklch(72% 0.140 27.9)",
+          "oklch(84% 0.088 27.9)",
+          "oklch(95% 0.023 27.9)"
+        ]
+      },
+      "stock-cinza": {
+        "role": "tertiary",
+        "displayName": "Warm Grey Cartolina",
+        "canonical": "#c9c3bc",
+        "oklch": "oklch(82.0% 0.012 71.9)",
+        "tonalRamp": [
+          "oklch(15% 0.005 71.9)",
+          "oklch(26% 0.008 71.9)",
+          "oklch(38% 0.011 71.9)",
+          "oklch(49% 0.012 71.9)",
+          "oklch(61% 0.012 71.9)",
+          "oklch(72% 0.011 71.9)",
+          "oklch(84% 0.007 71.9)",
+          "oklch(95% 0.003 71.9)"
         ]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Marker Black",
         "canonical": "#151515",
-        "oklch": "oklch(19.6% 0.000 89.9)",
+        "oklch": "oklch(19.6% 0.000 0.0)",
         "tonalRamp": [
-          "oklch(15% 0.000 89.9)",
-          "oklch(26% 0.000 89.9)",
-          "oklch(38% 0.000 89.9)",
-          "oklch(49% 0.000 89.9)",
-          "oklch(61% 0.000 89.9)",
-          "oklch(72% 0.000 89.9)",
-          "oklch(84% 0.000 89.9)",
-          "oklch(95% 0.000 89.9)"
+          "oklch(15% 0.000 0.0)",
+          "oklch(26% 0.000 0.0)",
+          "oklch(38% 0.000 0.0)",
+          "oklch(49% 0.000 0.0)",
+          "oklch(61% 0.000 0.0)",
+          "oklch(72% 0.000 0.0)",
+          "oklch(84% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
         ]
       },
       "ink-2": {
         "role": "neutral",
         "displayName": "Faded Marker",
         "canonical": "rgb(21 21 21 / 0.78)",
+        "oklch": "oklch(19.6% 0.000 0.0)",
         "tonalRamp": [
-          "oklch(15% 0.000 89.9)",
-          "oklch(26% 0.000 89.9)",
-          "oklch(38% 0.000 89.9)",
-          "oklch(49% 0.000 89.9)",
-          "oklch(61% 0.000 89.9)",
-          "oklch(72% 0.000 89.9)",
-          "oklch(84% 0.000 89.9)",
-          "oklch(95% 0.000 89.9)"
+          "oklch(15% 0.000 0.0)",
+          "oklch(26% 0.000 0.0)",
+          "oklch(38% 0.000 0.0)",
+          "oklch(49% 0.000 0.0)",
+          "oklch(61% 0.000 0.0)",
+          "oklch(72% 0.000 0.0)",
+          "oklch(84% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
         ]
       },
       "red": {
@@ -201,14 +234,14 @@
         "canonical": "#e62e2d",
         "oklch": "oklch(60.1% 0.219 27.1)",
         "tonalRamp": [
-          "oklch(15% 0.219 27.1)",
-          "oklch(26% 0.219 27.1)",
-          "oklch(38% 0.219 27.1)",
-          "oklch(49% 0.219 27.1)",
+          "oklch(15% 0.062 27.1)",
+          "oklch(26% 0.105 27.1)",
+          "oklch(38% 0.155 27.1)",
+          "oklch(49% 0.199 27.1)",
           "oklch(61% 0.219 27.1)",
-          "oklch(72% 0.219 27.1)",
-          "oklch(84% 0.219 27.1)",
-          "oklch(95% 0.219 27.1)"
+          "oklch(72% 0.173 27.1)",
+          "oklch(84% 0.087 27.1)",
+          "oklch(95% 0.025 27.1)"
         ]
       },
       "red-deep": {
@@ -217,14 +250,46 @@
         "canonical": "#b81d1c",
         "oklch": "oklch(50.4% 0.189 27.6)",
         "tonalRamp": [
-          "oklch(15% 0.189 27.6)",
-          "oklch(26% 0.189 27.6)",
-          "oklch(38% 0.189 27.6)",
+          "oklch(15% 0.061 27.6)",
+          "oklch(26% 0.106 27.6)",
+          "oklch(38% 0.154 27.6)",
           "oklch(49% 0.189 27.6)",
           "oklch(61% 0.189 27.6)",
-          "oklch(72% 0.189 27.6)",
-          "oklch(84% 0.189 27.6)",
-          "oklch(95% 0.189 27.6)"
+          "oklch(72% 0.170 27.6)",
+          "oklch(84% 0.087 27.6)",
+          "oklch(95% 0.023 27.6)"
+        ]
+      },
+      "nota-vermelha": {
+        "role": "tertiary",
+        "displayName": "Low Grade Red",
+        "canonical": "#ff4436",
+        "oklch": "oklch(66.2% 0.225 29.0)",
+        "tonalRamp": [
+          "oklch(15% 0.061 29.0)",
+          "oklch(26% 0.105 29.0)",
+          "oklch(38% 0.154 29.0)",
+          "oklch(49% 0.201 29.0)",
+          "oklch(61% 0.225 29.0)",
+          "oklch(72% 0.174 29.0)",
+          "oklch(84% 0.087 29.0)",
+          "oklch(95% 0.024 29.0)"
+        ]
+      },
+      "roxo-impossivel": {
+        "role": "tertiary",
+        "displayName": "Impossible Purple",
+        "canonical": "#7a2fd0",
+        "oklch": "oklch(50.3% 0.227 298.9)",
+        "tonalRamp": [
+          "oklch(15% 0.080 298.9)",
+          "oklch(26% 0.139 298.9)",
+          "oklch(38% 0.203 298.9)",
+          "oklch(49% 0.227 298.9)",
+          "oklch(61% 0.227 298.9)",
+          "oklch(72% 0.169 298.9)",
+          "oklch(84% 0.090 298.9)",
+          "oklch(95% 0.027 298.9)"
         ]
       },
       "paper": {
@@ -233,94 +298,94 @@
         "canonical": "#f7f4ec",
         "oklch": "oklch(96.7% 0.011 89.7)",
         "tonalRamp": [
-          "oklch(15% 0.011 89.7)",
-          "oklch(26% 0.011 89.7)",
-          "oklch(38% 0.011 89.7)",
+          "oklch(15% 0.005 89.7)",
+          "oklch(26% 0.008 89.7)",
+          "oklch(38% 0.010 89.7)",
           "oklch(49% 0.011 89.7)",
           "oklch(61% 0.011 89.7)",
-          "oklch(72% 0.011 89.7)",
-          "oklch(84% 0.011 89.7)",
-          "oklch(95% 0.011 89.7)"
+          "oklch(72% 0.010 89.7)",
+          "oklch(84% 0.007 89.7)",
+          "oklch(95% 0.003 89.7)"
         ]
       },
       "hi": {
         "role": "secondary",
         "displayName": "Hi-Vis Yellow",
         "canonical": "#f0bc31",
-        "oklch": "oklch(89.5% 0.165 94.7)",
+        "oklch": "oklch(82.0% 0.155 86.4)",
         "tonalRamp": [
-          "oklch(15% 0.165 94.7)",
-          "oklch(26% 0.165 94.7)",
-          "oklch(38% 0.165 94.7)",
-          "oklch(49% 0.165 94.7)",
-          "oklch(61% 0.165 94.7)",
-          "oklch(72% 0.165 94.7)",
-          "oklch(84% 0.165 94.7)",
-          "oklch(95% 0.165 94.7)"
+          "oklch(15% 0.032 86.4)",
+          "oklch(26% 0.052 86.4)",
+          "oklch(38% 0.077 86.4)",
+          "oklch(49% 0.099 86.4)",
+          "oklch(61% 0.123 86.4)",
+          "oklch(72% 0.139 86.4)",
+          "oklch(84% 0.093 86.4)",
+          "oklch(95% 0.039 86.4)"
         ]
       },
       "plate-tab": {
         "role": "neutral",
-        "displayName": "Divider Tab Plastic",
+        "displayName": "Divider Tab Plastic (retired)",
         "canonical": "#dcd6c8",
         "oklch": "oklch(87.7% 0.020 87.5)",
         "tonalRamp": [
-          "oklch(15% 0.020 87.5)",
-          "oklch(26% 0.020 87.5)",
-          "oklch(38% 0.020 87.5)",
+          "oklch(15% 0.009 87.5)",
+          "oklch(26% 0.014 87.5)",
+          "oklch(38% 0.018 87.5)",
           "oklch(49% 0.020 87.5)",
           "oklch(61% 0.020 87.5)",
-          "oklch(72% 0.020 87.5)",
-          "oklch(84% 0.020 87.5)",
-          "oklch(95% 0.020 87.5)"
+          "oklch(72% 0.018 87.5)",
+          "oklch(84% 0.012 87.5)",
+          "oklch(95% 0.005 87.5)"
         ]
       },
       "plate-tab-hover": {
         "role": "neutral",
-        "displayName": "Divider Tab Hover",
+        "displayName": "Divider Tab Hover (retired)",
         "canonical": "#ebe6da",
         "oklch": "oklch(92.6% 0.017 88.0)",
         "tonalRamp": [
-          "oklch(15% 0.017 88.0)",
-          "oklch(26% 0.017 88.0)",
-          "oklch(38% 0.017 88.0)",
+          "oklch(15% 0.008 88.0)",
+          "oklch(26% 0.012 88.0)",
+          "oklch(38% 0.015 88.0)",
           "oklch(49% 0.017 88.0)",
           "oklch(61% 0.017 88.0)",
-          "oklch(72% 0.017 88.0)",
-          "oklch(84% 0.017 88.0)",
-          "oklch(95% 0.017 88.0)"
+          "oklch(72% 0.015 88.0)",
+          "oklch(84% 0.010 88.0)",
+          "oklch(95% 0.004 88.0)"
         ]
       },
       "rail": {
         "role": "neutral",
-        "displayName": "Aluminium Ruler",
+        "displayName": "Aluminium Ruler (retired)",
         "canonical": "#76726b",
         "oklch": "oklch(55.3% 0.012 81.8)",
         "tonalRamp": [
-          "oklch(15% 0.012 81.8)",
-          "oklch(26% 0.012 81.8)",
-          "oklch(38% 0.012 81.8)",
+          "oklch(15% 0.005 81.8)",
+          "oklch(26% 0.008 81.8)",
+          "oklch(38% 0.011 81.8)",
           "oklch(49% 0.012 81.8)",
           "oklch(61% 0.012 81.8)",
-          "oklch(72% 0.012 81.8)",
-          "oklch(84% 0.012 81.8)",
-          "oklch(95% 0.012 81.8)"
+          "oklch(72% 0.011 81.8)",
+          "oklch(84% 0.007 81.8)",
+          "oklch(95% 0.003 81.8)"
         ]
       },
       "dymo-tape": {
         "role": "neutral",
         "displayName": "Dymo Tape",
         "canonical": "#121212",
-        "oklch": "oklch(18.2% 0.000 89.9)",
+        "oklch": "oklch(18.2% 0.000 0.0)",
         "tonalRamp": [
-          "oklch(15% 0.000 89.9)",
-          "oklch(26% 0.000 89.9)",
-          "oklch(38% 0.000 89.9)",
-          "oklch(49% 0.000 89.9)",
-          "oklch(61% 0.000 89.9)",
-          "oklch(72% 0.000 89.9)",
-          "oklch(84% 0.000 89.9)",
-          "oklch(95% 0.000 89.9)"
+          "oklch(15% 0.000 0.0)",
+          "oklch(26% 0.000 0.0)",
+          "oklch(38% 0.000 0.0)",
+          "oklch(49% 0.000 0.0)",
+          "oklch(61% 0.000 0.0)",
+          "oklch(72% 0.000 0.0)",
+          "oklch(84% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
         ]
       },
       "dymo-emboss": {
@@ -329,45 +394,46 @@
         "canonical": "#ebe5d8",
         "oklch": "oklch(92.3% 0.019 86.1)",
         "tonalRamp": [
-          "oklch(15% 0.019 86.1)",
-          "oklch(26% 0.019 86.1)",
-          "oklch(38% 0.019 86.1)",
+          "oklch(15% 0.008 86.1)",
+          "oklch(26% 0.013 86.1)",
+          "oklch(38% 0.017 86.1)",
           "oklch(49% 0.019 86.1)",
           "oklch(61% 0.019 86.1)",
-          "oklch(72% 0.019 86.1)",
-          "oklch(84% 0.019 86.1)",
-          "oklch(95% 0.019 86.1)"
+          "oklch(72% 0.017 86.1)",
+          "oklch(84% 0.011 86.1)",
+          "oklch(95% 0.005 86.1)"
         ]
       },
       "ticket-ink": {
         "role": "neutral",
         "displayName": "Label Band Ink",
         "canonical": "#151515",
-        "oklch": "oklch(19.6% 0.000 89.9)",
+        "oklch": "oklch(19.6% 0.000 0.0)",
         "tonalRamp": [
-          "oklch(15% 0.000 89.9)",
-          "oklch(26% 0.000 89.9)",
-          "oklch(38% 0.000 89.9)",
-          "oklch(49% 0.000 89.9)",
-          "oklch(61% 0.000 89.9)",
-          "oklch(72% 0.000 89.9)",
-          "oklch(84% 0.000 89.9)",
-          "oklch(95% 0.000 89.9)"
+          "oklch(15% 0.000 0.0)",
+          "oklch(26% 0.000 0.0)",
+          "oklch(38% 0.000 0.0)",
+          "oklch(49% 0.000 0.0)",
+          "oklch(61% 0.000 0.0)",
+          "oklch(72% 0.000 0.0)",
+          "oklch(84% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
         ]
       },
       "ruling-blue": {
         "role": "neutral",
         "displayName": "Notebook Ruling",
         "canonical": "rgb(64 110 190 / 0.32)",
+        "oklch": "oklch(54.6% 0.135 260.7)",
         "tonalRamp": [
-          "oklch(15% 0.135 260.7)",
-          "oklch(26% 0.135 260.7)",
-          "oklch(38% 0.135 260.7)",
+          "oklch(15% 0.061 260.7)",
+          "oklch(26% 0.095 260.7)",
+          "oklch(38% 0.122 260.7)",
           "oklch(49% 0.135 260.7)",
           "oklch(61% 0.135 260.7)",
-          "oklch(72% 0.135 260.7)",
-          "oklch(84% 0.135 260.7)",
-          "oklch(95% 0.135 260.7)"
+          "oklch(72% 0.122 260.7)",
+          "oklch(84% 0.079 260.7)",
+          "oklch(95% 0.024 260.7)"
         ]
       },
       "pin-red": {
@@ -376,30 +442,30 @@
         "canonical": "#e62e2d",
         "oklch": "oklch(60.1% 0.219 27.1)",
         "tonalRamp": [
-          "oklch(15% 0.219 27.1)",
-          "oklch(26% 0.219 27.1)",
-          "oklch(38% 0.219 27.1)",
-          "oklch(49% 0.219 27.1)",
+          "oklch(15% 0.062 27.1)",
+          "oklch(26% 0.105 27.1)",
+          "oklch(38% 0.155 27.1)",
+          "oklch(49% 0.199 27.1)",
           "oklch(61% 0.219 27.1)",
-          "oklch(72% 0.219 27.1)",
-          "oklch(84% 0.219 27.1)",
-          "oklch(95% 0.219 27.1)"
+          "oklch(72% 0.173 27.1)",
+          "oklch(84% 0.087 27.1)",
+          "oklch(95% 0.025 27.1)"
         ]
       },
       "pin-yellow": {
         "role": "tertiary",
         "displayName": "Yellow Tachinha (sprite only)",
         "canonical": "#ffd162",
-        "oklch": "oklch(87.9% 0.162 90.9)",
+        "oklch": "oklch(88.0% 0.138 86.7)",
         "tonalRamp": [
-          "oklch(15% 0.162 90.9)",
-          "oklch(26% 0.162 90.9)",
-          "oklch(38% 0.162 90.9)",
-          "oklch(49% 0.162 90.9)",
-          "oklch(61% 0.162 90.9)",
-          "oklch(72% 0.162 90.9)",
-          "oklch(84% 0.162 90.9)",
-          "oklch(95% 0.162 90.9)"
+          "oklch(15% 0.030 86.7)",
+          "oklch(26% 0.053 86.7)",
+          "oklch(38% 0.076 86.7)",
+          "oklch(49% 0.100 86.7)",
+          "oklch(61% 0.124 86.7)",
+          "oklch(72% 0.124 86.7)",
+          "oklch(84% 0.083 86.7)",
+          "oklch(95% 0.034 86.7)"
         ]
       },
       "pin-blue": {
@@ -408,14 +474,14 @@
         "canonical": "#2f6bff",
         "oklch": "oklch(58.1% 0.229 263.9)",
         "tonalRamp": [
-          "oklch(15% 0.229 263.9)",
-          "oklch(26% 0.229 263.9)",
-          "oklch(38% 0.229 263.9)",
+          "oklch(15% 0.103 263.9)",
+          "oklch(26% 0.150 263.9)",
+          "oklch(38% 0.206 263.9)",
           "oklch(49% 0.229 263.9)",
-          "oklch(61% 0.229 263.9)",
-          "oklch(72% 0.229 263.9)",
-          "oklch(84% 0.229 263.9)",
-          "oklch(95% 0.229 263.9)"
+          "oklch(61% 0.209 263.9)",
+          "oklch(72% 0.144 263.9)",
+          "oklch(84% 0.077 263.9)",
+          "oklch(95% 0.023 263.9)"
         ]
       },
       "pin-green": {
@@ -424,14 +490,14 @@
         "canonical": "#1fb65a",
         "oklch": "oklch(68.2% 0.178 150.4)",
         "tonalRamp": [
-          "oklch(15% 0.178 150.4)",
-          "oklch(26% 0.178 150.4)",
-          "oklch(38% 0.178 150.4)",
-          "oklch(49% 0.178 150.4)",
-          "oklch(61% 0.178 150.4)",
-          "oklch(72% 0.178 150.4)",
-          "oklch(84% 0.178 150.4)",
-          "oklch(95% 0.178 150.4)"
+          "oklch(15% 0.042 150.4)",
+          "oklch(26% 0.070 150.4)",
+          "oklch(38% 0.104 150.4)",
+          "oklch(49% 0.134 150.4)",
+          "oklch(61% 0.166 150.4)",
+          "oklch(72% 0.160 150.4)",
+          "oklch(84% 0.107 150.4)",
+          "oklch(95% 0.044 150.4)"
         ]
       },
       "pin-white": {
@@ -440,14 +506,14 @@
         "canonical": "#f4f4f0",
         "oklch": "oklch(96.6% 0.005 106.5)",
         "tonalRamp": [
-          "oklch(15% 0.005 106.5)",
-          "oklch(26% 0.005 106.5)",
+          "oklch(15% 0.002 106.5)",
+          "oklch(26% 0.004 106.5)",
           "oklch(38% 0.005 106.5)",
           "oklch(49% 0.005 106.5)",
           "oklch(61% 0.005 106.5)",
           "oklch(72% 0.005 106.5)",
-          "oklch(84% 0.005 106.5)",
-          "oklch(95% 0.005 106.5)"
+          "oklch(84% 0.003 106.5)",
+          "oklch(95% 0.001 106.5)"
         ]
       },
       "pin-orange": {
@@ -456,14 +522,14 @@
         "canonical": "#ff7a1a",
         "oklch": "oklch(72.4% 0.187 48.9)",
         "tonalRamp": [
-          "oklch(15% 0.187 48.9)",
-          "oklch(26% 0.187 48.9)",
-          "oklch(38% 0.187 48.9)",
-          "oklch(49% 0.187 48.9)",
-          "oklch(61% 0.187 48.9)",
-          "oklch(72% 0.187 48.9)",
-          "oklch(84% 0.187 48.9)",
-          "oklch(95% 0.187 48.9)"
+          "oklch(15% 0.042 48.9)",
+          "oklch(26% 0.069 48.9)",
+          "oklch(38% 0.102 48.9)",
+          "oklch(49% 0.131 48.9)",
+          "oklch(61% 0.163 48.9)",
+          "oklch(72% 0.168 48.9)",
+          "oklch(84% 0.096 48.9)",
+          "oklch(95% 0.027 48.9)"
         ]
       },
       "stripe-incompleto": {
@@ -472,14 +538,14 @@
         "canonical": "#ff8a1f",
         "oklch": "oklch(74.8% 0.176 55.4)",
         "tonalRamp": [
-          "oklch(15% 0.176 55.4)",
-          "oklch(26% 0.176 55.4)",
-          "oklch(38% 0.176 55.4)",
-          "oklch(49% 0.176 55.4)",
-          "oklch(61% 0.176 55.4)",
-          "oklch(72% 0.176 55.4)",
-          "oklch(84% 0.176 55.4)",
-          "oklch(95% 0.176 55.4)"
+          "oklch(15% 0.037 55.4)",
+          "oklch(26% 0.063 55.4)",
+          "oklch(38% 0.092 55.4)",
+          "oklch(49% 0.120 55.4)",
+          "oklch(61% 0.150 55.4)",
+          "oklch(72% 0.158 55.4)",
+          "oklch(84% 0.101 55.4)",
+          "oklch(95% 0.028 55.4)"
         ]
       },
       "stripe-finalizado": {
@@ -488,14 +554,14 @@
         "canonical": "#10a64a",
         "oklch": "oklch(63.5% 0.175 149.2)",
         "tonalRamp": [
-          "oklch(15% 0.175 149.2)",
-          "oklch(26% 0.175 149.2)",
-          "oklch(38% 0.175 149.2)",
-          "oklch(49% 0.175 149.2)",
-          "oklch(61% 0.175 149.2)",
-          "oklch(72% 0.175 149.2)",
-          "oklch(84% 0.175 149.2)",
-          "oklch(95% 0.175 149.2)"
+          "oklch(15% 0.043 149.2)",
+          "oklch(26% 0.072 149.2)",
+          "oklch(38% 0.105 149.2)",
+          "oklch(49% 0.137 149.2)",
+          "oklch(61% 0.171 149.2)",
+          "oklch(72% 0.157 149.2)",
+          "oklch(84% 0.105 149.2)",
+          "oklch(95% 0.044 149.2)"
         ]
       },
       "error-ink": {
@@ -504,29 +570,30 @@
         "canonical": "#6b0000",
         "oklch": "oklch(33.1% 0.136 29.2)",
         "tonalRamp": [
-          "oklch(15% 0.136 29.2)",
-          "oklch(26% 0.136 29.2)",
-          "oklch(38% 0.136 29.2)",
+          "oklch(15% 0.061 29.2)",
+          "oklch(26% 0.095 29.2)",
+          "oklch(38% 0.122 29.2)",
           "oklch(49% 0.136 29.2)",
           "oklch(61% 0.136 29.2)",
-          "oklch(72% 0.136 29.2)",
-          "oklch(84% 0.136 29.2)",
-          "oklch(95% 0.136 29.2)"
+          "oklch(72% 0.122 29.2)",
+          "oklch(84% 0.082 29.2)",
+          "oklch(95% 0.024 29.2)"
         ]
       },
       "tape": {
         "role": "neutral",
         "displayName": "Masking Tape",
         "canonical": "rgb(222 205 160 / 0.86)",
+        "oklch": "oklch(85.1% 0.062 89.8)",
         "tonalRamp": [
-          "oklch(15% 0.062 89.8)",
-          "oklch(26% 0.062 89.8)",
-          "oklch(38% 0.062 89.8)",
+          "oklch(15% 0.028 89.8)",
+          "oklch(26% 0.044 89.8)",
+          "oklch(38% 0.056 89.8)",
           "oklch(49% 0.062 89.8)",
           "oklch(61% 0.062 89.8)",
-          "oklch(72% 0.062 89.8)",
-          "oklch(84% 0.062 89.8)",
-          "oklch(95% 0.062 89.8)"
+          "oklch(72% 0.056 89.8)",
+          "oklch(84% 0.037 89.8)",
+          "oklch(95% 0.016 89.8)"
         ]
       },
       "verdict-masterpiece": {
@@ -535,14 +602,14 @@
         "canonical": "#7d5c00",
         "oklch": "oklch(49.6% 0.102 84.1)",
         "tonalRamp": [
-          "oklch(15% 0.102 84.1)",
-          "oklch(26% 0.102 84.1)",
-          "oklch(38% 0.102 84.1)",
-          "oklch(49% 0.102 84.1)",
+          "oklch(15% 0.032 84.1)",
+          "oklch(26% 0.053 84.1)",
+          "oklch(38% 0.078 84.1)",
+          "oklch(49% 0.100 84.1)",
           "oklch(61% 0.102 84.1)",
-          "oklch(72% 0.102 84.1)",
-          "oklch(84% 0.102 84.1)",
-          "oklch(95% 0.102 84.1)"
+          "oklch(72% 0.092 84.1)",
+          "oklch(84% 0.061 84.1)",
+          "oklch(95% 0.025 84.1)"
         ]
       },
       "foil-gold-ink": {
@@ -551,14 +618,14 @@
         "canonical": "#3b2a00",
         "oklch": "oklch(29.7% 0.061 84.8)",
         "tonalRamp": [
-          "oklch(15% 0.061 84.8)",
-          "oklch(26% 0.061 84.8)",
-          "oklch(38% 0.061 84.8)",
+          "oklch(15% 0.027 84.8)",
+          "oklch(26% 0.043 84.8)",
+          "oklch(38% 0.055 84.8)",
           "oklch(49% 0.061 84.8)",
           "oklch(61% 0.061 84.8)",
-          "oklch(72% 0.061 84.8)",
-          "oklch(84% 0.061 84.8)",
-          "oklch(95% 0.061 84.8)"
+          "oklch(72% 0.055 84.8)",
+          "oklch(84% 0.037 84.8)",
+          "oklch(95% 0.015 84.8)"
         ]
       },
       "verdict-recomendo": {
@@ -567,14 +634,14 @@
         "canonical": "#0b7a3b",
         "oklch": "oklch(50.8% 0.133 151.0)",
         "tonalRamp": [
-          "oklch(15% 0.133 151.0)",
-          "oklch(26% 0.133 151.0)",
-          "oklch(38% 0.133 151.0)",
-          "oklch(49% 0.133 151.0)",
+          "oklch(15% 0.040 151.0)",
+          "oklch(26% 0.069 151.0)",
+          "oklch(38% 0.102 151.0)",
+          "oklch(49% 0.131 151.0)",
           "oklch(61% 0.133 151.0)",
-          "oklch(72% 0.133 151.0)",
-          "oklch(84% 0.133 151.0)",
-          "oklch(95% 0.133 151.0)"
+          "oklch(72% 0.120 151.0)",
+          "oklch(84% 0.080 151.0)",
+          "oklch(95% 0.033 151.0)"
         ]
       },
       "verdict-legalzinho": {
@@ -583,14 +650,14 @@
         "canonical": "#1f4fc4",
         "oklch": "oklch(47.3% 0.190 263.7)",
         "tonalRamp": [
-          "oklch(15% 0.190 263.7)",
-          "oklch(26% 0.190 263.7)",
-          "oklch(38% 0.190 263.7)",
+          "oklch(15% 0.086 263.7)",
+          "oklch(26% 0.133 263.7)",
+          "oklch(38% 0.171 263.7)",
           "oklch(49% 0.190 263.7)",
           "oklch(61% 0.190 263.7)",
-          "oklch(72% 0.190 263.7)",
-          "oklch(84% 0.190 263.7)",
-          "oklch(95% 0.190 263.7)"
+          "oklch(72% 0.143 263.7)",
+          "oklch(84% 0.078 263.7)",
+          "oklch(95% 0.024 263.7)"
         ]
       },
       "verdict-meh": {
@@ -599,14 +666,14 @@
         "canonical": "#8a5200",
         "oklch": "oklch(49.2% 0.110 66.0)",
         "tonalRamp": [
-          "oklch(15% 0.110 66.0)",
-          "oklch(26% 0.110 66.0)",
-          "oklch(38% 0.110 66.0)",
-          "oklch(49% 0.110 66.0)",
+          "oklch(15% 0.033 66.0)",
+          "oklch(26% 0.057 66.0)",
+          "oklch(38% 0.085 66.0)",
+          "oklch(49% 0.108 66.0)",
           "oklch(61% 0.110 66.0)",
-          "oklch(72% 0.110 66.0)",
-          "oklch(84% 0.110 66.0)",
-          "oklch(95% 0.110 66.0)"
+          "oklch(72% 0.099 66.0)",
+          "oklch(84% 0.066 66.0)",
+          "oklch(95% 0.027 66.0)"
         ]
       },
       "verdict-chato": {
@@ -615,14 +682,14 @@
         "canonical": "#5b2d8e",
         "oklch": "oklch(41.0% 0.153 301.7)",
         "tonalRamp": [
-          "oklch(15% 0.153 301.7)",
-          "oklch(26% 0.153 301.7)",
-          "oklch(38% 0.153 301.7)",
+          "oklch(15% 0.069 301.7)",
+          "oklch(26% 0.107 301.7)",
+          "oklch(38% 0.138 301.7)",
           "oklch(49% 0.153 301.7)",
           "oklch(61% 0.153 301.7)",
-          "oklch(72% 0.153 301.7)",
-          "oklch(84% 0.153 301.7)",
-          "oklch(95% 0.153 301.7)"
+          "oklch(72% 0.138 301.7)",
+          "oklch(84% 0.092 301.7)",
+          "oklch(95% 0.028 301.7)"
         ]
       },
       "verdict-masterpiece-lit": {
@@ -631,14 +698,14 @@
         "canonical": "#f3d27a",
         "oklch": "oklch(87.3% 0.114 89.4)",
         "tonalRamp": [
-          "oklch(15% 0.114 89.4)",
-          "oklch(26% 0.114 89.4)",
-          "oklch(38% 0.114 89.4)",
-          "oklch(49% 0.114 89.4)",
+          "oklch(15% 0.031 89.4)",
+          "oklch(26% 0.052 89.4)",
+          "oklch(38% 0.076 89.4)",
+          "oklch(49% 0.100 89.4)",
           "oklch(61% 0.114 89.4)",
-          "oklch(72% 0.114 89.4)",
-          "oklch(84% 0.114 89.4)",
-          "oklch(95% 0.114 89.4)"
+          "oklch(72% 0.102 89.4)",
+          "oklch(84% 0.068 89.4)",
+          "oklch(95% 0.028 89.4)"
         ]
       },
       "verdict-recomendo-lit": {
@@ -647,14 +714,14 @@
         "canonical": "#7be39a",
         "oklch": "oklch(83.4% 0.142 151.9)",
         "tonalRamp": [
-          "oklch(15% 0.142 151.9)",
-          "oklch(26% 0.142 151.9)",
-          "oklch(38% 0.142 151.9)",
-          "oklch(49% 0.142 151.9)",
+          "oklch(15% 0.040 151.9)",
+          "oklch(26% 0.067 151.9)",
+          "oklch(38% 0.100 151.9)",
+          "oklch(49% 0.128 151.9)",
           "oklch(61% 0.142 151.9)",
-          "oklch(72% 0.142 151.9)",
-          "oklch(84% 0.142 151.9)",
-          "oklch(95% 0.142 151.9)"
+          "oklch(72% 0.128 151.9)",
+          "oklch(84% 0.085 151.9)",
+          "oklch(95% 0.035 151.9)"
         ]
       },
       "verdict-legalzinho-lit": {
@@ -663,14 +730,14 @@
         "canonical": "#8ab8ff",
         "oklch": "oklch(77.8% 0.114 258.9)",
         "tonalRamp": [
-          "oklch(15% 0.114 258.9)",
-          "oklch(26% 0.114 258.9)",
-          "oklch(38% 0.114 258.9)",
+          "oklch(15% 0.051 258.9)",
+          "oklch(26% 0.079 258.9)",
+          "oklch(38% 0.102 258.9)",
           "oklch(49% 0.114 258.9)",
           "oklch(61% 0.114 258.9)",
-          "oklch(72% 0.114 258.9)",
-          "oklch(84% 0.114 258.9)",
-          "oklch(95% 0.114 258.9)"
+          "oklch(72% 0.102 258.9)",
+          "oklch(84% 0.068 258.9)",
+          "oklch(95% 0.022 258.9)"
         ]
       },
       "verdict-meh-lit": {
@@ -679,14 +746,14 @@
         "canonical": "#e8b86a",
         "oklch": "oklch(81.0% 0.111 78.3)",
         "tonalRamp": [
-          "oklch(15% 0.111 78.3)",
-          "oklch(26% 0.111 78.3)",
-          "oklch(38% 0.111 78.3)",
-          "oklch(49% 0.111 78.3)",
+          "oklch(15% 0.032 78.3)",
+          "oklch(26% 0.054 78.3)",
+          "oklch(38% 0.078 78.3)",
+          "oklch(49% 0.101 78.3)",
           "oklch(61% 0.111 78.3)",
-          "oklch(72% 0.111 78.3)",
-          "oklch(84% 0.111 78.3)",
-          "oklch(95% 0.111 78.3)"
+          "oklch(72% 0.100 78.3)",
+          "oklch(84% 0.067 78.3)",
+          "oklch(95% 0.028 78.3)"
         ]
       },
       "verdict-chato-lit": {
@@ -695,65 +762,81 @@
         "canonical": "#c9a6ff",
         "oklch": "oklch(78.9% 0.128 301.6)",
         "tonalRamp": [
-          "oklch(15% 0.128 301.6)",
-          "oklch(26% 0.128 301.6)",
-          "oklch(38% 0.128 301.6)",
+          "oklch(15% 0.058 301.6)",
+          "oklch(26% 0.090 301.6)",
+          "oklch(38% 0.116 301.6)",
           "oklch(49% 0.128 301.6)",
           "oklch(61% 0.128 301.6)",
-          "oklch(72% 0.128 301.6)",
-          "oklch(84% 0.128 301.6)",
-          "oklch(95% 0.128 301.6)"
+          "oklch(72% 0.116 301.6)",
+          "oklch(84% 0.077 301.6)",
+          "oklch(95% 0.028 301.6)"
+        ]
+      },
+      "cartela": {
+        "role": "neutral",
+        "displayName": "Sticker Sheet White",
+        "canonical": "#fdfcf8",
+        "oklch": "oklch(99.1% 0.005 95.1)",
+        "tonalRamp": [
+          "oklch(15% 0.002 95.1)",
+          "oklch(26% 0.004 95.1)",
+          "oklch(38% 0.005 95.1)",
+          "oklch(49% 0.005 95.1)",
+          "oklch(61% 0.005 95.1)",
+          "oklch(72% 0.005 95.1)",
+          "oklch(84% 0.003 95.1)",
+          "oklch(95% 0.001 95.1)"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Cartaz masthead only (\"Meu mural de jogos\")."
+        "purpose": "Wordmark-size marker lettering. Permanent Marker is for identity and scores, never for controls."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Sheet titles, empty-state and no-results headings (1.6rem at 560px and below)."
+        "purpose": "Marker titles of the older sheets (1.6rem at 560px and below). Windows and empty states use the ballpoint pen, Caveat 700."
       },
       "title": {
         "displayName": "Card Title",
-        "purpose": "Game name on a wall card, 1.62rem (1.46 phone, 1.24/1.2 Simples), balanced and clamped to 2 lines."
+        "purpose": "Name of the work or note on a card: Caveat 700, 1.62rem x 1.16 (1.46 phone, 1.24/1.2 Simples), balanced and clamped to 2 lines."
       },
       "marker-action": {
         "displayName": "Marker Action",
-        "purpose": "Text on cartolina and ink buttons (1.35rem on the blank-card stack)."
+        "purpose": "Text on the ink button (1.15rem)."
       },
       "grade-numeral": {
         "displayName": "Grade Numeral",
-        "purpose": "The Média on the paper half of the card's two-part sticker label: Barlow Condensed 800 italic, 2.9rem integer + 1.9rem ',decimal' aligned to its foot (2.25/1.5rem Simples); red-deep from 9."
+        "purpose": "The Média on the paper half of the card's two-part label: Barlow Condensed 800 italic, 2.9rem integer + 1.9rem ',decimal' aligned to its foot (2.25/1.5rem Simples)."
       },
       "score-numeral": {
         "displayName": "Score Numeral",
-        "purpose": "Boletim numerals on cards (1.32rem), score picker (1.2rem; 1.55rem big) and reader numbers (1.35rem)."
+        "purpose": "Boletim numerals on cards (1.32rem) and in the reader, in Permanent Marker, like a teacher grading the card."
       },
       "burst-numeral": {
-        "displayName": "Burst Numeral",
-        "purpose": "Only the number on the paper starburst in the editor (2.1rem) and reader (3.4rem), with a 0.42em \"/10\"."
+        "displayName": "Burst Numeral (retired)",
+        "purpose": "Numeral of the paper starburst, a piece that is no longer drawn."
       },
       "hand": {
         "displayName": "Reviewer's Hand",
-        "purpose": "Review text on ruled notebook lines, empty-state sentences."
+        "purpose": "Review text on ruled notebook lines."
       },
       "lead": {
         "displayName": "Lead Sentence",
-        "purpose": "The review's first sentence, whole, in curly quotes on Completa cards."
+        "purpose": "The review's first sentence, whole, in curly quotes on Comum cards."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Inputs, hints, messages, settings copy."
+        "purpose": "Everything technical: inputs, hints, messages, settings, tables, windows."
       },
       "label": {
         "displayName": "Printed Label",
-        "purpose": "Divider tabs, quiet buttons, toast note text (1.05rem). Uppercase."
+        "purpose": "Quiet buttons and toast text (1.05rem). Uppercase."
       },
       "label-sm": {
         "displayName": "Printed Label Small",
-        "purpose": "Sticker status labels, picker legends. Uppercase."
+        "purpose": "Sticker status labels. Uppercase."
       },
       "meta": {
         "displayName": "Meta",
@@ -761,11 +844,11 @@
       },
       "card-meta": {
         "displayName": "Card Meta",
-        "purpose": "Date · hours on a card, full ink, uppercase, tabular (0.82rem Simples)."
+        "purpose": "Date and hours on a card, full ink, uppercase, tabular (0.82rem Simples)."
       },
       "boletim-label": {
         "displayName": "Boletim Label",
-        "purpose": "Full category names over the four boletim cells, full ink, sentence case."
+        "purpose": "Category names over the four boletim cells, full ink."
       },
       "verdict-band": {
         "displayName": "Verdict Band",
@@ -776,27 +859,37 @@
       {
         "name": "shadow-card",
         "value": "0 1px 1px rgb(0 0 0 / 0.24), 0 10px 18px -6px rgb(0 0 0 / 0.34), 0 22px 40px -18px rgb(0 0 0 / 0.36)",
-        "purpose": "Hanging card: every card, cartolina buttons and the stacked blank sheets (lighter since 2026-12-08: it read too dark on the light walls)."
+        "purpose": "Hanging card: every cartolina on the wall and the empty state."
       },
       {
         "name": "shadow-lift",
         "value": "0 2px 2px rgb(0 0 0 / 0.3), 0 20px 28px -8px rgb(0 0 0 / 0.55), 0 40px 60px -24px rgb(0 0 0 / 0.65)",
-        "purpose": "Card on hover/focus, hovered cartolina button, open index-card sheets, first frame of a landing card."
+        "purpose": "A card on hover or focus, open sheets, and the first frame of a landing card."
       },
       {
-        "name": "pin-cast",
-        "value": "2px 5px 3px -1px rgb(0 0 0 / 0.45), 5px 10px 10px -2px rgb(0 0 0 / 0.25)",
-        "purpose": "Tachinha shadow on paper, cast down-right because the head stands off the surface."
+        "name": "window",
+        "value": "0 2px 2px rgb(0 0 0 / 0.3), 0 14px 24px -10px rgb(0 0 0 / 0.55)",
+        "purpose": "Clean-hand windows and the note reader."
       },
       {
-        "name": "burst-drop",
-        "value": "drop-shadow(1px 3px 2px rgb(0 0 0 / 0.35))",
-        "purpose": "filter on the paper starburst (editor and reader only)."
+        "name": "action-tag",
+        "value": "0 1px 2px rgb(0 0 0 / 0.4), 0 4px 8px -3px rgb(0 0 0 / 0.4)",
+        "purpose": "Each separate ink tag of the card hover actions."
+      },
+      {
+        "name": "ink-button",
+        "value": "0 1px 2px rgb(0 0 0 / 0.35), 0 6px 12px -4px rgb(0 0 0 / 0.35)",
+        "purpose": "The ink button on paper."
       },
       {
         "name": "judge-label",
         "value": "drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)) drop-shadow(0 5px 6px rgb(0 0 0 / 0.22))",
         "purpose": "filter on the card's two-part sticker label, so the shadow follows the notches."
+      },
+      {
+        "name": "pin-cast",
+        "value": "2px 5px 3px -1px rgb(0 0 0 / 0.45), 5px 10px 10px -2px rgb(0 0 0 / 0.25)",
+        "purpose": "Tachinha shadow on paper (sheets, the empty state and the logo; wall cards carry no tachinha), cast down-right because the head stands off the surface."
       },
       {
         "name": "tape-drop",
@@ -809,16 +902,6 @@
         "purpose": "filter on the toast note (bilhete) torn from a notepad."
       },
       {
-        "name": "rail-bevel",
-        "value": "inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -2px 0 rgb(0 0 0 / 0.3), 0 6px 10px -3px rgb(0 0 0 / 0.6)",
-        "purpose": "Aluminium ruler under the binder divider tabs."
-      },
-      {
-        "name": "dymo-tape",
-        "value": "inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 1px rgb(0 0 0 / 0.5), 0 6px 10px -4px rgb(0 0 0 / 0.6)",
-        "purpose": "Glossy Dymo section tab stuck to the wall; letters carry an emboss text-shadow (0 -1px 0 rgb(255 255 255 / 0.35), 0 1px 1px rgb(0 0 0 / 0.7))."
-      },
-      {
         "name": "sleeve-film",
         "value": "inset 0 0 0 1px rgb(255 255 255 / 0.55), 0 1px 2px rgb(0 0 0 / 0.25)",
         "purpose": "Clear contact plastic edge around photos, over rgb(255 255 255 / 0.22) film plus two 118deg glare bands."
@@ -827,6 +910,11 @@
         "name": "label-sticker",
         "value": "0 1px 1.5px rgb(0 0 0 / 0.3)",
         "purpose": "Sticker status label resting on the paper (editor and reader)."
+      },
+      {
+        "name": "table-edge",
+        "value": "inset 0 0 0 1px rgb(21 21 21 / 0.11)",
+        "purpose": "The hairline of a table sheet; tables carry no drop shadow."
       },
       {
         "name": "focus-ring",
@@ -838,7 +926,7 @@
       {
         "name": "ease-physical",
         "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Everything that moves like an object: card swing and lift, stack fan, sheet entry, sub-tab-group entry, the toast note sliding in, view-transition reshuffle."
+        "purpose": "Everything that moves like an object: card swing and lift, landing, the toast note sliding in, view-transition reshuffle."
       },
       {
         "name": "t-physical",
@@ -848,12 +936,12 @@
       {
         "name": "ease-ui",
         "value": "cubic-bezier(0.2, 0.7, 0.2, 1)",
-        "purpose": "Colour, tint and tab-rise feedback."
+        "purpose": "Colour, tint and small tag feedback."
       },
       {
         "name": "t-ui",
         "value": "160ms",
-        "purpose": "Duration paired with ease-ui; also the backdrop fade."
+        "purpose": "Duration paired with ease-ui."
       },
       {
         "name": "land",
@@ -861,34 +949,29 @@
         "purpose": "A newly pinned card dropping onto the wall."
       },
       {
-        "name": "punch",
-        "value": "520ms ease-physical, 260ms delay; scale 2.2 -> 0.9 -> 1",
-        "purpose": "Tachinha punching in on save. The only rebound in the system."
+        "name": "window-in",
+        "value": "180ms; opacity 0 -> 1, translateY(8px) -> 0",
+        "purpose": "A clean-hand window arriving."
       },
       {
-        "name": "pen-circle",
-        "value": "280ms ease-ui; stroke-dashoffset 150 -> 0 (420ms in Ranking and Nota a nota)",
-        "purpose": "Red pen circle drawn around the chosen or best score."
-      },
-      {
-        "name": "pen-mark",
-        "value": "280ms ease-physical, 80ms delay; clip-path inset opening left to right",
-        "purpose": "Red pen underline under the sorted category."
-      },
-      {
-        "name": "sticker-in",
-        "value": "280ms; scale 0.6 -> 1, no rebound",
-        "purpose": "Picking sticker stuck on a card in Marcar mode."
+        "name": "action-tag",
+        "value": "160ms ease-ui; opacity 0 -> 1, translate 0 5px -> 0, scale 1.06 on hover",
+        "purpose": "Card hover actions appearing, each one growing under the pointer."
       },
       {
         "name": "holo-shine",
         "value": "900ms ease-physical on @property --shine (0% -> 100%)",
-        "purpose": "Shine sweep across Platinado foil and the Masterpiece gold-foil lettering on card hover/focus."
+        "purpose": "Shine sweep across Platinado foil and the Masterpiece gold lettering on card hover/focus."
       },
       {
         "name": "view-transition",
         "value": "group 380ms ease-physical; root cross-fade 120ms",
-        "purpose": "Per-card view-transition-name so each card travels on sort, filter, delete and undo; section tape labels travel too."
+        "purpose": "Per-card view-transition-name so each card travels on sort, filter, delete and undo."
+      },
+      {
+        "name": "table-sort",
+        "value": "none",
+        "purpose": "Sorting a table column is instant at any size; rows never animate."
       },
       {
         "name": "reduced-motion",
@@ -898,87 +981,68 @@
     ],
     "breakpoints": [
       {
-        "name": "xs",
-        "value": "420px",
-        "purpose": "Score-picker cells shrink to 36px (44px big); difficulty options wrap to 3 columns."
-      },
-      {
-        "name": "primary-short",
-        "value": "440px",
-        "purpose": "The primary button reads \"Pregar\"."
-      },
-      {
-        "name": "sm",
-        "value": "480px"
-      },
-      {
-        "name": "compact-wall",
+        "name": "phone",
         "value": "559px",
-        "purpose": "Phones: one column of full-width horizontal cards, 34px gap; the sticker label moves to the full-width row under the head."
+        "purpose": "One column of full-width cards; tilts are halved."
       },
       {
-        "name": "sheet-compact",
+        "name": "window-compact",
         "value": "560px",
-        "purpose": "Sheet headline 1.6rem; the picking tray becomes two rows."
+        "purpose": "Windows and sheets tighten their padding to 18px and respect the safe area."
       },
       {
         "name": "reader-stack",
-        "value": "600px"
+        "value": "600px",
+        "purpose": "The reader and the header stack."
       },
       {
         "name": "md",
         "value": "720px",
-        "purpose": "Two-line cartaz; four Dymo tabs share one row; toolbar becomes search + density icons, then Mostrar and Ordenar select tabs."
+        "purpose": "Page toolbars and columns collapse."
       },
       {
-        "name": "editor-wide",
-        "value": "1024px"
+        "name": "wide",
+        "value": "900px",
+        "purpose": "Side content appears next to the main card (empty-state slots)."
       },
       {
-        "name": "tabs-row",
-        "value": "1100px",
-        "purpose": "Section tabs drop to their own row under the cartaz and the stack."
-      },
-      {
-        "name": "tabs-fold",
-        "value": "1240px",
-        "purpose": "Verdict divider tabs fold into a \"Mostrar\" select tab."
-      },
-      {
-        "name": "shell-max",
-        "value": "1480px"
+        "name": "desktop",
+        "value": "1180px",
+        "purpose": "Full desktop: header in one line and the reader with its margin."
       }
     ],
     "wallPhysics": {
       "source": "src/app/core/wall-physics.ts",
       "hash": "FNV-1a of the review id, splitmix32 per draw",
-      "tilt": "sign * (0.8 + r * 2.6) deg, rounded to 0.1; never straight",
+      "tilt": "sign * (0.8 + r * 2.6) deg, rounded to 0.1; never straight; the Comum and Fichas inteiras views show half of it",
       "pinX": "40-60% of card width; wall cards remap it to 42-58% (42 + (x - 40) * 0.8)",
       "pinColors": [
         "#e62e2d",
-        "#ffd162",
+        "#ffd23f",
         "#2f6bff",
         "#1fb65a",
         "#f4f4f0",
         "#ff7a1a"
       ],
-      "wallPins": "WALL_PINS: wall cards, the cartaz and sheets use only red (#e62e2d) and white (#f4f4f0), picked by id; always white on rosa and laranja. pinColors is the sprite/palette order only.",
+      "wallPins": "WALL_PINS: the sheets, the empty state and the logo use only red and white, picked by id; always white on the red, pink and orange stocks and on most dark ones. Wall cards carry no tachinha since 2026-11-25.",
       "dropY": "0-14px (40% at 559px and below)",
-      "hover": "tilt x0.35, translate 0 -3px, shadow-lift, origin at the pin",
+      "hover": "tilt x0.35, translate 0 -3px, shadow-lift",
       "compactTilt": "tilt x0.5 at 559px and below",
       "coverTilt": "photo rotates tilt x -0.6; sticker label tilt x -0.5 - 1deg"
     },
     "stockRotation": {
-      "source": "src/app/core/review.ts, src/app/core/review-store.ts",
+      "source": "src/app/core/review.ts (ROTATION_STOCKS, STOCKS), src/app/core/review-store.ts",
       "order": [
-        "rosa",
+        "vermelho",
         "laranja",
         "amarelo",
         "verde",
         "azul",
-        "lilas"
+        "lilas",
+        "rosa",
+        "cinza"
       ],
-      "rule": "A walk around the colour wheel, so neighbours are always analogous. Assigned once at creation, continuing from the most recent review; persisted on the review; imports without a stock are backfilled with the same rotation."
+      "rule": "A new card is drawn at random from these eight, never the stock of the most recent one; the user can then pick any of the 27 stocks (9 light, 9 dark, 9 pastel). The stock is saved with the card and never re-drawn."
     },
     "rasterSlots": [
       {
@@ -1013,129 +1077,121 @@
   },
   "components": [
     {
-      "name": "Cartolina Button (blank-card stack)",
-      "kind": "button",
-      "refersTo": "button-cartolina-stack",
-      "description": "Primary action on the wall: a blank white index card (notepad paper) on top of a rosa and an azul sheet that fan out on hover.",
-      "html": "<div class=\"ds-stack-wrap\"><span class=\"ds-stack\"><button type=\"button\" class=\"ds-btn-cartolina\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg> Pregar resenha</button></span></div>",
-      "css": ".ds-stack-wrap { padding: 28px; background-color: var(--wall, #1f1c1a); background-image: radial-gradient(circle at 50% 44%, #0b0908 0 3.1px, transparent 3.6px), radial-gradient(circle at 50% 56%, rgb(255 255 255 / 0.07) 0 3.4px, transparent 4px); background-size: 26px 26px; background-position: 13px 13px; } .ds-stack { position: relative; display: inline-flex; isolation: isolate; } .ds-stack::before, .ds-stack::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 2px; box-shadow: var(--shadow-card, 0 1px 1px rgb(0 0 0 / 0.24), 0 10px 18px -6px rgb(0 0 0 / 0.34), 0 22px 40px -18px rgb(0 0 0 / 0.36)); transition: rotate 380ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)), translate 380ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-stack::before { background: var(--stock-rosa, #fe84cc); rotate: 5deg; translate: 6px 3px; } .ds-stack::after { background: var(--stock-azul, #70cdff); rotate: -4deg; translate: -5px 5px; } .ds-stack:hover::before { rotate: 9deg; translate: 10px 2px; } .ds-stack:hover::after { rotate: -8deg; translate: -9px 6px; } .ds-btn-cartolina { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; padding: 14px 26px 13px 20px; border: 0; border-radius: 2px; background-color: var(--paper, #f7f4ec); background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\"); background-blend-mode: multiply; color: var(--ink, #151515); font-family: var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); font-size: 1.35rem; line-height: 1; cursor: pointer; box-shadow: var(--shadow-card, 0 1px 1px rgb(0 0 0 / 0.24), 0 10px 18px -6px rgb(0 0 0 / 0.34), 0 22px 40px -18px rgb(0 0 0 / 0.36)); transition: transform 380ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-btn-cartolina:hover { transform: rotate(-1.2deg) translateY(-2px); box-shadow: var(--shadow-lift, 0 2px 2px rgb(0 0 0 / 0.3), 0 20px 28px -8px rgb(0 0 0 / 0.55), 0 40px 60px -24px rgb(0 0 0 / 0.65)); } .ds-btn-cartolina:active { transform: translateY(1px); } .ds-btn-cartolina:focus-visible { outline: 3px solid var(--hi, #f0bc31); outline-offset: 3px; }"
-    },
-    {
       "name": "Ink Button",
       "kind": "button",
       "refersTo": "button-ink",
-      "description": "The action that completes a sheet: marker-black block with hi-vis yellow marker lettering; danger variant in deep red with white text.",
-      "html": "<div class=\"ds-ink-wrap\"><button type=\"button\" class=\"ds-btn-ink\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 17v5\"/><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/></svg> Pregar no mural</button><button type=\"button\" class=\"ds-btn-ink ds-danger\">Descartar</button></div>",
-      "css": ".ds-ink-wrap { display: flex; flex-wrap: wrap; gap: 12px; padding: 20px; background: var(--paper, #f7f4ec); } .ds-btn-ink { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 20px 9px; border: 0; border-radius: 3px; background: var(--ink, #151515); color: var(--hi, #f0bc31); font-family: var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); font-size: 1.15rem; line-height: 1; cursor: pointer; box-shadow: 0 6px 12px -4px rgb(0 0 0 / 0.35); transition: transform 380ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)), background-color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-btn-ink:hover { transform: translateY(-2px) rotate(-1deg); } .ds-btn-ink:active { transform: translateY(1px); } .ds-btn-ink:focus-visible { outline: 3px solid var(--ink, #151515); outline-offset: 3px; } .ds-btn-ink.ds-danger { background: var(--red-deep, #b81d1c); color: #fff; }"
+      "description": "The action that completes a sheet: a marker-black block with hi-vis yellow marker lettering that rises crooked on hover and sinks on press; the danger variant is deep red with white text.",
+      "html": "<div class=\"ds-ink-wrap\"><button type=\"button\" class=\"ds-btn-ink\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 17v5\"/><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/></svg>Pregar no mural</button><button type=\"button\" class=\"ds-btn-ink ds-danger\">Descartar</button></div>",
+      "css": ".ds-ink-wrap { display: flex; flex-wrap: wrap; gap: 12px; padding: 20px; background: var(--paper, #f7f4ec); } .ds-btn-ink { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 20px 9px; border: 0; border-radius: 3px; background: var(--ink, #151515); color: var(--hi, #f0bc31); font-family: var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); font-size: 1.15rem; line-height: 1; cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 12px -4px rgb(0 0 0 / 0.35); transition: transform 380ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)), background-color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-btn-ink:hover { transform: translateY(-2px) rotate(-1deg); } .ds-btn-ink:active { transform: translateY(1px); } .ds-btn-ink:focus-visible { outline: 3px solid var(--ink, #151515); outline-offset: 3px; } .ds-btn-ink.ds-danger { background: var(--red-deep, #b81d1c); color: #fff; }"
     },
     {
       "name": "Quiet Button",
       "kind": "button",
       "refersTo": "button-quiet",
-      "description": "Secondary action on the wall or a sheet: printed uppercase label with a neutral hover tint.",
-      "html": "<div class=\"ds-quiet-wrap\"><button type=\"button\" class=\"ds-btn-quiet\">Ajustes e backup</button></div>",
-      "css": ".ds-quiet-wrap { padding: 12px; background: var(--wall, #1f1c1a); } .ds-btn-quiet { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--wall-ink, #f3efe6); font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 0.98rem; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; transition: background-color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-btn-quiet:hover { background: rgb(127 127 127 / 0.16); } .ds-btn-quiet:focus-visible { outline: 3px solid var(--hi, #f0bc31); outline-offset: 3px; border-radius: 4px; }"
+      "description": "Secondary action on the wall or on paper: printed caps with no surface until hover; it inherits the colour of what it sits on, and the danger one is deep red.",
+      "html": "<div class=\"ds-quiet-wrap\"><button type=\"button\" class=\"ds-btn-quiet\">Cancelar</button><button type=\"button\" class=\"ds-btn-quiet ds-danger\">Apagar</button></div>",
+      "css": ".ds-quiet-wrap { display: flex; flex-wrap: wrap; gap: 6px; padding: 16px; background: var(--paper, #f7f4ec); color: var(--ink, #151515); } .ds-btn-quiet { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: inherit; font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 0.98rem; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; transition: background-color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-btn-quiet:hover { background: rgb(127 127 127 / 0.16); } .ds-btn-quiet:active { background: rgb(127 127 127 / 0.26); } .ds-btn-quiet:focus-visible { outline: 3px solid var(--focus, currentColor); outline-offset: 3px; } .ds-btn-quiet.ds-danger { color: var(--red-deep, #b81d1c); }"
     },
     {
-      "name": "Binder Divider Tabs on the Aluminium Ruler",
-      "kind": "nav",
-      "refersTo": "plate",
-      "description": "Filter and sort controls: chamfered binder divider tabs in ivory plastic with ink print, standing on an aluminium ruler; the active tab is hi-vis yellow and stands up 4px.",
-      "html": "<div class=\"ds-ruler-wrap\"><div class=\"ds-ruler\"><div class=\"ds-group\" role=\"group\" aria-labelledby=\"ds-g1\"><span class=\"ds-group-label\" id=\"ds-g1\">Mostrar</span><div class=\"ds-plates\"><button type=\"button\" class=\"ds-plate\" aria-pressed=\"true\">Todos <span class=\"ds-count\">8</span></button><button type=\"button\" class=\"ds-plate\" aria-pressed=\"false\">Masterpiece <span class=\"ds-count\">2</span></button><button type=\"button\" class=\"ds-plate\" aria-pressed=\"false\">Recomendo <span class=\"ds-count\">3</span></button></div></div></div></div>",
-      "css": ".ds-ruler-wrap { padding: 16px 16px 28px; background-color: var(--wall, #1f1c1a); background-image: radial-gradient(circle at 50% 44%, #0b0908 0 3.1px, transparent 3.6px), radial-gradient(circle at 50% 56%, rgb(255 255 255 / 0.07) 0 3.4px, transparent 4px); background-size: 26px 26px; background-position: 13px 13px; } .ds-ruler { position: relative; display: flex; align-items: flex-end; padding: 0 14px; } .ds-ruler::after { content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; border-radius: 1px; background: var(--rail, #76726b); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -2px 0 rgb(0 0 0 / 0.3), 0 6px 10px -3px rgb(0 0 0 / 0.6); } .ds-group { display: grid; gap: 6px; } .ds-group-label { font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 0.82rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(243 239 230 / 0.86); text-shadow: 0 1px 2px rgb(0 0 0 / 0.8); } .ds-plates { display: flex; flex-wrap: wrap; gap: 6px; } .ds-plate { --tab: var(--tab-plastic, #dcd6c8); --tab-ink: var(--ink, #151515); position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 7px 16px 6px; border: 0; background: none; color: var(--tab-ink); font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 0.98rem; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1; white-space: nowrap; cursor: pointer; transition: translate 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)), color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-plate::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tab); clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 100%, 0 100%); transition: background-color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-plate .ds-count { font-weight: 600; opacity: 0.62; font-variant-numeric: tabular-nums; } .ds-plate:hover { --tab: var(--tab-plastic-hover, #ebe6da); translate: 0 -2px; } .ds-plate[aria-pressed='true'] { --tab: var(--hi, #f0bc31); --tab-ink: var(--ink, #151515); translate: 0 -4px; } .ds-plate:focus-visible { outline: 3px solid var(--hi, #f0bc31); outline-offset: 3px; border-radius: 2px; }"
-    },
-    {
-      "name": "Taped Search Strip",
+      "name": "Clean Field (search)",
       "kind": "input",
       "refersTo": "search-strip",
-      "description": "Search on the wall: a notepad-paper strip held by two pieces of masking tape, tilted -0.6deg, with a red caret and a hi-vis focus ring.",
-      "html": "<div class=\"ds-search-wrap\"><div class=\"ds-search\"><span class=\"ds-tape ds-tape-l\" aria-hidden=\"true\"></span><span class=\"ds-tape ds-tape-r\" aria-hidden=\"true\"></span><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"search\" placeholder=\"Procurar no mural…\" aria-label=\"Procurar no mural\" /><kbd aria-hidden=\"true\">/</kbd></div></div>",
-      "css": ".ds-search-wrap { padding: 24px 28px 20px; background-color: var(--wall, #1f1c1a); background-image: radial-gradient(circle at 50% 44%, #0b0908 0 3.1px, transparent 3.6px), radial-gradient(circle at 50% 56%, rgb(255 255 255 / 0.07) 0 3.4px, transparent 4px); background-size: 26px 26px; background-position: 13px 13px; } .ds-search { position: relative; max-width: 440px; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 12px 0 14px; background: var(--paper, #f7f4ec); color: var(--ink, #151515); border-radius: 2px; rotate: -0.6deg; box-shadow: var(--shadow-card, 0 1px 1px rgb(0 0 0 / 0.24), 0 10px 18px -6px rgb(0 0 0 / 0.34), 0 22px 40px -18px rgb(0 0 0 / 0.36)); } .ds-search:focus-within { box-shadow: 0 0 0 3px var(--hi, #f0bc31), var(--shadow-card, 0 1px 1px rgb(0 0 0 / 0.24), 0 10px 18px -6px rgb(0 0 0 / 0.34), 0 22px 40px -18px rgb(0 0 0 / 0.36)); } .ds-search input { flex: 1; min-width: 0; height: 48px; border: 0; background: transparent; outline: none; color: var(--ink, #151515); font-family: var(--f-ui, 'Barlow', system-ui, sans-serif); font-weight: 500; font-size: 1.05rem; caret-color: var(--red, #e62e2d); } .ds-search input::placeholder { color: rgb(21 21 21 / 0.55); } .ds-tape { position: absolute; top: -9px; width: 54px; height: 20px; background: rgb(222 205 160 / 0.82); box-shadow: 0 1px 1px rgb(0 0 0 / 0.2); } .ds-tape-l { left: -14px; rotate: -28deg; } .ds-tape-r { right: -14px; rotate: 24deg; } .ds-search kbd { display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px rgb(21 21 21 / 0.35); color: rgb(21 21 21 / 0.6); font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 0.9rem; }"
+      "description": "The one text field of the clean hand (search in the toolbar, the add line in Gastos): borderless ink tint at rest, light cream with an ink hairline on focus.",
+      "html": "<div class=\"ds-field-wrap\"><label class=\"ds-field\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></svg><input type=\"search\" placeholder=\"Buscar no mural\" aria-label=\"Buscar no mural\"><kbd>/</kbd></label></div>",
+      "css": ".ds-field-wrap { padding: 20px; background: var(--paper, #f7f4ec); } .ds-field { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 340px; min-height: 40px; box-sizing: border-box; padding: 0 8px 0 12px; border-radius: 10px; background: color-mix(in srgb, var(--ink, #151515) 6%, transparent); color: var(--ink, #151515); cursor: text; transition: background-color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)), box-shadow 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-field:hover { background: color-mix(in srgb, var(--ink, #151515) 8%, transparent); } .ds-field:active { background: color-mix(in srgb, var(--ink, #151515) 10%, transparent); } .ds-field:focus-within { background: #fffdf8; box-shadow: 0 0 0 1.5px var(--ink, #151515); } .ds-field svg { flex: none; opacity: 0.55; } .ds-field input { flex: 1; min-width: 0; height: 38px; padding: 0; border: 0; outline: none; background: transparent; color: inherit; font: 400 1rem var(--f-ui, 'Barlow', system-ui, sans-serif); caret-color: var(--red, #e62e2d); } .ds-field input:focus-visible { outline: none; } .ds-field input::placeholder { color: color-mix(in srgb, var(--ink, #151515) 60%, transparent); opacity: 1; } .ds-field kbd { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: color-mix(in srgb, var(--ink, #151515) 9%, transparent); font: 600 0.8rem/1 var(--f-ui, 'Barlow', system-ui, sans-serif); opacity: 0.7; }"
     },
     {
-      "name": "Sticker Status Labels",
-      "kind": "chip",
-      "refersTo": "status-label-finalizado",
-      "description": "Completion status as sticker labels on notepad paper (editor and reader); Platinado is holographic foil (the CSS fallback that ships today). On wall cards the same labels become status tape across the foot of the photo.",
-      "html": "<div class=\"ds-status-row\"><span class=\"ds-status\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10.1 2.182a10 10 0 0 1 3.8 0\"/><path d=\"M13.9 21.818a10 10 0 0 1-3.8 0\"/><path d=\"M17.609 3.721a10 10 0 0 1 2.69 2.7\"/><path d=\"M2.182 13.9a10 10 0 0 1 0-3.8\"/><path d=\"M20.279 17.609a10 10 0 0 1-2.7 2.69\"/><path d=\"M21.818 10.1a10 10 0 0 1 0 3.8\"/><path d=\"M3.721 6.391a10 10 0 0 1 2.7-2.69\"/><path d=\"M6.391 20.279a10 10 0 0 1-2.69-2.7\"/></svg>Incompleto</span><span class=\"ds-status ds-finalizado\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.801 10A10 10 0 1 1 17 3.335\"/><path d=\"m9 11 3 3L22 4\"/></svg>Finalizado</span><span class=\"ds-status ds-platinado\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/><path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/><path d=\"M4 22h16\"/><path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/><path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/></svg>Platinado</span></div>",
-      "css": ".ds-status-row { display: flex; flex-wrap: wrap; gap: 14px; padding: 18px; background: var(--stock-lilas, #c4a5fb); } .ds-status { --stripe: #ff8a1f; position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px 5px; background: linear-gradient(var(--stripe), var(--stripe)) top 3px left 0 / 100% 1.5px no-repeat, linear-gradient(var(--stripe), var(--stripe)) bottom 3px left 0 / 100% 1.5px no-repeat, var(--paper, #f7f4ec); border-radius: 2px; color: #5a2a00; font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 0.86rem; letter-spacing: 0.09em; text-transform: uppercase; line-height: 1; box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.3); rotate: -2.5deg; } .ds-status.ds-finalizado { --stripe: #10a64a; color: #0d3b1f; } .ds-status.ds-platinado { color: #16162b; background: linear-gradient(115deg, transparent 25%, rgb(255 255 255 / 0.9) 45%, transparent 60%) -60% 0 / 220% 100% no-repeat, repeating-linear-gradient(62deg, rgb(255 255 255 / 0.35) 0 1px, transparent 1px 4px), linear-gradient(100deg, #b6f0ff, #f7b8ff 22%, #fff3a6 42%, #a8ffd6 62%, #b9c9ff 80%, #ffc2e2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.35); transition: background-position 900ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-status.ds-platinado:hover { background-position: 100% 0, 0 0, 0 0; }"
-    },
-    {
-      "name": "Paper Starburst",
-      "kind": "custom",
-      "refersTo": "score-burst",
-      "description": "The Média on a paper 18-point hand-cut star with an ink outline, in the editor (76px) and reader (120px) only; not used on wall cards.",
-      "html": "<div class=\"ds-burst-wrap\"><span class=\"ds-burst\" role=\"img\" aria-label=\"Média 9,4 de 10\"><svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><polygon points=\"50.0,2.0 56.4,13.6 66.9,3.5 68.9,17.2 80.2,14.0 77.9,26.6 93.3,25.0 85.9,36.9 95.8,41.9 86.1,50.0 97.8,58.4 85.1,62.8 92.4,74.5 78.8,74.2 79.6,85.2 67.9,81.0 66.9,96.5 56.6,87.3 50.0,97.5 43.6,86.1 32.9,97.0 30.9,83.1 19.8,86.0 22.1,73.4 8.0,74.3 14.9,62.8 4.2,58.1 13.9,50.0 1.7,41.5 14.7,37.1 8.4,26.0 21.7,26.2 19.8,14.0 31.8,18.5 33.1,3.5 43.4,12.7\"/></svg><span class=\"ds-burst-value\" aria-hidden=\"true\">9,4<small>/10</small></span></span></div>",
-      "css": ".ds-burst-wrap { display: inline-block; padding: 20px; background: var(--paper, #f7f4ec); } .ds-burst { position: relative; display: inline-grid; place-items: center; width: 76px; height: 76px; rotate: -9deg; filter: drop-shadow(1px 3px 2px rgb(0 0 0 / 0.35)); } .ds-burst svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .ds-burst polygon { fill: var(--paper, #f7f4ec); stroke: var(--ink, #151515); stroke-width: 2.2; stroke-linejoin: round; paint-order: stroke; } .ds-burst .ds-burst-value { position: relative; display: flex; align-items: baseline; color: var(--red-deep, #b81d1c); font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-style: italic; font-weight: 800; font-size: 1.7rem; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; } .ds-burst small { font-size: 0.42em; margin-left: 1px; opacity: 0.92; }"
+      "name": "Action Tags (card hover)",
+      "kind": "button",
+      "refersTo": "action-tag",
+      "description": "The buttons that appear when a card is hovered or focused, the same on every wall: separate ink tags, each with its own ground and shadow and a gap between them, that grow and light their icon in a matching colour.",
+      "html": "<div class=\"ds-tags-wrap\"><div class=\"ds-tags\"><button type=\"button\" class=\"ds-tag ds-nome\" style=\"--mao:#7be39a\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Finalizar</button><button type=\"button\" class=\"ds-tag\" style=\"--mao:#f0bc31\" aria-label=\"Fixar\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 17v5\"/><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/></svg></button><button type=\"button\" class=\"ds-tag\" style=\"--mao:#7dcdf8\" aria-label=\"Editar\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/></svg></button><button type=\"button\" class=\"ds-tag\" style=\"--mao:#ff8f83\" aria-label=\"Tirar\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div></div>",
+      "css": ".ds-tags-wrap { padding: 26px 24px; background: var(--stock-azul, #70cdff); } .ds-tags { display: flex; gap: 4px; rotate: -1.5deg; } .ds-tag { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 3px; background: #151515; color: #f1f1ec; box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 8px -3px rgb(0 0 0 / 0.4); cursor: pointer; transition: scale 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-tag svg { transition: color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-tag.ds-nome { width: auto; padding: 0 10px 0 8px; font: 800 0.8rem/1 var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); letter-spacing: 0.1em; text-transform: uppercase; } .ds-tag:hover { scale: 1.06; } .ds-tag:hover svg, .ds-tag:focus-visible svg { color: var(--mao); } .ds-tag:active { scale: 1; } .ds-tag:focus-visible { z-index: 1; outline: 2.5px solid #151515; outline-offset: 2px; box-shadow: 0 0 0 6px rgb(241 241 236 / 0.85), 0 1px 2px rgb(0 0 0 / 0.4); }"
     },
     {
       "name": "Review Card (ficha do mural)",
       "kind": "card",
       "refersTo": "review-card",
-      "description": "Signature object: a horizontal neon cartolina card pinned with a red or white tachinha; the photo under clear contact plastic glued flat to the card with no tape (Incompleto / Platinado as status tape across its foot), marker title and meta, a two-part sticker label (the Média in Barlow Condensed italic on flat paper; the verdict in paper lettering on a black band with a lit icon, gold-foil lettering and hairline frame for Masterpiece; notched at the perforation), the lead sentence and a four-cell boletim with a red pen mark under the sorted category; swings around its pin, with a yellow ring around the whole card on keyboard focus.",
-      "html": "<div class=\"ds-wall\"><article class=\"ds-card\" style=\"--tilt:-2.1;--pin-x:48%\"><span class=\"ds-pin ds-card-pin\" style=\"--pin:#f4f4f0\" aria-hidden=\"true\"><span class=\"ds-pin-base\"></span><span class=\"ds-pin-head\"></span></span><div class=\"ds-head\"><div class=\"ds-cover\"><div class=\"ds-box\"><div class=\"ds-film\"><div class=\"ds-frame\"><div class=\"ds-blank\"><span class=\"ds-initial\">H</span><span class=\"ds-note\">sem capa</span></div><span class=\"ds-status ds-platinado ds-faixa\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/><path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/><path d=\"M4 22h16\"/><path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/><path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/></svg>Platinado</span></div></div></div></div><div class=\"ds-words\"><h4 class=\"ds-title\">Hades</h4><p class=\"ds-meta\">20 de set · 92 h</p></div><div class=\"ds-judge\"><p class=\"ds-grade ds-top\" role=\"img\" aria-label=\"Média 9,4 de 10\"><span class=\"ds-int\" aria-hidden=\"true\">9</span><span class=\"ds-dec\" aria-hidden=\"true\">,4</span></p><p class=\"ds-band ds-gold\" role=\"img\" aria-label=\"Veredito: Masterpiece\" style=\"--v:var(--verdict-masterpiece-lit, #f3d27a)\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/></svg><span aria-hidden=\"true\">Masterpiece</span></p></div></div><p class=\"ds-lead\">“Cada morte ensina alguma coisa.”</p><dl class=\"ds-boletim\"><div class=\"ds-cell\"><dt>História</dt><dd>8</dd></div><div class=\"ds-cell ds-hl\"><dt>Diversão<svg class=\"ds-pen\" viewBox=\"0 0 100 10\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M3 6.5C22 3.5 48 7.5 70 4.8S92 4 97 5.2\"/></svg></dt><dd>10</dd></div><div class=\"ds-cell ds-off\"><dt>Jogabilidade</dt><dd><span aria-hidden=\"true\">—</span><span class=\"ds-sr\">não tem</span></dd></div><div class=\"ds-cell\"><dt>Visual</dt><dd>9</dd></div></dl><button type=\"button\" class=\"ds-hit\" aria-label=\"Abrir resenha: Hades, média 9,4, Masterpiece, Platinado, concluído em 20 de set de 2026\"></button></article></div>",
-      "css": ".ds-wall { padding: 40px 44px 44px; background-color: var(--wall, #1f1c1a); background-image: radial-gradient(circle at 50% 44%, #0b0908 0 3.1px, transparent 3.6px), radial-gradient(circle at 50% 56%, rgb(255 255 255 / 0.07) 0 3.4px, transparent 4px); background-size: 26px 26px; background-position: 13px 13px; } .ds-card { --cover-w: 112px; position: relative; display: flex; flex-direction: column; width: 400px; padding: 16px 16px 14px; border-radius: 2px; background-color: var(--stock-rosa, #fe84cc); background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\"); background-blend-mode: multiply; color: var(--ink, #151515); box-shadow: var(--shadow-card, 0 1px 1px rgb(0 0 0 / 0.24), 0 10px 18px -6px rgb(0 0 0 / 0.34), 0 22px 40px -18px rgb(0 0 0 / 0.36)); rotate: calc(var(--tilt) * 1deg); transform-origin: var(--pin-x) 12px; transition: rotate 380ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)), translate 380ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-card:hover, .ds-card:focus-within { rotate: calc(var(--tilt) * 0.35deg); translate: 0 -3px; box-shadow: var(--shadow-lift, 0 2px 2px rgb(0 0 0 / 0.3), 0 20px 28px -8px rgb(0 0 0 / 0.55), 0 40px 60px -24px rgb(0 0 0 / 0.65)); } .ds-card:active { translate: 0 0; box-shadow: var(--shadow-card, 0 1px 1px rgb(0 0 0 / 0.24), 0 10px 18px -6px rgb(0 0 0 / 0.34), 0 22px 40px -18px rgb(0 0 0 / 0.36)); transition-duration: 80ms; } .ds-card:has(.ds-hit:focus-visible) { outline: 3px solid var(--hi, #f0bc31); outline-offset: 5px; } .ds-card:hover .ds-platinado { background-position: 100% 0, 0 0, 0 0; } .ds-card-pin { top: -9px; left: calc(var(--pin-x) - 13px); } .ds-head { display: grid; grid-template-columns: var(--cover-w) minmax(0, 1fr); grid-template-areas: 'cover words' 'cover judge'; grid-template-rows: auto 1fr; gap: 0 16px; align-items: start; } .ds-cover { grid-area: cover; min-width: 0; } .ds-box { position: relative; rotate: calc(var(--tilt) * -0.6deg); } .ds-film { position: relative; padding: 5px; border-radius: 3px; background: rgb(255 255 255 / 0.22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), 0 1px 2px rgb(0 0 0 / 0.25); } .ds-film::after { content: ''; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; background: linear-gradient(118deg, transparent 30%, rgb(255 255 255 / 0.28) 38%, transparent 47%), linear-gradient(118deg, transparent 52%, rgb(255 255 255 / 0.12) 56%, transparent 61%); } .ds-frame { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 1px; background: #101012; } .ds-blank { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; background: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.04) 0 8px, transparent 8px 16px), #17171a; color: var(--stock-verde, #7be986); } .ds-initial { font-family: var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); font-size: 4.2rem; line-height: 1; } .ds-note { font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--wall-ink-2, #bdb5a8); } .ds-words { grid-area: words; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding-top: 10px; } .ds-title { margin: 0; max-width: 100%; font-family: var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); font-weight: 400; font-size: 1.62rem; line-height: 1.04; letter-spacing: 0.005em; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .ds-meta { margin: 6px 0 0; font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 0.9rem; letter-spacing: 0.04em; text-transform: uppercase; font-variant-numeric: tabular-nums; } .ds-judge { --notch: 5px; grid-area: judge; justify-self: start; display: flex; align-items: stretch; min-height: 58px; margin-top: 14px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)) drop-shadow(0 5px 6px rgb(0 0 0 / 0.22)); rotate: calc(var(--tilt) * -0.5deg - 1deg); } .ds-grade { display: flex; align-items: center; justify-content: center; min-width: 76px; margin: 0; padding: 4px 14px 3px 13px; border-radius: 3px; background: var(--paper, #f7f4ec); color: var(--ink, #151515); font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-style: italic; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } .ds-int { font-size: 2.9rem; letter-spacing: -0.03em; } .ds-dec { font-size: 1.9rem; letter-spacing: -0.02em; align-self: flex-end; margin-bottom: 0.2em; } .ds-grade.ds-top { color: var(--red-deep, #b81d1c); } .ds-band { display: flex; align-items: center; gap: 7px; margin: 0; position: relative; padding: 0 18px 0 17px; border-radius: 0 3px 3px 0; border-left: 2px dotted rgb(255 255 255 / 0.5); background: var(--ink, #151515); color: var(--paper, #f7f4ec); font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 1.02rem; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1; white-space: nowrap; -webkit-mask: radial-gradient(circle at 0 0, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat, radial-gradient(circle at 0 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat; mask: radial-gradient(circle at 0 0, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat, radial-gradient(circle at 0 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat; } .ds-band svg { margin-top: -1px; color: var(--v); } .ds-band.ds-gold { border-left-color: rgb(243 210 122 / 0.55); } .ds-band.ds-gold::after { content: ''; position: absolute; inset: 4px 4px 4px 5px; border: 1.5px solid #d8ab48; border-radius: 2px; pointer-events: none; } .ds-band.ds-gold span { background: linear-gradient(115deg, transparent 25%, rgb(255 255 255 / 0.95) 45%, transparent 60%) -60% 0 / 220% 100% no-repeat, linear-gradient(100deg, #d8ab48 0%, #f7dc8a 30%, #fff4c4 45%, #e3b857 65%, #f3d27a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; transition: background-position 900ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-card:hover .ds-band.ds-gold span { background-position: 100% 0, 0 0; } .ds-grade:not(:only-child) { border-radius: 3px 0 0 3px; -webkit-mask: radial-gradient(circle at 100% 0, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat; mask: radial-gradient(circle at 100% 0, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) top / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) bottom / 100% 51% no-repeat; } .ds-lead { margin: 14px 0 0; font-family: var(--f-hand, 'Kalam', 'Segoe Print', cursive); font-size: 1.1rem; line-height: 1.36; text-wrap: pretty; } .ds-boletim { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding-top: 14px; } .ds-boletim::before { content: ''; grid-column: 1 / -1; height: 1.5px; margin-bottom: 1px; background: rgb(21 21 21 / 0.34); } .ds-cell { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 2px; min-width: 0; } .ds-cell + .ds-cell { border-left: 1.5px solid rgb(21 21 21 / 0.2); } .ds-cell dt { position: relative; max-width: 100%; overflow: visible; font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 0.8rem; letter-spacing: 0.01em; line-height: 1; white-space: nowrap; } .ds-cell dd { margin: 0; font-family: var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); font-size: 1.32rem; line-height: 1.1; font-variant-numeric: tabular-nums; } .ds-cell.ds-off dt { text-decoration: line-through 1.5px; opacity: 0.84; } .ds-cell dt { position: relative; padding-bottom: 6px; } .ds-pen { position: absolute; left: -7%; bottom: -1px; width: 114%; height: 7px; overflow: visible; } .ds-pen path { fill: none; stroke: var(--red, #e62e2d); stroke-width: 2.6; stroke-linecap: round; vector-effect: non-scaling-stroke; } .ds-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .ds-hit { position: absolute; inset: 0; z-index: 4; border: 0; padding: 0; background: transparent; border-radius: 2px; cursor: pointer; } .ds-hit:focus-visible { outline: none; } .ds-pin { --pin: #e62e2d; --pin-dark: color-mix(in oklab, var(--pin), black 38%); position: absolute; width: 26px; height: 26px; pointer-events: none; z-index: 3; } .ds-pin .ds-pin-base, .ds-pin .ds-pin-head { position: absolute; border-radius: 50%; } .ds-status { --stripe: #ff8a1f; position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px 5px; background: linear-gradient(var(--stripe), var(--stripe)) top 3px left 0 / 100% 1.5px no-repeat, linear-gradient(var(--stripe), var(--stripe)) bottom 3px left 0 / 100% 1.5px no-repeat, var(--paper, #f7f4ec); border-radius: 2px; color: #5a2a00; font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 0.86rem; letter-spacing: 0.09em; text-transform: uppercase; line-height: 1; box-shadow: 0 1px 1.5px rgb(0 0 0 / 0.3); rotate: -2.5deg; } .ds-status.ds-finalizado { --stripe: #10a64a; color: #0d3b1f; } .ds-status.ds-platinado { color: #16162b; background: linear-gradient(115deg, transparent 25%, rgb(255 255 255 / 0.9) 45%, transparent 60%) -60% 0 / 220% 100% no-repeat, repeating-linear-gradient(62deg, rgb(255 255 255 / 0.35) 0 1px, transparent 1px 4px), linear-gradient(100deg, #b6f0ff, #f7b8ff 22%, #fff3a6 42%, #a8ffd6 62%, #b9c9ff 80%, #ffc2e2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.35); transition: background-position 900ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-status.ds-platinado:hover { background-position: 100% 0, 0 0, 0 0; } .ds-faixa { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 4px; height: 21px; padding: 1px 2px 0; border-radius: 0; rotate: none; font-size: 0.78rem; letter-spacing: 0.1em; white-space: nowrap; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 -1px 0 rgb(0 0 0 / 0.35); }"
+      "description": "Signature object: a cartolina card stuck slightly crooked to the wall, with no pin. The photo sits under clear contact plastic with the status tape across its foot; the name is in ballpoint pen; a two-part label carries the Média in printed italic numerals and the verdict on black; below, the first sentence and a four-cell boletim in marker, where a ten is a gold seal. It straightens and lifts 3px on hover, with a yellow ring around the whole card on keyboard focus.",
+      "html": "<div class=\"ds-wall\"><article class=\"ds-card\"><div class=\"ds-head\"><div class=\"ds-film\"><div class=\"ds-frame\"><div class=\"ds-blank\"><span class=\"ds-initial\">H</span><span class=\"ds-note\">sem capa</span></div><span class=\"ds-status\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/><path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/><path d=\"M4 22h16\"/><path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/><path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/></svg>Platinado</span></div></div><div class=\"ds-words\"><h4 class=\"ds-title\">Hades</h4><p class=\"ds-meta\">20 de set · 92 h</p><div class=\"ds-judge\"><p class=\"ds-grade\" role=\"img\" aria-label=\"Média 9,2 de 10\"><span class=\"ds-int\" aria-hidden=\"true\">9</span><span class=\"ds-dec\" aria-hidden=\"true\">,2</span></p><p class=\"ds-band\" role=\"img\" aria-label=\"Veredito: Masterpiece\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/></svg></p></div></div></div><p class=\"ds-lead\">“Cada morte ensina alguma coisa.”</p><dl class=\"ds-boletim\"><div class=\"ds-cell\"><dt>História</dt><dd>8</dd></div><div class=\"ds-cell\"><dt>Diversão</dt><dd class=\"ds-dez\">10</dd></div><div class=\"ds-cell\"><dt>Jogab.</dt><dd>9</dd></div><div class=\"ds-cell\"><dt>Visual</dt><dd>9</dd></div></dl><button type=\"button\" class=\"ds-hit\" aria-label=\"Abrir resenha: Hades, média 9,2, Masterpiece, Platinado\"></button></article></div>",
+      "css": ".ds-wall { padding: 36px 32px 44px; background-color: var(--wall, #1f1c1a); background-image: radial-gradient(circle at 50% 44%, #0b0908 0 2.6px, transparent 3.1px), radial-gradient(circle at 50% 54%, rgb(255 255 255 / 0.05) 0 2.4px, transparent 3px); background-size: 26px 26px; background-position: 13px 13px; } .ds-card { --tilt: -1; position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 367px; padding: 16px 16px 14px; border-radius: var(--raio-cartolina, 14px); background: var(--stock-rosa, #fe84cc); color: var(--ink, #151515); box-shadow: var(--shadow-card, 0 1px 1px rgb(0 0 0 / 0.24), 0 10px 18px -6px rgb(0 0 0 / 0.34), 0 22px 40px -18px rgb(0 0 0 / 0.36)); rotate: calc(var(--tilt) * 1deg); transition: rotate 380ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)), translate 380ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-card:hover, .ds-card:focus-within { rotate: calc(var(--tilt) * 0.35deg); translate: 0 -3px; box-shadow: var(--shadow-lift, 0 2px 2px rgb(0 0 0 / 0.3), 0 20px 28px -8px rgb(0 0 0 / 0.55), 0 40px 60px -24px rgb(0 0 0 / 0.65)); } .ds-card:active { translate: 0 0; transition-duration: 80ms; } .ds-card:has(.ds-hit:focus-visible) { outline: 3px solid var(--hi, #f0bc31); outline-offset: 5px; } .ds-head { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; } .ds-film { position: relative; height: 137.5px; box-sizing: border-box; padding: 5px; border-radius: 3px; background: rgb(255 255 255 / 0.13); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 0 / 0.22); } .ds-film::after { content: ''; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; background: linear-gradient(118deg, transparent 30%, rgb(255 255 255 / 0.22) 38%, transparent 47%), linear-gradient(118deg, transparent 52%, rgb(255 255 255 / 0.1) 56%, transparent 61%); } .ds-frame { position: relative; height: 100%; overflow: hidden; border-radius: 1px; background: #101012; } .ds-blank { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; background: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.04) 0 8px, transparent 8px 16px), #17171a; color: var(--stock-rosa, #fe84cc); } .ds-initial { font: 400 4.2rem/1 var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); } .ds-note { color: var(--wall-ink-2, #bdb5a8); font: 800 0.8rem/1.5 var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); letter-spacing: 0.14em; text-transform: uppercase; } .ds-status { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 4px; height: 21px; box-sizing: border-box; padding: 1px 2px 0; color: #16162b; background: linear-gradient(100deg, #b6f0ff, #f7b8ff 22%, #fff3a6 42%, #a8ffd6 62%, #b9c9ff 80%, #ffc2e2); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), 0 -1px 0 rgb(0 0 0 / 0.35); font: 800 0.78rem/1 var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); letter-spacing: 0.1em; text-transform: uppercase; } .ds-words { min-width: 0; } .ds-title { margin: 0; font: 700 1.88rem/1.04 var(--f-caneta, 'Caveat', 'Segoe Print', cursive); letter-spacing: 0.005em; text-wrap: balance; } .ds-meta { margin: 6px 0 0; font: 800 0.9rem/1.5 var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); letter-spacing: 0.04em; text-transform: uppercase; font-variant-numeric: tabular-nums; } .ds-judge { display: flex; width: max-content; min-height: 58px; margin-top: 14px; rotate: -0.5deg; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)) drop-shadow(0 5px 6px rgb(0 0 0 / 0.22)); } .ds-grade { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 76px; margin: 0; padding: 4px 14px 3px 13px; border-radius: 3px 0 0 3px; background: var(--paper, #f7f4ec); font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-style: italic; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; -webkit-mask: radial-gradient(circle at 100% 0, #0000 5px, #000 5.5px) top / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, #0000 5px, #000 5.5px) bottom / 100% 51% no-repeat; mask: radial-gradient(circle at 100% 0, #0000 5px, #000 5.5px) top / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, #0000 5px, #000 5.5px) bottom / 100% 51% no-repeat; } .ds-int, .ds-dec { padding: 0.06em 0.14em; margin: -0.06em -0.14em; background: linear-gradient(180deg, #d6a73c 0%, #c3922c 48%, #a97c20 100%); -webkit-background-clip: text; background-clip: text; color: transparent; } .ds-int { font-size: 2.9rem; letter-spacing: -0.03em; } .ds-dec { align-self: flex-end; margin-bottom: 0.2em; font-size: 1.9rem; letter-spacing: -0.02em; } .ds-band { position: relative; display: flex; align-items: center; margin: 0; padding: 0 20px 0 19px; border-left: 2px dotted rgb(243 210 122 / 0.55); border-radius: 0 3px 3px 0; background: var(--ink, #151515); color: var(--verdict-masterpiece-lit, #f3d27a); -webkit-mask: radial-gradient(circle at 0 0, #0000 5px, #000 5.5px) top / 100% 51% no-repeat, radial-gradient(circle at 0 100%, #0000 5px, #000 5.5px) bottom / 100% 51% no-repeat; mask: radial-gradient(circle at 0 0, #0000 5px, #000 5.5px) top / 100% 51% no-repeat, radial-gradient(circle at 0 100%, #0000 5px, #000 5.5px) bottom / 100% 51% no-repeat; } .ds-band::after { content: ''; position: absolute; inset: 4px 4px 4px 5px; border: 1.5px solid #d8ab48; border-radius: 2px; } .ds-lead { margin: 14px 0 0; font: 400 1.034rem/1.36 var(--f-hand, 'Kalam', 'Segoe Print', cursive); text-wrap: pretty; } .ds-boletim { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 14px 0 0; border-top: 1px solid color-mix(in srgb, var(--ink, #151515) 34%, transparent); padding-top: 2.5px; } .ds-cell { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 6px 2px 2px; } .ds-cell + .ds-cell { border-left: 1.5px solid color-mix(in srgb, var(--ink, #151515) 20%, transparent); } .ds-cell dt { font: 800 0.76rem/1 var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); letter-spacing: 0.05em; text-transform: uppercase; } .ds-cell dd { margin: 0; font: 400 1.32rem/1.1 var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); font-variant-numeric: tabular-nums; } .ds-cell .ds-dez { display: grid; place-items: center; width: 28px; height: 28px; margin: -3px 0; border-radius: 50%; rotate: 6deg; color: var(--foil-gold-ink, #3b2a00); background: radial-gradient(circle at 32% 24%, rgb(255 255 255 / 0.75), transparent 42%), #e9b949; box-shadow: inset 0 0 0 1.3px rgb(160 105 0 / 0.55), 0 0 0 2px #fffdf5, 0 1px 3px 1px rgb(0 0 0 / 0.3); font: italic 800 1.16rem/1 var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); letter-spacing: -0.02em; } .ds-hit { position: absolute; inset: 0; border: 0; padding: 0; border-radius: inherit; background: transparent; cursor: pointer; } .ds-hit:focus-visible { outline: none; }"
     },
     {
-      "name": "Score Picker",
+      "name": "Score Ruler",
       "kind": "input",
       "refersTo": "score-option",
-      "description": "Scores 0-10 written in marker on the sheet; the chosen digit turns deep red and gets a red pen circle.",
-      "html": "<fieldset class=\"ds-score\"><legend>Nota final</legend><div class=\"ds-nums\"><label class=\"ds-num\"><input type=\"radio\" name=\"ds-nota\" value=\"0\" aria-label=\"0 de 10\" /><span aria-hidden=\"true\">0</span></label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-nota\" value=\"1\" aria-label=\"1 de 10\" /><span aria-hidden=\"true\">1</span></label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-nota\" value=\"2\" aria-label=\"2 de 10\" /><span aria-hidden=\"true\">2</span></label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-nota\" value=\"3\" aria-label=\"3 de 10\" /><span aria-hidden=\"true\">3</span></label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-nota\" value=\"4\" aria-label=\"4 de 10\" /><span aria-hidden=\"true\">4</span></label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-nota\" value=\"5\" aria-label=\"5 de 10\" /><span aria-hidden=\"true\">5</span></label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-nota\" value=\"6\" aria-label=\"6 de 10\" /><span aria-hidden=\"true\">6</span></label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-nota\" value=\"7\" aria-label=\"7 de 10\" /><span aria-hidden=\"true\">7</span></label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-nota\" value=\"8\" aria-label=\"8 de 10\" /><span aria-hidden=\"true\">8</span></label><label class=\"ds-num ds-on\"><input type=\"radio\" name=\"ds-nota\" value=\"9\" checked aria-label=\"9 de 10\" /><span aria-hidden=\"true\">9</span><svg viewBox=\"0 0 60 50\" aria-hidden=\"true\"><path d=\"M33 5c-14-2-27 5-28 18-1 12 11 22 26 21 15-1 25-10 24-21C54 12 43 4 29 7\" /></svg></label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-nota\" value=\"10\" aria-label=\"10 de 10\" /><span aria-hidden=\"true\">10</span></label></div></fieldset>",
-      "css": ".ds-score { margin: 0; padding: 18px 20px; border: 0; min-width: 0; background: var(--paper, #f7f4ec); color: var(--ink, #151515); } .ds-score legend { float: left; width: 100%; padding: 0; margin-bottom: 4px; font-family: var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); font-size: 1.25rem; } .ds-nums { clear: both; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 2px; } .ds-num { position: relative; display: grid; place-items: center; height: 50px; border-radius: 4px; cursor: pointer; font-family: var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); font-size: 1.55rem; line-height: 1; font-variant-numeric: tabular-nums; transition: background-color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-num span { color: rgb(21 21 21 / 0.6); transition: color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-num:hover { background: rgb(21 21 21 / 0.06); } .ds-num:hover span { color: var(--ink, #151515); } .ds-num:has(input:focus-visible) { outline: 3px solid var(--ink, #151515); outline-offset: 1px; } .ds-num input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; } .ds-on span { color: var(--red-deep, #b81d1c); scale: 1.12; } .ds-num svg { position: absolute; inset: -3px -2px; width: calc(100% + 4px); height: calc(100% + 6px); overflow: visible; pointer-events: none; } .ds-num path { fill: none; stroke: var(--red, #e62e2d); stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 150; stroke-dashoffset: 150; animation: ds-draw 280ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)) forwards; } @keyframes ds-draw { to { stroke-dashoffset: 0; } }"
+      "description": "A category score from 0 to 10 as one flat ruler: the track fills with the cartolina colour up to the grade and the chosen cell is full ink. Large scale numbers are printed, never lettered.",
+      "html": "<div class=\"ds-ruler-wrap\"><fieldset class=\"ds-ruler\"><legend>História</legend><div class=\"ds-nums\" style=\"--nota:8\"><label class=\"ds-num\"><input type=\"radio\" name=\"ds-hist\" value=\"0\">0</label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-hist\" value=\"1\">1</label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-hist\" value=\"2\">2</label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-hist\" value=\"3\">3</label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-hist\" value=\"4\">4</label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-hist\" value=\"5\">5</label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-hist\" value=\"6\">6</label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-hist\" value=\"7\">7</label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-hist\" value=\"8\" checked>8</label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-hist\" value=\"9\">9</label><label class=\"ds-num\"><input type=\"radio\" name=\"ds-hist\" value=\"10\">10</label></div></fieldset></div>",
+      "css": ".ds-ruler-wrap { padding: 20px; background: var(--paper, #f7f4ec); color: var(--ink, #151515); } .ds-ruler { margin: 0; padding: 0; border: 0; min-width: 0; } .ds-ruler legend { padding: 0 0 6px; font: 500 0.95rem/1.3 var(--f-ui, 'Barlow', system-ui, sans-serif); } .ds-nums { position: relative; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); max-width: 420px; border-radius: 10px; background: color-mix(in srgb, var(--ink, #151515) 7%, transparent); isolation: isolate; } .ds-nums::before { content: ''; position: absolute; z-index: -1; inset: 0 auto 0 0; width: calc((var(--nota) + 1) * 100% / 11); border-radius: 10px; background: color-mix(in srgb, var(--stock, #68e176) 42%, transparent); transition: width 200ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-num { position: relative; display: grid; place-items: center; height: 38px; border-radius: 10px; cursor: pointer; font: 500 1rem/1 var(--f-ui, 'Barlow', system-ui, sans-serif); font-variant-numeric: tabular-nums; transition: background-color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-num:hover { background: color-mix(in srgb, var(--ink, #151515) 12%, transparent); } .ds-num:active { background: color-mix(in srgb, var(--ink, #151515) 20%, transparent); } .ds-num:has(input:checked) { background: var(--ink, #151515); color: var(--paper, #f7f4ec); font-weight: 700; } .ds-num:has(input:focus-visible) { z-index: 1; outline: 2.5px solid var(--ink, #151515); outline-offset: 1px; } .ds-num input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }"
+    },
+    {
+      "name": "Empty State",
+      "kind": "card",
+      "refersTo": "empty-state",
+      "description": "What a wall shows when it has nothing: one cartolina held by a tachinha, green for the first use and for \"all done\", orange for \"nothing here\", with a pen title, plain text and foot buttons, only one of them principal.",
+      "html": "<div class=\"ds-wall-vazio\"><section class=\"ds-vazio\" aria-labelledby=\"ds-vazio-t\"><span class=\"ds-pino\" aria-hidden=\"true\"></span><h2 id=\"ds-vazio-t\">Seu mural está vazio</h2><p>Escreva a primeira anotação, ou solte aqui arquivos de texto do computador.</p><div class=\"ds-acoes\"><button type=\"button\" class=\"ds-pe ds-principal\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>Nova anotação</button><button type=\"button\" class=\"ds-pe ds-quieto\">Importar</button></div></section></div>",
+      "css": ".ds-wall-vazio { padding: 36px 28px 44px; background-color: var(--wall, #1f1c1a); background-image: radial-gradient(circle at 50% 44%, #0b0908 0 2.6px, transparent 3.1px), radial-gradient(circle at 50% 54%, rgb(255 255 255 / 0.05) 0 2.4px, transparent 3px); background-size: 26px 26px; background-position: 13px 13px; } .ds-vazio { position: relative; box-sizing: border-box; max-width: 540px; padding: 30px 28px 26px; rotate: -1deg; border-radius: var(--raio-cartolina, 14px); background: var(--stock-verde, #68e176); color: var(--ink, #151515); box-shadow: var(--shadow-card, 0 1px 1px rgb(0 0 0 / 0.24), 0 10px 18px -6px rgb(0 0 0 / 0.34), 0 22px 40px -18px rgb(0 0 0 / 0.36)); } .ds-pino { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, rgb(255 255 255 / 0.75) 0 2px, transparent 4px), radial-gradient(circle at 44% 40%, var(--pin) 0 7px, color-mix(in oklab, var(--pin), black 38%) 7.6px 12px, transparent 12.6px); filter: drop-shadow(3px 6px 4px rgb(0 0 0 / 0.35)); } .ds-pino { --pin: var(--red, #e62e2d); top: -10px; left: calc(50% - 13px); } .ds-vazio h2 { margin: 0; font: 700 2.1rem/1.04 var(--f-caneta, 'Caveat', 'Segoe Print', cursive); letter-spacing: 0.005em; text-wrap: balance; } .ds-vazio p { max-width: 50ch; margin: 10px 0 0; color: color-mix(in srgb, var(--ink, #151515) 84%, transparent); font: 400 1rem/1.5 var(--f-ui, 'Barlow', system-ui, sans-serif); text-wrap: pretty; } .ds-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; } .ds-pe { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink, #151515); font: 700 0.82rem/1 var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; transition: background-color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)), opacity 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-pe:hover { background: color-mix(in srgb, var(--ink, #151515) 9%, transparent); opacity: 1; } .ds-pe:active { transform: translateY(1px); } .ds-pe:focus-visible { outline: 2.5px solid var(--ink, #151515); outline-offset: 1px; } .ds-pe.ds-quieto { opacity: 0.72; } .ds-pe.ds-quieto:hover, .ds-pe.ds-quieto:focus-visible { opacity: 1; } .ds-pe.ds-principal { background: color-mix(in srgb, var(--ink, #151515) 9%, transparent); } .ds-pe.ds-principal:hover { background: color-mix(in srgb, var(--ink, #151515) 16%, transparent); }"
+    },
+    {
+      "name": "Clean Window",
+      "kind": "card",
+      "refersTo": "window",
+      "description": "Every popup and confirmation: a flat paper window with a pen title beside a thin colour line, plain text and one answer per line; the one that destroys is in red ink. No tape, no pins, no tilt.",
+      "html": "<div class=\"ds-win-wrap\"><section class=\"ds-win\" role=\"dialog\" aria-labelledby=\"ds-win-t\"><header><h2 id=\"ds-win-t\">Tirar a nota do grupo?</h2><button type=\"button\" class=\"ds-win-x\" aria-label=\"Fechar\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></header><div class=\"ds-win-corpo\"><p>As outras pessoas do grupo deixam de ver esta nota.</p><div class=\"ds-respostas\"><button type=\"button\" class=\"ds-resposta ds-principal\">Tirar e ficar com uma cópia</button><button type=\"button\" class=\"ds-resposta ds-perigo\">Tirar e apagar</button></div></div></section></div>",
+      "css": ".ds-win-wrap { padding: 28px 20px; background-color: var(--wall, #1f1c1a); background-image: radial-gradient(circle at 50% 44%, #0b0908 0 2.6px, transparent 3.1px), radial-gradient(circle at 50% 54%, rgb(255 255 255 / 0.05) 0 2.4px, transparent 3px); background-size: 26px 26px; background-position: 13px 13px; } .ds-win { max-width: 440px; border-radius: 14px; background: var(--paper, #f7f4ec); color: var(--ink, #151515); box-shadow: 0 2px 2px rgb(0 0 0 / 0.3), 0 14px 24px -10px rgb(0 0 0 / 0.55); } .ds-win header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; box-sizing: border-box; padding: 10px 10px 10px 22px; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink, #151515) 9%, transparent); } .ds-win h2 { display: flex; align-items: stretch; gap: 12px; margin: 0; font: 700 1.5rem/1.12 var(--f-caneta, 'Caveat', 'Segoe Print', cursive); text-wrap: balance; } .ds-win h2::before { content: ''; flex: none; width: 4px; margin: 0.08em 0; border-radius: 2px; background: var(--stock-azul, #70cdff); } .ds-win-x { display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; opacity: 0.72; cursor: pointer; transition: background-color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-win-x:hover { background: color-mix(in srgb, var(--ink, #151515) 9%, transparent); opacity: 1; } .ds-win-x:active { background: color-mix(in srgb, var(--ink, #151515) 16%, transparent); } .ds-win-corpo { padding: 18px 22px 20px; font: 400 1rem/1.5 var(--f-ui, 'Barlow', system-ui, sans-serif); } .ds-win-corpo p { margin: 0 0 16px; } .ds-respostas { display: grid; gap: 8px; } .ds-resposta { display: flex; align-items: center; min-height: 46px; box-sizing: border-box; padding: 10px 16px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ink, #151515) 6%, transparent); color: var(--ink, #151515); font: 600 1rem/1.25 var(--f-ui, 'Barlow', system-ui, sans-serif); text-align: left; cursor: pointer; transition: background-color 160ms var(--ease-ui, cubic-bezier(0.2, 0.7, 0.2, 1)); } .ds-resposta:hover { background: color-mix(in srgb, var(--ink, #151515) 12%, transparent); } .ds-resposta:active { transform: translateY(1px); } .ds-win button:focus-visible { outline: 2.5px solid var(--ink, #151515); outline-offset: 1px; opacity: 1; } .ds-resposta.ds-principal { background: color-mix(in srgb, var(--ink, #151515) 14%, transparent); } .ds-resposta.ds-principal:hover { background: color-mix(in srgb, var(--ink, #151515) 20%, transparent); } .ds-resposta.ds-perigo { background: color-mix(in srgb, var(--red-deep, #b81d1c) 12%, transparent); color: var(--red-deep, #b81d1c); } .ds-resposta.ds-perigo:hover { background: color-mix(in srgb, var(--red-deep, #b81d1c) 20%, transparent); }"
+    },
+    {
+      "name": "Clean Table (Listrada)",
+      "kind": "custom",
+      "refersTo": "table-listrada",
+      "description": "A table inside a note, in the Listrada look: a white sheet with a 5px frame, the header in the cartolina's own colour, and striped rows, each painted as one box, never cell by cell. In the reader, tapping a column name sorts at once, and again reverses.",
+      "html": "<div class=\"ds-table-wrap\"><table class=\"ds-table\"><thead><tr><th scope=\"col\"><button type=\"button\">Jogo</button></th><th scope=\"col\" class=\"ds-num-col\"><button type=\"button\">Horas</button></th><th scope=\"col\" class=\"ds-num-col\" aria-sort=\"descending\"><button type=\"button\">Nota<span class=\"ds-seta\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></span></button></th></tr></thead><tbody><tr><td>Hades</td><td class=\"ds-num-col\">40</td><td class=\"ds-num-col\">94%</td></tr><tr><td>Celeste</td><td class=\"ds-num-col\">22</td><td class=\"ds-num-col\">87%</td></tr><tr><td>Tunic</td><td class=\"ds-num-col\">14</td><td class=\"ds-num-col\">82%</td></tr><tr><td>Inside</td><td class=\"ds-num-col\">4</td><td class=\"ds-num-col\">76%</td></tr></tbody></table></div>",
+      "css": ".ds-table-wrap { padding: 24px; background: var(--paper, #f7f4ec); overflow-x: auto; } .ds-table { min-width: 16em; padding: 5px; border-spacing: 0; border-collapse: separate; border-radius: 10px; background: #fffefb; color: #1b1916; box-shadow: inset 0 0 0 1px rgb(21 21 21 / 0.11); font: 400 0.86rem/1.5 var(--f-ui, 'Barlow', system-ui, sans-serif); font-variant-numeric: tabular-nums; } .ds-table tr { position: relative; } .ds-table tr::before { content: ''; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; } .ds-table thead tr::before { background: var(--stock-azul, #70cdff); } .ds-table tbody tr:nth-child(even)::before { background: rgb(92 70 36 / 0.075); } .ds-table :is(th, td) { position: relative; min-width: 3em; padding: 0.375em 0.8em; text-align: left; vertical-align: top; } .ds-table .ds-num-col { text-align: right; } .ds-table th { color: var(--ink, #151515); font-weight: 650; } .ds-table th button { position: relative; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .ds-table th button::after { content: ''; position: absolute; inset: -0.4em -0.8em; } .ds-table th button:hover { opacity: 0.75; } .ds-table th button:active { opacity: 0.6; } .ds-table th button:focus-visible { outline: 2px solid var(--ink, #151515); outline-offset: 3px; border-radius: 3px; } .ds-seta { position: absolute; left: calc(100% + 1px); top: 50%; display: inline-flex; translate: 0 -50%; }"
     },
     {
       "name": "Notepad Note Toast (bilhete)",
       "kind": "custom",
       "refersTo": "toast-bilhete",
-      "description": "Confirmation as a note torn from a notepad: serrated bottom edge, the note drop shadow, sliding down revealed from the top, with an optional ink undo in yellow text.",
+      "description": "Confirmation as a note torn from a notepad: serrated bottom edge, its own drop shadow, sliding down from the top, with an optional ink undo in yellow text.",
       "html": "<div class=\"ds-toast-wrap\"><div class=\"ds-bilhete\" role=\"status\"><p>“Hades” saiu do mural</p><button type=\"button\">Desfazer</button></div></div>",
-      "css": ".ds-toast-wrap { padding: 20px; background-color: var(--wall, #1f1c1a); background-image: radial-gradient(circle at 50% 44%, #0b0908 0 3.1px, transparent 3.6px), radial-gradient(circle at 50% 56%, rgb(255 255 255 / 0.07) 0 3.4px, transparent 4px); background-size: 26px 26px; background-position: 13px 13px; } .ds-bilhete { display: inline-flex; align-items: center; gap: 14px; padding: 12px 14px 16px 18px; background: var(--paper, #f7f4ec); color: var(--ink, #151515); -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%; filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.5)); animation: ds-slide 380ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-bilhete p { margin: 0; font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 1.05rem; letter-spacing: 0.05em; text-transform: uppercase; } .ds-bilhete button { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 3px; background: var(--ink, #151515); color: var(--hi, #f0bc31); font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; } .ds-bilhete button:focus-visible { outline: 3px solid var(--hi, #f0bc31); outline-offset: 3px; } @keyframes ds-slide { from { clip-path: inset(0 0 100% 0); translate: 0 -8px; } }"
-    },
-    {
-      "name": "Index-Card Sheet",
-      "kind": "card",
-      "refersTo": "sheet",
-      "description": "Dialogs (editor, reader, settings) as an index card taken down from the wall: cream notepad paper with the review's stock as the header band only (azul for settings), a centred tachinha on the top edge, a marker headline, and a footer behind a dashed ink rule. No red rule under the header.",
-      "html": "<div class=\"ds-sheet-wrap\"><section class=\"ds-sheet\" role=\"dialog\" aria-labelledby=\"ds-sh-t\"><span class=\"ds-pin ds-sheet-pin\" aria-hidden=\"true\"></span><header class=\"ds-sheet-head\"><h2 id=\"ds-sh-t\">Nova resenha</h2></header><div class=\"ds-sheet-body\"><p>Escreva o que achou do jogo.</p></div><footer class=\"ds-sheet-foot\"><button type=\"button\" class=\"ds-sheet-quiet\">Cancelar</button><button type=\"button\" class=\"ds-sheet-ink\">Pregar no mural</button></footer></section></div>",
-      "css": ".ds-sheet-wrap { padding: 36px 28px 28px; background-color: var(--wall, #1f1c1a); background-image: radial-gradient(circle at 50% 44%, #0b0908 0 3.1px, transparent 3.6px), radial-gradient(circle at 50% 56%, rgb(255 255 255 / 0.07) 0 3.4px, transparent 4px); background-size: 26px 26px; background-position: 13px 13px; } .ds-sheet { position: relative; max-width: 460px; border-radius: 2px; background-color: var(--paper, #f7f4ec); color: var(--ink, #151515); box-shadow: var(--shadow-lift, 0 2px 2px rgb(0 0 0 / 0.3), 0 20px 28px -8px rgb(0 0 0 / 0.55), 0 40px 60px -24px rgb(0 0 0 / 0.65)); } .ds-sheet-pin { position: absolute; top: -11px; left: calc(50% - 13px); width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgb(255 255 255 / 0.7) 0 2px, transparent 3px), radial-gradient(circle, #e62e2d 0 8px, color-mix(in oklab, #e62e2d, black 38%) 9px 12px, transparent 12.5px); box-shadow: 2px 5px 3px -1px rgb(0 0 0 / 0.45), 5px 10px 10px -2px rgb(0 0 0 / 0.25); z-index: 2; } .ds-sheet-head { padding: 26px 24px 16px; margin-bottom: 16px; border-radius: 2px 2px 0 0; background: var(--stock-verde, #7be986); } .ds-sheet-head h2 { margin: 0; font-family: var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); font-weight: 400; font-size: 1.9rem; line-height: 1.05; } .ds-sheet-body { padding: 0 24px 24px; font-family: var(--f-hand, 'Kalam', 'Segoe Print', cursive); font-size: 1.14rem; line-height: 1.75rem; } .ds-sheet-body p { margin: 0; } .ds-sheet-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px 20px; border-top: 2px dashed rgb(21 21 21 / 0.22); } .ds-sheet-quiet { min-height: 40px; padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--ink, #151515); font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 0.98rem; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; } .ds-sheet-quiet:hover { background: rgb(21 21 21 / 0.06); } .ds-sheet-ink { min-height: 50px; padding: 10px 20px 9px; border: 0; border-radius: 3px; background: var(--ink, #151515); color: var(--hi, #f0bc31); font-family: var(--f-marker, 'Permanent Marker', 'Comic Sans MS', cursive); font-size: 1.15rem; line-height: 1; cursor: pointer; } .ds-sheet-quiet:focus-visible, .ds-sheet-ink:focus-visible { outline: 3px solid var(--ink, #151515); outline-offset: 3px; }"
+      "css": ".ds-toast-wrap { padding: 20px; background-color: var(--wall, #1f1c1a); background-image: radial-gradient(circle at 50% 44%, #0b0908 0 2.6px, transparent 3.1px), radial-gradient(circle at 50% 54%, rgb(255 255 255 / 0.05) 0 2.4px, transparent 3px); background-size: 26px 26px; background-position: 13px 13px; } .ds-bilhete { display: inline-flex; align-items: center; gap: 14px; padding: 12px 14px 16px 18px; background: var(--paper, #f7f4ec); color: var(--ink, #151515); -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%; filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.5)); animation: ds-slide 380ms var(--ease-physical, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-bilhete p { margin: 0; font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 1.05rem; letter-spacing: 0.05em; text-transform: uppercase; } .ds-bilhete button { min-height: 36px; padding: 6px 12px; border: 0; border-radius: 3px; background: var(--ink, #151515); color: var(--hi, #f0bc31); font-family: var(--f-label, 'Barlow Condensed', 'Arial Narrow', sans-serif); font-weight: 800; font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; } .ds-bilhete button:hover { background: #2c2b29; } .ds-bilhete button:active { background: #000; } .ds-bilhete button:focus-visible { outline: 3px solid var(--ink, #151515); outline-offset: 2px; } @keyframes ds-slide { from { clip-path: inset(0 0 100% 0); translate: 0 -8px; } }"
     }
   ],
   "narrative": {
     "northStar": "Mural de Papelaria",
-    "overview": "The whole app is one wall covered in stationery. The page background is graphite-painted perforated eucatex under fluorescent tubes, and everything pinned to it is something you could buy at a papelaria: neon cartolina, notebook paper, masking tape, Dymo label tape, sticker labels, contact plastic, tachinhas. Every review is a hand-lettered neon cartolina card, a \"ficha do mural\": the game's photo, covered in clear contact plastic like a school book, is glued to the card; the name and one sentence are written on it in marker; a two-part sticker label with a perforation carries the Média and the verdict; and the card is pinned slightly crooked with a plastic tachinha. Controls are stationery too. Filters and sorts are binder divider tabs standing on an aluminium ruler. Search is a paper strip taped to the wall with masking tape. Confirmations come as a note torn from a notepad (bilhete). Dialogs are index cards taken down from the wall.\n\nThe density is a real mural's: cards grouped in sections with generous gaps, and no chrome beyond the stationery itself. It is loud on purpose (six neon stocks, marker lettering, stickers, rubber stamps), but it is loud with order. Stocks rotate in a fixed sequence, tilts are deterministic, and every piece of text a user reads or acts on sits on flat, high-contrast paper in near-black ink. Beauty never gets in the way of reading, filtering or editing. All texture sits behind the ink, never over it.\n\nThis world replaces the category default of a uniform dark grid of cover posters with star ratings. There are no stars, no cover-only tiles and no dark glass cards anywhere.",
+    "overview": "*(Since 2026-12-08 this describes the craft hand. Technical surfaces follow \"The two hands\" above.)*\n\nThe whole app is one wall covered in stationery. The page background is graphite-painted perforated eucatex under fluorescent tubes, and everything pinned to it is something you could buy at a papelaria: neon cartolina, notebook paper, masking tape, Dymo label tape, sticker labels, contact plastic, tachinhas. Every review is a hand-lettered neon cartolina card, a \"ficha do mural\": the game's photo, covered in clear contact plastic like a school book, is glued to the card; the name and one sentence are written on it in marker; a two-part sticker label with a perforation carries the Média and the verdict; and the card is stuck slightly crooked to the wall (the plastic tachinha that held it left on 2026-11-25; tachinhas stay on the sheets and the logo). Controls are stationery too. Filters and sorts are binder divider tabs standing on an aluminium ruler. Search is a paper strip taped to the wall with masking tape. Confirmations come as a note torn from a notepad (bilhete). Dialogs are index cards taken down from the wall.\n\nThe density is a real mural's: cards grouped in sections with generous gaps, and no chrome beyond the stationery itself. It is loud on purpose (neon stocks, marker lettering, stickers, rubber stamps), but it is loud with order. A card is born in a drawn stock and keeps the one the user chooses, tilts are deterministic, and every piece of text a user reads or acts on sits on flat, high-contrast paper in near-black ink. Beauty never gets in the way of reading, filtering or editing. All texture sits behind the ink, never over it.\n\nThis world replaces the category default of a uniform dark grid of cover posters with star ratings. There are no stars, no cover-only tiles and no dark glass cards anywhere.",
     "keyCharacteristics": [
-      "Graphite eucatex wall (26px hole grid) with a fluorescent light falloff at the top of the page.",
-      "Six neon cartolina stocks that rotate per review, always with near-black marker ink on top.",
+      "Graphite eucatex wall (26px hole grid) with a fluorescent light falloff at the top of the page, pure CSS and the same drawing as the password vault's (`shared/_eucatex.scss`).",
+      "Eight cartolina stocks (six neon, a red and a warm grey), always with near-black marker ink on top.",
       "Permanent Marker for lettering and sub-score numerals, Kalam for handwriting, Barlow Condensed for printed labels and the Média numeral, Barlow for UI body text.",
       "Physical stationery with real behavior: tachinhas, contact plastic, masking tape, Dymo tape, a two-part sticker label carrying the Média and the verdict, rubber verdict stamps in the reader, sticker labels, paper starbursts in the editor and reader, notepad paper.",
       "Deterministic imperfection: every card has a tilt, pin position, pin colour and drop offset derived from its id, so the mess stays the same between visits.",
-      "One physical motion curve, plus one rebound: the tachinha punching in."
+      "One physical motion curve. (The one rebound, the tachinha punching into a new card, left with the card's tachinha on 2026-11-25.)"
     ],
     "rules": [
       {
         "name": "The One Ink Rule",
-        "body": "Every piece of readable text on a paper surface is marker black (`ink` or `ink-2`). The six stocks change the paper, never the ink. The exceptions are all marks made by a different tool, and each sits on white paper or on its own printed ink: the Média numeral of 9 or more (`red-deep`, on the paper half of the card's label, the starburst and the Ranking), the chosen score numeral (`red-deep`), the verdict stamps in their own five inks (reader and verdict picker), paper lettering on the card's black verdict band (the band is its own printed ink surface, not a neon stock), and the status labels' printed inks. No coloured text ever sits directly on a neon stock.",
+        "body": "Every piece of readable text on a paper surface is marker black (`ink` or `ink-2`). The six stocks change the paper, never the ink. The exceptions are all marks made by a different tool, and each sits on white paper or on its own printed ink: the Média numeral of 9 or more on the starburst and the Ranking (`red-deep`; on the card's label a Média of 9 or more is gold leaf on white paper instead), a score below 2 (`nota-vermelha`, always on its own black: the torn Média sticker or a piece of black tape, see \"Notas nos extremos\"), the chosen score numeral (`red-deep`), the verdict stamps in their own five inks (reader and verdict picker), paper lettering on the card's black verdict band (the band is its own printed ink surface, not a neon stock), and the status labels' printed inks. No coloured text ever sits directly on a neon stock.",
         "section": "colors"
       },
       {
         "name": "The Yellow Means State Rule",
-        "body": "Hi-vis yellow on the wall means active or focused: the active tab, the focus ring, the selected option. Focus is one token, `--focus`: yellow on the wall, marker `ink` on any cartolina (a yellow ring vanishes on yellow paper). The review card is the exception that proves it: its ring is drawn on the wall around the card, so it is yellow. Do not use it as decoration on the wall. As a paper stock it only appears as a full cartolina surface. On cartolina it appears only as the yellow numeral on the ink disc of a marked card's sticker, the same pairing as the ink button.",
+        "body": "Mustard yellow (`#f0bc31`, the yellow cartolina's hue, since 2026-12-07) on the wall means active or focused: the active tab, the focus ring, the selected option. Focus is one token, `--focus`: yellow on the wall, marker `ink` on any cartolina (a yellow ring vanishes on yellow paper). The review card is the exception that proves it: its ring is drawn on the wall around the card, so it is yellow. Do not use it as decoration on the wall. As a paper stock it only appears as a full cartolina surface. On cartolina it appears only as the yellow numeral on the ink disc of a marked card's sticker, the same pairing as the ink button.",
         "section": "colors"
       },
       {
-        "name": "The Rotation Rule",
-        "body": "Card colour is assigned once, by the fixed stock rotation, and saved with the review. Never pick a stock at random or by score, and never let two neighbours match.",
+        "name": "The Stock Rule",
+        "body": "Card colour is saved with the review. It is drawn once, when the card is created (never the latest card's stock), and after that only the user changes it. Never choose a stock by score, and never re-draw it at render time.",
         "section": "colors"
       },
       {
         "name": "The Three Tools Rule",
-        "body": "Each typeface stands for one tool on the desk: the marker (Permanent Marker), the pen (Kalam), and the label printer (Barlow Condensed). Choose the face by who \"wrote\" the text, never for variety. Barlow is only for text that is interface, not artifact.",
+        "body": "Each typeface stands for one tool on the desk: the marker (Permanent Marker), the pen (Kalam for the text; Caveat 700, the ballpoint, for names and in-text headings since 12/nov/2026), and the label printer (Barlow Condensed). On the flashcards the word on the front is set in a book serif (Fraunces, `--f-carta-palavra`, Japanese falling to Klee One) and the back and caption in Barlow (`--f-carta-verso`). Choose the face by who \"wrote\" the text, never for variety. Barlow is only for text that is interface, not artifact. The one exception is the magazine's own press, only on the Wishlist: Abril Fatface (`--f-didone`) and DM Serif Display regular and italic (`--f-serif`), for text printed in the magazine a clipping came from (headlines, ransom-note pieces, the Wishlist masthead, the \"sem capa\" initial).",
         "section": "typography"
       },
       {
         "name": "The Label Numeral Rule",
-        "body": "The Média is the one score printed rather than written, and it is always the Barlow Condensed 800 italic numeral. On a wall card it is printed on the paper half of the two-part label (a 2.9rem integer with a smaller \",decimal\" aligned to its foot); in the editor and reader it sits on the paper starburst. Every other score is a smaller Permanent Marker numeral. The Média is always the largest number on its surface, and it never loses its paper.",
+        "body": "The Média is the one score printed rather than written, and it is always the Barlow Condensed 800 italic numeral. On a wall card it is printed on the paper half of the two-part label (a 2.9rem integer with a smaller \",decimal\" aligned to its foot; 3.7rem + 2.4rem on the reader's big label); in the editor it is the label on the live preview card (and, on narrow screens, a compact label beside \"Que nota?\"). Every other score is a smaller Permanent Marker numeral. The Média is always the largest number on its surface, and it keeps its paper except at the extremes the user asked for: holographic foil from 9, a torn black sticker below 4.",
         "section": "typography"
       },
       {
@@ -1150,39 +1206,44 @@
       },
       {
         "name": "The Paper Is Opaque Rule",
-        "body": "Cards, sheets and strips are solid paper. The only translucent materials are the contact plastic over photos and the masking tape, and the dialog backdrop dims the wall to `rgb(8 8 10 / 0.72)` with no blur.",
+        "body": "Cards, sheets and strips are solid paper. The only translucent materials are the contact plastic over photos and the masking tape, and the dialog backdrop dims the wall to `rgb(8 8 10 / 0.72)`. Only behind an open note (the modal reader, not the page of a shared link) the wall is also blurred 20px and stops scrolling (2026-12-08, the owner's request).",
         "section": "elevation"
       },
       {
-        "name": "The Ink Is Judgement Rule",
-        "body": "Cartolina is decoration; ink is judgement. Anything that judges a game (the Média, the verdict, the circled best) is printed in ink, paper or red on a neutral surface, never in a hue that competes with a stock. At most one saturated stock per card.",
+        "name": "The One Hue Rule",
+        "body": "Everything of a colour family sits on the OKLCH hue of that family's cartolina, within 5°: red 28° (a true red since 2026-12-07, not coral), orange 58°, yellow 86° (mustard since 2026-12-07, the state yellow too), green 146°, blue 234°, lilac 300°, pink 345° (magenta since 2026-12-07). The three versions of a cartolina (light, pastel, dark) already share it. Lightness and chroma are free (a pale tint, a deep ink, a muted folder); the hue is not. It covers the icon palette (`shared/cartela-de-icones.ts` and its copies in `_kanban-kit.scss`, `profile-walls.ts` and the Cofre), the text cards (`$papeis-dos-cards` in `styles.scss`, the one table that also feeds the `--cartolina-*` cards and the canvas copy in `far-palette.ts`), the coloured folders (`_pasta-enfeites.scss`: front, back and the same-family threads), tags, Kanban columns, Gastos, button labels, Dicionário, Flashcards, the Questão marks, the voice highlight, the post-its, and the finished green (`--verde-feito` `#32793b`, `--verde-feito-claro` `#9de1a1`; inks `--tinta-verde`, `--tinta-laranja`).",
         "section": "colors"
       }
     ],
     "dos": [
-      "**Do** put every review on a cartolina stock from the fixed rotation (`rosa → laranja → amarelo → verde → azul → lilas`), saved on the review, and set all text on it in marker black.",
-      "**Do** derive tilt (±0.8°–3.4°, never 0), pin x (40–60%, remapped to 42–58% on wall cards), pin colour and drop offset (0–14px) from the review id with the wall-physics hash, so the wall looks the same on every visit.",
-      "**Do** rotate cards around their own pin (`transform-origin` at the pin) on hover and focus, reducing the tilt to 35% and lifting 3px with `--shadow-lift`.",
-      "**Do** give the Média and the verdict equal weight on a wall card, as the two halves of one sticker label at the same height: the Média as the Barlow Condensed italic numeral on the paper half, the verdict as paper lettering on a black band. Every other score is a smaller Permanent Marker numeral.",
-      "**Do** glue the photo flat to the card and keep it clear; stamps and scores live on the cartolina or the judgment label. The one exception is the status tape, stuck flush across the foot of the photo.",
-      "**Do** show the review's first sentence whole (`leadSentence`), and the boletim as four fixed cells in the same order on every card, so cards compare at a glance.",
-      "**Do** use hi-vis yellow (`hi`) for active tabs, focus rings on the wall (3px, 3px offset; 5px around a whole card; ink on cartolina via `--focus`) and the selected option, and for nothing decorative on the wall.",
-      "**Do** build new controls from stationery that already exists in this world: a divider tab on the ruler, a paper strip, a sticker label, a notepad note, Dymo tape, an ink or cartolina button.",
-      "**Do** keep motion on the two curves (380ms physical, 160ms UI) and keep the tachinha punch as the only rebound.",
-      "**Do** lay the wall out as one column of full-width horizontal cards at 559px and below, keeping the lead sentence and boletim.",
-      "**Do** keep the procedural fallback for every raster slot, and add rasters only through their body class after the file has loaded."
+      "Do put every review on one of the eight cartolina stocks, saved on the review (drawn at creation, then the user's choice), and set all text on it in marker black.",
+      "Do derive tilt (±0.8°–3.4°, never 0; the Comum and Fichas inteiras views show half of it since 2026-11-25, the user wanted it subtler, and the slot and the closed pile follow), pin x, pin colour (both used only by the sheets since 2026-11-25) and drop offset (0–14px) from the review id with the wall-physics hash, so the wall looks the same on every visit.",
+      "Do rotate cards around their own pin (`transform-origin` at the pin) on hover and focus, reducing the tilt to 35% and lifting 3px with `--shadow-lift`.",
+      "Do give the Média and the verdict equal weight on a wall card, as the two halves of one sticker label at the same height: the Média as the Barlow Condensed italic numeral on the paper half, the verdict as paper lettering on a black band. Every other score is a smaller Permanent Marker numeral.",
+      "Do glue the photo flat to the card and keep it clear; stamps and scores live on the cartolina or the judgment label. The one exception is the status tape, stuck flush across the foot of the photo.",
+      "Do show the review's first sentence whole (`leadSentence`), and the boletim as four fixed cells in the same order on every card, so cards compare at a glance.",
+      "Do use hi-vis yellow (`hi`) for active tabs, focus rings on the wall (3px, 3px offset; 5px around a whole card; ink on cartolina via `--focus`) and the selected option, and for nothing decorative on the wall.",
+      "Do build new controls with the clean hand (see \"The two hands\"): the control voice, the clean field, the felt menu, the reader's window. Stationery is for content and identity, not for controls. *(Until 2026-12-08 this said to build controls from stationery: a divider tab, a paper strip, a sticker, Dymo tape.)*",
+      "Do keep motion on the two curves (380ms physical, 160ms UI) and add no rebound.",
+      "Do lay the wall out as one column of full-width horizontal cards at 559px and below, keeping the lead sentence and boletim.",
+      "Do keep the procedural fallback for every raster slot, and add rasters only through their body class after the file has loaded."
     ],
     "donts": [
-      "**Don't** turn the wall into a uniform dark grid of cover posters with star ratings; the photo always sits under contact plastic on a cartolina card.",
-      "**Don't** put the paper starburst back on wall cards; the user rejected it there. It stays in the editor and reader.",
-      "**Don't** set readable text directly on a raster or on the wall pattern without a paper surface, except the few chalk labels (`wall-ink`, `wall-ink-2`) that belong to the wall itself.",
-      "**Don't** use frosted glass, backdrop blur, glows or coloured shadows; the contact plastic and the masking tape are the only translucent materials, light comes from the fluorescent tubes above, and shadows are neutral black.",
-      "**Don't** add anything outside the stationery world: every new object must be something you could find at a papelaria.",
-      "**Don't** add a seventh stock, colour a card by its score, or choose a stock at random at render time.",
-      "**Don't** put tracked uppercase kickers above headings; tracked caps are only for printed matter and control-group labels.",
-      "**Don't** round paper past 2–3px or give cards pill or large-radius corners; paper is cut, not moulded.",
-      "**Don't** straighten cards to 0deg or animate their tilt while the wall is idle; the tilt is fixed and changes only on hover, focus and landing.",
-      "**Don't** put paper grain, a worn-ink mask or a rubber stamp on the judgment label; it is printed flat and crisp, paper on one half and solid black ink on the other."
+      "Don't turn the wall into a uniform dark grid of cover posters with star ratings; the photo always sits under contact plastic on a cartolina card.",
+      "Don't put the paper starburst back on wall cards, in the reader or in the editor; the Média is always the two-part label now, live on the editor's preview card.",
+      "Don't set readable text directly on a raster or on the wall pattern without a paper surface, except the few chalk labels (`wall-ink`, `wall-ink-2`) that belong to the wall itself.",
+      "Don't use frosted glass, backdrop blur, glows or coloured shadows; the contact plastic and the masking tape are the only translucent materials, light comes from the fluorescent tubes above, and shadows are neutral black.",
+      "Don't add anything outside the stationery world *to the craft hand*: every new card, sticker or wall object must be something you could find at a papelaria. Machinery is not dressed as stationery (see \"The two hands\").",
+      "Don't add a ninth stock, colour a card by its score, or re-draw a stock at render time.",
+      "Don't put tracked uppercase kickers above headings; tracked caps are only for printed matter and control-group labels.",
+      "Don't round paper past 2–3px (cartolinas: 5px) or give cards pill or large-radius corners; paper is cut, not moulded. Clean-hand surfaces are not paper cut-outs: windows 14px, fields 10px, buttons 8px, chips pills.",
+      "Don't straighten cards to 0deg or animate their tilt while the wall is idle; the tilt is fixed and changes only on hover, focus and landing.",
+      "Don't put paper grain, a worn-ink mask or a rubber stamp on the judgment label; it is printed flat and crisp, paper on one half and solid black ink on the other. The one physical damage it takes is the torn corner of a Média below 4."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "b16b8866f9ea26359c2338c9e78b77003d6fdef44cc3535cd9902f9c8092df72"
   }
 }
